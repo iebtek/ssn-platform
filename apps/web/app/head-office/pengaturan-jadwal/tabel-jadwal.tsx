@@ -30,7 +30,7 @@ export type LayarTab = {
 export type PesanJadwal = { teks: string; gagal?: boolean };
 
 export function TabelJadwal({
-  layar, tabel, pesan, sibuk, edit, children,
+  layar, tabel, pesan, sibuk, edit, children, tinggiSesuaiIsi,
 }: {
   layar: LayarTab;
   tabel: Omit<ComponentProps<typeof TabelCK>, "page" | "setPage" | "tab" | "menyegarkan">;
@@ -38,6 +38,7 @@ export function TabelJadwal({
   sibuk?: boolean;
   edit?: { berubah: boolean; buang: () => void; simpan: () => void };
   children?: ReactNode;
+  tinggiSesuaiIsi?: boolean;
 }) {
   const [halaman, setHalaman] = useState(1);
   const navigasi = useRef<HTMLDivElement>(null);
@@ -55,7 +56,7 @@ export function TabelJadwal({
 
   return <>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Tabs value={layar.tab} activationMode="manual" className="min-h-0 min-w-0 flex-1"
+    <Tabs value={layar.tab} activationMode="manual" className={"min-h-0 min-w-0 " + (tinggiSesuaiIsi ? "mb-4" : "flex-1")}
       onValueChange={(nilai) => {
         if (!blokir) batal(edit?.berubah ?? false, () => layar.pilihTab(nilai as TabJadwal));
       }}>

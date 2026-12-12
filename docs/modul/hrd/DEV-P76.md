@@ -65,3 +65,7 @@ SQL lokal lulus 78 kasus. Hasil regenerasi tipe sebelum dan sesudah migrasi iden
 ## 10 · Navigasi Pengaturan jadwal
 
 Menu samping dan hasil Cari menu menawarkan Jadwal. Pengaturan jadwal tetap terdaftar sebagai rute internal HRD supaya akses langsung, izin per peran, dan jejak halaman tetap berfungsi. Tautan Kembali ke Jadwal mengikuti pola Riwayat versi dan Dokumen.
+
+## 11 · Kebutuhan orang
+
+Kontainer tab Kebutuhan orang mengikuti tinggi tabel dan isi di bawahnya. Bilah pilihan menggunakan baris yang dapat membungkus, seperti bilah pengaturan lain. Jarak di bawah tab mengikuti jarak standar antarbagiannya.
