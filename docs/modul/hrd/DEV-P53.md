@@ -39,6 +39,8 @@ Untuk arsip, pemanggil memilih baris pertama yang lolos K dan menyertakan jam ma
 
 5. **Beberapa segmen pada tanggal yang sama.** P53 menerima satu baris efektif per orang per tanggal. Untuk menyamai L, pemanggil menjumlahkan segmen valid ke `durasiMajooMenit` dan mengirim jam dari baris acuan K. Menentukan baris K, menggabungkan status foto/izin/banding, dan memetakan data mentah ke kontrak tetap pekerjaan pengimpor atau P54. Owner perlu memastikan perlakuan beberapa segmen pada aplikasi, khususnya jika status pemeriksaannya berbeda.
 
+6. **CK tanpa jam pulang.** P53 tetap mencatat nol hadir, jam dan pembayaran hari untuk catatan tanpa pulang dan tanpa banding lupa absen disetujui. Jika K memilih baris tersebut, Sheet V memberi jam reguler penuh dan AN memberi nol lembur. Owner perlu memutuskan apakah CK mengikuti aturan hadir aplikasi pada selisih arsip ini.
+
 ## Sisa untuk PM
 
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.

@@ -51,3 +51,17 @@ test("Keputusan 138: CK dengan banding lupa absen yang disetujui tetap membayar 
     assert.equal(hasil.tf2, 7500 + tunjanganLembur);
   }
 });
+
+test("P53 CK: masuk tanpa pulang hanya dihitung setelah banding lupa absen disetujui", () => {
+  const hari = hariCK("2026-11-17", "07:00", null);
+  const hitung = () => hitungGajiCK(masukanCK({ hari: [hari] })).komponen;
+  const tanpaBanding = hitung();
+  assert.equal(tanpaBanding.hadir, 0);
+  assert.equal(tanpaBanding.jamReguler, 0);
+  assert.equal(tanpaBanding.total, 0);
+  hari.bandingLupaAbsen = true;
+  const disetujui = hitung();
+  assert.equal(disetujui.hadir, 1);
+  assert.equal(disetujui.jamReguler, 8);
+  assert.equal(disetujui.menitLemburCK, 0);
+});
