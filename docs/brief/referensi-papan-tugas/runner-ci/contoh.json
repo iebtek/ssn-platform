@@ -428,6 +428,33 @@
       "title": "Alat pantau meneruskan agent dengan effort high",
       "status": "done",
       "doneAt": "2026-12-07"
+    },
+    {
+      "code": "P49",
+      "title": "G2 · Jadwal outlet dan CK",
+      "modul": "HRD",
+      "epic": "HRD M4–M6",
+      "status": "todo",
+      "queueRank": 1,
+      "queuedSince": "2026-12-11T07:45:00+07:00"
+    },
+    {
+      "code": "P51",
+      "title": "G2 · Freelance",
+      "modul": "HRD",
+      "epic": "HRD M4–M6",
+      "status": "todo",
+      "queueRank": 2,
+      "queuedSince": "2026-12-11T07:46:00+07:00"
+    },
+    {
+      "code": "P70",
+      "title": "Effort agent per tugas",
+      "modul": "Alat Orchestrator",
+      "epic": "Alat Orchestrator & CI",
+      "status": "todo",
+      "queueRank": 3,
+      "queuedSince": "2026-12-12T11:30:00+07:00"
     }
   ],
   "agents": [

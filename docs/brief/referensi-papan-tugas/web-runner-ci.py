@@ -379,6 +379,11 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     status_utama = menunggu_utama(repo, frozenset(cards), frozenset(ok), staging, utama_sha)
 
     agent_tugas = {a["task"].lower(): a for a in agents if a["task"]}
+    siap = (item for jenis, item in cards.values() if jenis == "todo"
+            and item.get("tunggu_aba") is not True and item.get("tahan_public") is not True
+            and not teks(item.get("judul")).startswith("⏸"))
+    nomor_antre = {item["kode"].lower(): (n, waktu_json(datetime.fromtimestamp(sejak, WIB)))
+                   for n, (item, sejak) in enumerate(terminal.antrean_agent(siap, set(agent_tugas), ok), 1)}
     tugas = []
     for key, (jenis, item) in cards.items():
         kode = item["kode"]
@@ -412,6 +417,10 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
         tanggal = item.get("tanggal")
         tugas.append({"code": kode, "title": judul.removeprefix("⏸").strip(), "status": status,
                       "wait": tunggu, "attention": perhatian,
+                      "modul": teks(item.get("modul")), "epic": epics.get(key, ""),
+                      "urgent": item.get("urgent") is True,
+                      "queueRank": nomor_antre[key][0] if key in nomor_antre else None,
+                      "queuedSince": nomor_antre[key][1] if key in nomor_antre else None,
                       "doneAt": tanggal if isinstance(tanggal, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", tanggal) else ""})
 
     tugas = urut_tugas(tugas)
@@ -427,6 +436,10 @@ def urut_tugas(tugas):
     belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: URUTAN.index(t["status"]))
     done = sorted((t for t in tugas if t["status"] == "done"), key=lambda t: t.get("doneAt", ""), reverse=True)
     return belum + done[:5]
+
+
+def antrean(tugas):
+    return sorted((t for t in tugas if t.get("queueRank")), key=lambda t: t["queueRank"])
 
 
 def perhatikan(tugas, agents):
@@ -688,7 +701,7 @@ class Sumber:
             return {"asOf": waktu_json(akhir_ci), "updatedAt": waktu_json(self.pembaruan),
                     "checkpoint": checkpoint(self.progres, kini),
                     "example": False, "error": " ".join(pesan), "slotCount": SLOT,
-                    "tasks": tugas, "agents": agents, "jobs": jobs, "stats": stats,
+                    "tasks": tugas, "queue": antrean(tugas), "agents": agents, "jobs": jobs, "stats": stats,
                     "attention": perhatikan(tugas, agents)}
 
 
@@ -702,7 +715,7 @@ def snapshot_contoh():
     jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
     return {"asOf": data["asOf"], "updatedAt": None, "checkpoint": data["checkpoint"],
             "example": True, "error": "", "slotCount": SLOT,
-            "tasks": tasks, "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
+            "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
 
 
 def lokasi_bawaan():

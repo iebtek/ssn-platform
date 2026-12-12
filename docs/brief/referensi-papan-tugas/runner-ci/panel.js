@@ -321,7 +321,11 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') hideTooltip();
 });
 document.addEventListener('scroll', hideTooltip, true);
-window.addEventListener('resize', hideTooltip);
+window.addEventListener('resize', () => {
+  hideTooltip();
+  refreshQueueHint();
+  refreshTextTooltips(byId('agent-queue-rows'));
+});
 
 function wrappedCell(row, text, tag = 'span') {
   const node = element(tag, 'cell-text', text);
@@ -438,6 +442,40 @@ function refreshTextTooltips(container) {
     node.toggleAttribute('tabindex', node.scrollWidth > node.clientWidth);
     if (node.hasAttribute('tabindex')) node.tabIndex = 0;
   }
+}
+
+function taskCellText(value, tagClass) {
+  const text = element('span', value && tagClass ? `cell-text meta-tag ${tagClass}` : 'cell-text', value || '–');
+  enableTextTooltip(text);
+  return text;
+}
+const urgentTag = () => element('span', 'meta-tag tag-urgent', 'Mendesak');
+const queueDay = task => tanggal.format(new Date(task.queuedSince));
+function refreshQueueHint() {
+  const scroll = byId('agent-queue-table');
+  byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
+}
+function renderQueue(queue) {
+  byId('agent-queue-title').textContent = `Antrean agent (${queue.length})`;
+  byId('agent-queue-empty').hidden = queue.length > 0;
+  byId('agent-queue-table').hidden = !queue.length;
+  const rows = byId('agent-queue-rows');
+  rows.replaceChildren();
+  for (const task of queue) {
+    const row = rows.insertRow();
+    const title = rowTitle(row);
+    title.className = 'queue-code';
+    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', element('code', '', task.code));
+    cell(row).append(taskCellText(task.title));
+    for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
+    const priority = cell(row);
+    if (task.urgent) priority.append(urgentTag());
+    const since = element('time', 'small', `sejak ${queueDay(task)}`);
+    since.dateTime = task.queuedSince;
+    cell(row).append(since);
+  }
+  refreshTextTooltips(rows);
+  refreshQueueHint();
 }
 
 const columnLabels = { code: 'Kode', title: 'Judul', status: 'Status', agent: 'Agent', wait: 'Menunggu siapa' };
@@ -648,6 +686,7 @@ function render(data) {
   renderCheckpoint(data.checkpoint);
   renderAttention();
   byId('agent-cards').replaceChildren(...data.agents.map(agentCard));
+  renderQueue(data.queue);
   renderCi();
   renderTasks();
   const panel = document.querySelector('[role="tabpanel"]:not([hidden])');

@@ -116,6 +116,23 @@ class DataTest(unittest.TestCase):
         self.assertEqual("P71", agents[-1]["task"])
         self.assertEqual(42, agents[-1]["progress"]["percent"])
 
+    def test_antrean_urut_mendesak_dan_mengecualikan_tugas_ditahan_atau_terisi(self):
+        self.tulis("papan.json", {"todo": [
+            dict(kode="P1", antre_sejak="2026-12-10T09:00:00+07:00"),
+            dict(kode="P2", antre_sejak="2026-12-10T10:00:00+07:00", urgent=True),
+            dict(kode="P3", antre_sejak="2026-12-10T08:00:00+07:00"),
+            dict(kode="P4", antre_sejak="2026-12-09T08:00:00+07:00", urgent=True, tunggu_aba=True),
+            dict(kode="P5", antre_sejak="2026-12-10T06:00:00+07:00", urgent=True),
+            dict(kode="P6", antre_sejak="tidak valid"),
+            dict(kode="P7"),
+        ], "blocked": [dict(kode="P8", antre_sejak="2026-12-09T07:00:00+07:00")]})
+        self.tulis("agents.json", [dict(agent="C#1", judul="Terisi", brief="P5", cabang="codex/p5")])
+        tasks, _, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertEqual([("P2", 1), ("P3", 2), ("P1", 3)],
+                         [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
+        self.assertEqual("held", next(t["status"] for t in tasks if t["code"] == "P4"))
+        self.assertFalse(panel.antrean([t for t in tasks if t["code"] in {"P4", "P5", "P6", "P7", "P8"}]))
+
     def test_metadata_agent_dan_bukti_ci_cocok_dengan_head(self):
         self.tulis("papan.json", {"todo": [
             {"kode": "P1", "judul": "Tugas uji", "modul": "HRD"},
