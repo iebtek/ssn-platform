@@ -76,6 +76,15 @@ export function registerJadwalCases(test) {
     });
   });
 
+  test("BUG-19 · ringkasan Majoo di kolom K–L cocok dengan transaksi", () => {
+    const ringkasan = data.slice(0, 2).map((baris) => [...Array(10).fill(null), ...baris]);
+    const hasil = bacaMajooOmzet([...ringkasan, ...data.slice(2)], outlet, hariIni);
+
+    assert.deepEqual(hasil.ringkasan, { omzet: 1450.5, transaksi: 3 });
+    assert.deepEqual(hasil.beda, { omzet: 0, transaksi: 0 });
+    assert.deepEqual(hasil.impor.hari, [{ tanggal: "2026-11-07", omzet: 1200.5, transaksi: 2 }]);
+  });
+
   test("P50 · selisih terlihat dan nomor transaksi dapat sama di Outlet lain", () => {
     const beda = bacaMajooOmzet([["Total Transaksi", 2], ["Total Penjualan", 100], kepala,
       ["fiktif-1", "2026-11-07", "Outlet Uji Dua", 150]], outlet, hariIni);
