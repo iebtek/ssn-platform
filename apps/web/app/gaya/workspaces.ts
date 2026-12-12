@@ -38,7 +38,7 @@ export const headOffice: Workspace = {
     { name: "HRD", children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal", "Pengaturan jadwal"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen", "Periksa foto"] },
-    { name: "Gaji", children: ["Pengaturan gaji"] },
+    { name: "Gaji", children: ["Periode gaji", "Pengaturan gaji"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"] },
@@ -108,11 +108,12 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string[]>> = {
     hrd: ["HRD", "Absensi HRD", "Gaji"], logistik: ["Maintenance", "Logistik"],
-    finance: ["Finance"],
+    finance: ["Gaji", "Finance"],
   };
   const groups = headOffice.groups
     .filter((g) => semua || grup[peran]?.includes(g.name))
     .map((g) => {
+      if (g.name === "Gaji" && peran === "finance") return { ...g, children: ["Periode gaji"] };
       if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
       if (g.name === "Logistik" && !semua) return { ...g, children: ["CheckPoint", "Ambil barang"] };
       if (g.name === "Finance" && peran !== "owner")
