@@ -17,6 +17,13 @@ Pencarian menurut nama dan nomor lama tidak menemukan rujukan aktif di pgTAP, DE
 
 Tiga tes baru dijalankan oleh pengukur cakupan Node. Asersi memeriksa syarat absen masuk dan pulang, batas waktu absen offline dan pulang cepat, serta tarif pribadi nol dan pembulatan lembur CK. Cakupan baris paket menjadi 91,42% dengan ambang tetap 90%.
 
+## Revisi tes WebKit Linux
+
+Laporan WebKit Linux dari [P69](https://github.com/iebtek/ssn-platform/actions/runs/48861780754), [P47](https://github.com/iebtek/ssn-platform/actions/runs/48861788745), dan [P50](https://github.com/iebtek/ssn-platform/actions/runs/48861796016) menunjukkan pola yang sama pada percobaan awal dan retry. Arsip memuat rincian langkah dan snapshot saat gagal. Trace jaringan tidak direkam pada ketiga run.
+
+- P9t dan P9x mencari tombol **Aksi** di baris Opname yang sudah tampil dengan tombol langsung **Void**. Kode daftar memakai menu saat ada draf yang memerlukan lebih dari dua aksi. Kedua tes kini memakai aksi Void yang tersedia pada dokumen uji. Pemeriksaan dialog, posisi gulir P9t, dan ukuran dialog P9x tetap berlaku.
+- P36 kehabisan waktu pada kedua penantian, yaitu respons simpan dan respons daftar. Foto uji awal punya checksum IDAT yang salah (tersimpan ef97d826, hasil perhitungan efa2a75b). Penggantinya punya checksum valid dan dipakai oleh tes CheckPoint yang lulus di run Linux yang sama. Tes P36 tetap memeriksa respons simpan yang berhasil, respons pemuatan ulang, dan baris laporan yang muncul.
+
 ## Sisa untuk PM
 
 - P47 pada d78bfdbe memakai 20261213004700–20261213004702. P50 pada 1bc6720a memakai 20261212005000 dan 20261212005001. Nomor P50 sesudah P69 tetapi di bawah batas cek 20261213000000. Jika P47 masuk lebih dulu, P50 perlu dinomori ulang mengikuti migrasi terakhir di main.

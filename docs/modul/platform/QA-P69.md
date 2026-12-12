@@ -11,4 +11,12 @@
 
 Database uji dibuat terpisah pada port C#3. Kedua proyek database uji sudah dimatikan.
 
-Belum diuji pada P69 adalah Playwright lokal dan HP asli. Brief ini mengubah nama berkas migrasi dan tes unit. Status CI cabang, CI main dan migrasi Staging menunggu pemeriksaan PM.
+## Revisi tes WebKit
+
+| Pemeriksaan | Hasil |
+| --- | --- |
+| P9t, P9x, dan P36 di laptop | Lulus 42 tes. Masing-masing 14 pada WebKit 360 px, Chromium 360 px, dan Chromium 1280 px. Supabase jalur 3 dimatikan sesudah tes. |
+| Pemeriksaan repo | Typecheck, lint, tes unit, dan build jalur lokal lulus. Cakupan domain 91,42%. |
+| Cakupan CI cabang | Pemilih tetap mengembalikan suite penuh. Daftar Playwright WebKit memuat ketiga kasus yang sebelumnya gagal. |
+
+Belum terbukti adalah hasil WebKit Linux sesudah revisi, CI main, migrasi Staging, dan HP asli. Laporan CI lama untuk P36 hanya membuktikan kedua respons habis waktu. Hubungan dengan kegagalan dekode PNG masih perlu dikonfirmasi dari hasil Linux berikutnya.

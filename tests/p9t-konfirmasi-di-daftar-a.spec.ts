@@ -45,14 +45,21 @@ async function contoh() {
 }
 
 async function konfirmasi(page: Page, sasaran: string, tindakan: string) {
-  const pemicu = page.getByRole("button", { name: "Aksi " + sasaran, exact: true, includeHidden: true });
-  await pemicu.click();
+  const menu = page.getByRole("button", { name: "Aksi " + sasaran, exact: true, includeHidden: true });
+  // Daftar stok memakai tombol Void langsung jika semua baris punya maksimal dua aksi.
+  const pemicu = tindakan === "Void"
+    ? menu.or(page.getByRole("button", { name: "Void " + sasaran, exact: true, includeHidden: true }))
+    : menu;
+  await pemicu.scrollIntoViewIfNeeded();
+  const lewatMenu = (await pemicu.getAttribute("aria-haspopup")) === "menu";
+  if (lewatMenu) await pemicu.click();
   const posisi = () => pemicu.evaluate((el) => ({
     kiri: el.closest("[data-slot=table-container]")?.scrollLeft,
     atas: el.closest(".overflow-y-auto")?.scrollTop,
   }));
   const sebelum = await posisi();
-  await page.getByRole("menuitem", { name: tindakan, exact: true }).click();
+  if (lewatMenu) await page.getByRole("menuitem", { name: tindakan, exact: true }).click();
+  else await pemicu.click();
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
   expect(await posisi()).toEqual(sebelum);
