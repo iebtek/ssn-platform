@@ -1,0 +1,173 @@
+"""Uji panel web dengan fixture lokal, tanpa GitHub."""
+import importlib.util
+import json
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+import threading
+import unittest
+from datetime import datetime, timedelta, timezone
+from http.client import HTTPConnection
+from unittest.mock import patch
+
+LOKASI = Path(__file__).resolve().parent
+spec = importlib.util.spec_from_file_location("runner_ci", LOKASI / "web-runner-ci.py")
+panel = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(panel)
+KINI = datetime(2026, 12, 11, 7, tzinfo=timezone.utc)
+
+
+class DataTest(unittest.TestCase):
+    def setUp(self):
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        self.root = Path(folder.name)
+
+    def tulis(self, nama, data):
+        (self.root / nama).write_text(json.dumps(data), encoding="utf-8")
+
+    def test_lajur_pertama_dan_statistik_contoh(self):
+        data = panel.snapshot_contoh()
+        self.assertEqual(20, data["slotCount"])
+        self.assertEqual(26, len(data["jobs"]))
+        self.assertEqual({"peak": 8, "occupied": 1, "minutes": 991, "failed": 3}, data["stats"])
+        self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
+        self.assertEqual("01", data["jobs"][-1]["slot"])
+
+    def test_potong_jendela_dan_batasi_lajur(self):
+        jobs = [{
+            "id": i, "name": "check", "start": KINI - panel.JENDELA - timedelta(minutes=10),
+            "end": None, "wait": 0, "status": "running", "run": i, "branch": "main", "task": None,
+        } for i in range(21)]
+        rows, stats = panel.lajur(jobs, KINI, {}, [])
+        self.assertEqual(20, len({r["slot"] for r in rows if r["slot"] != "–"}))
+        self.assertEqual(21, stats["peak"])
+        self.assertEqual(20, stats["occupied"])
+        self.assertEqual(21 * 1440, stats["minutes"])
+        self.assertEqual(1450, rows[0]["duration"])
+
+    def test_urutan_tugas_status_agen_basi_dan_banner(self):
+        todo = [
+            dict(kode="P1", judul="To Do"),
+            dict(kode="P2", judul="⏸ Tunggu", urgent=True, tunggu_aba=True),
+            dict(kode="P3", judul="Giliran", giliran="Owner"),
+            dict(kode="P4", judul="Darurat", urgent=True),
+            dict(kode="P5", judul="Pekerjaan"),
+        ]
+        prod = [dict(kode=f"P{10+n}", judul="Selesai", dites=True, tanggal=f"2026-12-{n+1:02}")
+                for n in range(8)]
+        self.tulis("papan.json", dict(todo=todo, blocked=[dict(kode="P6", judul="Blokir")], prod=prod))
+        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", judul="Pekerjaan"),
+                                  dict(agent="C#2", brief="P4", cabang="codex/p4", judul="Darurat",
+                                       mulai=(KINI - timedelta(hours=1)).timestamp())])
+        self.tulis("C1.json", dict(persen=82, langkah="3/4", sekarang="Menguji alur"))
+        self.tulis("C2.json", dict(persen=67, langkah="2/3", sekarang="Tunggu PM"))
+        (self.root / "laporan-C2.txt").write_text("Hasil: bertanya\n", encoding="utf-8")
+        for nama, menit in (("C1.json", 30), ("C2.json", 31), ("laporan-C2.txt", 29)):
+            cap = (KINI - timedelta(minutes=menit)).timestamp()
+            os.utime(self.root / nama, (cap, cap))
+        ci = {"codex/p5": {"status": "running", "run": 99, "duration": 3}}
+        tasks, agents, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, ci)
+        self.assertFalse(hilang)
+        self.assertEqual(["active", "urgent", "owner", "held", "blocked", "todo"], [t["status"] for t in tasks[:6]])
+        self.assertEqual(["P17", "P16", "P15", "P14", "P13"], [t["code"] for t in tasks[6:]])
+        self.assertEqual(["waitingCI", "asking", "idle"], [a["status"] for a in agents])
+        self.assertEqual([False, True, False], [a["stale"] for a in agents])
+        self.assertEqual(99, agents[0]["ci"]["run"])
+        self.assertEqual({"tasks": ["P3"], "main": [], "staging": ["P3"], "questions": 1},
+                         panel.perhatikan(tasks, agents))
+
+    def test_agent_aktif_tidak_basi(self):
+        sesi = "00000000-0000-4000-8000-000000000001"
+        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", sesi=sesi, judul="Fiktif")])
+        self.tulis("papan.json", {})
+        self.tulis("C1.json", {"persen": 5, "langkah": "1/2"})
+        cap = (KINI - timedelta(hours=1)).timestamp()
+        os.utime(self.root / "C1.json", (cap, cap))
+        proses = subprocess.CompletedProcess([], 0, stdout=f"/usr/bin/codex exec resume {sesi} perintah\n")
+        with patch.object(panel.subprocess, "run", return_value=proses):
+            _, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertEqual("working", agents[0]["status"])
+        self.assertFalse(agents[0]["stale"])
+
+    def test_sumber_git_github_menyaring_actor_runner_dan_email(self):
+        identitas = "aktor-privat-fiktif"
+        surel = "uji" + chr(64) + "contoh.invalid"
+        self.tulis("papan.json", {"todo": [{"kode": "P1", "judul": "Tugas " + surel}]})
+        self.tulis("agents.json", [])
+        run = {"databaseId": 7, "attempt": 2, "startedAt": "2026-12-11T06:05:00Z",
+               "createdAt": "2026-12-11T06:00:00Z", "updatedAt": "2026-12-11T06:35:00Z",
+               "headBranch": "codex/p1", "status": "completed", "conclusion": "success",
+               "displayTitle": "Perbaikan P1 " + surel, "actor": {"login": identitas}}
+        job = {"id": 3, "name": "Uji " + surel, "status": "completed", "conclusion": "success",
+               "started_at": "2026-12-11T06:05:00Z", "completed_at": "2026-12-11T06:35:00Z",
+               "labels": ["ubuntu-latest"], "runner_name": identitas}
+        laptop = dict(job, id=4, name="Job laptop", labels=["self-hosted"])
+        dengan_remote = subprocess.CompletedProcess([], 0, stdout="git@github.com:contoh/panel.git\n")
+        with patch.object(panel.subprocess, "run", return_value=dengan_remote), patch.object(
+            panel, "github", side_effect=[[run], [run], [{"jobs": [job]}, {"jobs": [laptop]}]]
+        ) as gh:
+            sumber = panel.SumberGitHub(self.root)
+            jobs, ci, _ = sumber.ambil(KINI, [])
+            self.assertEqual("contoh/panel", gh.call_args_list[0].args[3])
+        tasks, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, ci)
+        rows, _ = panel.lajur(jobs, KINI, {"p1": tasks[0]["title"]}, [])
+        self.assertEqual(1, len(rows))
+        self.assertEqual((30, 5, 7), (rows[0]["duration"], rows[0]["wait"], rows[0]["run"]))
+        keluar = json.dumps((rows, tasks, agents))
+        self.assertNotIn(identitas, keluar)
+        self.assertNotIn(surel, keluar)
+        self.assertIn("[disamarkan]", keluar)
+
+    def test_snapshot_cache_dan_pulih_dari_galat(self):
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {})
+        sumber = panel.Sumber(self.root, self.root, self.root)
+        with patch.object(sumber.gh, "ambil", side_effect=[
+            ([], {}, []), panel.GitHubGagal("limit"), ([], {}, [])
+        ]) as gh:
+            awal = sumber.snapshot()
+            self.assertFalse(awal["example"])
+            self.assertTrue(awal["updatedAt"])
+            self.assertEqual(awal["updatedAt"], sumber.snapshot()["updatedAt"])
+            self.assertEqual(1, gh.call_count)
+            sumber.kedaluwarsa = 0
+            galat = sumber.snapshot()
+            self.assertIn("Batas permintaan API", galat["error"])
+            self.assertEqual(awal["updatedAt"], galat["updatedAt"])
+            sumber.kedaluwarsa = 0
+            self.assertFalse(sumber.snapshot()["error"])
+
+    def test_gh_belum_login_dan_batas_api_tanpa_stderr_mentah(self):
+        for pesan, kode in (("run gh auth login", "login"), ("HTTP 403: API rate limit exceeded", "limit")):
+            proses = subprocess.CompletedProcess([], 1, stdout="", stderr=pesan)
+            with patch.object(panel.subprocess, "run", return_value=proses):
+                with self.assertRaisesRegex(panel.GitHubGagal, f"^{kode}$"):
+                    panel.github("run", "list")
+
+
+class ServerTest(unittest.TestCase):
+    def test_loopback_host_status_dan_rute_baca(self):
+        with panel.server_panel(0, panel.snapshot_contoh) as server:
+            saya = threading.Thread(target=server.serve_forever)
+            saya.start()
+            self.addCleanup(saya.join)
+            self.addCleanup(server.shutdown)
+            self.assertEqual("127.0.0.1", server.server_address[0])
+            conn = HTTPConnection(*server.server_address, timeout=3)
+            self.addCleanup(conn.close)
+            conn.request("GET", "/api/data")
+            respons = conn.getresponse()
+            self.assertEqual(200, respons.status)
+            self.assertTrue(json.loads(respons.read())["example"])
+            conn.request("GET", "/api/data", headers={"Host": "contoh.invalid"})
+            with conn.getresponse() as respons:
+                self.assertEqual(403, respons.status)
+            conn.request("GET", "/contoh.json")
+            with conn.getresponse() as respons:
+                self.assertEqual(404, respons.status)
+
+
+if __name__ == "__main__":
+    unittest.main()

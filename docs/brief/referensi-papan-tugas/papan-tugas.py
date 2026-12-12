@@ -18,6 +18,7 @@ import time
 import tty
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from http.client import HTTPConnection
 from pathlib import Path
 
 ALAT = Path(__file__).resolve().parent
@@ -43,6 +44,26 @@ MODUL = {
 JEDA = 5
 LABEL_MODUL = "\033[48;2;39;73;109;38;2;219;234;254m"
 LABEL_EPIC = "\033[48;2;76;55;105;38;2;234;220;255m"
+
+
+
+def alamat_runner_ci():
+    catatan = Path("/tmp/ssn-pantau/web-runner-ci.json")
+    try:
+        status = json.loads(catatan.read_text(encoding="utf-8")) if catatan.is_file() else {}
+        port = status.get("port", 6868) if isinstance(status, dict) else 6868
+        if type(port) is not int or not 1 <= port <= 65535:
+            return ""
+        alamat = f"http://127.0.0.1:{port}"
+        conn = HTTPConnection("127.0.0.1", port, timeout=.15)
+        try:
+            conn.request("GET", "/status")
+            with conn.getresponse() as respons:
+                return alamat if respons.status == 200 and re.fullmatch(rb"ssn-web-runner-ci [0-9]+", respons.read(64)) else ""
+        finally:
+            conn.close()
+    except (OSError, ValueError):
+        return ""
 
 
 @dataclass
@@ -657,6 +678,8 @@ class Tampilan:
         info = f"{D}Laptop {self.kini:%H.%M} (otomatis 5 dtk) · GitHub {jam} · {R}r{D}=perbarui GitHub{R}"
         ruang = lebar - panel.lebar(judul) - panel.lebar(info)
         kepala = [judul + " " * min(40, ruang) + info] if ruang >= 1 else [judul, info]
+        if alamat := alamat_runner_ci():
+            kepala.append(pas(kecil(f"Panel web {alamat}"), lebar))
         keterangan = ["Epic " + (self.epic or "Semua")]
         if self.filter:
             keterangan.append("Modul " + FILTER[self.filter])

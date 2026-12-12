@@ -1,0 +1,684 @@
+#!/usr/bin/env python3
+"""Panel Runner CI lokal untuk PM."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+from datetime import datetime, timedelta, timezone
+import fcntl
+from functools import lru_cache
+from http.client import HTTPConnection
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import subprocess
+import sys
+import threading
+import time
+
+ALAMAT = "127.0.0.1"
+PORT = 6868
+ASET = Path(__file__).resolve().parent / "runner-ci"
+PROGRES = Path("/tmp/ssn-pantau")
+WIB = timezone(timedelta(hours=7))
+JENDELA = timedelta(hours=24)
+SLOT = 20
+
+
+def waktu(nilai):
+    if isinstance(nilai, str):
+        try:
+            hasil = datetime.fromisoformat(nilai.replace("Z", "+00:00"))
+            return hasil.astimezone(timezone.utc) if hasil.tzinfo else None
+        except ValueError:
+            return None
+    return None
+
+
+def waktu_json(nilai):
+    return nilai.isoformat(timespec="seconds") if nilai else None
+
+
+class Panel(BaseHTTPRequestHandler):
+    def log_message(self, *_args):
+        # URL dan isi permintaan tidak masuk log.
+        pass
+
+    def do_GET(self):
+        port = self.server.server_port
+        if self.headers.get("Host") not in (ALAMAT, f"{ALAMAT}:{port}"):
+            self.kirim(403, "text/plain; charset=utf-8", b"Akses hanya dari alamat panel lokal.")
+            return
+        rute = self.path.partition("?")[0]
+        if rute == "/api/data":
+            data = json.dumps(self.server.snapshot(), ensure_ascii=False).encode()
+            self.kirim(200, "application/json; charset=utf-8", data)
+        elif rute == "/status":
+            self.kirim(200, "text/plain; charset=utf-8", f"ssn-web-runner-ci {os.getpid()}".encode())
+        elif rute in ("/", "/panel.js"):
+            nama, tipe = ("panel.html", "text/html") if rute == "/" else ("panel.js", "text/javascript")
+            try:
+                isi = (ASET / nama).read_bytes()
+            except OSError:
+                self.kirim(503, "text/plain; charset=utf-8", b"Aset panel belum tersedia.")
+                return
+            self.kirim(200, tipe + "; charset=utf-8", isi)
+        else:
+            self.kirim(404, "text/plain; charset=utf-8", b"Halaman tidak ditemukan.")
+
+    def kirim(self, status, tipe, isi):
+        try:
+            self.send_response(status)
+            self.send_header("Content-Type", tipe)
+            self.send_header("Content-Length", str(len(isi)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Content-Security-Policy",
+                             "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+                             "connect-src 'self'; frame-ancestors 'none'")
+            self.end_headers()
+            self.wfile.write(isi)
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+
+
+class ServerPanel(ThreadingHTTPServer):
+    def handle_error(self, _request, _client_address):
+        # Rincian permintaan dan data sumber tetap lokal di memori.
+        pass
+
+
+def server_panel(port, snapshot):
+    server = ServerPanel((ALAMAT, port), Panel)
+    server.snapshot = snapshot
+    return server
+
+
+KODE = re.compile(r"(?<![\w/-])(?:P\d+[A-Za-z0-9]*(?:-[0-9]+)?|BUG-\d+)(?![\w/-])", re.I)
+CABANG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")
+PERAN = {"owner": "Owner", "pm": "PM", "agent": "Agent", "ci": "CI"}
+URUTAN = ("active", "urgent", "owner", "held", "blocked", "todo", "done")
+SUREL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[a-z]{2,}", re.I)
+PRIBADI = re.compile(
+    r"https?://\S+|(?<!\w)@[\w-]+|(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"
+    r"|\b(?:gh[pousr]_|github_pat_|sk-)[\w-]+"
+    r"|\b(?:email|surel|(?:nomor|no\.?)\s*(?:hp|telepon|rekening)|rekening|password|"
+    r"alamat(?:\s+rumah)?|nama (?:lengkap|akun|pemilik)|kode akses|token|api key|sisa jatah)"
+    r"\s*[:=]\s*[^·;\n]+", re.I,
+)
+PESAN_GH = {
+    "login": "GitHub CLI belum login. Buka terminal untuk menghubungkan GitHub CLI.",
+    "limit": "Batas permintaan API GitHub tercapai. Panel akan mencoba lagi.",
+    "gagal": "Data GitHub belum bisa diambil. Panel akan mencoba lagi.",
+    "hilang": "GitHub CLI (gh) belum tersedia di laptop ini.",
+    "remote": "Remote origin GitHub belum ditemukan.",
+}
+
+
+def teks(nilai, cadangan=""):
+    if not isinstance(nilai, str):
+        return cadangan
+    nilai = PRIBADI.sub("[disamarkan]", SUREL.sub("[disamarkan]", nilai))
+    return " ".join(nilai.split())[:360] or cadangan
+
+
+def cabang_aman(nilai):
+    cabang = teks(nilai)
+    return cabang if CABANG.fullmatch(cabang) else "–"
+
+
+def entri(nilai):
+    return [item for item in nilai if isinstance(item, dict)] if isinstance(nilai, list) else []
+
+
+def json_lokal(path, default):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return default
+
+
+def kode_tugas(nilai, dikenal):
+    if not isinstance(nilai, str):
+        return None
+    kandidat = Path(nilai).name.split(".", 1)[0]
+    if kandidat.lower() in dikenal:
+        return dikenal[kandidat.lower()]
+    # Nama berkas brief memakai kode sebagai awalan, diikuti slug.
+    awalan = re.match(r"^(P\d+[a-z0-9]*(?:-\d+)?|BUG-\d+)(?:-|$)", kandidat, re.I)
+    return (dikenal.get(awalan[1].lower(), awalan[1].upper()) if awalan else None)
+
+
+
+@lru_cache(maxsize=16)
+def menunggu_utama(repo, dikenal, ok, staging, utama_sha):
+    """Pilih bukti gabung dan deploy untuk giliran Owner, seperti papan terminal."""
+    if not utama_sha:
+        return {}
+    try:
+        log = subprocess.check_output(["git", "-C", str(repo), "log", "--first-parent", "-n", "200",
+                                       "--format=%H %s", "origin/main"], text=True,
+                                      stderr=subprocess.DEVNULL, timeout=3)
+    except (OSError, subprocess.SubprocessError):
+        return {}
+    hasil = {}
+    for line in log.splitlines():
+        sha, _, judul = line.partition(" ")
+        if not judul.startswith("Gabung ") or not (m := KODE.search(judul)):
+            continue
+        kode = m[0].lower()
+        if kode not in dikenal or kode in ok or kode in hasil:
+            continue
+        try:
+            berkas = subprocess.check_output(["git", "-C", str(repo), "diff", "--name-only", sha + "^1", sha],
+                                              text=True, stderr=subprocess.DEVNULL, timeout=3)
+            if not any(p.startswith("apps/") for p in berkas.splitlines()):
+                continue
+            for kepala in staging:
+                cocok = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", sha, kepala],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=3)
+                if cocok.returncode == 0:
+                    hasil[kode] = "staging"
+                    break
+            if kode not in hasil and sha in utama_sha:
+                hasil[kode] = "main"
+        except (OSError, subprocess.SubprocessError):
+            continue
+    return hasil
+
+
+def lokal(repo, alat, progres, kini, runs, utama=()):
+    papan = json_lokal(alat / "papan.json", None)
+    agen = json_lokal(alat / "agents.json", None)
+    sumber_hilang = [nama for nama, tersedia in (
+        ("papan.json", isinstance(papan, dict)), ("agents.json", isinstance(agen, list))
+    ) if not tersedia]
+    papan = papan if isinstance(papan, dict) else {}
+    cards = {}
+    for jenis in ("todo", "blocked", "prod"):
+        for item in entri(papan.get(jenis)):
+            kode = item.get("kode")
+            if isinstance(kode, str) and re.fullmatch(r"(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*", kode, re.I):
+                cards[kode.lower()] = (jenis, item)
+    dikenal = {k: v["kode"] for k, (_, v) in cards.items()}
+    brief_dir = repo / "docs/brief"
+    for path in [*brief_dir.glob("P*.md"), *brief_dir.glob("bug/BUG-*.md")]:
+        if kode := kode_tugas(path.name, dikenal):
+            dikenal.setdefault(kode.lower(), kode)
+
+    alat_agen = {a.get("agent"): a for a in entri(agen) if a.get("agent") in ("C#1", "C#2", "C#3")}
+    try:
+        proses = subprocess.run(["ps", "-ww", "-ax", "-o", "command="], capture_output=True,
+                                text=True, check=True, timeout=2).stdout
+    except (OSError, subprocess.SubprocessError):
+        proses = ""
+    agents = []
+    for n in range(1, 4):
+        id_agen = f"C#{n}"
+        a = alat_agen.get(id_agen, {})
+        cabang = cabang_aman(a.get("cabang"))
+        kode = None if a.get("judul") == "Siaga" else (
+            kode_tugas(a.get("brief"), dikenal) or kode_tugas(cabang, dikenal)
+        )
+        ci = runs.get(cabang) if kode else None
+        status = "idle"
+        if kode:
+            status = "stopped"
+            sesi = a.get("sesi")
+            if isinstance(sesi, str) and re.fullmatch(r"[a-f\d-]{20,64}", sesi, re.I) and re.search(
+                r"^\s*(?:/\S+/)?codex\s+exec\s+resume\s+[^\n]*?(?<!\S)" + re.escape(sesi) + r"(?=\s|$)",
+                proses, re.M,
+            ):
+                status = "working"
+            else:
+                laporan = progres / f"laporan-C{n}.txt"
+                try:
+                    mulai = a.get("mulai")
+                    if type(mulai) in (int, float) and laporan.stat().st_mtime >= mulai:
+                        with laporan.open(encoding="utf-8", errors="replace") as berkas:
+                            hasil = berkas.read(8192)
+                        if re.search(r"(?im)^\s*Hasil:\s*bertanya\s*$", hasil):
+                            status = "asking"
+                except OSError:
+                    pass
+                if status == "stopped" and ci and ci["status"] in ("running", "queued"):
+                    status = "waitingCI"
+        agent = {"code": id_agen, "task": kode, "title": teks(a.get("judul")) if kode else None,
+                 "branch": cabang if kode else None, "status": status,
+                 "progress": None, "stale": False, "ci": ci}
+        if kode:
+            path = progres / f"C{n}.json"
+            try:
+                with path.open(encoding="utf-8") as file:
+                    update = datetime.fromtimestamp(os.fstat(file.fileno()).st_mtime, timezone.utc)
+                    p = json.load(file)
+            except (OSError, ValueError):
+                p = None
+            if isinstance(p, dict):
+                persen = p.get("persen")
+                langkah = p.get("langkah")
+                agent["progress"] = {
+                    "percent": max(0, min(100, persen)) if type(persen) is int else None,
+                    "step": langkah if isinstance(langkah, str) and re.fullmatch(r"\d{1,3}/\d{1,3}", langkah) else None,
+                    "now": teks(p.get("sekarang")),
+                    "updatedAt": waktu_json(update),
+                }
+                agent["stale"] = status != "working" and kini - update > timedelta(minutes=30)
+        agents.append(agent)
+
+    # Kartu yang sudah digabung dapat menunggu Owner walau penugasannya sudah dilepas.
+    # Papan mencatat persetujuan Staging di berkas terpisah, seperti panel terminal.
+    ok = json_lokal(alat / "tugas-ok.json", [])
+    ok = {k.lower() for k in ok if isinstance(k, str)} if isinstance(ok, list) else set()
+    staging = tuple(sorted({r["headSha"] for r in utama if r.get("conclusion") == "success"
+                             and r.get("workflowName") == "Migrasi ssn-staging"
+                             and isinstance(r.get("headSha"), str) and re.fullmatch(r"[0-9a-f]{40}", r["headSha"])}))
+    utama_sha = frozenset(r["headSha"] for r in utama if isinstance(r.get("headSha"), str))
+    status_utama = menunggu_utama(repo, frozenset(cards), frozenset(ok), staging, utama_sha)
+
+    agent_tugas = {a["task"].lower(): a for a in agents if a["task"]}
+    tugas = []
+    for key, (jenis, item) in cards.items():
+        kode = item["kode"]
+        a = agent_tugas.get(key)
+        judul = teks(item.get("judul"), kode)
+        giliran = PERAN.get(str(item.get("giliran", "")).lower())
+        ditahan = judul.startswith("⏸") or item.get("tunggu_aba") is True or item.get("tahan_public") is True
+        perhatian = None
+        if jenis == "prod":
+            status = "done" if item.get("dites") is True else "owner"
+            tunggu = "Owner · Uji Prod" if status == "owner" else None
+        elif ditahan:
+            status, tunggu = "held", "Owner · Aba-aba" if item.get("tunggu_aba") else "Owner · ACC"
+        elif jenis == "blocked":
+            status, tunggu = "blocked", giliran or "PM"
+        elif a and a["status"] in ("working", "waitingCI"):
+            status = "active"
+            tunggu = "CI cabang" if a["status"] == "waitingCI" else giliran or "Agent"
+        elif item.get("urgent") is True:
+            status, tunggu = "urgent", giliran or "PM"
+        elif perhatian_ci := status_utama.get(key):
+            status, perhatian = "owner", perhatian_ci
+            tunggu = "Owner · Uji Staging" if perhatian == "staging" else "CI · main hijau"
+        elif giliran == "Owner":
+            status, tunggu, perhatian = "owner", "Owner · Uji Staging", "staging"
+        else:
+            status = "todo"
+            tunggu = "PM · Jawab pertanyaan" if a and a["status"] == "asking" else giliran or "PM · Antrean"
+        tanggal = item.get("tanggal")
+        tugas.append({"code": kode, "title": judul.removeprefix("⏸").strip(), "status": status,
+                      "wait": tunggu, "attention": perhatian,
+                      "doneAt": tanggal if isinstance(tanggal, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", tanggal) else ""})
+
+    tugas = urut_tugas(tugas)
+    judul_tugas = {k: teks(card.get("judul"), card["kode"]).removeprefix("⏸").strip()
+                   for k, (_, card) in cards.items()}
+    for a in agents:
+        if a["task"] and a["title"]:
+            judul_tugas.setdefault(a["task"].lower(), a["title"])
+    return tugas, agents, sumber_hilang, judul_tugas
+
+
+def urut_tugas(tugas):
+    belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: URUTAN.index(t["status"]))
+    done = sorted((t for t in tugas if t["status"] == "done"), key=lambda t: t.get("doneAt", ""), reverse=True)
+    return belum + done[:5]
+
+
+def perhatikan(tugas, agents):
+    return {"tasks": [t["code"] for t in tugas if t["status"] == "owner"],
+            "staging": [t["code"] for t in tugas if t.get("attention") == "staging"],
+            "main": [t["code"] for t in tugas if t.get("attention") == "main"],
+            "questions": sum(a["status"] == "asking" for a in agents)}
+
+
+class GitHubGagal(Exception):
+    pass
+
+
+def github(*args):
+    try:
+        hasil = subprocess.run(["gh", *args], capture_output=True, text=True, timeout=12,
+                               env={**os.environ, "GH_PROMPT_DISABLED": "1"})
+    except FileNotFoundError:
+        raise GitHubGagal("hilang") from None
+    except (OSError, subprocess.SubprocessError):
+        raise GitHubGagal("gagal") from None
+    if hasil.returncode:
+        galat = hasil.stderr.lower()
+        if "rate limit" in galat or "http 429" in galat:
+            raise GitHubGagal("limit")
+        if "gh auth login" in galat or "http 401" in galat or "bad credentials" in galat:
+            raise GitHubGagal("login")
+        raise GitHubGagal("gagal")
+    try:
+        return json.loads(hasil.stdout)
+    except ValueError:
+        raise GitHubGagal("gagal") from None
+
+
+def repo_github(repo):
+    try:
+        remote = subprocess.run(["git", "-C", str(repo), "remote", "get-url", "origin"],
+                                capture_output=True, text=True, check=True, timeout=3).stdout.strip()
+    except (OSError, subprocess.SubprocessError):
+        raise GitHubGagal("remote") from None
+    m = re.fullmatch(r"(?:https://(?:[^/@]+@)?github\.com/|(?:ssh://)?git@github\.com[:/])"
+                     r"([\w.-]+/[\w.-]+?)(?:\.git)?/?", remote)
+    if not m:
+        raise GitHubGagal("remote")
+    return m[1]
+
+
+def hasil_ci(status, kesimpulan):
+    if status == "in_progress":
+        return "running"
+    if status != "completed":
+        return "queued"
+    if kesimpulan == "success":
+        return "pass"
+    return "fail" if kesimpulan in ("failure", "timed_out", "action_required", "startup_failure") else "neutral"
+
+
+def info_run(run, kini):
+    mulai = waktu(run.get("startedAt"))
+    status = hasil_ci(run.get("status"), run.get("conclusion"))
+    akhir = waktu(run.get("updatedAt")) if status not in ("running", "queued") else kini
+    return {"status": status, "run": run["databaseId"],
+            "duration": menit(akhir - mulai) if mulai and akhir and status != "queued" else None}
+
+
+def menit(selisih):
+    return max(0, selisih.total_seconds() / 60)
+
+
+class SumberGitHub:
+    kolom = "attempt,conclusion,createdAt,databaseId,displayTitle,headBranch,headSha,startedAt,status,updatedAt,workflowName"
+
+    def __init__(self, repo):
+        self.repo = repo
+        self.selesai = {}
+
+    def ambil(self, kini, cabang_agent):
+        repo = repo_github(self.repo)
+        cutoff = kini - JENDELA
+        perintah = ("run", "list", "-R", repo, "--json", self.kolom)
+        baru = github(*perintah, "--limit", "1000", "--created", ">=" + waktu_json(cutoff))
+        # Tambahkan run lama yang masih berjalan atau diulang dalam jendela.
+        terbaru = github(*perintah, "--limit", "40")
+        if not isinstance(baru, list) or not isinstance(terbaru, list):
+            raise GitHubGagal("gagal")
+        runs = {}
+        for r in entri(terbaru + baru):
+            if type(r.get("databaseId")) is int:
+                runs[r["databaseId"]] = r
+        selesai, jobs, ci = {}, [], {}
+        hilang = []
+        for rid, r in sorted(runs.items(), key=lambda item: item[1].get("createdAt") or "", reverse=True):
+            cabang = cabang_aman(r.get("headBranch"))
+            ci.setdefault(cabang, info_run(r, kini))
+            if r.get("status") == "completed" and (waktu(r.get("updatedAt")) or cutoff) < cutoff:
+                continue
+            kunci = rid, r.get("attempt"), r.get("updatedAt")
+            items = self.selesai.get(kunci)
+            if items is None:
+                hilang.append((kunci, r, cabang))
+            else:
+                selesai[kunci] = items
+                jobs.extend(items)
+        if hilang:
+            with ThreadPoolExecutor(max_workers=4) as pelaksana:
+                permintaan = [pelaksana.submit(ambil_job, repo, run, cabang) for _, run, cabang in hilang]
+                try:
+                    for (kunci, run, _), hasil in zip(hilang, permintaan):
+                        items = hasil.result()
+                        if run.get("status") == "completed":
+                            selesai[kunci] = items
+                        jobs.extend(items)
+                except GitHubGagal:
+                    for hasil in permintaan:
+                        hasil.cancel()
+                    raise
+        for nama in sorted(set(cabang_agent) - ci.keys() - {"–"}):
+            cadangan = github(*perintah, "--limit", "1", "--branch", nama)
+            for run in entri(cadangan):
+                if type(run.get("databaseId")) is int:
+                    ci[nama] = info_run(run, kini)
+        self.selesai = selesai
+        return jobs, ci, [r for r in runs.values() if r.get("headBranch") == "main"]
+
+
+
+def ambil_job(repo, run, cabang):
+    rid = run["databaseId"]
+    halaman = github("api", f"repos/{repo}/actions/runs/{rid}/jobs?filter=all&per_page=100",
+                     "--paginate", "--slurp")
+    if not isinstance(halaman, list) or not halaman or any(
+        not isinstance(h, dict) or not isinstance(h.get("jobs"), list) for h in halaman
+    ):
+        raise GitHubGagal("gagal")
+    return [job for h in halaman for j in entri(h["jobs"]) if (job := info_job(j, run, cabang))]
+
+def info_job(job, run, cabang):
+    labels = job.get("labels")
+    if isinstance(labels, list) and any(isinstance(label, str) and (
+        label.lower() == "self-hosted" or label.lower().startswith(("macos", "windows"))
+    ) for label in labels):
+        return None
+    mulai = waktu(job.get("started_at"))
+    status = hasil_ci(job.get("status"), job.get("conclusion"))
+    akhir = waktu(job.get("completed_at"))
+    if not mulai or status == "queued" or (status != "running" and not akhir):
+        return None
+    antre = waktu(job.get("created_at")) or waktu(run.get("createdAt"))
+    kode = KODE.search(run.get("displayTitle") or "") if isinstance(run.get("displayTitle"), str) else None
+    return {"id": job.get("id", 0), "start": mulai, "end": akhir, "status": status,
+            "name": teks(job.get("name"), "Job GitHub"), "branch": cabang, "run": run["databaseId"],
+            "task": kode[0] if kode else None, "wait": menit(mulai - antre) if antre else None}
+
+
+def lajur(jobs, kini, tugas, agents):
+    cutoff = kini - JENDELA
+    slots = [None] * SLOT
+    hasil = []
+    akhir_event = []
+    for job in sorted(jobs, key=lambda j: (j["start"], str(j["id"]))):
+        mulai = job["start"]
+        akhir = job["end"] or kini
+        if akhir <= cutoff or mulai > kini or akhir < mulai:
+            continue
+        index = next((i for i, selesai in enumerate(slots) if selesai is None or selesai <= mulai), None)
+        if index is not None:
+            slots[index] = (datetime.max.replace(tzinfo=timezone.utc) if job["status"] == "running" else akhir)
+        awal_jendela = max(cutoff, mulai)
+        akhir_jendela = min(kini, akhir)
+        if akhir_jendela > awal_jendela:
+            akhir_event.extend(((awal_jendela, 1), (akhir_jendela, -1)))
+        kode = next((a["task"] for a in agents if a["task"] and a["branch"] == job["branch"]), None)
+        if not kode:
+            kode = kode_tugas(job["branch"], {}) or job["task"]
+        judul = tugas.get((kode or "").lower())
+        identitas = f"{kode} {judul}" if kode and judul else kode or (
+            "Cabang utama" if job["branch"] == "main" else "Tugas belum terhubung"
+        )
+        hasil.append({k: job[k] for k in ("name", "status", "run", "branch", "wait")} | {
+            "taskTitle": identitas, "slot": f"{index + 1:02}" if index is not None else "–",
+            "start": waktu_json(mulai), "end": waktu_json(akhir),
+            "duration": menit(akhir - mulai), "startMinute": menit(awal_jendela - cutoff),
+            "windowDuration": menit(akhir_jendela - awal_jendela),
+        })
+    peak = aktif = 0
+    for _, perubahan in sorted(akhir_event):
+        aktif += perubahan
+        peak = max(peak, aktif)
+    dipakai = sum(j["status"] == "running" and j["slot"] != "–" for j in hasil)
+    ringkasan = {"peak": max(peak, dipakai), "occupied": dipakai,
+                 "minutes": sum(j["windowDuration"] for j in hasil),
+                 "failed": sum(j["status"] == "fail" for j in hasil)}
+    return hasil, ringkasan
+
+
+class Sumber:
+    def __init__(self, repo, alat, progres):
+        self.repo = repo
+        self.alat = alat
+        self.progres = progres
+        self.gh = SumberGitHub(repo)
+        self.lock = threading.Lock()
+        self.kedaluwarsa = 0
+        self.jobs, self.ci, self.utama = [], {}, []
+        self.pembaruan = None
+        self.galat = None
+
+    def snapshot(self):
+        with self.lock:
+            kini = datetime.now(timezone.utc)
+            if time.monotonic() >= self.kedaluwarsa:
+                agents = entri(json_lokal(self.alat / "agents.json", []))
+                cabang = [cabang_aman(a.get("cabang")) for a in agents if a.get("judul") != "Siaga"]
+                try:
+                    self.jobs, self.ci, self.utama = self.gh.ambil(kini, cabang)
+                    kini = datetime.now(timezone.utc)
+                    self.pembaruan, self.galat = kini, None
+                except GitHubGagal as exc:
+                    self.galat = PESAN_GH[exc.args[0]]
+                self.kedaluwarsa = time.monotonic() + 45
+            tugas, agents, hilang, judul_tugas = lokal(self.repo, self.alat, self.progres, kini, self.ci, self.utama)
+            akhir_ci = self.pembaruan if self.galat and self.pembaruan else kini
+            jobs, stats = lajur(self.jobs, akhir_ci, judul_tugas, agents)
+            pesan = [self.galat] if self.galat else []
+            if hilang:
+                pesan.append("Berkas lokal belum tersedia atau tidak bisa dibaca: " + ", ".join(hilang) + ".")
+            return {"asOf": waktu_json(akhir_ci), "updatedAt": waktu_json(self.pembaruan),
+                    "example": False, "error": " ".join(pesan), "slotCount": SLOT,
+                    "tasks": tugas, "agents": agents, "jobs": jobs, "stats": stats,
+                    "attention": perhatikan(tugas, agents)}
+
+
+
+def snapshot_contoh():
+    data = json.loads((ASET / "contoh.json").read_text(encoding="utf-8"))
+    kini = waktu(data["asOf"])
+    tasks = urut_tugas(data["tasks"])
+    agents = data["agents"]
+    mentah = [j | {"start": waktu(j["start"]), "end": waktu(j["end"])} for j in data["jobs"]]
+    jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
+    return {"asOf": data["asOf"], "updatedAt": None, "example": True, "error": "", "slotCount": SLOT,
+            "tasks": tasks, "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
+
+
+def lokasi_bawaan():
+    folder = ASET.parent
+    if folder.name == "referensi-papan-tugas" and folder.parent.name == "brief":
+        repo = folder.parents[2]
+        utama = repo.parents[1] if repo.parent.name == ".worktrees" else repo
+        return repo, utama.parent / "alat-pm"
+    return folder.parent / "ssn-platform", folder
+
+
+
+def pid_panel(port):
+    try:
+        conn = HTTPConnection(ALAMAT, port, timeout=.2)
+        conn.request("GET", "/status")
+        with conn.getresponse() as respons:
+            m = re.fullmatch(rb"ssn-web-runner-ci ([0-9]+)", respons.read(64))
+            return int(m[1]) if respons.status == 200 and m else None
+    except OSError:
+        return None
+    finally:
+        conn.close()
+
+
+def kelola(args):
+    args.progres.mkdir(parents=True, exist_ok=True)
+    catatan = args.progres / "web-runner-ci.json"
+    with (args.progres / "web-runner-ci.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        data = json_lokal(catatan, {})
+        port = data.get("port") if isinstance(data, dict) else None
+        pid = data.get("pid") if isinstance(data, dict) else None
+        hidup = type(port) is int and type(pid) is int and pid_panel(port) == pid
+        if hidup:
+            alamat = f"http://{ALAMAT}:{port}"
+            if args.aksi == "berhenti":
+                try:
+                    os.killpg(pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                for _ in range(50):
+                    if pid_panel(port) != pid:
+                        break
+                    time.sleep(.1)
+                else:
+                    print(f"Panel masih berjalan di {alamat}.")
+                    return 1
+                catatan.unlink(missing_ok=True)
+                print(f"Panel berhenti di {alamat}.")
+            else:
+                print(alamat)
+            return 0
+        if args.aksi != "mulai":
+            catatan.unlink(missing_ok=True)
+            print("Panel lokal sedang berhenti.")
+            return int(args.aksi == "status")
+        anak = subprocess.Popen(
+            [sys.executable, "-B", str(Path(__file__).resolve()), "serve",
+             "--port", str(args.port), "--repo", str(args.repo.resolve()),
+             "--alat", str(args.alat.resolve()), "--progres", str(args.progres.resolve())]
+            + (["--contoh"] if args.contoh else []),
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+        for _ in range(50):
+            if pid_panel(args.port) == anak.pid:
+                sementara = catatan.with_suffix(".tmp")
+                sementara.write_text(json.dumps({"port": args.port, "pid": anak.pid}), encoding="utf-8")
+                sementara.replace(catatan)
+                print(f"http://{ALAMAT}:{args.port}")
+                return 0
+            if anak.poll() is not None:
+                break
+            time.sleep(.1)
+        if anak.poll() is None:
+            os.killpg(anak.pid, signal.SIGTERM)
+            anak.wait(timeout=5)
+        print("Panel lokal gagal dimulai. Periksa port dan aset panel.")
+        return 1
+
+
+def main():
+    repo, alat = lokasi_bawaan()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("aksi", choices=("serve", "mulai", "berhenti", "status"), nargs="?", default="serve")
+    parser.add_argument("--contoh", action="store_true")
+    parser.add_argument("--port", type=int, default=PORT)
+    parser.add_argument("--repo", type=Path, default=repo)
+    parser.add_argument("--alat", type=Path, default=alat)
+    parser.add_argument("--progres", type=Path, default=PROGRES)
+    args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error("Port harus antara 1 dan 65535.")
+    if args.aksi != "serve":
+        return kelola(args)
+    sumber = Sumber(args.repo, args.alat, args.progres)
+    if args.contoh:
+        data = snapshot_contoh()
+
+        def snapshot():
+            return data
+    else:
+        snapshot = sumber.snapshot
+    try:
+        with server_panel(args.port, snapshot) as server:
+            print(f"http://{ALAMAT}:{server.server_port}", flush=True)
+            server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    except (OSError, OverflowError):
+        parser.exit(1, "Server panel tidak bisa dimulai. Periksa port lokal.\n")
+
+
+if __name__ == "__main__":
+    sys.exit(main())
