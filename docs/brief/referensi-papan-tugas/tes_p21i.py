@@ -150,7 +150,7 @@ class StatusTest(unittest.TestCase):
                             berkas_sesi=lambda _: None, cabang_agent=lambda a: a["cabang"],
                             ci_laptop=lambda: ([], {}, [], []), tugas_ok=lambda: set(), tugas_prod=lambda: {},
                             gh_limpah=lambda: (False, None), daftar_brief=lambda: brief,
-                            simpan_status_agent_papan=lambda _: None, tanda_cek_pm=lambda _: "PM cek"):
+                            simpan_status_agent_papan=lambda _: None, tanda_cek_pm=lambda _: "Orchestrator Checkpoint"):
             with patch.object(panel.shutil, "get_terminal_size", return_value=terminal_size((188, 49))):
                 layar = panel.tampil()
         self.assertIn("Siaga", layar)

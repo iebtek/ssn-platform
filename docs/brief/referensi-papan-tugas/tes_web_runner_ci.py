@@ -27,12 +27,26 @@ class DataTest(unittest.TestCase):
     def tulis(self, nama, data):
         (self.root / nama).write_text(json.dumps(data), encoding="utf-8")
 
+    def test_checkpoint_memakai_waktu_ubah_bukan_isi(self):
+        path = self.root / "pm-cek.txt"
+        self.assertIsNone(panel.checkpoint(self.root, KINI))
+        path.write_text("isi tidak dipakai", encoding="utf-8")
+        for minutes, status in [(0, "segar"), (35, "segar"), (36, "lama"), (60, "lama"), (61, "sangat-lama")]:
+            with self.subTest(minutes=minutes):
+                cap = (KINI - timedelta(minutes=minutes)).timestamp()
+                os.utime(path, (cap, cap))
+                self.assertEqual(
+                    {"time": datetime.fromtimestamp(cap, panel.WIB).strftime("%H.%M"),
+                     "minutes": minutes, "status": status},
+                    panel.checkpoint(self.root, KINI),
+                )
+
     def test_lajur_pertama_dan_statistik_contoh(self):
         data = panel.snapshot_contoh()
         self.assertEqual(20, data["slotCount"])
         self.assertEqual(("C#4", "idle"), (data["agents"][-1]["code"], data["agents"][-1]["status"]))
-        self.assertEqual(26, len(data["jobs"]))
-        self.assertEqual({"peak": 8, "occupied": 1, "minutes": 991, "failed": 3}, data["stats"])
+        self.assertEqual(29, len(data["jobs"]))
+        self.assertEqual({"peak": 8, "occupied": 1, "minutes": 1091, "failed": 3}, data["stats"])
         self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
         self.assertEqual("01", data["jobs"][-1]["slot"])
 
@@ -59,7 +73,8 @@ class DataTest(unittest.TestCase):
         prod = [dict(kode=f"P{10+n}", judul="Selesai", dites=True, tanggal=f"2026-12-{n+1:02}")
                 for n in range(8)]
         self.tulis("papan.json", dict(todo=todo, blocked=[dict(kode="P6", judul="Blokir")], prod=prod))
-        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", judul="Pekerjaan"),
+        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", judul="Pekerjaan",
+                                       mulai=(KINI - timedelta(hours=1)).timestamp()),
                                   dict(agent="C#2", brief="P4", cabang="codex/p4", judul="Darurat",
                                        mulai=(KINI - timedelta(hours=1)).timestamp())])
         self.tulis("C1.json", dict(persen=82, langkah="3/4", sekarang="Menguji alur"))
@@ -76,7 +91,7 @@ class DataTest(unittest.TestCase):
         self.assertEqual(["waitingCI", "asking", "idle", "idle"], [a["status"] for a in agents])
         self.assertEqual([False, True, False, False], [a["stale"] for a in agents])
         self.assertEqual(99, agents[0]["ci"]["run"])
-        self.assertEqual({"tasks": ["P3"], "main": [], "staging": ["P3"], "questions": 1},
+        self.assertEqual({"tasks": ["P3"], "main": [], "staging": ["P3"], "review": [], "questions": 1},
                          panel.perhatikan(tasks, agents))
 
     def test_agent_keempat_tetap_ada_tanpa_entri_dan_memakai_laporan_sendiri(self):
@@ -102,9 +117,101 @@ class DataTest(unittest.TestCase):
         self.assertEqual("P71", agents[-1]["task"])
         self.assertEqual(42, agents[-1]["progress"]["percent"])
 
+    def test_pergantian_tugas_menolak_progres_dan_pertanyaan_lama(self):
+        self.tulis("papan.json", {"todo": [{"kode": "P50"}, {"kode": "P72"}]})
+        lama = (KINI - timedelta(minutes=2)).timestamp()
+        baru = KINI.timestamp()
+        agen = dict(agent="C#2", judul="Tugas awal", brief="P50", cabang="codex/p50", mulai=lama - 1)
+        self.tulis("agents.json", [agen])
+        self.tulis("C2.json", dict(persen=100, langkah="6/6", sekarang="Progres tugas awal"))
+        progres = self.root / "C2.json"
+        laporan = self.root / "laporan-C2.txt"
+        laporan.write_text("Hasil: bertanya — Perlu keputusan PM.\n", encoding="utf-8")
+        for path in (progres, laporan):
+            os.utime(path, (lama, lama))
+
+        def baca_agent():
+            tasks, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+            return agents[1], panel.perhatikan(tasks, agents)["questions"]
+
+        lama_agent, pertanyaan = baca_agent()
+        self.assertEqual(("P50", "asking", 100, 1),
+                         (lama_agent["task"], lama_agent["status"], lama_agent["progress"]["percent"], pertanyaan))
+
+        self.tulis("agents.json", [dict(agen, judul="Tugas baru", brief="P72", cabang="codex/p72", mulai=baru)])
+        agent, pertanyaan = baca_agent()
+        self.assertEqual("P72", agent["task"])
+        self.assertIsNone(agent["progress"])
+        self.assertFalse(agent["stale"])
+        self.assertEqual(0, pertanyaan)
+
+        self.tulis("C2.json", dict(persen=20, langkah="1/5", sekarang="Menguji panel baru"))
+        os.utime(progres, (baru, baru))
+        agent, pertanyaan = baca_agent()
+        self.assertEqual((20, "1/5", "Menguji panel baru"),
+                         tuple(agent["progress"][k] for k in ("percent", "step", "now")))
+        self.assertEqual(0, pertanyaan)
+
+        laporan.write_text("Hasil: bertanya. Perlu konfirmasi jadwal.\n", encoding="utf-8")
+        os.utime(laporan, (baru, baru))
+        agent, pertanyaan = baca_agent()
+        self.assertEqual(("asking", 1), (agent["status"], pertanyaan))
+
+        laporan.write_text("Hasil: selesai.\nCatatan: agent bertanya saat uji.\n", encoding="utf-8")
+        os.utime(laporan, (baru, baru))
+        self.assertEqual(0, baca_agent()[1])
+
+        self.tulis("agents.json", [dict(agen, mulai=None)])
+        self.assertIsNone(baca_agent()[0]["progress"])
+
+    def test_antrean_urut_mendesak_dan_mengecualikan_tugas_ditahan_atau_terisi(self):
+        self.tulis("papan.json", {"todo": [
+            dict(kode="P1", antre_sejak="2026-12-10T09:00:00+07:00"),
+            dict(kode="P2", antre_sejak="2026-12-10T10:00:00+07:00", urgent=True),
+            dict(kode="P3", antre_sejak="2026-12-10T08:00:00+07:00"),
+            dict(kode="P4", antre_sejak="2026-12-09T08:00:00+07:00", urgent=True, tunggu_aba=True),
+            dict(kode="P5", antre_sejak="2026-12-10T06:00:00+07:00", urgent=True),
+            dict(kode="P6", antre_sejak="tidak valid"),
+            dict(kode="P7"),
+        ], "blocked": [dict(kode="P8", antre_sejak="2026-12-09T07:00:00+07:00")]})
+        self.tulis("agents.json", [dict(agent="C#1", judul="Terisi", brief="P5", cabang="codex/p5")])
+        tasks, _, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertEqual([("P2", 1), ("P3", 2), ("P1", 3)],
+                         [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
+        self.assertEqual(["P2", "P3", "P1"], [t["code"] for t in tasks if t["status"] == "queued"])
+        self.assertEqual("held", next(t["status"] for t in tasks if t["code"] == "P4"))
+        self.assertFalse(panel.antrean([t for t in tasks if t["code"] in {"P4", "P5", "P6", "P7", "P8"}]))
+
+    def test_metadata_agent_dan_bukti_ci_cocok_dengan_head(self):
+        self.tulis("papan.json", {"todo": [
+            {"kode": "P1", "judul": "Tugas uji", "modul": "HRD"},
+            {"kode": "P2", "judul": "Tugas lain", "modul": "Platform"},
+        ], "epic": {"M4–M6": ["p1"]}})
+        self.tulis("agents.json", [
+            {"agent": "C#1", "brief": "P1", "judul": "Tugas uji", "cabang": "codex/p1", "effort": ""},
+            {"agent": "C#2", "brief": "P2", "judul": "Tugas lain", "cabang": "codex/p2", "effort": "medium"},
+        ])
+        bukti = dict(git=lambda *args: "kepala", kepala_cabang=lambda *_: "kepala", log=[])
+        ci = {"status": "pass", "run": 1, "duration": 5, "headSha": "lama", "simbol": "✅"}
+        with patch.object(panel, "bukti_kartu", return_value=bukti):
+            _, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {"codex/p1": ci})
+            self.assertEqual(("GPT 6.2 Sol · High", "HRD", "M4–M6"),
+                             tuple(agents[0][k] for k in ("model", "modul", "epic")))
+            self.assertEqual("GPT 6.2 Sol · Medium", agents[1]["model"])
+            self.assertEqual("pending", agents[0]["stages"]["ci"])
+            ci = dict(ci, headSha="kepala")
+            tasks, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {"codex/p1": ci})
+            self.assertEqual("pass", agents[0]["stages"]["ci"])
+            self.assertEqual("review", agents[0]["notice"])
+            self.assertEqual("done", agents[0]["status"])
+            self.assertEqual("pm", tasks[0]["status"])
+            self.assertEqual(("HRD", "M4–M6"), (tasks[0]["modul"], tasks[0]["epic"]))
+            self.assertEqual("", tasks[1]["epic"])
+
     def test_agent_aktif_tidak_basi(self):
         sesi = "00000000-0000-4000-8000-000000000001"
-        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", sesi=sesi, judul="Fiktif")])
+        self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", sesi=sesi, judul="Fiktif",
+                                             mulai=(KINI - timedelta(hours=2)).timestamp())])
         self.tulis("papan.json", {})
         self.tulis("C1.json", {"persen": 5, "langkah": "1/2"})
         cap = (KINI - timedelta(hours=1)).timestamp()
@@ -113,6 +220,7 @@ class DataTest(unittest.TestCase):
         with patch.object(panel.subprocess, "run", return_value=proses):
             _, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
         self.assertEqual("working", agents[0]["status"])
+        self.assertEqual(5, agents[0]["progress"]["percent"])
         self.assertFalse(agents[0]["stale"])
 
     def test_sumber_git_github_menyaring_actor_runner_dan_email(self):
@@ -143,6 +251,18 @@ class DataTest(unittest.TestCase):
         self.assertNotIn(identitas, keluar)
         self.assertNotIn(surel, keluar)
         self.assertIn("[disamarkan]", keluar)
+
+    def test_bukti_browser_memakai_percobaan_run_yang_tepat(self):
+        sumber = panel.SumberGitHub(self.root)
+        run = dict(databaseId=7, attempt=2, status="completed")
+        data = {"jobs": [{"steps": [{"name": "Uji browser", "conclusion": "success"}]}]}
+        with patch.object(panel, "repo_github", return_value="contoh/panel"), patch.object(
+            panel, "github", return_value=data
+        ) as gh:
+            self.assertTrue(sumber.bukti_browser(run))
+            self.assertTrue(sumber.bukti_browser(run))
+            gh.assert_called_once_with("run", "view", "7", "-R", "contoh/panel",
+                                       "--attempt", "2", "--json", "jobs")
 
     def test_snapshot_cache_dan_pulih_dari_galat(self):
         self.tulis("agents.json", [])

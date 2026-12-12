@@ -7,7 +7,9 @@ import fcntl
 from functools import lru_cache
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+import importlib.util
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -17,7 +19,7 @@ import sys
 import threading
 import time
 
-from pantau_agent import AGEN
+from pantau_agent import AGEN, EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, hasil_bertanya
 
 ALAMAT = "127.0.0.1"
 PORT = 6868
@@ -26,6 +28,16 @@ PROGRES = Path("/tmp/ssn-pantau")
 WIB = timezone(timedelta(hours=7))
 JENDELA = timedelta(hours=24)
 SLOT = 20
+
+
+spec = importlib.util.spec_from_file_location("pantau_codex", ASET.parent / "pantau-codex.py")
+terminal = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(terminal)
+
+TAHAP = {"Agent": "agent", "Push": "push", "CI": "ci", "Main": "main",
+         "Stg": "staging", "OK": "owner", "Prod": "production"}
+SIMBOL = {"✓": "pass", "✗": "fail", "◐": "running", "⏸": "running", "○": "pending"}
+MODEL = MODEL_AGEN.replace("gpt-", "GPT ").replace("-sol", " Sol")
 
 
 def waktu(nilai):
@@ -40,6 +52,16 @@ def waktu(nilai):
 
 def waktu_json(nilai):
     return nilai.isoformat(timespec="seconds") if nilai else None
+
+
+def checkpoint(progres, kini):
+    try:
+        diubah = datetime.fromtimestamp((progres / "pm-cek.txt").stat().st_mtime, WIB)
+    except OSError:
+        return None
+    detik = max(0, (kini - diubah).total_seconds())
+    status = "sangat-lama" if detik > 3600 else "lama" if detik > 2100 else "segar"
+    return {"time": diubah.strftime("%H.%M"), "minutes": math.ceil(detik / 60), "status": status}
 
 
 class Panel(BaseHTTPRequestHandler):
@@ -99,8 +121,8 @@ def server_panel(port, snapshot):
 
 KODE = re.compile(r"(?<![\w/-])(?:P\d+[A-Za-z0-9]*(?:-[0-9]+)?|BUG-\d+)(?![\w/-])", re.I)
 CABANG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")
-PERAN = {"owner": "Owner", "pm": "PM", "agent": "Agent", "ci": "CI"}
-URUTAN = ("active", "urgent", "owner", "held", "blocked", "todo", "done")
+PERAN = {"owner": "Owner", "pm": "Orchestrator", "orchestrator": "Orchestrator", "agent": "Agent", "ci": "Tes CI"}
+URUTAN = ("active", "urgent", "pm", "owner", "queued", "held", "blocked", "todo", "done")
 SUREL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIBADI = re.compile(
     r"https?://\S+|(?<!\w)@[\w-]+|(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"
@@ -122,6 +144,7 @@ def teks(nilai, cadangan=""):
     if not isinstance(nilai, str):
         return cadangan
     nilai = PRIBADI.sub("[disamarkan]", SUREL.sub("[disamarkan]", nilai))
+    nilai = re.sub(r"\borchestrator#\d+\b|\bPM\b", "Orchestrator", nilai, flags=re.I)
     return " ".join(nilai.split())[:360] or cadangan
 
 
@@ -190,7 +213,73 @@ def menunggu_utama(repo, dikenal, ok, staging, utama_sha):
     return hasil
 
 
-def lokal(repo, alat, progres, kini, runs, utama=()):
+def metadata_epic(papan):
+    daftar = papan.get("epic")
+    hasil = {}
+    if isinstance(daftar, dict):
+        for nama, anggota in daftar.items():
+            if isinstance(anggota, list):
+                for kode in anggota:
+                    if isinstance(kode, str):
+                        hasil.setdefault(kode.lower(), teks(nama))
+    return hasil
+
+
+def model_agent(a):
+    model = a.get("model") or MODEL_AGEN
+    label = MODEL if model == MODEL_AGEN else teks(model, MODEL)
+    effort = a.get("effort")
+    if effort in PILIHAN_EFFORT or not effort:
+        return f"{label} · {(effort or EFFORT_LAMA).capitalize()}"
+    return label
+
+
+def bukti_kartu(repo, utama, browser):
+    def git(*args):
+        try:
+            p = subprocess.run(["git", "-C", str(repo), *args], capture_output=True,
+                               text=True, timeout=3)
+            return p.stdout.strip() if p.returncode == 0 else ""
+        except (OSError, subprocess.SubprocessError):
+            return ""
+
+    def kepala_cabang(cabang, _worktree):
+        return (git("rev-parse", "-q", "--verify", "refs/heads/" + cabang)
+                or git("rev-parse", "-q", "--verify", "refs/remotes/origin/" + cabang))
+
+    @lru_cache(maxsize=128)
+    def termasuk(sha, kepala):
+        return bool(kepala) and git("rev-list", "--count", f"{kepala}..{sha}") == "0"
+
+    def pilih_main(gabung, riwayat):
+        return terminal.ci_main_gabungan(
+            gabung, riwayat, termasuk=termasuk, browser=browser,
+            perubahan=lambda sha: git("diff", "--name-only", "-z", "--no-renames", sha + "^1", sha, "--"),
+        )
+
+    log = [baris.split(" ", 1) for baris in git(
+        "log", "--first-parent", "-n", "400", "--format=%H %s", "origin/main").splitlines() if " " in baris]
+    return dict(git=git, log=log, kepala_cabang=kepala_cabang, leluhur=termasuk, pilih_main=pilih_main,
+                main=[r for r in utama if r.get("workflowName") == "CI"],
+                migrasi=[r for r in utama if r.get("workflowName") == "Migrasi ssn-staging"])
+
+
+def tahap_kartu(kode, penugasan, agent, bukti, ci, ok, prod):
+    status = {"working": "kerja", "asking": "tanya", "waitingCI": "selesai", "stopped": "diam"}[agent["status"]]
+
+    def ci_cabang(_cabang, sha):
+        if ci and ci.get("headSha") == sha:
+            return ci["simbol"], None
+        return "–", None
+
+    lokal = bukti | dict(agent=(status, penugasan.get("mulai")), ci=ci_cabang)
+    _, _, _, detail = terminal.status_tugas({"kode": kode}, {kode: penugasan}, {}, 0,
+                                            ok=ok, prod=prod, lokal=lokal)
+    tahap = {TAHAP[nama]: SIMBOL[simbol] for nama, (simbol, _) in detail["tahap"].items()}
+    return tahap, detail["pemberitahuan"]
+
+
+def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     papan = json_lokal(alat / "papan.json", None)
     agen = json_lokal(alat / "agents.json", None)
     sumber_hilang = [nama for nama, tersedia in (
@@ -215,6 +304,11 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
                                 text=True, check=True, timeout=2).stdout
     except (OSError, subprocess.SubprocessError):
         proses = ""
+    ok = json_lokal(alat / "tugas-ok.json", [])
+    ok = {k.lower() for k in ok if isinstance(k, str)} if isinstance(ok, list) else set()
+    prod = {k: item for k, (jenis, item) in cards.items() if jenis == "prod"}
+    epics = metadata_epic(papan)
+    bukti = bukti_kartu(repo, utama, browser or (lambda r: r.get("browser"))) if alat_agen else None
     agents = []
     for n, id_agen in AGEN.items():
         a = alat_agen.get(id_agen, {})
@@ -236,27 +330,28 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
                 laporan = progres / f"laporan-C{n}.txt"
                 try:
                     mulai = a.get("mulai")
-                    if type(mulai) in (int, float) and laporan.stat().st_mtime >= mulai:
+                    if type(mulai) in (int, float):
                         with laporan.open(encoding="utf-8", errors="replace") as berkas:
-                            hasil = berkas.read(8192)
-                        if re.search(r"(?im)^\s*Hasil:\s*bertanya\s*$", hasil):
-                            status = "asking"
+                            if 0 < mulai <= os.fstat(berkas.fileno()).st_mtime and hasil_bertanya(berkas.read(8192)):
+                                status = "asking"
                 except OSError:
                     pass
                 if status == "stopped" and ci and ci["status"] in ("running", "queued"):
                     status = "waitingCI"
         agent = {"code": id_agen, "task": kode, "title": teks(a.get("judul")) if kode else None,
                  "branch": cabang if kode else None, "status": status,
-                 "progress": None, "stale": False, "ci": ci}
+                 "progress": None, "stale": False,
+                 "ci": {k: ci[k] for k in ("status", "run", "duration")} if ci else None}
         if kode:
-            path = progres / f"C{n}.json"
-            try:
-                with path.open(encoding="utf-8") as file:
-                    update = datetime.fromtimestamp(os.fstat(file.fileno()).st_mtime, timezone.utc)
-                    p = json.load(file)
-            except (OSError, ValueError):
-                p = None
-            if isinstance(p, dict):
+            item = cards.get(kode.lower(), (None, {}))[1]
+            tahap, pesan = tahap_kartu(kode, a, agent, bukti, ci, ok, prod)
+            agent.update(model=model_agent(a), modul=teks(item.get("modul")),
+                         epic=epics.get(kode.lower(), ""), stages=tahap, notice=pesan)
+            if tahap["agent"] == "pass" and status == "stopped":
+                agent["status"] = status = "done"
+            p, dicatat = terminal.baca_progres(progres / f"C{n}.json", a.get("mulai"))
+            if p is not None:
+                update = datetime.fromtimestamp(dicatat, timezone.utc)
                 persen = p.get("persen")
                 langkah = p.get("langkah")
                 agent["progress"] = {
@@ -270,8 +365,6 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
 
     # Kartu yang sudah digabung dapat menunggu Owner walau penugasannya sudah dilepas.
     # Papan mencatat persetujuan Staging di berkas terpisah, seperti panel terminal.
-    ok = json_lokal(alat / "tugas-ok.json", [])
-    ok = {k.lower() for k in ok if isinstance(k, str)} if isinstance(ok, list) else set()
     staging = tuple(sorted({r["headSha"] for r in utama if r.get("conclusion") == "success"
                              and r.get("workflowName") == "Migrasi ssn-staging"
                              and isinstance(r.get("headSha"), str) and re.fullmatch(r"[0-9a-f]{40}", r["headSha"])}))
@@ -279,6 +372,11 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
     status_utama = menunggu_utama(repo, frozenset(cards), frozenset(ok), staging, utama_sha)
 
     agent_tugas = {a["task"].lower(): a for a in agents if a["task"]}
+    siap = (item for jenis, item in cards.values() if jenis == "todo"
+            and item.get("tunggu_aba") is not True and item.get("tahan_public") is not True
+            and not teks(item.get("judul")).startswith("⏸"))
+    nomor_antre = {item["kode"].lower(): (n, waktu_json(datetime.fromtimestamp(sejak, WIB)))
+                   for n, (item, sejak) in enumerate(terminal.antrean_agent(siap, set(agent_tugas), ok), 1)}
     tugas = []
     for key, (jenis, item) in cards.items():
         kode = item["kode"]
@@ -293,12 +391,16 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
         elif ditahan:
             status, tunggu = "held", "Owner · Aba-aba" if item.get("tunggu_aba") else "Owner · ACC"
         elif jenis == "blocked":
-            status, tunggu = "blocked", giliran or "PM"
+            status, tunggu = "blocked", giliran or "Orchestrator"
         elif a and a["status"] in ("working", "waitingCI"):
             status = "active"
             tunggu = "CI cabang" if a["status"] == "waitingCI" else giliran or "Agent"
+        elif a and a.get("notice") == "review":
+            status, tunggu = "pm", "Orchestrator · Tinjau dan gabungkan"
+        elif key in nomor_antre:
+            status, tunggu = "queued", None
         elif item.get("urgent") is True:
-            status, tunggu = "urgent", giliran or "PM"
+            status, tunggu = "urgent", giliran or "Orchestrator"
         elif perhatian_ci := status_utama.get(key):
             status, perhatian = "owner", perhatian_ci
             tunggu = "Owner · Uji Staging" if perhatian == "staging" else "CI · main hijau"
@@ -306,10 +408,14 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
             status, tunggu, perhatian = "owner", "Owner · Uji Staging", "staging"
         else:
             status = "todo"
-            tunggu = "PM · Jawab pertanyaan" if a and a["status"] == "asking" else giliran or "PM · Antrean"
+            tunggu = "Orchestrator · Jawab pertanyaan" if a and a["status"] == "asking" else giliran or "Orchestrator"
         tanggal = item.get("tanggal")
         tugas.append({"code": kode, "title": judul.removeprefix("⏸").strip(), "status": status,
                       "wait": tunggu, "attention": perhatian,
+                      "modul": teks(item.get("modul")), "epic": epics.get(key, ""),
+                      "urgent": item.get("urgent") is True,
+                      "queueRank": nomor_antre[key][0] if key in nomor_antre else None,
+                      "queuedSince": nomor_antre[key][1] if key in nomor_antre else None,
                       "doneAt": tanggal if isinstance(tanggal, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", tanggal) else ""})
 
     tugas = urut_tugas(tugas)
@@ -322,15 +428,20 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
 
 
 def urut_tugas(tugas):
-    belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: URUTAN.index(t["status"]))
+    belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: (URUTAN.index(t["status"]), t.get("queueRank") or 0))
     done = sorted((t for t in tugas if t["status"] == "done"), key=lambda t: t.get("doneAt", ""), reverse=True)
     return belum + done[:5]
+
+
+def antrean(tugas):
+    return sorted((t for t in tugas if t.get("queueRank")), key=lambda t: t["queueRank"])
 
 
 def perhatikan(tugas, agents):
     return {"tasks": [t["code"] for t in tugas if t["status"] == "owner"],
             "staging": [t["code"] for t in tugas if t.get("attention") == "staging"],
             "main": [t["code"] for t in tugas if t.get("attention") == "main"],
+            "review": [t["code"] for t in tugas if t["status"] == "pm"],
             "questions": sum(a["status"] == "asking" for a in agents)}
 
 
@@ -387,7 +498,8 @@ def info_run(run, kini):
     status = hasil_ci(run.get("status"), run.get("conclusion"))
     akhir = waktu(run.get("updatedAt")) if status not in ("running", "queued") else kini
     return {"status": status, "run": run["databaseId"],
-            "duration": menit(akhir - mulai) if mulai and akhir and status != "queued" else None}
+            "duration": menit(akhir - mulai) if mulai and akhir and status != "queued" else None,
+            "headSha": run.get("headSha"), "simbol": terminal.simbol_run(run)}
 
 
 def menit(selisih):
@@ -418,7 +530,8 @@ class SumberGitHub:
         hilang = []
         for rid, r in sorted(runs.items(), key=lambda item: item[1].get("createdAt") or "", reverse=True):
             cabang = cabang_aman(r.get("headBranch"))
-            ci.setdefault(cabang, info_run(r, kini))
+            if r.get("workflowName") == "CI":
+                ci.setdefault(cabang, info_run(r, kini))
             if r.get("status") == "completed" and (waktu(r.get("updatedAt")) or cutoff) < cutoff:
                 continue
             kunci = rid, r.get("attempt"), r.get("updatedAt")
@@ -427,28 +540,54 @@ class SumberGitHub:
                 hilang.append((kunci, r, cabang))
             else:
                 selesai[kunci] = items
-                jobs.extend(items)
+                job_rows, browser = items
+                if r.get("attempt") == 1:
+                    r["browser"] = browser
+                jobs.extend(job_rows)
         if hilang:
             with ThreadPoolExecutor(max_workers=4) as pelaksana:
                 permintaan = [pelaksana.submit(ambil_job, repo, run, cabang) for _, run, cabang in hilang]
                 try:
                     for (kunci, run, _), hasil in zip(hilang, permintaan):
                         items = hasil.result()
+                        job_rows, browser = items
+                        if run.get("attempt") == 1:
+                            run["browser"] = browser
                         if run.get("status") == "completed":
                             selesai[kunci] = items
-                        jobs.extend(items)
+                        jobs.extend(job_rows)
                 except GitHubGagal:
                     for hasil in permintaan:
                         hasil.cancel()
                     raise
         for nama in sorted(set(cabang_agent) - ci.keys() - {"–"}):
-            cadangan = github(*perintah, "--limit", "1", "--branch", nama)
+            cadangan = github(*perintah, "--limit", "1", "--branch", nama, "--workflow", "CI")
             for run in entri(cadangan):
                 if type(run.get("databaseId")) is int:
                     ci[nama] = info_run(run, kini)
         self.selesai = selesai
-        return jobs, ci, [r for r in runs.values() if r.get("headBranch") == "main"]
+        return jobs, ci, [r for r in sorted(runs.values(), key=lambda r: r.get("createdAt") or "", reverse=True)
+                          if r.get("headBranch") == "main"]
 
+
+
+    def bukti_browser(self, run):
+        if "browser" in run:
+            return run["browser"]
+        rid, percobaan = run.get("databaseId"), run.get("attempt")
+        if type(rid) is not int or type(percobaan) is not int or run.get("status") != "completed":
+            return None
+        try:
+            return self.browser_per_percobaan(rid, percobaan)
+        except GitHubGagal:
+            return None
+
+    @lru_cache(maxsize=128)
+    def browser_per_percobaan(self, run, percobaan):
+        data = github("run", "view", str(run), "-R", repo_github(self.repo),
+                      "--attempt", str(percobaan), "--json", "jobs")
+        jobs = entri(data.get("jobs")) if isinstance(data, dict) else []
+        return terminal.browser_dijalankan(jobs) if jobs else None
 
 
 def ambil_job(repo, run, cabang):
@@ -459,7 +598,8 @@ def ambil_job(repo, run, cabang):
         not isinstance(h, dict) or not isinstance(h.get("jobs"), list) for h in halaman
     ):
         raise GitHubGagal("gagal")
-    return [job for h in halaman for j in entri(h["jobs"]) if (job := info_job(j, run, cabang))]
+    jobs = [j for h in halaman for j in entri(h["jobs"])]
+    return [job for j in jobs if (job := info_job(j, run, cabang))], terminal.browser_dijalankan(jobs)
 
 def info_job(job, run, cabang):
     labels = job.get("labels")
@@ -545,15 +685,18 @@ class Sumber:
                 except GitHubGagal as exc:
                     self.galat = PESAN_GH[exc.args[0]]
                 self.kedaluwarsa = time.monotonic() + 45
-            tugas, agents, hilang, judul_tugas = lokal(self.repo, self.alat, self.progres, kini, self.ci, self.utama)
+            tugas, agents, hilang, judul_tugas = lokal(
+                self.repo, self.alat, self.progres, kini, self.ci, self.utama, browser=self.gh.bukti_browser,
+            )
             akhir_ci = self.pembaruan if self.galat and self.pembaruan else kini
             jobs, stats = lajur(self.jobs, akhir_ci, judul_tugas, agents)
             pesan = [self.galat] if self.galat else []
             if hilang:
                 pesan.append("Berkas lokal belum tersedia atau tidak bisa dibaca: " + ", ".join(hilang) + ".")
             return {"asOf": waktu_json(akhir_ci), "updatedAt": waktu_json(self.pembaruan),
+                    "checkpoint": checkpoint(self.progres, kini),
                     "example": False, "error": " ".join(pesan), "slotCount": SLOT,
-                    "tasks": tugas, "agents": agents, "jobs": jobs, "stats": stats,
+                    "tasks": tugas, "queue": antrean(tugas), "agents": agents, "jobs": jobs, "stats": stats,
                     "attention": perhatikan(tugas, agents)}
 
 
@@ -565,8 +708,9 @@ def snapshot_contoh():
     agents = data["agents"]
     mentah = [j | {"start": waktu(j["start"]), "end": waktu(j["end"])} for j in data["jobs"]]
     jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
-    return {"asOf": data["asOf"], "updatedAt": None, "example": True, "error": "", "slotCount": SLOT,
-            "tasks": tasks, "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
+    return {"asOf": data["asOf"], "updatedAt": None, "checkpoint": data["checkpoint"],
+            "example": True, "error": "", "slotCount": SLOT,
+            "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
 
 
 def lokasi_bawaan():
