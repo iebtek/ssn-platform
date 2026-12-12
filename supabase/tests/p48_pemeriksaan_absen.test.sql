@@ -212,5 +212,19 @@ select is((select count(*) from hrd.freelance_absen
     and diperiksa_oleh=pg_temp.uid('hrd') and diperiksa_pada is not null),2::bigint,
   'Kedua bukti P51 tetap OK dengan akun dan waktu pemeriksaan setelah upaya perubahan');
 
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+select pg_temp.bukti('foto-lama-'||selisih),'masuk','P48-crew','P48-crew','00',pg_temp.hari()+1-selisih,
+  ((pg_temp.hari()+1-selisih)+time '08:00') at time zone 'Asia/Jakarta',
+  statement_timestamp(),false,'dalam_radius','p48/foto-lama-'||selisih,false
+from (values (89),(90)) f(selisih);
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select is(hrd_p48_dashboard()->'foto'->>'sejak',(pg_temp.hari()+1-89)::text,
+  'Dashboard membaca 90 tanggal WIB termasuk hari ini');
+select is((select f->>'status' from jsonb_array_elements(hrd_p48_foto(pg_temp.hari()+1-90,pg_temp.hari()+1-90)) f
+  where f->>'subjek'='P48-crew'),'belum','Foto lebih lama masih bisa dibuka melalui filter Periksa foto');
+reset role;
+
 select * from finish();
 rollback;

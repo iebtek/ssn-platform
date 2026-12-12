@@ -101,6 +101,9 @@ language sql stable set search_path='' as $$
   where cardinality(h.sebab)>0 or h.status is not null or cardinality(h.atribut)>0
 $$;
 
+-- Filter foto Freelance memakai waktu masuk shift sebelum membentuk pasangan selfie.
+create index p48_freelance_shift_masuk on hrd.freelance_shift(masuk);
+
 create function hrd.p48_foto_data(p_awal date,p_akhir date,p_sumber text default null,p_subjek text default null)
 returns table(sumber text,subjek text,tanggal date,nama text,outlet_id text,outlet text,bukti jsonb,
   masuk timestamptz,pulang timestamptz,status text,atribut text[],alasan text,revisi uuid,terkunci boolean)
@@ -117,7 +120,8 @@ language sql stable set search_path='' as $$
       a.id,a.jenis,a.waktu,a.foto,a.lokasi,a.offline,a.status_foto,s.masuk,s.pulang,s.keputusan is not null
     from hrd.foto_shift_freelance a join hrd.freelance_shift s on s.id=a.shift_id
     where (p_sumber is null or p_sumber='freelance') and (p_subjek is null or a.shift_id::text=p_subjek)
-      and (p_awal is null or a.tanggal>=p_awal) and a.tanggal<=p_akhir
+      and (p_awal is null or s.masuk >= (p_awal::timestamp at time zone 'Asia/Jakarta'))
+      and s.masuk < ((p_akhir+1)::timestamp at time zone 'Asia/Jakarta')
   ), dinilai as (
     select b.*,p.id revisi,p.atribut,p.alasan,
       coalesce(b.status_foto,case when b.sumber='crew' and b.id=any(p.bukti)
@@ -389,7 +393,7 @@ begin
     'foto',(select jsonb_build_object('jumlah',count(*),'sejak',min(f.tanggal),
       'lokasi',count(*) filter (where b->>'lokasi' in ('luar_radius','gps_gagal')),
       'freelance',count(distinct f.subjek) filter (where f.sumber='freelance'))
-      from hrd.p48_foto_data(null,hari) f cross join lateral jsonb_array_elements(f.bukti) b
+      from hrd.p48_foto_data(hari-89,hari) f cross join lateral jsonb_array_elements(f.bukti) b
       where b->>'status'='belum' and not f.terkunci),
     'pengajuan',(select coalesce(jsonb_object_agg(p.jenis,p.jumlah),'{}')
       from (select a.jenis,count(*) jumlah from hrd.pengajuan a where a.status='Menunggu HRD' group by a.jenis) p)));
