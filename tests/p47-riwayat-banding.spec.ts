@@ -66,12 +66,17 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
         baris: bulanLalu ? [
           { ...kosongPulang, tanggal: "2026-11-30", fase_banding: "lewat", batas_banding: "2026-12-02T16:59:00Z" },
           { ...dasar, tanggal: "2026-11-29", jadwal: "libur" },
+          { ...dasar, tanggal: "2026-11-28", masuk: "07:00", pulang: "15:40",
+            jam: { ...jam, jam_masuk: "07:00", jam_pulang: "15:00", mode_lembur: "per_jam" } },
+          { ...dasar, tanggal: "2026-11-27", masuk: "09:45", pulang: "21:45", lembur: true },
         ] : [
           { ...kosongPulang, tanggal: hariIni },
           { ...kosongPulang, banding: terkirim ? [{ id: "uji-p47", nomor, status: "Menunggu HRD", rincian: "lupa_absen", tf2: false }] : [] },
           { ...dasar, tanggal: "2026-12-27", masuk: "09:45", pulang: "21:45", perlu_dicek: true },
           { ...dasar, tanggal: "2026-12-26", masuk: "09:51", pulang: "21:45", atribut: ["Apron"] },
-          ...Array.from({ length: 25 }, (_, i) => ({ ...dasar, tanggal: "2026-12-" + String(25 - i).padStart(2, "0") })),
+          { ...dasar, tanggal: "2026-12-25", masuk: "09:45", pulang: "21:45", lembur: true },
+          { ...dasar, tanggal: "2026-12-24", atribut: ["Topi"] },
+          ...Array.from({ length: 23 }, (_, i) => ({ ...dasar, tanggal: "2026-12-" + String(23 - i).padStart(2, "0") })),
         ],
       };
       return route.fulfill({ json: kalender });
@@ -104,8 +109,16 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(tabel.getByText("Alpa", { exact: true })).toHaveCount(0);
     await expect(tabel.getByText("Apron")).toBeVisible();
     await expect(navigasi).toBeVisible();
-    await expect(page.getByRole("region", { name: "Hadir" })).toContainText("1 hari");
-    await expect(page.getByRole("region", { name: "Total jam" })).toContainText("12 j 0 m");
+    const hadir = page.getByRole("region", { name: "Hadir" });
+    const lembur = page.getByRole("region", { name: "Lembur" });
+    const atribut = page.getByRole("region", { name: "Pelanggaran atribut" });
+    await expect(hadir.getByText("periode 1–29 Des", { exact: true })).toBeVisible();
+    await expect(hadir).toContainText("2 hari");
+    await expect(lembur.getByText("Jum, 25 Des", { exact: true })).toBeVisible();
+    await expect(lembur).not.toContainText("mnt CK");
+    await expect(atribut.getByText("Sab, 26 Des · Apron", { exact: true })).toBeVisible();
+    await expect(atribut).not.toContainText("Topi");
+    await expect(page.getByRole("region", { name: "Total jam" })).toContainText("24 j 0 m");
     const ukuran = await tabel.locator("..").evaluate((el) => ({ luar: el.clientWidth, isi: el.scrollWidth }));
     if (page.viewportSize()!.width === 360) expect(ukuran.isi).toBeGreaterThan(ukuran.luar);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
@@ -117,6 +130,10 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(tabel.getByLabel("Lewat batas banding")).toBeVisible();
     await expect(navigasi).toHaveCount(0);
     await expect(tabel.getByRole("link", { name: /Banding/ })).toHaveCount(0);
+    await expect(hadir.getByText("periode 1–30 Nov", { exact: true })).toBeVisible();
+    await expect(lembur.getByText("Sab, 28 Nov · 40 mnt CK", { exact: true })).toBeVisible();
+    await expect(atribut).toHaveText("Pelanggaran atribut0 kali");
+    await expect(page.getByRole("region", { name: "Telat" })).toHaveText("Telat0 kali");
     await foto(page, "riwayat-lewat-batas");
 
     await page.getByRole("combobox", { name: "Periode" }).click();
@@ -154,7 +171,8 @@ test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, inf
     const riwayat = await crew.newPage();
     const supplier = await inventory.newPage();
     await rpc(riwayat, "hrd_riwayat_absen", {
-      bulan: "2026-12", hari_ini: hariIni, pilihan_bulan: ["2026-12"], baris: [kosongPulang],
+      bulan: "2026-12", hari_ini: hariIni, pilihan_bulan: ["2026-12"],
+      baris: [kosongPulang, { ...dasar, tanggal: "2026-12-27", atribut: ["Topi", "Apron", "Sarung tangan", "Sepatu"] }],
     });
     await Promise.all([riwayat.goto("/outlet/riwayat-absen/"), supplier.goto("/central-kitchen/supplier/")]);
     async function posisi(page: Page, nama: string) {
@@ -166,6 +184,14 @@ test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, inf
       const [t, h, f] = await Promise.all([tabel.boundingBox(), heading.boundingBox(), filter.boundingBox()]);
       return { tabel: t!.x - h!.x, filter: f!.x - h!.x };
     }
+    await expect(riwayat.getByRole("region", { name: "Hadir" })).toHaveText("Hadir0 hari");
+    await expect(riwayat.getByRole("region", { name: "Lembur" })).toHaveText("Lembur0 hari");
+    await expect(riwayat.getByRole("region", { name: "Total jam" })).not.toContainText("yang sudah dihitung");
+    const atribut = riwayat.getByRole("region", { name: "Pelanggaran atribut" });
+    const keterangan = atribut.getByText("Min, 27 Des · Topi, Apron, Sarung tangan, Sepatu", { exact: true });
+    await expect(keterangan).toBeVisible();
+    const [kotakKeterangan, kartu] = await Promise.all([keterangan.boundingBox(), atribut.boundingBox()]);
+    expect(kotakKeterangan!.x + kotakKeterangan!.width).toBeLessThan(kartu!.x + kartu!.width);
     const [layarRiwayat, layarSupplier] = await Promise.all([posisi(riwayat, "Riwayat absen"), posisi(supplier, "Supplier")]);
     expect(Math.abs(layarRiwayat.tabel - layarSupplier.tabel)).toBeLessThanOrEqual(2);
     expect(Math.abs(layarRiwayat.filter - layarSupplier.filter)).toBeLessThanOrEqual(2);
