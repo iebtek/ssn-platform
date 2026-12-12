@@ -148,7 +148,8 @@ def cek_pm():
     path = pantau.PROGRES / "cek-pm-p25.json"
     with pantau.kunci(pantau.PROGRES / ".cek-pm-p25.lock"):
         lama = pantau.baca(path, {})
-        agents = pantau.daftar()
+        terdaftar = pantau.agen_terdaftar(pantau.daftar())
+        agents = list(terdaftar.values())
         kini = pantau.keadaan_pantauan(agents, lama, lengkapi=True)
         aktif = {a["cabang"] for a in kini["agent"].values() if a["cabang"]}
         try:
@@ -158,8 +159,7 @@ def cek_pm():
         main, ci_main = main_per_tugas(agents)
         panel = None
         baris, laporan = [], {}
-        for nama in pantau.AGEN.values():
-            a = next((a for a in agents if a["agent"] == nama), {})
+        for nama, a in terdaftar.items():
             cab = a.get("cabang", "")
             baru = bool(a.get("mulai") and pantau.laporan_baru(a))
             try:
@@ -199,8 +199,8 @@ def cek_pm():
         perubahan = keadaan != lama
         pantau.simpan_json(path, keadaan)
         pantau.simpan(pantau.PROGRES / "pm-cek.txt", (datetime.now(WIB).strftime("%H:%M") + "\n").encode())
-    baris[4] += " | " + " · ".join(model_orchestrator.pesan(model))
-    return [*baris[:9], "BERUBAH" if perubahan else "TETAP"]
+    baris[len(terdaftar)] += " | " + " · ".join(model_orchestrator.pesan(model))
+    return [*baris[:max(9, len(terdaftar) + 5)], "BERUBAH" if perubahan else "TETAP"]
 
 
 def kelompok(path):

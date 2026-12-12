@@ -24,13 +24,7 @@ LABEL = "id.sngroup.ssn-pantau"
 BASI = 2 * 60 * 60
 BATAS_AGENT = 90 * 60
 BATAS_CI = 120 * 60
-AGEN = {"1": "C#1", "2": "C#2", "3": "C#3", "4": "C#4"}
-WORKTREE_BAWAAN = {
-    "C#1": ".worktrees/p3",
-    "C#2": ".worktrees/p4",
-    "C#3": ".worktrees/p5",
-    "C#4": ".worktrees/p6",
-}
+NAMA_AGEN = re.compile(r"C#([0-9]+)")
 KODE = re.compile(r"^(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*$", re.I)
 MODEL_AGEN = "gpt-6.2-sol"
 EFFORT_BARU = "medium"
@@ -90,10 +84,29 @@ def cari(data, nama):
     return cocok[0]
 
 
+def agen_terdaftar(data):
+    agents = {}
+    for a in data:
+        nama = a.get("agent") if isinstance(a, dict) else None
+        if isinstance(nama, str) and NAMA_AGEN.fullmatch(nama):
+            agents[nama] = a
+    return dict(sorted(agents.items(), key=lambda item: int(item[0][2:])))
+
+
+def nama_slot_panel(agents, minimum):
+    nama = set(agents) | {f"C#{n}" for n in range(1, minimum + 1)}
+    return sorted(nama, key=lambda id_agen: int(id_agen[2:]))
+
+
 def nama_agen(nilai):
-    nama = AGEN.get(nilai.removeprefix("C").removeprefix("#"))
-    if not nama:
-        raise argparse.ArgumentTypeError("Pilih C#1, C#2, C#3, atau C#4.")
+    try:
+        terdaftar = agen_terdaftar(daftar())
+    except (OSError, RuntimeError, ValueError) as galat:
+        raise argparse.ArgumentTypeError(str(galat)) from galat
+    nama = "C#" + nilai.removeprefix("C").removeprefix("#")
+    if nama not in terdaftar:
+        pilihan = ", ".join(terdaftar) or "belum ada agent terdaftar"
+        raise argparse.ArgumentTypeError(f"Pilih agent dari agents.json ({pilihan}).")
     return nama
 
 
@@ -143,9 +156,15 @@ def berkas_agen(a, awalan, ekstensi):
     return PROGRES / f"{awalan}{a['agent'].replace('#', '')}.{ekstensi}"
 
 
+def lokasi_worktree(a):
+    nama = NAMA_AGEN.fullmatch(a["agent"])
+    if not nama:
+        raise RuntimeError("Nama agent tidak valid.")
+    return a.get("worktree") or f".worktrees/p{int(nama[1]) + 2}"
+
+
 def worktree(a):
-    lokasi = a.get("worktree") or WORKTREE_BAWAAN.get(a.get("agent"), "")
-    jalur = (REPO / lokasi).resolve()
+    jalur = (REPO / lokasi_worktree(a)).resolve()
     if not jalur.is_relative_to(REPO.resolve() / ".worktrees"):
         raise RuntimeError("Worktree agent di luar direktori worktree repo.")
     return jalur

@@ -21,7 +21,8 @@ import threading
 import time
 
 import status_model as model_orchestrator
-from pantau_agent import AGEN, EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, hasil_bertanya
+from pantau_agent import (EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, agen_terdaftar,
+                          hasil_bertanya, nama_slot_panel)
 
 ALAMAT = "127.0.0.1"
 PORT = 6868
@@ -432,7 +433,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
         if kode := kode_tugas(path.name, dikenal):
             dikenal.setdefault(kode.lower(), kode)
 
-    alat_agen = {a.get("agent"): a for a in entri(agen) if a.get("agent") in AGEN.values()}
+    alat_agen = agen_terdaftar(entri(agen))
     try:
         proses = subprocess.run(["ps", "-ww", "-ax", "-o", "command="], capture_output=True,
                                 text=True, check=True, timeout=2).stdout
@@ -444,7 +445,8 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     epics = metadata_epic(papan)
     bukti = bukti_kartu(repo, utama, browser or (lambda r: r.get("browser"))) if alat_agen else None
     agents = []
-    for n, id_agen in AGEN.items():
+    for id_agen in nama_slot_panel(alat_agen, 4):
+        n = id_agen[2:]
         a = alat_agen.get(id_agen, {})
         cabang = cabang_aman(a.get("cabang"))
         kode = None if a.get("judul") == "Siaga" else (
