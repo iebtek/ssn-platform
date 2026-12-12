@@ -22,7 +22,7 @@ type DataPeriode = {
   tanda: string | null; overlay: OverlayGaji;
 };
 
-Deno.serve(handlerPeriode({
+const gaji = handlerPeriode({
   async aktor(token) {
     const respons = await fetch(url + "/auth/v1/user", {
       headers: { authorization: token, apikey: kunci }, signal: AbortSignal.timeout(8000),
@@ -43,12 +43,37 @@ Deno.serve(handlerPeriode({
     const tersaji = tampilkanRekap(snapshot, data.overlay, null, data.tanda);
     if (!tandaTutup) return batasiRincian(tersaji, peran);
     if (tandaTutup !== data.tanda) throw new GalatPeriode("Sumber periode berubah. Buka ulang peringatan sebelum menutup.", 409);
-    const orang = tersaji.orang.map(({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat }) =>
-      ({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat }));
+    const orang = tersaji.orang.map(({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2 }) =>
+      ({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2 }));
     await rpc("hrd_p54_tutup", { ...permintaan, p_tanda: tandaTutup, p_snapshot: { ...snapshot, orang } });
     const akhir: DataPeriode = await rpc("hrd_p54_sumber", permintaan);
     if (!akhir.snapshot) throw new GalatPeriode("Penutupan periode belum bisa diperiksa.", 502);
     return batasiRincian(tampilkanRekap(akhir.snapshot, akhir.overlay, akhir.ditutup, null), peran);
   },
-}));
+});
 
+
+async function retensi(req: Request) {
+  const otorisasi = Deno.env.get("P54_RETENSI_SCHEDULER");
+  if (req.method !== "POST" || !otorisasi || req.headers.get("x-p54-retensi") !== otorisasi) {
+    return new Response(null, { status: 403 });
+  }
+  try {
+    const foto: { bucket: string; jalur: string }[] = await rpc("hrd_p54_foto_kedaluwarsa", {});
+    const bucket = new Map<string, string[]>();
+    for (const { bucket: nama, jalur } of foto) bucket.set(nama, [...(bucket.get(nama) ?? []), jalur]);
+    for (const [nama, prefixes] of bucket) {
+      const respons = await fetch(url + "/storage/v1/object/" + nama, {
+        method: "DELETE",
+        headers: { authorization: "Bearer " + server, apikey: server, "content-type": "application/json" },
+        body: JSON.stringify({ prefixes }), signal: AbortSignal.timeout(10000),
+      });
+      if (!respons.ok) return new Response(null, { status: 502 });
+    }
+    return new Response(null, { status: 204 });
+  } catch {
+    return new Response(null, { status: 502 });
+  }
+}
+
+Deno.serve((req) => new URL(req.url).searchParams.get("aksi") === "retensi" ? retensi(req) : gaji(req));

@@ -1,5 +1,5 @@
-import type { ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { useState, type ReactNode } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BadgeDollarSign, CircleAlert, Clock3, Users } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -9,13 +9,17 @@ import { Stepper } from "../../_hrd/absensi/stepper";
 import { JudulGaji } from "../../_hrd/gaji/bagian";
 import { alamatTransfer, statusPerOrang, urlPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
 import { useAkses } from "../../masuk/sesi";
+import { headOffice, menuItems } from "../../gaya/workspaces";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { AksiKartuRingkas, TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { labelHari } from "../periksa-foto/data";
-import { labelBulan } from "../rekap-absen/data";
+import { bulanValid, labelBulan } from "../rekap-absen/data";
+import { TutupPeriode } from "./tutup";
+
+const transferTersedia = menuItems(headOffice, false).some((menu) => menu.path === alamatTransfer);
 
 type RingkasanProps = { data: PeriodeGajiTersaji; aksesAbsen: boolean; children: ReactNode };
 export function RingkasanPeriode({ data, aksesAbsen, children }: RingkasanProps) {
@@ -30,7 +34,7 @@ export function RingkasanPeriode({ data, aksesAbsen, children }: RingkasanProps)
     { nama: "Foto belum dicek", jumlah: fotoBelum, href: aksesAbsen ? "/head-office/periksa-foto/?sejak=" + b + "-01" : null },
     { nama: "Banding menunggu", jumlah: bandingMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=banding&bulan=" + b : null },
     { nama: "Izin menunggu", jumlah: izinMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=izin&bulan=" + b : null },
-    { nama: "Pembayaran menunggu", jumlah: data.bayar.length ? belum : null, href: "/head-office/transfer-karyawan/?bulan=" + b },
+    { nama: "Pembayaran menunggu", jumlah: data.bayar.length ? belum : null, href: transferTersedia ? alamatTransfer + "?bulan=" + b : null },
     { nama: "Karyawan tanpa absen", jumlah: data.tidakTampil.length, href: aksesAbsen ? "/head-office/data-karyawan/" : null },
   ];
   const adaAngka = data.orang.every((o) => o.nominal !== null);
@@ -47,10 +51,14 @@ export function RingkasanPeriode({ data, aksesAbsen, children }: RingkasanProps)
       ikon: CircleAlert, catatan: "Peringatan sebelum membayar" },
   ];
   return <>
-    <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
+    <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4
+      [&_[role=img]]:hidden [&_p.tabular-nums]:flex-wrap [&_p.tabular-nums]:whitespace-normal
+      [&_p.tabular-nums]:wrap-anywhere max-sm:[&_p.tabular-nums]:text-lg">
       {kartu.map(({ judul, nilai, format, satuan, ikon: Ikon, catatan }) => <KartuRingkasHariIni
         key={judul} kunci={"periode-gaji:" + judul} nilai={nilai} formatNilai={format} satuan={satuan}
-        judul={judul} keterangan={catatan} ikon={<Ikon />} segmen={[]} diam />)}
+        judul={judul} ikon={<Ikon />} segmen={[]} diam selaluTerbuka>
+        <span className="block text-xs text-muted-foreground">{catatan}</span>
+      </KartuRingkasHariIni>)}
     </div>
     {children}
     <section aria-label="Temuan" className="grid min-w-0 gap-2">
@@ -63,17 +71,22 @@ export function RingkasanPeriode({ data, aksesAbsen, children }: RingkasanProps)
   </>;
 }
 
-export function Periode({ bulan, data }: { bulan: string; data?: PeriodeGajiTersaji }) {
+export function Periode({ bulan, data, segarkan }: { bulan: string; data?: PeriodeGajiTersaji; segarkan: () => void }) {
   const router = useRouter();
   const akses = useAkses();
+  const [bukaTutup, aturBukaTutup] = useState(false);
+  const riwayat = useSearchParams().get("ditutup");
   const peran = akses.status === "aktif" ? akses.peran : "";
   const aksesAbsen = peran !== "finance";
   const hari = hariIni();
   const bulanKini = hari.slice(0, 7);
   const tahun = bulan.slice(0, 4);
   const periode = periodeGaji(bulan);
-  const semuaDibayar = (tahap: 1 | 2) => !!data?.orang.length && data.orang.every((o) =>
-    data.bayar.some((t) => t.karyawan_id === o.id && t.tahap === tahap && t.status === "dibayar"));
+  const semuaDibayar = (tahap: 1 | 2) => !!data?.orang.length && data.orang.every((o) => {
+    if (!o.nominal) return false;
+    if ((tahap === 1 ? o.nominal.tf1 : o.nominal.tf2) <= 0) return true;
+    return data.bayar.some((t) => t.karyawan_id === o.id && t.tahap === tahap && t.status === "dibayar");
+  });
   const langkah = langkahGaji(periode, new Date(), !!data?.ditutup, semuaDibayar(1), semuaDibayar(2));
   const bolehTutup = !!data && bolehTutupGaji(peran, periode, hari, !!data.ditutup);
   const tujuan = alamatTransfer + "?bulan=" + bulan.slice(0, 7) + "&tahap=" + (langkah === 2 ? "2" : "1");
@@ -91,11 +104,13 @@ export function Periode({ bulan, data }: { bulan: string; data?: PeriodeGajiTers
       </div>
       <div className="flex flex-wrap gap-2">
         <Button asChild><Link href={urlPeriode(bulan, "rekap")}>Buka Rekap gaji</Link></Button>
-        {langkah > 0 && <Button variant="outline" asChild><Link href={tujuan}>Buka Transfer karyawan</Link></Button>}
+        {langkah > 0 && (transferTersedia
+          ? <Button variant="outline" asChild><Link href={tujuan}>Buka Transfer karyawan</Link></Button>
+          : <Button variant="outline" disabled>Transfer karyawan belum tersedia</Button>)}
         {langkah === 0 && aksesAbsen && <Button variant="outline" asChild>
           <Link href={"/head-office/rekap-absen/?bulan=" + bulan.slice(0, 7) + "&tab=perlu-dicek"}>Buka Perlu dicek</Link>
         </Button>}
-        {bolehTutup && <Button variant="outline" disabled>Tutup periode</Button>}
+        {bolehTutup && <Button variant="outline" onClick={() => aturBukaTutup(true)}>Tutup periode</Button>}
       </div>
     </section>;
   return <>
@@ -109,7 +124,15 @@ export function Periode({ bulan, data }: { bulan: string; data?: PeriodeGajiTers
         opsi={Array.from({ length: Number(bulanKini.slice(0, 4)) - 1899 }, (_, i) => String(Number(bulanKini.slice(0, 4)) - i))
           .map((t) => ({ value: t, label: t }))} />
     </div>
+    {bulanValid(riwayat) && <p role="status" className="rounded-lg border p-3">
+      Periode {labelBulan(riwayat)} ditutup. <Link href={urlPeriode(riwayat + "-01")} className="text-primary underline">Buka riwayat</Link>
+    </p>}
     <Stepper langkah={langkahIsi} aktif={langkah} />
     {data ? <RingkasanPeriode data={data} aksesAbsen={aksesAbsen}>{aksi}</RingkasanPeriode> : aksi}
+    {data && bolehTutup && <TutupPeriode data={data} buka={bukaTutup} ubah={aturBukaTutup} segarkan={segarkan}
+      selesai={() => {
+        aturBukaTutup(false);
+        router.push(urlPeriode(periode.berikutnya) + "&ditutup=" + bulan.slice(0, 7));
+      }} />}
   </>;
 }

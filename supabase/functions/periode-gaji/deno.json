@@ -8,6 +8,7 @@
     "#domain/hrd/pengajuan": "./domain/hrd/pengajuan.ts",
     "#domain/hrd/jam-absen": "./domain/hrd/jam-absen.ts",
     "#domain/hrd/tarif-gaji": "./domain/hrd/tarif-gaji.ts",
-    "#domain/logistik": "./domain/logistik.ts"
+    "#domain/logistik": "./domain/logistik.ts",
+    "#domain/karyawan-resign": "./domain/karyawan-resign.ts"
   }
 }

@@ -9,6 +9,7 @@ import { statusRekapGaji } from "../../../../../packages/domain/src/hrd/periode-
 import type { PegawaiTersaji } from "../../../../../packages/domain/src/hrd/rekap-gaji";
 import { JudulGaji, StatusRekapGaji } from "../../_hrd/gaji/bagian";
 import { rupiahGaji, statusPerOrang, urlPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
@@ -85,7 +86,8 @@ export function Rekap({ bulan, data, memuat }: { bulan: string; data?: PeriodeGa
           return {
             id: o.id,
             sel: [oBuka ? <Link key="nama" data-tujuan-rincian href={buka(o.id)}
-              className="inline-block max-w-28 truncate align-middle sm:max-w-44" title={o.nama}>{o.nama}</Link> : o.nama,
+              aria-label={o.nama}><TeksSel className="max-w-28 sm:max-w-44">{o.nama}</TeksSel></Link>
+              : <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{o.nama}</TeksSel>,
             <StatusRekapGaji key="status" data={data} id={o.id} />,
             o.id, o.outlet, o.jabatan, o.ringkasanHadir === null ? "—" : formatNumber(o.ringkasanHadir),
             rupiahGaji(o.nominal?.tf1), rupiahGaji(o.nominal?.tf2), rupiahGaji(o.nominal?.total)],

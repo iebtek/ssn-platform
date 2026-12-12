@@ -1,0 +1,156 @@
+import { readFile } from "node:fs/promises";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { PegawaiTersaji, PeriodeGajiTersaji } from "../packages/domain/src/hrd/rekap-gaji";
+import { storagePeran } from "./local-auth.mjs";
+import { contohPagination } from "./p21f-fixture-pagination";
+
+const bulan = "2026-11-01";
+const awal = "/head-office/periode-gaji/?bulan=2026-11";
+const komponen = {
+  hadir: 8, jamReguler: 64, hariLembur: 1, menitLemburCK: 0, gajiBruto: 256000, kejadianTelat: 1,
+  dendaTelat: 5000, kejadianAtribut: 0, dendaAtribut: 0, totalDenda: 5000, gajiPokokBersih: 251000, fraksiTf1: 1,
+  tf1: 251000, berhakTunjangan: 1, transport: 32000, makan: 80000, tunjanganJabatan: 0,
+  tunjanganLembur: 10000, setorTunai: 0, rewardCheckpoint: 0, loyalitas: 0, bonus: 0, sisaGajiPokok: 0,
+  selisihStok: 0, potonganLain: 0, tf2: 122000, total: 373000,
+};
+const orang: PegawaiTersaji[] = Array.from({ length: 28 }, (_, i) => {
+  const nomor = String(i + 1).padStart(2, "0");
+  return { id: "P54-" + nomor, nama: "Crew Uji " + nomor, outlet_id: "01", outlet: "Outlet Uji", jabatan: "Staff",
+    hasil: { skema: "normal", labelTunjangan: null, komponen },
+    nominal: { tf1: komponen.tf1, tf2: komponen.tf2, total: komponen.total },
+    ringkasanHadir: komponen.hadir, bolehRinci: true, alasan: null,
+    terlambat: [{ tanggal: "2026-11-02", menit: 8 }] };
+});
+function contoh(): PeriodeGajiTersaji {
+  return {
+    bulan, tanda: "0".repeat(32), ditutup: null, orang, tidakTampil: ["P54-tanpa-absen"],
+    temuan: { perluDicek: 2, fotoBelum: 3, absenKosong: 1, izinMenunggu: 0, bandingMenunggu: 1 },
+    bayar: orang.flatMap((o, i) => [{ karyawan_id: o.id, tahap: 1, status: "dibayar" },
+      { karyawan_id: o.id, tahap: 2, status: i === 27 ? "belum_dibayar" : "menunggu",
+        sebab: i % 2 ? "Perlu verifikasi" : "Rekening kosong" }]),
+    tf1Beku: {}, slip: {}, seblak: { voucher: 2, selesai: 1 },
+  };
+}
+
+async function gambar(page: Page, info: TestInfo, nama: string) {
+  if (process.env.P54_GAMBAR && info.project.name.startsWith("chromium")) {
+    await page.screenshot({ path: process.env.P54_GAMBAR + "/" + nama + "-" + page.viewportSize()!.width + ".png",
+      animations: "disabled" });
+  }
+}
+
+test.describe("P54 · alur Owner", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+  test("membaca temuan, mengekspor seluruh hasil filter, melihat draf, lalu menutup periode", async ({ page, context }, info) => {
+    const lama = contoh();
+    const baru = { ...contoh(), bulan: "2026-12-01", temuan: { ...lama.temuan, perluDicek: 0 } };
+    let tutup = 0;
+    await page.emulateMedia({ colorScheme: "light" });
+    await page.route("**/functions/v1/periode-gaji", (route) => {
+      if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: {
+        "access-control-allow-origin": "*", "access-control-allow-methods": "POST, OPTIONS",
+        "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+      } });
+      const aksi = route.request().postDataJSON();
+      if (aksi.aksi === "tutup") {
+        expect(aksi.bulan).toBe(bulan);
+        expect(aksi.tanda).toBe(lama.tanda);
+        tutup++;
+        lama.ditutup = "2026-12-13T00:00:00Z";
+        lama.tanda = null;
+      }
+      return route.fulfill({ json: aksi.bulan === bulan ? lama : baru });
+    });
+    await page.goto(awal);
+    await expect(page.getByRole("heading", { name: "Periode gaji" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Buka sumber Absen perlu dicek" })).toHaveAttribute("href", /bulan=2026-11&tab=perlu-dicek/);
+    await expect(page.getByRole("region", { name: "Total TF 1" })).toContainText("Rp7.028.000");
+    const angka = page.getByRole("region", { name: "Total TF 1" }).locator("p.tabular-nums");
+    expect(await angka.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(true);
+    expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await gambar(page, info, "periode");
+    await page.getByRole("link", { name: "Buka Rekap gaji" }).click();
+
+    const tabel = page.getByRole("table", { name: "Rekap gaji" });
+    const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
+    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await expect(pagination).toBeVisible();
+    await gambar(page, info, "rekap");
+    if (info.project.name.startsWith("chromium")) {
+      const acuan = await context.newPage();
+      const lepas = await contohPagination(acuan, "supplier");
+      try {
+        await acuan.goto("/central-kitchen/supplier/");
+        await expect(acuan.getByRole("navigation", { name: "Pagination tabel" })).toBeVisible();
+        const ukur = async (target: Page) => target.getByRole("main").getByRole("table").evaluate((t) => ({
+          kiri: t.getBoundingClientRect().left, lebar: t.parentElement!.getBoundingClientRect().width,
+        }));
+        const [a, b] = await Promise.all([ukur(page), ukur(acuan)]);
+        expect(Math.abs(a.kiri - b.kiri)).toBeLessThanOrEqual(2);
+        expect(Math.abs(a.lebar - b.lebar)).toBeLessThanOrEqual(2);
+      } finally { await lepas(); await acuan.close(); }
+    }
+    const pilih = page.getByRole("combobox", { name: "Status", exact: true });
+    await pilih.click();
+    await expect(page.getByRole("option", { name: "Menunggu", exact: true })).toBeVisible();
+    await gambar(page, info, "rekap-saring");
+    await page.getByRole("option", { name: "Menunggu", exact: true }).click();
+    await expect(tabel.getByRole("row")).toHaveCount(26);
+    const unduh = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Export", exact: true }).click();
+    const hasilCSV = await unduh;
+    expect(hasilCSV.suggestedFilename()).toBe("rekap-gaji-2026-11.csv");
+    const isi = await readFile((await hasilCSV.path())!, "utf8");
+    expect(isi.trim().split("\r\n")).toHaveLength(28);
+    expect(isi).toContain('"Crew Uji 27","Menunggu · Rekening kosong"');
+    expect(isi).toContain(",251000,122000,373000");
+    expect(isi).not.toContain("Crew Uji 28");
+
+    await tabel.getByRole("link", { name: "Crew Uji 01", exact: true }).click();
+    await expect(page.getByText("Draf perhitungan · belum terbit · tidak terlihat karyawan")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Unduh PDF" })).toBeDisabled();
+    await expect(page.getByRole("region", { name: "Format gaji" })).toContainText("Rp373.000");
+    await gambar(page, info, "rinci");
+
+    await page.getByRole("link", { name: "Kembali ke Rekap gaji" }).click();
+    await expect(page).toHaveURL(/bulan=2026-11.*layar=rekap/);
+    await page.getByRole("link", { name: "Kembali ke Periode gaji" }).click();
+    await page.getByRole("button", { name: "Tutup periode", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("2 absen belum dihitung.")).toBeVisible();
+    await expect(dialog.getByRole("link", { name: "Buka Perlu dicek" })).toBeVisible();
+    await expect(dialog.getByRole("table", { name: "Karyawan belum dibayar" })).toBeVisible();
+    await gambar(page, info, "tutup");
+    await dialog.getByRole("button", { name: "Tutup periode", exact: true }).click();
+    await expect(page).toHaveURL(/bulan=2026-12/);
+    await expect(page.getByRole("status").filter({ hasText: "November 2026 ditutup" })).toHaveCount(1);
+    await page.getByRole("link", { name: "Buka riwayat" }).click();
+    await expect(page.getByText("Angka dikunci")).toBeVisible();
+    await expect(page.getByRole("region", { name: "Total TF 1" })).toContainText("Rp7.028.000");
+    expect(tutup).toBe(1);
+  });
+});
+
+test.describe("P54 · pembatasan Finance", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("finance")) });
+
+  test("Finance membaca periode tanpa aksi Tutup", async ({ page }) => {
+    await page.route("**/functions/v1/periode-gaji", (route) => route.fulfill({ json: contoh() }));
+    await page.goto(awal);
+    await expect(page.getByRole("heading", { name: "Periode gaji" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Buka Rekap gaji" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Tutup periode", exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("P54 · Edge lokal", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
+
+  test("HRD membuka rekap periode dari Edge dan database asli", async ({ page }) => {
+    test.skip(process.env.NOTA_AI_MODE !== "contoh", "Edge lokal memakai mode contoh");
+    await page.goto(awal);
+    await expect(page.getByRole("table", { name: "Temuan periode" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Total TF 1" })).toBeVisible();
+  });
+});

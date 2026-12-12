@@ -35,6 +35,7 @@ create table hrd.p54_tf1_beku (
   bulan date not null check (extract(day from bulan)=1),
   karyawan_id text not null references hrd.karyawan(id),
   nominal bigint not null,
+  dibekukan_pada timestamptz not null default clock_timestamp(),
   primary key (bulan,karyawan_id)
 );
 create table hrd.p54_slip_resmi (
@@ -121,6 +122,31 @@ for each row execute function hrd.p54_jaga_periode('tanggal');
 create trigger p54_kunci_penyesuaian before insert or update or delete on hrd.p54_penyesuaian
 for each row execute function hrd.p54_jaga_periode('bulan');
 
+-- Pembayaran mengambil giliran yang sama saat snapshot sedang dibekukan, dan tetap bisa ditulis setelah tutup.
+create function hrd.p54_kunci_pembayaran() returns trigger
+language plpgsql set search_path='' as $$
+declare awal date; akhir date;
+begin
+  if tg_op<>'INSERT' then awal:=old.bulan; end if;
+  if tg_op<>'DELETE' then akhir:=new.bulan; end if;
+  perform hrd.p48_kunci_periode(least(awal,akhir));
+  if awal<>akhir then perform hrd.p48_kunci_periode(greatest(awal,akhir)); end if;
+  if tg_op='DELETE' then return old; end if;
+  return new;
+end $$;
+create trigger p54_kunci_status_transfer before insert or update or delete on hrd.p54_transfer_resmi
+for each row execute function hrd.p54_kunci_pembayaran();
+create trigger p54_kunci_nominal_tf1 before insert or update or delete on hrd.p54_tf1_beku
+for each row execute function hrd.p54_kunci_pembayaran();
+
+create function hrd.p54_tanda(p_bulan date,p_sumber jsonb) returns text
+language sql stable strict set search_path='' as $$
+  select md5(p_sumber::text || coalesce((select jsonb_agg(to_jsonb(t) order by karyawan_id,tahap)::text
+    from hrd.p54_transfer_resmi t where t.bulan=p_bulan),'[]')
+    || coalesce((select jsonb_object_agg(t.karyawan_id,jsonb_build_array(t.nominal,t.dibekukan_pada))::text from hrd.p54_tf1_beku t
+    where t.bulan=p_bulan),'{}'))
+$$;
+
 create function hrd.p54_masukan(p_bulan date) returns jsonb
 language sql stable set search_path='' set jit=off as $$
   with batas as (
@@ -143,6 +169,13 @@ language sql stable set search_path='' set jit=off as $$
       coalesce((select jsonb_agg(
         (h.isi - array['fase_banding','batas_banding','bisa_banding_telat','ditolak_pada','sebab_cepat'])
         || jsonb_build_object('durasi',d.durasi,
+          'koreksi_tf2',exists (select from hrd.pengajuan a where a.pengaju=k.id and a.tanggal=g.tanggal
+            and a.jenis='banding' and a.rincian='penolakan_absen' and a.banding_tf2 and a.status='Disetujui'
+            and a.diperiksa>(select t.dibekukan_pada from hrd.p54_tf1_beku t where t.bulan=p_bulan and t.karyawan_id=k.id)
+            and a.banding_ditolak_pada=(select q.dibuat from hrd.p48_putusan q
+              where q.sumber='crew' and q.subjek=k.id and q.tanggal=g.tanggal and q.putusan='tolak'
+                and q.dibuat=a.banding_ditolak_pada limit 1)
+            and h.isi->>'penolakan' is null and not p.perlu_dicek),
           'perlu_dicek',coalesce(p.perlu_dicek,false),
           'atribut',coalesce(p.atribut,'{}'),
           'jam',to_jsonb(j)-array['nominal_lembur','diubah_oleh','diubah_pada'])
@@ -223,7 +256,7 @@ begin
   select * into arsip from hrd.p54_periode_tutup where bulan=p_bulan;
   if arsip.bulan is null then sumber:=hrd.p54_masukan(p_bulan); end if;
   return jsonb_build_object('ditutup',arsip.ditutup_pada,'snapshot',arsip.snapshot,'sumber',sumber,
-    'tanda',md5(sumber::text),'overlay',hrd.p54_overlay(p_bulan));
+    'tanda',hrd.p54_tanda(p_bulan,sumber),'overlay',hrd.p54_overlay(p_bulan));
 end $$;
 
 create function public.hrd_p54_tutup(p_bulan date,p_aktor uuid,p_tanda text,p_snapshot jsonb) returns timestamptz
@@ -241,7 +274,7 @@ begin
     raise exception 'Periode hanya bisa ditutup setelah bulan kerja selesai.';
   end if;
   sumber:=hrd.p54_masukan(p_bulan);
-  if md5(sumber::text) is distinct from p_tanda then
+  if hrd.p54_tanda(p_bulan,sumber) is distinct from p_tanda then
     raise exception 'Sumber periode berubah. Buka ulang peringatan sebelum menutup.';
   end if;
   if jsonb_typeof(p_snapshot->'orang') is distinct from 'array'
@@ -270,6 +303,6 @@ begin
 end $$;
 
 revoke all on function hrd.p54_bulan(date),hrd.p54_periksa_bulan(date),hrd.p54_periode_terbuka(date),
-  hrd.p54_jaga_periode(),hrd.p54_masukan(date),hrd.p54_overlay(date),hrd.p54_periksa_aktor(uuid,public.peran[]),
+  hrd.p54_jaga_periode(),hrd.p54_kunci_pembayaran(),hrd.p54_tanda(date,jsonb),hrd.p54_masukan(date),hrd.p54_overlay(date),hrd.p54_periksa_aktor(uuid,public.peran[]),
   public.hrd_p54_sumber(date,uuid),public.hrd_p54_tutup(date,uuid,text,jsonb) from public,anon,authenticated;
 grant execute on function public.hrd_p54_sumber(date,uuid),public.hrd_p54_tutup(date,uuid,text,jsonb) to service_role;

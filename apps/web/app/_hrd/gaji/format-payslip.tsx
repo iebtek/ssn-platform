@@ -25,7 +25,7 @@ function BagianTransfer({ tahap, baris, total }: { tahap: number; baris: [string
 
 export function FormatPayslip({ orang, bulan, terbit }: { orang: HasilPegawai; bulan: string; terbit: boolean }) {
   const c = orang.hasil?.komponen;
-  return <Card aria-label="Format gaji" className="min-w-0">
+  return <Card role="region" aria-label="Format gaji" className="min-w-0">
     <CardHeader>
       <CardTitle>
         {terbit ? <span className="block text-primary">SLIP GAJI KARYAWAN</span> :
@@ -62,7 +62,7 @@ export function FormatPayslip({ orang, bulan, terbit }: { orang: HasilPegawai; b
             ["Sisa gaji pokok", c.sisaGajiPokok], ["Transport", c.transport], ["Uang makan", c.makan],
             [orang.hasil?.labelTunjangan || "Tunjangan jabatan", c.tunjanganJabatan], ["Lembur", c.tunjanganLembur],
             ["Setor tunai", c.setorTunai], ["Reward Checkpoint", c.rewardCheckpoint], ["Loyalitas", c.loyalitas],
-            ["Bonus", c.bonus], ["Selisih stok", -c.selisihStok], ["Potongan lain", -c.potonganLain],
+            ["Bonus", c.bonus], ["Koreksi banding TF 2", orang.koreksiTf2 ?? 0], ["Selisih stok", -c.selisihStok], ["Potongan lain", -c.potonganLain],
           ]} />
         </div>
         <dl className="rounded-lg border bg-muted p-3 font-semibold">

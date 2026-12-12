@@ -24,7 +24,7 @@ function LayarGaji() {
     {hasil.menyegarkan && !hasil.data && <GarisMemuat />}
     {karyawan ? <Rincian bulan={bulan} data={hasil.data} karyawan={karyawan} />
       : query.get("layar") === "rekap" ? <Rekap key={bulan} bulan={bulan} data={hasil.data} memuat={hasil.menyegarkan} />
-      : <Periode key={bulan} bulan={bulan} data={hasil.data} />}
+      : <Periode key={bulan} bulan={bulan} data={hasil.data} segarkan={hasil.segarkan} />}
   </section>;
 }
 

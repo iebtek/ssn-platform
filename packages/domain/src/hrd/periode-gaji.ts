@@ -1,3 +1,4 @@
+import { pratinjauResign } from "#domain/karyawan-resign";
 import type { SkemaGaji } from "#domain/hrd/kontrak-gaji";
 
 export function periodeGaji(bulan: string) {
@@ -94,9 +95,10 @@ export function skemaGajiPeriode(karyawan: { tanggal_tercatat: string | null; ta
   }
   if (keluar && keluar <= akhir) {
     if (jenis !== "mendadak" || !mulai) return null;
-    const hari = (Date.parse(keluar) - Date.parse(mulai)) / 86_400_000;
-    if (hari < 7) return "resign_mendadak_tanpa_hak";
-    return keluar <= tambahBulan(mulai, 1) ? "resign_mendadak_sampai_sebulan" : "resign_mendadak_lebih_sebulan";
+    const { persen } = pratinjauResign("mendadak", mulai, keluar);
+    if (persen === null) return null;
+    if (persen === 0) return "resign_mendadak_tanpa_hak";
+    return persen === 50 ? "resign_mendadak_sampai_sebulan" : "resign_mendadak_lebih_sebulan";
   }
   return mulai && tambahBulan(mulai, 3) > akhir ? "probation" : "normal";
 }

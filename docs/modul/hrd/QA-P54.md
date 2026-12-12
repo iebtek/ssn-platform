@@ -1,0 +1,35 @@
+# QA P54 · Periode dan Rekap gaji
+
+Semua data uji fiktif. Pengujian memakai Supabase lokal jalur C#1.
+
+| Kriteria | Hasil dan bukti |
+|---|---|
+| Kalender WIB, langkah, putusan 64, dan akses | Lulus tes domain dan handler Edge. Lima tes Vitest periode serta enam kasus cakupan P54. Tiga tes handler memeriksa sesi, peran, dan konflik perubahan. |
+| Angka Rekap, Rincian, dan Export sejalan | Lulus. Playwright menguji Rp373.000 pada rincian dan angka yang sama dalam CSV. Filter Menunggu menyatukan dua sebab, mengekspor 27 hasil lintas halaman, dan mengecualikan baris di luar filter. |
+| Temuan dan tampilan HP/laptop | Lulus pada data contoh. Tabel bersama, Status kolom kedua, pagination saat diperlukan, dan wadah tabel HP bergulir. Rekap dan Supplier dibuka bersebelahan. Tes mengukur tepi dan lebar tabel. |
+| Penutupan dengan transfer dan absen tertunda | Lulus. SQL membuktikan periode terkunci, pengulangan memakai waktu yang sama, perubahan bulan lama ditolak, data bulan berikutnya utuh, dan Finance tetap bisa melihat status resmi setelah diperbarui. Playwright membuktikan alur konfirmasi, satu pesan, pindah bulan dan buka riwayat. |
+| Retensi foto | Lulus tiga pemeriksaan SQL untuk ambang tiga bulan, metadata tetap utuh, dan akses internal. Penghapusan otomatis lewat penjadwal Staging belum diuji. |
+
+- `pnpm typecheck` dan `pnpm lint` lulus. Lint menampilkan dua peringatan lama pada arsip mockup.
+- `pnpm test` lulus. Vitest 397 lulus, 2 dilewati. Tes cakupan Node 380 lulus, 2 dilewati, cakupan baris 91,97%. DB/web menambah 12 tes lulus.
+- Build statis lulus dengan `SSN_JALUR=1 pnpm jalur build -- --webpack`. Turbopack lokal gagal membuka port proses dengan pesan `Operation not permitted`.
+- Playwright P54 lulus 9 tes pada Chromium 360, Chromium 1280, dan WebKit 360. Tes keseragaman daftar CK lulus dua profil Chromium. Alur layar memakai respons fiktif untuk kondisi transfer dan penutupan. Tes terpisah membaca Edge dan database lokal langsung.
+- SQL P54 lulus 17 pemeriksaan di jalur C#1. P54 juga membaca struktur voucher P56 setelah migrasi P56 disimulasikan dalam transaksi lokal. Angka acuan P53 diuji terpisah di unit. Data Sheet asli dan pembandingan selisih K20 menunggu PM/Owner.
+
+## Tangkapan terang
+
+| Layar | HP 360 | Laptop 1280 |
+|---|---|---|
+| Periode | [360](qa-screenshot/p54/periode-360.png) | [1280](qa-screenshot/p54/periode-1280.png) |
+| Rekap | [360](qa-screenshot/p54/rekap-360.png) | [1280](qa-screenshot/p54/rekap-1280.png) |
+| Filter Status | [360](qa-screenshot/p54/rekap-saring-360.png) | [1280](qa-screenshot/p54/rekap-saring-1280.png) |
+| Rincian draf | [360](qa-screenshot/p54/rinci-360.png) | [1280](qa-screenshot/p54/rinci-1280.png) |
+| Tutup periode | [360](qa-screenshot/p54/tutup-360.png) | [1280](qa-screenshot/p54/tutup-1280.png) |
+
+## Belum diuji
+
+HP fisik, login Google sungguhan, pratinjau dan penjadwal Staging (workflow migrasi dan Edge berjalan setelah gabung), data Sheet asli, serta transfer/PDF/WA nyata dari P57/P58. Bandingkan kartu ringkasan dengan panduan pada uji Owner.
+
+## Status serah terima
+
+Cek sebelum push menemukan `20261216007600` di cabang aktif P76. Push menunggu rentang P54 yang berada di atas migrasi tersebut. Risiko urutan migrasi belum dapat diperiksa di CI dan Staging.
