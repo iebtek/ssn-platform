@@ -57,11 +57,17 @@ export type JadwalLintasOutlet = { id: string; outlet_id: string; tanggal: strin
 const pimpinan = (orang: KaryawanJadwal) => orang.jabatan === "SPV" || orang.jabatan === "Wakil SPV";
 const wanita = (orang: KaryawanJadwal) => orang.jenis_kelamin === "Perempuan";
 
+export function labelOutletJadwal(id: string, daftar: readonly { id: string; nama: string }[]) {
+  const nama = daftar.find((outlet) => outlet.id === id)?.nama;
+  return nama ? id + "-" + nama : id;
+}
+
 export function periksaJadwal({
-  anggota, outlet, berlaku, lintas, liburBerurutan, butuh,
+  anggota, outlet, berlaku, lintas, liburBerurutan, butuh, outletDaftar = [],
 }: {
   anggota: readonly AnggotaJadwal[];
   outlet: string;
+  outletDaftar?: readonly { id: string; nama: string }[];
   berlaku: string;
   lintas: readonly JadwalLintasOutlet[];
   liburBerurutan: boolean;
@@ -91,7 +97,7 @@ export function periksaJadwal({
     }
     if (!orang.tampil) info.push("Tidak tampil");
     if (!orang.jenis_kelamin) info.push("Jenis kelamin belum diisi");
-    if (orang.outlet_asal !== outlet) info.push("Outlet asal " + orang.outlet_asal);
+    if (orang.outlet_asal !== outlet) info.push("Outlet asal " + labelOutletJadwal(orang.outlet_asal, outletDaftar));
     if (hari === 6) info.push("6 hari/minggu");
     return { peringatan, info };
   });

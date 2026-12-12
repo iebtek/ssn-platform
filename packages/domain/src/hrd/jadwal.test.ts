@@ -57,6 +57,17 @@ describe("jadwal Outlet P49", () => {
     expect(hasil.perOutlet).toContain("Kurang orang: Jum");
   });
 
+  it("menampilkan kode dan nama Outlet asal bila nama tersedia", () => {
+    const hasil = periksaJadwal({
+      anggota: [{ ...anggota, outlet_asal: "00" }, { ...anggota, id: "UJI-02", outlet_asal: "99" }],
+      outlet: "01", outletDaftar: [{ id: "00", nama: "Central Kitchen" }],
+      berlaku: "2026-12-21", lintas: [], liburBerurutan: false, butuh: [],
+    });
+    expect(hasil.perOrang.map((orang) => orang.info)).toEqual([
+      ["Outlet asal 00-Central Kitchen"], ["Outlet asal 99"],
+    ]);
+  });
+
   it("mengecek libur berurutan lintas Minggu, ID bermasalah, dan tujuh hari kerja", () => {
     const periksa = (orang: AnggotaJadwal[]) => periksaJadwal({
       anggota: orang, outlet: "00", berlaku: "2026-12-18", lintas: [], liburBerurutan: true, butuh: [],

@@ -55,7 +55,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const { butuh } = analisa;
   const { terjadwal } = hitungJadwal(anggota, butuh);
   const catatan = periksaJadwal({
-    anggota, outlet: outlet ?? "", butuh, berlaku, lintas: lintas.data ?? [],
+    anggota, outlet: outlet ?? "", outletDaftar: data.outlet, butuh, berlaku, lintas: lintas.data ?? [],
     liburBerurutan: aturan.data?.libur_berurutan ?? false,
   });
   const dasar = anggotaAwal(data);

@@ -7,7 +7,7 @@ import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import type { KaryawanJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { labelOutletJadwal, type KaryawanJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 import type { OutletJadwal } from "./data";
 
 export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }: {
@@ -61,7 +61,7 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk }
             cari={<Input type="search" aria-label="Cari karyawan" placeholder="Cari karyawan" value={cari}
               onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
             rows={calon.filter((orang) => orang.nama.toLowerCase().includes(kata) || orang.id.toLowerCase().includes(kata))
-              .map((orang) => ({ id: orang.id, sel: [orang.nama, orang.jabatan, namaOutlet(orang.outlet_asal)],
+              .map((orang) => ({ id: orang.id, sel: [orang.nama, orang.jabatan, labelOutletJadwal(orang.outlet_asal, outletDaftar)],
                 aksi: <AksiBaris nama={orang.nama} jumlahMaks={1} tindakan={[{
                   nama: "Tambah", ikon: ikonAksi.tambah,
                   jalankan: () => orang.outlet_asal === outlet ? masukkan(orang) : aturKonfirmasi(orang),
