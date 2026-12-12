@@ -57,6 +57,17 @@ describe("Seblak Berkah", () => {
     expect(alpaBerkah({ ...hari, absenPerluDicek: true })).toBe("perlu_dicek");
   });
 
+  it.each(["GPS gagal", "masuk setelah pukul 20.00", "rentang kerja lebih dari 12 jam"])(
+    "absen lengkap tetap memenuhi syarat ketika Perlu dicek karena %s",
+    () => {
+      const status = alpaBerkah({ ...hari, hadir: true, absenPerluDicek: true });
+      expect(status).toBeNull();
+      const kejadian = status ? [alpa("2027-01-06", status)] : [];
+      expect(nilaiBerkah(karyawan, pertama, kejadian)).toBe("layak");
+      expect(nilaiBerkah(karyawan, kedua, kejadian, pertama)).toBe("layak");
+    },
+  );
+
   it("menahan hasil ambigu ketika jumlah pengganti kurang", () => {
     expect(cakupanPenggantiBerkah(2, 0)).toBe("alpa");
     expect(cakupanPenggantiBerkah(2, 1)).toBe("perlu_dicek");

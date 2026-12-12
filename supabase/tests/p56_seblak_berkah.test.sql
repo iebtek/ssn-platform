@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=extensions,public,pg_catalog;
-select plan(79);
+select plan(94);
 
 create or replace function hrd.berkah_hari() returns date
 language sql stable set search_path='' as $$ select current_setting('p56.hari')::date $$;
@@ -182,6 +182,8 @@ select throws_ok($$select public.hrd_berkah_simpan_kuota('2027-01-01',2,24000,1,
 reset role;
 set local p56.hari='2027-02-01';
 set local role authenticated;
+select throws_ok($$select public.hrd_berkah_catat_review(current_setting('p56.hasil')::bigint,'Belum')$$,
+  'P0001','Review hanya bisa dicatat untuk voucher bulan ini yang sudah dibayar.','Review voucher bulan lewat tetap ditolak');
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2027-01-04','batalkan','Koreksi fiktif')$$,
   'P0001','Riwayat hanya bisa dibaca.','Koreksi bulan lewat ditolak');
 select throws_ok($$select public.hrd_berkah_siapkan('2027-01-01')$$,
@@ -248,5 +250,73 @@ select lives_ok($$select public.hrd_berkah_simpan_kuota('2095-02-01',0,20000,1,
   '[{"id":"P56","dapat":false,"bonus":false}]')$$,'Pengaturan Outlet boleh disimpan dengan semua saklar mati');
 select is(public.hrd_berkah_baca('2095-02-01')#>>'{outlet_diatur}','true','Outlet yang sengaja dimatikan tetap tercatat sebagai sudah diatur');
 reset role;
+
+-- Pakai riwayat absen asli P47/P48 untuk membuktikan penanda dan perhitungan voucher.
+set local p56.hari='2024-01-13';
+insert into hrd.outlet(id,nama) values ('P56HDR','[C#3] Outlet Uji Hadir');
+create temp table p56_hadir (
+  id text primary key, skenario text not null, masuk time, pulang time,
+  lokasi text not null default 'dalam_radius'
+);
+insert into p56_hadir values
+  ('P56-GPS','GPS gagal','08:00','16:00','gps_gagal'),
+  ('P56-LATE','Masuk setelah 20.00','20:30','22:00','dalam_radius'),
+  ('P56-LONG','Rentang kerja lebih dari 12 jam','07:00','20:00','dalam_radius'),
+  ('P56-FOTO','Foto ditolak','08:00','16:00','dalam_radius'),
+  ('P56-TOLAK','Absen ditolak HRD','08:00','16:00','gps_gagal'),
+  ('P56-NOIN','Tanpa masuk',null,'16:00','dalam_radius'),
+  ('P56-NOOUT','Tanpa pulang','08:00',null,'dalam_radius');
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tanggal_tercatat,tampil_di_web,wajib_absen)
+select id,'P56HDR',skenario,'Staff','2023-01-01',true,true from p56_hadir;
+insert into hrd.karyawan_rahasia(karyawan_id,gopay)
+select id,'TUJUAN-UJI-'||id from p56_hadir;
+with v as (
+  insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
+  values ('P56HDR','2024-01-08','Jadwal fiktif','hrd') returning id
+)
+insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+select v.id,(row_number() over(order by h.id))::integer,h.id,h.skenario,'Staff','P56HDR',true,'1000000'
+from v cross join p56_hadir h;
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+select gen_random_uuid(),e.jenis,h.id,h.id,'P56HDR',date '2024-01-08',
+  (date '2024-01-08'+e.jam) at time zone 'Asia/Jakarta',statement_timestamp(),false,
+  case when e.jenis='masuk' then h.lokasi else 'dalam_radius' end,'p56-hadir/'||h.id||'/'||e.jenis,false
+from p56_hadir h cross join lateral (values ('masuk',h.masuk),('pulang',h.pulang)) e(jenis,jam)
+where e.jam is not null;
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,alasan,bukti,akun,dibuat)
+values
+  ('foto','crew','P56-FOTO','2024-01-08','tolak','Foto fiktif ditolak',
+    array[(select a.id from hrd.absen_kejadian a where a.subjek_id='P56-FOTO' and a.jenis='masuk')],auth.uid(),'2024-01-09T00:00:00Z'),
+  ('hari','crew','P56-TOLAK','2024-01-08','tolak','Absen fiktif ditolak','{}',auth.uid(),'2024-01-09T00:00:00Z');
+
+select is((hrd.riwayat_absen_hari(h.id,'P56HDR','2024-01-08',statement_timestamp())->>'perlu_dicek')::boolean,
+  true,h.skenario||' tetap bertanda Perlu dicek pada riwayat absen')
+from p56_hadir h where h.id in ('P56-GPS','P56-LATE','P56-LONG') order by h.id;
+select is((select a.status from hrd.berkah_alpa_hari('P56HDR','2024-01-08') a where a.karyawan_id=h.id),
+  null::text,h.skenario||' dengan masuk dan pulang tidak menjadi kandidat alpa')
+from p56_hadir h where h.id in ('P56-GPS','P56-LATE','P56-LONG') order by h.id;
+
+select is(hrd.riwayat_absen_hari(h.id,'P56HDR','2024-01-08',statement_timestamp())->>'penolakan',
+  case when h.id='P56-FOTO' then 'foto_ditolak' else 'ditolak_hrd' end,
+  h.skenario||' tetap menjadi penolakan efektif')
+from p56_hadir h where h.id in ('P56-FOTO','P56-TOLAK') order by h.id;
+select is((select a.status from hrd.berkah_alpa_hari('P56HDR','2024-01-08') a where a.karyawan_id=h.id),
+  case when h.id='P56-FOTO' then 'alpa' else 'perlu_dicek' end,
+  h.skenario||' tetap diproses seperti sebelumnya')
+from p56_hadir h where h.id in ('P56-FOTO','P56-TOLAK') order by h.id;
+select is((select a.status from hrd.berkah_alpa_hari('P56HDR','2024-01-08') a where a.karyawan_id=h.id),
+  null::text,h.skenario||' tetap memakai perlakuan absen sebagian sebelumnya')
+from p56_hadir h where h.id in ('P56-NOIN','P56-NOOUT') order by h.id;
+
+insert into hrd.berkah_bulan(bulan) values ('2024-01-01');
+insert into hrd.berkah_outlet(bulan,outlet_id,dapat,bonus,aplikasi) values ('2024-01-01','P56HDR',true,false,'GoFood');
+do $$begin perform hrd.berkah_kunci(); end$$;
+select is((select array_agg(h.karyawan_id order by h.karyawan_id) from hrd.berkah_hasil h
+  where h.bulan='2024-01-01' and h.voucher=1 and h.kejadian='[]' and h.status='layak'
+    and h.karyawan_id in ('P56-GPS','P56-LATE','P56-LONG')),
+  array['P56-GPS','P56-LATE','P56-LONG'],'Ketiga hasil voucher terkunci Layak tanpa kejadian alpa');
+select is((select array_agg(h.karyawan_id order by h.karyawan_id) from hrd.berkah_siap_bayar h
+  where h.bulan='2024-01-01' and h.karyawan_id in ('P56-GPS','P56-LATE','P56-LONG')),
+  array['P56-GPS','P56-LATE','P56-LONG'],'Ketiga kandidat tetap siap bayar');
 select * from finish();
 rollback;

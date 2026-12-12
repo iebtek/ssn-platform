@@ -33,6 +33,12 @@ Pengujian memakai data fiktif di Supabase lokal jalur 3. Tes layar memasang bala
 - Empat tangkapan memperlihatkan daftar dan Pengaturan pada bulan pertama yang belum diatur dalam lebar 360 dan 1280 px.
 - Pengukuran untuk 33 karyawan aktif berada di bawah 2 detik. Data pengukuran fiktif dan rincian waktu dicatat di DEV-P56.
 
+## Uji keputusan Owner tentang kehadiran dan review
+
+- SQL lokal lulus 94 dari 94. GPS gagal, masuk setelah pukul 20.00, dan rentang kerja lebih dari 12 jam tetap bertanda Perlu dicek di riwayat. Dengan absen lengkap, ketiga kasus tidak menjadi kandidat alpa dan voucher tetap Layak serta siap bayar. Lima pemeriksaan regresi ini gagal pada aturan sebelumnya.
+- Foto ditolak, absen ditolak HRD, absen tanpa masuk atau pulang, dan cakupan pengganti lulus dengan hasil sebelumnya. Server tetap menolak review voucher bulan lewat.
+- Tiga tes domain baru lulus untuk kehadiran lengkap yang bertanda Perlu dicek. Paket browser P56 lulus 24 skenario di Chromium 360, Chromium 1280, dan WebKit 360.
+
 ## Belum terbukti
 
 - Penguncian di waktu nyata dan perilaku Staging. Pengujian tanggal voucher memakai waktu terkontrol.

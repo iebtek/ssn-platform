@@ -37,10 +37,10 @@ Snapshot Master HR lokal berisi 132 catatan berkode, 33 karyawan aktif, dan 27 d
 
 Semua pengukuran lokal di bawah ambang 2 detik. Perhitungan kejadian tetap per voucher.
 
-## Perlu keputusan Owner
+## Keputusan Owner · review dan kehadiran
 
-1. Boleh sampai kapan pengelola mencatat review voucher kedua setelah berganti bulan. Saat ini pencatatan hanya tersedia untuk voucher yang sudah dibayar di bulan berjalan.
-2. Cara memperlakukan karyawan yang hadir tetapi absennya Perlu dicek. SQL menahan kandidat yang terpengaruh. Fungsi domain saat ini menganggap hadir sebagai pengecualian alpa sebelum memeriksa penanda Perlu dicek.
+1. Review voucher tetap bisa dicatat hanya untuk voucher yang sudah dibayar di bulan berjalan. Akses dan fungsi `hrd_berkah_catat_review` mengikuti aturan sebelumnya.
+2. Karyawan terjadwal dengan absen masuk dan pulang lengkap tetap hadir untuk voucher saat pemeriksaan belum selesai. Tanda Perlu dicek karena GPS gagal, masuk setelah pukul 20.00, atau rentang kerja lebih dari 12 jam tetap terlihat di riwayat absen. Tanda itu sendiri tidak membuat alpa atau menahan voucher. Migrasi `20261217005604` mempertahankan perlakuan penolakan, absen tidak lengkap, dan hitungan pengganti. Hasil voucher yang sudah terkunci tetap menjadi riwayat.
 
 ## Acuan layar
 

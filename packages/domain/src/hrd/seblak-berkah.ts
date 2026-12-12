@@ -35,7 +35,7 @@ export function jendelaBerkah(bulan: string, aturan: AturanBerkah, terakhir: str
 
 export type HariBerkah = {
   jadwal: "masuk" | "libur" | null;
-  hadir: boolean;
+  hadir: boolean; // Absen masuk dan pulang lengkap tanpa penolakan efektif.
   izinSah: boolean;
   bandingSah: boolean;
   absenPerluDicek: boolean;
