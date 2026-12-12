@@ -8,6 +8,9 @@
 | Riwayat absen lintas Outlet | Lulus. Tanpa kejadian, Masuk di salah satu Outlet diakui. Bila kejadian tercatat di Outlet yang polanya Libur, Riwayat memakai Libur dan menandai perlu diperiksa. Kasus pulang saja, seluruh penugasan Libur, dan jadwal belum tersedia juga diuji (134). |
 | Roster versi yang akan berlaku | Lulus. Tes membuka tanggal mendatang, membatalkan lalu menerima konfirmasi Buang perubahan, dan memastikan simpan mengirim anggota serta revisi dari versi pada tanggal tersebut. |
 | Status aktif pada tanggal berlaku | Lulus. SQL membandingkan daftar calon, data pengelola, dan snapshot saat simpan di sekitar tanggal tercatat dan tanggal keluar. Browser memastikan anggota yang sudah keluar tidak ikut Terjadwal. |
+| Dua versi dalam satu pekan | Lulus. Browser memilih draf Rabu sebelum versi Jumat. Senin–Selasa bertanda Sebelum mulai dan Jumat–Minggu bertanda Versi berikutnya. Hanya Rabu–Kamis masuk statistik. Beralih ke versi Jumat menampilkan roster dan hitungan versi itu. |
+| Omzet atau aturan gagal dimuat | Lulus. Saat acuan Januari gagal, hari Desember tetap dihitung dan hari Januari diberi status Omzet belum tersedia. Saat aturan gagal, kebutuhan ditandai Aturan belum tersedia. Peringatan lintas Outlet tetap terlihat pada kedua skenario. |
+| Konflik gagal dimuat | Lulus. Pesan Pemeriksaan lintas Outlet belum tersedia muncul sementara Analisa tetap tampil. Coba lagi menghapus pesan setelah pemeriksaan berhasil. |
 | Pekan lintas bulan | Lulus. Browser memakai omzet November untuk hari Desember, omzet Desember untuk hari Januari, dan pengali tanggal merah untuk 1 Januari. |
 | Rentang peringatan lintas Outlet | Lulus. SQL memeriksa tanggal sebelum versi berikutnya dan mengecualikan tanggal mulai versi tersebut. Tes juga mencakup roster kosong dan versi tanpa tanggal akhir. Browser menambahkan anggota pertama lalu membuka pesan konflik. |
 | Pratinjau pola | Lulus. Pratinjau memakai tabel bersama. Tes memilih ukuran pola, memeriksa pagination tersembunyi, dan menggulir tabel di 360 px sambil mengukur kolom Jabatan tetap di tempat. |
@@ -21,10 +24,10 @@
 
 ## Rangkaian tes
 
-- `pnpm typecheck` lulus untuk empat paket. `pnpm lint` lulus dengan dua peringatan lama di skrip mockup. `pnpm test` lulus untuk tiga paket. Vitest domain melaporkan 375 lulus dan 2 dilewati, termasuk 6 tes P49 yang lulus.
+- `pnpm typecheck` lulus untuk empat paket. `pnpm lint` lulus dengan dua peringatan lama di skrip mockup. `pnpm test` lulus untuk tiga paket. Vitest domain melaporkan 376 lulus dan 2 dilewati, termasuk 7 tes P49 yang lulus.
 - `SSN_JALUR=1 pnpm jalur build -- --webpack` lulus. Turbopack pada build standar berhenti saat port internal dibatasi oleh lingkungan. Build Webpack dipakai untuk tes browser.
-- `supabase/tests/p49_jadwal_outlet.test.sql` lulus 69 cek dengan pgTAP di Supabase lokal, dijalankan lewat psql. Jalur lokal memiliki riwayat migrasi lama P46/P47. Migrasi P50 dan P49 yang belum ada diterapkan langsung pada jalur itu untuk QA. Regresi SQL P47 Riwayat/Banding lulus 43 cek.
-- `tests/p49-jadwal.spec.ts` lulus 5 skenario per profil di Chromium 360, Chromium 1280, dan WebKit 360. Browser memakai respons jadwal fiktif dan login lokal. SQL menguji akses sungguhan ke RPC.
+- `supabase/tests/p49_jadwal_outlet.test.sql` lulus 72 cek dengan pgTAP di Supabase lokal, dijalankan lewat psql. Jalur lokal memiliki riwayat migrasi lama P46/P47. Migrasi P50 dan P49 yang belum ada diterapkan langsung pada jalur itu untuk QA. Regresi SQL P47 Riwayat/Banding lulus 43 cek.
+- `tests/p49-jadwal.spec.ts` lulus 8 skenario per profil di Chromium 360, Chromium 1280, dan WebKit 360. Browser memakai respons jadwal fiktif dan login lokal. SQL menguji akses sungguhan ke RPC.
 - `tests/keseragaman-daftar.spec.ts` lulus di Chromium 360 dan Chromium 1280. Percobaan awal tertahan karena Storage lokal belum aktif untuk unggahan nota uji. Pengulangan dengan Storage aktif lulus.
 
 ## Tindak lanjut CI 48939622685
@@ -35,7 +38,7 @@
 
 ## Uji ulang temuan review
 
-Revisi ini lulus 69 cek SQL P49 dan 43 cek regresi P47. Playwright melaporkan 6 lulus pada Chromium 360, 6 pada Chromium 1280, dan 5 pada WebKit 360. Satu pengukuran bilah dilewati di WebKit sesuai cakupan. Dua tes Chromium untuk tangkapan pekan lintas bulan juga lulus saat diulang.
+Revisi ini lulus 72 cek SQL P49 dan 43 cek regresi P47. Playwright melaporkan 9 lulus pada Chromium 360, 9 pada Chromium 1280, dan 8 pada WebKit 360. Satu pengukuran bilah dilewati di WebKit sesuai cakupan.
 
 ## Pembanding Supplier
 
@@ -47,6 +50,7 @@ Riwayat versi dan Supplier dibuka pada ukuran yang sama dengan 26 baris uji. Pos
 |---|---|---|
 | Jadwal | [Tertutup](qa-screenshot/p49/jadwal-ringkas-360-terang.png) · [Analisa terbuka](qa-screenshot/p49/jadwal-analisa-360-terang.png) | [Tertutup](qa-screenshot/p49/jadwal-ringkas-1280-terang.png) · [Analisa terbuka](qa-screenshot/p49/jadwal-analisa-1280-terang.png) |
 | Jadwal mendatang dan Analisa lintas bulan | [360](qa-screenshot/p49/jadwal-pekan-lintas-360-terang.png) | [1280](qa-screenshot/p49/jadwal-pekan-lintas-1280-terang.png) |
+| Analisa dua versi dalam sepekan | [360](qa-screenshot/p49/jadwal-rentang-draf-360-terang.png) | [1280](qa-screenshot/p49/jadwal-rentang-draf-1280-terang.png) |
 | Jadwal CK | [360](qa-screenshot/p49/jadwal-ck-360-terang.png) | [1280](qa-screenshot/p49/jadwal-ck-1280-terang.png) |
 | Team Outlet | [360](qa-screenshot/p49/jadwal-to-360-terang.png) | [1280](qa-screenshot/p49/jadwal-to-1280-terang.png) |
 | Tambah orang | [360](qa-screenshot/p49/jadwal-tambah-360-terang.png) | [1280](qa-screenshot/p49/jadwal-tambah-1280-terang.png) |
@@ -56,9 +60,20 @@ Riwayat versi dan Supplier dibuka pada ukuran yang sama dengan 26 baris uji. Pos
 
 ## Coba di HP
 
-1. Masuk sebagai Crew di Team Outlet. Buka Absensi › Jadwal.
-2. Cek nama dan jam Outlet. Geser tabel ke kanan hingga Minggu sambil melihat kolom Nama tetap di tempat.
-3. Sebagai HRD, buka Head Office › HRD › Jadwal. Pilih Outlet dan tanggal berlaku. Coba buka Analisa, pakai pola contoh, dan tambah seorang karyawan dari Outlet berbeda. Isi alasan untuk menyimpan versi. Buka Riwayat versi lalu ketuk ikon mata.
+Gunakan Outlet biasa dengan roster kosong dan akun Crew uji yang terdaftar di Outlet itu. Pakai data uji fiktif di Staging.
+
+### Terbit hari ini dan cek sebagai Crew
+
+1. Masuk sebagai HRD. Buka **Head Office › HRD › Jadwal**, pilih Outlet uji, lalu pastikan **Berlaku mulai** menunjukkan hari ini sebelum mengubah draf.
+2. Tekan **Tambah orang**. Cari dan masukkan Crew uji tersebut. Pastikan baris baru berisi Libur Senin–Minggu. Ketuk satu hari menjadi **Masuk**. Jika ingin mencoba **Pakai pola contoh**, tambahkan dulu anggota dengan jabatan yang sesuai, lalu cek hasilnya di tabel.
+3. Isi **Alasan**, tekan **Simpan versi**, lalu buka **Riwayat versi** dan ketuk ikon mata. Versi hari ini dan pola anggota harus terbaca.
+4. Keluar dan masuk sebagai Crew uji dari Outlet yang sama. Buka **Team Outlet › Absensi › Jadwal**. Cocokkan jam Outlet, anggota, dan pola dengan hasil yang baru disimpan. Geser ke Minggu dan pastikan kolom Nama tetap terlihat.
+
+### Terbitkan dua versi mendatang
+
+1. Masuk kembali sebagai HRD di Outlet yang sama. Pilih **Jumat pekan depan** pada **Berlaku mulai** sebelum mengubah draf. Ubah satu kotak hari kerja, isi alasan uji, dan simpan.
+2. Pilih **Rabu pada pekan yang sama** sebelum mengubah draf lagi. Ubah kotak yang berbeda, isi alasan lain, dan simpan. Buka **Analisa kebutuhan tim**. Senin–Selasa bertanda **Sebelum mulai**, Jumat–Minggu bertanda **Versi berikutnya**. Terjadwal dan Butuh hanya dibandingkan untuk Rabu–Kamis yang punya data omzet.
+3. Pilih kembali Jumat dan periksa roster serta pola versi Jumat. Buka Riwayat versi dan periksa kedua versi tetap tercatat. Masuk sebagai Crew untuk memastikan jadwal hari ini masih sama seperti skenario pertama.
 
 ## Masih perlu verifikasi
 
