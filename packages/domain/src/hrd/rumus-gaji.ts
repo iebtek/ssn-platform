@@ -60,19 +60,22 @@ function jenjangTelat(menit: number, jenjang: MasukanGajiBulanan["dendaTelat"]["
 }
 
 function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGajiBulanan["parameter"]) {
+  // Sheet mengeluarkan baris Tolak dari K, lalu Banding!O menambah satu hari pengganti.
+  const gantiAbsenDitolak = hari.status === "ditolak" && hari.bandingLupaAbsen === true;
   const absen = {
-    jam, masuk: hari.masuk, pulang: hari.pulang,
-    izinSebagian: hari.izinSebagian, lemburDisetujui: hari.lemburDisetujui,
+    jam, masuk: gantiAbsenDitolak ? null : hari.masuk, pulang: gantiAbsenDitolak ? null : hari.pulang,
+    izinSebagian: gantiAbsenDitolak ? undefined : hari.izinSebagian,
+    lemburDisetujui: hari.lemburDisetujui,
     bandingTelat: hari.bandingTelat || (hari.masuk !== null && hari.masuk.slice(0, 5) >= parameter.mulaiShiftMalam),
     periksaTertunda: hari.status === "menunggu",
-    ditolak: hari.status === "ditolak" && !hari.bandingPenolakan,
+    ditolak: hari.status === "ditolak" && !hari.bandingPenolakan && !gantiAbsenDitolak,
     dasarJam: parameter.dasarJam, batasJam: parameter.batasJam, ambangBulatJam: parameter.ambangBulatJam,
   };
 
   const hasil = hitungJamAbsen({
     ...absen, banding: hari.bandingLupaAbsen ? "lupa_absen" : hari.bandingPenolakan ? "penolakan" : null,
   });
-  if (hasil.hadir && jam.mode_lembur === "per_jam" && hari.bandingLupaAbsen && hari.masuk && hari.pulang) {
+  if (hasil.hadir && jam.mode_lembur === "per_jam" && hari.bandingLupaAbsen && absen.masuk && absen.pulang) {
     // Keputusan 138: banding menentukan jam reguler, lembur tetap dihitung dari pasangan jam absen.
     hasil.menitLembur = hitungJamAbsen(absen).menitLembur;
   }

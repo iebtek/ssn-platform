@@ -27,6 +27,8 @@ Keputusan 138 mempertahankan menit lembur CK dari jam masuk/pulang yang lengkap 
 
 1. **Denda telat.** Sheet S/T/U mengenakan denda dari menit telat dan persetujuan banding Telat (P). Banding lupa absen (N) hanya memengaruhi jam pada V. P53 mengikuti Sheet dan menjumlahkan kejadian itu untuk ambang denda bulanan. P47 tetap mengembalikan nol pada `menitTelatGaji` saat banding lupa absen, dan tes P47 tetap lulus. Owner perlu memastikan apakah tampilan P47 perlu penyesuaian lanjutan.
 
+2. **Banding lupa absen pada baris ditolak.** Sheet K mengeluarkan baris Tolak. Banding!O dan Rekap_Gaji J/K menambahkan satu hari penuh dari banding lupa absen yang disetujui. P53 mengikuti hari pengganti dan mengabaikan jam catatan yang ditolak untuk denda serta lembur CK. CK memakai jam kerja efektif pada tanggal tersebut; rumus arsip untuk banding tanpa baris K memakai durasi dari parameter CK baru.
+
 ## Sisa untuk PM
 
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.
