@@ -463,7 +463,7 @@ _gh_thread = None
 
 def cabang_agent(a):
     """Cabang yang benar-benar dibuka di worktree agent (agents.json bisa ketinggalan)."""
-    wt = os.path.join(REPO, a.get("worktree", ""))
+    wt = os.path.join(REPO, pantau_agent.lokasi_worktree(a))
     return sekali("cab:" + a["agent"], 30, lambda: sh("git", "-C", wt, "branch", "--show-current")) or a.get("cabang", "")
 
 
@@ -902,7 +902,7 @@ def kepala_cabang(cabang, worktree=""):
 
 def mulai_cabang(cabang, agent=None):
     agent = agent or {}
-    lokal = kepala_cabang(cabang, agent.get("worktree", ""))
+    lokal = kepala_cabang(cabang, pantau_agent.lokasi_worktree(agent) if agent.get("agent") else "")
     remote = sekali("rev:" + cabang, JEDA, lambda: git_lokal(
         "rev-parse", "-q", "--verify", "refs/remotes/origin/" + cabang))
     awal = agent.get("awal")
@@ -937,7 +937,7 @@ def agent_siaga(a, log, riwayat, ps):
     kode, cab = a.get("brief"), a.get("cabang")
     if kode and cab:
         gabung = commit_gabung(kode, log)
-        kepala = kepala_cabang(cab, a.get("worktree", ""))
+        kepala = kepala_cabang(cab, pantau_agent.lokasi_worktree(a))
         dasar = gabung or (kepala if a.get("awal") and kepala != a["awal"] and leluhur(a["awal"], kepala) else "")
         run = ci_main_gabungan(dasar, riwayat) if dasar else None
         if kepala and run and simbol_run(run) == "✅" and leluhur(kepala, run["headSha"]):
@@ -1415,11 +1415,15 @@ def kotak_ongoing(W, kini, papan, agen, brief, ok, prod, kerja, biasa):
     return kotak("ONGOING TASK", isi, W, len(isi), f" {len(hasil)} berjalan ")
 
 
-def kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, kerja, biasa):
+def kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, kerja, biasa, nama_agen=None):
     per_agent = {a["agent"]: (kode, a) for kode, a in agen.items()}
     tugas = {t["kode"]: t for t in brief}
-    nama_agen = list(pantau_agent.AGEN.values())
-    jumlah = len(nama_agen) if W >= LEBAR_PENUH - 1 else 2
+    nama_agen = nama_agen or pantau_agent.nama_slot_panel(per_agent, 6)
+    jumlah = 1
+    if W >= LEBAR_PENUH - 1:
+        jumlah = 3
+    elif W >= 60:
+        jumlah = 2
     ukuran = lebar_kolom(W, jumlah)
     layar = []
     for awal in range(0, len(nama_agen), jumlah):
@@ -1429,14 +1433,14 @@ def kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, kerja, biasa):
             t = tugas.get(kode) or (dict(kode=kode, judul=teks_panel(a.get("judul"))) if kode else None)
             kotak_baris.append(kotak_agent(nama, t, a, keadaan_agent, agen, kerja, biasa,
                                           ok, prod, lebar_agent))
-        layar.extend(berdampingan(*kotak_baris))
+        layar.extend(baris + " " * (W - lebar(baris)) for baris in berdampingan(*kotak_baris))
     return layar
 
 
-def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa, mulai=(), peringatan=(), model=()):
+def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa, mulai=(), peringatan=(), model=(), nama_agen=None):
     out = [pasangan(B + "SSN PLATFORM · PANTAU" + R, tanda_cek_pm(kini) + f"   {D}{kini:%H:%M:%S}{R}", W), ""]
     out += list(model)
-    out += kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, snapshot[1], biasa) + [""]
+    out += kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, snapshot[1], biasa, nama_agen) + [""]
     kiri, kanan = lebar_kolom(W, 2)
     antre = antrean_agent(daftar_papan(papan, "todo"), {k.lower() for k, a in agen.items() if not a.get("awal")} | set(mulai), ok | prod.keys())
     baris, judul_kanan = isi_antrean_agent(antre, kini, kiri - 4)
@@ -1470,6 +1474,8 @@ def tampil():
     daftar = [a for a in daftar if isinstance(a, dict) and a.get("agent") and all(
         isinstance(a.get(k, ""), str) for k in ("agent", "brief", "cabang")
     )] if isinstance(daftar, list) else []
+    daftar = list(pantau_agent.agen_terdaftar(daftar).values())
+    nama_agen = pantau_agent.nama_slot_panel((a["agent"] for a in daftar), 6)
     lebar_terminal = shutil.get_terminal_size((80, 24)).columns
     W = max(24, min(100, lebar_terminal - 1))
     garis = D + "─" * W + R
@@ -1537,7 +1543,7 @@ def tampil():
     terbuka = [t for t in daftar_tugas if t["kode"].lower() not in ok]
     disetujui_aktif = [t for t in daftar_tugas if t["kode"].lower() in ok and t["kode"].lower() in aktif]
     tugas = [t for t in disetujui_aktif + terbuka if t["kode"].lower() in aktif | mulai_atau_aktif_lama
-             and prod.get(t["kode"].lower(), {}).get("dites") is not True][:len(pantau_agent.AGEN)]
+             and prod.get(t["kode"].lower(), {}).get("dites") is not True][:len(daftar)]
     n_todo = len(todo.keys() - mulai_atau_aktif_lama - ok - prod.keys() - blocked)
     n_blok = len(blocked - {k for k, rilis in prod.items() if rilis.get("otomatis")})
     out = [B + "AGENTS" + R + " " * (W - 6 - len(jam)) + D + jam + R]
@@ -1562,8 +1568,8 @@ def tampil():
     if lebar_terminal >= LEBAR_PENUH:
         return render_penuh(lebar_terminal - 1, kini, pj, n_todo, n_blok, agen, keadaan_agent,
                             daftar_tugas, ok, prod, (runners, kerja, antre, selesai), biasa, mulai, peringatan,
-                            bungkus_warna(pesan_model, lebar_terminal - 1))
-    out += kotak_para_agent(W, agen, keadaan_agent, daftar_tugas, ok, prod, kerja, biasa)
+                            bungkus_warna(pesan_model, lebar_terminal - 1), nama_agen)
+    out += kotak_para_agent(W, agen, keadaan_agent, daftar_tugas, ok, prod, kerja, biasa, nama_agen)
     out += bungkus_warna(tanda_cek_pm(kini), W)
     out += bungkus_warna(pesan_model, W)
     out += [garis, "", B + "CI" + R]

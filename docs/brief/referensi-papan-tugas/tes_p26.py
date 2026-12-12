@@ -150,8 +150,9 @@ class SusulanTest(unittest.TestCase):
         with patch.object(alat, "daftar_ci", return_value=[]), \
                 patch.object(ringkas_pm, "main_per_tugas", return_value=({}, None)):
             baris = ringkas_pm.cek_pm()
-        self.assertIn("SIAGA", baris[1])
-        self.assertIn("laporan —", baris[1])
+        agent = next(b for b in baris if b.startswith("C#2 "))
+        self.assertIn("SIAGA", agent)
+        self.assertIn("laporan —", agent)
         self.assertNotIn("TANYA", "\n".join(baris))
 
 

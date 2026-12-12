@@ -1,5 +1,5 @@
 """Uji alat PM dengan worktree dan respons CI fiktif."""
-from contextlib import ExitStack, redirect_stdout
+from contextlib import ExitStack, redirect_stderr, redirect_stdout
 import importlib.util
 from io import StringIO
 import json
@@ -23,14 +23,26 @@ SESI_BARU_UJI = "01990000-0000-7000-8000-000000000002"
 
 
 class NamaAgenTest(unittest.TestCase):
-    def test_agent_keempat_memakai_berkas_dan_worktree_sendiri(self):
-        for nama in ("4", "C4", "C#4"):
-            with self.subTest(nama=nama):
-                self.assertEqual(alat.nama_agen(nama), "C#4")
-        self.assertEqual(alat.WORKTREE_BAWAAN["C#4"], ".worktrees/p6")
-        agen = {"agent": "C#4"}
-        self.assertEqual(alat.berkas_agen(agen, "", "json").name, "C4.json")
-        self.assertEqual(alat.berkas_agen(agen, "laporan-", "txt").name, "laporan-C4.txt")
+    def test_nama_dari_data_dan_worktree_bawaan(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "agents.json"
+            alat.simpan_json(path, [
+                {"agent": "C#7", "worktree": ""},
+                {"agent": "C#5", "worktree": ".worktrees/uji"},
+                {"agent": "C#6"},
+                {"agent": "PM"},
+            ])
+            with patch.object(alat, "DAFTAR", path):
+                for nilai, nama in (("5", "C#5"), ("C6", "C#6"), ("C#7", "C#7")):
+                    self.assertEqual(alat.nama_agen(nilai), nama)
+                with self.assertRaisesRegex(alat.argparse.ArgumentTypeError, "C#5, C#6, C#7"):
+                    alat.nama_agen("C#4")
+            agen = alat.agen_terdaftar(alat.baca(path))
+            self.assertEqual(alat.lokasi_worktree(agen["C#5"]), ".worktrees/uji")
+            self.assertEqual(alat.lokasi_worktree(agen["C#6"]), ".worktrees/p8")
+            self.assertEqual(alat.lokasi_worktree(agen["C#7"]), ".worktrees/p9")
+            self.assertEqual(alat.berkas_agen(agen["C#7"], "", "json").name, "C7.json")
+            self.assertEqual(alat.berkas_agen(agen["C#7"], "laporan-", "txt").name, "laporan-C7.txt")
 
 
 class PantauAgentTest(unittest.TestCase):
@@ -149,6 +161,112 @@ class PantauAgentTest(unittest.TestCase):
             self.assertEqual(argv[:-1], ["exec", "--json", "--sandbox", "read-only", "-m", "gpt-6.2-sol",
                                          "-c", "model_reasoning_effort=high"])
             self.assertIn("Jawab hanya: siap.", argv[-1])
+
+    def buat_cache(self):
+        for cache in (self.wt / ".turbo", self.wt / "apps/web/.next"):
+            cache.mkdir(parents=True)
+            (cache / "data").write_bytes(b"x" * 4096)
+
+    def test_lepas_membersihkan_hanya_cache_dan_melaporkan_ukuran(self):
+        self.buat_cache()
+        self.simpan(self.aktif())
+        sumber = self.wt / "apps/web/sumber.ts"
+        sumber.write_text("uji")
+        dependensi = self.wt / "node_modules"
+        dependensi.mkdir()
+        (self.wt / ".turbo/tautan").symlink_to(sumber)
+        keluar = StringIO()
+        with redirect_stdout(keluar):
+            alat.lepas(alat.argparse.Namespace(agent="C#2"))
+        self.assertEqual("Siaga", alat.daftar()[0]["judul"])
+        self.assertRegex(keluar.getvalue(), r"membebaskan sekitar [1-9][0-9]* byte")
+        self.assertFalse((self.wt / ".turbo").exists())
+        self.assertFalse((self.wt / "apps/web/.next").exists())
+        self.assertEqual("uji", sumber.read_text())
+        self.assertTrue(dependensi.is_dir())
+        self.assertTrue((self.wt / ".git").exists())
+
+    def test_bersih_cache_menolak_agent_aktif_dan_sesi_berjalan(self):
+        self.buat_cache()
+        args = alat.argparse.Namespace(agent="C#2")
+        self.simpan(self.aktif())
+        with self.assertRaisesRegex(RuntimeError, "harus Siaga"):
+            alat.bersih_cache(args)
+        ps = f"/usr/local/bin/codex exec resume {self.agent['sesi']} uji"
+        with patch.object(alat, "proses", return_value=ps):
+            with self.assertRaisesRegex(RuntimeError, "masih berjalan"):
+                alat.lepas(args)
+            self.assertNotEqual("Siaga", alat.daftar()[0]["judul"])
+            self.simpan(self.agent)
+            with self.assertRaisesRegex(RuntimeError, "masih berjalan"):
+                alat.bersih_cache(args)
+        self.assertTrue((self.wt / ".turbo").is_dir())
+
+    def test_bersih_cache_menolak_jalur_luar_dan_symlink_worktree(self):
+        luar = self.root / "luar"
+        cache = luar / ".turbo"
+        cache.mkdir(parents=True)
+        (self.wt.parent / "p9").symlink_to(luar, target_is_directory=True)
+        (self.wt.parent / "p8").symlink_to(self.wt, target_is_directory=True)
+        self.buat_cache()
+        for jalur in (str(luar), ".worktrees/p9", ".worktrees/p8", ".worktrees"):
+            with self.subTest(jalur=jalur):
+                self.simpan(dict(self.agent, worktree=jalur))
+                peringatan = StringIO()
+                with redirect_stdout(StringIO()), redirect_stderr(peringatan):
+                    self.assertEqual(1, alat.bersih_cache(alat.argparse.Namespace(agent="C#2")))
+                self.assertEqual(1, len(peringatan.getvalue().splitlines()))
+        self.assertTrue(cache.is_dir())
+        self.assertTrue((self.wt / ".turbo").is_dir())
+
+    def test_lepas_tetap_siaga_dan_menolak_symlink_cache_atau_induk(self):
+        luar = self.root / "luar"
+        (luar / "web/.next").mkdir(parents=True)
+        (self.wt / ".turbo").symlink_to(luar, target_is_directory=True)
+        (self.wt / "apps").symlink_to(luar, target_is_directory=True)
+        self.simpan(self.aktif())
+        peringatan = StringIO()
+        with redirect_stdout(StringIO()), redirect_stderr(peringatan):
+            self.assertIsNone(alat.lepas(alat.argparse.Namespace(agent="C#2")))
+        self.assertEqual("Siaga", alat.daftar()[0]["judul"])
+        self.assertEqual(1, len(peringatan.getvalue().splitlines()))
+        self.assertIn("apps/web/.next", peringatan.getvalue())
+        self.assertTrue((luar / "web/.next").is_dir())
+        self.assertTrue((self.wt / ".turbo").is_symlink())
+
+    def test_lepas_melaporkan_hapus_gagal_dan_mencoba_cache_berikutnya(self):
+        self.buat_cache()
+        self.simpan(self.aktif())
+        asli = shutil.rmtree
+
+        def hapus(nama, **opts):
+            if nama == ".turbo":
+                raise FileNotFoundError("Isi cache berubah saat penghapusan")
+            return asli(nama, **opts)
+
+        peringatan = StringIO()
+        with patch.object(alat.shutil, "rmtree", side_effect=hapus), redirect_stdout(StringIO()), redirect_stderr(peringatan):
+            alat.lepas(alat.argparse.Namespace(agent="C#2"))
+        self.assertEqual("Siaga", alat.daftar()[0]["judul"])
+        self.assertTrue((self.wt / ".turbo").is_dir())
+        self.assertFalse((self.wt / "apps/web/.next").exists())
+        self.assertEqual(1, len(peringatan.getvalue().splitlines()))
+        self.assertIn(".turbo", peringatan.getvalue())
+
+    def test_perintah_bersih_cache_membersihkan_agent_siaga_dan_bisa_diulang(self):
+        self.buat_cache()
+        self.pasang_cli_uji()
+        for ulang in range(2):
+            anak = subprocess.Popen(
+                [sys.executable, str(self.tools / "pantau_agent.py"), "bersih-cache", "C#2"],
+                text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            keluar, galat = anak.communicate(timeout=10)
+            self.assertEqual(0, anak.returncode, galat)
+            self.assertIn("byte cache", keluar)
+            if ulang:
+                self.assertIn("sekitar 0 byte", keluar)
+        self.assertFalse((self.wt / ".turbo").exists())
+        self.assertFalse((self.wt / "apps/web/.next").exists())
 
     def test_lepas_menyimpan_sesi_aktif_lama_yang_belum_dipetakan(self):
         self.simpan(self.aktif())

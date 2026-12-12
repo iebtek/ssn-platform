@@ -220,11 +220,11 @@ class Sumber:
             if isinstance(x, str) and KODE.fullmatch(x)
         }
         self.agents = []
-        for a in baca_json(self.alat / "agents.json", list, self.pesan):
-            if (not isinstance(a, dict) or a.get("judul") == "Siaga"
-                    or teks(a.get("agent")) not in panel.pantau_agent.AGEN.values()):
+        terdaftar = panel.pantau_agent.agen_terdaftar(baca_json(self.alat / "agents.json", list, self.pesan))
+        for a in terdaftar.values():
+            if a.get("judul") == "Siaga":
                 continue
-            cabang = git(self.repo / teks(a.get("worktree")), "branch", "--show-current")
+            cabang = git(self.repo / panel.pantau_agent.lokasi_worktree(a), "branch", "--show-current")
             if CABANG.fullmatch(cabang):
                 a = dict(a, cabang=cabang)
             self.agents.append(a)

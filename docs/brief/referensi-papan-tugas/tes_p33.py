@@ -106,7 +106,7 @@ class BriefAgentTest(unittest.TestCase):
             self.assertIn("C#3", str(kolom[2][0].isi))
             self.assertNotIn("C#3", str(kolom[1][0].isi))
 
-    def test_empat_kotak_tanpa_label_chat(self):
+    def test_enam_kotak_tanpa_label_chat(self):
         kini = datetime.now(panel.WIB)
         a = dict(AGENT, chat="orchestrator#1", modul="Finance")
         t = dict(kode="P32", judul="Tugas aktif", path=None)
@@ -114,7 +114,7 @@ class BriefAgentTest(unittest.TestCase):
         agen = {"P32": a}
         keadaan = {"C#3": {"tanya_pm": True}}
         with patch.multiple(panel, log_main=lambda: [], cabang_ongoing=lambda: {}):
-            for W, jumlah in ((188, [4]), (100, [2, 2]), (24, [2, 2])):
+            for W, jumlah in ((188, [3, 3]), (100, [2, 2, 2]), (24, [1] * 6)):
                 with self.subTest(W=W):
                     baris = panel.kotak_para_agent(W, agen, keadaan, [t], set(), {}, {}, 0)
                     kepala = [b for b in baris if "┌─ C#" in panel.ANSI.sub("", b)]
@@ -122,6 +122,10 @@ class BriefAgentTest(unittest.TestCase):
                     self.assertTrue(all(panel.lebar(b) == W for b in baris))
                     self.assertIn("Siaga", "\n".join(baris))
                     self.assertNotIn("orchestrator#1", "\n".join(baris))
+            nama = [f"C#{n}" for n in range(1, 8)]
+            tambahan = panel.kotak_para_agent(188, agen, keadaan, [t], set(), {}, {}, 0, nama)
+            self.assertIn("C#7", "\n".join(tambahan))
+            self.assertTrue(all(panel.lebar(b) == 188 for b in tambahan))
             baris, _ = panel.isi_antrean_agent([(antre, kini.timestamp())], kini, 70)
             ongoing = panel.kotak_ongoing(188, kini, {}, agen, [t], set(), {}, {}, 0)
             self.assertIn("Tugas antre", "\n".join(baris))

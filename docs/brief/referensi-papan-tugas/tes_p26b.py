@@ -73,7 +73,7 @@ class MainTest(unittest.TestCase):
                     patch("importlib.machinery.SourceFileLoader.exec_module", side_effect=isi_panel):
                 keluaran = ringkas_pm.cek_pm()
             self.assertLessEqual(len(keluaran), 10)
-            self.assertIn("✓Main", keluaran[1])
+            self.assertIn("✓Main", next(b for b in keluaran if b.startswith("C#2 ")))
 
 
 class PapanMainTest(unittest.TestCase):

@@ -10,7 +10,7 @@
     },
     {
       "code": "P50",
-      "title": "Pengaturan jadwal",
+      "title": "Pengaturan jadwal tim Central Kitchen dan seluruh outlet saat ada perubahan jam dan pergantian giliran",
       "status": "active",
       "wait": "Tes CI",
       "modul": "HRD",
@@ -563,8 +563,6 @@
         "push": "pass",
         "ci": "pass"
       },
-      "modul": "Alat Orchestrator",
-      "epic": "",
       "notice": "review",
       "progress": {
         "percent": 100,
@@ -580,6 +578,16 @@
     },
     {
       "code": "C#4",
+      "status": "idle",
+      "task": null
+    },
+    {
+      "code": "C#5",
+      "status": "idle",
+      "task": null
+    },
+    {
+      "code": "C#6",
       "status": "idle",
       "task": null
     }
