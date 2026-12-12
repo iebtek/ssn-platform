@@ -86,8 +86,7 @@ function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGaji
     // Absensi_Bersih I mengecualikan durasi pendek; V memakai batas jam ketika L kosong.
     hasil.jamDihitung = parameter.batasJam;
   }
-  // Absensi_Bersih T/U memakai banding Telat (P), terpisah dari banding lupa absen (N) di V.
-  return { ...hasil, menitTelatGaji: absen.bandingTelat ? 0 : hasil.menitTelat };
+  return hasil;
 }
 
 function hitungBulanan(masukan: MasukanGajiBulanan) {
