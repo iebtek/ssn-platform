@@ -8,22 +8,25 @@ export const dompetBerkah = {
   GrabFood: "OVO",
 } as const satisfies Record<AplikasiBerkah, string>;
 
+export type JumlahVoucherBerkah = 1 | 2;
+
 export type AturanBerkah = {
   nominal: number;
-  jumat: readonly [number] | readonly [number, number];
+  jumlahVoucher: JumlahVoucherBerkah;
 };
 
-export const bawaanBerkah: AturanBerkah = { nominal: 20_000, jumat: [2, 4] };
+export const bawaanBerkah: AturanBerkah = { nominal: 20_000, jumlahVoucher: 2 };
 
-export function jumatBerkah(bulan: string, urutan: number): string {
+export function tanggalVoucherBerkah(bulan: string, voucher: JumlahVoucherBerkah): string {
   const awal = new Date(bulan + "T00:00:00Z");
-  awal.setUTCDate(1 + (5 - awal.getUTCDay() + 7) % 7 + 7 * (urutan - 1));
+  awal.setUTCDate(1 + (5 - awal.getUTCDay() + 7) % 7 + 7 * (2 * voucher - 1));
   return awal.toISOString().slice(0, 10);
 }
 
 export function jendelaBerkah(bulan: string, aturan: AturanBerkah, terakhir: string) {
-  return aturan.jumat.map((urutan) => {
-    const tanggal = jumatBerkah(bulan, urutan);
+  const voucher = aturan.jumlahVoucher === 1 ? [1] as const : [1, 2] as const;
+  return voucher.map((nomor) => {
+    const tanggal = tanggalVoucherBerkah(bulan, nomor);
     const jendela = { mulai: terakhir, tanggal };
     terakhir = tanggal;
     return jendela;

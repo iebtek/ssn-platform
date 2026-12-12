@@ -3,7 +3,7 @@
 ## Alur
 
 - Buka Head Office › Finance › Seblak Berkah. Bulan berjalan tampil saat dibuka. Daftar bisa disaring menurut nama, Outlet, kelayakan, dan voucher. HRD, Owner, Manager, dan Finance bisa membuka Pengaturan dan mencatat review. Aksi koreksi alpa khusus HRD.
-- Pengelola bisa memilih bulan berikutnya untuk membuat salinan sekali. Nominal, Jumat, aplikasi, dan saklar Outlet bisa disunting. Pilihan aplikasi menentukan e-wallet. Bonus checkpoint membutuhkan Dapat Seblak Berkah.
+- Pengelola bisa memilih bulan berikutnya untuk membuat salinan sekali. Nominal, jumlah voucher, aplikasi, dan saklar Outlet bisa disunting. Pilihan aplikasi menentukan e-wallet. Bonus checkpoint membutuhkan Dapat Seblak Berkah.
 - Pemilih bulan lalu membuka tab Penerima dan Status outlet. Penerima memuat hasil per voucher, status pembayaran, dan catatan tindakan HRD. Status outlet menampilkan pengaturan terakhir untuk bulan tersebut.
 
 ## Aturan dan data
@@ -19,9 +19,11 @@
 3. Kandidat dengan alpa berstatus Perlu dicek ditahan sampai HRD mengonfirmasi atau membatalkan kejadian dengan alasan. Hanya shift freelance yang sudah disetujui dihitung sebagai pengganti.
 4. Keempat peran dapat menyiapkan salinan dan mengubah pengaturan. Migrasi `20261215005601` membuka akses lewat fungsi server. Tabel pengaturan dan audit memakai RLS privat. Keputusan nomor 70 tetap berlaku untuk pembatalan alpa oleh HRD.
 
-## Keputusan Jumat ke-5 masih ditunggu
+## Jadwal voucher · Keputusan Owner 12 Des
 
-Sheet menerima Jumat ke-5 dan rumusnya dapat bergeser ke bulan berikutnya. Kontrol dan validasi P56 saat ini mencakup Jumat ke-1 sampai ke-4.
+- Kuota maksimal dua voucher per bulan dengan jadwal tetap Jumat ke-2 dan Jumat ke-4. Isian pengaturan hanya memilih jumlah voucher.
+- Jika jumlahnya satu, voucher jatuh pada Jumat ke-2 sesuai anggapan PM.
+- Migrasi `20261215005602` membawa jumlah voucher dari konfigurasi sebelumnya. Tanggal yang sudah dikunci tetap tersimpan. Server menolak kuota selain satu atau dua serta permintaan dari versi lama yang memilih Jumat lain.
 
 ## Acuan layar
 
@@ -33,10 +35,10 @@ Sheet menerima Jumat ke-5 dan rumusnya dapat bergeser ke bulan berikutnya. Kontr
 ## Uji Owner di HP
 
 1. Masuk sebagai HRD, buka Finance › Seblak Berkah, lalu pilih Pengaturan. Pada Outlet fiktif, matikan Dapat Seblak Berkah. Cek Bonus checkpoint ikut mati dan terkunci. Geser tabel untuk melihat Aplikasi dan E-wallet.
-2. Pilih bulan depan. Cek asal salinan, ubah nominal, tekan Simpan, lalu buka kembali bulan itu untuk melihat hasilnya.
+2. Pilih bulan depan. Cek asal salinan, pilih satu voucher, dan cek keterangan Jumat ke-2. Tekan Simpan lalu buka kembali bulan itu untuk memastikan jumlahnya tersimpan.
 3. Pilih bulan lalu. Periksa tab Penerima serta Status outlet. Saklar dan riwayat hanya bisa dibaca.
 4. Kembali ke bulan berjalan. Pada alpa fiktif, buka aksi baris, cek tanggal dan voucher terdampak, isi alasan, lalu batalkan. Cek kelayakan dari hasil terbaru.
 
 ## Sisa untuk PM
 
-- Konfirmasi aturan Jumat ke-5. Uji perangkat Owner, data historis, jadwal pemeriksaan P48 setelah digabung, dan integrasi pembayaran P57 mengikuti kesiapan paket masing-masing.
+- Uji perangkat Owner, data historis, jadwal pemeriksaan P48 setelah digabung, dan integrasi pembayaran P57 mengikuti kesiapan paket masing-masing.

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Switch } from "@ssn/ui/components/switch";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { formatNumber, parseNonNegativeNumber } from "@ssn/domain";
-import { type AplikasiBerkah, dompetBerkah, jumatBerkah } from "../../../../../packages/domain/src/hrd/seblak-berkah";
+import { type AplikasiBerkah, type JumlahVoucherBerkah, dompetBerkah, tanggalVoucherBerkah } from "../../../../../packages/domain/src/hrd/seblak-berkah";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { Isian, KembaliInduk, PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -17,7 +17,6 @@ import { simpanBerkah, type DataBerkah, type OutletBerkah, type PengaturanBerkah
 import { namaBulan, namaOutlet, PilihanBulan } from "./tampilan";
 
 const aplikasiOpsi = Object.keys(dompetBerkah).map((value) => ({ value, label: value }));
-const jumat = [1, 2, 3, 4].map((n) => ({ value: String(n), label: "Jumat ke-" + n }));
 
 export function selOutlet(outlet: OutletBerkah, terkunci: boolean, ubah?: (nilai: Partial<OutletBerkah>) => void) {
   const nama = namaOutlet(outlet);
@@ -40,7 +39,7 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
   data: DataBerkah; pengaturan: Aturan; pilihBulan: (bulan: string) => void;
   kembali: () => void; segarkan: () => void; menyegarkan: boolean;
 }) {
-  const [draf, setDraf] = useState<Aturan>();
+  const [jumlah, setJumlah] = useState<JumlahVoucherBerkah>();
   const [nominal, setNominal] = useState<string>();
   const [outlet, setOutlet] = useState<Record<string, Partial<OutletBerkah>>>({});
   const [halaman, setHalaman] = useState(1);
@@ -48,18 +47,18 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
   const [pesan, setPesan] = useState<{ teks: string; gagal?: boolean }>();
   const konfirmasi = useBatalUbah();
 
-  const tampil = draf ?? pengaturan;
+  const jumlahTampil = jumlah ?? pengaturan.jumlah_voucher;
   const bulan = pengaturan.bulan;
   const depan = bulan > data.aktif;
   const jadwal = data.voucher;
+  const jumatKeempat = tanggalVoucherBerkah(bulan, 2);
   const masihAda = depan || jadwal.some((v) => v.tanggal > data.hari)
-    || (jadwal.length === 1 && jumatBerkah(bulan, 4) > data.hari);
-  const terkunci1 = jadwal.some((v) => v.voucher === 1 && v.tanggal <= data.hari);
+    || (jadwal.length === 1 && jumatKeempat > data.hari);
   const terkunci2 = jadwal.some((v) => v.voucher === 2 && v.tanggal <= data.hari);
   const blokir = sibuk || menyegarkan || !masihAda;
   const nominalTampil = nominal ?? formatNumber(pengaturan.nominal);
   const outletTampil = data.outlet.map((o) => ({ ...o, ...outlet[o.id] }));
-  const berubah = tampil.jumat1 !== pengaturan.jumat1 || tampil.jumat2 !== pengaturan.jumat2
+  const berubah = jumlahTampil !== pengaturan.jumlah_voucher
     || parseNonNegativeNumber(nominalTampil) !== pengaturan.nominal
     || outletTampil.some((o, i) => {
       const awal = data.outlet[i];
@@ -80,8 +79,8 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
     setSibuk(true);
     setPesan(undefined);
     try {
-      await simpanBerkah({ ...tampil, nominal: nilai }, outletTampil);
-      setDraf(undefined);
+      await simpanBerkah({ ...pengaturan, nominal: nilai, jumlah_voucher: jumlahTampil }, outletTampil);
+      setJumlah(undefined);
       setNominal(undefined);
       setOutlet({});
       setPesan({ teks: "Pengaturan Seblak Berkah tersimpan." });
@@ -92,8 +91,6 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
       setSibuk(false);
     }
   }
-
-  const bolehPilihJumat = (opsi: typeof jumat[number]) => jumatBerkah(bulan, Number(opsi.value)) > data.hari;
 
   return <>
     <KembaliInduk judul="Seblak Berkah" href="/head-office/seblak-berkah/" kembali={() => pergi(kembali)} />
@@ -110,25 +107,22 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
     <section className="min-w-0 space-y-3 rounded-lg border bg-card p-4">
       <h2 className="font-semibold">Umum</h2>
-      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2">
         <Isian label="Nominal per voucher"><InputAngka aria-label="Nominal per voucher" value={nominalTampil ? "Rp" + nominalTampil : ""}
           uang desimal={0} disabled={blokir} ubah={setNominal} /></Isian>
         <Isian label="Voucher per bulan">
-          <ToggleGroup type="single" variant="outline" value={tampil.jumat2 === null ? "1" : "2"} aria-label="Voucher per bulan"
+          <ToggleGroup type="single" variant="outline" value={String(jumlahTampil)} aria-label="Voucher per bulan"
             disabled={blokir || terkunci2} onValueChange={(nilai) => {
-              if (nilai === "1") setDraf({ ...tampil, jumat2: null });
-              if (nilai === "2" && tampil.jumat2 === null && tampil.jumat1 < 4) setDraf({ ...tampil, jumat2: 4 });
+              if (nilai === "1") setJumlah(1);
+              if (nilai === "2") setJumlah(2);
             }}>
             <ToggleGroupItem value="1" aria-label="1 voucher">1</ToggleGroupItem>
-            <ToggleGroupItem value="2" aria-label="2 voucher" disabled={tampil.jumat1 === 4 || (!depan && !bolehPilihJumat(jumat[3]))}>2</ToggleGroupItem>
+            <ToggleGroupItem value="2" aria-label="2 voucher" disabled={jumatKeempat <= data.hari}>2</ToggleGroupItem>
           </ToggleGroup>
+          <p className="text-sm text-muted-foreground">
+            {jumlahTampil === 1 ? "Jumat ke-2" : "Jumat ke-2 dan ke-4"}
+          </p>
         </Isian>
-        <Isian label="Voucher 1"><Pilihan label="Jumat Voucher 1" value={String(tampil.jumat1)} disabled={blokir || terkunci1}
-          opsi={jumat.filter((o) => terkunci1 || (bolehPilihJumat(o) && (tampil.jumat2 === null || Number(o.value) < tampil.jumat2)))}
-          ubah={(nilai) => setDraf({ ...tampil, jumat1: Number(nilai) })} /></Isian>
-        {tampil.jumat2 !== null && <Isian label="Voucher 2"><Pilihan label="Jumat Voucher 2" value={String(tampil.jumat2)}
-          disabled={blokir || terkunci2} opsi={jumat.filter((o) => terkunci2 || (bolehPilihJumat(o) && Number(o.value) > tampil.jumat1))}
-          ubah={(nilai) => setDraf({ ...tampil, jumat2: Number(nilai) })} /></Isian>}
       </div>
     </section>
     <h2 className="font-semibold">Per Outlet · {namaBulan(bulan)}</h2>

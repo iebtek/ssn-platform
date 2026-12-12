@@ -1,5 +1,5 @@
 import { db } from "@ssn/db";
-import type { AplikasiBerkah, HasilBerkah, KejadianAlpa } from "../../../../../packages/domain/src/hrd/seblak-berkah";
+import type { AplikasiBerkah, HasilBerkah, JumlahVoucherBerkah, KejadianAlpa } from "../../../../../packages/domain/src/hrd/seblak-berkah";
 
 export type OutletBerkah = {
   id: string;
@@ -12,8 +12,7 @@ export type OutletBerkah = {
 export type PengaturanBerkah = {
   bulan: string;
   nominal: number;
-  jumat1: number;
-  jumat2: number | null;
+  jumlah_voucher: JumlahVoucherBerkah;
   salin_dari: string | null;
   revisi: number;
 };
@@ -71,10 +70,10 @@ export async function siapkanBerkah(bulan: string) {
 }
 
 export async function simpanBerkah(pengaturan: PengaturanBerkah, outlet: OutletBerkah[]) {
-  const { bulan, revisi, nominal, jumat1, jumat2 } = pengaturan;
-  const { error } = await db().rpc("hrd_berkah_simpan", {
+  const { bulan, revisi, nominal, jumlah_voucher } = pengaturan;
+  const { error } = await db().rpc("hrd_berkah_simpan_kuota", {
     p_bulan: bulan, p_revisi: revisi, p_nominal: nominal,
-    p_jumat1: jumat1, p_jumat2: jumat2 ?? undefined,
+    p_jumlah_voucher: jumlah_voucher,
     p_outlet: outlet.map(({ id, dapat, bonus, aplikasi }) => ({ id, dapat, bonus, aplikasi })),
   });
   if (error) throw galatBerkah(error);

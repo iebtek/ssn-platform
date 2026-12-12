@@ -9,7 +9,7 @@ const depan = "2027-01-01";
 const lewat = "2026-11-01";
 
 function contoh() {
-  const pengaturan: PengaturanBerkah = { bulan, nominal: 20_000, jumat1: 2, jumat2: 4, salin_dari: null, revisi: 1 };
+  const pengaturan: PengaturanBerkah = { bulan, nominal: 20_000, jumlah_voucher: 2, salin_dari: null, revisi: 1 };
   const outlet: OutletBerkah[] = [
     { id: "01", nama: "Outlet Uji", dapat: true, bonus: true, aplikasi: "GoFood" },
     { id: "00", nama: "CK Uji", dapat: false, bonus: false, aplikasi: null },
@@ -52,7 +52,7 @@ function contoh() {
 async function pasangData(page: Page) {
   const { aktif, riwayat } = contoh();
   let salinan: DataBerkah | undefined;
-  const simpan: { p_bulan: string; p_nominal: number; p_outlet: OutletBerkah[] }[] = [];
+  const simpan: { p_bulan: string; p_nominal: number; p_jumlah_voucher: 1 | 2; p_outlet: OutletBerkah[] }[] = [];
   const koreksi: { p_bulan: string; p_tanggal: string; p_tindakan: string; p_alasan: string }[] = [];
   const review: { p_id: number; p_status: "Sudah" | "Belum" }[] = [];
   await page.route("**/rest/v1/rpc/hrd_berkah_baca", (route) => {
@@ -73,11 +73,13 @@ async function pasangData(page: Page) {
     };
     return route.fulfill({ status: 204 });
   });
-  await page.route("**/rest/v1/rpc/hrd_berkah_simpan", (route) => {
+  await page.route("**/rest/v1/rpc/hrd_berkah_simpan_kuota", (route) => {
     const isi = route.request().postDataJSON();
     simpan.push(isi);
     const data = isi.p_bulan === depan ? salinan! : aktif;
-    data.pengaturan = { ...data.pengaturan!, nominal: isi.p_nominal, revisi: data.pengaturan!.revisi + 1 };
+    data.pengaturan = { ...data.pengaturan!, nominal: isi.p_nominal, jumlah_voucher: isi.p_jumlah_voucher,
+      revisi: data.pengaturan!.revisi + 1 };
+    data.voucher = data.voucher.filter((v) => v.voucher <= isi.p_jumlah_voucher);
     data.outlet = data.outlet.map((o) => ({ ...o, ...isi.p_outlet.find((x: OutletBerkah) => x.id === o.id) }));
     return route.fulfill({ status: 204 });
   });
@@ -148,6 +150,8 @@ test.describe("HRD", () => {
     await page.goto(alamat);
     await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Pengaturan Seblak Berkah" })).toBeVisible();
+    await expect(page.getByText("Jumat ke-2 dan ke-4", { exact: true })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: /Jumat Voucher/ })).toHaveCount(0);
     const dapat = page.getByRole("switch", { name: "Dapat Seblak Berkah 01-Outlet Uji" });
     const bonus = page.getByRole("switch", { name: "Bonus checkpoint 01-Outlet Uji" });
     await expect(dapat).toBeChecked();
@@ -163,16 +167,24 @@ test.describe("HRD", () => {
 
     await pilihBulan(page, "Januari 2027");
     await expect(page.getByText(/Disalin dari Desember 2026/)).toBeVisible();
-    await bukti(page, info, "berkah-atur-depan");
     const nominal = page.getByRole("textbox", { name: "Nominal per voucher" });
+    const satuVoucher = page.getByRole("radio", { name: "1 voucher", exact: true });
+    await satuVoucher.click();
+    await expect(satuVoucher).toBeChecked();
+    await expect(page.getByText("Jumat ke-2", { exact: true })).toBeVisible();
+    await expect(page.getByText("Jumat ke-2 dan ke-4", { exact: true })).toHaveCount(0);
+    await bukti(page, info, "berkah-atur-depan");
     await nominal.fill("25000");
     await page.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
-    expect(simpan[1]).toMatchObject({ p_bulan: depan, p_nominal: 25_000 });
+    expect(simpan[1]).toMatchObject({ p_bulan: depan, p_nominal: 25_000, p_jumlah_voucher: 1 });
+    expect(simpan[1]).not.toHaveProperty("p_jumat1");
+    expect(simpan[1]).not.toHaveProperty("p_jumat2");
     await pilihBulan(page, "Desember 2026");
     await expect(nominal).toHaveValue("Rp20.000");
     await pilihBulan(page, "Januari 2027");
     await expect(nominal).toHaveValue("Rp25.000");
+    await expect(page.getByText("Jumat ke-2", { exact: true })).toBeVisible();
   });
 
   test("riwayat memajang audit dan mengunci saklar Outlet", async ({ page }, info) => {

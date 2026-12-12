@@ -12,8 +12,13 @@ describe("Seblak Berkah", () => {
       { mulai: "2026-12-25", tanggal: "2027-01-08" },
       { mulai: "2027-01-08", tanggal: "2027-01-22" },
     ]);
-    expect(jendelaBerkah("2027-02-01", { nominal: 20_000, jumat: [3] }, "2027-01-22"))
-      .toEqual([{ mulai: "2027-01-22", tanggal: "2027-02-19" }]);
+    expect(jendelaBerkah("2027-02-01", { nominal: 20_000, jumlahVoucher: 1 }, "2027-01-22"))
+      .toEqual([{ mulai: "2027-01-22", tanggal: "2027-02-12" }]);
+  });
+
+  it("satu voucher tetap pada Jumat kedua saat ada lima Jumat", () => {
+    expect(jendelaBerkah("2027-01-01", { ...bawaanBerkah, jumlahVoucher: 1 }, "2026-12-25"))
+      .toEqual([{ mulai: "2026-12-25", tanggal: "2027-01-08" }]);
   });
 
   it("mengukur 14 hari pada tanggal voucher dan hanya memblokir review Belum", () => {

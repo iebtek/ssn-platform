@@ -4,27 +4,27 @@ Pengujian memakai data fiktif di Supabase lokal jalur 3. Tes layar memasang bala
 
 | Kriteria | Hasil dan bukti |
 |---|---|
-| Kelayakan per voucher dan lintas bulan | Lulus. Enam tes domain dan SQL mencakup jendela, batas 14 hari, dua alpa, izin dan banding sah, serta cakupan pengganti. SQL memakai roster terbit dan shift freelance P51. |
+| Kelayakan per voucher dan lintas bulan | Lulus. Tujuh tes domain dan SQL mencakup jendela, batas 14 hari, dua alpa, izin dan banding sah, serta cakupan pengganti. SQL memakai roster terbit dan shift freelance P51. |
 | Koreksi dan akses per peran | Lulus. Keempat peran membuka menu, mengubah pengaturan, dan mencatat review. Server menjaga perubahan review beserta akun dan waktu. Pembatalan alpa khusus HRD dan memerlukan alasan. Review Belum memblokir voucher berikutnya. Browser memeriksa satu pesan per aksi. |
 | Privasi tujuan dan kandidat pembayaran | Lulus di SQL. Finance hanya mendapat metadata yang terbatas. Kandidat yang memenuhi syarat terbaca dari kontrak privat dengan ID voucher tetap. Kandidat Perlu dicek tertahan walau tujuan pembayaran tersedia dan muncul setelah keputusan HRD memulihkan kelayakan. |
-| Salin bulan depan | Lulus di SQL dan browser. Asal salinan tampak, edit bertahan saat dibuka ulang, dan Bonus checkpoint terkunci ketika Dapat dimatikan. Jumlah hari Jumat yang dipilih masih menunggu keputusan Jumat ke-5. |
+| Salin bulan depan | Lulus di SQL dan browser. Asal salinan tampak, edit bertahan saat dibuka ulang, dan Bonus checkpoint terkunci ketika Dapat dimatikan. |
+| Jadwal tetap dan kuota | Lulus. Layar menyediakan jumlah 1 atau 2 dan menampilkan Jumat ke-2 atau Jumat ke-2 dan ke-4. SQL menolak kuota ketiga dan pilihan Jumat lain dari RPC lama. Uji migrasi dengan konfigurasi lama fiktif membuktikan jumlah voucher dan tanggal terkunci tetap tersimpan. |
 | Riwayat hanya baca | Lulus di SQL dan browser. Pengaturan atau koreksi bulan lalu ditolak server. Tab Penerima menampilkan audit. Tab Status outlet hanya menampilkan filter Outlet dan saklar terkunci. |
 | Daftar dan ukuran layar | Lulus di tiga proyek Playwright. Di 360 dan 1280 px, judul, pencarian dan tabel sejajar di tepi kiri seperti Supplier. Kotak cari sama lebar dan pagination menempel pada dasar kartu. Ringkasan tanggal serta nominal berada di bawah judul Seblak Berkah. Tabel HP dapat digeser mendatar, status ada di kolom kedua, dan viewport tidak melebar. |
 
 ## Hasil pemeriksaan
 
-- `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build dengan konfigurasi lokal jalur 3 lulus. Lint mencatat dua peringatan di skrip mockup lama. Suite Vitest mencatat 393 lulus dan 2 dilewati. Suite uji bawaan Node juga lulus.
-- `supabase/tests/p56_seblak_berkah.test.sql` mencatat 53 dari 53 pemeriksaan lulus. Jadwal penguncian tercatat aktif secara lokal. Tes memanggil fungsi penguncian langsung dengan tanggal terkontrol.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan build dengan konfigurasi lokal jalur 3 lulus. Lint mencatat dua peringatan di skrip mockup lama. Suite Vitest mencatat 394 lulus dan 2 dilewati. Suite uji bawaan Node juga lulus.
+- `supabase/tests/p56_seblak_berkah.test.sql` mencatat 63 dari 63 pemeriksaan lulus. Jadwal penguncian tercatat aktif secara lokal. Tes memanggil fungsi penguncian langsung dengan tanggal terkontrol.
 - `tests/p56-seblak-berkah.spec.ts` mencatat 21 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Keadaan Finance di browser memakai balasan peran tiruan sesuai pola repo. SQL menguji izin keempat peran pada fungsi P56 dan memastikan tabel pengaturan serta review terlindung RLS.
 - `tests/keseragaman-daftar.spec.ts` lulus 2 dari 2 di Chromium 360 dan 1280 setelah Storage lokal dinyalakan untuk contoh foto nota.
 - Tangkapan mode terang di [qa-screenshot/p56](qa-screenshot/p56/) berisi enam layar acuan dan daftar Finance, masing-masing 360 dan 1280 px.
 
 ## Belum terbukti
 
-- Aturan Jumat ke-5 dan pilihan salinan ketika bulan tujuan hanya punya empat Jumat menunggu keputusan Owner.
 - Penguncian di waktu nyata dan perilaku Staging. Pengujian tanggal voucher memakai waktu terkontrol.
 - Uji Owner di HP fisik, login Google sungguhan, integrasi P48 dan P57, serta rekonsiliasi dengan data Sheet asli.
 
 ## Uji Owner
 
-Di HP, buka Pengaturan bulan berjalan dan matikan Dapat Seblak Berkah untuk Outlet fiktif. Periksa Bonus checkpoint terkunci. Ubah salinan bulan depan lalu cek hasilnya saat dibuka kembali. Pindah ke bulan lalu dan cek tab riwayat. Kembali sebagai HRD dan batalkan alpa fiktif dengan alasan.
+Di HP, buka Pengaturan bulan berjalan dan matikan Dapat Seblak Berkah untuk Outlet fiktif. Periksa Bonus checkpoint terkunci. Pilih satu voucher pada salinan bulan depan. Cek keterangan Jumat ke-2, simpan, lalu buka kembali untuk memastikan kuotanya tersimpan. Pindah ke bulan lalu dan cek tab riwayat. Kembali sebagai HRD dan batalkan alpa fiktif dengan alasan.

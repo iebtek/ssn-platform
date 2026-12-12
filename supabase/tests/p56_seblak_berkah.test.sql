@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=extensions,public,pg_catalog;
-select plan(53);
+select plan(63);
 
 create or replace function hrd.berkah_hari() returns date
 language sql stable set search_path='' as $$ select current_setting('p56.hari')::date $$;
@@ -39,15 +39,25 @@ values ('P56-IZIN-LAMA','izin','tidak_masuk','P56-C','P56','2026-12-28',gen_rand
 
 set local role authenticated;
 select lives_ok($$select public.hrd_berkah_siapkan('2027-01-01')$$,'HRD menyiapkan bulan berjalan');
-select lives_ok($$select public.hrd_berkah_simpan('2027-01-01',0,20000,2,
-  '[{"id":"P56","dapat":true,"bonus":true,"aplikasi":"GoFood"}]',4)$$,'HRD mengubah pengaturan');
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-01-01',0,20000,2,
+  '[{"id":"P56","dapat":true,"bonus":true,"aplikasi":"GoFood"}]')$$,'HRD mengubah pengaturan');
+select is((select array_agg(j.tanggal order by j.voucher) from jsonb_to_recordset(public.hrd_berkah_baca('2027-01-01')->'voucher') j(voucher int,tanggal date)),
+  array[date '2027-01-08',date '2027-01-22'],'Bulan dengan lima Jumat tetap memakai Jumat ke-2 dan ke-4');
+select throws_ok($$select public.hrd_berkah_simpan('2027-01-01',1,20000,1,'[]',4)$$,
+  'P0001','Jadwal voucher tetap Jumat ke-2 dan ke-4.','RPC versi lama menolak Jumat pertama');
+select throws_ok($$select public.hrd_berkah_simpan('2027-01-01',1,20000,2,'[]',3)$$,
+  'P0001','Jadwal voucher tetap Jumat ke-2 dan ke-4.','RPC versi lama menolak Jumat ketiga');
+select throws_ok($$select public.hrd_berkah_simpan('2027-01-01',1,20000,2,'[]',5)$$,
+  'P0001','Jadwal voucher tetap Jumat ke-2 dan ke-4.','RPC versi lama menolak Jumat kelima');
+select throws_ok($$select public.hrd_berkah_simpan_kuota('2027-01-01',1,20000,3,'[]')$$,
+  'P0001','Pilih 1 atau 2 voucher per bulan.','Server menolak kuota ketiga');
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'HRD menyiapkan salinan bulan depan');
 select is(public.hrd_berkah_baca('2027-02-01')#>>'{pengaturan,salin_dari}','2027-01-01','Asal salinan terlihat');
-select lives_ok($$select public.hrd_berkah_simpan('2027-02-01',0,25000,2,'[]',4)$$,'Salinan bisa disunting');
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',0,25000,2,'[]')$$,'Salinan bisa disunting');
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Penyiapan ulang aman');
 select is(public.hrd_berkah_baca('2027-02-01')#>>'{pengaturan,nominal}','25000','Penyiapan ulang mempertahankan edit');
-select throws_ok($$select public.hrd_berkah_simpan('2027-02-01',1,25000,2,
-  '[{"id":"P56","dapat":false,"bonus":true}]',4)$$,
+select throws_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',1,25000,2,
+  '[{"id":"P56","dapat":false,"bonus":true}]')$$,
   'P0001','Periksa pilihan Outlet, aplikasi dan Bonus checkpoint.','Bonus mensyaratkan Outlet Dapat');
 reset role;
 
@@ -67,15 +77,15 @@ select ok(public.hrd_berkah_baca('2027-01-01')::text not like '%TUJUAN-UJI-P56%'
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
   '42501','AKSES_DITOLAK','Finance dilarang membatalkan alpa');
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Finance boleh membuka salinan');
-select lives_ok($$select public.hrd_berkah_simpan('2027-02-01',1,26000,2,'[]',4)$$,'Finance boleh mengubah pengaturan');
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',1,26000,2,'[]')$$,'Finance boleh mengubah pengaturan');
 set local p56.peran='owner';
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Owner boleh membuka salinan');
-select lives_ok($$select public.hrd_berkah_simpan('2027-02-01',2,27000,2,'[]',4)$$,'Owner boleh mengubah pengaturan');
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',2,27000,2,'[]')$$,'Owner boleh mengubah pengaturan');
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
   '42501','AKSES_DITOLAK','Owner dilarang membatalkan alpa');
 set local p56.peran='manager';
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Manager boleh membuka salinan');
-select lives_ok($$select public.hrd_berkah_simpan('2027-02-01',3,28000,2,'[]',4)$$,'Manager boleh mengubah pengaturan');
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',3,28000,2,'[]')$$,'Manager boleh mengubah pengaturan');
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','konfirmasi','Koreksi fiktif')$$,
   '42501','AKSES_DITOLAK','Manager dilarang mengonfirmasi alpa');
 select ok((select count(*)=3 and bool_and(c.relrowsecurity and not has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE'))
@@ -87,13 +97,13 @@ select ok(not has_table_privilege('authenticated',(select c.oid from pg_class c
 set local p56.peran='crew';
 select throws_ok($$select public.hrd_berkah_baca('2027-01-01')$$,'42501','AKSES_DITOLAK','Crew dilarang membaca');
 select throws_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'42501','AKSES_DITOLAK','Crew dilarang menyiapkan pengaturan');
-select throws_ok($$select public.hrd_berkah_simpan('2027-02-01',4,29000,2,'[]',4)$$,
+select throws_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',4,29000,2,'[]')$$,
   '42501','AKSES_DITOLAK','Crew dilarang menyimpan pengaturan');
 select throws_ok($$select public.hrd_berkah_catat_review(0,'Sudah')$$,'42501','AKSES_DITOLAK','Crew dilarang mencatat review');
 set local p56.peran='hrd';
 select lives_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
   'HRD membatalkan dengan alasan');
-select lives_ok($$select public.hrd_berkah_simpan('2027-01-01',1,24000,2,'[]',4)$$,
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-01-01',1,24000,2,'[]')$$,
   'Nominal boleh diubah untuk voucher berikutnya');
 reset role;
 
@@ -164,12 +174,29 @@ select is((select count(*)::int from hrd.berkah_siap_bayar where karyawan_id='P5
 update hrd.freelance_shift set keputusan=null,nominal_disetujui=null,diputus_pada=null where outlet_id='P56';
 select is((select count(*)::int from hrd.berkah_alpa_hari('P56','2027-01-04') where status='alpa'),2,
   'Freelance yang belum disetujui belum menutup kekosongan');
+set local p56.hari='2027-01-23';
+do $$begin perform hrd.berkah_kunci(); end$$;
+set local role authenticated;
+select throws_ok($$select public.hrd_berkah_simpan_kuota('2027-01-01',2,24000,1,'[]')$$,
+  'P0001','Voucher yang sudah jatuh tempo terkunci.','Kuota 1 tidak menghapus voucher kedua yang sudah dikunci');
+reset role;
 set local p56.hari='2027-02-01';
 set local role authenticated;
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2027-01-04','batalkan','Koreksi fiktif')$$,
   'P0001','Riwayat hanya bisa dibaca.','Koreksi bulan lewat ditolak');
 select throws_ok($$select public.hrd_berkah_siapkan('2027-01-01')$$,
   'P0001','Pengaturan hanya bisa diubah untuk bulan ini dan bulan depan.','Penyiapan ulang bulan lewat ditolak');
+select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',4,28000,1,'[]')$$,
+  'HRD dapat menyimpan kuota satu voucher');
+select is((select array_agg(j.tanggal order by j.voucher) from jsonb_to_recordset(public.hrd_berkah_baca('2027-02-01')->'voucher') j(voucher int,tanggal date)),
+  array[date '2027-02-12'],'Satu voucher jatuh pada Jumat ke-2');
+set local p56.hari='2027-02-27';
+select throws_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',5,28000,2,'[]')$$,
+  'P0001','Jumat ke-4 sudah jatuh tempo.','Voucher kedua tidak dapat ditambahkan setelah tanggalnya lewat');
+select public.hrd_berkah_siapkan('2027-03-01');
+reset role;
+select is((select mulai from hrd.berkah_jendela('2027-03-01') where voucher=1),date '2027-02-12',
+  'Batas awal alpa berikutnya memakai voucher tunggal bulan lalu');
 reset role;
 select * from finish();
 rollback;

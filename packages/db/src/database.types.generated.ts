@@ -605,6 +605,9 @@ isOneToOne: false
 "hrd_berkah_simpan":
 { Args: { "p_bulan": string,"p_jumat1": number,"p_jumat2"?: number,"p_nominal": number,"p_outlet": Json,"p_revisi": number }; Returns: undefined
                            },
+"hrd_berkah_simpan_kuota":
+{ Args: { "p_bulan": string,"p_jumlah_voucher": number,"p_nominal": number,"p_outlet": Json,"p_revisi": number }; Returns: undefined
+                           },
 "hrd_boleh_baca_foto_absen":
 { Args: { "jalur": string }; Returns: boolean
                            },
