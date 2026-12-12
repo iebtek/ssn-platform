@@ -100,6 +100,10 @@ export default function LayarLaporanCheckPoint() {
     <Ringkasan data={data} bulan={riwayat} buka={buka} putuskan={putuskan} />
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     <TabelCK judul="Laporan CheckPoint" page={page} setPage={setPage} aksi
+      kosong={{ judul: "Belum ada laporan CheckPoint", catatan: "CheckPoint yang dikirim tim akan muncul di sini.",
+        reset: !!(cari.trim() || bulan || jenis.length || outlet.length || statusFilter.length || offline.length) && (() => {
+          setCari(""); setBulan(""); setJenis([]); setOutlet([]); setStatus([]); setOffline([]); setPage(1);
+        }) }}
       kolom={["Tanggal","Status","Offline","Jenis","Outlet","Jam","Batas","Jarak","Barang lengkap"]}
       memuat={!data && hasil.menyegarkan} menyegarkan={!!data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}

@@ -72,7 +72,7 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
   });
   return <>
     <TabelCK judul="Riwayat" kolom={["Waktu", "Aksi", "Perubahan", "Catatan"]} rows={rows}
-      toolbar={null} pesan="Belum ada perubahan." page={1} setPage={setPage} />
+      toolbar={null} kosong={{ judul: "Belum ada perubahan", catatan: "Perubahan data karyawan akan tercatat di sini." }} page={1} setPage={setPage} />
     <Pagination totalBaris={baris.length} halaman={halaman} jumlah={jumlah} ukuran={5} pilihanUkuran={[5]}
       setHalaman={setPage} setUkuran={() => {}} />
   </>;

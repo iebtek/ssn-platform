@@ -12,7 +12,7 @@ import { GalatMuat, useMuatDaftar } from "./muat";
 import { AksiBaris } from "./aksi-baris";
 import { kartuIsian, latarIsian } from "./kartu-catatan";
 import { ProductFilter } from "./filter";
-import { TabelCK, Status, judulHalaman } from "./tabel";
+import { TabelCK, type KosongTabel, Status, judulHalaman } from "./tabel";
 
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
 
@@ -192,6 +192,8 @@ export function DaftarInduk<T extends Baris>(p: {
   kolomAngka?: string[];
   kolomTersembunyiAwal?: string[];
   filterTambahan?: (resetHalaman: () => void) => ReactNode;
+  kosong?: Omit<KosongTabel, "reset"> & { tombolBuat?: boolean };
+  resetFilterTambahan?: false | (() => void);
   sel: (row: T) => ReactNode[];
   cari: (r: T) => string;
   edit: (r: T | null) => void;
@@ -223,6 +225,16 @@ export function DaftarInduk<T extends Baris>(p: {
       p.cari(r).toLowerCase().includes(cari.trim().toLowerCase()),
   );
   const rows = dasar.filter((r) => !status.length || status.includes(r.status === "aktif" ? "Aktif" : "Nonaktif"));
+  const tombolBuat = !finance && <TombolAksi aksi="tambah" utama disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
+    {p.labelBuat ?? "Buat " + p.judul.toLowerCase()}
+  </TombolAksi>;
+  function resetFilter() {
+    setCari("");
+    setKategori([]);
+    setStatus([]);
+    setPage(1);
+    if (p.resetFilterTambahan) p.resetFilterTambahan();
+  }
   async function hapus() {
     if (!target || !p.hapus || sibuk) return;
     setSibuk(true);
@@ -253,14 +265,14 @@ export function DaftarInduk<T extends Baris>(p: {
         </div>
         {!finance && <div className="flex flex-wrap gap-2">
           {p.aksi}
-          <TombolAksi aksi="tambah" utama disabled={!p.rows || !!p.error} onClick={() => p.edit(null)}>
-            {p.labelBuat ?? "Buat " + p.judul.toLowerCase()}
-          </TombolAksi>
+          {tombolBuat}
         </div>}
       </header>
       {(pesan || p.pesan) && <PesanInduk>{pesan || p.pesan}</PesanInduk>}
       <TabelCK
         judul={p.judul}
+        kosong={p.kosong && { ...p.kosong, aksi: finance ? undefined : p.kosong.aksi ?? (p.kosong.tombolBuat && tombolBuat),
+          reset: !!(cari.trim() || kategori.length || status.length || p.resetFilterTambahan) && resetFilter }}
         page={page}
         setPage={setPage}
         kolom={p.kolom}

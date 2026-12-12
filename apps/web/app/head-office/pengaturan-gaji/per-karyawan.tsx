@@ -106,6 +106,10 @@ export function PerKaryawan({ data, ...properti }: PropertiPengaturan & { data: 
     siapkanSimpan={siapkanSimpan}
     ringkasan={formatNumber(daftar.length) + " karyawan · " + formatNumber(jumlahKhusus) + " diisi khusus"}
     tabel={(sibuk) => ({
+      kosong: { judul: "Belum ada karyawan", catatan: "Tarif khusus dapat diatur setelah karyawan tercatat.",
+        reset: !!(cari.trim() || outlet.length || jabatan.length) && (() => {
+          setCari(""); setOutlet([]); setJabatan([]); setPage(1);
+        }) },
       judul: "Per karyawan", kolom: ["Nama", "Outlet", ...Object.values(namaKolom)],
       kolomAngka: [namaKolom.tunjangan_khusus, namaKolom.loyalitas, namaKolom.setor_tunai_tetap, namaKolom.tarif_jam_khusus],
       page, setPage, rows: daftar.map((orang) => baris(orang, sibuk)),

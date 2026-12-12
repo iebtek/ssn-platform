@@ -41,7 +41,7 @@ export const headOffice: Workspace = {
   subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
-    { name: "HRD", children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal", "Pengaturan jadwal"] },
+    { name: "HRD", children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen", "Periksa foto"] },
     { name: "Gaji", children: ["Pengaturan gaji"] },
@@ -90,6 +90,11 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
       { name: "Onboarding", path: "/outlet/onboarding/", group },
       { name: "Onboarding Tim", path: "/outlet/onboarding-tim/", group },
     );
+  }
+  const jadwal = sertakanAcuan && space.slug === headOffice.slug && items.find((item) => item.name === "Jadwal");
+  if (jadwal) {
+    const name = "Pengaturan jadwal";
+    items.push({ name, path: menuPath(space, name), group: jadwal.group });
   }
   if (sertakanAcuan && space.slug === headOffice.slug && items.some((item) => item.name === "Data Karyawan")) {
     items.push({ name: "Onboarding", path: "/head-office/onboarding/", group: { name: "HRD", children: ["Data Karyawan"] } });

@@ -106,7 +106,9 @@ function PanduanDaftar() {
     <header><h1 className={judulHalaman}>Panduan</h1>
       <p className="text-muted-foreground">Peraturan SN dan SOP · {semua.filter((p) => p.perlu_konfirmasi && !p.dikonfirmasi).length} belum dikonfirmasi</p></header>
     <TabelCK judul="Panduan" kolom={["Judul", "Status", "Diperbarui"]} rows={rows} aksi page={page} setPage={setPage}
-      menyegarkan={data.menyegarkan} pesan={data.galat ? <GalatMuat galat={data.galat} coba={data.muat} /> : "Tidak ada panduan yang sesuai."}
+      menyegarkan={data.menyegarkan} pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
+      kosong={{ judul: "Belum ada panduan", catatan: "Panduan yang tersedia untuk peranmu akan muncul di sini.",
+        reset: !!(cari.trim() || kategori.length || pilihStatus.length) && (() => { aturCari(""); aturKategori([]); aturStatus([]); setPage(1); }) }}
       cari={<Input type="search" aria-label="Cari judul atau isi" placeholder="Cari judul atau isi…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         <ProductFilter label="Kategori" values={kelompok} selected={kategori} onChange={(v) => { aturKategori(v); setPage(1); }} />

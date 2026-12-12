@@ -31,6 +31,10 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, pilihan 
   const kolom = ["Nomor", "Status", "Outlet", "Nama aset", "Tingkat", ...(pilihan ? ["Pelaksana"] : []), "Tunjangan", "Jatuh tempo SLA"];
   return <Card className="flex min-w-0 flex-1 flex-col p-4 md:p-6">
     <TabelCK judul={judul} kolom={kolom} kolomAngka={["Tunjangan"]} memuat={memuat}
+      kosong={{ judul: "Belum ada laporan maintenance", catatan: "Laporan kerusakan yang masuk akan muncul di sini.",
+        reset: !!(cari.trim() || statuses.length || outlets.length || tingkat.length || pelaksana.length) && (() => {
+          setCari(""); setStatuses([]); setOutlets([]); setTingkat([]); setPelaksana([]); setPage(1);
+        }) }}
       page={page} setPage={setPage} aksi pilihan={pilihan}
       cari={<Input type="search" aria-label="Cari laporan" placeholder="Cari nomor, aset, atau outlet"
         value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}

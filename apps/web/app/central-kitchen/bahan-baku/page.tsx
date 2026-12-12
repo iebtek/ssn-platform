@@ -44,6 +44,9 @@ export default function Page() {
     );
   return (
     <DaftarInduk
+      kosong={{ judul: "Belum ada bahan baku", catatan: "Impor data awal untuk mulai.",
+        aksi: owner && <TombolAksi aksi="import" utama disabled={imporTerbuka}
+          onClick={() => setImporTerbuka(true)}>Import data awal</TombolAksi> }}
       menyegarkan={daftar.menyegarkan}
       inert={imporTerbuka}
       judul="Bahan Baku"

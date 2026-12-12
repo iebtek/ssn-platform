@@ -62,7 +62,7 @@ function MenuBilahHP({ aksi, penuh }: { aksi: AksiSekunderBilah[]; penuh: boolea
 
 export function BilahAksi({
   sekunder = [], utama, ringkasan, ekor, label = "Ringkasan", jenis = "ringkasan", className,
-  classNameAksi, ref, tabIndex,
+  classNameAksi, sejajarBawah, ref, tabIndex,
 }: TindakanBilah & {
   ringkasan?: ReactNode;
   ekor?: ReactNode;
@@ -70,6 +70,7 @@ export function BilahAksi({
   jenis?: "ringkasan" | "acuan" | "produksi" | "peraga";
   className?: string;
   classNameAksi?: string;
+  sejajarBawah?: boolean;
   ref?: Ref<HTMLElement>;
   tabIndex?: number;
 }) {
@@ -99,7 +100,7 @@ export function BilahAksi({
 
   const wadah = {
     "data-bilah-aksi": "",
-    className: cn(dasar, jenis === "acuan" ? "-mb-4 md:-mx-6 md:px-6" : ringkasLaptop, className),
+    className: cn(dasar, jenis === "acuan" ? "-mb-4 md:-mx-6 md:px-6" : ringkasLaptop, sejajarBawah && "md:items-end", className),
   };
   const konten = <>{ringkasan}{isi}{ekor}</>;
   if (jenis === "produksi") return <div data-bilah="" {...wadah}>{konten}</div>;

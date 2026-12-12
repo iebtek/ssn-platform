@@ -8,7 +8,7 @@ const judulBulan = new Intl.DateTimeFormat("id-ID", {
   month: "long", year: "numeric", timeZone: "UTC",
 });
 
-export default function Kalender({ awal, rentang, pilih }: { awal: string; rentang: Periode; pilih: (d: string) => void }) {
+export default function Kalender({ awal, rentang, pilih, min }: { awal: string; rentang: Periode; pilih: (d: string) => void; min?: string }) {
   const offset = urutHari(awal);
   const hariTerakhir = bulan(awal, 1);
   const jumlahHari = Number(setelah(hariTerakhir, -1).slice(-2));
@@ -38,10 +38,10 @@ export default function Kalender({ awal, rentang, pilih }: { awal: string; renta
                 </span>
               ) : (
                 <button type="button" aria-label={untukPembaca.format(tanggal(hari))}
-                  aria-pressed={terpilih}
+                  aria-pressed={terpilih} disabled={!!min && hari < min}
                   onClick={() => pilih(hari)}
                   className={"size-8 rounded-full focus-visible:outline-2 focus-visible:outline-ring " +
-                    (ujung ? "bg-primary text-primary-foreground" : "hover:bg-muted")}>
+                    (ujung ? "bg-primary text-primary-foreground" : "hover:bg-muted") + " disabled:opacity-50 disabled:hover:bg-transparent"}>
                   {Number(hari.slice(-2))}
                 </button>
               )}

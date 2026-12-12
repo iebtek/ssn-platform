@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
-import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
@@ -54,7 +54,7 @@ function VersiJadwalBaca({ outlet, versi }: { outlet: string; versi: Riwayat }) 
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
     <TabelCK judul="Snapshot versi jadwal" kolom={["Nama", ...HARI_JADWAL, "Hari"]} kolomAngka={["Hari"]}
       memuat={hasil.menyegarkan} page={halaman} setPage={aturHalaman} toolbar={null}
-      pesan={<span role="status">Tidak ada anggota di versi ini.</span>}
+      kosong={{ judul: "Tidak ada anggota di versi ini", catatan: "Versi tersimpan dengan daftar anggota kosong." }}
       rows={(hasil.data?.anggota ?? []).map((orang, i) => ({ id: String(i), sel: [
         orang.nama || orang.id,
         ...[...orang.pola].map((nilai, h) => <TandaHari key={h} nilai={nilai} />),
@@ -85,6 +85,8 @@ export function RiwayatJadwal({ outlet, nama, hariIni, kembali }: {
     <p className="text-sm text-muted-foreground">{outlet} · {nama}</p>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
     <TabelCK judul="Riwayat versi" kolom={["Berlaku mulai", "Status", "Disimpan oleh", "Pada", "Perubahan", "Alasan"]}
+      kosong={{ judul: "Belum ada versi jadwal", catatan: "Versi akan muncul setelah jadwal disimpan.",
+        reset: !!cari.trim() && (() => { aturCari(""); aturHalaman(1); }) }}
       aksi memuat={hasil.menyegarkan} toolbar={null} page={halaman} setPage={aturHalaman}
       cari={<Input type="search" aria-label="Cari perubahan" placeholder="Cari perubahan" value={cari}
         onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}

@@ -188,6 +188,7 @@ export function KelolaKategori({ percobaan }: { percobaan: PercobaanSinkron }) {
   const [pesan, setPesan] = useState("");
   const galatMuat = data.galat && <GalatMuat galat="Kategori belum bisa dimuat." coba={data.muat} ulangGalatBiasa />;
   const adaData = Boolean(data.data?.length);
+  const tombolTambah = <TombolAksi aksi="tambah" onClick={() => bukaEditor(kosong)}>Tambah kategori</TombolAksi>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <KembaliInduk judul="Dokumen" href={alamatDokumen} kembali={() => router.push(alamatDokumen)} />
     <header className="flex flex-wrap items-end justify-between gap-3">
@@ -195,11 +196,13 @@ export function KelolaKategori({ percobaan }: { percobaan: PercobaanSinkron }) {
         <h1 className={judulHalaman}>Kelola kategori</h1>
         <p className="text-muted-foreground">Atur folder Drive dan aturan tiap kategori. Klik Ubah untuk mengubah atau menonaktifkan.</p>
       </div>
-      <TombolAksi aksi="tambah" onClick={() => bukaEditor(kosong)}>Tambah kategori</TombolAksi>
+      {tombolTambah}
     </header>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     {adaData && galatMuat}
     <TabelCK judul="Kategori dokumen" kolom={["Kategori","Status sinkron","Sumber Drive","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir"]}
+      kosong={{ judul: "Belum ada kategori", catatan: "Tambah kategori pertama.", aksi: tombolTambah,
+        reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}
       page={page} setPage={setPage} aksi toolbar={null}
       cari={<Input type="search" aria-label="Cari kategori" placeholder="Cari kategori…" value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       pesan={!adaData && galatMuat} memuat={!data.data && data.menyegarkan}

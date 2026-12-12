@@ -144,6 +144,10 @@ export default function DataKaryawan() {
             segarkan={ringkasan.segarkan} buka={(id) => setPilih({ jenis: "karyawan", id })} />
         </Suspense>}
         <TabelCK judul="Data Karyawan" kolom={kolom} rows={tersaring} aksi
+          kosong={{ judul: "Belum ada data karyawan", catatan: "Data muncul setelah pengajuan karyawan diproses.",
+            reset: !!(cari.trim() || Object.values(filter).some((nilai) => nilai.length)) && (() => {
+              setCari(""); setFilter({}); setPage(1);
+            }) }}
           memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan || menyiapkanAksi} page={page} setPage={setPage}
           cari={<Input aria-label="Cari nama atau ID" placeholder="Cari nama atau ID" value={cari}
             onChange={(e) => { setCari(e.target.value); setPage(1); }} />}

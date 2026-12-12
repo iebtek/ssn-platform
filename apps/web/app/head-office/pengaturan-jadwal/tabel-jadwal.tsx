@@ -30,7 +30,7 @@ export type LayarTab = {
 export type PesanJadwal = { teks: string; gagal?: boolean };
 
 export function TabelJadwal({
-  layar, tabel, pesan, sibuk, edit, children,
+  layar, tabel, pesan, sibuk, edit, children, tinggiSesuaiIsi,
 }: {
   layar: LayarTab;
   tabel: Omit<ComponentProps<typeof TabelCK>, "page" | "setPage" | "tab" | "menyegarkan">;
@@ -38,11 +38,13 @@ export function TabelJadwal({
   sibuk?: boolean;
   edit?: { berubah: boolean; buang: () => void; simpan: () => void };
   children?: ReactNode;
+  tinggiSesuaiIsi?: boolean;
 }) {
   const [halaman, setHalaman] = useState(1);
   const navigasi = useRef<HTMLDivElement>(null);
   const { batal, dialog } = useBatalUbah();
   const blokir = sibuk || layar.menyegarkan;
+  const reset = tabel.kosong?.reset;
 
   useEffect(() => {
     const wadah = navigasi.current;
@@ -55,11 +57,12 @@ export function TabelJadwal({
 
   return <>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Tabs value={layar.tab} activationMode="manual" className="min-h-0 min-w-0 flex-1"
+    <Tabs value={layar.tab} activationMode="manual" className={"min-h-0 min-w-0 " + (tinggiSesuaiIsi ? "mb-4" : "flex-1")}
       onValueChange={(nilai) => {
         if (!blokir) batal(edit?.berubah ?? false, () => layar.pilihTab(nilai as TabJadwal));
       }}>
-      <TabelCK {...tabel} page={halaman} setPage={setHalaman} menyegarkan={layar.menyegarkan}
+      <TabelCK {...tabel} kosong={reset ? { ...tabel.kosong, reset: () => { reset(); setHalaman(1); } } : tabel.kosong}
+        page={halaman} setPage={setHalaman} menyegarkan={layar.menyegarkan}
         tab={{ aktif: layar.tab, navigasi: <div ref={navigasi} className="overflow-x-auto border-b">
           <TabsList variant="line" aria-label="Pengaturan jadwal">
             {TAB.map(([id, label]) => <TabsTrigger key={id} value={id} disabled={blokir}>{label}</TabsTrigger>)}

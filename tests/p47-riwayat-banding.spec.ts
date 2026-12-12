@@ -52,6 +52,26 @@ async function foto(page: Page, nama: string) {
   await page.screenshot({ path: `${folder}/${nama}-${page.viewportSize()?.width}.png`, animations: "disabled", fullPage: true });
 }
 
+test("P76 · Riwayat absen kembali ke periode terbaru saat periode pilihan kosong", async ({ browser }, info) => {
+  const konteks = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
+  try {
+    const page = await konteks.newPage();
+    await rpc(page, "hrd_pengumuman", []);
+    await page.route("**/rest/v1/rpc/hrd_riwayat_absen", (route) => {
+      const lama = route.request().postDataJSON()?.bulan === "2026-11";
+      return route.fulfill({ json: { bulan: lama ? "2026-11" : "2026-12", hari_ini: hariIni,
+        pilihan_bulan: ["2026-12", "2026-11"], baris: lama ? [] : [kosongPulang] } satisfies KalenderAbsen });
+    });
+    await page.goto("/outlet/riwayat-absen/?bulan=2026-11");
+    const tabel = page.getByRole("table", { name: "Riwayat absen" });
+    await tabel.getByRole("button", { name: "Hapus pencarian dan filter" }).click();
+    await expect(page.getByRole("combobox", { name: "Periode", exact: true })).toContainText("Desember 2026");
+    await expect(tabel.getByText("Pulang kosong", { exact: true })).toBeVisible();
+  } finally {
+    await konteks.close();
+  }
+});
+
 test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", async ({ browser }, info) => {
   const konteks = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
   try {

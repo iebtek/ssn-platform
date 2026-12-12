@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { DataBulan, PengaturanJadwal, SimpanJadwal, TanggalMerah } from "../apps/web/app/head-office/pengaturan-jadwal/data";
@@ -93,6 +94,53 @@ function fileMajoo(nama: string, omzet: number, totalFile = omzet) {
 test.describe("HRD · Pengaturan jadwal", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
 
+  test("P76 · Omzet Majoo mengembalikan periode yang disaring ke bulan acuan", async ({ page }) => {
+    const { data } = await fixture(page);
+    data.bulan_omzet = ["2026-10-01"];
+    await page.goto(alamat + "?tab=omzet");
+    const periode = page.getByRole("combobox", { name: "Periode omzet" });
+    await periode.click();
+    await page.getByRole("option", { name: "Oktober 2026", exact: true }).click();
+    await tabel(page).getByRole("button", { name: "Hapus pencarian dan filter" }).click();
+    await expect(periode).toContainText("November 2026");
+    await expect(tabel(page).getByText("Belum ada data omzet pada periode ini", { exact: true })).toBeVisible();
+  });
+
+  test("P76 · popup Majoo membuka pemilih berkas hanya setelah dikonfirmasi", async ({ page }, info) => {
+    await fixture(page);
+    await page.goto(alamat + "?tab=omzet");
+    const pemicu = page.getByRole("toolbar", { name: "Pencarian dan filter Omzet harian" })
+      .getByRole("button", { name: "Pilih berkas Majoo" });
+    let pilih = 0;
+    page.on("filechooser", () => { pilih += 1; });
+    await pemicu.click();
+    const dialog = page.getByRole("dialog", { name: "Sebelum pilih berkas Majoo" });
+    const batal = dialog.getByRole("button", { name: "Batal", exact: true });
+    await expect(batal).toBeFocused();
+    await expect(dialog).toContainText("Pilih berkas Detail Penjualan (.xlsx) dari Majoo, satu berkas untuk satu Outlet.");
+    await expect(dialog).toContainText("Tanda pada satu tanggal berlaku untuk semua Outlet.");
+    expect(pilih).toBe(0);
+    const folder = process.env.P76_GAMBAR;
+    if (folder && info.project.name.startsWith("chromium-")) {
+      await mkdir(folder, { recursive: true });
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.screenshot({ path: folder + "/popup-majoo-" + page.viewportSize()!.width + "-terang.png",
+        animations: "disabled", fullPage: true });
+    }
+    await batal.click();
+    await expect(dialog).toHaveCount(0);
+    await expect(pemicu).toBeFocused();
+    expect(pilih).toBe(0);
+    await tabel(page).getByRole("button", { name: "Pilih berkas Majoo" }).click();
+    const janjiBerkas = page.waitForEvent("filechooser");
+    await dialog.getByRole("button", { name: "Pilih berkas", exact: true }).click();
+    const berkas = await janjiBerkas;
+    await expect(dialog).toHaveCount(0);
+    expect(pilih).toBe(1);
+    await berkas.setFiles(fileMajoo("Outlet Uji A", 2000000));
+    await expect(page.getByRole("table", { name: "Pratinjau Majoo" })).toBeVisible();
+  });
+
   test("Denda batal dan simpan, tangga menolak ambang ganda, saklar dapat disimpan", async ({ page }, info) => {
     await fixture(page);
     await page.goto(alamat);
@@ -139,7 +187,7 @@ test.describe("HRD · Pengaturan jadwal", () => {
     const { berkas } = await fixture(page);
     await page.goto(alamat);
     await bukaTab(page, "Omzet Majoo");
-    await expect(tabel(page).getByText("Belum ada data omzet pada periode ini.")).toBeVisible();
+    await expect(tabel(page).getByText("Belum ada data omzet pada periode ini")).toBeVisible();
     const pilihBerkas = page.locator('input[type="file"][aria-label="Berkas Majoo"]');
     await pilihBerkas.setInputFiles(fileMajoo("Outlet Uji A", 2000000, 1000000));
     await expect(tabel(page).getByText("Beda", { exact: true })).toBeVisible();
@@ -192,9 +240,16 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await bukaTab(page, "Tanggal merah");
     await expect(tabel(page).getByText("Google", { exact: true })).toBeVisible();
     await gambar(page, info, "tanggal-merah");
-    await page.getByRole("combobox", { name: "Bulan tanggal merah" }).click();
-    await page.getByRole("option", { name: "Januari 2027", exact: true }).click();
-    await expect(tabel(page).getByText("Belum ada tanggal merah.")).toBeVisible();
+    const periode = page.getByRole("combobox", { name: "Bulan tanggal merah" });
+    const januari = page.getByRole("option", { name: "Januari 2027", exact: true });
+    await periode.click();
+    await januari.click();
+    await expect(tabel(page).getByText("Tidak ada hasil yang cocok", { exact: true })).toBeVisible();
+    await tabel(page).getByRole("button", { name: "Hapus pencarian dan filter" }).click();
+    await expect(periode).toContainText("Desember 2026");
+    await expect(tabel(page).getByText("Libur Kalender Uji")).toBeVisible();
+    await periode.click();
+    await januari.click();
     await page.getByRole("button", { name: "Tambah tanggal" }).click();
     const dialog = page.getByRole("dialog", { name: "Tambah tanggal merah" });
     await dialog.getByRole("textbox", { name: "Keterangan" }).fill("Libur Khusus Uji");

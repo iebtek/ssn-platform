@@ -12,7 +12,7 @@ import { formHalaman, judulHalaman, Status } from "../../central-kitchen/_bersam
 import {
   kebutuhanAbsen, perluAlasanCepat, type AlasanCepat, type JenisAbsen, type StatusLokasi,
 } from "../../../../../packages/domain/src/hrd/absensi";
-import { jamTampil, labelAbsen, labelLokasi, namaOutletAbsen, type HariAbsen, type HasilAbsen } from "./data";
+import { judulAlasanLokasi, jamTampil, labelAbsen, labelLokasi, namaOutletAbsen, type HariAbsen, type HasilAbsen } from "./data";
 
 export type SubjekAbsen = { id: string; nama: string; jenis: JenisAbsen };
 export type IsianAbsen = { alasan_lokasi: string; alasan_wakil: string; sebab_cepat: AlasanCepat | null; alasan_cepat: string };
@@ -61,7 +61,7 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
     <h1 className={judulHalaman}>{tahap}</h1>
     {stepper}
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2">
       <Card className={kartuIsian}>
         <div className="flex min-w-0 items-center gap-3 lg:flex-col lg:items-start">
           {url && /* eslint-disable-next-line @next/next/no-img-element */
@@ -72,7 +72,7 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
           </div>
         </div>
       </Card>
-      <div className="grid min-w-0 gap-4">
+      <div className="grid min-w-0 gap-4 lg:flex lg:flex-col lg:[&>*:last-child]:flex-1">
         <Card className={kartuIsian}>
           <h2 className="font-semibold">Ringkasan</h2>
           <RincianAbsen baris={[
@@ -90,7 +90,7 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
         </Card>}
         {cepat && sebabCepat === "Izin" && <KartuCatatan judul="Alasan izin" aria-required="true" maxLength={500}
           placeholder="Minimal 3 karakter" value={alasanCepat} onChange={(e) => setAlasanCepat(e.target.value)} />}
-        {butuhLokasi && <KartuCatatan judul="Alasan lokasi" aria-required="true" maxLength={500} value={alasanLokasi}
+        {butuhLokasi && <KartuCatatan judul={judulAlasanLokasi(lokasi)} aria-required="true" maxLength={500} value={alasanLokasi}
           onChange={(e) => setAlasanLokasi(e.target.value)} />}
         {wakil && <KartuCatatan judul="Alasan absenkan teman" aria-required="true" maxLength={500} value={alasanWakil}
           onChange={(e) => setAlasanWakil(e.target.value)} />}

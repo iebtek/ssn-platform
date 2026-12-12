@@ -153,6 +153,15 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
     <header className="flex flex-wrap items-end justify-between gap-3"><h1 className={judulHalaman}>{judul}</h1>{kepala}</header>
     {finance && <p className="text-sm text-muted-foreground">Total biaya admin {bulan || "bulan ini"} <strong>{formatRupiah(totalAdmin)}</strong></p>}
     <TabelCK judul={judul} page={page} setPage={setPage} aksi
+      kosong={{
+        judul: finance ? "Belum ada kompensasi" : "Belum ada pengajuan",
+        catatan: crew ? "Pengajuan yang dikirim dan hasilnya akan muncul di sini."
+          : finance ? "Kompensasi yang siap ditangani Finance akan muncul di sini."
+            : "Pengajuan dari Crew akan muncul di sini untuk diperiksa.",
+        reset: !!(cari.trim() || jenis.length || rincian.length || status.length || wallet.length || outlet.length || bulan) && (() => {
+          setCari(""); setJenis([]); setRincian([]); setStatus([]); setWallet([]); setOutlet([]); setBulan(""); setPage(1);
+        }),
+      }}
       kolom={crew ? ["Nomor","Status","Jenis","Tanggal","Hasil"] : finance
         ? ["Nomor","Status bayar","Status Wallet","Penerima","Outlet","Tanggal","Nominal","Biaya admin"]
         : ["Nomor","Status","Jenis","Karyawan","Tanggal","Cek sistem"]}

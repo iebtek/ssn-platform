@@ -156,7 +156,8 @@ export function JamKerja(layar: LayarTab) {
       toolbar: null,
       aksi: data?.boleh_ubah,
       memuat: !data && hasil.menyegarkan,
-      pesan: hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa /> : "Belum ada Outlet.",
+      pesan: hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />,
+      kosong: { judul: "Belum ada Outlet", catatan: "Jam kerja akan muncul setelah Outlet tercatat." },
       rows: rows.map((row) => {
         const { outlet, versi, mendatang } = row;
         return {

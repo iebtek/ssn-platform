@@ -209,7 +209,7 @@ test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async 
     await expect(tabel.getByRole("row")).toHaveCount(2);
     await expect(halaman).toHaveCount(0);
     await cari.fill("P51 tanpa kecocokan");
-    await expect(tabel).toContainText("Belum ada data yang sesuai.");
+    await expect(tabel).toContainText("Tidak ada hasil yang cocok");
   } finally {
     await context.close();
   }
@@ -299,7 +299,7 @@ test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", 
     await selfie(page, registri.namaBaru);
     expect(sql(`select (nomor_rekening='${dompetLokal}')::text from hrd.freelance where nama='${registri.namaBaru}';`))
       .toBe("true");
-    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("textbox", { name: /Alasan:/ }).fill("Lokasi fiktif");
     await page.getByRole("button", { name: "Kirim absen masuk" }).click();
     const hasil = page.getByRole("status").filter({ has: page.getByRole("heading", { name: /^Tercatat/ }) });
     await expect(hasil).toHaveCount(1);
@@ -314,7 +314,7 @@ test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", 
     await expect(baris).not.toContainText(registri.rekeningBaru);
     await baris.getByRole("button", { name: "Absen pulang " + registri.namaBaru, exact: true }).click();
     await selfie(page, registri.namaBaru);
-    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("textbox", { name: /Alasan:/ }).fill("Lokasi fiktif");
     await page.getByRole("button", { name: "Kirim absen pulang" }).click();
     await expect(hasil).toContainText("Menunggu HRD");
     await expect(hasil.getByText("Pulang", { exact: true })).toHaveCount(0);
@@ -337,12 +337,12 @@ test("Crew menyimpan selfie offline dan menyinkronkan shift setelah tersambung",
     await context.setOffline(true);
     await masuk.click();
     await selfie(page, registri.namaPertama);
-    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("textbox", { name: /Alasan:/ }).fill("Lokasi fiktif");
     await page.getByRole("button", { name: "Kirim absen masuk" }).click();
     await expect(page.getByText("Absen tertunda sampai kiriman diterima server.")).toBeVisible();
     await page.getByRole("button", { name: "Absen pulang " + registri.namaPertama, exact: true }).click();
     await selfie(page, registri.namaPertama);
-    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("textbox", { name: /Alasan:/ }).fill("Lokasi fiktif");
     await page.getByRole("button", { name: "Kirim absen pulang" }).click();
     await expect(page.getByText("Absen tertunda sampai kiriman diterima server.")).toBeVisible();
     await context.setOffline(false);

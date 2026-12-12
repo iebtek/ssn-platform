@@ -1,7 +1,9 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { db } from "@ssn/db";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { Switch } from "@ssn/ui/components/switch";
 import { bulanAcuanJadwal } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
 import { formatRupiah } from "../../central-kitchen/_bersama/format-rupiah";
@@ -29,6 +31,13 @@ export function Omzet(layar: LayarTab) {
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState<PesanJadwal>();
   const input = useRef<HTMLInputElement>(null);
+  const batalPanduan = useRef<HTMLButtonElement>(null);
+  const pemicuPanduan = useRef<HTMLButtonElement>(null);
+  const [panduan, setPanduan] = useState(false);
+  function bukaPanduan(tombol: HTMLButtonElement) {
+    pemicuPanduan.current = tombol;
+    setPanduan(true);
+  }
   const sedangPratinjau = daftar.length > 0;
   const semuaHasil = daftar.flatMap((baris) => "hasil" in baris ? [baris.hasil] : []);
   const bolehSimpan = semuaHasil.length === daftar.length && semuaHasil.length > 0 &&
@@ -139,20 +148,45 @@ export function Omzet(layar: LayarTab) {
     })),
     memuat: !sedangPratinjau && hasilBulan.menyegarkan && !hasilBulan.data,
     pesan: !sedangPratinjau && (hasilBulan.galat
-      ? <GalatMuat galat={hasilBulan.galat} coba={hasilBulan.muat} ulangGalatBiasa /> : "Belum ada data omzet pada periode ini."),
+      ? <GalatMuat galat={hasilBulan.galat} coba={hasilBulan.muat} ulangGalatBiasa /> : undefined),
+    kosong: !sedangPratinjau ? {
+      judul: "Belum ada data omzet pada periode ini", catatan: "Pilih berkas Majoo untuk mengisi omzet.",
+      reset: bulan !== acuan && (() => pilihBulan(acuan)),
+      aksi: boleh_ubah && <TombolAksi aksi="import" utama disabled={sibuk}
+        onClick={(e) => bukaPanduan(e.currentTarget)}>Pilih berkas Majoo</TombolAksi>,
+    } : undefined,
     toolbar: <>
       {!sedangPratinjau && <Pilihan label="Periode omzet" value={bulan} ubah={pilihBulan} opsi={opsi} className="w-auto" />}
-      {boleh_ubah && <TombolAksi aksi="import" disabled={sibuk} onClick={() => input.current?.click()}>Pilih berkas Majoo</TombolAksi>}
+      {boleh_ubah && <TombolAksi aksi="import" disabled={sibuk} onClick={(e) => bukaPanduan(e.currentTarget)}>Pilih berkas Majoo</TombolAksi>}
       {sedangPratinjau && !bolehSimpan && <TombolAksi aksi="batal" disabled={sibuk}
         onClick={() => setDaftar([])}>Batal</TombolAksi>}
       {boleh_ubah && <input ref={input} hidden type="file" accept=".xlsx" aria-label="Berkas Majoo" multiple
         onChange={(e) => { const files = Array.from(e.target.files ?? []); e.target.value = ""; void pilihBerkas(files); }} />}
     </>,
   }}>
-    <p className="text-sm text-muted-foreground">
-      {sedangPratinjau ? "Cocokkan transaksi dan omzet dengan ringkasan file sebelum simpan."
-        : "Unggah Detail Penjualan (.xlsx), satu berkas per Outlet. Abaikan berlaku untuk tanggal yang sama di semua Outlet."}
-    </p>
+    <Dialog open={panduan} onOpenChange={setPanduan}>
+      <DialogContent showCloseButton={false}
+        onOpenAutoFocus={(e) => { e.preventDefault(); batalPanduan.current?.focus(); }}
+        onCloseAutoFocus={(e) => { e.preventDefault(); pemicuPanduan.current?.focus(); }}>
+        <DialogHeader className="text-left">
+          <DialogTitle>Sebelum pilih berkas Majoo</DialogTitle>
+          <DialogDescription>Pilih berkas Detail Penjualan (.xlsx) dari Majoo, satu berkas untuk satu Outlet.</DialogDescription>
+        </DialogHeader>
+        <p className="text-sm text-muted-foreground">
+          Setelah tersimpan, tanggal yang tidak wajar (mis. ada acara atau Outlet tutup) bisa ditandai Abaikan supaya tidak ikut menghitung kebutuhan orang. Tanda pada satu tanggal berlaku untuk semua Outlet.
+        </p>
+        <DialogFooter className="max-sm:grid max-sm:grid-cols-2">
+          <TombolAksi type="button" aksi="batal" ref={batalPanduan} onClick={() => setPanduan(false)}>Batal</TombolAksi>
+          <TombolAksi type="button" aksi="import" utama onClick={() => {
+            flushSync(() => setPanduan(false));
+            input.current?.click();
+          }}>Pilih berkas</TombolAksi>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+    {sedangPratinjau && <p className="text-sm text-muted-foreground">
+      Cocokkan transaksi dan omzet dengan ringkasan file sebelum simpan.
+    </p>}
     {sedangPratinjau && <div className="grid gap-1 text-sm" aria-label="Catatan pratinjau">
       {daftar.flatMap((item, i) => {
         const judul = "Berkas " + (i + 1) + " · ";

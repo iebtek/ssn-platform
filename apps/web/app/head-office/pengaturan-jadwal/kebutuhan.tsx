@@ -75,7 +75,7 @@ export function Kebutuhan(layar: LayarTab) {
     }
   }
 
-  return <TabelJadwal layar={layar} sibuk={sibuk} pesan={pesan} edit={draf && {
+  return <TabelJadwal layar={layar} sibuk={sibuk} pesan={pesan} tinggiSesuaiIsi edit={draf && {
     berubah: JSON.stringify(draf) !== JSON.stringify(asal?.draf),
     buang: () => { setDraf(undefined); setPesan(undefined); },
     simpan: () => void simpan(),
@@ -107,13 +107,15 @@ export function Kebutuhan(layar: LayarTab) {
               ubah={(pengali_merah) => setDraf({ ...draf, pengali_merah })} />
           : <span>{tampil.pengali_merah} × omzet acuan</span>}
       </label>
-      <fieldset className="grid gap-1">
-        <legend className="font-medium">Peringatan jadwal</legend>
-        {SAKLAR.map(([kunci, label]) => <label key={kunci} className="flex items-center gap-2">
-          <Switch aria-label={label} checked={tampil[kunci]} disabled={!draf || blokir}
-            onCheckedChange={(aktif) => draf && setDraf({ ...draf, [kunci]: aktif })} />
-          <span>{label}</span>
-        </label>)}
+      <fieldset>
+        <legend className="mb-1 font-medium">Peringatan jadwal</legend>
+        <div className="flex flex-wrap gap-x-4 gap-y-2">
+          {SAKLAR.map(([kunci, label]) => <label key={kunci} className="flex items-center gap-2">
+            <Switch aria-label={label} checked={tampil[kunci]} disabled={!draf || blokir}
+              onCheckedChange={(aktif) => draf && setDraf({ ...draf, [kunci]: aktif })} />
+            <span>{label}</span>
+          </label>)}
+        </div>
       </fieldset>
     </div>
   </TabelJadwal>;

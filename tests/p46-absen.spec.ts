@@ -159,7 +159,7 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
       has: page.getByRole("button", { name: "Kirim", exact: true }),
     }));
     await expect(page.getByText("Dalam radius", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Alasan lokasi")).toHaveCount(0);
+    await expect(page.getByLabel(/Alasan:/)).toHaveCount(0);
     const ringkasan = await page.getByRole("heading", { name: "Ringkasan" }).boundingBox();
     const foto = await page.getByRole("img", { name: "Selfie untuk absen" }).boundingBox();
     expect(ringkasan && foto).toBeTruthy();
@@ -275,7 +275,7 @@ test("P46 · daftar teman, foto wakil, GPS gagal dan pulang cepat Izin", async (
     await expect(kirim).toBeDisabled();
     await page.getByRole("radio", { name: "Izin" }).click();
     await expect(page.getByLabel("Alasan izin")).toBeVisible();
-    await page.getByLabel("Alasan lokasi").fill("GPS belum terbaca");
+    await page.getByLabel(/Alasan:/).fill("GPS belum terbaca");
     await page.getByLabel("Alasan absenkan teman").fill("Perangkat teman rusak");
     await expect(kirim).toBeDisabled();
     await page.getByLabel("Alasan izin").fill("Keperluan keluarga");
@@ -318,7 +318,7 @@ test("P46 · alasan Sakit dan lokasi luar radius pada absen sendiri", async ({ b
     await selfie(page, info);
     await expect(page.getByText("Di luar radius", { exact: true })).toBeVisible();
     await page.getByRole("radio", { name: "Sakit" }).click();
-    await page.getByLabel("Alasan lokasi").fill("Sedang di luar Outlet");
+    await page.getByLabel(/Alasan:/).fill("Sedang di luar Outlet");
     await expect(page.getByLabel("Alasan izin")).toHaveCount(0);
     const kirim = page.getByRole("button", { name: "Kirim", exact: true });
     await expect(kirim).toBeEnabled();
@@ -441,12 +441,28 @@ test("P46 · ambil ulang dari foto diam dan ringkasan mencoba GPS yang gagal", a
     await kamera.getByRole("button", { name: "Potret" }).click();
     await kamera.getByRole("button", { name: "Ambil ulang" }).click();
     await selfie(page, info);
-    await expect(page.getByLabel("Alasan lokasi")).toBeVisible();
+    const alasan = page.getByRole("textbox", { name: "Alasan: lokasi tidak terbaca", exact: true });
+    await expect(alasan).toBeVisible();
+    const foto = page.getByRole("img", { name: "Selfie untuk absen" });
+    const kartuFoto = foto.locator('xpath=ancestor::*[@data-slot="card"][1]');
+    const kartuAlasan = alasan.locator('xpath=ancestor::*[@data-slot="card"][1]');
+    const [kiri, kanan] = await Promise.all([kartuFoto.boundingBox(), kartuAlasan.boundingBox()]);
+    if (page.viewportSize()!.width >= 1024) {
+      expect(Math.abs(kiri!.y + kiri!.height - kanan!.y - kanan!.height)).toBeLessThanOrEqual(1);
+    } else {
+      expect(kanan!.y).toBeGreaterThanOrEqual(kiri!.y + kiri!.height);
+    }
+    const folderP76 = process.env.P76_GAMBAR;
+    if (folderP76 && info.project.name.startsWith("chromium-")) {
+      await mkdir(folderP76, { recursive: true });
+      await page.screenshot({ path: folderP76 + "/absen-masuk-" + page.viewportSize()!.width + "-terang.png",
+        animations: "disabled", fullPage: true });
+    }
 
     await page.getByRole("button", { name: "Ambil ulang" }).click();
     await selfie(page, info);
     await expect(page.getByText("Dalam radius", { exact: true })).toBeVisible();
-    await expect(page.getByLabel("Alasan lokasi")).toHaveCount(0);
+    await expect(page.getByLabel(/Alasan:/)).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Kirim", exact: true })).toBeEnabled();
   } finally { await context.close(); }
 });

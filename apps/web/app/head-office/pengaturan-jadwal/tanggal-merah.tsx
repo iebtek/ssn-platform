@@ -27,7 +27,8 @@ function opsiBulan(hari: string) {
 }
 
 export function TanggalMerahJadwal(layar: LayarTab) {
-  const [bulan, pilihBulan] = useState(layar.data.hari_ini.slice(0, 7) + "-01");
+  const bulanIni = layar.data.hari_ini.slice(0, 7) + "-01";
+  const [bulan, pilihBulan] = useState(bulanIni);
   const hasil = useBulanJadwal(bulan);
   const [tambah, setTambah] = useState(false);
   const [hapus, setHapus] = useState<TanggalMerah>();
@@ -64,7 +65,9 @@ export function TanggalMerahJadwal(layar: LayarTab) {
     <TabelJadwal layar={layar} sibuk={sibuk} pesan={pesan} tabel={{
       judul: "Tanggal merah", kolom: ["Tanggal", "Keterangan", "Sumber"], aksi: bolehUbah,
       memuat: hasil.menyegarkan && !hasil.data,
-      pesan: hasil.galat ? <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa /> : "Belum ada tanggal merah.",
+      pesan: hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />,
+      kosong: { judul: "Belum ada tanggal merah", catatan: "Tanggal libur akan muncul setelah disinkronkan atau ditambahkan.",
+        reset: bulan !== bulanIni && (() => { pilihBulan(bulanIni); setPesan(undefined); }) },
       toolbar: <>
         <Pilihan label="Bulan tanggal merah" value={bulan} opsi={opsiBulan(layar.data.hari_ini)} className="w-auto"
           ubah={(nilai) => { pilihBulan(nilai); setPesan(undefined); }} disabled={sibuk} />

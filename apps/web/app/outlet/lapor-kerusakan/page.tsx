@@ -69,6 +69,8 @@ export default function LaporKerusakan() {
     <Card className="flex min-w-0 flex-1 flex-col p-4 md:p-6">
       <h2 className="font-semibold">Laporan outlet ini</h2>
       <TabelCK judul="Laporan outlet ini" kolom={["Nomor", "Status", "Nama aset", "Lokasi", "Dilaporkan"]} toolbar={null}
+        kosong={{ judul: "Belum ada laporan", catatan: "Laporan kerusakan Outlet ini akan muncul di sini.",
+          reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}
         cari={<Input type="search" aria-label="Cari laporan kerusakan" placeholder="Cari nomor atau aset"
           value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         rows={(daftar.data?.laporan ?? []).filter((r) => (r.nomor + " " + r.aset).toLowerCase().includes(cari.trim().toLowerCase()))

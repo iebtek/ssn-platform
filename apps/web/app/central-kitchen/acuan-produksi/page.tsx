@@ -294,6 +294,12 @@ export default function AcuanProduksi() {
       {umpan}
       <div className="contents [&_table:has([data-acuan-draf])_thead_th:nth-last-child(2)]:text-center max-sm:[&_tr>*:last-child]:static">
         <TabelCK judul={judul} kolom={kolom} kolomAngka={["Hasil standar"]} rows={daftar}
+        kosong={{ judul: "Belum ada resep", catatan: "Impor resep untuk mulai.",
+          aksi: owner && <TombolAksi aksi="import" utama disabled={!katalogData.data || !produkData.data}
+            onClick={() => setImpor(true)}>Import resep</TombolAksi>,
+          reset: !!(cari.trim() || jenis.length || status.length || filterDraf.length) && (() => {
+            setCari(""); setJenis([]); setStatus([]); setFilterDraf([]); setHalaman(1);
+          }) }}
         memuat={!produkData.data && produkData.menyegarkan}
         menyegarkan={sibuk || !!produkData.data && produkData.menyegarkan || !!cari.trim() && rincianData.menyegarkan}
         toolbar={<>

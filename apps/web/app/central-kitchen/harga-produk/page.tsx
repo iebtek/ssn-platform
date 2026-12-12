@@ -68,6 +68,10 @@ export default function HargaProduk() {
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       {bolehUbah && pesan && <PesanInduk>{pesan}</PesanInduk>}
       <TabelCK judul={judul} memuat={sumber.menyegarkan && !katalog.length} kolom={["Barang", "Satuan", "Modal", "Harga Jual", "Margin"]}
+        kosong={{ judul: "Belum ada barang dijual", catatan: "Barang yang bisa dijual akan muncul di sini.",
+          reset: !!(cari.trim() || jenis.length || kategori.length) && (() => {
+            setCari(""); setJenis([]); setKategori([]); setPage(1);
+          }) }}
         kolomAngka={["Modal", "Harga Jual", "Margin"]} sembunyiHP={["Satuan", "Modal"]}
         page={page} setPage={setPage}
         cari={<Input aria-label="Cari barang" type="search" placeholder="Cari barang…" value={cari}

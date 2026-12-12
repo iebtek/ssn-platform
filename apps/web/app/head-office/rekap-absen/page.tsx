@@ -73,17 +73,26 @@ function Rekap() {
     aksi: bolehPutus && <AksiBaris nama={r.nama + " " + labelHari(r.tanggal)} jumlahMaks={2}
       disabled={putusan.sibuk || hasil.menyegarkan} tindakan={putusan.aksi(r)} />,
   });
+  const galatMuat = hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header>
       <h1 className={judulHalaman}>{judul}</h1>
       {data && <p className="text-sm text-muted-foreground">{labelBulan(bulan)} · sampai {labelHari(data.sampai)}</p>}
     </header>
-    {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
+    {(cek ? temuan.length : ringkasan.length) > 0 && galatMuat}
     {putusan.pesan}
     <Tabs value={tab} onValueChange={(t) => { setTab(t); reset(); }} className="min-h-0 flex-1">
       <TabelCK judul={cek ? "Perlu dicek" : "Rekap per orang"}
         kolom={cek ? ["Nama","Status","Tanggal","Outlet","Masuk","Pulang"] : ["Nama","Outlet",...kolomAngka]}
         kolomAngka={cek ? [] : kolomAngka} page={page} setPage={setPage} aksi={!cek || bolehPutus}
+        kosong={{
+          judul: cek ? "Tidak ada absen yang perlu dicek" : "Belum ada rekap absen",
+          catatan: cek ? "Absen yang perlu diperiksa akan muncul di sini." : "Rekap absen pada bulan ini akan muncul di sini.",
+          reset: !!(kata || outlet || bulan !== sekarang || (belum && !cek)) && (() => {
+            setCari(""); setOutlet(""); pindah(sekarang);
+          }),
+        }}
+        pesan={galatMuat}
         memuat={!data && hasil.menyegarkan} menyegarkan={!!data && hasil.menyegarkan}
         cari={<Input aria-label="Cari nama" placeholder="Cari nama" value={cari}
           onChange={(e) => { setCari(e.target.value); reset(); }} />}

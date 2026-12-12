@@ -89,6 +89,10 @@ export default function LogProduksi() {
       } else setEdit({ logId: aksi.id, packingLangsung: aksi.jenis === "packing" });
     }} />
     <TabelCK judul="Log Produksi" kolom={["Nomor", "Tanggal masak", "Produk", "Batch", "Hasil", "Kelayakan", "Status"]} kolomAngka={["Batch", "Hasil"]}
+      kosong={{ judul: "Belum ada log produksi", catatan: "Hasil produksi yang dicatat akan muncul di sini.",
+        reset: !!(cari.trim() || status.length || periode[0] || periode[1]) && (() => {
+          setCari(""); setStatus([]); setPeriode(["", ""]); setHalaman(1);
+        }) }}
       aksi page={halaman} setPage={setHalaman}
       cari={<Input aria-label="Cari nomor atau produk" placeholder="Cari nomor atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}

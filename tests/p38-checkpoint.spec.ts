@@ -295,10 +295,11 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(page.getByRole("option",{name:"Jenis",exact:true})).toBeVisible();
     await expect(page.getByRole("option",{name:"Outlet",exact:true})).toHaveCount(0);
     await page.keyboard.press("Escape");
-    expect(await page.getByRole("toolbar",{name:"Pencarian dan filter Pengecualian rute"}).evaluate((bar) =>
+    const bilahPengecualian = page.getByRole("toolbar",{name:"Pencarian dan filter Pengecualian rute"});
+    expect(await bilahPengecualian.evaluate((bar) =>
       !!(bar.compareDocumentPosition(document.querySelector('[role="tablist"][aria-label="Daftar rute"]')!) &
         Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-    await page.getByRole("button",{name:"Tambah pengecualian",exact:true}).click();
+    await bilahPengecualian.getByRole("button",{name:"Tambah pengecualian",exact:true}).click();
     await pilihTanggal(page,pengecualian);
     const ruteDialog = page.getByRole("dialog",{name:"Tambah pengecualian",exact:true});
     await ruteDialog.getByRole("combobox",{name:"Jenis pengecualian"}).click();
