@@ -41,7 +41,7 @@ export const headOffice: Workspace = {
     { name: "Gaji", children: ["Pengaturan gaji"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi", "Seblak Berkah"] },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -120,6 +120,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
       return g;
     });
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
+  if (peran === "hrd") groups.push({ name: "Finance", children: ["Seblak Berkah"] });
   if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }

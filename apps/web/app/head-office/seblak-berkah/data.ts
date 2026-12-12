@@ -1,0 +1,93 @@
+import { db } from "@ssn/db";
+import type { AplikasiBerkah, HasilBerkah, KejadianAlpa } from "../../../../../packages/domain/src/hrd/seblak-berkah";
+
+export type OutletBerkah = {
+  id: string;
+  nama: string;
+  dapat: boolean;
+  bonus: boolean;
+  aplikasi: AplikasiBerkah | null;
+};
+
+export type PengaturanBerkah = {
+  bulan: string;
+  nominal: number;
+  jumat1: number;
+  jumat2: number | null;
+  salin_dari: string | null;
+  revisi: number;
+};
+
+export type Voucher = { voucher: number; tanggal: string; mulai: string; nominal: number };
+
+export type Hasil = {
+  id: number | null;
+  voucher: number;
+  karyawan_id: string;
+  outlet_id: string;
+  nama: string;
+  dompet: string | null;
+  status: HasilBerkah;
+  kejadian: (KejadianAlpa & { jendela: "awal" | "ini" })[];
+  dibayar_pada: string | null;
+  tujuan_lengkap: boolean | null;
+  review: "Sudah" | "Belum" | null;
+};
+
+export type Audit = {
+  karyawan_id: string;
+  tanggal: string;
+  waktu: string;
+  tindakan: "batalkan" | "konfirmasi";
+  alasan: string;
+  peran: "HRD";
+};
+
+export type DataBerkah = {
+  aktif: string;
+  hari: string;
+  bulan_tersedia: string[];
+  pengaturan: PengaturanBerkah | null;
+  outlet: OutletBerkah[];
+  voucher: Voucher[];
+  hasil: Hasil[];
+  audit: Audit[];
+};
+
+export function galatBerkah(error: { code: string; message: string }) {
+  return new Error(error.code === "42501" ? "Seblak Berkah tidak tersedia untuk peranmu."
+    : error.code === "P0001" ? error.message : "Seblak Berkah belum bisa diproses. Coba lagi.");
+}
+
+export async function bacaBerkah(bulan?: string) {
+  const { data, error } = await db().rpc("hrd_berkah_baca", { p_bulan: bulan });
+  if (error) throw galatBerkah(error);
+  return data as DataBerkah;
+}
+
+export async function siapkanBerkah(bulan: string) {
+  const { error } = await db().rpc("hrd_berkah_siapkan", { p_bulan: bulan });
+  if (error) throw galatBerkah(error);
+}
+
+export async function simpanBerkah(pengaturan: PengaturanBerkah, outlet: OutletBerkah[]) {
+  const { bulan, revisi, nominal, jumat1, jumat2 } = pengaturan;
+  const { error } = await db().rpc("hrd_berkah_simpan", {
+    p_bulan: bulan, p_revisi: revisi, p_nominal: nominal,
+    p_jumat1: jumat1, p_jumat2: jumat2 ?? undefined,
+    p_outlet: outlet.map(({ id, dapat, bonus, aplikasi }) => ({ id, dapat, bonus, aplikasi })),
+  });
+  if (error) throw galatBerkah(error);
+}
+
+export async function putusAlpa(bulan: string, karyawan: string, tanggal: string, tindakan: Audit["tindakan"], alasan: string) {
+  const { error } = await db().rpc("hrd_berkah_putus_alpa", {
+    p_bulan: bulan, p_karyawan: karyawan, p_tanggal: tanggal, p_tindakan: tindakan, p_alasan: alasan,
+  });
+  if (error) throw galatBerkah(error);
+}
+
+export async function catatReview(id: number, status: "Sudah" | "Belum") {
+  const { error } = await db().rpc("hrd_berkah_catat_review", { p_id: id, p_status: status });
+  if (error) throw galatBerkah(error);
+}
