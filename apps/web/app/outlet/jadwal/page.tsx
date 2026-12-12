@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Clock3 } from "lucide-react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
@@ -23,19 +24,20 @@ type JadwalCrew = {
 async function jadwalCrew() {
   const hasil = await db().rpc("hrd_jadwal_crew", {});
   periksaRPCJadwal(hasil.error);
-  return hasil.data as JadwalCrew;
+  return hasil.data as JadwalCrew & { outlet_lain?: JadwalCrew[] };
 }
 
 export default function JadwalCrewPage() {
   const jadwal = useMuatDaftar(jadwalCrew);
   const [halaman, setHalaman] = useState(1);
-  const data = jadwal.data;
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-    <h1 className={judulHalaman}>Jadwal</h1>
-    {jadwal.galat && <GalatMuat galat={jadwal.galat} coba={jadwal.segarkan} ulangGalatBiasa />}
+  const [pilihan, pilih] = useState("");
+  const asal = jadwal.data;
+  const daftar = asal ? [asal, ...asal.outlet_lain ?? []] : [];
+  const data = daftar.find((item) => item.outlet_id === pilihan) ?? asal;
+  const tabel = <>
     {data && <p className="text-sm text-muted-foreground">{data.outlet_id} · {data.outlet}{data.berlaku_mulai
       ? " · Berlaku mulai " + tanggalJadwal(data.berlaku_mulai) : ""}</p>}
-    <TabelCK judul="Jadwal Outlet" kolom={["Nama", ...HARI_JADWAL, "Hari"]} kolomAngka={["Hari"]}
+    <TabelCK key={data?.outlet_id} judul="Jadwal Outlet" kolom={["Nama", ...HARI_JADWAL, "Hari"]} kolomAngka={["Hari"]}
       page={halaman} setPage={setHalaman} memuat={jadwal.menyegarkan && !data}
       kosong={{ judul: "Belum ada jadwal terbit", catatan: "Jadwal akan muncul setelah HRD menerbitkannya." }}
       toolbar={data?.jam && <p className="flex items-center gap-2 text-sm text-muted-foreground">
@@ -49,5 +51,20 @@ export default function JadwalCrewPage() {
         ...[...orang.pola].map((hari, i) => <TandaHari key={HARI_JADWAL[i]} nilai={hari} />),
         formatNumber(jumlahHariMasuk(orang.pola)),
       ] }))} />
+  </>;
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <h1 className={judulHalaman}>Jadwal</h1>
+    {jadwal.galat && <GalatMuat galat={jadwal.galat} coba={jadwal.segarkan} ulangGalatBiasa />}
+    {data && daftar.length > 1 ? <Tabs value={data.outlet_id} activationMode="manual"
+      className="min-w-0" onValueChange={(nilai) => { pilih(nilai); setHalaman(1); }}>
+      <div className="min-w-0 overflow-x-auto border-b">
+        <TabsList variant="line" aria-label="Outlet">
+          {daftar.map((item) => <TabsTrigger key={item.outlet_id} value={item.outlet_id}>
+            {item.outlet_id} · {item.outlet}
+          </TabsTrigger>)}
+        </TabsList>
+      </div>
+      <TabsContent value={data.outlet_id} className="flex min-w-0 flex-col gap-4">{tabel}</TabsContent>
+    </Tabs> : tabel}
   </section>;
 }

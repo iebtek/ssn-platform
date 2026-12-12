@@ -468,16 +468,30 @@ async function sesiCrew() {
   return storageUji(sesi);
 }
 
+async function gambarP76(page: Page, nama: string) {
+  const folder = process.env.P76_GAMBAR;
+  if (!folder || page.context().browser()?.browserType().name() !== "chromium") return;
+  await mkdir(folder, { recursive: true });
+  await page.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()?.width + "-terang.png",
+    animations: "disabled", fullPage: true });
+}
+
 test("P49 Crew membuka Jadwal dari Absensi dan hanya melihat Outlet miliknya", async ({ browser }, info) => {
   const konteks = await browser.newContext({ ...info.project.use, storageState: await sesiCrew(), colorScheme: "light" });
   try {
     const page = await konteks.newPage();
     let pembacaCrew = false;
+    let lintasOutlet = false;
     await page.route("**/rest/v1/rpc/hrd_jadwal_crew", (route) => {
       expect(route.request().postDataJSON()).toEqual({});
       pembacaCrew = true;
       return route.fulfill({ json: {
         outlet_id: "03", outlet: "Outlet Uji 3", berlaku_mulai: hariIni, jam: { jam_masuk: "10:15", jam_pulang: "22:15" },
+        outlet_lain: lintasOutlet ? [{
+          outlet_id: "04", outlet: "Outlet Uji 4", berlaku_mulai: "2026-12-22",
+          jam: { jam_masuk: "11:30", jam_pulang: "21:00" },
+          anggota: [{ id: 1, nama: "Crew Rekan Outlet 4", jabatan: "Staff", pola: "1000111" }],
+        }] : [],
         anggota: [{ id: 1, nama: "Crew Contoh P49", jabatan: "Staff", pola: "1110101" },
           { id: 2, nama: "Crew Rekan P49", jabatan: "Staff", pola: "1101111" }],
       } });
@@ -499,6 +513,18 @@ test("P49 Crew membuka Jadwal dari Absensi dan hanya melihat Outlet miliknya", a
     if (page.viewportSize()!.width === 360) await namaTetapBeku(tabel);
     expect(pembacaCrew).toBe(true);
     await gambar(page, "jadwal-to");
+    lintasOutlet = true;
+    await page.reload();
+    const tab = page.getByRole("tablist", { name: "Outlet" });
+    await expect(tab.getByRole("tab")).toHaveCount(2);
+    await expect(tab.getByRole("tab", { name: /Outlet Uji 3/ })).toHaveAttribute("aria-selected", "true");
+    await gambarP76(page, "crew-dua-outlet");
+    await tab.getByRole("tab", { name: /Outlet Uji 4/ }).click();
+    await expect(tabel.getByText("Crew Rekan Outlet 4", { exact: true })).toBeVisible();
+    await expect(tabel.getByText("Crew Rekan P49", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("11.30–21.00", { exact: true })).toBeVisible();
+    await expect(page.getByText(/Berlaku mulai 22 Des 2026/)).toBeVisible();
+    await gambarP76(page, "crew-outlet-b");
   } finally {
     await konteks.close();
   }

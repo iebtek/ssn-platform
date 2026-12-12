@@ -155,7 +155,11 @@ select is(
 
 select ok(not (hrd_jadwal_crew()->'anggota'->0 ? 'jenis_kelamin' or hrd_jadwal_crew() ? 'alasan'),
   'Respons Crew hanya berisi data untuk menampilkan jadwal');
-select throws_ok($$select hrd_jadwal_crew('04')$$,'42501','AKSES_DITOLAK','Crew tidak dapat meminta Outlet lain');
+select is(hrd_jadwal_crew()#>>'{outlet_lain,0,outlet_id}','04','Crew mendapat Outlet pinjaman dengan roster efektif');
+select is(jsonb_array_length(hrd_jadwal_crew()->'outlet_lain'),1,'Outlet dengan versi mendatang belum ditampilkan');
+select is(hrd_jadwal_crew('04')#>>'{anggota,0,pola}','1111111','Crew dapat membuka Outlet yang menugaskannya');
+select throws_ok($$select hrd_jadwal_crew('05')$$,'42501','AKSES_DITOLAK','Crew tidak membuka Outlet dengan versi mendatang saja');
+select throws_ok($$select hrd_jadwal_crew('02')$$,'42501','AKSES_DITOLAK','Crew tidak membuka Outlet yang tidak menugaskannya');
 select throws_ok($$select hrd_jadwal_riwayat('03')$$,'42501','AKSES_DITOLAK','Crew tidak melihat riwayat');
 select throws_ok($$select hrd_jadwal_simpan('{}')$$,'42501','AKSES_DITOLAK','Crew tidak menyimpan jadwal');
 select throws_ok($$select * from hrd.jadwal_outlet_anggota$$,'42501',null,'Crew tidak membaca tabel privat langsung');

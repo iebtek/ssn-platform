@@ -53,3 +53,11 @@ Pola kerja mingguan di Head Office adalah tabel isian dengan tombol Masuk/Libur 
 ## 8 · Ringkasan absen
 
 Ringkasan Absen masuk dan shift Freelance memakai kisi dua kolom yang meregang setinggi kolom tertinggi, seperti Data diri. Kartu terakhir di kolom kanan mengisi sisa tinggi pada laptop. Di HP tinggi kartu mengikuti isinya. Judul alasan memakai label lokasi yang sama dengan Ringkasan.
+
+## 9 · Jadwal Crew per Outlet
+
+Tab memakai tab garis bawah seperti Jadwal Head Office. Outlet asal tampil pertama. Outlet lain ditampilkan ketika roster efektif hari ini WIB memuat Crew aktif tersebut. Setiap tab memakai versi, jam, dan roster Outlet itu. Crew dengan satu Outlet langsung melihat tabelnya.
+
+Migrasi `20261216007600` mempertahankan nama, parameter opsional, tipe hasil, dan izin RPC. Respons tanpa parameter tetap memberi jadwal Outlet asal pada properti yang dipakai layar lama, ditambah daftar Outlet lain yang diizinkan. RPC menolak permintaan Outlet yang tidak memuat Crew pada roster efektif.
+
+SQL lokal lulus 78 kasus. Hasil regenerasi tipe sebelum dan sesudah migrasi identik. Pembaruan penuh terhadap tipe yang tersimpan melibatkan fungsi lama dan gagal di typecheck, sehingga tipe yang tersimpan dipertahankan.
