@@ -6,7 +6,7 @@ const jamWib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour
 const statusLabels = { pass: 'Lulus', fail: 'Gagal', running: 'Berjalan', queued: 'Antre', neutral: 'Selesai' };
 const byId = id => document.getElementById(id);
 const fmt = value => typeof value === 'number' ? number.format(value) : '–';
-const durasi = value => typeof value === 'number' ? `${fmt(value)} mnt` : '–';
+const durasi = value => typeof value === 'number' ? `${fmt(value)} menit` : '–';
 const sumDuration = list => list.reduce((total, job) => total + job.duration, 0);
 const failures = list => list.filter(job => job.status === 'fail');
 const joinTasks = new Intl.ListFormat('id-ID', { type: 'conjunction' });
@@ -90,20 +90,23 @@ const icons = {
   filter: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8m-4-4v8"/>',
 };
 const agentStatuses = {
-  working: ['Berjalan', 'running', 'play'],
-  waitingCI: ['Menunggu CI', 'running', 'clock'],
-  asking: ['Bertanya ke PM', 'wait', 'question'],
+  working: ['Sedang bekerja', 'running', 'play'],
+  waitingCI: ['Menunggu tes CI', 'wait', 'clock'],
+  done: ['Selesai', 'pass', 'check'],
+  asking: ['Bertanya ke Orchestrator', 'wait', 'question'],
   stopped: ['Berhenti', 'fail', 'stop'],
   idle: ['Siaga', 'neutral', 'minus'],
 };
 const taskStatuses = {
   active: ['Berjalan', 'running', 'play'],
-  urgent: ['Urgent', 'fail', 'alert'],
+  urgent: ['Mendesak', 'fail', 'alert'],
+  pm: ['Menunggu Orchestrator', 'wait', 'clock'],
   owner: ['Menunggu Owner', 'wait', 'clock'],
+  queued: ['Antre', 'wait', 'clock'],
   held: ['Ditahan', 'neutral', 'pause'],
-  blocked: ['Blocked', 'fail', 'blocked'],
-  todo: ['To Do', 'neutral', 'list'],
-  done: ['Done', 'pass', 'check'],
+  blocked: ['Terhambat', 'fail', 'blocked'],
+  todo: ['Belum dikerjakan', 'neutral', 'list'],
+  done: ['Selesai', 'pass', 'check'],
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -125,19 +128,57 @@ function statusPill([label, tone, symbol]) {
 }
 
 function elapsed(minutes) {
-  if (minutes < 1) return 'kurang dari 1 mnt';
+  if (minutes < 1) return 'kurang dari 1 menit';
   const whole = Math.floor(minutes);
-  return whole >= 60 && whole % 60 === 0 ? `${whole / 60} jam` : `${whole} mnt`;
+  return whole >= 60 && whole % 60 === 0 ? `${whole / 60} jam` : `${whole} menit`;
 }
+const agentStages = { agent: 'Agent', push: 'Push', ci: 'Tes CI', main: 'Main', staging: 'Staging', owner: 'OK Owner', production: 'Produksi' };
+const stageStatus = { pass: ['✓', 'Selesai'], fail: ['×', 'Gagal'], running: ['◐', 'Berjalan'], pending: ['○', 'Belum'] };
+const taskTagClasses = { modul: 'tag-module', epic: 'tag-epic' };
+const agentNotices = {
+  review: 'Menunggu Orchestrator meninjau dan menggabungkan',
+  release: 'Menunggu rilis Produksi',
+  staging: 'Menunggu uji Owner',
+  production: 'Menunggu uji Owner di Produksi',
+  done: 'Selesai',
+  ci_pending: 'Menunggu tes CI',
+  ci_failed: 'Tes CI gagal',
+  ci_start: 'Menunggu Orchestrator menjalankan tes CI',
+  main_pending: 'Menunggu tes CI Main',
+  main_failed: 'Tes CI Main gagal',
+};
+function stageLine(states) {
+  const line = element('p', 'agent-stages');
+  for (const [key, name] of Object.entries(agentStages)) {
+    const state = states?.[key] ?? 'pending';
+    const [symbol, label] = stageStatus[state];
+    const stage = element('span', `agent-stage stage-${state}`);
+    const visible = element('span', '', `${symbol} ${name}`);
+    visible.setAttribute('aria-hidden', 'true');
+    stage.append(visible, element('span', 'sr-only', `${name} ${label}. `));
+    line.append(stage);
+  }
+  return line;
+}
+
 function agentCard(agent) {
   const card = element('article', agent.stale ? 'surface agent stale' : 'surface agent');
   const head = element('header', 'agent-head');
-  head.append(element('h2', 'mono', `AGENT ${agent.code}`), statusPill(agentStatuses[agent.status]));
+  const status = statusPill(agentStatuses[agent.status]);
+  status.classList.add('agent-status');
+  head.append(element('h2', '', `Agent ${agent.code}`));
+  if (agent.model) head.append(element('span', 'agent-model', agent.model));
+  head.append(status);
   card.append(head);
   const task = tasksByCode.get(agent.task?.toLowerCase());
   if (agent.task) {
     card.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
       element('code', 'agent-branch', agent.branch));
+    const tags = element('p', 'agent-tags');
+    for (const [key, tagClass] of Object.entries(taskTagClasses)) {
+      if (agent[key]) tags.append(element('span', `meta-tag ${tagClass}`, agent[key]));
+    }
+    if (tags.childElementCount) card.append(tags);
   }
   if (agent.progress) {
     const p = agent.progress;
@@ -146,12 +187,24 @@ function agentCard(agent) {
       const bar = element('progress');
       bar.max = 100;
       bar.value = p.percent;
-      bar.setAttribute('aria-label', agent.stale ? 'Progres terakhir, basi' : 'Progres agent');
+      bar.setAttribute('aria-label', agent.stale ? 'Progres terakhir, data lama' : 'Progres agent');
       const meterLabel = element('div', 'meter-label');
       meterLabel.append(element('strong', '', `${p.percent}%`), p.step ? `Langkah ${p.step}` : '');
       progress.append(bar, meterLabel);
       card.append(progress);
     }
+  } else if (agent.status === 'working') {
+    card.append(element('p', 'agent-update small', 'Menunggu progres baru'));
+  }
+  if (agent.task) {
+    card.append(stageLine(agent.stages));
+    if (agentNotices[agent.notice]) {
+      const tone = agent.notice === 'done' ? ' stage-pass' : agent.notice.endsWith('_failed') ? ' stage-fail' : '';
+      card.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
+    }
+  }
+  if (agent.progress) {
+    const p = agent.progress;
     if (p.now) {
       const now = element('p', 'agent-now');
       now.append(element('strong', '', agent.stale ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
@@ -166,31 +219,31 @@ function agentCard(agent) {
     label.dataset.tooltip = label.title;
     enableTextTooltip(label);
     update.append(label);
-    if (agent.stale) update.append(element('span', 'stale-label', '· Basi'));
+    if (agent.stale) update.append(element('span', 'stale-label', '· Data lama'));
     card.append(update);
   }
   if (agent.ci) {
     const ci = element('p', 'agent-ci');
     const duration = agent.ci.duration;
-    ci.append(element('span', 'small', 'CI terakhir'), badge(agent.ci));
+    ci.append(element('span', 'small', 'Tes CI terakhir'), badge(agent.ci));
     if (typeof duration === 'number') ci.append(element('span', 'small', elapsed(duration)));
-    ci.append(element('code', '', `#${agent.ci.run}`));
+    if (agent.ci.run) ci.append(element('code', '', `#${agent.ci.run}`));
     card.append(ci);
   }
   return card;
 }
 
 function renderAttention() {
-  const { tasks: owner, staging, main, questions } = snapshot.attention;
-  const parts = [];
-  if (staging.length) parts.push(`uji ${joinTasks.format(staging)} di Staging`);
-  if (main.length) parts.push(`${joinTasks.format(main)} menunggu main hijau`);
-  const other = owner.filter(code => !staging.includes(code) && !main.includes(code));
-  if (other.length && !snapshot.example) parts.push(`cek ${joinTasks.format(other)}`);
+  const { tasks: owner, staging, main, review, questions } = snapshot.attention;
   const attention = byId('attention-text');
   attention.replaceChildren();
-  if (parts.length) attention.append(element('strong', '', 'Menunggu Anda: '), `${parts.join(', ')}. `);
-  attention.append(!parts.length && !questions ? 'Tidak ada yang menunggu Anda.' : `${questions} pertanyaan agent.`);
+  if (staging.length) attention.append(element('strong', '', 'Owner'), ` · Uji ${joinTasks.format(staging)} di Staging. `);
+  const other = owner.filter(code => !staging.includes(code) && !main.includes(code));
+  if (other.length && !snapshot.example) attention.append(element('strong', '', 'Owner'), ` · Cek ${joinTasks.format(other)}. `);
+  if (main.length) attention.append(`${joinTasks.format(main)} menunggu Main hijau. `);
+  if (review.length) attention.append(element('strong', '', 'Orchestrator'), ` · Tinjau dan gabungkan ${joinTasks.format(review)}. `);
+  if (questions) attention.append(`${questions} pertanyaan agent.`);
+  if (!attention.hasChildNodes()) attention.textContent = 'Tidak ada yang menunggu Anda.';
 }
 
 const tooltip = byId('chart-tooltip');
@@ -271,7 +324,11 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape') hideTooltip();
 });
 document.addEventListener('scroll', hideTooltip, true);
-window.addEventListener('resize', hideTooltip);
+window.addEventListener('resize', () => {
+  hideTooltip();
+  refreshQueueHint();
+  refreshTextTooltips(byId('agent-queue-rows'));
+});
 
 function wrappedCell(row, text, tag = 'span') {
   const node = element(tag, 'cell-text', text);
@@ -390,9 +447,43 @@ function refreshTextTooltips(container) {
   }
 }
 
-const columnLabels = { code: 'Kode', title: 'Judul', status: 'Status', agent: 'Agent', wait: 'Menunggu siapa' };
+function taskCellText(value, tagClass) {
+  const text = element('span', value && tagClass ? `cell-text meta-tag ${tagClass}` : 'cell-text', value || '–');
+  enableTextTooltip(text);
+  return text;
+}
+const urgentTag = () => element('span', 'meta-tag tag-urgent', 'Mendesak');
+const queueDay = task => tanggal.format(new Date(task.queuedSince));
+function refreshQueueHint() {
+  const scroll = byId('agent-queue-table');
+  byId('agent-queue-hint').hidden = scroll.hidden || scroll.scrollWidth <= scroll.clientWidth;
+}
+function renderQueue(queue) {
+  byId('agent-queue-title').textContent = `Antrean agent (${queue.length})`;
+  byId('agent-queue-empty').hidden = queue.length > 0;
+  byId('agent-queue-table').hidden = !queue.length;
+  const rows = byId('agent-queue-rows');
+  rows.replaceChildren();
+  for (const task of queue) {
+    const row = rows.insertRow();
+    const title = rowTitle(row);
+    title.className = 'queue-code';
+    title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', element('code', '', task.code));
+    cell(row).append(taskCellText(task.title));
+    for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
+    const priority = cell(row);
+    if (task.urgent) priority.append(urgentTag());
+    const since = element('time', 'small', `sejak ${queueDay(task)}`);
+    since.dateTime = task.queuedSince;
+    cell(row).append(since);
+  }
+  refreshTextTooltips(rows);
+  refreshQueueHint();
+}
+
+const columnLabels = { code: 'Kode', title: 'Judul', status: 'Status', modul: 'Modul', epic: 'Epic', agent: 'Agent', wait: 'Menunggu siapa' };
 function paintTaskTable(visible) {
-  const columns = taskQuery.matches ? ['code', 'status', 'title', 'agent', 'wait'] : Object.keys(columnLabels);
+  const columns = taskQuery.matches ? ['code', 'status', 'title', 'modul', 'epic', 'agent', 'wait'] : Object.keys(columnLabels);
   byId('task-columns').replaceChildren(...columns.map(key => element('col', `task-${key}-col`)));
   byId('task-head').replaceChildren(...columns.map(key => {
     const head = element('th', '', columnLabels[key]);
@@ -407,13 +498,21 @@ function paintTaskTable(visible) {
     for (const key of columns.slice(1)) {
       const item = cell(row);
       if (key === 'status') {
-        item.append(statusPill(taskStatuses[task.status]));
+        const pill = statusPill(taskStatuses[task.status]);
+        if (task.status === 'queued') {
+          const status = element('span', 'task-queue-status');
+          status.append(pill, element('span', 'queue-rank', `#${task.queueRank}`));
+          if (task.urgent) status.append(urgentTag());
+          item.append(status);
+        } else {
+          item.append(pill);
+        }
       } else if (key === 'agent') {
         item.append(element('code', '', agentsByTask.get(task.code.toLowerCase())?.code ?? '–'));
       } else {
-        const text = element('span', 'cell-text', task[key] ?? '–');
-        enableTextTooltip(text);
-        item.append(text);
+        const value = key === 'wait' && task.status === 'queued'
+          ? `Menunggu agent kosong · sejak ${queueDay(task)}` : task[key];
+        item.append(taskCellText(value, taskTagClasses[key]));
       }
     }
   }
@@ -458,8 +557,8 @@ function renderTasks() {
   todoFold.hidden = todoCount <= todoPreview || filters.has('todo');
   doneFold.hidden = !hasDone || filters.has('done');
   byId('task-folds').hidden = todoFold.hidden && doneFold.hidden;
-  foldLabel(todoFold, todoOpen, todoOpen ? 'To Do · Ringkas' : `To Do · Tampilkan ${todoCount - todoPreview} lagi`);
-  foldLabel(doneFold, doneOpen, doneOpen ? 'Done · Lipat' : `Done · ${doneRows.length} terbaru`);
+  foldLabel(todoFold, todoOpen, todoOpen ? 'Belum dikerjakan · Ringkas' : `Belum dikerjakan · Tampilkan ${todoCount - todoPreview} lagi`);
+  foldLabel(doneFold, doneOpen, doneOpen ? 'Selesai · Lipat' : `Selesai · ${doneRows.length} terbaru`);
   taskPanel.classList.toggle('paginated', needsPagination);
   byId('task-pagination').hidden = !needsPagination;
   byId('task-range').textContent = `${start + 1}–${end} dari ${visible.length}`;
@@ -568,6 +667,22 @@ tabs.forEach((tab, index) => {
 });
 
 
+function renderCheckpoint(data) {
+  const node = byId('checkpoint');
+  node.className = 'small checkpoint';
+  node.replaceChildren(element('span', 'cp-label', 'Orchestrator Checkpoint'), ' ',
+    element('span', 'cp-time', data?.time ?? '—'));
+  if (!data) return;
+  const state = element('span', 'cp-state');
+  if (data.status === 'segar') {
+    state.append(element('span', 'cp-ok', '✓'), ` ${data.minutes} menit lalu`);
+  } else {
+    node.classList.add(`cp-${data.status}`);
+    state.textContent = `⚠ sudah ${data.minutes} menit`;
+  }
+  node.append(' ', state);
+}
+
 function render(data) {
   snapshot = data;
   tasks = data.tasks;
@@ -579,8 +694,10 @@ function render(data) {
   status.hidden = !data.error;
   status.textContent = data.error ? data.error + (data.updatedAt ? ` Data GitHub terakhir: ${time(data.updatedAt)} WIB.` : '') : '';
   hideTooltip();
+  renderCheckpoint(data.checkpoint);
   renderAttention();
   byId('agent-cards').replaceChildren(...data.agents.map(agentCard));
+  renderQueue(data.queue);
   renderCi();
   renderTasks();
   const panel = document.querySelector('[role="tabpanel"]:not([hidden])');

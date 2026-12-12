@@ -1,7 +1,7 @@
 """Regresi pemilik brief dengan cabang yang dipakai kembali."""
-from datetime import datetime
+from datetime import datetime, timedelta
 import json
-from os import terminal_size
+from os import terminal_size, utime
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -35,7 +35,7 @@ def render(daftar, papan_uji, berkas, lebar):
             sh=git_uji,
             ci_info=lambda cabang: ("✅", None) if cabang == "codex/p30" else ("–", None),
             gh_limpah=lambda: (False, None), tugas_ok=lambda: set(), tugas_prod=lambda: {},
-            simpan_status_agent_papan=lambda _: None, tanda_cek_pm=lambda _: "PM cek",
+            simpan_status_agent_papan=lambda _: None, tanda_cek_pm=lambda _: "Orchestrator Checkpoint",
         ), patch.object(panel.shutil, "get_terminal_size", return_value=terminal_size((lebar, 49))), patch.object(
             panel.pantau_agent, "status_agent", return_value=("BEKERJA", None)
         ):
@@ -45,6 +45,22 @@ def render(daftar, papan_uji, berkas, lebar):
 
 
 class BriefAgentTest(unittest.TestCase):
+    def test_checkpoint_terminal_label_dan_warna(self):
+        kini = datetime(2026, 12, 12, 14, tzinfo=panel.WIB)
+        with TemporaryDirectory() as tmp, patch.object(panel, "PROGRES", tmp):
+            self.assertEqual("Orchestrator Checkpoint —", panel.tanda_cek_pm(kini))
+            path = Path(tmp) / "pm-cek.txt"
+            path.write_text("13:00", encoding="utf-8")
+            for umur, warna in ((35, panel.HIJAU), (36, panel.KUNING),
+                                (60, panel.KUNING), (61, panel.MERAH)):
+                with self.subTest(umur=umur):
+                    cap = (kini - timedelta(minutes=umur)).timestamp()
+                    utime(path, (cap, cap))
+                    hasil = panel.tanda_cek_pm(kini)
+                    self.assertIn(warna, hasil)
+                    self.assertIn("Orchestrator Checkpoint 13:00", hasil)
+                    self.assertIn("✓" if umur <= 35 else f"⚠ sudah {umur} mnt", hasil)
+
     def test_brief_dan_cadangan_cabang(self):
         dikenal = {kode.lower(): kode for kode in ("P30", "P32", "BUG-13", "P14c-1")}
         for brief, kode in [
