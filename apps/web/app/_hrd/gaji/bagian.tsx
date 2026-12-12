@@ -23,6 +23,6 @@ export function JudulGaji({ judul, bulan, kembali, status }: {
 export function StatusRekapGaji({ data, id }: { data: PeriodeGajiTersaji; id: string }) {
   const { status, label, sebab } = statusPerOrang(data, id);
   return <Status nilai={label} rincian={sebab || undefined}
-    varian={status === "tf1" || status === "lengkap" ? "Selesai" :
+    varian={status === "tf1" || status === "tf2" || status === "lengkap" ? "Selesai" :
       status === "menunggu" || status === "belum_dibayar" ? "Menunggu" : "Belum diisi"} />;
 }

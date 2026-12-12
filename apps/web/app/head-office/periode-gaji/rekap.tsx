@@ -22,8 +22,8 @@ function opsi(semua: string, daftar: readonly (readonly [string, string])[]) {
   return [{ value: "", label: semua }, ...daftar.map(([value, label]) => ({ value, label }))];
 }
 
-function selCsv(nilai: string | number | undefined) {
-  if (nilai === undefined) return "";
+function selCsv(nilai: string | number | null | undefined) {
+  if (nilai == null) return "";
   if (typeof nilai === "number") return String(nilai);
   const aman = /^[\s\uFEFF]*[=+@-]|^[\t\r\n]/.test(nilai) ? "'" + nilai : nilai;
   return '"' + aman.replaceAll('"', '""') + '"';

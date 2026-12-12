@@ -32,12 +32,12 @@ export function RingkasanPeriode({ data, aksesAbsen, children }: RingkasanProps)
     { nama: "Absen perlu dicek", jumlah: perluDicek, href: aksesAbsen ? rekap + "&tab=perlu-dicek" : null },
     { nama: "Absen kosong", jumlah: absenKosong, href: aksesAbsen ? rekap : null },
     { nama: "Foto belum dicek", jumlah: fotoBelum, href: aksesAbsen ? "/head-office/periksa-foto/?sejak=" + b + "-01" : null },
-    { nama: "Banding menunggu", jumlah: bandingMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=banding&bulan=" + b : null },
-    { nama: "Izin menunggu", jumlah: izinMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=izin&bulan=" + b : null },
+    { nama: "Banding menunggu", jumlah: bandingMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=banding&status=menunggu&bulan=" + b : null },
+    { nama: "Izin menunggu", jumlah: izinMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=izin&status=menunggu&bulan=" + b : null },
     { nama: "Pembayaran menunggu", jumlah: data.bayar.length ? belum : null, href: transferTersedia ? alamatTransfer + "?bulan=" + b : null },
     { nama: "Karyawan tanpa absen", jumlah: data.tidakTampil.length, href: aksesAbsen ? "/head-office/data-karyawan/" : null },
   ];
-  const adaAngka = data.orang.every((o) => o.nominal !== null);
+  const adaAngka = data.orang.every((o) => o.nominal?.tf1 != null);
   const jumlahTf1 = data.orang.reduce((n, o) => n + (o.nominal?.tf1 ?? 0), 0);
   const jumlahDibayar = bayar.filter((t) => t.tf1?.status === "dibayar").length;
   const kartu = [
@@ -83,12 +83,14 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const tahun = bulan.slice(0, 4);
   const periode = periodeGaji(bulan);
   const semuaDibayar = (tahap: 1 | 2) => !!data?.orang.length && data.orang.every((o) => {
-    if (!o.nominal) return false;
-    if ((tahap === 1 ? o.nominal.tf1 : o.nominal.tf2) <= 0) return true;
-    return data.bayar.some((t) => t.karyawan_id === o.id && t.tahap === tahap && t.status === "dibayar");
+    const transfer = data.bayar.find((t) => t.karyawan_id === o.id && t.tahap === tahap);
+    if (transfer) return transfer.status === "dibayar";
+    const nominal = tahap === 1 ? o.nominal?.tf1 : o.nominal?.tf2;
+    return nominal != null && nominal <= 0;
   });
-  const langkah = langkahGaji(periode, new Date(), !!data?.ditutup, semuaDibayar(1), semuaDibayar(2));
-  const bolehTutup = !!data && bolehTutupGaji(peran, periode, hari, !!data.ditutup);
+  const sekarang = new Date();
+  const langkah = langkahGaji(periode, sekarang, !!data?.ditutup, semuaDibayar(1), semuaDibayar(2));
+  const bolehTutup = !!data && bolehTutupGaji(peran, periode, sekarang, !!data.ditutup);
   const tujuan = alamatTransfer + "?bulan=" + bulan.slice(0, 7) + "&tahap=" + (langkah === 2 ? "2" : "1");
   const langkahIsi = [
     { judul: "Batas banding", keterangan: labelHari(periode.batasBanding.slice(0, 10)) + " · 23.59 WIB" },

@@ -103,20 +103,21 @@ async function daftarFinance() {
   return ajuan.map((a) => ({ ...a,...wallet[a.id] }));
 }
 
-export function DaftarM2({ mode, judul, kepala, aksi }: {
+export function DaftarM2({ mode, judul, kepala, aksi, filterAwal }: {
   mode: "crew" | "verifikasi" | "finance"; judul: string; kepala?: ReactNode;
   aksi?: (ajuan: Pengajuan, segarkan: () => void) => TindakanBaris[];
+  filterAwal?: { jenis: string[]; status: string[]; bulan: string };
 }) {
   const data = useMuatDaftar(mode === "finance" ? daftarFinance : daftarPengajuan);
   const [lihat, setLihat] = useState<Pengajuan>();
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
-  const [jenis, setJenis] = useState<string[]>([]);
+  const [jenis, setJenis] = useState<string[]>(filterAwal?.jenis ?? []);
   const [rincian, setRincian] = useState<string[]>([]);
-  const [status, setStatus] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>(filterAwal?.status ?? []);
   const [wallet, setWallet] = useState<string[]>([]);
   const [outlet, setOutlet] = useState<string[]>([]);
-  const [bulan, setBulan] = useState("");
+  const [bulan, setBulan] = useState(filterAwal?.bulan ?? "");
   const crew = mode === "crew";
   const finance = mode === "finance";
   const semua = data.data ?? [];
@@ -136,7 +137,7 @@ export function DaftarM2({ mode, judul, kepala, aksi }: {
       ? jumlah + (a.biaya_admin ?? 0) : jumlah;
   }, 0);
   const filterRincian = semua.filter((a) => !jenis.length || jenis.includes(labelJenisPengajuan[a.jenis]));
-  const bulanAda = [...new Set(semua.map((a) => a.tanggal.slice(0, 7)))].sort().reverse();
+  const bulanAda = [...new Set([bulan, ...semua.map((a) => a.tanggal.slice(0, 7))])].filter(Boolean).sort().reverse();
   const rows = semua.filter((a) =>
     (crew ? a.nomor : [a.nomor,a.nama,a.nama_penerima].join(" ")).toLowerCase().includes(cari.trim().toLowerCase())
     && (!jenis.length || jenis.includes(labelJenisPengajuan[a.jenis]))

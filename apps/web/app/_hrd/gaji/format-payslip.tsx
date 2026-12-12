@@ -12,7 +12,7 @@ function NilaiGaji({ label, nilai }: { label: string; nilai: string }) {
   </div>;
 }
 
-function BagianTransfer({ tahap, baris, total }: { tahap: number; baris: [string, number][]; total: number }) {
+function BagianTransfer({ tahap, baris, total }: { tahap: number; baris: [string, number][]; total: number | null }) {
   return <section className="grid gap-2 rounded-lg border p-3">
     <h3 className="font-semibold">Transfer {tahap}</h3>
     <dl className="grid gap-1.5 text-sm">
@@ -25,6 +25,7 @@ function BagianTransfer({ tahap, baris, total }: { tahap: number; baris: [string
 
 export function FormatPayslip({ orang, bulan, terbit }: { orang: HasilPegawai; bulan: string; terbit: boolean }) {
   const c = orang.hasil?.komponen;
+  const nominal = orang.nominalTercatat ?? c;
   return <Card role="region" aria-label="Format gaji" className="min-w-0">
     <CardHeader>
       <CardTitle>
@@ -54,11 +55,11 @@ export function FormatPayslip({ orang, bulan, terbit }: { orang: HasilPegawai; b
           </dl>
         </section>
         <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
-          <BagianTransfer tahap={1} total={c.tf1} baris={[
+          <BagianTransfer tahap={1} total={nominal?.tf1 ?? null} baris={[
             ["Gaji pokok bruto", c.gajiBruto], ["Denda telat", -c.dendaTelat], ["Denda atribut", -c.dendaAtribut],
             ["Gaji pokok bersih", c.gajiPokokBersih],
           ]} />
-          <BagianTransfer tahap={2} total={c.tf2} baris={[
+          <BagianTransfer tahap={2} total={nominal?.tf2 ?? null} baris={[
             ["Sisa gaji pokok", c.sisaGajiPokok], ["Transport", c.transport], ["Uang makan", c.makan],
             [orang.hasil?.labelTunjangan || "Tunjangan jabatan", c.tunjanganJabatan], ["Lembur", c.tunjanganLembur],
             ["Setor tunai", c.setorTunai], ["Reward Checkpoint", c.rewardCheckpoint], ["Loyalitas", c.loyalitas],
@@ -66,14 +67,21 @@ export function FormatPayslip({ orang, bulan, terbit }: { orang: HasilPegawai; b
           ]} />
         </div>
         <dl className="rounded-lg border bg-muted p-3 font-semibold">
-          <NilaiGaji label={terbit ? "Total gaji diterima" : "Total gaji"} nilai={rupiahGaji(c.total)} />
+          <NilaiGaji label={terbit ? "Total gaji diterima" : "Total gaji"} nilai={rupiahGaji(nominal?.total)} />
         </dl>
         {!!orang.terlambat.length && <section className="grid min-w-0 gap-2">
           <h3 className="flex items-center gap-2 font-semibold"><CalendarClock className="size-4" aria-hidden />Rincian keterlambatan</h3>
           <TabelKartuRingkas judul="Rincian keterlambatan" kolom={["Tanggal", "Menit"]} kolomAngka={["Menit"]}
             rows={orang.terlambat.map((h) => ({ id: h.tanggal, nama: labelHari(h.tanggal), sel: [formatNumber(h.menit)] }))} />
         </section>}
-      </> : <p className="rounded-lg border p-3 text-sm">{orang.alasan ?? "Perhitungan belum tersedia"}.</p>}
+      </> : <>
+        <p className="rounded-lg border p-3 text-sm">{orang.alasan ?? "Perhitungan belum tersedia"}.</p>
+        {nominal && <dl className="grid gap-1.5 text-sm">
+          <NilaiGaji label="TF 1" nilai={rupiahGaji(nominal.tf1)} />
+          <NilaiGaji label="TF 2" nilai={rupiahGaji(nominal.tf2)} />
+          <NilaiGaji label="Total" nilai={rupiahGaji(nominal.total)} />
+        </dl>}
+      </>}
     </CardContent>
   </Card>;
 }

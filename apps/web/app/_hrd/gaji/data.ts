@@ -9,7 +9,7 @@ export const alamatPeriode = "/head-office/periode-gaji/";
 export const alamatTransfer = "/head-office/transfer-karyawan/";
 export const urlPeriode = (bulan: string, layar?: "rekap", karyawan?: string) => alamatPeriode + "?" +
   new URLSearchParams({ bulan: bulan.slice(0, 7), ...(layar ? { layar } : {}), ...(karyawan ? { karyawan } : {}) });
-export const rupiahGaji = (nilai?: number) => nilai === undefined ? "—" : formatRupiah(nilai);
+export const rupiahGaji = (nilai?: number | null) => nilai == null ? "—" : formatRupiah(nilai);
 
 export async function muatPeriode(bulan: string, tanda?: string): Promise<PeriodeGajiTersaji> {
   const { data, error } = await db().functions.invoke("periode-gaji", {

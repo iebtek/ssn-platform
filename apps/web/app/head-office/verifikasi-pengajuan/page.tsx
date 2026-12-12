@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { Suspense, useCallback, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -51,11 +52,19 @@ function DialogPutusan({ pilihan, tutup, selesai }: { pilihan: Putusan; tutup: (
 }
 
 function Verifikasi() {
+  const query = useSearchParams();
+  const jenis = query.get("jenis");
+  const bulan = query.get("bulan") ?? "";
+  const filterAwal = {
+    jenis: jenis === "banding" ? ["Banding"] : jenis === "izin" ? ["Perizinan"] : [],
+    status: query.get("status") === "menunggu" ? ["Menunggu HRD"] : [],
+    bulan: /^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) ? bulan : "",
+  };
   const [putusan,setPutusan] = useState<Putusan>();
   const [pesan,setPesan] = useState("");
   return <>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
-    <DaftarM2 mode="verifikasi" judul="Verifikasi pengajuan" aksi={(ajuan,segarkan) => ajuan.status === "Menunggu HRD" ? [
+    <DaftarM2 key={JSON.stringify(filterAwal)} filterAwal={filterAwal} mode="verifikasi" judul="Verifikasi pengajuan" aksi={(ajuan,segarkan) => ajuan.status === "Menunggu HRD" ? [
       { nama:"Tolak",ikon:ikonAksi.batal,jalankan:() => { setPesan(""); setPutusan({ ajuan,segarkan,tolak:true }); } },
       { nama:"Setujui",ikon:ikonAksi.setujui,jalankan:() => { setPesan(""); setPutusan({ ajuan,segarkan,tolak:false }); } },
     ] : []} />
@@ -65,5 +74,5 @@ function Verifikasi() {
 }
 
 export default function Page() {
-  return <AksesKomunikasi peran={["owner","manager","hrd"]}><Verifikasi /></AksesKomunikasi>;
+  return <AksesKomunikasi peran={["owner","manager","hrd"]}><Suspense><Verifikasi /></Suspense></AksesKomunikasi>;
 }

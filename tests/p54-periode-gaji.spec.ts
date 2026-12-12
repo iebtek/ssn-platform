@@ -45,6 +45,8 @@ test.describe("P54 · alur Owner", () => {
   test("membaca temuan, mengekspor seluruh hasil filter, melihat draf, lalu menutup periode", async ({ page, context }, info) => {
     const lama = contoh();
     const baru = { ...contoh(), bulan: "2026-12-01", temuan: { ...lama.temuan, perluDicek: 0 } };
+    // Orang terakhir sudah TF 1, tetapi belum mempunyai sumber status TF 2.
+    lama.bayar = lama.bayar.filter((t) => t.karyawan_id !== "P54-28" || t.tahap !== 2);
     let tutup = 0;
     await page.emulateMedia({ colorScheme: "light" });
     await page.route("**/functions/v1/periode-gaji", (route) => {
@@ -121,6 +123,13 @@ test.describe("P54 · alur Owner", () => {
     await expect(dialog.getByText("2 absen belum dihitung.")).toBeVisible();
     await expect(dialog.getByRole("link", { name: "Buka Perlu dicek" })).toBeVisible();
     await expect(dialog.getByRole("table", { name: "Karyawan belum dibayar" })).toBeVisible();
+    const belum = dialog.getByRole("table", { name: "Karyawan belum dibayar" });
+    const kurang = dialog.getByRole("table", { name: "Karyawan dengan status TF belum lengkap" });
+    await expect(belum.getByText("Crew Uji 28")).toHaveCount(0);
+    await expect(kurang.getByText("Crew Uji 28")).toBeVisible();
+    await expect(kurang.getByText("Belum tersedia", { exact: true })).toBeVisible();
+    await kurang.scrollIntoViewIfNeeded();
+    await expect(dialog.getByRole("button", { name: "Tutup periode", exact: true })).toBeInViewport();
     await gambar(page, info, "tutup");
     await dialog.getByRole("button", { name: "Tutup periode", exact: true }).click();
     await expect(page).toHaveURL(/bulan=2026-12/);
@@ -130,6 +139,32 @@ test.describe("P54 · alur Owner", () => {
     await expect(page.getByRole("region", { name: "Total TF 1" })).toContainText("Rp7.028.000");
     expect(tutup).toBe(1);
   });
+  test("Temuan membuka Verifikasi yang sudah tersaring dan deep link tetap bekerja", async ({ page }) => {
+    await page.route("**/functions/v1/periode-gaji", (route) => route.fulfill({ json: contoh() }));
+    const dasar = { jenis: "banding", rincian: "lupa_absen", status: "Menunggu HRD", tanggal: "2026-11-07",
+      nama: "Crew Uji", outlet: "Outlet Uji", alasan: "Uji tautan P54", bukti: [], nominal: null };
+    await page.route("**/rest/v1/rpc/hrd_m2_daftar", (route) => route.fulfill({ json: [
+      { ...dasar, id: "banding-1", nomor: "BD-P54-A" },
+      { ...dasar, id: "banding-2", nomor: "BD-P54-B", status: "Disetujui" },
+      { ...dasar, id: "banding-3", nomor: "BD-P54-C", tanggal: "2026-12-01" },
+      { ...dasar, id: "izin-1", nomor: "IZ-P54-A", jenis: "izin", rincian: "tidak_masuk" },
+    ] }));
+    const tabel = page.getByRole("table", { name: "Verifikasi pengajuan" });
+    const verifikasi = "/head-office/verifikasi-pengajuan/";
+    for (const [jenis, nomor] of [["Banding", "BD-P54-A"], ["Izin", "IZ-P54-A"]]) {
+      await page.goto(awal);
+      await page.getByRole("link", { name: "Buka sumber " + jenis + " menunggu" }).click();
+      await expect(page).toHaveURL(/status=menunggu&bulan=2026-11/);
+      await expect(tabel.getByRole("row")).toHaveCount(2);
+      await expect(tabel.getByText(nomor, { exact: true })).toBeVisible();
+    }
+    await page.goto(verifikasi + "?banding=banding-2");
+    await expect(page.getByRole("dialog")).toContainText("Uji tautan P54");
+    await page.getByRole("dialog").getByRole("button", { name: "Tutup", exact: true }).click();
+    await expect(page).not.toHaveURL(/banding=/);
+    await expect(tabel.getByRole("row")).toHaveCount(5);
+  });
+
 });
 
 test.describe("P54 · pembatasan Finance", () => {

@@ -26,6 +26,7 @@ create table hrd.p54_transfer_resmi (
   status text not null check (status in ('belum_dibayar','menunggu','dibayar')),
   sebab text check (sebab is null or length(btrim(sebab)) between 1 and 160),
   pada timestamptz,
+  nominal bigint,
   primary key (bulan,karyawan_id,tahap),
   check ((status='dibayar')=(pada is not null))
 );
@@ -91,6 +92,7 @@ declare
   tujuan date;
   lama jsonb;
   baru jsonb;
+  subjek text;
 begin
   if tg_op<>'INSERT' then
     lama:=to_jsonb(old);
@@ -109,6 +111,13 @@ begin
 
   perform hrd.p54_periode_terbuka(least(asal,tujuan));
   if asal<>tujuan then perform hrd.p54_periode_terbuka(greatest(asal,tujuan)); end if;
+  if tg_table_name='absen_kejadian' then
+    for subjek in select distinct id from unnest(array[lama->>'subjek_id',baru->>'subjek_id']) ids(id)
+      where id is not null order by id
+    loop
+      perform pg_advisory_xact_lock(4602,hashtext(subjek));
+    end loop;
+  end if;
   if tg_op='DELETE' then return old; end if;
   return new;
 end $$;
@@ -163,9 +172,16 @@ language sql stable set search_path='' set jit=off as $$
     union
     select a.pengaju,a.tanggal from hrd.pengajuan a cross join batas
       where a.tanggal between p_bulan and batas.akhir and a.jenis in ('izin','banding')
+  ), penerima as (
+    select karyawan_id from hrd.p54_transfer_resmi where bulan=p_bulan
+    union
+    select karyawan_id from hrd.p54_tf1_beku where bulan=p_bulan
   ), orang as (
     select k.id,k.nama_lengkap as nama,k.outlet_id,o.nama as outlet,k.jabatan,k.tampil_di_web,k.wajib_absen,
       k.tanggal_tercatat,k.tanggal_keluar,k.jenis_resign,k.skema_manual,
+      (k.tampil_di_web and k.wajib_absen and exists (
+        select from hrd.absen_kejadian absen where absen.subjek_id=k.id and absen.tanggal>=p_bulan+interval '1 month'
+      )) absen_lebih_baru,
       coalesce((select jsonb_agg(
         (h.isi - array['fase_banding','batas_banding','bisa_banding_telat','ditolak_pada','sebab_cepat'])
         || jsonb_build_object('durasi',d.durasi,
@@ -194,9 +210,9 @@ language sql stable set search_path='' set jit=off as $$
     from hrd.karyawan k join hrd.outlet o on o.id=k.outlet_id
     left join hrd.p54_penyesuaian n on n.bulan=p_bulan and n.karyawan_id=k.id
     cross join batas
-    where k.outlet_id<>'HO' and (k.tampil_di_web or exists (select from tanggal_asal a where a.id=k.id))
+    where k.id in (select karyawan_id from penerima) or (k.outlet_id<>'HO' and (k.tampil_di_web or exists (select from tanggal_asal a where a.id=k.id))
       and (k.tanggal_keluar is null or k.tanggal_keluar>=p_bulan)
-      and (k.tanggal_tercatat is null or k.tanggal_tercatat<=batas.akhir or exists (select from tanggal_asal a where a.id=k.id))
+      and (k.tanggal_tercatat is null or k.tanggal_tercatat<=batas.akhir or exists (select from tanggal_asal a where a.id=k.id)))
   )
   select jsonb_build_object('tarif',hrd.baca_tarif_gaji(p_bulan),
     'denda',(select aturan from hrd.denda_jadwal_efektif((p_bulan+interval '1 month - 1 day')::date)),
@@ -259,31 +275,58 @@ begin
     'tanda',hrd.p54_tanda(p_bulan,sumber),'overlay',hrd.p54_overlay(p_bulan));
 end $$;
 
+create function hrd.p54_jaga_tenggat_tutup(p_bulan date,p_waktu timestamptz) returns void
+language plpgsql immutable strict set search_path='' as $$
+begin
+  if p_waktu<hrd.batas_banding(p_bulan) then
+    raise exception 'Periode hanya bisa ditutup setelah batas banding berakhir.';
+  end if;
+end $$;
+revoke all on function hrd.p54_jaga_tenggat_tutup(date,timestamptz) from public,anon,authenticated;
+
 create function public.hrd_p54_tutup(p_bulan date,p_aktor uuid,p_tanda text,p_snapshot jsonb) returns timestamptz
 language plpgsql security definer set search_path='' as $$
 declare
   sekarang timestamptz;
   sumber jsonb;
+  subjek text;
 begin
   perform hrd.p54_periksa_aktor(p_aktor,array['owner','manager','hrd']::public.peran[]);
   perform hrd.p54_periksa_bulan(p_bulan);
   perform hrd.p48_kunci_periode(p_bulan);
   select ditutup_pada into sekarang from hrd.p54_periode_tutup where bulan=p_bulan;
   if found then return sekarang; end if;
-  if p_bulan>=hrd.p54_bulan((statement_timestamp() at time zone 'Asia/Jakarta')::date) then
-    raise exception 'Periode hanya bisa ditutup setelah bulan kerja selesai.';
+  perform hrd.p54_jaga_tenggat_tutup(p_bulan,statement_timestamp());
+  if jsonb_typeof(p_snapshot->'orang') is distinct from 'array'
+    or jsonb_typeof(p_snapshot->'tidakTampil') is distinct from 'array'
+    or jsonb_typeof(p_snapshot->'temuan') is distinct from 'object'
+    or p_snapshot->>'bulan' is distinct from p_bulan::text then
+    raise exception 'Hitungan gaji belum lengkap.';
   end if;
+
+  -- Absen bulan berikutnya juga memakai kunci Crew. Tinjau ulang data setelah
+  -- transaksi yang sedang mencatat absen orang tersebut selesai.
+  for subjek in select distinct id from jsonb_array_elements_text(p_snapshot->'tidakTampil') ids(id) order by id
+  loop
+    perform pg_advisory_xact_lock(4602,hashtext(subjek));
+  end loop;
   sumber:=hrd.p54_masukan(p_bulan);
   if hrd.p54_tanda(p_bulan,sumber) is distinct from p_tanda then
     raise exception 'Sumber periode berubah. Buka ulang peringatan sebelum menutup.';
   end if;
-  if jsonb_typeof(p_snapshot->'orang') is distinct from 'array'
-    or jsonb_typeof(p_snapshot->'tidakTampil') is distinct from 'array'
-    or jsonb_typeof(p_snapshot->'temuan') is distinct from 'object'
-    or p_snapshot->>'bulan' is distinct from p_bulan::text
-    or exists (select from jsonb_array_elements(p_snapshot->'orang') o where jsonb_typeof(o->'hasil') is distinct from 'object') then
+  if exists (select from jsonb_array_elements(p_snapshot->'orang') o
+    where jsonb_typeof(o->'hasil') is distinct from 'object'
+      and not (o->>'riwayatTransfer'='true' and (
+        exists (select from hrd.p54_tf1_beku t where t.bulan=p_bulan and t.karyawan_id=o->>'id')
+        or exists (select from hrd.p54_transfer_resmi t where t.bulan=p_bulan and t.karyawan_id=o->>'id')
+      )) is true) then
     raise exception 'Hitungan gaji belum lengkap.';
   end if;
+  -- Daftar pada snapshot dan perubahan Data Karyawan memakai cakupan yang sama.
+  p_snapshot:=jsonb_set(p_snapshot,'{tidakTampil}',coalesce((
+    select jsonb_agg(id order by id) from jsonb_array_elements_text(p_snapshot->'tidakTampil') calon(id)
+    where not exists (select from hrd.absen_kejadian a where a.subjek_id=calon.id and a.tanggal>=p_bulan+interval '1 month')
+  ),'[]'));
   insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
     values(p_bulan,p_aktor,p_tanda,p_snapshot,sumber) returning ditutup_pada into sekarang;
 
@@ -292,7 +335,7 @@ begin
     from hrd.karyawan k
     where k.id in (select jsonb_array_elements_text(p_snapshot->'tidakTampil'))
       and k.outlet_id<>'HO' and k.wajib_absen and k.tampil_di_web
-    for update
+    for no key update
   ), perubahan as (
     update hrd.karyawan k set tampil_di_web=false from calon where k.id=calon.id returning k.id
   )

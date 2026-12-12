@@ -30,9 +30,9 @@ test("P54: batas kalender dan izin peran mengikuti tanggal WIB", () => {
     assert.equal(langkahGaji(r, new Date(r.bandingDitutup), false, tf1, tf2), akhir);
   }
   assert.equal(langkahGaji(r, new Date(r.bandingDitutup), true, false, false), 4);
-  assert.equal(bolehTutupGaji("finance", r, r.berikutnya, false), false);
-  assert.equal(bolehTutupGaji("manager", r, r.berikutnya, false), true);
-  assert.equal(bolehTutupGaji("owner", r, r.berikutnya, true), false);
+  assert.equal(bolehTutupGaji("finance", r, new Date(r.bandingDitutup), false), false);
+  assert.equal(bolehTutupGaji("manager", r, new Date(r.bandingDitutup), false), true);
+  assert.equal(bolehTutupGaji("owner", r, new Date(r.bandingDitutup), true), false);
   const tahap = (status) => ({ status });
   assert.equal(statusGaji(tahap("dibayar"), tahap("dibayar")), "lengkap");
   assert.equal(statusGaji(tahap("dibayar"), tahap("menunggu")), "menunggu");
@@ -94,7 +94,7 @@ test("P54: absen perlu dicek tidak dibayar, 137 dan 138 memakai P53", () => {
   assert.equal(aktif.orang[0].nominal.tf2, hasilOutlet.tf2);
   assert.equal(tampilkanRekap(snapshot, overlay, "waktu tutup", null).orang[0].nominal.tf1, hasilOutlet.tf1);
   assert.equal(batasiRincian(aktif, "manager").orang[0].hasil, null);
-  assert.equal(batasiRincian(aktif, "finance").orang[0].hasil.komponen.tf1, 100);
+  assert.equal(batasiRincian(aktif, "finance").orang[0].nominal.tf1, 100);
 });
 
 test("P54: skema atau tarif yang belum tersedia tidak menjadi nominal rekaan", () => {
@@ -116,4 +116,56 @@ test("P54: hanya koreksi banding TF 2 menambah selisih TF 1 yang sudah beku", ()
   assert.equal(data.orang[0].koreksiTf2, 48000);
   assert.equal(data.orang[0].nominal.tf2, snapshot.orang[0].hasil.komponen.tf2 + 48000);
   assert.equal(data.orang[0].nominal.total, data.orang[0].nominal.tf2 + 100);
+});
+
+test("P54: shift Outlet 20.00–06.00 yang disahkan masuk rekap dan atribut terhitung", () => {
+  const malam = { ...calon, hari: [efektif(tanggal42, {
+    masuk: "20:00", pulang: "06:00", durasi: 600, atribut: ["Topi"],
+  })] };
+  const siang = { ...calon, id: "P54-siang", hari: [efektif(tanggal42)] };
+  const hasil = siapkanRekapGaji(bulan, { ...sumber, orang: [malam, siang] });
+  assert.deepEqual(hasil.tidakTampil, []);
+  assert.equal(hasil.orang.length, 2);
+  const komponen = hasil.orang.find((o) => o.id === malam.id).hasil.komponen;
+  assert.equal(komponen.hadir, 1);
+  assert.equal(komponen.jamReguler, 10);
+  assert.equal(komponen.kejadianAtribut, 1);
+  assert.equal(komponen.kejadianTelat, 0);
+});
+
+test("P54: penerima resmi dan TF 1 beku bertahan tanpa menciptakan tagihan baru", () => {
+  const sah = { ...calon, hari: [efektif(tanggal42)] };
+  const dikoreksi = ["bayar1", "beku", "bayar2", "menunggu", "belum"].map((id) => ({
+    ...calon, id, tampil_di_web: false, hari: [efektif(tanggal42, { penolakan: "foto_ditolak" })],
+  }));
+  const overlay = {
+    tf1Beku: { beku: 12000 }, slip: {}, seblak: null,
+    bayar: [
+      { karyawan_id: "bayar1", tahap: 1, status: "dibayar", nominal: 10000 },
+      { karyawan_id: "bayar2", tahap: 2, status: "dibayar", nominal: 7000 },
+      { karyawan_id: "menunggu", tahap: 2, status: "menunggu" },
+      { karyawan_id: "belum", tahap: 1, status: "belum_dibayar", nominal: 8000 },
+    ],
+  };
+  const snapshot = siapkanRekapGaji(bulan, { ...sumber, orang: [sah, ...dikoreksi] }, overlay);
+  const aktif = tampilkanRekap(snapshot, overlay, null, "tanda");
+  const nominal = (id) => aktif.orang.find((o) => o.id === id).nominal;
+  assert.equal(aktif.orang.length, 6);
+  assert.deepEqual(nominal("bayar1"), { tf1: 10000, tf2: null, total: null });
+  assert.deepEqual(nominal("beku"), { tf1: 12000, tf2: null, total: null });
+  assert.deepEqual(nominal("bayar2"), { tf1: null, tf2: 7000, total: null });
+  assert.deepEqual(nominal("menunggu"), { tf1: null, tf2: null, total: null });
+  assert.deepEqual(nominal("belum"), { tf1: 8000, tf2: null, total: null });
+  assert.equal(statusGaji(null, overlay.bayar[1]), "tf2");
+  assert.ok(aktif.orang.filter((o) => o.riwayatTransfer).every((o) => o.hasil === null));
+  const arsip = tampilkanRekap({ ...snapshot, orang: aktif.orang }, { ...overlay, tf1Beku: { beku: 9 } }, "ditutup", null);
+  assert.deepEqual(arsip.orang.find((o) => o.id === "beku").nominal, nominal("beku"));
+});
+
+test("P54: absen bulan lebih baru mengeluarkan Crew dari calon Tidak tampil", () => {
+  const sah = { ...calon, hari: [efektif(tanggal42)] };
+  const nonaktif = { ...calon, id: "P54-idle" };
+  const sudahMasuk = { ...calon, id: "P54-masuk-baru", absen_lebih_baru: true };
+  const hasil = siapkanRekapGaji(bulan, { ...sumber, orang: [sah, nonaktif, sudahMasuk] });
+  assert.deepEqual(hasil.tidakTampil, ["P54-idle"]);
 });

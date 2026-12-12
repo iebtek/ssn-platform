@@ -24,13 +24,16 @@ describe("P54 · periode gaji", () => {
     expect(langkahGaji(desember, lewatBanding, true, false, false)).toBe(4);
   });
 
-  test("penutupan manual mengizinkan tiga peran setelah bulan kerja selesai", () => {
+  test("penutupan manual mengizinkan tiga peran tepat setelah batas banding WIB", () => {
+    const batas = new Date(desember.bandingDitutup);
+    const sebelum = new Date(batas.getTime() - 1);
     for (const peran of ["owner", "manager", "hrd"]) {
-      expect(bolehTutupGaji(peran, desember, "2027-01-01", false)).toBe(true);
+      expect(bolehTutupGaji(peran, desember, sebelum, false)).toBe(false);
+      expect(bolehTutupGaji(peran, desember, batas, false)).toBe(true);
     }
-    expect(bolehTutupGaji("finance", desember, "2027-01-01", false)).toBe(false);
-    expect(bolehTutupGaji("owner", desember, "2026-12-31", false)).toBe(false);
-    expect(bolehTutupGaji("owner", desember, "2027-01-01", true)).toBe(false);
+    expect(bolehTutupGaji("finance", desember, batas, false)).toBe(false);
+    expect(bolehTutupGaji("owner", desember, sebelum, false)).toBe(false);
+    expect(bolehTutupGaji("owner", desember, batas, true)).toBe(false);
   });
 
   test("kelayakan lama dan cakupan Tidak tampil keputusan 64", () => {

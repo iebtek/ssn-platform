@@ -39,12 +39,12 @@ const gaji = handlerPeriode({
     const data: DataPeriode = await rpc("hrd_p54_sumber", permintaan);
     if (data.snapshot) return batasiRincian(tampilkanRekap(data.snapshot, data.overlay, data.ditutup, null), peran);
     if (!data.sumber) throw new GalatPeriode("Sumber gaji belum tersedia.", 409);
-    const snapshot = siapkanRekapGaji(bulan, data.sumber);
+    const snapshot = siapkanRekapGaji(bulan, data.sumber, data.overlay);
     const tersaji = tampilkanRekap(snapshot, data.overlay, null, data.tanda);
     if (!tandaTutup) return batasiRincian(tersaji, peran);
     if (tandaTutup !== data.tanda) throw new GalatPeriode("Sumber periode berubah. Buka ulang peringatan sebelum menutup.", 409);
-    const orang = tersaji.orang.map(({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2 }) =>
-      ({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2 }));
+    const orang = tersaji.orang.map(({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer, nominalTercatat }) =>
+      ({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer, nominalTercatat }));
     await rpc("hrd_p54_tutup", { ...permintaan, p_tanda: tandaTutup, p_snapshot: { ...snapshot, orang } });
     const akhir: DataPeriode = await rpc("hrd_p54_sumber", permintaan);
     if (!akhir.snapshot) throw new GalatPeriode("Penutupan periode belum bisa diperiksa.", 502);

@@ -33,3 +33,16 @@ HP fisik, login Google sungguhan, pratinjau dan penjadwal Staging (workflow migr
 ## Uji ulang setelah gabung origin/main
 
 Migrasi `20261218005400` dan `20261218005401` diterapkan berurutan pada database lokal baru. Seluruh suite SQL lulus 3.018 pemeriksaan dari 83 berkas, termasuk 17 pemeriksaan P54. Pemeriksaan urutan ini mencakup `origin/main` dan P54. Build Webpack, 3 pemeriksaan handler Edge, dan 9 pemeriksaan Playwright P54 di tiga profil juga lulus saat diuji ulang. Integrasi gabungan P56 dan P76 serta migrasi Staging masih menunggu urutan gabung PM.
+
+## Regresi peninjauan 53eb6cac
+
+| Temuan | Bukti |
+|---|---|
+| Tenggat dan idempotensi | Domain dan SQL memeriksa waktu persis sebelum dan saat tanggal 3 pukul 00.00 WIB. Uji penutupan ulang tetap mengembalikan waktu semula. |
+| Urutan kunci | Dua koneksi PostgreSQL membuktikan P46 menunggu kunci bulan tanpa menahan kunci Crew milik P48. Pemeriksaan foto dan pencatatan pulang selesai. |
+| Shift tengah malam | Sumber SQL membawa 600 menit setelah hari disahkan. Domain menguji dua Crew dan membuktikan shift 20.00–06.00 menyumbang 10 jam serta satu atribut. |
+| Transfer resmi | Tes mempertahankan TF 1 beku dan catatan pembayaran resmi TF 1/TF 2, termasuk status Menunggu dan Belum dibayar, tanpa nominal rekaan. Arsip mempertahankan nilai saat ditutup. |
+| Perlindungan Crew bulan baru | Uji dua transaksi membuktikan penutupan menolak tanda usang ketika absen masuk baru dicatat. Crew tetap Tampil dan bisa absen pulang. |
+| Dialog Tutup dan Temuan | Playwright memeriksa daftar status TF belum lengkap, filter Banding/Izin menunggu, dan detail lonceng. Tombol Tutup tetap terlihat saat isi dialog bergulir. |
+
+Suite SQL pada database lokal baru lulus 3.120 pemeriksaan dari 84 berkas, termasuk 25 untuk P54. Tes dua transaksi juga lulus. Playwright lulus 12 pemeriksaan P54 di Chromium 360, Chromium 1280, dan WebKit 360 serta 4 pemeriksaan P47 pada Chromium 360. Tiga tes handler Edge, typecheck, lint, unit test, dan build Webpack lulus. Simulasi gabung berkas DaftarM2 dengan P76 lulus dan kedua perubahan ada di hasilnya. CI, Staging, dan uji aplikasi gabungan P76 masih menunggu.

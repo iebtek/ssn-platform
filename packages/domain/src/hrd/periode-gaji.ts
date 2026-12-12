@@ -19,16 +19,17 @@ export function periodeGaji(bulan: string) {
   };
 }
 
-export type TahapBayarGaji = { status: "belum_dibayar" | "dibayar" | "menunggu"; sebab?: string; pada?: string };
+export type TahapBayarGaji = { status: "belum_dibayar" | "dibayar" | "menunggu"; sebab?: string; pada?: string; nominal?: number | null };
 export const statusRekapGaji = {
   belum_tersedia: "Belum tersedia", belum_dibayar: "Belum dibayar", tf1: "Sudah TF 1",
-  lengkap: "Sudah TF 1 & TF 2", menunggu: "Menunggu",
+  tf2: "Sudah TF 2", lengkap: "Sudah TF 1 & TF 2", menunggu: "Menunggu",
 } as const;
 
 export function statusGaji(tf1: TahapBayarGaji | null, tf2: TahapBayarGaji | null): keyof typeof statusRekapGaji {
   if (tf1?.status === "dibayar" && tf2?.status === "dibayar") return "lengkap";
   if (tf1?.status === "menunggu" || tf2?.status === "menunggu") return "menunggu";
   if (tf1?.status === "dibayar") return "tf1";
+  if (tf2?.status === "dibayar") return "tf2";
   return tf1 || tf2 ? "belum_dibayar" : "belum_tersedia";
 }
 
@@ -40,8 +41,8 @@ export function langkahGaji(periode: ReturnType<typeof periodeGaji>, sekarang: D
   return tf2Selesai ? 3 : 2;
 }
 
-export function bolehTutupGaji(peran: string, periode: ReturnType<typeof periodeGaji>, hariWib: string, tertutup: boolean) {
-  return ["owner", "manager", "hrd"].includes(peran) && hariWib >= periode.berikutnya && !tertutup;
+export function bolehTutupGaji(peran: string, periode: ReturnType<typeof periodeGaji>, sekarang: Date, tertutup: boolean) {
+  return ["owner", "manager", "hrd"].includes(peran) && sekarang >= new Date(periode.bandingDitutup) && !tertutup;
 }
 
 type KaryawanPeriode = {

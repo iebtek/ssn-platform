@@ -1,6 +1,7 @@
-import { hitungGajiUntukRekap, type HasilGajiBulanan, type MasukanGajiBulanan } from "#domain/hrd/kontrak-gaji";
+import { hitungGajiUntukRekap, type HariGaji, type HasilGajiBulanan, type MasukanGajiBulanan } from "#domain/hrd/kontrak-gaji";
 import { kelayakanGaji, periodeGaji, skemaGajiPeriode, type TahapBayarGaji } from "#domain/hrd/periode-gaji";
-import { nilaiHariAbsen, type HariRekapAbsen } from "#domain/hrd/rekap-absen";
+import { hitungHarianGaji } from "#domain/hrd/rumus-gaji";
+import type { HariRekapAbsen } from "#domain/hrd/rekap-absen";
 
 type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut">;
 type HariSumber = HariRekapAbsen & { durasi: number | null; atribut: string[]; koreksi_tf2?: boolean };
@@ -8,7 +9,7 @@ type KaryawanSumber = {
   id: string; nama: string; outlet_id: string; outlet: string; jabatan: string;
   tanggal_tercatat: string | null; tanggal_keluar: string | null; tampil_di_web: boolean;
   wajib_absen: boolean; skema_manual: string | null; jenis_resign: string | null;
-  hari: HariSumber[]; penyesuaian: Penyesuaian;
+  absen_lebih_baru?: boolean; hari: HariSumber[]; penyesuaian: Penyesuaian;
 };
 export type SumberGaji = {
   orang: KaryawanSumber[];
@@ -17,11 +18,14 @@ export type SumberGaji = {
   temuan: { perluDicek: number; fotoBelum: number; bandingMenunggu: number; izinMenunggu: number };
 };
 export type IdentitasGaji = Pick<KaryawanSumber, "id" | "nama" | "outlet_id" | "outlet" | "jabatan">;
+type NominalGaji = { tf1: number | null; tf2: number | null; total: number | null };
 export type HasilPegawai = IdentitasGaji & {
   hasil: HasilGajiBulanan | null;
   alasan: string | null;
   terlambat: { tanggal: string; menit: number }[];
   koreksiTf2?: number;
+  riwayatTransfer?: boolean;
+  nominalTercatat?: NominalGaji;
 };
 export type SnapshotGaji = {
   bulan: string;
@@ -37,7 +41,7 @@ export type OverlayGaji = {
   seblak: { voucher: number; selesai: number } | null;
 };
 export type PegawaiTersaji = HasilPegawai & {
-  nominal: { tf1: number; tf2: number; total: number } | null;
+  nominal: NominalGaji | null;
   ringkasanHadir: number | null;
   bolehRinci: boolean;
 };
@@ -50,11 +54,28 @@ const parameterP53: MasukanGajiBulanan["parameter"] = {
   fraksiTf1Probation: 0.7, fraksiDikeluarkan: 0.5, fraksiMendadakSampaiSebulan: 0.5, fraksiMendadakLebihSebulan: 0.75,
 };
 
-export function siapkanRekapGaji(bulan: string, sumber: SumberGaji): SnapshotGaji {
+function hariHitung(baris: HariSumber): HariGaji {
+  const setuju = new Set(baris.banding.filter((item) => item.status === "Disetujui").map((item) => item.rincian));
+  return {
+    tanggal: baris.tanggal, masuk: baris.masuk, pulang: baris.pulang,
+    durasiMajooMenit: baris.durasi !== null && baris.durasi <= 960 ? baris.durasi : undefined,
+    status: baris.perlu_dicek ? "menunggu" : baris.penolakan ? "ditolak" : "sah",
+    bandingLupaAbsen: setuju.has("lupa_absen"), bandingTelat: setuju.has("telat"),
+    izinSebagian: baris.izin_sebagian ?? undefined, lemburDisetujui: baris.lembur,
+  };
+}
+
+export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
+  overlay: Pick<OverlayGaji, "bayar" | "tf1Beku"> = { bayar: [], tf1Beku: {} }): SnapshotGaji {
+  const penerima = new Set([...Object.keys(overlay.tf1Beku), ...overlay.bayar.map((t) => t.karyawan_id)]);
   const periode = periodeGaji(bulan);
   const perOrang = sumber.orang.map((k) => {
-    const hari = k.hari.map((baris) => ({ baris, nilai: nilaiHariAbsen(baris) }));
-    const sah = hari.filter(({ nilai }) => nilai.hadir).map(({ baris }) => baris.tanggal).sort();
+    const hari = k.hari.map((baris) => {
+      const masukan = hariHitung(baris);
+      const nilai = baris.jam && hitungHarianGaji(masukan, baris.jam, parameterP53);
+      return { baris, masukan, nilai };
+    });
+    const sah = hari.filter(({ nilai }) => nilai?.hadir).map(({ baris }) => baris.tanggal).sort();
     return { k, hari, absenSahTerakhir: sah.at(-1) ?? null };
   });
   const sahTerakhir = perOrang.flatMap((k) => k.absenSahTerakhir ? [k.absenSahTerakhir] : []).sort().at(-1) ?? null;
@@ -62,14 +83,18 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji): SnapshotGaj
   const tidakTampil: string[] = [];
   for (const { k, hari, absenSahTerakhir } of perOrang) {
     const layak = kelayakanGaji({ ...k, absenSahTerakhir }, periode, sahTerakhir);
-    if (layak.tidakTampil) tidakTampil.push(k.id);
-    if (!layak.masukRekap) continue;
+    if (layak.tidakTampil && !k.absen_lebih_baru) tidakTampil.push(k.id);
+    const riwayatTransfer = !layak.masukRekap && penerima.has(k.id);
+    if (!layak.masukRekap && !riwayatTransfer) continue;
     const skema = skemaGajiPeriode(k, periode.akhir);
-    const terlambat = hari.filter(({ nilai }) => nilai.telat > 0)
-      .map(({ baris, nilai }) => ({ tanggal: baris.tanggal, menit: nilai.telat }));
+    const terlambat = hari.flatMap(({ baris, nilai }) => nilai && nilai.menitTelatGaji > 0
+      ? [{ tanggal: baris.tanggal, menit: nilai.menitTelatGaji }] : []);
     const data: HasilPegawai = { id: k.id, nama: k.nama, outlet_id: k.outlet_id, outlet: k.outlet,
       jabatan: k.jabatan, hasil: null, alasan: null, terlambat };
-    if (!skema) data.alasan = "Skema gaji perlu diperiksa";
+    if (riwayatTransfer) {
+      data.riwayatTransfer = true;
+      data.alasan = "Tercatat karena ada transfer resmi atau TF 1 beku";
+    } else if (!skema) data.alasan = "Skema gaji perlu diperiksa";
     else if (!sumber.tarif.umum || !sumber.denda || hari.some(({ baris }) => !baris.jam)) {
       data.alasan = "Tarif atau pengaturan jam belum tersedia";
     } else {
@@ -77,18 +102,9 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji): SnapshotGaj
         bulan, tarif: sumber.tarif, parameter: parameterP53, dendaTelat: sumber.denda,
         karyawan: { id: k.id, outlet_id: k.outlet_id, jabatan: k.jabatan, tanggalKeluar: k.tanggal_keluar, skema },
         jamKerja: hari.flatMap(({ baris }) => baris.jam ? [{ ...baris.jam, berlaku_mulai: baris.tanggal }] : []),
-        hari: hari.map(({ baris }) => {
-          const setuju = new Set(baris.banding.filter((item) => item.status === "Disetujui").map((item) => item.rincian));
-          return {
-            tanggal: baris.tanggal, masuk: baris.masuk, pulang: baris.pulang,
-            durasiMajooMenit: baris.durasi !== null && baris.durasi <= 960 ? baris.durasi : undefined,
-            status: baris.perlu_dicek ? "menunggu" : baris.penolakan ? "ditolak" : "sah",
-            bandingLupaAbsen: setuju.has("lupa_absen"), bandingTelat: setuju.has("telat"),
-            izinSebagian: baris.izin_sebagian ?? undefined, lemburDisetujui: baris.lembur,
-          };
-        }),
+        hari: hari.map(({ masukan }) => masukan),
         penyesuaian: { ...k.penyesuaian, tanggalAtribut: hari.flatMap(({ baris, nilai }) =>
-          nilai.hadir ? baris.atribut.map(() => baris.tanggal) : []) },
+          nilai?.hadir ? baris.atribut.map(() => baris.tanggal) : []) },
       };
       data.hasil = hitungGajiUntukRekap(masukan);
       const koreksi = new Set(hari.filter(({ baris }) => baris.koreksi_tf2).map(({ baris }) => baris.tanggal));
@@ -105,23 +121,28 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji): SnapshotGaj
   }
   return { bulan, orang, tidakTampil, temuan: { ...sumber.temuan,
     absenKosong: perOrang.filter(({ hari }) => hari.some(({ baris, nilai }) =>
-      !!baris.bagian_kosong && baris.bagian_kosong !== "keduanya" && !nilai.hadir
+      !!baris.bagian_kosong && baris.bagian_kosong !== "keduanya" && !nilai?.hadir
       && !baris.banding.some(({ status }) => status !== "Ditolak"))).length } };
 }
 
 export function tampilkanRekap(snapshot: SnapshotGaji, overlay: OverlayGaji, ditutup: string | null, tanda: string | null): PeriodeGajiTersaji {
   const orang = snapshot.orang.map((o) => {
+    const hitung = o.hasil?.komponen;
     const beku = overlay.tf1Beku[o.id];
-    if (ditutup || !o.hasil || beku === undefined) return o;
-    const komponen = o.hasil.komponen;
-    const tf2 = komponen.tf2 + (o.koreksiTf2 ?? 0);
-    return { ...o, hasil: { ...o.hasil, komponen: { ...komponen, tf1: beku, tf2, total: beku + tf2 } } };
+    const tf1Resmi = overlay.bayar.find((t) => t.karyawan_id === o.id && t.tahap === 1);
+    const tf2Resmi = overlay.bayar.find((t) => t.karyawan_id === o.id && t.tahap === 2);
+    let nominal = o.nominalTercatat ?? null;
+    if (!nominal && (hitung || beku !== undefined || tf1Resmi || tf2Resmi)) {
+      const tf1 = ditutup && hitung ? hitung.tf1
+        : beku ?? tf1Resmi?.nominal ?? (tf1Resmi?.status === "dibayar" ? null : hitung?.tf1 ?? null);
+      const tf2 = ditutup && hitung ? hitung.tf2
+        : tf2Resmi?.nominal ?? (tf2Resmi?.status === "dibayar" || !hitung ? null
+          : hitung.tf2 + (beku !== undefined ? o.koreksiTf2 ?? 0 : 0));
+      nominal = { tf1, tf2, total: tf1 === null || tf2 === null ? null : tf1 + tf2 };
+    }
+    return { ...o, nominalTercatat: nominal ?? undefined, nominal, ringkasanHadir: hitung?.hadir ?? null, bolehRinci: true };
   });
-  return { ...snapshot, ...overlay, ditutup, tanda, orang: orang.map((o) => {
-    const nominal = o.hasil?.komponen;
-    return { ...o, nominal: nominal ? { tf1: nominal.tf1, tf2: nominal.tf2, total: nominal.total } : null,
-      ringkasanHadir: nominal?.hadir ?? null, bolehRinci: true };
-  }) };
+  return { ...snapshot, ...overlay, ditutup, tanda, orang };
 }
 
 export function batasiRincian(data: PeriodeGajiTersaji, peran: string): PeriodeGajiTersaji {

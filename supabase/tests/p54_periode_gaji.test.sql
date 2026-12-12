@@ -1,13 +1,14 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(14);
+select plan(22);
 
 create function pg_temp.uid(p text) returns uuid language sql immutable as $$
   select md5('p54-'||p||chr(64)||'example.test')::uuid
 $$;
 create function pg_temp.bulan() returns date language sql stable as $$
-  select (date_trunc('month',now() at time zone 'Asia/Jakarta')-interval '1 month')::date
+  select (date_trunc('month',now() at time zone 'Asia/Jakarta')
+    - case when extract(day from now() at time zone 'Asia/Jakarta')<3 then interval '2 months' else interval '1 month' end)::date
 $$;
 with akun as (
   insert into public.undangan(alamat,peran)
@@ -21,6 +22,8 @@ select md5(alamat)::uuid,alamat,'{"provider":"google"}' from akun;
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
 values ('P54-uji',pg_temp.uid('crew'),'01','Crew Uji P54','Staff',true,true,pg_temp.bulan()-30),
   ('P54-idle',null,'01','Crew Uji Tanpa Absen','Staff',true,true,pg_temp.bulan()-30),
+  ('P54-malam',null,'01','Crew Uji Malam','Staff',true,true,pg_temp.bulan()-30),
+  ('P54-transfer',null,'01','Crew Uji Transfer','Staff',false,true,pg_temp.bulan()-30),
   ('P54-izin',null,'01','Crew Uji P54 Nonwajib','Staff',true,false,pg_temp.bulan()-30);
 
 insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,perlu_dicek,foto)
@@ -34,11 +37,34 @@ from (values
 insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan)
 values ('P54-PENGAJUAN','izin','tidak_masuk','P54-uji','01',pg_temp.bulan()+2,gen_random_uuid(),'Izin uji');
 
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,perlu_dicek,foto)
+select gen_random_uuid(),jenis,'P54-malam','P54-malam','01',pg_temp.bulan()+3,
+  ((pg_temp.bulan()+hari)+pukul) at time zone 'Asia/Jakarta',now(),false,'dalam_radius',false,pg_temp.uid('hrd')||'/'||gen_random_uuid()||'.jpg'
+from (values ('masuk',3,time '20:00'),('pulang',4,time '06:00')) a(jenis,hari,pukul);
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,akun)
+values ('hari','crew','P54-malam',pg_temp.bulan()+3,'sah',pg_temp.uid('hrd'));
+select ok(exists(select from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o
+  cross join lateral jsonb_array_elements(o->'hari') h
+  where o->>'id'='P54-malam' and (h->>'durasi')::numeric=600 and h->>'perlu_dicek'='false'),
+  'Sumber P54 membawa durasi malam 600 menit setelah hari disahkan');
+
+select throws_ok($$select hrd.p54_jaga_tenggat_tutup(pg_temp.bulan(),hrd.batas_banding(pg_temp.bulan())-interval '1 microsecond')$$,
+  'P0001','Periode hanya bisa ditutup setelah batas banding berakhir.','Tolak penutupan tepat sebelum batas WIB');
+select lives_ok($$select hrd.p54_jaga_tenggat_tutup(pg_temp.bulan(),hrd.batas_banding(pg_temp.bulan()))$$,
+  'Terima penutupan tepat pukul 00.00 WIB tanggal 3');
+
+insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal) values (pg_temp.bulan(),'P54-transfer',12000);
+select ok(exists(select from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o where o->>'id'='P54-transfer'),
+  'Crew tersembunyi tanpa absen tetap masuk sumber saat TF 1 beku');
+select ok(exists(select from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o
+  where o->>'id'='P54-uji' and o->>'absen_lebih_baru'='true'),'Masuk bulan berikutnya tetap melindungi Crew tanpa pulang');
+
 select throws_ok($$select hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('crew'))$$,'42501','AKSES_DITOLAK','Crew ditolak');
 select ok(hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance')) ? 'sumber','Finance boleh memakai layanan baca');
 select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('finance'),'salah','{}')$$,
   '42501','AKSES_DITOLAK','Finance tidak menutup periode');
-select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),'salah','{}')$$,
+select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),'salah',jsonb_build_object(
+  'bulan',pg_temp.bulan(),'orang','[]'::jsonb,'tidakTampil','[]'::jsonb,'temuan','{}'::jsonb))$$,
   'P0001','Sumber periode berubah. Buka ulang peringatan sebelum menutup.','Sumber berubah menolak penutupan');
 select is((hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('hrd'))#>>'{sumber,temuan,perluDicek}')::integer,1,
   'P48 melaporkan absen tertunda');
@@ -50,8 +76,8 @@ insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,sebab)
 values (pg_temp.bulan(),'P54-uji',2,'menunggu','Perlu diperiksa');
 select lives_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('manager'),
     hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('hrd'))->>'tanda',
-    jsonb_build_object('bulan',pg_temp.bulan(),'orang','[{"id":"P54-uji","hasil":{"komponen":{"tf2":1250}}}]'::jsonb,
-      'tidakTampil','["P54-idle"]'::jsonb,'temuan','{"perluDicek":1}'::jsonb))$$,
+    jsonb_build_object('bulan',pg_temp.bulan(),'orang','[{"id":"P54-uji","hasil":{"komponen":{"tf2":1250}}},{"id":"P54-transfer","hasil":null,"riwayatTransfer":true,"nominalTercatat":{"tf1":12000,"tf2":null,"total":null}}]'::jsonb,
+      'tidakTampil','["P54-idle","P54-uji"]'::jsonb,'temuan','{"perluDicek":1}'::jsonb))$$,
   'Manager boleh menutup dengan absen dan transfer tertunda');
 select is(hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),'salah','{}'),
   (select ditutup_pada from hrd.p54_periode_tutup where bulan=pg_temp.bulan()),'Tutup ulang memakai waktu yang sama');
@@ -64,12 +90,21 @@ select throws_ok($$insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus) valu
   'P0001','Periode gaji sudah ditutup.','P55 tidak bisa menyunting bulan lalu');
 select is((select count(*) from hrd.absen_kejadian where subjek_id='P54-uji' and tanggal>=pg_temp.bulan()+interval '1 month'),
   1::bigint,'Absen bulan berikutnya tetap tersimpan');
-update hrd.p54_transfer_resmi set status='dibayar',pada=statement_timestamp() where karyawan_id='P54-uji';
+update hrd.p54_transfer_resmi set status='dibayar',pada=statement_timestamp(),nominal=1250 where karyawan_id='P54-uji';
 select ok(not (select tampil_di_web from hrd.karyawan where id='P54-idle')
   and (select tampil_di_web from hrd.karyawan where id='P54-izin')
   and (hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{snapshot,orang,0,hasil,komponen,tf2}')::integer=1250
   and hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{overlay,bayar,0,status}'='dibayar',
   'Pembayaran resmi dapat diperbarui sesudah tutup, snapshot dan cakupan yang disembunyikan tetap sama');
+
+select ok((select tampil_di_web from hrd.karyawan where id='P54-uji')
+  and not (hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>'{snapshot,tidakTampil}' ? 'P54-uji'),
+  'Penutupan melindungi Crew dan memperbaiki daftar di snapshot');
+select is((hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{snapshot,orang,1,nominalTercatat,tf1}')::integer,12000,
+  'Riwayat menyimpan nominal TF 1 beku tanpa nominal rekaan');
+
+select is((hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{overlay,bayar,0,nominal}')::integer,1250,
+  'Nominal pembayaran TF 2 resmi tersedia di overlay setelah penutupan');
 
 select * from finish();
 rollback;

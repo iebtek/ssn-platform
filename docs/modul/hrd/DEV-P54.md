@@ -2,7 +2,7 @@
 
 Menu **Head Office › Gaji › Periode gaji** membuka 4 langkah WIB, temuan, dan riwayat. Rekap dan rincian mempertahankan bulan pada tautan. Export CSV mencakup semua hasil pencarian dan filter bulan yang dipilih. Nominal di CSV disimpan sebagai angka utuh. Teks yang dapat terbaca sebagai rumus spreadsheet diberi awalan aman.
 
-Atas arahan PM, rentang migrasi P54 menjadi `20261218005400`–`20261218005499`. Jalankan `20261218005400` untuk data periode, lalu `20261218005401` untuk retensi foto. Blok tanggal 18 dipakai sesuai opsi A setelah P56 menambah `20261217005603`. Urutan gabung yang direncanakan PM adalah P56, P76, lalu P54.
+Atas arahan PM, rentang migrasi P54 menjadi `20261218005400`–`20261218005499`. Jalankan `20261218005400` untuk data periode, lalu `20261218005401` untuk retensi foto, dan `20261218005402` untuk urutan kunci P46/M2. Blok tanggal 18 dipakai sesuai opsi A setelah P56 menambah `20261217005603`. Urutan gabung yang direncanakan PM adalah P56, P76, lalu P54.
 
 ## Sumber dan akses
 
@@ -25,7 +25,16 @@ Retensi per jam mengambil maksimal 100 selfie Crew/Freelance dan foto awal penga
 ## Pola layar
 
 - Periode memakai Stepper Absenkan teman, kartu angka Rekap absen, dan tabel kartu ringkasan bersama. Rekap memakai TabelCK dan BilahFilter seperti Rekap absen serta Supplier. Rincian memakai pola tautan Kembali Rekap absen dan format slip dari mockup. Dialog Tutup mengikuti pola dialog Pengaturan jadwal dan memakai tabel kartu ringkasan bersama.
-- Tautan Absen perlu dicek membuka tab dan bulan yang sesuai. Tautan Foto memakai parameter tanggal awal yang diterima P48. Filter periode penuh Periksa foto lama dan filter otomatis pada Verifikasi pengajuan masih mengikuti kemampuan halaman tujuan.
+- Tautan Absen perlu dicek membuka tab dan bulan yang sesuai. Temuan Banding dan Izin membuka Verifikasi pengajuan dengan Jenis, Bulan, dan Menunggu HRD terpasang. Tautan Foto memakai parameter tanggal awal yang diterima P48. Filter periode penuh Periksa foto lama mengikuti kemampuan halaman tujuan.
+
+## Tindak lanjut peninjauan 53eb6cac
+
+- Penutupan baru dapat dijalankan mulai tanggal 3 pukul 00.00 WIB menurut `hrd.batas_banding`. Tanggal 16 tetap anjuran. Penutupan ulang mengembalikan waktu penutupan sebelumnya.
+- P46 dan M2 mengambil kunci bulan terlebih dahulu. Pengajuan rentang tanggal dan batch P48 mengunci bulan dari yang tertua. P48 dan penutupan mengambil kunci Crew setelah bulan. Penguncian P51 tetap di subjek Freelance dan shift. Pemeriksaan foto P48 mengambil kunci shift tanpa mengambil kunci subjek Freelance sesudahnya. Kejadian masuk bulan lebih baru ikut tanda sumber dan diperiksa ulang di bawah kunci Crew sebelum perubahan Data Karyawan.
+- Kelayakan, atribut, dan nominal memakai evaluasi harian P53 yang sama. Durasi pasangan Outlet yang sah ikut evaluasi, termasuk lintas tengah malam.
+- P57 dapat memasok `nominal` pada `hrd.p54_transfer_resmi`. TF 1 beku dan pembayaran resmi tetap terbaca setelah koreksi absen. Baris yang bertahan hanya karena catatan pembayaran memiliki `riwayatTransfer` dan `hasil: null`. Gunakan informasi ini untuk mencegah tagihan baru. Angka tahap yang belum tersedia tetap kosong di layar dan CSV. Snapshot menyimpan angka saat penutupan dan status pembayaran resmi tetap bisa berubah.
+- Dialog Tutup menampilkan daftar terpisah untuk status TF belum lengkap dan status resmi yang menunjukkan pembayaran tertunda. Pada layar Verifikasi, nilai awal filter dibaca dari URL. Tautan lonceng tetap mencari detail dari seluruh daftar.
+- P54 menyentuh pengisian awal filter di `apps/web/app/outlet/pengajuan-saya/bersama.tsx`. P76 menyentuh tampilan daftar kosong pada komponen yang sama. Gabungkan P76 sebelum P54 dan cek ulang daftar Verifikasi, termasuk saat dikosongkan dan saat dibuka dari lonceng.
 
 ## Perlu keputusan Owner
 
