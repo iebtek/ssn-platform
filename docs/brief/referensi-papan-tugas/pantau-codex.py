@@ -9,6 +9,8 @@ from pathlib import Path
 from threading import Thread
 from datetime import datetime, timezone, timedelta
 
+import status_model as model_orchestrator
+
 try:
     import pantau_agent
 except ModuleNotFoundError:
@@ -1431,8 +1433,9 @@ def kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, kerja, biasa):
     return layar
 
 
-def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa, mulai=(), peringatan=()):
+def render_penuh(W, kini, papan, n_todo, n_blok, agen, keadaan_agent, brief, ok, prod, snapshot, biasa, mulai=(), peringatan=(), model=()):
     out = [pasangan(B + "SSN PLATFORM · PANTAU" + R, tanda_cek_pm(kini) + f"   {D}{kini:%H:%M:%S}{R}", W), ""]
+    out += list(model)
     out += kotak_para_agent(W, agen, keadaan_agent, brief, ok, prod, snapshot[1], biasa) + [""]
     kiri, kanan = lebar_kolom(W, 2)
     antre = antrean_agent(daftar_papan(papan, "todo"), {k.lower() for k, a in agen.items() if not a.get("awal")} | set(mulai), ok | prod.keys())
@@ -1554,11 +1557,15 @@ def tampil():
                                            terakhir=k.get("terakhir"),
                                            mulai=waktu(k["mulai"]).timestamp() if k.get("mulai") else None)
     simpan_status_agent_papan(dict(waktu=time.time(), agents=status_papan, main=riwayat))
+    model = sekali('status_model', 60, lambda: model_orchestrator.status_model(ALAT)) or {}
+    pesan_model = ' · '.join(model_orchestrator.pesan(model))
     if lebar_terminal >= LEBAR_PENUH:
         return render_penuh(lebar_terminal - 1, kini, pj, n_todo, n_blok, agen, keadaan_agent,
-                            daftar_tugas, ok, prod, (runners, kerja, antre, selesai), biasa, mulai, peringatan)
+                            daftar_tugas, ok, prod, (runners, kerja, antre, selesai), biasa, mulai, peringatan,
+                            bungkus_warna(pesan_model, lebar_terminal - 1))
     out += kotak_para_agent(W, agen, keadaan_agent, daftar_tugas, ok, prod, kerja, biasa)
     out += bungkus_warna(tanda_cek_pm(kini), W)
+    out += bungkus_warna(pesan_model, W)
     out += [garis, "", B + "CI" + R]
     out += bagian_ci(W, True, biasa, ringkas=True, agen={a["agent"]: a for a in daftar})[1:]
     out += [garis, "", B + "ONGOING TASK" + R, pemisah]

@@ -76,7 +76,9 @@ class CekPMTest(unittest.TestCase):
                     patch.object(pantau, "daftar_ci", side_effect=lambda *args: [aktif, selesai]
                                  if "--branch" not in args else []) as gh, \
                     patch.object(ringkas, "main_per_tugas", return_value=({}, None)), \
-                    patch.object(ringkas, "commit_origin", return_value={"codex/uji2": "a" * 12}) as origin:
+                    patch.object(ringkas, "commit_origin", return_value={"codex/uji2": "a" * 12}) as origin, \
+                    patch.object(ringkas.model_orchestrator, "status_model",
+                                 return_value={"state": "unknown", "quota": None}) as model:
                 pertama, ulang = ringkas.cek_pm(), ringkas.cek_pm()
                 self.assertEqual((pertama[-1], ulang[-1]), ("BERUBAH", "TETAP"))
                 self.assertLessEqual(len(ulang), 10)
@@ -87,6 +89,18 @@ class CekPMTest(unittest.TestCase):
                 self.assertTrue(ulang[3].startswith("C#4 Siaga"))
                 self.assertIn("main in_progress #22/1", ulang[4])
                 self.assertIn("CI terakhir · codex/uji2 success", "\n".join(ulang))
+                for state, cadangan, label in (
+                    ("backup", "astra", "GPT-6.2-Astra"),
+                    ("backup", "sol", "GPT-6.2-Sol"),
+                    ("pending", "sol", "Kuota Claude tersedia"),
+                    ("recovered", "sol", "Kembali ke Claude Sonnet"),
+                ):
+                    model.return_value = dict(state=state, quota=None, confirmedAt="2026-12-12T08:02:00+00:00",
+                                              fallbackModel=cadangan)
+                    perubahan = ringkas.cek_pm()
+                    self.assertIn(label, perubahan[4])
+                    self.assertEqual(perubahan[-1], "BERUBAH")
+                    self.assertEqual(ringkas.cek_pm()[-1], "TETAP")
                 origin.return_value = {"codex/uji2": "b" * 12}
                 self.assertEqual(ringkas.cek_pm()[-1], "BERUBAH")
                 self.assertIn(("--branch", "codex/uji1", "--status", "completed", "--limit", "1"),

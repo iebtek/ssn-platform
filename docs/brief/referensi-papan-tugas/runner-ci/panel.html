@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Runner CI</title>
+<title>Panel Monitoring</title>
 <style>
   :root {
     color-scheme: dark;
@@ -66,24 +66,29 @@
   .attention { display: flex; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; padding: 9px 12px; border-left: 3px solid var(--yellow); font-size: 13px; }
   .attention h2 { display: flex; align-items: center; gap: 5px; flex: none; font-size: 13px; }
   .attention h2 svg { color: var(--yellow); }
+  .fallback-line { margin-top: 4px; }
+  .example-switch { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 11px; color: var(--dim); }
+  .example-switch select { color: var(--strong); background: var(--panel); border: 1px solid var(--rule); border-radius: 5px; padding: 3px; }
   .agents { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
   .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
   .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
   .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
-  .agent-head h2 { font-size: 13px; }
-  .agent-model { justify-self: end; color: var(--dim); text-align: right; font-size: 11px; }
-  .agent-status { grid-column: 1 / -1; }
+  .agent-head h2 { grid-area: 1 / 1; font-size: 13px; white-space: nowrap; }
+  .agent-model { grid-area: 2 / 1 / 3 / 3; color: var(--dim); font-size: 11px; overflow-wrap: anywhere; }
+  .agent-status { grid-area: 1 / 2; justify-self: end; white-space: normal; }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
   .agent-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-  .agent-stages { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 7px; font-size: 11px; }
-  .agent-stage { color: var(--dim); white-space: nowrap; }
+  .agent-stages { display: grid; grid-template-columns: repeat(4, minmax(max-content, 1fr)); gap: 5px 8px; margin: 9px 0; padding: 7px 0; border-block: 1px solid var(--rule); font-size: 11px; align-content: center; }
+  .agent-stage:nth-child(4) { grid-column: 1; }
+  .agent-stage { color: var(--dim); overflow-wrap: anywhere; }
+  .agent-eta { margin-top: 5px; color: var(--strong); font-size: 12px; }
   .stage-pass { color: #8fdda0; }
   .stage-fail { color: var(--red); }
   .agent-wait { margin-top: 2px; font-size: 11px; }
   .agent-wait:not(.stage-pass, .stage-fail) { color: var(--yellow); }
-  .stage-running { color: var(--yellow); }
+  .stage-running { color: #9fc2ff; }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
-  .agent-branch { display: block; font-size: 11px; color: var(--dim); }
+  .agent-branch { display: block; font-size: 11px; color: var(--dim); overflow-wrap: anywhere; }
   .agent-progress { margin-top: 8px; }
   .agent-progress .meter-label { margin-top: 5px; color: var(--dim); }
   .agent-progress .meter-label strong { font-variant-numeric: tabular-nums; }
@@ -96,7 +101,7 @@
   .agent-now { margin-top: 7px; min-height: 2.9em; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
   .agent-update { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; min-height: 20px; }
   .stale-label { color: var(--yellow); font-size: 11px; font-weight: 600; }
-  .agent-ci { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 11px; }
+  .agent-ci { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; min-height: 35px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 11px; }
   .agent-ci .status { font-size: 11px; }
   .agent-ci code { white-space: nowrap; }
   .icon { display: inline-block; width: 12px; height: 12px; flex: none; vertical-align: middle; }
@@ -177,7 +182,7 @@
   .filter-footer { margin-top: 3px; padding: 3px 6px; border: 0; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; }
   .filter-footer:hover { text-decoration: underline; }
   .filter-count { padding-inline: 5px; border-radius: 999px; background: var(--muted); }
-  .tasks-table { min-width: 960px; }
+  .tasks-table { min-width: 1140px; }
   .tasks-table .task-code-col { width: 93px; }
   .tasks-table .task-status-col { width: 214px; }
   .tasks-table .task-modul-col { width: 126px; }
@@ -191,6 +196,10 @@
   .tasks-table tr > :last-child { padding-right: 16px; }
   .cell-text { display: block; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .cell-text.meta-tag { display: inline-block; }
+  .task-document { color: #a8ceff; text-decoration: underline; text-underline-offset: 3px; }
+  .task-document:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+  .document-title { touch-action: manipulation; }
+  .document-list { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; }
   .cell-text[tabindex="0"] { cursor: help; }
   .task-folds { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; }
   .fold { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 3px 5px; border: 0; background: transparent; cursor: pointer; font-size: 12px; text-align: left; }
@@ -220,7 +229,12 @@
   .swatch.fail, .job-mark.fail::before { background: repeating-linear-gradient(135deg, var(--fail) 0 3px, #792f42 3px 5px); }
   .swatch.running, .job-mark.running::before { background: linear-gradient(to bottom, var(--running) 0 3px, var(--inset) 3px 4px, var(--running) 4px 100%); }
   .chart-tooltip { position: fixed; z-index: 5; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 6px 9px; border-radius: 5px; background: var(--tooltip); color: white; font-size: 12px; line-height: 1.45; pointer-events: none; }
-  .chart-tooltip strong { display: block; color: white; }
+  .chart-tooltip strong { display: block; color: var(--tooltip-label, white); }
+  .chart-tooltip[data-job="pass"] { background: #166038; --tooltip-label: #d0ffd9; }
+  .chart-tooltip[data-job="fail"] { background: #9a2336; --tooltip-label: #ffd9dd; }
+  .chart-tooltip[data-job="running"] { background: #214c89; --tooltip-label: #dbeaff; }
+  .chart-tooltip[data-job="queued"] { background: #6b5012; --tooltip-label: #fff0b6; }
+  .chart-tooltip:is([data-job="cancelled"], [data-job="skipped"], [data-job="neutral"]) { background: #454a56; --tooltip-label: #edf0f4; }
   .detail-table { min-width: 890px; }
   .detail-identity { width: 225px; }
   .detail-table .time-span { width: 205px; }
@@ -236,6 +250,14 @@
   .guide dt, .guide dd { display: inline; }
   .guide dt { color: var(--text); font-weight: 650; margin-right: 4px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (min-width: 661px) {
+    .agents > .agent { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; }
+    .agent-top { grid-row: 1; min-width: 0; }
+    .agent-stages { grid-row: 2; }
+    .agent-detail { grid-row: 3; min-width: 0; }
+    .agent-update { grid-row: 4; align-self: end; }
+    .agent-ci { grid-row: 5; }
+  }
   @media (min-width: 1280px) {
     .agents { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
@@ -246,7 +268,7 @@
     .lane-identity { width: 224px; }
     .lane-status { width: 84px; }
     .status { padding-inline: 6px; }
-    .tasks-table { min-width: 873px; }
+    .tasks-table { min-width: 1050px; }
     .tasks-table .task-code-col { width: 76px; }
     .tasks-table .task-wait-col { width: 178px; }
     .tasks-table tr > :first-child { padding-left: 10px; }
@@ -263,6 +285,7 @@
     .agents { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 8px; }
     .agent { padding: 8px 10px; }
     .agent-now { min-height: 0; }
+    .agent-ci { margin-top: 7px; }
     .agent-queue { margin-bottom: 8px; padding: 7px 8px; }
     .agent-queue .scroll-hint { margin: 0; }
     .queue-code-col { width: 75px; }
@@ -287,16 +310,25 @@
     .job-mark::before, .swatch, .agent-progress { print-color-adjust: exact; }
   }
 
-  .swatch.queued, .swatch.neutral, .job-mark.neutral { background: var(--dim); }
+  .swatch.queued, .job-mark.queued::before { background: var(--yellow); }
+  .swatch:is(.neutral, .cancelled, .skipped), .job-mark:is(.neutral, .cancelled, .skipped)::before { background: var(--dim); }
+  .status:is(.status-cancelled, .status-skipped) { color: var(--text); background: var(--rule); }
   .status-queued { color: var(--yellow); }
 </style>
 </head>
 <body>
 <main>
   <header class="page-head">
-    <h1>Runner CI</h1>
+    <h1>Panel Monitoring</h1>
     <div class="head-meta">
       <p class="small" id="page-interval"></p>
+      <label class="example-switch" id="model-example-switch" hidden>Simulasi model
+        <select id="sim-model">
+          <option value="backup">Cadangan aktif</option>
+          <option value="pending">Kuota pulih</option>
+          <option value="recovered">Claude kembali</option>
+        </select>
+      </label>
       <p class="small checkpoint" id="checkpoint" title="Kapan Orchestrator terakhir memeriksa agent dan CI"></p>
     </div>
   </header>
@@ -305,7 +337,7 @@
 
   <section class="surface attention" aria-labelledby="attention-title">
     <h2 id="attention-title">Perlu Anda</h2>
-    <p id="attention-text"></p>
+    <div><p id="attention-text"></p><p class="fallback-line" id="model-event" role="status"></p></div>
   </section>
 
   <section class="agents" aria-label="Agent" id="agent-cards"></section>
@@ -313,7 +345,7 @@
   <section class="surface agent-queue" aria-labelledby="agent-queue-title">
     <div class="section-head">
       <h2 id="agent-queue-title"></h2>
-      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian.</p>
+      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian. Ketuk judul terpotong untuk membacanya, lalu ketuk lagi untuk membuka brief.</p>
     </div>
     <p class="small" id="agent-queue-empty" hidden>Tidak ada antrean: semua tugas ACC sudah punya agent.</p>
     <div class="table-scroll" id="agent-queue-table" role="region" aria-labelledby="agent-queue-title" tabindex="0">
@@ -328,7 +360,7 @@
     </div>
   </section>
 
-  <section class="surface lanes-panel" aria-label="Tampilan Runner CI">
+  <section class="surface lanes-panel" aria-label="Tampilan Panel Monitoring">
     <div class="panel-head">
       <div class="task-filter" id="task-filter" hidden>
         <details id="status-filter">
@@ -343,7 +375,7 @@
         </details>
       </div>
     </div>
-    <div class="tabs" role="tablist" aria-label="Tampilan Runner CI">
+    <div class="tabs" role="tablist" aria-label="Tampilan Panel Monitoring">
       <button type="button" id="tab-slots" role="tab" aria-selected="true" aria-controls="panel-slots">Slot GitHub</button>
       <button type="button" id="tab-history" role="tab" aria-selected="false" aria-controls="panel-history" tabindex="-1">Riwayat job</button>
       <button type="button" id="tab-types" role="tab" aria-selected="false" aria-controls="panel-types" tabindex="-1">Per jenis job</button>
@@ -421,7 +453,7 @@
     </div>
 
     <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
-      <p class="small scroll-hint">Geser tabel ke samping. Ketuk teks yang dipotong untuk membaca lengkap.</p>
+      <p class="small scroll-hint">Geser tabel ke samping. Ketuk teks terpotong untuk membacanya. Ketuk lagi pada judul bertaut untuk membuka brief.</p>
       <div class="table-scroll" id="task-scroll" role="region" aria-label="Daftar tugas" tabindex="0">
         <table class="tasks-table" aria-label="Daftar tugas">
           <colgroup id="task-columns"></colgroup>
