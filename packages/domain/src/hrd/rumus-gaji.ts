@@ -9,6 +9,8 @@ export type HariGaji = {
   tanggal: string;
   masuk: string | null;
   pulang: string | null;
+  /** Durasi Outlet dari arsip, dalam menit. */
+  durasiMajooMenit?: number;
   status: "sah" | "menunggu" | "ditolak";
   bandingLupaAbsen?: boolean;
   bandingTelat?: boolean;
@@ -64,6 +66,7 @@ function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGaji
   const gantiAbsenDitolak = hari.status === "ditolak" && hari.bandingLupaAbsen === true;
   const absen = {
     jam, masuk: gantiAbsenDitolak ? null : hari.masuk, pulang: gantiAbsenDitolak ? null : hari.pulang,
+    durasiOutletMenit: gantiAbsenDitolak ? undefined : hari.durasiMajooMenit,
     izinSebagian: gantiAbsenDitolak ? undefined : hari.izinSebagian,
     lemburDisetujui: hari.lemburDisetujui,
     bandingTelat: hari.bandingTelat || (hari.masuk !== null && hari.masuk.slice(0, 5) >= parameter.mulaiShiftMalam),

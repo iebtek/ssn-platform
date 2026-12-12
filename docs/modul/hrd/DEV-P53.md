@@ -29,6 +29,8 @@ Keputusan 138 mempertahankan menit lembur CK dari jam masuk/pulang yang lengkap 
 
 2. **Banding lupa absen pada baris ditolak.** Sheet K mengeluarkan baris Tolak. Banding!O dan Rekap_Gaji J/K menambahkan satu hari penuh dari banding lupa absen yang disetujui. P53 mengikuti hari pengganti dan mengabaikan jam catatan yang ditolak untuk denda serta lembur CK. CK memakai jam kerja efektif pada tanggal tersebut; rumus arsip untuk banding tanpa baris K memakai durasi dari parameter CK baru.
 
+3. **Shift lintas tengah malam.** Import Majoo lama menyalin durasi ke Data_Absen F. Sheet H/I/L/V membayar 10 jam untuk Outlet dalam dasar Aktual bila catatan 21.00–07.00 berisi durasi 10 jam dan lolos K. AH/AJ menandai jam tidak wajar untuk diperiksa, sementara R meniadakan denda pada jam shift malam. P53 memakai durasi yang tersedia untuk baris sah dan tidak menyimpulkan hari berikutnya dari jam saja. Konfirmasi cara P54 mencatat tanggal kerja dan durasi sah untuk shift malam dari aplikasi.
+
 ## Sisa untuk PM
 
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.

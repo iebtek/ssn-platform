@@ -13,6 +13,7 @@ type HitunganAbsen = {
   jam: JamKerjaAbsen;
   masuk: string | null;
   pulang: string | null;
+  durasiOutletMenit?: number;
   izinSebagian?: { masuk: string; pulang: string };
   lemburDisetujui?: boolean;
   banding?: "lupa_absen" | "telat" | "penolakan" | null;
@@ -39,7 +40,7 @@ function detik(jam: string | null) {
 }
 
 export function hitungJamAbsen({
-  jam, masuk, pulang, izinSebagian, lemburDisetujui = false, banding, bandingTelat = banding === "telat",
+  jam, masuk, pulang, durasiOutletMenit, izinSebagian, lemburDisetujui = false, banding, bandingTelat = banding === "telat",
   periksaTertunda = false, ditolak = false, ambangTelatBerat = 20,
   batasJam = 12, ambangBulatJam = 11.5, dasarJam = "aktual",
 }: HitunganAbsen) {
@@ -48,7 +49,11 @@ export function hitungJamAbsen({
   const awalNormal = detik(izinSebagian?.masuk ?? jam.jam_masuk);
   const akhirNormal = detik(jam.jam_pulang);
   const akhirUntukStatus = detik(izinSebagian?.pulang ?? jam.jam_pulang);
-  const aktual = awal !== null && akhir !== null && akhir > awal ? akhir - awal : null;
+  let aktual = awal !== null && akhir !== null && akhir > awal ? akhir - awal : null;
+  if (jam.mode_lembur === "per_hari" && awal !== null && akhir !== null
+    && durasiOutletMenit !== undefined && durasiOutletMenit > 0 && Number.isFinite(durasiOutletMenit)) {
+    aktual = durasiOutletMenit * 60;
+  }
   const telatTampilan = awal === null || awalNormal === null ? 0 : Math.max(0, Math.round((awal - awalNormal) / 60));
   const pulangCepat = akhir !== null && akhirUntukStatus !== null
     && Math.floor(akhir / 60) < Math.floor(akhirUntukStatus / 60) - jam.batas_pulang_cepat_menit;

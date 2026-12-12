@@ -106,3 +106,17 @@ test("Keputusan 137: Outlet tanpa jam pulang baru dihitung setelah banding lupa 
   assert.equal(disetujui.jamReguler, 12);
   assert.equal(disetujui.gajiBruto, 48000);
 });
+
+test("P53 Outlet: shift 21.00–07.00 dibayar 10 jam ketika durasi Majoo menyatakan 600 menit", () => {
+  const hari = hariOutlet("2026-11-30", "21:00", "07:00");
+  const hitung = () => hitungGajiOutlet(masukanOutlet({ hari: [hari] })).komponen;
+  assert.equal(hitung().hadir, 0);
+  hari.durasiMajooMenit = 600;
+  const hasil = hitung();
+  assert.equal(hasil.hadir, 1);
+  assert.equal(hasil.jamReguler, 10);
+  assert.equal(hasil.gajiBruto, 40000);
+  assert.equal(hasil.dendaTelat, 0);
+  hari.status = "menunggu";
+  assert.equal(hitung().hadir, 0);
+});
