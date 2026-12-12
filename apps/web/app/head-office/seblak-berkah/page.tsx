@@ -15,6 +15,7 @@ import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import { bacaBerkah, siapkanBerkah, type DataBerkah } from "./data";
 import { PengaturanBerkah } from "./pengaturan";
+import { RiwayatBerkah } from "./riwayat";
 import { LabelBerkah, labelKelayakan, namaOutlet, PilihanBulan } from "./tampilan";
 
 const filterStatus = ["Layak", "Hangus", "Tidak layak", "Perlu dicek"];
@@ -107,6 +108,8 @@ export default function SeblakBerkah() {
         data={data} pengaturan={data.pengaturan} pilihBulan={pilih}
         kembali={() => { pilihBulan(data.aktif); setAtur(false); }}
         segarkan={muat.segarkan} menyegarkan={muat.menyegarkan} />
+      : data && periode < data.aktif ? <RiwayatBerkah key={periode}
+        data={data} bulan={periode} pilihBulan={pilih} menyegarkan={muat.menyegarkan} />
       : data ? <DaftarBerkah key={periode} data={data} bulan={periode} pilihBulan={pilih}
         menyegarkan={muat.menyegarkan} bukaPengaturan={bolehUbah && periode === data.aktif ? () => setAtur(true) : undefined} />
       : <PesanInduk menunggu>Memuat Seblak Berkah…</PesanInduk>}
