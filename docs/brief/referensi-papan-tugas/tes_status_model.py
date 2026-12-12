@@ -75,6 +75,46 @@ class ModelTest(unittest.TestCase):
                 self.assertNotIn(str(SESI), str(hasil))
                 self.assertEqual(("usage", "--csv", "--last", "24h"), cli.call_args_list[1].args)
 
+    def test_cli_csv_flag_dan_konfirmasi_setelah_fallback(self):
+        fallback = row(-12, "gpt-6.2-astra", error="false", rejected="false")
+        tidak_sah = [
+            row(-11, "claude-sonnet-5-5", error="true", rejected="false"),
+            row(-10, "claude-sonnet-5-5", error="false", rejected="true"),
+            row(-9, "claude-sonnet-5-5", error="false", rejected="false", status="429"),
+            row(-8, "claude-sonnet-5-5", error="false", rejected="false", session=str(UUID(int=2))),
+            row(-7, "claude-sonnet-5-5", error="gangguan fiktif", rejected="false"),
+        ]
+        pulih = row(-6, "claude-sonnet-5-5", error="false", rejected="false")
+        sonnet_lagi = row(-3, "claude-sonnet-5-5", error="false", rejected="false")
+        sesi_lain = row(-1, "gpt-6.2-astra", error="false", rejected="false", session=str(UUID(int=2)))
+        with tempfile.TemporaryDirectory() as folder:
+            (Path(folder) / "orchestrator-session.txt").write_text(str(SESI))
+
+            def baca(baris, used):
+                buf = io.StringIO()
+                writer = csv.DictWriter(buf, fieldnames=list(fallback))
+                writer.writeheader()
+                writer.writerows(baris)
+                with patch.object(model, "perintah", side_effect=["ok", buf.getvalue(), json.dumps([kuota(used)])]):
+                    return model.status_model(folder, KINI)
+
+            for permintaan in tidak_sah:
+                with self.subTest(time=permintaan["time"]):
+                    hasil = baca([permintaan], 100)
+                    self.assertEqual("unknown", hasil["state"])
+                    self.assertNotIn("confirmedAt", hasil)
+            sebelum_pulih = [fallback, *tidak_sah]
+            hasil = baca(sebelum_pulih, 100)
+            self.assertEqual("backup", hasil["state"])
+            self.assertEqual(fallback["time"], hasil["confirmedAt"])
+            hasil = baca(sebelum_pulih, 90)
+            self.assertEqual("pending", hasil["state"])
+            self.assertEqual(fallback["time"], hasil["confirmedAt"])
+            hasil = baca([*sebelum_pulih, pulih, sonnet_lagi, sesi_lain], 90)
+            self.assertEqual("recovered", hasil["state"])
+            self.assertEqual(pulih["time"], hasil["confirmedAt"])
+            self.assertIn("14.54 WIB", model.pesan(hasil)[1])
+
     def test_magpie_putus(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(model, "perintah", side_effect=OSError):
             self.assertEqual({"state": "unknown", "quota": None}, model.status_model(folder, KINI))

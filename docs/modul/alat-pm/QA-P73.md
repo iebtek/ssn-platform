@@ -10,10 +10,14 @@
 
 ## Bukti uji
 
-- **119 tes Python** lulus dengan data fiktif. Chrome dan WebKit **8 kombinasi** lulus di 360, 900, 1280, dan 1440 px.
+- **120 tes Python** lulus dengan data fiktif. Chrome dan WebKit **8 kombinasi** lulus di 360, 900, 1280, dan 1440 px.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Lint mencatat dua peringatan lama pada mockup HRD.
 - Perbandingan dengan mockup di kiri dan hasil di kanan. [Kartu 360](qa-screenshot/p73/banding-kartu-360.png) · [Kartu 1440](qa-screenshot/p73/banding-kartu-1440.png) · [Tugas 360](qa-screenshot/p73/banding-tugas-360.png) · [Tugas 1440](qa-screenshot/p73/banding-tugas-1440.png).
 - Skenario judul panjang dan ETA kosong. [Kartu 900](qa-screenshot/p73/kartu-900.png) · [Kartu 1280](qa-screenshot/p73/kartu-1280.png).
+
+## Regresi flag CSV Magpie
+
+Baris sukses dengan `error=false` dan `rejected=false` kini diterima. Tes CSV fiktif mereproduksi hasil `unknown` sebelum perbaikan dan lulus sesudahnya. Flag `true`, pesan galat, status HTTP gagal, dan balasan sesi lain tersaring. Setelah kuota pulih, status tetap menunggu sampai balasan Sonnet sukses dari sesi yang sama. Jam konfirmasi memakai balasan Sonnet sukses pertama setelah fallback walau ada balasan Sonnet yang lebih baru.
 
 ## Belum terbukti
 

@@ -41,7 +41,9 @@ def bukti_permintaan(baris, sesi, kini):
             continue
         if not re.fullmatch(r"2\d\d", row.get("status") or "") or not SONNET.fullmatch(row.get("requested_model") or ""):
             continue
-        if (row.get("rejected") or "").lower() in {"true", "1"} or row.get("error"):
+        # Flag dari CSV berupa teks. Nilai tak dikenal tidak membuktikan sukses.
+        if any((row.get(kolom) or "").strip().lower() not in {"", "false", "0"}
+               for kolom in ("error", "rejected")):
             continue
         jam = waktu(row.get("time"))
         if not jam or not kini - RIWAYAT <= jam <= kini:
