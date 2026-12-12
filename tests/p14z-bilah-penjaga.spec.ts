@@ -3,6 +3,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import ts from "typescript";
 import { expect, test, type Page } from "@playwright/test";
+import type { DataBerkah } from "../apps/web/app/head-office/seblak-berkah/data";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { aksesProduksi } from "./fixture-produksi-db";
 import { ukurBilah } from "./p14z-bilah";
@@ -182,6 +183,23 @@ async function buka(page: Page, path: string) {
   if (path === "/head-office/pengaturan-gaji/") {
     await page.goto(path);
     await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
+    return;
+  }
+  if (path === "/head-office/seblak-berkah/") {
+    const bulan = "2026-12-01";
+    const data: DataBerkah = {
+      aktif: bulan, hari: "2026-12-05", bulan_tersedia: [bulan], outlet_diatur: true,
+      pengaturan: { bulan, nominal: 20_000, jumlah_voucher: 1, salin_dari: null, revisi: 0 },
+      outlet: [], hasil: [], audit: [],
+      voucher: [{ voucher: 1, tanggal: "2026-12-11", mulai: "2026-11-27", nominal: 20_000 }],
+    };
+    await rpc(page, "hrd_berkah_baca", data);
+    await page.goto(path);
+    await expect(utama(page)).toHaveCount(0);
+    await tombol(page, "Pengaturan").click();
+    const bilah = utama(page);
+    await expect(bilah.getByRole("button", { name: "Batal", exact: true })).toBeVisible();
+    await expect(bilah.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
     return;
   }
   await page.goto(path);

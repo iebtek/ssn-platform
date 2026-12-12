@@ -9,8 +9,13 @@ const roles = {
   Owner: ["HRD", "Absensi HRD", "Gaji", "Maintenance", "Logistik", "Finance"],
   Manager: ["HRD", "Absensi HRD", "Gaji", "Maintenance", "Logistik", "Finance"],
   Inventory: [],
-  HRD: ["HRD", "Absensi HRD", "Gaji"],
+  HRD: ["HRD", "Absensi HRD", "Gaji", "Finance"],
   Logistik: ["Maintenance", "Logistik"],
+};
+const menuFinance = {
+  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi", "Seblak Berkah"],
+  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Kompensasi", "Seblak Berkah"],
+  HRD: ["Seblak Berkah"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
@@ -100,13 +105,13 @@ for (const [role, groups] of Object.entries(roles)) {
         await expect(gaji.getByRole("link", { name: "Pengaturan gaji", exact: true }))
           .toHaveAttribute("href", "/head-office/pengaturan-gaji/");
       }
-      if (role === "Owner" || role === "Manager") {
+      if (role === "Owner" || role === "Manager" || role === "HRD") {
         const finance = page.locator("main [data-slot=card]").filter({
           has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
         });
-        await expect(finance.getByRole("link")).toHaveText(role === "Owner"
-          ? ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi"]
-          : ["Pembayaran Supplier", "Laporan Pembayaran", "Kompensasi"]);
+        await expect(finance.getByRole("link")).toHaveText(menuFinance[role]);
+        await expect(finance.getByRole("link", { name: "Seblak Berkah", exact: true }))
+          .toHaveAttribute("href", "/head-office/seblak-berkah/");
       }
       const toggle = page.locator("header").getByRole("button", { name: "Buka atau tutup menu" });
       const mobile = page.viewportSize()!.width === 360;

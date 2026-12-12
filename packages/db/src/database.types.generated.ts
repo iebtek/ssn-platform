@@ -590,6 +590,24 @@ isOneToOne: false
 "hrd_absen_hari":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"hrd_berkah_baca":
+{ Args: { "p_bulan"?: string }; Returns: Json
+                           },
+"hrd_berkah_catat_review":
+{ Args: { "p_id": number,"p_status": string }; Returns: undefined
+                           },
+"hrd_berkah_putus_alpa":
+{ Args: { "p_alasan": string,"p_bulan": string,"p_karyawan": string,"p_tanggal": string,"p_tindakan": string }; Returns: undefined
+                           },
+"hrd_berkah_siapkan":
+{ Args: { "p_bulan": string }; Returns: undefined
+                           },
+"hrd_berkah_simpan":
+{ Args: { "p_bulan": string,"p_jumat1": number,"p_jumat2"?: number,"p_nominal": number,"p_outlet": Json,"p_revisi": number }; Returns: undefined
+                           },
+"hrd_berkah_simpan_kuota":
+{ Args: { "p_bulan": string,"p_jumlah_voucher": number,"p_nominal": number,"p_outlet": Json,"p_revisi": number }; Returns: undefined
+                           },
 "hrd_boleh_baca_foto_absen":
 { Args: { "jalur": string }; Returns: boolean
                            },
