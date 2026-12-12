@@ -482,10 +482,14 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                  "branch": cabang if kode else None, "status": status,
                  "progress": None, "stale": False,
                  "ci": {k: ci[k] for k in ("status", "run", "duration")} if ci else None}
+        if a:
+            agent["model"] = model_agent(a)
+        if a.get("prioritas") == "Alat PM":
+            agent["priority"] = "Alat PM"
         if kode:
             item = cards.get(kode.lower(), (None, {}))[1]
             tahap, pesan = tahap_kartu(kode, a, agent, bukti, ci, ok, prod)
-            agent.update(model=model_agent(a), modul=teks(item.get("modul")),
+            agent.update(modul=teks(item.get("modul")),
                          epic=epics.get(kode.lower(), ""), stages=tahap, notice=pesan)
             if tahap["agent"] == "pass" and status == "stopped":
                 agent["status"] = status = "done"

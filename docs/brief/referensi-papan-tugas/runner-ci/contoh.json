@@ -603,7 +603,8 @@
     {
       "code": "C#6",
       "status": "idle",
-      "task": null
+      "task": null,
+      "priority": "Alat PM"
     }
   ],
   "jobs": [

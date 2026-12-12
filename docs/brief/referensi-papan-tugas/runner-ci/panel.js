@@ -170,7 +170,11 @@ function agentCard(agent) {
   const status = statusPill(agentStatuses[agent.status]);
   status.classList.add('agent-status');
   head.append(element('h2', '', `Agent ${agent.code}`));
-  if (agent.model) head.append(element('span', 'agent-model', agent.model));
+  if (agent.model || agent.priority === 'Alat PM') {
+    const model = element('span', 'agent-model', agent.model);
+    if (agent.priority === 'Alat PM') model.append(priorityTag());
+    head.append(model);
+  }
   head.append(status);
   const top = element('div', 'agent-top');
   const detail = element('div', 'agent-detail');
@@ -593,7 +597,42 @@ function renderQueueLegend() {
 }
 renderQueueLegend();
 
-function renderQueue(queue) {
+function priorityTag() {
+  return element('span', 'meta-tag tag-epic agent-priority', 'Prioritas alat PM');
+}
+function renderAgentNext(queue, slots, preferred) {
+  const note = byId('agent-next');
+  const idle = slots.filter(agent => agent.status === 'idle');
+  const ready = queue.filter(task => task.queueStatus === 'ready');
+  const pm = preferred && ready.find(task => task.modul === 'Alat PM');
+  const regular = ready.find(task => !(preferred && task.modul === 'Alat PM'));
+  const available = idle.find(agent => !pm || agent !== preferred);
+  const messages = [];
+  if (pm) {
+    messages.push(pm.code + ' siap jalan dan ' + (preferred.status === 'idle' ?
+      'otomatis diambil ' + preferred.code + '.' : 'diambil ' + preferred.code + ' begitu tugasnya selesai.'));
+  }
+  if (regular) {
+    messages.push(regular.code + ' siap jalan' + (available ?
+      ' dan dapat diambil ' + available.code + '.' : ', menunggu agent Idle.'));
+  }
+  if (!ready.length) {
+    const waiting = queue.find(task => task.queueStatus === 'waiting');
+    if (waiting) messages.push(waiting.code + ' sudah Locked. ' + waiting.wait + '.');
+    messages.push('Tidak ada tugas siap jalan.');
+  }
+  note.textContent = messages.join(' ');
+  note.hidden = false;
+  const legend = byId('queue-legend');
+  legend.querySelector('.queue-priority-legend')?.remove();
+  if (preferred) {
+    const item = element('p', 'queue-priority-legend');
+    item.append(priorityTag(), element('span', '', preferred.code + ' diutamakan untuk tugas alat PM dan boleh mengerjakan tugas lain.'));
+    legend.append(item);
+  }
+}
+
+function renderQueue(queue, preferred) {
   byId('agent-queue-title').textContent = 'Antrean agent (' + queue.length + ')';
   byId('agent-queue-empty').hidden = queue.length > 0;
   byId('agent-queue-table').hidden = !queue.length;
@@ -619,7 +658,14 @@ function renderQueue(queue) {
     const status = element('span', 'queue-inline');
     const [label, style] = queueStatuses[task.queueStatus];
     status.append(queuePill(label, style));
-    const explanation = task.queueStatus === 'ready' ? 'Siap diambil agent' : task.wait;
+    let explanation = task.wait;
+    if (task.queueStatus === 'ready') {
+      explanation = 'Siap diambil agent';
+      if (preferred && task.modul === 'Alat PM') {
+        explanation = (preferred.status === 'idle' ? 'Otomatis ke ' : 'Menunggu ') + preferred.code +
+          (preferred.status === 'idle' ? '' : ' selesai');
+      }
+    }
     if (explanation) {
       const text = taskCellText(explanation);
       text.classList.add('small');
@@ -869,7 +915,9 @@ function render(data) {
   });
   byId('agent-count').textContent = slots.filter(agent => agent.status !== 'idle').length + '/6 aktif';
   byId('agent-cards').replaceChildren(...slots.map(agentCard));
-  renderQueue(data.queue);
+  const preferred = slots.find(agent => agent.code === 'C#6' && agent.priority === 'Alat PM');
+  renderAgentNext(data.queue, slots, preferred);
+  renderQueue(data.queue, preferred);
   renderCi();
   renderTasks();
   const panel = document.querySelector('[role="tabpanel"]:not([hidden])');
