@@ -20,6 +20,10 @@ Pengujian memakai Supabase lokal jalur C#4, akun uji per peran, serta data dan k
 
 Typecheck, lint, tes unit, dan build lulus. Lint melaporkan dua peringatan di mockup lama. Playwright pada tiga proyek lulus 204 kasus, dengan 9 dilewati sesuai penanda tes. Putaran terpisah lulus enam pemeriksaan Jadwal Crew dan akses langsung Inventory, termasuk tiga kasus yang mengulang skenario Crew. SQL P49/P76 lulus 78 kasus.
 
+## Tindak lanjut CI 49013311658
+
+Tiga tes gagal pada percobaan pertama karena aksi di kepala halaman atau bilah filter memiliki label yang sama dengan aksi tabel kosong. Sebelum perbaikan, kegagalan Atur rute terulang di Chromium lokal. Setelah tes diarahkan ke lokasi tombol yang dimaksud, enam tes Chromium 360 dan lima tes WebKit 360 lulus, termasuk kedua keadaan kosong Broadcast. Typecheck, lint, tes unit, dan build juga lulus. Lint melaporkan dua peringatan lama.
+
 ## Tangkapan dibandingkan dengan mockup
 
 | Layar | Laptop 1280 | HP 360 | Acuan |

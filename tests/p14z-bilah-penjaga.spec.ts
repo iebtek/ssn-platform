@@ -83,9 +83,11 @@ async function buka(page: Page, path: string) {
     if (path === "/outlet/freelance/") {
       await rpc(page, "hrd_cari_freelance", []);
       await page.goto(path);
-      await expect(page.getByRole("table", { name: "Freelance", exact: true })).toBeVisible();
+      const tabel = page.getByRole("table", { name: "Freelance", exact: true });
+      await expect(tabel.getByRole("button", { name: "Daftar freelance baru", exact: true })).toBeEnabled();
       await expect(utama(page)).toHaveCount(0);
-      await tombol(page, "Daftar freelance baru").click();
+      await page.getByRole("main").locator("header")
+        .getByRole("button", { name: "Daftar freelance baru", exact: true }).click();
       const bilah = page.getByRole("region", { name: "Aksi pendaftaran", exact: true });
       await expect(bilah.getByRole("button", { name: "Lanjut ke selfie", exact: true })).toBeVisible();
       return;

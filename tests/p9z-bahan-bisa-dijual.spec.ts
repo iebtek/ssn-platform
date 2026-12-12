@@ -41,10 +41,16 @@ async function simpan(page: Page) {
   await expect(page.getByRole("status").filter({ hasText: "Bahan baku tersimpan." })).toBeVisible();
 }
 
-async function bukaPemilih(page: Page, tanpaKolom = false) {
+async function bukaPemilih(page: Page, { tanpaKolom = false, daftarKosong = false } = {}) {
+  if (daftarKosong) {
+    await page.route("**/rest/v1/ck_penjualan?**", (route) => route.fulfill({ json: [] }), { times: 1 });
+  }
   if (tanpaKolom) await page.goto(penjualan);
   else await bukaKatalog(page, penjualan);
-  await tombol(page, "Buat dokumen").click();
+  if (daftarKosong) {
+    await expect(page.getByRole("table").getByRole("button", { name: "Buat dokumen", exact: true })).toBeEnabled();
+  }
+  await page.getByRole("main").locator("header").getByRole("button", { name: "Buat dokumen", exact: true }).click();
   await tombol(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });
   await expect(dialog).toBeVisible();
@@ -89,7 +95,7 @@ test("P9z · tanda tersimpan dan bahan aktif muncul di dua katalog Outlet", asyn
     .getByRole("button", { name: /^Simpan( perubahan)?$/ }).click();
   await expect(page.getByRole("status").filter({ hasText: "Harga jual tersimpan." })).toBeVisible();
 
-  let dialog = await bukaPemilih(page);
+  let dialog = await bukaPemilih(page, { daftarKosong: true });
   await dialog.getByRole("searchbox", { name: "Cari barang untuk dijual" }).fill(nama);
   const barang = dialog.getByRole("checkbox", { name: nama, exact: true });
   await expect(barang).toBeVisible();
@@ -154,7 +160,7 @@ test("P9z · database tanpa kolom baru masih bisa membuka form dan melaporkan ka
   await page.goto(harga);
   const galat = page.getByRole("alert").filter({ hasText: "Harga Produk belum bisa dimuat." });
   await expect(galat.getByRole("button", { name: "Coba lagi" })).toBeVisible();
-  const dialog = await bukaPemilih(page, true);
+  const dialog = await bukaPemilih(page, { tanpaKolom: true });
   await expect(dialog.getByText("Barang untuk Penjualan belum bisa dimuat.")).toBeVisible();
   await expect(dialog.getByRole("checkbox")).toHaveCount(0);
 });

@@ -50,6 +50,8 @@ Teks pada daftar baca-saja menjelaskan dari mana data muncul, seperti shift Free
 
 Pola kerja mingguan di Head Office adalah tabel isian dengan tombol Masuk/Libur dan baris total. Tabel itu memakai panel kosong yang sama. Purchase Order dan Faktur Pembelian memakai daftar khusus di `purchase-order/daftar.tsx` untuk kolom, filter, dan aksi dokumen yang berubah menurut jenisnya. Kartu ringkasan memakai TabelKartuRingkas. Saat rinciannya kosong, kartu memakai keadaan kosong sesuai panduan kartu. Rute Kelola pengguna mengarah ke Data Karyawan dan riwayat akses memakai TabelCK.
 
+CI percobaan 1 menemukan dua tombol dengan label yang sama pada keadaan kosong. Tes alur lama untuk Freelance dan Penjualan kini memilih tombol di kepala halaman. Tes Atur rute memilih tombol di bilah Pengecualian rute. Fixture Penjualan membuat daftar kosong saat alur pertama dibuka supaya kedua tombol hadir ketika diuji.
+
 ## 8 · Ringkasan absen
 
 Ringkasan Absen masuk dan shift Freelance memakai kisi dua kolom yang meregang setinggi kolom tertinggi, seperti Data diri. Kartu terakhir di kolom kanan mengisi sisa tinggi pada laptop. Di HP tinggi kartu mengikuti isinya. Judul alasan memakai label lokasi yang sama dengan Ringkasan.
