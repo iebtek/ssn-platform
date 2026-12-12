@@ -17,7 +17,7 @@ create table hrd.p48_putusan (
   check (atribut <@ array['Topi','Apron','Sarung tangan','Sepatu']::text[])
 );
 create unique index p48_putusan_terakhir
-  on hrd.p48_putusan(sumber,subjek,tanggal,dibuat desc);
+  on hrd.p48_putusan(sumber,subjek,tanggal,jenis,dibuat desc);
 alter table hrd.p48_putusan enable row level security;
 revoke all on hrd.p48_putusan from public,anon,authenticated;
 
