@@ -47,6 +47,28 @@ language sql stable set search_path='' as $$
   order by a.posisi limit 1
 $$;
 
+-- Keputusan 134: ikuti Outlet absen masuk, atau Outlet absen pulang bila masuk belum dicatat.
+-- Tanpa kejadian, Masuk di salah satu Outlet mengungguli Libur; roster kosong tetap NULL.
+create or replace function hrd.riwayat_jadwal(p_karyawan text,p_tanggal date) returns text
+language plpgsql stable set search_path='' as $$
+declare
+  outlet_kejadian text;
+begin
+  select a.outlet_id into outlet_kejadian
+  from hrd.absen_kejadian a
+  where a.subjek_id=p_karyawan and a.tanggal=p_tanggal
+  order by (a.jenis='masuk') desc
+  limit 1;
+
+  if found then
+    return hrd.jadwal_efektif_karyawan(p_karyawan,outlet_kejadian,p_tanggal);
+  end if;
+
+  return (select case bool_or(jadwal='masuk') when true then 'masuk' when false then 'libur' end
+    from hrd.outlet o
+    cross join lateral hrd.jadwal_efektif_karyawan(p_karyawan,o.id,p_tanggal) j(jadwal));
+end $$;
+
 create function hrd.jadwal_snapshot(p_versi bigint) returns jsonb
 language sql stable set search_path='' as $$
   select coalesce(jsonb_agg(jsonb_build_object(
@@ -81,7 +103,7 @@ begin
   end if;
   versi := hrd.jadwal_versi_pada(outlet,hari);
   return jsonb_build_object(
-    'hari_ini',hari, 'boleh_ubah',peran in ('owner','hrd'), 'outlet_id',outlet,
+    'hari_ini',hari, 'boleh_ubah',peran in ('owner','manager','hrd'), 'outlet_id',outlet,
     'outlet', (select coalesce(jsonb_agg(jsonb_build_object('id',o.id,'nama',o.nama) order by o.id),'[]'::jsonb)
       from hrd.outlet o where o.aktif and o.id<>'HO'),
     'versi', (select jsonb_build_object('id',v.id,'berlaku_mulai',v.berlaku_mulai)
@@ -98,7 +120,7 @@ begin
       'id',k.id,'nama',k.nama_lengkap,'jabatan',k.jabatan,'outlet_asal',k.outlet_id,
       'jenis_kelamin',k.jenis_kelamin,'tampil',true
     ) order by k.nama_lengkap,k.id),'[]'::jsonb) from hrd.karyawan k
-      where peran in ('owner','hrd') and k.tampil_di_web and k.outlet_id<>'HO'
+      where peran in ('owner','manager','hrd') and k.tampil_di_web and k.outlet_id<>'HO'
         and (k.tanggal_keluar is null or k.tanggal_keluar>=hari))
   );
 end $$;
@@ -187,7 +209,7 @@ declare
   revisi bigint;
   baru bigint;
 begin
-  if not coalesce(peran in ('owner','hrd'),false) then
+  if not coalesce(peran in ('owner','manager','hrd'),false) then
     raise exception using errcode='42501',message='AKSES_DITOLAK';
   end if;
   if not exists (select from hrd.outlet o where o.id=outlet and o.aktif and o.id<>'HO') then
@@ -209,10 +231,6 @@ begin
   select max(v.id) into revisi from hrd.jadwal_outlet_versi v where v.outlet_id=outlet;
   if revisi is distinct from (data->>'revisi')::bigint then
     raise exception 'Jadwal sudah diubah. Muat ulang sebelum menyimpan.';
-  end if;
-  -- P49: aturan penyisipan sebelum versi mendatang menunggu keputusan Owner.
-  if exists (select from hrd.jadwal_outlet_versi v where v.outlet_id=outlet and v.berlaku_mulai>berlaku) then
-    raise exception 'Tanggal ini mendahului versi terjadwal. Penyimpanan untuk tanggal tersebut belum tersedia.';
   end if;
   versi_lama := hrd.jadwal_versi_pada(outlet,berlaku);
   insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,disimpan_oleh,peran_penyimpan)
