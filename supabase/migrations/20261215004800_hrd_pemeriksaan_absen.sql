@@ -276,6 +276,26 @@ begin
   return jumlah;
 end $$;
 
+create function hrd.p48_kalender_hari(p_karyawan text,p_outlet text,p_tanggal date,p_sekarang timestamptz)
+returns table(isi jsonb,belum_absen boolean) language sql stable set search_path='' as $$
+  -- Hari tanpa kejadian atau pengajuan hanya memerlukan jadwal efektif.
+  with kalender as materialized (
+    select case when exists (
+      select from hrd.absen_kejadian a where a.subjek_id=p_karyawan and a.tanggal=p_tanggal
+    ) or exists (
+      select from hrd.pengajuan p where p.pengaju=p_karyawan and p.tanggal=p_tanggal and p.jenis in ('izin','banding')
+    ) then hrd.riwayat_absen_hari(p_karyawan,p_outlet,p_tanggal,p_sekarang)
+    else (select jsonb_build_object('tanggal',p_tanggal,'outlet_id',p_outlet,
+      'masuk',null,'pulang',null,'jadwal',j.jadwal,'penolakan',null,'banding','[]'::jsonb,
+      'jam',null,'izin_hari',null,'izin_sebagian',null,'lembur',false,
+      'bagian_kosong',case when j.jadwal='masuk' and p_tanggal<(p_sekarang at time zone 'Asia/Jakarta')::date then 'keduanya' end)
+      from hrd.riwayat_jadwal(p_karyawan,p_tanggal) j(jadwal))
+    end isi
+  )
+  select k.isi,coalesce(k.isi->>'jadwal'='masuk',false)
+    and k.isi->>'masuk' is null and k.isi->>'izin_hari' is null from kalender k
+$$;
+
 create function public.hrd_p48_rekap(p_bulan date,p_outlet text default null,p_karyawan text default null)
 returns jsonb language plpgsql stable security definer set search_path='' set jit=off as $$
 declare
@@ -297,7 +317,7 @@ begin
       from hrd.karyawan k join hrd.outlet o on o.id=k.outlet_id
       cross join lateral (
         select jsonb_agg(b.isi || jsonb_build_object('sebab',coalesce(h.sebab,'{}'),'perlu_dicek',coalesce(h.perlu_dicek,false),
-          'revisi',h.revisi,'outlet',coalesce(ol.nama,o.nama),
+          'revisi',h.revisi,'outlet',coalesce(ol.nama,o.nama),'belum_absen',b.belum_absen,
           'jejak',case when p_karyawan is not null then coalesce((
             select jsonb_agg(jsonb_build_object('jenis',a.jenis,'putusan',a.putusan,'alasan',a.alasan,
               'dibuat',a.dibuat,'atribut',a.atribut,'sebab',a.sebab) order by a.dibuat desc)
@@ -305,21 +325,7 @@ begin
           ),'[]') else '[]'::jsonb end) order by d.tanggal desc) hari
         from (select g::date tanggal from generate_series(greatest(p_bulan,k.tanggal_tercatat)::timestamp,
           least(akhir,k.tanggal_keluar)::timestamp,interval '1 day') g) d
-        -- Hari tanpa kejadian atau pengajuan hanya memerlukan jadwal efektif.
-        -- Jalur P47 tetap dipakai bila catatan atau koreksi bisa mengubah hitungan.
-        cross join lateral (
-          select case when exists (
-            select from hrd.absen_kejadian a where a.subjek_id=k.id and a.tanggal=d.tanggal
-          ) or exists (
-            select from hrd.pengajuan p where p.pengaju=k.id and p.tanggal=d.tanggal and p.jenis in ('izin','banding')
-          ) then hrd.riwayat_absen_hari(k.id,k.outlet_id,d.tanggal,sekarang)
-          else (select jsonb_build_object('tanggal',d.tanggal,'outlet_id',k.outlet_id,
-            'masuk',null,'pulang',null,'jadwal',j.jadwal,'penolakan',null,'banding','[]'::jsonb,
-            'jam',null,'izin_hari',null,'izin_sebagian',null,'lembur',false,
-            'bagian_kosong',case when j.jadwal='masuk' and d.tanggal<hari then 'keduanya' end)
-            from hrd.riwayat_jadwal(k.id,d.tanggal) j(jadwal))
-          end isi offset 0
-        ) b
+        cross join lateral hrd.p48_kalender_hari(k.id,k.outlet_id,d.tanggal,sekarang) b
         left join lateral (
           select hasil.* from hrd.p48_hari(k.id,d.tanggal) hasil
           where b.isi->>'masuk' is not null and b.isi->>'pulang' is not null
@@ -346,30 +352,27 @@ declare
   hari date := (sekarang at time zone 'Asia/Jakarta')::date;
 begin
   perform hrd.periksa(array['owner','manager','hrd']::public.peran[]);
-  return jsonb_build_object('hari',hari,'dimuat',sekarang,
+  return (with per_outlet as (
+    select b.isi->>'outlet_id' outlet_id,
+      count(*) filter (where b.isi->>'jadwal'='masuk') terjadwal,
+      count(*) filter (where b.belum_absen) belum
+    from hrd.karyawan k
+    cross join lateral hrd.p48_kalender_hari(k.id,k.outlet_id,hari,sekarang) b
+    where k.outlet_id<>'HO'
+      and (k.tanggal_tercatat is null or k.tanggal_tercatat<=hari)
+      and (k.tanggal_keluar is null or k.tanggal_keluar>=hari)
+      and (k.tampil_di_web or k.wajib_absen or exists (select from hrd.absen_kejadian a
+        where a.subjek_id=k.id and a.tanggal between date_trunc('month',hari::timestamp)::date and hari))
+    group by b.isi->>'outlet_id'
+  )
+  select jsonb_build_object('hari',hari,'dimuat',sekarang,
     'outlet',coalesce((select jsonb_agg(to_jsonb(r) order by r.id) from (
-      select o.id,o.nama,k.terjadwal,k.belum,k.lewat,a.masuk,a.telat,a.lokasi
+      select o.id,o.nama,coalesce(k.terjadwal,0) terjadwal,coalesce(k.belum,0) belum,
+        case when (sekarang at time zone 'Asia/Jakarta')::time>=j.jam_masuk
+          then coalesce(k.belum,0) else 0 end lewat,a.masuk,a.telat,a.lokasi
       from hrd.outlet o
-      cross join lateral (
-        select count(*) terjadwal,count(*) filter (where belum) belum,
-          count(*) filter (where belum and (sekarang at time zone 'Asia/Jakarta')::time>=j.jam_masuk) lewat
-        from (
-          select distinct ja.karyawan_id,not exists (
-            select from hrd.absen_kejadian ab where ab.subjek_id=ja.karyawan_id
-              and ab.tanggal=hari and ab.jenis='masuk' and ab.outlet_id=o.id
-          ) and not exists (
-            select from hrd.pengajuan p where p.pengaju=ja.karyawan_id and p.tanggal=hari
-              and p.jenis='izin' and p.rincian='tidak_masuk' and p.status='Disetujui'
-          ) belum
-          from hrd.jadwal_outlet_anggota ja join hrd.karyawan ka on ka.id=ja.karyawan_id
-          where ja.versi_id=hrd.jadwal_versi_pada(o.id,hari)
-            and ka.tampil_di_web and ka.wajib_absen and ka.outlet_id<>'HO'
-            and (ka.tanggal_tercatat is null or ka.tanggal_tercatat<=hari)
-            and (ka.tanggal_keluar is null or ka.tanggal_keluar>=hari)
-            and substring(ja.pola,extract(isodow from hari)::int,1)='1'
-        ) roster
-        left join lateral hrd.jam_kerja_efektif(o.id,hari) j on true
-      ) k
+      left join per_outlet k on k.outlet_id=o.id
+      left join lateral hrd.jam_kerja_efektif(o.id,hari) j on true
       cross join lateral (
         select count(*) masuk,count(*) filter (where round(extract(epoch from (
           (ab.waktu at time zone 'Asia/Jakarta')::time-coalesce(izin.masuk,j.jam_masuk)))/60)>j.toleransi_telat_menit) telat,
@@ -381,7 +384,7 @@ begin
           order by p.diperiksa desc nulls last,p.dibuat desc,p.id limit 1) izin on true
         where ab.tanggal=hari and ab.outlet_id=o.id and ab.jenis='masuk'
       ) a
-      where o.aktif and o.id<>'HO'
+      where o.id<>'HO' and (o.aktif or k.terjadwal>0)
     ) r),'[]'),
     'foto',(select jsonb_build_object('jumlah',count(*),'sejak',min(f.tanggal),
       'lokasi',count(*) filter (where b->>'lokasi' in ('luar_radius','gps_gagal')),
@@ -389,12 +392,13 @@ begin
       from hrd.p48_foto_data(null,hari) f cross join lateral jsonb_array_elements(f.bukti) b
       where b->>'status'='belum' and not f.terkunci),
     'pengajuan',(select coalesce(jsonb_object_agg(p.jenis,p.jumlah),'{}')
-      from (select a.jenis,count(*) jumlah from hrd.pengajuan a where a.status='Menunggu HRD' group by a.jenis) p));
+      from (select a.jenis,count(*) jumlah from hrd.pengajuan a where a.status='Menunggu HRD' group by a.jenis) p)));
 end $$;
 
 revoke all on function hrd.p48_terakhir(text,text,text,date),hrd.p48_sebab(text,date),
   hrd.p48_hari(text,date),hrd.p48_kunci_periode(date),hrd.p48_temuan_periode(date,date),
-  hrd.p48_foto_data(date,date,text,text),hrd.p48_kunci_bulan_aktif(jsonb) from public,anon,authenticated;
+  hrd.p48_foto_data(date,date,text,text),hrd.p48_kunci_bulan_aktif(jsonb),
+  hrd.p48_kalender_hari(text,text,date,timestamptz) from public,anon,authenticated;
 revoke all on function public.hrd_p48_foto(date,date),public.hrd_p48_putus_foto(jsonb,text,text),
   public.hrd_p48_putus_hari(jsonb,text,text),public.hrd_p48_rekap(date,text,text),public.hrd_p48_dashboard() from public,anon;
 grant execute on function public.hrd_p48_foto(date,date),public.hrd_p48_putus_foto(jsonb,text,text),

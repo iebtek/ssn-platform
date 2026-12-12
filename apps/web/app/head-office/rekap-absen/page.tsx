@@ -49,8 +49,7 @@ function Rekap() {
   const cek = tab === "cek";
   const kata = cari.trim().toLocaleLowerCase("id");
   const orang = (data?.orang ?? []).filter((o) => o.nama.toLocaleLowerCase("id").includes(kata));
-  const ringkasan = belum ? orang.filter((o) => o.hari.some((h) => h.tanggal === hariIni() && h.jadwal === "masuk" &&
-    !h.masuk && !h.izin_hari)) : orang;
+  const ringkasan = belum ? orang.filter((o) => o.hari.some((h) => h.tanggal === data?.sampai && h.belum_absen)) : orang;
   const temuan = orang.flatMap((o) => o.hari.filter((h) => h.perlu_dicek).map((h) => menjadiTemuan(o,h)))
     .sort((a,b) => b.tanggal.localeCompare(a.tanggal) || a.nama.localeCompare(b.nama,"id"));
   const tahun = bulan.slice(0,4);

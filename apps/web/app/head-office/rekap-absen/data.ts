@@ -9,6 +9,7 @@ export type JejakPutusan = {
 export type HariAbsen = HariRekapAbsen & {
   outlet_id: string; outlet: string; revisi: string | null; sebab: TemuanAbsen[]; jejak: JejakPutusan[];
   sebab_cepat?: "Sakit" | "Izin" | null;
+  belum_absen: boolean;
 };
 export type OrangAbsen = { id: string; nama: string; outlet_id: string; outlet: string; hari: HariAbsen[] };
 export type RekapAbsen = { sampai: string; tertutup: boolean; outlet: { id: string; nama: string }[]; orang: OrangAbsen[] };

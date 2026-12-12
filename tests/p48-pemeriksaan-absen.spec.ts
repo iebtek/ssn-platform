@@ -63,7 +63,14 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat) values
       ('${id.foto}','${a}','${outlet}','${nama.foto}','Staff',true,true,date '${hari}'-45),
       ('${id.tolak}','${b}','${outlet}','${nama.tolak}','Staff',true,true,date '${hari}'-45),
-      ('${id.sah}',null,'${outlet}','${nama.sah}','Staff',true,true,date '${hari}'-45);
+      ('${id.sah}',null,'${outlet}','${nama.sah}','Staff',true,true,date '${hari}'-45),
+      ('${outlet}-belum',null,'${outlet}','Crew Belum ${kode}','Staff',true,true,date '${hari}'-45);
+    with versi as (
+      insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
+      values ('${outlet}',date '${hari}','Jadwal uji P48','hrd') returning id
+    )
+    insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+    select id,1,'${outlet}-belum','Crew Belum ${kode}','Staff','${outlet}',true,'1111111' from versi;
     insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
     values ${ids.map(({subjek,jenis,bukti}) => {
       const jam = subjek === "sah" ? (jenis === "masuk" ? "20:00" : "22:00") : (jenis === "masuk" ? "09:45" : "21:45");
@@ -99,6 +106,12 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await expect(page.getByRole("table",{ name:"Absen hari ini per Outlet" }).getByText("Outlet QA " + kode,{ exact:false })).toBeVisible();
     await expect(page.getByRole("link",{ name:"Pengajuan menunggu" })).toHaveAttribute("href","/head-office/verifikasi-pengajuan/");
     await tangkap(page,info,"dashhrd",1310);
+    await page.getByRole("link",{ name:"Belum absen",exact:true }).click();
+    await page.getByRole("textbox",{ name:"Cari nama" }).fill(kode);
+    const belum = page.getByRole("table",{ name:"Rekap per orang" });
+    await expect(belum.getByRole("row").filter({ hasText:"Crew Belum " + kode })).toBeVisible();
+    await expect(belum.getByRole("row").filter({ hasText:nama.sah })).toHaveCount(0);
+    await page.goto(dashboard);
     await page.getByRole("link",{ name:"Perlu pengganti" }).click();
     await expect(page.getByRole("tab",{ name:/Pengganti|pengganti/ })).toHaveAttribute("aria-selected","true");
     await page.goto(dashboard);
@@ -130,6 +143,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await tolakFoto.getByRole("textbox",{ name:/Alasan/ }).fill("Bukti foto perlu diperbarui");
     await tangkap(page,info,"foto-tolak");
     await tolakFoto.getByRole("button",{ name:"Tolak absen" }).click();
+    await expect(page.getByText("1 pemeriksaan foto tersimpan.",{ exact:true })).toBeVisible();
     await expect(tabelFoto.getByRole("row").filter({ hasText:nama.tolak })).toHaveCount(0);
 
     const [permintaanRekap] = await Promise.all([
@@ -193,7 +207,9 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     sql(`begin;
       delete from hrd.p48_putusan where subjek in ('${id.foto}','${id.tolak}','${id.sah}');
       delete from hrd.absen_kejadian where subjek_id in ('${id.foto}','${id.tolak}','${id.sah}');
-      delete from hrd.karyawan where id in ('${id.foto}','${id.tolak}','${id.sah}');
+      delete from hrd.jadwal_outlet_anggota where versi_id in (select id from hrd.jadwal_outlet_versi where outlet_id='${outlet}');
+      delete from hrd.jadwal_outlet_versi where outlet_id='${outlet}';
+      delete from hrd.karyawan where id in ('${id.foto}','${id.tolak}','${id.sah}','${outlet}-belum');
       delete from hrd.jam_kerja_outlet where outlet_id='${outlet}';
       delete from hrd.outlet where id='${outlet}';
       delete from hrd.pemberitahuan where penerima in ('${a}','${b}');
@@ -214,7 +230,7 @@ test("P48 rincian menghitung bulan penuh meski tabel berpindah halaman", async (
       tanggal:bulan + "-" + String(26-i).padStart(2,"0"), masuk:"09:45", pulang:"21:45",
       jam, jadwal:"masuk", perlu_dicek:false, bagian_kosong:null, penolakan:null, banding:[],
       izin_hari:null, izin_sebagian:null, lembur:false, outlet_id:"01", outlet:"Outlet Contoh",
-      revisi:null, sebab:[], jejak:[],
+      revisi:null, sebab:[], jejak:[], belum_absen:false,
     }));
     const hasil: RekapAbsen = {
       sampai:bulan + "-30", tertutup:false, outlet:[{ id:"01",nama:"Outlet Contoh" }],
@@ -254,7 +270,7 @@ test("P48 daftar Rekap dan Periksa foto memakai tepi dan kaki tabel Supplier", a
     }));
     const kosong: HariAbsen = {
       tanggal, masuk:null, pulang:null, jam:null, jadwal:null, perlu_dicek:false, bagian_kosong:null, penolakan:null, banding:[],
-      izin_hari:null, izin_sebagian:null, lembur:false, outlet_id:"01", outlet:"Outlet Contoh", revisi:null, sebab:[], jejak:[],
+      izin_hari:null, izin_sebagian:null, lembur:false, outlet_id:"01", outlet:"Outlet Contoh", revisi:null, sebab:[], jejak:[], belum_absen:false,
     };
     const daftar: RekapAbsen = {
       sampai:"2026-11-30", tertutup:false, outlet:[{ id:"01",nama:"Outlet Contoh" }],

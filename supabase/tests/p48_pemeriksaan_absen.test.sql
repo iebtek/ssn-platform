@@ -153,6 +153,34 @@ select is((select h->>'bagian_kosong'
 
 reset role;
 
+-- Jadwal lintas Outlet tetap dihitung sekali. Sakit memakai izin sehari yang sama dengan Rekap.
+with versi as (
+  insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
+  values ('01',pg_temp.hari()+1,'Jadwal lintas Outlet uji','hrd') returning id
+)
+insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+select id,1,'P48-alpa','Crew Uji alpa','Staff','00',true,'1111111' from versi;
+insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,sebab,alasan,status)
+values ('P48-SAKIT','izin','tidak_masuk','P48-kosong','00',pg_temp.hari()+1,
+  gen_random_uuid(),'sakit','Izin uji','Disetujui');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+with rekap as (
+  select o->>'id' id,(h->>'belum_absen')::boolean belum
+  from jsonb_array_elements(hrd_p48_rekap(date_trunc('month',(pg_temp.hari()+1)::timestamp)::date,'00')->'orang') o
+  cross join lateral jsonb_array_elements(o->'hari') h where h->>'tanggal'=(pg_temp.hari()+1)::text
+)
+select is((select (w->>'belum')::bigint from jsonb_array_elements(hrd_p48_dashboard()->'outlet') w where w->>'id'='00'),
+  (select count(*) from rekap where belum),'Angka Belum absen Dashboard sama dengan daftar tujuan Rekap');
+select is((select jsonb_object_agg(o->>'id',o->'hari'->0->'belum_absen') from jsonb_array_elements(
+    hrd_p48_rekap(date_trunc('month',(pg_temp.hari()+1)::timestamp)::date,'00')->'orang') o
+    where o->>'id' in ('P48-alpa','P48-kosong')),
+  '{"P48-alpa":true,"P48-kosong":false}'::jsonb,'Jadwal lintas Outlet dihitung dan Crew sakit dikecualikan');
+select is((select (w->>'belum')::integer from jsonb_array_elements(hrd_p48_dashboard()->'outlet') w where w->>'id'='01'),
+  0,'Satu Crew tanpa kejadian dihitung hanya di Outlet induknya');
+reset role;
+
 -- Data sintetis hanya dibuat di transaksi tes untuk memenuhi kolom wajib registri P51.
 insert into hrd.freelance(id,nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
 select pg_temp.bukti('freelance'),'Freelance Uji P48','00','P48-crew',
