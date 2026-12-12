@@ -25,6 +25,18 @@
 - Jika jumlahnya satu, voucher jatuh pada Jumat ke-2 sesuai anggapan PM.
 - Migrasi `20261215005602` membawa jumlah voucher dari konfigurasi sebelumnya. Tanggal yang sudah dikunci tetap tersimpan. Server menolak kuota selain satu atau dua serta permintaan dari versi lama yang memilih Jumat lain.
 
+## Ukur beban hitung
+
+Snapshot Master HR lokal berisi 132 catatan berkode, 33 karyawan aktif, dan 27 di antaranya wajib absen. Aktif dihitung dari status Tampil dan tanggal keluar efektif per 13 Desember. Pengukuran Supabase jalur 3 memakai data fiktif dengan jumlah yang sama, tujuh Outlet, dan 2.604 kejadian masuk/pulang. Skenarionya mencakup dua voucher mendatang, voucher kedua dengan jendela 27 hari sejak voucher bulan sebelumnya, dan penguncian dua voucher. Setiap skenario baca diulang lima kali. Angka di bawah mengukur waktu database dan pembentukan respons JSON.
+
+| Skenario | Sebelum | Sesudah |
+|---|---:|---:|
+| Baca dua voucher mendatang | 624–677 ms | 689–808 ms |
+| Baca voucher kedua, jendela 27 hari | 672–700 ms | 696–1.127 ms |
+| Kunci dua voucher, satu kali | 1.227 ms | 988 ms |
+
+Semua pengukuran lokal di bawah ambang 2 detik. Perhitungan kejadian tetap per voucher.
+
 ## Perlu keputusan Owner
 
 1. Boleh sampai kapan pengelola mencatat review voucher kedua setelah berganti bulan. Saat ini pencatatan hanya tersedia untuk voucher yang sudah dibayar di bulan berjalan.

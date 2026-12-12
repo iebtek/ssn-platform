@@ -31,6 +31,7 @@ Pengujian memakai data fiktif di Supabase lokal jalur 3. Tes layar memasang bala
 
 - Typecheck, lint, tes unit, dan build lulus. SQL lokal lulus 79 pemeriksaan. Browser lulus 24 skenario P56 dan dua pengukuran bilah Pengaturan. Tugas terjadwal lokal menunjuk ke fungsi yang menyiapkan bulan dan mengunci voucher. Tes memakai tanggal terkontrol.
 - Empat tangkapan memperlihatkan daftar dan Pengaturan pada bulan pertama yang belum diatur dalam lebar 360 dan 1280 px.
+- Pengukuran untuk 33 karyawan aktif berada di bawah 2 detik. Data pengukuran fiktif dan rincian waktu dicatat di DEV-P56.
 
 ## Belum terbukti
 
