@@ -6,7 +6,7 @@ const jamWib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour
 const statusLabels = { pass: 'Lulus', fail: 'Gagal', running: 'Berjalan', queued: 'Antre', neutral: 'Selesai' };
 const byId = id => document.getElementById(id);
 const fmt = value => typeof value === 'number' ? number.format(value) : '–';
-const durasi = value => typeof value === 'number' ? `${fmt(value)} mnt` : '–';
+const durasi = value => typeof value === 'number' ? `${fmt(value)} menit` : '–';
 const sumDuration = list => list.reduce((total, job) => total + job.duration, 0);
 const failures = list => list.filter(job => job.status === 'fail');
 const joinTasks = new Intl.ListFormat('id-ID', { type: 'conjunction' });
@@ -90,20 +90,20 @@ const icons = {
   filter: '<circle cx="12" cy="12" r="9"/><path d="M8 12h8m-4-4v8"/>',
 };
 const agentStatuses = {
-  working: ['Berjalan', 'running', 'play'],
-  waitingCI: ['Menunggu CI', 'running', 'clock'],
-  asking: ['Bertanya ke PM', 'wait', 'question'],
+  working: ['Sedang bekerja', 'running', 'play'],
+  waitingCI: ['Menunggu tes CI', 'wait', 'clock'],
+  asking: ['Bertanya ke Orchestrator', 'wait', 'question'],
   stopped: ['Berhenti', 'fail', 'stop'],
   idle: ['Siaga', 'neutral', 'minus'],
 };
 const taskStatuses = {
   active: ['Berjalan', 'running', 'play'],
-  urgent: ['Urgent', 'fail', 'alert'],
+  urgent: ['Mendesak', 'fail', 'alert'],
   owner: ['Menunggu Owner', 'wait', 'clock'],
   held: ['Ditahan', 'neutral', 'pause'],
-  blocked: ['Blocked', 'fail', 'blocked'],
-  todo: ['To Do', 'neutral', 'list'],
-  done: ['Done', 'pass', 'check'],
+  blocked: ['Terhambat', 'fail', 'blocked'],
+  todo: ['Belum dikerjakan', 'neutral', 'list'],
+  done: ['Selesai', 'pass', 'check'],
 };
 function icon(name) {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -125,14 +125,14 @@ function statusPill([label, tone, symbol]) {
 }
 
 function elapsed(minutes) {
-  if (minutes < 1) return 'kurang dari 1 mnt';
+  if (minutes < 1) return 'kurang dari 1 menit';
   const whole = Math.floor(minutes);
-  return whole >= 60 && whole % 60 === 0 ? `${whole / 60} jam` : `${whole} mnt`;
+  return whole >= 60 && whole % 60 === 0 ? `${whole / 60} jam` : `${whole} menit`;
 }
 function agentCard(agent) {
   const card = element('article', agent.stale ? 'surface agent stale' : 'surface agent');
   const head = element('header', 'agent-head');
-  head.append(element('h2', 'mono', `AGENT ${agent.code}`), statusPill(agentStatuses[agent.status]));
+  head.append(element('h2', '', `Agent ${agent.code}`), statusPill(agentStatuses[agent.status]));
   card.append(head);
   const task = tasksByCode.get(agent.task?.toLowerCase());
   if (agent.task) {
@@ -146,7 +146,7 @@ function agentCard(agent) {
       const bar = element('progress');
       bar.max = 100;
       bar.value = p.percent;
-      bar.setAttribute('aria-label', agent.stale ? 'Progres terakhir, basi' : 'Progres agent');
+      bar.setAttribute('aria-label', agent.stale ? 'Progres terakhir, data lama' : 'Progres agent');
       const meterLabel = element('div', 'meter-label');
       meterLabel.append(element('strong', '', `${p.percent}%`), p.step ? `Langkah ${p.step}` : '');
       progress.append(bar, meterLabel);
@@ -166,13 +166,13 @@ function agentCard(agent) {
     label.dataset.tooltip = label.title;
     enableTextTooltip(label);
     update.append(label);
-    if (agent.stale) update.append(element('span', 'stale-label', '· Basi'));
+    if (agent.stale) update.append(element('span', 'stale-label', '· Data lama'));
     card.append(update);
   }
   if (agent.ci) {
     const ci = element('p', 'agent-ci');
     const duration = agent.ci.duration;
-    ci.append(element('span', 'small', 'CI terakhir'), badge(agent.ci));
+    ci.append(element('span', 'small', 'Tes CI terakhir'), badge(agent.ci));
     if (typeof duration === 'number') ci.append(element('span', 'small', elapsed(duration)));
     ci.append(element('code', '', `#${agent.ci.run}`));
     card.append(ci);
@@ -458,8 +458,8 @@ function renderTasks() {
   todoFold.hidden = todoCount <= todoPreview || filters.has('todo');
   doneFold.hidden = !hasDone || filters.has('done');
   byId('task-folds').hidden = todoFold.hidden && doneFold.hidden;
-  foldLabel(todoFold, todoOpen, todoOpen ? 'To Do · Ringkas' : `To Do · Tampilkan ${todoCount - todoPreview} lagi`);
-  foldLabel(doneFold, doneOpen, doneOpen ? 'Done · Lipat' : `Done · ${doneRows.length} terbaru`);
+  foldLabel(todoFold, todoOpen, todoOpen ? 'Belum dikerjakan · Ringkas' : `Belum dikerjakan · Tampilkan ${todoCount - todoPreview} lagi`);
+  foldLabel(doneFold, doneOpen, doneOpen ? 'Selesai · Lipat' : `Selesai · ${doneRows.length} terbaru`);
   taskPanel.classList.toggle('paginated', needsPagination);
   byId('task-pagination').hidden = !needsPagination;
   byId('task-range').textContent = `${start + 1}–${end} dari ${visible.length}`;
