@@ -61,3 +61,7 @@ Tab memakai tab garis bawah seperti Jadwal Head Office. Outlet asal tampil perta
 Migrasi `20261216007600` mempertahankan nama, parameter opsional, tipe hasil, dan izin RPC. Respons tanpa parameter tetap memberi jadwal Outlet asal pada properti yang dipakai layar lama, ditambah daftar Outlet lain yang diizinkan. RPC menolak permintaan Outlet yang tidak memuat Crew pada roster efektif.
 
 SQL lokal lulus 78 kasus. Hasil regenerasi tipe sebelum dan sesudah migrasi identik. Pembaruan penuh terhadap tipe yang tersimpan melibatkan fungsi lama dan gagal di typecheck, sehingga tipe yang tersimpan dipertahankan.
+
+## 10 · Navigasi Pengaturan jadwal
+
+Menu samping dan hasil Cari menu menawarkan Jadwal. Pengaturan jadwal tetap terdaftar sebagai rute internal HRD supaya akses langsung, izin per peran, dan jejak halaman tetap berfungsi. Tautan Kembali ke Jadwal mengikuti pola Riwayat versi dan Dokumen.

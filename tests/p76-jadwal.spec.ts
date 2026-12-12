@@ -21,8 +21,10 @@ async function jadwal(page: Page) {
     outlet, versi: null, versi_berikutnya: null, revisi: null, anggota: [], calon, jam: null,
   } satisfies DataJadwal }));
   await rpc(page, "hrd_baca_pengaturan_jadwal", {
-    kebutuhan: { aturan: { tangga: [], pengali_merah: 1, libur_berurutan: false, cek_kasir: false } },
+    hari_ini: hariIni, boleh_ubah: true, outlet, bulan_omzet: [],
+    kebutuhan: { revisi: 1, aturan: { tangga: [{ omzet: 0, orang: 3 }], pengali_merah: 1, libur_berurutan: false, cek_kasir: false } },
   });
+  await rpc(page, "hrd_baca_jam_kerja_jadwal", { hari_ini: hariIni, outlet: [], boleh_ubah: true });
   await rpc(page, "hrd_baca_bulan_jadwal", { bulan: "2026-12-01", omzet: [], abaikan: [], tanggal_merah: [] });
   await rpc(page, "hrd_jadwal_lintas", []);
   await page.goto(alamat);
@@ -108,6 +110,29 @@ test.describe("P76 Jadwal Head Office", () => {
     await dialog.getByRole("button", { name: "Buang", exact: true }).click();
     await expect(seninMasuk).toHaveCount(0);
     await expect(alasan).toHaveValue("");
+  });
+
+  test("butir 1 dan 10 · pencarian menuju Jadwal dan pengaturan dibuka dari tombol", async ({ page }) => {
+    const alamatAtur = "/head-office/pengaturan-jadwal/";
+    await jadwal(page);
+    const sidebar = page.getByRole("navigation", { name: "Menu Head Office" });
+    await expect(sidebar.getByRole("link", { name: "Pengaturan jadwal", exact: true })).toHaveCount(0);
+    await page.getByRole("button", { name: /Cari menu/ }).click();
+    const pencarian = page.getByRole("dialog", { name: "Cari menu" });
+    await pencarian.getByRole("combobox").fill("Jadwal");
+    await expect(pencarian.getByRole("option", { name: "Pengaturan jadwal", exact: true })).toHaveCount(0);
+    await pencarian.getByRole("option", { name: "Jadwal", exact: true }).click();
+    await expect(page).toHaveURL(/head-office\/jadwal\/$/);
+    await page.getByRole("main").getByRole("link", { name: "Pengaturan jadwal", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(alamatAtur + "$"));
+    const jejak = page.getByRole("navigation", { name: "Jejak halaman" });
+    await expect(jejak.getByRole("link", { name: "HRD" })).toHaveAttribute("href", "/head-office/data-karyawan/");
+    await expect(jejak.getByText("Pengaturan jadwal", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Kembali ke Jadwal" }).click();
+    await page.getByRole("link", { name: "Buka Omzet Majoo" }).click();
+    await expect(page.getByRole("tab", { name: "Omzet Majoo" })).toHaveAttribute("aria-selected", "true");
+    await page.reload();
+    await expect(page.getByRole("tab", { name: "Omzet Majoo" })).toHaveAttribute("aria-selected", "true");
   });
 
   test("butir 2 · Snapshot versi memakai pagination yang sama", async ({ page }) => {
