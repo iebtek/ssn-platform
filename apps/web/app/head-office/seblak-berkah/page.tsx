@@ -14,6 +14,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Input } from "../../gaya/b/_ui/input";
+import { bolehKelolaSeblakBerkah } from "../../gaya/workspaces";
 import { useAkses } from "../../masuk/sesi";
 import { bacaBerkah, siapkanBerkah, type DataBerkah, type Hasil } from "./data";
 import { alpaVoucher, DialogAlpa, DialogReview } from "./koreksi";
@@ -23,9 +24,9 @@ import { LabelBerkah, labelKelayakan, namaOutlet, PilihanBulan } from "./tampila
 
 const filterStatus = ["Layak", "Hangus", "Tidak layak", "Perlu dicek"];
 
-function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bolehKoreksi, segarkan }: {
+function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bolehKoreksi, bolehReview, segarkan }: {
   data: DataBerkah; bulan: string; pilihBulan: (bulan: string) => void; menyegarkan: boolean; bukaPengaturan?: () => void;
-  bolehKoreksi: boolean; segarkan: () => void;
+  bolehKoreksi: boolean; bolehReview: boolean; segarkan: () => void;
 }) {
   const [voucher, setVoucher] = useState<number>();
   const [kata, setKata] = useState("");
@@ -65,7 +66,7 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bo
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {!data.pengaturan && <PesanInduk>Pengaturan voucher untuk bulan ini belum disiapkan.</PesanInduk>}
     <TabelCK judul="Seblak Berkah" kolom={["Nama", "Status", "Outlet", "Alpa", "E-wallet"]}
-      kolomAngka={["Alpa"]} aksi={bolehKoreksi} page={halaman} setPage={setHalaman} menyegarkan={menyegarkan}
+      kolomAngka={["Alpa"]} aksi={bolehKoreksi || bolehReview} page={halaman} setPage={setHalaman} menyegarkan={menyegarkan}
       rows={baris.map((h) => ({
         id: h.karyawan_id,
         sel: [
@@ -75,10 +76,10 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bo
           h.kejadian.filter((a) => a.jendela === "ini" && a.status === "alpa").length,
           h.dompet ?? "—",
         ],
-        aksi: bolehKoreksi && !menyegarkan && <AksiBaris nama={h.nama} jumlahMaks={2} tindakan={
-          h.dibayar_pada ? [{ nama: "Catat review", ikon: ikonAksi.ubah, jalankan: () => {
+        aksi: !menyegarkan && <AksiBaris nama={h.nama} jumlahMaks={2} tindakan={
+          bolehReview && h.dibayar_pada ? [{ nama: "Catat review", ikon: ikonAksi.ubah, jalankan: () => {
             setPesan(""); setDialog({ hasil: h, jenis: "review" });
-          } }] : alpaVoucher(h).length ? [{ nama: h.status === "perlu_dicek" ? "Periksa alpa" : "Batalkan alpa",
+          } }] : bolehKoreksi && !h.dibayar_pada && alpaVoucher(h).length ? [{ nama: h.status === "perlu_dicek" ? "Periksa alpa" : "Batalkan alpa",
             ikon: ikonAksi.batal, jalankan: () => { setPesan(""); setDialog({ hasil: h, jenis: "alpa" }); },
           }] : []
         } />,
@@ -105,11 +106,13 @@ export default function SeblakBerkah() {
   const akses = useAkses();
   const [bulan, pilihBulan] = useState<string>();
   const [atur, setAtur] = useState(false);
-  const bolehUbah = akses.status === "aktif" && akses.peran === "hrd";
+  const bolehUbah = akses.status === "aktif" && bolehKelolaSeblakBerkah(akses.peran);
+  const bolehKoreksi = akses.status === "aktif" && akses.peran === "hrd";
   const ambil = useCallback(async () => {
+    if (!bolehUbah) return;
     const data = await bacaBerkah(bulan);
     const periode = bulan ?? data.aktif;
-    if ((atur || periode > data.aktif) && bolehUbah && periode >= data.aktif && !data.pengaturan) {
+    if ((atur || periode > data.aktif) && periode >= data.aktif && !data.pengaturan) {
       await siapkanBerkah(periode);
       return bacaBerkah(periode);
     }
@@ -118,8 +121,8 @@ export default function SeblakBerkah() {
   const muat = useMuatDaftar(ambil);
   const data = muat.data;
   const periode = bulan ?? data?.aktif ?? "";
-  const tampilAtur = !!data && bolehUbah && periode >= data.aktif && (atur || periode > data.aktif);
-  if (akses.status !== "aktif" || !["owner", "manager", "hrd", "finance"].includes(akses.peran)) return null;
+  const tampilAtur = !!data && periode >= data.aktif && (atur || periode > data.aktif);
+  if (!bolehUbah) return null;
 
   function pilih(periode: string) {
     pilihBulan(periode);
@@ -135,8 +138,8 @@ export default function SeblakBerkah() {
       : data && periode < data.aktif ? <RiwayatBerkah key={periode}
         data={data} bulan={periode} pilihBulan={pilih} menyegarkan={muat.menyegarkan} />
       : data ? <DaftarBerkah key={periode} data={data} bulan={periode} pilihBulan={pilih}
-        menyegarkan={muat.menyegarkan} segarkan={muat.segarkan} bolehKoreksi={bolehUbah && periode === data.aktif}
-        bukaPengaturan={bolehUbah && periode === data.aktif ? () => setAtur(true) : undefined} />
+        menyegarkan={muat.menyegarkan} segarkan={muat.segarkan} bolehKoreksi={bolehKoreksi && periode === data.aktif}
+        bolehReview={periode === data.aktif} bukaPengaturan={periode === data.aktif ? () => setAtur(true) : undefined} />
       : <PesanInduk menunggu>Memuat Seblak Berkah…</PesanInduk>}
   </section>;
 }

@@ -54,7 +54,7 @@ async function pasangData(page: Page) {
   let salinan: DataBerkah | undefined;
   const simpan: { p_bulan: string; p_nominal: number; p_outlet: OutletBerkah[] }[] = [];
   const koreksi: { p_bulan: string; p_tanggal: string; p_tindakan: string; p_alasan: string }[] = [];
-  const review: { p_id: number; p_status: string }[] = [];
+  const review: { p_id: number; p_status: "Sudah" | "Belum" }[] = [];
   await page.route("**/rest/v1/rpc/hrd_berkah_baca", (route) => {
     const minta = route.request().postDataJSON().p_bulan;
     if (minta === lewat) return route.fulfill({ json: riwayat });
@@ -87,8 +87,9 @@ async function pasangData(page: Page) {
     return route.fulfill({ status: 204 });
   });
   await page.route("**/rest/v1/rpc/hrd_berkah_catat_review", (route) => {
-    review.push(route.request().postDataJSON());
-    aktif.hasil[2].review = "Belum";
+    const isi: typeof review[number] = route.request().postDataJSON();
+    review.push(isi);
+    aktif.hasil[2].review = isi.p_status;
     return route.fulfill({ status: 204 });
   });
   return { simpan, koreksi, review };
@@ -197,18 +198,41 @@ test.describe("HRD", () => {
   });
 });
 
-test.describe("Finance", () => {
-  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
-  test("melihat kelayakan dengan akses baca", async ({ page }) => {
-    await page.route("**/rest/v1/rpc/peran_saya", (r) => r.fulfill({ json: "finance" }));
-    await pasangData(page);
-    await page.goto(alamat);
-    await expect(page.getByRole("heading", { name: "Seblak Berkah" })).toBeVisible();
-    await expect(page.getByRole("table").getByText(/Hangus/)).toBeVisible();
-    await expect(page.getByRole("button", { name: "Pengaturan", exact: true })).toHaveCount(0);
-    await expect(page.getByRole("columnheader", { name: "Aksi" })).toHaveCount(0);
+for (const peran of ["owner", "manager", "finance"] as const) {
+  test.describe(peran, () => {
+    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran === "finance" ? "manager" : peran)) });
+    test("membuka menu, mengubah pengaturan dan mencatat review", async ({ page }, info) => {
+      if (peran === "finance") await page.route("**/rest/v1/rpc/peran_saya", (r) => r.fulfill({ json: "finance" }));
+      const { simpan, review } = await pasangData(page);
+      await page.goto(alamat);
+      await expect(page.getByRole("heading", { name: "Seblak Berkah" })).toBeVisible();
+      const toggle = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
+      if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+      const menu = page.getByRole("navigation", { name: "Menu Head Office", exact: true });
+      const finance = menu.getByRole("button", { name: "Finance", exact: true });
+      if (await finance.getAttribute("aria-expanded") === "false") await finance.click();
+      await expect(menu.getByRole("link", { name: "Seblak Berkah", exact: true })).toHaveAttribute("href", alamat);
+      if (page.viewportSize()!.width < 768) await page.keyboard.press("Escape");
+      else if (await toggle.getAttribute("aria-expanded") === "true") await toggle.click();
+
+      await expect(page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A" })).toHaveCount(0);
+      if (peran === "finance") await bukti(page, info, "berkah-finance");
+      await page.getByRole("button", { name: "Catat review Karyawan Uji C" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("combobox", { name: "Review voucher" }).click();
+      await page.getByRole("option", { name: "Sudah", exact: true }).click();
+      await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+      expect(review).toEqual([{ p_id: 3, p_status: "Sudah" }]);
+      await expect(page.getByText("Review voucher tersimpan.", { exact: true })).toHaveCount(1);
+
+      await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+      await page.getByRole("textbox", { name: "Nominal per voucher" }).fill("22000");
+      await page.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
+      expect(simpan[0]).toMatchObject({ p_bulan: bulan, p_nominal: 22_000 });
+    });
   });
-});
+}
 
 test.describe("Tata letak daftar", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });

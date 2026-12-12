@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=extensions,public,pg_catalog;
-select plan(34);
+select plan(53);
 
 create or replace function hrd.berkah_hari() returns date
 language sql stable set search_path='' as $$ select current_setting('p56.hari')::date $$;
@@ -11,13 +11,19 @@ language sql stable security definer set search_path='' as $$ select current_set
 set local p56.hari='2027-01-04';
 set local p56.peran='hrd';
 
+-- Akun fiktif tanpa profil untuk membuktikan jejak pelaku di transaksi tes.
+set local session_replication_role=replica;
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000056');
+set local session_replication_role=origin;
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000056';
+
 insert into hrd.outlet(id,nama) values ('P56','[C#3] Outlet Uji Voucher');
 insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tanggal_tercatat,tampil_di_web,wajib_absen)
 values ('P56-A','P56','Karyawan Uji A','Staff','2026-12-25',true,true),
   ('P56-B','P56','Karyawan Uji B','Staff','2026-12-26',true,false),
   ('P56-C','P56','Karyawan Uji C','Staff','2026-12-01',true,true),
   ('P56-D','P56','Karyawan Uji D','Staff','2026-12-01',true,true);
-insert into hrd.karyawan_rahasia(karyawan_id,gopay) values('P56-A','TUJUAN-UJI-P56');
+insert into hrd.karyawan_rahasia(karyawan_id,gopay) values('P56-A','TUJUAN-UJI-P56'),('P56-C','TUJUAN-UJI-P56-C');
 with v as (
   insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
   values ('P56','2026-12-27','Jadwal fiktif','hrd') returning id
@@ -27,7 +33,8 @@ select v.id,n.posisi,n.id,n.nama,'Staff','P56',true,n.pola from v
 cross join (values (1,'P56-A','Karyawan Uji A','1000000'),
   (2,'P56-C','Karyawan Uji C','1000000'),(3,'P56-D','Karyawan Uji D','1000000')) n(posisi,id,nama,pola);
 insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status)
-values ('P56-IZIN','izin','tidak_masuk','P56-C','P56','2027-01-04',gen_random_uuid(),'Izin fiktif','Disetujui'),
+values ('P56-IZIN-LAMA','izin','tidak_masuk','P56-C','P56','2026-12-28',gen_random_uuid(),'Izin fiktif','Disetujui'),
+('P56-IZIN','izin','tidak_masuk','P56-C','P56','2027-01-04',gen_random_uuid(),'Izin fiktif','Disetujui'),
 ('P56-BANDING','banding','lupa_absen','P56-D','P56','2027-01-04',gen_random_uuid(),'Banding fiktif','Disetujui');
 
 set local role authenticated;
@@ -59,12 +66,30 @@ set local p56.peran='finance';
 select ok(public.hrd_berkah_baca('2027-01-01')::text not like '%TUJUAN-UJI-P56%','Finance tidak menerima tujuan pembayaran penuh');
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
   '42501','AKSES_DITOLAK','Finance dilarang membatalkan alpa');
-select throws_ok($$select public.hrd_berkah_simpan('2027-02-01',1,25000,2,'[]',4)$$,
-  '42501','AKSES_DITOLAK','Finance dilarang mengubah pengaturan');
+select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Finance boleh membuka salinan');
+select lives_ok($$select public.hrd_berkah_simpan('2027-02-01',1,26000,2,'[]',4)$$,'Finance boleh mengubah pengaturan');
+set local p56.peran='owner';
+select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Owner boleh membuka salinan');
+select lives_ok($$select public.hrd_berkah_simpan('2027-02-01',2,27000,2,'[]',4)$$,'Owner boleh mengubah pengaturan');
+select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
+  '42501','AKSES_DITOLAK','Owner dilarang membatalkan alpa');
+set local p56.peran='manager';
+select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Manager boleh membuka salinan');
+select lives_ok($$select public.hrd_berkah_simpan('2027-02-01',3,28000,2,'[]',4)$$,'Manager boleh mengubah pengaturan');
+select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','konfirmasi','Koreksi fiktif')$$,
+  '42501','AKSES_DITOLAK','Manager dilarang mengonfirmasi alpa');
+select ok((select count(*)=3 and bool_and(c.relrowsecurity and not has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE'))
+  from pg_class c join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='hrd' and c.relname in ('berkah_bulan','berkah_outlet','berkah_review')),
+  'Pengaturan dan review menggunakan RLS privat serta RPC berizin');
 select ok(not has_table_privilege('authenticated',(select c.oid from pg_class c
   join pg_namespace n on n.oid=c.relnamespace where n.nspname='hrd' and c.relname='berkah_siap_bayar'),'select'),'Kandidat dengan tujuan penuh hanya bisa dibaca server');
 set local p56.peran='crew';
 select throws_ok($$select public.hrd_berkah_baca('2027-01-01')$$,'42501','AKSES_DITOLAK','Crew dilarang membaca');
+select throws_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'42501','AKSES_DITOLAK','Crew dilarang menyiapkan pengaturan');
+select throws_ok($$select public.hrd_berkah_simpan('2027-02-01',4,29000,2,'[]',4)$$,
+  '42501','AKSES_DITOLAK','Crew dilarang menyimpan pengaturan');
+select throws_ok($$select public.hrd_berkah_catat_review(0,'Sudah')$$,'42501','AKSES_DITOLAK','Crew dilarang mencatat review');
 set local p56.peran='hrd';
 select lives_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
   'HRD membatalkan dengan alasan');
@@ -85,14 +110,30 @@ select is((select status from hrd.berkah_hasil where bulan='2027-01-01' and kary
 select is((select count(*)::int from hrd.berkah_siap_bayar where karyawan_id='P56-A'),1,
   'Satu kandidat Layak dengan dompet yang diatur muncul di kontrak P57');
 update hrd.berkah_hasil set dibayar_pada=statement_timestamp() where karyawan_id='P56-A' and bulan='2027-01-01';
+do $$begin
+  perform set_config('p56.hasil',(select id::text from hrd.berkah_hasil where karyawan_id='P56-A' and bulan='2027-01-01' and voucher=1),true);
+end$$;
 set local role authenticated;
-select lives_ok(format('select public.hrd_berkah_catat_review(%s,%L)',
-  (select (h->>'id')::bigint from jsonb_array_elements(public.hrd_berkah_baca('2027-01-01')->'hasil') h
-    where h->>'karyawan_id'='P56-A' and h->>'voucher'='1'),'Belum'),
+select lives_ok($$select public.hrd_berkah_catat_review(current_setting('p56.hasil')::bigint,'Belum')$$,
   'HRD bisa mencatat review voucher dibayar');
 reset role;
 select is((select status from hrd.berkah_nilai('2027-01-01',2) where karyawan_id='P56-A'),'review',
   'Review Belum memblokir voucher berikutnya sekalipun alpa dibatalkan');
+set local role authenticated;
+set local p56.peran='owner';
+select lives_ok($$select public.hrd_berkah_catat_review(current_setting('p56.hasil')::bigint,'Sudah')$$,
+  'Owner boleh mencatat Sudah');
+set local p56.peran='manager';
+select lives_ok($$select public.hrd_berkah_catat_review(current_setting('p56.hasil')::bigint,'Belum')$$,
+  'Manager boleh mencatat Belum');
+set local p56.peran='finance';
+select lives_ok($$select public.hrd_berkah_catat_review(current_setting('p56.hasil')::bigint,'Sudah')$$,
+  'Finance boleh mencatat Sudah');
+reset role;
+select is((select array_agg(r.status order by r.id) from hrd.berkah_review r
+  where r.hasil_id=current_setting('p56.hasil')::bigint and r.pelaku=auth.uid() and r.waktu is not null),
+  array['Belum','Sudah','Belum','Sudah'],'Jejak review menyimpan urutan, pelaku, dan waktu');
+set local p56.peran='hrd';
 
 with f as (
   insert into hrd.freelance(nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
@@ -106,6 +147,20 @@ select is((select count(*)::int from hrd.berkah_alpa_hari('P56','2027-01-04')),0
 delete from hrd.pengajuan where nomor='P56-IZIN';
 select is((select count(*)::int from hrd.berkah_alpa_hari('P56','2027-01-04') where status='perlu_dicek'),2,
   'Satu pengganti untuk dua kekosongan menahan kedua keputusan');
+-- Simulasikan voucher yang dikunci saat cakupan pengganti masih ambigu.
+update hrd.berkah_hasil h set status=n.status,kejadian=n.kejadian
+from hrd.berkah_nilai('2027-01-01',1) n
+where h.bulan='2027-01-01' and h.voucher=1 and h.karyawan_id='P56-C' and n.karyawan_id=h.karyawan_id;
+select is((select status from hrd.berkah_hasil where bulan='2027-01-01' and voucher=1 and karyawan_id='P56-C'),
+  'perlu_dicek','Hasil ambigu tersimpan sebagai Perlu dicek');
+select is((select count(*)::int from hrd.berkah_siap_bayar where karyawan_id='P56-C'),0,
+  'Voucher Perlu dicek tertahan walau tujuan pembayaran tersedia');
+set local role authenticated;
+select lives_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-C','2027-01-04','batalkan','Pengganti sudah diperiksa')$$,
+  'HRD bisa memutuskan kejadian Perlu dicek');
+reset role;
+select is((select count(*)::int from hrd.berkah_siap_bayar where karyawan_id='P56-C'),1,
+  'Kandidat muncul setelah keputusan HRD memulihkan kelayakan');
 update hrd.freelance_shift set keputusan=null,nominal_disetujui=null,diputus_pada=null where outlet_id='P56';
 select is((select count(*)::int from hrd.berkah_alpa_hari('P56','2027-01-04') where status='alpa'),2,
   'Freelance yang belum disetujui belum menutup kekosongan');
