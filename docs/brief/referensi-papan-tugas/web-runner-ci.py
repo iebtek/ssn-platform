@@ -523,6 +523,7 @@ class Sumber:
         self.progres = progres
         self.gh = SumberGitHub(repo)
         self.lock = threading.Lock()
+        self.kedaluwarsa = 0
         self.jobs, self.ci, self.utama = [], {}, []
         self.pembaruan = None
         self.galat = None
@@ -530,15 +531,17 @@ class Sumber:
     def snapshot(self):
         with self.lock:
             kini = datetime.now(timezone.utc)
-            agents = entri(json_lokal(self.alat / "agents.json", []))
-            cabang = [cabang_aman(a.get("cabang")) for a in agents if a.get("judul") != "Siaga"]
-            try:
-                self.jobs, self.ci, self.utama = self.gh.ambil(kini, cabang)
-                kini = datetime.now(timezone.utc)
-                self.pembaruan, self.galat = kini, None
-            except GitHubGagal:
-                self.jobs, self.ci, self.utama = [], {}, []
-                self.pembaruan, self.galat = None, "Data GitHub belum bisa diambil."
+            if time.monotonic() >= self.kedaluwarsa:
+                agents = entri(json_lokal(self.alat / "agents.json", []))
+                cabang = [cabang_aman(a.get("cabang")) for a in agents if a.get("judul") != "Siaga"]
+                try:
+                    self.jobs, self.ci, self.utama = self.gh.ambil(kini, cabang)
+                    kini = datetime.now(timezone.utc)
+                    self.pembaruan, self.galat = kini, None
+                except GitHubGagal:
+                    self.jobs, self.ci, self.utama = [], {}, []
+                    self.pembaruan, self.galat = None, "Data GitHub belum bisa diambil."
+                self.kedaluwarsa = time.monotonic() + 45
             tugas, agents, hilang, judul_tugas = lokal(self.repo, self.alat, self.progres, kini, self.ci, self.utama)
             akhir_ci = self.pembaruan if self.galat and self.pembaruan else kini
             jobs, stats = lajur(self.jobs, akhir_ci, judul_tugas, agents)

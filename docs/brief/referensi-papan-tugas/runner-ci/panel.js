@@ -591,10 +591,31 @@ byId('attention-title').prepend(icon('alert'));
 const status = byId('data-status');
 status.textContent = 'Memuat data panel…';
 status.hidden = false;
-fetch('/api/data', { cache: 'no-store' })
-  .then(response => {
+let timer;
+let request;
+async function refresh() {
+  if (document.hidden || request) return;
+  const controller = new AbortController();
+  request = controller;
+  try {
+    const response = await fetch('/api/data', { signal: controller.signal, cache: 'no-store' });
     if (!response.ok) throw new Error();
-    return response.json();
-  })
-  .then(render)
-  .catch(() => { status.textContent = 'Panel lokal belum bisa memuat data.'; });
+    render(await response.json());
+  } catch {
+    if (!controller.signal.aborted) {
+      status.hidden = false;
+      status.textContent = 'Panel lokal belum bisa menyegarkan data. Panel akan mencoba lagi.';
+      if (snapshot?.updatedAt) status.append(` Data GitHub terakhir: ${time(snapshot.updatedAt)} WIB.`);
+      byId('queue-warning').hidden = true;
+    }
+  } finally {
+    request = undefined;
+    if (!document.hidden) timer = setTimeout(refresh, controller.signal.aborted ? 0 : 30000);
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  clearTimeout(timer);
+  if (document.hidden) request?.abort();
+  else refresh();
+});
+refresh();
