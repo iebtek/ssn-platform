@@ -541,9 +541,8 @@ class Sumber:
                     self.jobs, self.ci, self.utama = self.gh.ambil(kini, cabang)
                     kini = datetime.now(timezone.utc)
                     self.pembaruan, self.galat = kini, None
-                except GitHubGagal:
-                    self.jobs, self.ci, self.utama = [], {}, []
-                    self.pembaruan, self.galat = None, "Data GitHub belum bisa diambil."
+                except GitHubGagal as exc:
+                    self.galat = PESAN_GH[exc.args[0]]
                 self.kedaluwarsa = time.monotonic() + 45
             tugas, agents, hilang, judul_tugas = lokal(self.repo, self.alat, self.progres, kini, self.ci, self.utama)
             akhir_ci = self.pembaruan if self.galat and self.pembaruan else kini
