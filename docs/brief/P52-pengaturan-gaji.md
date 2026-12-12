@@ -27,3 +27,17 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, paket 7 di `docs/modul/hrd/antrean
 ## Cara uji Owner
 
 - Di HP, buka Pengaturan gaji. Ubah satu tarif contoh, lalu isi label tunjangan CK dan tarif khusus satu karyawan fiktif. Simpan, muat ulang, lalu kosongkan tarif khusus dan cek tarif umum kembali berlaku.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Tarif umum — Pengaturan gaji
+
+[![Mockup Tarif umum — Pengaturan gaji](../modul/hrd/referensi-mockup/p52/gaji-atur.png)](../modul/hrd/referensi-mockup/p52/gaji-atur.png)
+
+### Tarif per karyawan — Pengaturan gaji
+
+[![Mockup Tarif per karyawan — Pengaturan gaji](../modul/hrd/referensi-mockup/p52/gaji-atur-orang.png)](../modul/hrd/referensi-mockup/p52/gaji-atur-orang.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.
