@@ -1,0 +1,609 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Revisi uji jadwal</title>
+<style>
+  :root {
+    color-scheme: light;
+    --primary: #c8102e;
+    --card: #fff;
+    --page: #fafafa;
+    --fg: #0a0a0a;
+    --muted: #f5f5f5;
+    --subtle: #666;
+    --border: #e5e5e5;
+    --success: #e2f1e7;
+    --success-ink: #1e6b3a;
+    --warning: #fff3d6;
+    --warning-ink: #8a5300;
+    --rose: #fbe4e7;
+    --scrim: rgb(0 0 0 / .5);
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--fg); font: 14px/1.5 system-ui, sans-serif; }
+  h1, h2, h3, p { margin: 0; }
+  button, input, select { font: inherit; }
+  button, select, summary { cursor: pointer; }
+  a { color: var(--primary); }
+  :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .icon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .icons { position: absolute; width: 0; height: 0; overflow: hidden; }
+  .wrap { max-width: 1320px; margin: auto; padding: 22px 24px 40px; }
+  .review-title, .app-title { font-size: 24px; font-weight: 700; line-height: 1.28; letter-spacing: -.035em; }
+  .review-links { display: flex; flex-wrap: wrap; gap: 0 4px; margin: 8px 0 18px; border-bottom: 1px solid var(--border); }
+  .review-links a { display: inline-flex; align-items: center; min-height: 40px; padding: 0 12px; border-bottom: 2px solid transparent; color: var(--subtle); font-weight: 600; text-decoration: none; }
+  .review-links a[aria-current="page"] { border-color: var(--primary); color: var(--fg); }
+  .preview { display: grid; gap: 12px; min-width: 0; }
+  .preview h2 { font-size: 18px; line-height: 1.35; font-weight: 650; }
+  .preview-text p { margin-top: 4px; color: var(--subtle); }
+  .app { display: grid; grid-template-columns: 52px minmax(0, 1fr); border: 1px solid var(--border); border-radius: 12px; background: var(--card); }
+  .rail { display: grid; align-content: start; justify-items: center; gap: 8px; padding: 10px 6px; border-right: 1px solid var(--border); background: var(--page); border-radius: 12px 0 0 12px; }
+  .rail-icon { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
+  .rail-icon.workspace { background: var(--primary); color: white; }
+  .rail-icon.active { background: var(--rose); color: var(--primary); }
+  .app-bar { display: flex; min-height: 52px; padding: 8px 20px; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); }
+  .breadcrumb { display: flex; min-width: 0; flex: 1; flex-wrap: wrap; align-items: center; gap: 3px 8px; color: var(--subtle); font-size: 13px; }
+  .breadcrumb strong { color: var(--fg); }
+  .breadcrumb .icon { width: 12px; height: 12px; }
+  .app-tools { display: inline-flex; gap: 16px; align-items: center; }
+  .app-body { display: grid; align-content: start; gap: 16px; min-width: 0; padding: 22px 24px 24px; }
+  .page-row { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px 12px; flex-wrap: wrap; }
+  .meta { color: var(--subtle); }
+  .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .omzet-tools { align-items: flex-start; justify-content: space-between; flex-wrap: nowrap; }
+  .omzet-tools > .controls { flex: 1; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); color: var(--fg); font-weight: 500; text-align: center; text-decoration: none; }
+  .btn:hover { background: var(--muted); }
+  .btn.primary { background: var(--primary); border-color: var(--primary); color: white; }
+  .btn.primary:hover { background: color-mix(in srgb, var(--primary) 88%, #000); }
+  .search { display: flex; align-items: center; gap: 7px; min-height: 36px; width: 224px; max-width: 100%; border: 1px solid var(--border); border-radius: 6px; padding: 0 10px; color: var(--subtle); }
+  .search input { border: 0; padding: 0; width: 100%; min-width: 0; background: transparent; color: var(--fg); }
+  .search:focus-within { outline: 2px solid var(--primary); outline-offset: 1px; }
+  .search input:focus-visible { outline: none; }
+  .search input::placeholder { color: var(--subtle); }
+  .tab-line { display: flex; align-items: stretch; gap: 4px; min-width: 0; overflow-x: auto; border-bottom: 1px solid var(--border); scrollbar-width: thin; }
+  .tab-line > * { display: inline-flex; flex: none; align-items: center; min-height: 38px; padding: 0 10px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--subtle); font-weight: 600; white-space: nowrap; }
+  .tab-line [aria-selected="true"] { color: var(--fg); border-bottom-color: var(--primary); }
+  .tab-line button:focus-visible { outline-offset: -3px; }
+  .review-choice { display: flex; align-items: baseline; gap: 12px; min-width: 0; }
+  .review-choice .tab-line { flex: 1; }
+  .review-choice > span { color: var(--subtle); font-size: 13px; }
+  .summary { display: grid; grid-template-columns: minmax(0, 270px) minmax(0, 1fr) auto 32px; align-items: center; gap: 12px 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 12px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--card)), var(--card)); box-shadow: 0 2px 5px rgb(0 0 0 / .08); }
+  .summary-head { min-width: 0; }
+  .summary-head h3 { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 650; }
+  .summary-head .icon { width: 14px; height: 14px; color: var(--primary); }
+  .summary-note, .summary-meter p { color: var(--subtle); font-size: 12px; }
+  .summary-note { margin-top: 2px; }
+  .summary-value { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+  .summary-value strong { font-size: 26px; line-height: 1; font-weight: 650; font-variant-numeric: tabular-nums; }
+  .summary-value span { color: var(--subtle); font-weight: 500; }
+  .summary-meter { display: grid; gap: 6px; min-width: 0; }
+  .summary-meter .bar { height: 10px; border-radius: 999px; background: color-mix(in srgb, var(--subtle) 25%, transparent); }
+  .summary-toggle { display: grid; place-items: center; align-self: start; width: 32px; height: 32px; border: 0; border-radius: 6px; background: transparent; color: var(--subtle); }
+  .summary-toggle:hover { background: var(--muted); }
+  .summary-toggle[aria-expanded="true"] .icon { transform: rotate(180deg); }
+  .summary-detail { grid-column: 1 / -1; min-width: 0; }
+  .summary-detail .scroll { max-height: 238px; }
+  .summary-detail td:first-child { font-weight: 600; }
+  .summary-detail th { position: sticky; top: 0; z-index: 2; color: var(--subtle); }
+  .summary-detail th.pin-left { z-index: 3; }
+  .summary-actions { min-width: 0; }
+  .opening { display: flex; align-items: center; gap: 6px; color: var(--subtle); }
+  .opening strong { color: var(--fg); }
+  .table-box { min-width: 0; border: 1px solid var(--border); border-radius: 8px; background: var(--card); }
+  .scroll { max-width: 100%; overflow: auto; border-radius: 7px; scrollbar-width: thin; }
+  .has-empty .scroll { border-radius: 7px 7px 0 0; }
+  table { width: 100%; border-collapse: separate; border-spacing: 0; white-space: nowrap; }
+  th, td { height: 40px; padding: 6px; text-align: left; }
+  th { background: var(--muted); font-weight: 500; }
+  td { background: var(--card); border-top: 1px solid var(--border); }
+  th:first-child, td:first-child { padding-left: 16px; }
+  th:last-child, td:last-child { padding-right: 16px; }
+  .pin-left { position: sticky; left: 0; z-index: 1; }
+  .pin-right { position: sticky; right: 0; z-index: 1; }
+  .number { text-align: right; font-variant-numeric: tabular-nums; }
+  .center { text-align: center; }
+  .subcell { display: block; color: var(--subtle); font-size: 12px; line-height: 1.4; }
+  .workday { display: inline-flex; padding: 3px 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--muted); color: var(--subtle); font-size: 12px; line-height: 1.3; }
+  .workday.in { border-color: color-mix(in srgb, var(--success-ink) 25%, var(--success)); background: var(--success); color: var(--success-ink); }
+  .status { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: var(--muted); color: var(--subtle); font-size: 12px; }
+  .status.success { background: var(--success); color: var(--success-ink); }
+  .status .icon { width: 12px; height: 12px; }
+  .empty { display: grid; justify-items: center; align-content: center; gap: 6px; min-height: 188px; padding: 16px; border-top: 1px solid var(--border); text-align: center; }
+  .empty h3 { font-size: 14px; font-weight: 600; }
+  .empty p { color: var(--subtle); }
+  .empty .btn { margin-top: 4px; }
+  .empty-art { display: block; width: 104px; height: 64px; color: var(--primary); }
+  .empty.compact { min-height: 160px; }
+  .filters { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr) auto; align-items: start; gap: 8px; }
+  .filters-inner { display: flex; gap: 8px; align-items: center; min-width: 0; }
+  .filter-label { white-space: nowrap; }
+  .filters [aria-pressed="true"] { border-color: var(--primary); color: var(--primary); }
+  .period { position: relative; display: inline-flex; }
+  .period select { appearance: none; padding-right: 34px; }
+  .period .icon { position: absolute; right: 10px; top: 10px; pointer-events: none; color: var(--subtle); }
+  .coverage { color: var(--subtle); }
+  .coverage summary { width: fit-content; color: var(--fg); font-weight: 600; }
+  .coverage ul { margin: 6px 0 0; padding-left: 20px; }
+  .crew-table table { min-width: 560px; }
+  .crew-table td { height: 54px; }
+  .crew-table td:first-child { min-width: 86px; }
+  .crew-table td:first-child strong { font-weight: 550; }
+  .broadcast-table table { min-width: 480px; }
+  .omzet-table table { min-width: 400px; }
+  .detail-table table { min-width: 430px; }
+  .pola-table table { min-width: 670px; }
+  .pola-table tfoot th, .pola-table tfoot td { border-top: 1px solid var(--border); background: var(--muted); }
+  .row-action { display: inline-grid; width: 36px; height: 36px; place-items: center; }
+  dialog { width: min(512px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 0; border: 1px solid var(--border); border-radius: 8px; color: var(--fg); background: var(--card); box-shadow: 0 10px 26px rgb(0 0 0 / .18); }
+  dialog::backdrop { background: var(--scrim); }
+  .dialog-head, .dialog-body, .dialog-actions { padding: 14px 18px; }
+  .dialog-head { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); }
+  .dialog-head h3 { font-size: 17px; line-height: 1.4; font-weight: 650; }
+  .warning-icon { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--warning); color: var(--warning-ink); }
+  .dialog-body { color: var(--subtle); }
+  .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; border-top: 1px solid var(--border); }
+  @media (max-width: 900px) {
+    .summary { grid-template-columns: minmax(0, 1fr) auto; }
+    .summary-toggle { grid-column: 2; grid-row: 1; }
+    .summary-meter, .summary-actions { grid-column: 1 / -1; }
+    .summary-actions .btn { width: 100%; min-height: 44px; }
+  }
+  @media (max-width: 700px) {
+    .wrap { padding: 16px 0 32px; }
+    .review-title, .preview-text, .review-choice, .coverage { padding-inline: 16px; }
+    .review-links { margin-inline: 16px; display: grid; grid-template-columns: 1fr 1fr; }
+    .review-links a { padding-inline: 6px; }
+    .app { display: block; border-inline: 0; border-radius: 0; }
+    .rail { display: none; }
+    .app-bar { min-height: 0; display: grid; grid-template-columns: 1fr auto; gap: 7px 10px; padding: 10px 16px; }
+    .breadcrumb { grid-column: 1 / -1; grid-row: 2; font-size: 12px; }
+    .app-tools { justify-self: end; }
+    .app-body { padding: 16px; }
+    .app-title { font-size: 22px; }
+    .search { width: 160px; }
+    .filters { grid-template-columns: minmax(0, 1fr) auto; }
+    .filters-inner { grid-row: 2; grid-column: 1 / -1; overflow: auto; scrollbar-width: thin; }
+    .filters-inner > * { flex: none; }
+    .filters > .btn { grid-row: 1; grid-column: 2; }
+    .broadcast-table th:first-child, .broadcast-table td:first-child { width: 96px; }
+    .broadcast-table th:nth-child(2) { min-width: 98px; }
+    .broadcast-table th:nth-child(3) { min-width: 124px; }
+    .omzet-table table { min-width: 430px; }
+    .omzet-table th:last-child { min-width: 78px; }
+    .detail-table th:nth-child(3) { padding-right: 16px; }
+    .broadcast-table .pin-right, .pola-table .pin-right { box-shadow: -2px 0 3px rgb(0 0 0 / .08); }
+    .table-box .pin-left { box-shadow: 2px 0 3px rgb(0 0 0 / .05); }
+    .toolbar-actions .btn { min-height: 44px; }
+    .review-choice { flex-wrap: wrap; gap: 2px 8px; }
+    .review-choice .tab-line { flex-basis: 100%; }
+    .dialog-actions .btn { min-height: 44px; }
+  }
+</style>
+</head>
+<body>
+<svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/><path d="M9 21v-7h6v7"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+  <symbol id="i-users" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2m20 0v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/><circle cx="9" cy="7" r="4"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9m-8 12a2 2 0 0 0 4 0"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 2.6 6.4M3 3v9h9m0-4v4l3 2"/></symbol>
+  <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h4m4 0h8M4 17h10m4 0h2M8 4v6m10 4v6"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 16v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-plus-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v8m-4-4h8"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12m0-12L6 18"/></symbol>
+  <symbol id="i-trash" viewBox="0 0 24 24"><path d="M3 6h18m-2 0-1 14H6L5 6m4 0V3h6v3m-5 4v6m4-6v6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></symbol>
+  <symbol id="i-warning" viewBox="0 0 24 24"><path d="M10.3 4.9 3.5 17a2 2 0 0 0 1.8 3h13.4a2 2 0 0 0 1.8-3L13.7 4.9a2 2 0 0 0-3.4 0ZM12 9v4m0 3h.01"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-8h.01"/></symbol>
+  <symbol id="art-file" viewBox="0 0 104 64">
+    <ellipse cx="52" cy="35" rx="43" ry="24" fill="var(--rose)"/>
+    <path d="M25 17h-6m3-3v6m61 21h8m-4-4v8" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.5" stroke-linecap="round"/>
+    <rect x="32" y="16" width="36" height="34" rx="5" fill="var(--card)" stroke="currentColor" stroke-opacity=".36" transform="rotate(-11 50 33)"/>
+    <rect x="40" y="12" width="34" height="39" rx="5" fill="var(--card)" stroke="currentColor" stroke-width="1.5"/>
+    <path d="M48 23h18m-18 7h18m-18 7h11" fill="none" stroke="currentColor" stroke-opacity=".55" stroke-width="1.5" stroke-linecap="round"/>
+  </symbol>
+  <symbol id="art-search" viewBox="0 0 104 64">
+    <use href="#art-file"/>
+    <circle cx="73" cy="43" r="9" fill="var(--card)" stroke="currentColor" stroke-width="2"/>
+    <path d="m80 50 5 5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+  </symbol>
+</svg>
+
+<main class="wrap">
+  <h1 class="review-title">Revisi uji jadwal</h1>
+  <nav class="review-links" aria-label="Pilih tampilan untuk ditinjau">
+    <a href="#analisa" aria-current="page">Analisa tim</a>
+    <a href="#tabel-kosong">Tabel kosong</a>
+    <a href="#jadwal-crew">Jadwal Crew</a>
+    <a href="#omzet">Peringatan Majoo</a>
+  </nav>
+
+  <section class="preview" data-view="analisa" data-area="Head Office" data-crumb="HRD" data-page="Jadwal">
+    <header class="preview-text">
+      <h2>Analisa tim tanpa omzet</h2>
+      <p>Pesan tampil utuh dan tombol membuka tab Omzet Majoo di Pengaturan jadwal.</p>
+    </header>
+    <div class="app-body">
+      <div class="page-row">
+        <h3 class="app-title">Jadwal</h3>
+        <div class="controls">
+          <span class="btn"><svg class="icon" aria-hidden="true"><use href="#i-history"/></svg>Riwayat versi</span>
+          <span class="btn"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Pengaturan jadwal</span>
+        </div>
+      </div>
+      <p class="meta">01 · Outlet Contoh A · Berlaku mulai 7 Des 2026</p>
+      <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input type="search" placeholder="Cari nama" aria-label="Cari nama"></label>
+      <div class="tab-line" role="tablist" aria-label="Outlet">
+        <span role="tab" aria-selected="false" aria-disabled="true">00 · Central Kitchen</span>
+        <span role="tab" aria-selected="true">01 · Outlet Contoh A</span>
+        <span role="tab" aria-selected="false" aria-disabled="true">02 · Outlet Contoh B</span>
+      </div>
+      <article class="summary" aria-labelledby="analisa-judul">
+        <div class="summary-head">
+          <h3 id="analisa-judul"><svg class="icon" aria-hidden="true"><use href="#i-users"/></svg>Analisa kebutuhan tim</h3>
+          <p class="summary-note">Belum ada data omzet pada periode ini.</p>
+          <p class="summary-value"><strong>6</strong> <span>orang aktif</span></p>
+        </div>
+        <div class="summary-meter">
+          <div class="bar" aria-hidden="true"></div>
+          <p>0 dari 7 hari draf dibandingkan</p>
+        </div>
+        <div class="summary-actions"><a class="btn primary" href="#omzet"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Buka Omzet Majoo</a></div>
+        <button type="button" class="summary-toggle" aria-label="Buka atau tutup rincian kebutuhan tim" aria-expanded="false" aria-controls="rincian-analisa"><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></button>
+        <div class="summary-detail table-box detail-table" id="rincian-analisa" hidden>
+          <div class="scroll" tabindex="0" role="region" aria-label="Tabel kebutuhan tim">
+            <table aria-label="Kebutuhan tim">
+              <thead><tr><th class="pin-left" scope="col">Hari</th><th scope="col">Status</th><th scope="col" class="number">Rata-rata omzet</th><th scope="col" class="number">Butuh</th><th scope="col" class="number">Terjadwal</th></tr></thead>
+              <tbody id="analisa-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </article>
+      <p class="opening"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Jam Outlet <strong>10.00–22.00</strong></p>
+      <div class="controls toolbar-actions">
+        <span class="btn"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Tambah orang</span>
+        <span class="btn"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Pakai pola contoh</span>
+      </div>
+      <div class="table-box pola-table">
+        <div class="scroll" tabindex="0" role="region" aria-label="Pola kerja mingguan">
+          <table aria-label="Pola kerja mingguan">
+            <thead id="pola-head"></thead>
+            <tbody id="pola-rows"></tbody>
+            <tfoot id="pola-footer"></tfoot>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="preview" data-view="tabel-kosong" data-area="Head Office" data-crumb="HRD" data-page="Broadcast" hidden>
+    <header class="preview-text">
+      <h2>Tabel kosong dengan ilustrasi</h2>
+      <p>Tabel bersama menampilkan ilustrasi dan tindakan yang sesuai saat belum ada data atau hasil pencarian dan filter kosong.</p>
+    </header>
+    <div class="review-choice">
+      <span>Keadaan contoh</span>
+      <div class="tab-line" role="tablist" aria-label="Keadaan contoh tabel" data-tabs="empty">
+        <button type="button" role="tab" aria-selected="true" aria-controls="broadcast-panel" id="empty-awal" data-value="awal">Belum ada data</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="broadcast-panel" id="empty-filter" data-value="filter" tabindex="-1">Hasil pencarian kosong</button>
+      </div>
+    </div>
+    <div class="app-body" id="broadcast-panel" role="tabpanel" aria-labelledby="empty-awal">
+      <div class="page-row">
+        <h3 class="app-title">Broadcast</h3>
+        <span class="btn primary" id="broadcast-top-action" hidden><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Buat broadcast</span>
+      </div>
+      <div class="filters" role="toolbar" aria-label="Pencarian dan filter Broadcast">
+        <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="cari-broadcast" type="search" placeholder="Cari judul…" aria-label="Cari judul"></label>
+        <div class="filters-inner">
+          <span class="btn filter-label"><svg class="icon" aria-hidden="true"><use href="#i-plus-circle"/></svg>Penerima</span>
+          <button type="button" class="btn filter-label" id="status-broadcast" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-plus-circle"/></svg>Status</button>
+          <span class="btn filter-label"><svg class="icon" aria-hidden="true"><use href="#i-calendar"/></svg>Periode</span>
+        </div>
+        <span class="btn"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Kolom</span>
+      </div>
+      <div class="table-box broadcast-table has-empty">
+        <div class="scroll" tabindex="0" role="region" aria-label="Tabel Broadcast">
+          <table aria-label="Broadcast">
+            <thead><tr><th class="pin-left" scope="col">Judul</th><th scope="col">Status</th><th scope="col">Penerima</th><th scope="col">Dikirim</th><th scope="col" class="number">Konfirmasi</th><th class="pin-right" scope="col">Aksi</th></tr></thead>
+            <tbody id="broadcast-rows" hidden>
+              <tr><td class="pin-left"><strong>Briefing</strong></td><td><span class="status success"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Terkirim</span></td><td>Team Outlet · 8</td><td>7 Des 2026</td><td class="number">—</td><td class="pin-right">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="empty" id="broadcast-empty">
+          <svg class="empty-art" viewBox="0 0 104 64" aria-hidden="true"><use id="broadcast-art" href="#art-file"/></svg>
+          <div role="status"><h3 id="broadcast-empty-title">Belum ada broadcast</h3><p id="broadcast-empty-note">Buat broadcast pertama untuk tim.</p></div>
+          <button type="button" class="btn" id="reset-broadcast" hidden><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Hapus pencarian dan filter</button>
+          <span class="btn primary" id="broadcast-empty-action"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Buat broadcast</span>
+        </div>
+      </div>
+    </div>
+    <details class="coverage" open>
+      <summary>Layar yang memakai keadaan kosong ini</summary>
+      <ul>
+        <li><strong>Head Office:</strong> Data Karyawan, Broadcast, Dokumen dan Kelola kategori, Freelance, Jadwal (pola, tambah orang, pakai pola dan riwayat), Pengaturan jadwal, Pengaturan gaji, Kelola pengguna, Maintenance, Laporan checkpoint, Ambil barang dan Atur rute.</li>
+        <li><strong>Team Outlet:</strong> Jadwal, pilihan orang saat Absenkan teman, Riwayat absen, Pengajuan saya, Pengumuman, Panduan, Freelance dan Lapor kerusakan.</li>
+        <li><strong>Central Kitchen dan Finance:</strong> Supplier, Bahan Baku, Data Pembeli, Harga Produk, Acuan Produksi dan Packing, Rencana Produksi, Log Produksi, Penjualan ke Outlet, daftar dokumen, Purchase Order, Laporan Pembayaran dan Pengaturan Wallet.</li>
+      </ul>
+      <p>Pola yang sama berlaku di tabel lain saat daftar kosong, termasuk tabel dalam kartu ringkasan bila tabelnya ditampilkan.</p>
+    </details>
+  </section>
+
+  <section class="preview" data-view="jadwal-crew" data-area="Team Outlet" data-crumb="Absensi" data-page="Jadwal" hidden>
+    <header class="preview-text">
+      <h2>Jadwal Crew per Outlet</h2>
+      <p>Crew dengan dua Outlet bisa memilih jadwal lewat tab garis bawah, sedangkan jadwal untuk satu Outlet langsung ditampilkan.</p>
+    </header>
+    <div class="review-choice">
+      <span>Keanggotaan contoh</span>
+      <div class="tab-line" role="tablist" aria-label="Keanggotaan contoh Crew" data-tabs="crew-mode">
+        <button type="button" role="tab" aria-selected="true" aria-controls="crew-panel" id="crew-dua" data-value="dua">Dua Outlet</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="crew-panel" id="crew-satu" data-value="satu" tabindex="-1">Satu Outlet</button>
+      </div>
+    </div>
+    <div class="app-body" id="crew-panel" role="tabpanel" aria-labelledby="crew-dua">
+      <h3 class="app-title">Jadwal</h3>
+      <div class="tab-line" role="tablist" aria-label="Jadwal per Outlet" data-tabs="outlet">
+        <button type="button" role="tab" aria-selected="true" aria-controls="crew-jadwal" id="outlet-a" data-value="a">01 · Outlet Contoh A</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="crew-jadwal" id="outlet-b" data-value="b" tabindex="-1">02 · Outlet Contoh B</button>
+      </div>
+      <div id="crew-jadwal" role="tabpanel" aria-labelledby="outlet-a" style="display:grid;gap:16px;min-width:0">
+        <p class="meta" id="crew-meta">01 · Outlet Contoh A · Berlaku mulai 7 Des 2026</p>
+        <p class="opening"><svg class="icon" aria-hidden="true"><use href="#i-clock"/></svg>Jam Outlet <strong id="crew-jam">10.00–22.00</strong></p>
+        <div class="table-box crew-table">
+          <div class="scroll" tabindex="0" role="region" aria-label="Jadwal Outlet, geser untuk melihat hari lainnya">
+            <table aria-label="Jadwal Outlet">
+              <thead id="crew-head"></thead>
+              <tbody id="crew-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="preview" data-view="omzet" data-area="Head Office" data-crumb="HRD › Jadwal" data-page="Pengaturan jadwal" hidden>
+    <header class="preview-text">
+      <h2>Peringatan unggah Majoo</h2>
+      <p>Ketuk Pilih berkas Majoo untuk melihat catatan yang sebelumnya ada di bawah halaman, sebelum jendela pilih berkas terbuka.</p>
+    </header>
+    <div class="app-body">
+      <h3 class="app-title">Pengaturan jadwal</h3>
+      <div class="controls omzet-tools toolbar-actions" role="toolbar" aria-label="Periode dan aksi Omzet harian">
+        <div class="controls">
+          <label class="period"><select class="btn" aria-label="Periode omzet"><option>November 2026</option></select><svg class="icon" aria-hidden="true"><use href="#i-down"/></svg></label>
+          <button type="button" class="btn" id="buka-majoo"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Pilih berkas Majoo</button>
+          <input type="file" id="berkas-majoo" accept=".xlsx" multiple hidden>
+        </div>
+        <span class="btn"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg>Kolom</span>
+      </div>
+      <div class="tab-line" role="tablist" aria-label="Pengaturan jadwal">
+        <span role="tab" aria-selected="false" aria-disabled="true">Jam kerja</span>
+        <span role="tab" aria-selected="false" aria-disabled="true">Denda telat</span>
+        <span role="tab" aria-selected="false" aria-disabled="true">Kebutuhan orang</span>
+        <span role="tab" aria-selected="true">Omzet Majoo</span>
+        <span role="tab" aria-selected="false" aria-disabled="true">Butuh per hari</span>
+        <span role="tab" aria-selected="false" aria-disabled="true">Tanggal merah</span>
+      </div>
+      <div class="table-box omzet-table has-empty">
+        <div class="scroll" tabindex="0" role="region" aria-label="Tabel Omzet harian">
+          <table aria-label="Omzet harian">
+            <thead><tr><th class="pin-left" scope="col">Tanggal</th><th scope="col">Abaikan</th><th scope="col">Outlet</th><th scope="col" class="number">Transaksi</th><th scope="col" class="number">Omzet</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="empty compact" role="status">
+          <svg class="empty-art" viewBox="0 0 104 64" aria-hidden="true"><use href="#art-file"/></svg>
+          <h3>Belum ada data omzet pada periode ini.</h3>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog id="peringatan-majoo" aria-labelledby="judul-majoo" aria-describedby="pesan-majoo">
+  <header class="dialog-head">
+    <span class="warning-icon"><svg class="icon" aria-hidden="true"><use href="#i-warning"/></svg></span>
+    <h3 id="judul-majoo">Sebelum pilih berkas Majoo</h3>
+  </header>
+  <div class="dialog-body" id="pesan-majoo">
+    <p>Pilih berkas <b>Detail Penjualan (.xlsx)</b> dari Majoo, satu berkas untuk satu Outlet.</p>
+    <p style="margin-top:10px">Setelah tersimpan, tanggal yang tidak wajar (mis. ada acara atau Outlet tutup) bisa ditandai <b>Abaikan</b> supaya tidak ikut menghitung kebutuhan orang. Tanda pada satu tanggal berlaku untuk <b>semua Outlet</b>.</p>
+  </div>
+  <footer class="dialog-actions">
+    <form method="dialog"><button type="submit" class="btn" autofocus><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg>Batal</button></form>
+    <button type="button" class="btn primary" id="lanjut-majoo"><svg class="icon" aria-hidden="true"><use href="#i-upload"/></svg>Pilih berkas</button>
+  </footer>
+</dialog>
+
+<script>
+  const views = [...document.querySelectorAll('[data-view]')];
+  const links = [...document.querySelectorAll('.review-links a')];
+  const warning = document.querySelector('#peringatan-majoo');
+  const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+  for (const view of views) {
+    const { area, crumb, page } = view.dataset;
+    const body = view.querySelector('.app-body');
+    const frame = document.createElement('div');
+    frame.className = 'app';
+    frame.innerHTML = `
+      <div class="rail" aria-hidden="true">
+        <span class="rail-icon">${icon('calendar')}</span>
+        <span class="rail-icon workspace">${icon('home')}</span>
+        <span class="rail-icon">${icon('grid')}</span>
+        <span class="rail-icon active">${icon('users')}</span>
+      </div>
+      <div>
+        <header class="app-bar">
+          ${icon('panel')}
+          <div class="breadcrumb"><span>${area}</span>${icon('right')}<span>${crumb}</span>${icon('right')}<strong>${page}</strong></div>
+          <div class="app-tools" aria-hidden="true">${icon('search')}${icon('bell')}${icon('sun')}</div>
+        </header>
+      </div>`;
+    body.before(frame);
+    frame.lastElementChild.append(body);
+  }
+
+  function showView() {
+    const requested = location.hash.slice(1);
+    const active = views.some((view) => view.dataset.view === requested) ? requested : 'analisa';
+    if (warning.open) warning.close();
+    for (const view of views) view.hidden = view.dataset.view !== active;
+    for (const link of links) {
+      if (link.hash === '#' + active) link.setAttribute('aria-current', 'page');
+      else link.removeAttribute('aria-current');
+    }
+    window.scrollTo(0, 0);
+    for (const strip of document.querySelector(`[data-view="${active}"]`).querySelectorAll('.tab-line')) {
+      const selected = strip.querySelector('[aria-selected="true"]');
+      if (selected && selected.offsetLeft + selected.offsetWidth > strip.offsetLeft + strip.clientWidth) {
+        strip.scrollLeft = selected.offsetLeft + selected.offsetWidth - strip.offsetLeft - strip.clientWidth;
+      }
+    }
+  }
+  window.addEventListener('hashchange', showView);
+
+  function bindTabs(name, onChange) {
+    const list = document.querySelector(`[data-tabs="${name}"]`);
+    const tabs = [...list.querySelectorAll('button')];
+    function activate(tab) {
+      for (const item of tabs) {
+        item.setAttribute('aria-selected', String(item === tab));
+        item.tabIndex = item === tab ? 0 : -1;
+      }
+      onChange(tab.dataset.value, tab.id);
+    }
+    for (const [index, tab] of tabs.entries()) {
+      tab.addEventListener('click', () => activate(tab));
+      tab.addEventListener('keydown', (event) => {
+        const target = { ArrowLeft: (index - 1 + tabs.length) % tabs.length,
+          ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key];
+        if (target === undefined) return;
+        event.preventDefault();
+        tabs[target].focus();
+        activate(tabs[target]);
+      });
+    }
+    return (value) => activate(tabs.find((tab) => tab.dataset.value === value));
+  }
+
+  const toggle = document.querySelector('.summary-toggle');
+  toggle.addEventListener('click', () => {
+    const detail = document.querySelector('#rincian-analisa');
+    detail.hidden = !detail.hidden;
+    toggle.setAttribute('aria-expanded', String(!detail.hidden));
+  });
+
+  const days = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+  const examples = {
+    a: { meta: '01 · Outlet Contoh A · Berlaku mulai 7 Des 2026', time: '10.00–22.00',
+      people: [['Crew 01', 'Crew', '1110011'], ['Crew 02', 'Crew', '0111110'], ['Crew 03', 'Crew', '1100111'], ['SPV 01', 'SPV', '1111100'], ['Crew 04', 'Crew', '1011110'], ['Crew 05', 'Crew', '1111001']] },
+    b: { meta: '02 · Outlet Contoh B · Berlaku mulai 8 Des 2026', time: '11.00–21.00',
+      people: [['Crew 01', 'Crew', '0001100'], ['Crew 06', 'Crew', '1110011'], ['Crew 07', 'Crew', '0111110'], ['SPV 02', 'SPV', '1100111']] }
+  };
+  const head = (pola) => `<tr><th scope="col" class="pin-left">Nama</th>${pola ? '<th scope="col">Peringatan</th>' : ''}${days.map((day) => `<th scope="col" class="center">${day}</th>`).join('')}<th scope="col" class="number">Hari</th>${pola ? '<th scope="col" class="pin-right">Aksi</th>' : ''}</tr>`;
+  const rows = (people, pola) => people.map(([name, role, week]) => `<tr>
+    <td class="pin-left"><strong>${name}</strong><span class="subcell">${role}</span></td>${pola ? '<td>—</td>' : ''}
+    ${[...week].map((value) => `<td class="center"><span class="workday${value === '1' ? ' in' : ''}">${value === '1' ? 'Masuk' : 'Libur'}</span></td>`).join('')}
+    <td class="number">${week.replaceAll('0', '').length}</td>${pola ? `<td class="pin-right"><span class="row-action" title="Keluarkan dari draf">${icon('trash')}</span></td>` : ''}</tr>`).join('');
+
+  const scheduled = days.map((_, index) => examples.a.people.filter((person) => person[2][index] === '1').length);
+  document.querySelector('#crew-head').innerHTML = head(false);
+  document.querySelector('#pola-head').innerHTML = head(true);
+  document.querySelector('#pola-rows').innerHTML = rows(examples.a.people, true);
+  document.querySelector('#pola-footer').innerHTML = [['Terjadwal', scheduled], ['Butuh', days.map(() => '—')]]
+    .map(([label, counts]) => `<tr><th scope="row" class="pin-left">${label}</th><td></td>${counts.map((count) => `<td class="center">${count}</td>`).join('')}<td></td><td class="pin-right"></td></tr>`).join('');
+  document.querySelector('#analisa-rows').innerHTML = days.map((day, index) =>
+    `<tr><td class="pin-left">${day}<span class="subcell">${7 + index} Des</span></td><td><span class="status">${icon('info')}Belum ada data</span></td><td class="number">—</td><td class="number">—</td><td class="number">${scheduled[index]}</td></tr>`
+  ).join('');
+
+  const crewSchedule = document.querySelector('#crew-jadwal');
+  const showOutlet = bindTabs('outlet', (value, label) => {
+    const outlet = examples[value];
+    document.querySelector('#crew-meta').textContent = outlet.meta;
+    document.querySelector('#crew-jam').textContent = outlet.time;
+    document.querySelector('#crew-rows').innerHTML = rows(outlet.people, false);
+    crewSchedule.querySelector('.scroll').scrollLeft = 0;
+    if (crewSchedule.hasAttribute('role')) crewSchedule.setAttribute('aria-labelledby', label);
+  });
+  bindTabs('crew-mode', (value, label) => {
+    document.querySelector('#crew-panel').setAttribute('aria-labelledby', label);
+    const hasTabs = value === 'dua';
+    document.querySelector('[data-tabs="outlet"]').hidden = !hasTabs;
+    if (hasTabs) crewSchedule.setAttribute('role', 'tabpanel');
+    else {
+      crewSchedule.removeAttribute('role');
+      crewSchedule.removeAttribute('aria-labelledby');
+    }
+    showOutlet('a');
+  });
+  showOutlet('a');
+
+  const search = document.querySelector('#cari-broadcast');
+  const status = document.querySelector('#status-broadcast');
+  let hasBroadcast = false;
+  function setStatusFilter(selected) {
+    status.setAttribute('aria-pressed', String(selected));
+    status.lastChild.textContent = selected ? 'Status · Belum konfirmasi' : 'Status';
+  }
+  function renderBroadcast() {
+    const filtered = hasBroadcast && (status.getAttribute('aria-pressed') === 'true' ||
+      !'briefing'.includes(search.value.trim().toLowerCase()));
+    const empty = !hasBroadcast || filtered;
+    document.querySelector('#broadcast-empty').hidden = !empty;
+    document.querySelector('#broadcast-rows').hidden = empty;
+    document.querySelector('.broadcast-table').classList.toggle('has-empty', empty);
+    document.querySelector('#broadcast-top-action').hidden = !hasBroadcast;
+    document.querySelector('#broadcast-empty-action').hidden = hasBroadcast;
+    document.querySelector('#reset-broadcast').hidden = !filtered;
+    document.querySelector('#broadcast-empty-title').textContent = filtered ? 'Tidak ada hasil yang cocok' : 'Belum ada broadcast';
+    document.querySelector('#broadcast-empty-note').textContent = filtered ? 'Ubah kata kunci atau filter untuk melihat hasil.' : 'Buat broadcast pertama untuk tim.';
+    document.querySelector('#broadcast-art').setAttribute('href', filtered ? '#art-search' : '#art-file');
+  }
+  bindTabs('empty', (value, label) => {
+    document.querySelector('#broadcast-panel').setAttribute('aria-labelledby', label);
+    hasBroadcast = value === 'filter';
+    search.value = hasBroadcast ? 'Jadwal libur' : '';
+    setStatusFilter(false);
+    renderBroadcast();
+  });
+  search.addEventListener('input', renderBroadcast);
+  status.addEventListener('click', () => {
+    setStatusFilter(status.getAttribute('aria-pressed') !== 'true');
+    renderBroadcast();
+  });
+  document.querySelector('#reset-broadcast').addEventListener('click', () => {
+    search.value = '';
+    setStatusFilter(false);
+    renderBroadcast();
+    search.focus();
+  });
+
+  const uploadButton = document.querySelector('#buka-majoo');
+  const fileInput = document.querySelector('#berkas-majoo');
+  uploadButton.addEventListener('click', () => warning.showModal());
+  warning.addEventListener('close', () => uploadButton.focus());
+  document.querySelector('#lanjut-majoo').addEventListener('click', () => {
+    warning.close();
+    fileInput.click();
+  });
+  fileInput.addEventListener('change', () => { fileInput.value = ''; });
+  showView();
+</script>
+</body>
+</html>
