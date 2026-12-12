@@ -208,15 +208,8 @@ test.describe("P49 Jadwal Head Office", () => {
 
     await page.goto(alamat);
     const tabel = page.getByRole("table", { name: "Pola kerja mingguan" });
-    await tabel.getByRole("button", { name: "SPV Contoh, Sen, Masuk" }).click();
     await page.locator("#jadwal-berlaku").click();
     await page.getByRole("button", { name: "29 Desember 2026", exact: true }).click();
-    const konfirmasi = page.getByRole("alertdialog", { name: "Buang perubahan?" });
-    await konfirmasi.getByRole("button", { name: "Lanjut mengubah" }).click();
-    await expect(tabel.getByRole("button", { name: "SPV Contoh, Sen, Libur" })).toBeVisible();
-    await page.locator("#jadwal-berlaku").click();
-    await page.getByRole("button", { name: "29 Desember 2026", exact: true }).click();
-    await konfirmasi.getByRole("button", { name: "Buang", exact: true }).click();
 
     await expect(tabel.getByText(wakil.nama, { exact: true })).toHaveCount(0);
     await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Libur" })).toBeVisible();

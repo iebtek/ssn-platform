@@ -21,3 +21,7 @@ Jadwal mengaktifkan pilihan sejajar bawah pada BilahAksi. Perataan dasar mengiku
 ## 5 · Tanggal berlaku
 
 Hanya Jadwal mengisi `min` pada pemilih tanggal. Pilihan tanggal sebelum hari ini WIB dinonaktifkan sejak kalender dibuka. RPC simpan sudah menolak tanggal lampau dan tes SQL P49 membuktikannya.
+
+## 6 · Mengganti tanggal draf
+
+Ganti tanggal pada Outlet yang sama memperbarui data acuan dan batas versi. Isian Alasan serta roster yang sudah diubah dipertahankan, dan status anggota mengikuti tanggal baru. Draf yang diubah tetap memakai nomor revisi awal agar versi simpanan pengguna lain tidak tertimpa. Data yang belum diubah mengikuti versi efektif tanggal baru. Dialog Buang perubahan tetap dipakai ketika pindah Outlet atau memilih Batal.

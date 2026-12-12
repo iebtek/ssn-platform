@@ -31,6 +31,7 @@ function anggotaAwal(data: DataJadwal) {
 
 function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const [data, setData] = useState(awal);
+  const [revisiDraf, aturRevisiDraf] = useState(awal.revisi);
   const [riwayat, bukaRiwayat] = useState(false);
   const [anggota, aturAnggota] = useState(() => anggotaAwal(awal));
   const [berlaku, aturBerlaku] = useState(awal.hari_ini);
@@ -59,21 +60,38 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     liburBerurutan: aturan.data?.libur_berurutan ?? false,
   });
   const dasar = anggotaAwal(data);
-  const berubah = alasan !== "" || anggota.length !== dasar.length
+  const anggotaBerubah = anggota.length !== dasar.length
     || anggota.some((orang, i) => orang.id !== dasar[i]?.id || orang.pola !== dasar[i]?.pola);
+  const berubah = alasan !== "" || anggotaBerubah;
 
   function kosongkan(terbaru: DataJadwal, tanggal = terbaru.hari_ini) {
     setData(terbaru);
+    aturRevisiDraf(terbaru.revisi);
     aturAnggota(anggotaAwal(terbaru));
     aturBerlaku(tanggal);
     aturAlasan("");
   }
 
-  async function muatDraf(tujuan: string, tanggal?: string) {
+  async function muatDraf(tujuan: string, tanggal: string, pindahTanggal = false) {
     aturSibuk(true);
     aturPesan(undefined);
     try {
-      kosongkan(await bacaJadwal(tujuan, tanggal), tanggal);
+      const terbaru = await bacaJadwal(tujuan, tanggal);
+      if (!pindahTanggal || !berubah) {
+        kosongkan(terbaru, tanggal);
+        return;
+      }
+      setData(terbaru);
+      aturBerlaku(tanggal);
+      if (anggotaBerubah) {
+        const statusTerbaru = new Map([...terbaru.anggota, ...terbaru.calon].map((orang) => [orang.id, orang]));
+        aturAnggota(anggota.map((orang) => ({
+          ...orang, ...statusTerbaru.get(orang.id), pola: orang.pola,
+          tampil: statusTerbaru.get(orang.id)?.tampil ?? false,
+        })));
+      } else {
+        aturAnggota(anggotaAwal(terbaru));
+      }
     } catch (e) {
       aturPesan({ teks: galat(e), gagal: true });
     } finally {
@@ -87,7 +105,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
       aturPesan({ teks: "Pilih hari ini atau tanggal mendatang.", gagal: true });
       return;
     }
-    batal(berubah, () => void muatDraf(outlet, tanggal));
+    void muatDraf(outlet, tanggal, true);
   }
 
   function tambah(orang: KaryawanJadwal) {
@@ -103,7 +121,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     aturPesan(undefined);
     try {
       await simpanJadwal({
-        outlet_id: outlet, berlaku_mulai: berlaku, alasan, revisi: data.revisi,
+        outlet_id: outlet, berlaku_mulai: berlaku, alasan, revisi: revisiDraf,
         anggota: anggota.map(({ id, pola }) => ({ id, pola })),
       });
       tersimpan = true;

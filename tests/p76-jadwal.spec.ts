@@ -85,6 +85,31 @@ test.describe("P76 Jadwal Head Office", () => {
     await expect(berlaku).toHaveText("22 Des 2026");
   });
 
+  test("butir 6 · pindah tanggal mempertahankan draf, pindah Outlet dan Batal tetap meminta konfirmasi", async ({ page }) => {
+    await jadwal(page);
+    await page.getByRole("button", { name: "Tambah orang", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah Crew Contoh 2", exact: true }).click();
+    const seninMasuk = page.getByRole("button", { name: "Crew Contoh 2, Sen, Masuk" });
+    await page.getByRole("button", { name: "Crew Contoh 2, Sen, Libur" }).click();
+    const alasan = page.getByRole("textbox", { name: "Alasan" });
+    await alasan.fill("Rotasi contoh");
+    const berlaku = page.getByLabel("Berlaku mulai");
+    await berlaku.click();
+    await page.getByRole("button", { name: "22 Desember 2026", exact: true }).click();
+    await expect(berlaku).toHaveText("22 Des 2026");
+    await expect(alasan).toHaveValue("Rotasi contoh");
+    await expect(seninMasuk).toBeVisible();
+    const dialog = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+    await expect(dialog).toHaveCount(0);
+    await page.getByRole("tab", { name: /02 · Outlet Uji B/ }).click();
+    await dialog.getByRole("button", { name: "Lanjut mengubah" }).click();
+    await expect(seninMasuk).toBeVisible();
+    await page.getByRole("region", { name: "Simpan jadwal" }).getByRole("button", { name: "Batal", exact: true }).click();
+    await dialog.getByRole("button", { name: "Buang", exact: true }).click();
+    await expect(seninMasuk).toHaveCount(0);
+    await expect(alasan).toHaveValue("");
+  });
+
   test("butir 2 · Snapshot versi memakai pagination yang sama", async ({ page }) => {
     const versi = { id: 1, berlaku_mulai: hariIni, peran_penyimpan: "hrd", alasan: "Pola uji",
       disimpan_pada: hariIni + "T00:00:00Z", perubahan: [], diganti: false };
