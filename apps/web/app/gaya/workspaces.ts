@@ -35,7 +35,7 @@ export const headOffice: Workspace = {
   subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
-    { name: "HRD", children: ["Data Karyawan", "Verifikasi pengajuan", "Jadwal", "Pengaturan jadwal"] },
+    { name: "HRD", children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal", "Pengaturan jadwal"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen"], legacy: true },
     { name: "Gaji", children: ["Pengaturan gaji"] },
@@ -73,6 +73,10 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
     );
   }
   // Rute detail dan pengalihan tetap memakai penjaga akses, tanpa masuk menu pencarian.
+  const grupAbsen = space.slug === outlet.slug && space.groups.find((group) => group.name === "Absensi");
+  if (sertakanAcuan && grupAbsen) {
+    items.push({ name: "Freelance", path: "/outlet/freelance/", group: grupAbsen });
+  }
   if (sertakanAcuan && space.slug === outlet.slug && space.groups.some((group) => group.name === "Panduan")) {
     const group = { name: "Panduan" };
     items.push(

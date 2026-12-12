@@ -593,6 +593,27 @@ isOneToOne: false
 "hrd_boleh_baca_foto_absen":
 { Args: { "jalur": string }; Returns: boolean
                            },
+"hrd_baca_shift_freelance":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_boleh_baca_foto_freelance":
+{ Args: { "jalur": string }; Returns: boolean
+                           },
+"hrd_catat_freelance":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_isi_pulang_freelance":
+{ Args: { "p_alasan": string,"p_pulang": string,"p_shift": string }; Returns: undefined
+                           },
+"hrd_putus_shift_freelance":
+{ Args: { "p_catatan": string,"p_setuju": boolean,"p_shift": string }; Returns: undefined
+                           },
+"hrd_freelance_siap_bayar":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_cari_freelance":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "hrd_catat_absen":
 { Args: { "data": Json }; Returns: Json
                            },
@@ -609,6 +630,9 @@ isOneToOne: false
 { Args: { "data"?: Json }; Returns: Json
                            },
 "hrd_daftar_dokumen":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_daftar_freelance":
 { Args: { "data": Json }; Returns: Json
                            },
 "hrd_detail_onboarding":
