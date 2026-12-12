@@ -21,6 +21,12 @@
 - `tests/p49-jadwal.spec.ts` lulus 3 skenario per profil di Chromium 360, Chromium 1280, dan WebKit 360. Browser memakai respons jadwal fiktif dan login lokal. SQL menguji akses sungguhan ke RPC.
 - `tests/keseragaman-daftar.spec.ts` lulus di Chromium 360 dan Chromium 1280. Percobaan awal tertahan karena Storage lokal belum aktif untuk unggahan nota uji. Pengulangan dengan Storage aktif lulus.
 
+## Tindak lanjut CI 48939622685
+
+- Penjaga BilahAksi mendeteksi rute Jadwal, lalu menunggu tombol Buat dokumen yang tidak ada di layar itu. Tes kini langsung membuka Jadwal, memeriksa tombol Batal dan Simpan versi, lalu mengukur posisi bilah.
+- Uji ulang lokal lulus 11 kasus. Penjaga bilah lulus di Chromium 360 dan 1280. Tiga alur Jadwal lulus di masing-masing profil, termasuk WebKit 360. Sesuai cakupan penjaga, pengukuran bilah Jadwal hanya berjalan di Chromium.
+- WebKit (1/3) pada run tersebut berhenti sebelum tes karena repositori paket Microsoft untuk Ubuntu mengembalikan HTTP 403. Hasil CI setelah push masih menunggu pemantau.
+
 ## Pembanding Supplier
 
 Riwayat versi dan Supplier dibuka pada ukuran yang sama dengan 26 baris uji. Posisi kiri judul, bilah cari, serta tabel sama pada kedua layar di 360 dan 1280 px. Kotak cari sama-sama 160 × 32 px di HP dan 224 × 32 px di laptop. Pagination berada 16 px dari dasar kartu pada kedua layar. Matriks jadwal yang dapat diedit mengikuti pola tabel isian. Kartu Analisa tertutup dan terbuka memakai komponen dari panduan kartu ringkasan.
