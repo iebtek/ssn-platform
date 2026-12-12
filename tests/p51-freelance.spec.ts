@@ -88,6 +88,11 @@ const test = dasar.extend<{ registri: RegistriUji }>({
       });
     } finally {
       sql(`begin;
+        delete from hrd.freelance_absen where shift_id in (
+          select s.id from hrd.freelance_shift s join hrd.freelance f on f.id=s.freelance_id
+          where f.pelaku_daftar_id in ('${crew}','${pelakuLain}'));
+        delete from hrd.freelance_shift where freelance_id in (select id from hrd.freelance
+          where pelaku_daftar_id in ('${crew}','${pelakuLain}'));
         delete from hrd.freelance where pelaku_daftar_id in ('${crew}','${pelakuLain}');
         delete from hrd.karyawan where id in ('${crew}','${pelakuLain}');
         delete from auth.users where id='${uid}';
@@ -139,6 +144,8 @@ test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async 
     const halaman = page.getByRole("navigation", { name: "Pagination tabel" });
     await expect(halaman).toBeVisible();
     await expect(tabel.getByRole("row")).toHaveCount(26);
+    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await expect(tabel.getByRole("columnheader").last()).toHaveText("Aksi");
     await expect(tabel).toContainText(registri.namaOutlet);
     await expect(tabel).not.toContainText(registri.wa);
     await expect(tabel).not.toContainText(registri.rekening);
@@ -196,10 +203,11 @@ test("HRD tidak membuka halaman registri Crew", async ({ browser }, info) => {
   }
 });
 
-test("Formulir menandai masing-masing nomor duplikat dan menampilkan satu hasil pendaftaran", async ({ browser, registri }, info) => {
+test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", async ({ browser, registri }, info) => {
   const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
   try {
     const page = await context.newPage();
+    await kameraTiruan(page);
     await page.goto(alamat);
     const daftarBaru = page.getByRole("button", { name: "Daftar freelance baru" });
     await daftarBaru.click();
@@ -210,7 +218,7 @@ test("Formulir menandai masing-masing nomor duplikat dan menampilkan satu hasil 
     const nama = page.getByRole("textbox", { name: "Nama lengkap", exact: true });
     const wa = page.getByRole("textbox", { name: "No. WhatsApp", exact: true });
     const rekening = page.getByRole("textbox", { name: "No. rekening / e-wallet", exact: true });
-    const simpan = page.getByRole("button", { name: "Daftarkan" });
+    const simpan = page.getByRole("button", { name: "Lanjut ke selfie" });
     const duplikat = "Nomor sudah terdaftar";
     const waInternasional = "+62 " + registri.wa.slice(1, 6) + "-" + registri.wa.slice(6);
     const rekeningBerformat = registri.rekening.slice(0, 5) + "." + registri.rekening.slice(5);
@@ -257,12 +265,94 @@ test("Formulir menandai masing-masing nomor duplikat dan menampilkan satu hasil 
     await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
     await page.getByRole("option", { name: "BCA", exact: true }).click();
     await simpan.click();
-    await expect(page.getByText("Freelance terdaftar.", { exact: true })).toHaveCount(1);
-    await expect(cari).toHaveValue(registri.namaBaru);
-    await expect(tabel.getByRole("cell", { name: registri.namaBaru, exact: true })).toHaveCount(1);
-    await expect(tabel).not.toContainText(registri.waBaru);
-    await expect(tabel).not.toContainText(registri.rekeningBaru);
+    await selfie(page, registri.namaBaru);
+    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("button", { name: "Kirim absen masuk" }).click();
+    const hasil = page.getByRole("status").filter({ has: page.getByRole("heading", { name: /^Tercatat/ }) });
+    await expect(hasil).toHaveCount(1);
+    await expect(hasil).toContainText("Berjalan");
+    await expect(hasil.getByText("Pulang", { exact: true })).toHaveCount(0);
+    await bukti(page, info, "fl2");
+    await page.getByRole("button", { name: "Ke daftar freelance" }).click();
+    await cari.fill(registri.namaBaru);
+    const baris = tabel.getByRole("row").filter({ hasText: registri.namaBaru });
+    await expect(baris).toHaveCount(1);
+    await expect(baris).not.toContainText(registri.waBaru);
+    await expect(baris).not.toContainText(registri.rekeningBaru);
+    await baris.getByRole("button", { name: "Absen pulang " + registri.namaBaru, exact: true }).click();
+    await selfie(page, registri.namaBaru);
+    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("button", { name: "Kirim absen pulang" }).click();
+    await expect(hasil).toContainText("Menunggu HRD");
+    await expect(hasil.getByText("Pulang", { exact: true })).toHaveCount(0);
+
   } finally {
     await context.close();
   }
 });
+
+
+test("Crew menyimpan selfie offline dan menyinkronkan shift setelah tersambung", async ({ browser, registri }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
+  try {
+    const page = await context.newPage();
+    await kameraTiruan(page);
+    await page.goto(alamat);
+    await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(registri.namaPertama);
+    const masuk = page.getByRole("button", { name: "Absen masuk " + registri.namaPertama, exact: true });
+    await expect(masuk).toBeEnabled();
+    await context.setOffline(true);
+    await masuk.click();
+    await selfie(page, registri.namaPertama);
+    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("button", { name: "Kirim absen masuk" }).click();
+    await expect(page.getByText("Absen tertunda sampai kiriman diterima server.")).toBeVisible();
+    await page.getByRole("button", { name: "Absen pulang " + registri.namaPertama, exact: true }).click();
+    await selfie(page, registri.namaPertama);
+    await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
+    await page.getByRole("button", { name: "Kirim absen pulang" }).click();
+    await expect(page.getByText("Absen tertunda sampai kiriman diterima server.")).toBeVisible();
+    await context.setOffline(false);
+    const hasil = page.getByRole("status").filter({ has: page.getByRole("heading", { name: /^Tercatat/ }) });
+    await expect(hasil).toContainText("Offline");
+    await expect(hasil).toContainText("Menunggu HRD");
+  } finally {
+    await context.close();
+  }
+});
+
+async function kameraTiruan(page: Page) {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
+      getCurrentPosition: (_ok: unknown, gagal: (e: { code: number }) => void) => gagal({ code: 2 }),
+    } });
+    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
+      async getUserMedia() {
+        const kanvas = document.createElement("canvas");
+        kanvas.width = 160;
+        kanvas.height = 240;
+        const gambar = kanvas.getContext("2d")!;
+        const aliran = kanvas.captureStream(8);
+        const jam = window.setInterval(() => {
+          gambar.fillStyle = "tan";
+          gambar.fillRect(0, 0, 160, 240);
+        }, 100);
+        aliran.getTracks().forEach((t) => {
+          const stop = t.stop.bind(t);
+          t.stop = () => { window.clearInterval(jam); stop(); };
+        });
+        return aliran;
+      },
+    } });
+  });
+}
+
+async function selfie(page: Page, nama: string) {
+  const kamera = page.getByRole("dialog");
+  await expect(kamera.getByRole("heading", { name: new RegExp(nama, "i") })).toBeVisible();
+  const potret = kamera.getByRole("button", { name: "Potret" });
+  await expect(potret).toBeEnabled();
+  await potret.click();
+  await kamera.getByRole("button", { name: "Pakai foto" }).click();
+  await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
+}

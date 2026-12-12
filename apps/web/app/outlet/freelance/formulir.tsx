@@ -17,6 +17,10 @@ import {
 import { daftarFreelance, type IsianFreelance, type KolomNomor } from "./data";
 
 const langkah = [{ judul: "Data diri" }, { judul: "Selfie" }, { judul: "Kirim" }];
+
+export function LangkahFreelance({ aktif }: { aktif: number }) {
+  return <Stepper langkah={langkah} aktif={aktif} />;
+}
 const bankLain = "lainnya";
 const bank = ["BCA", "BRI", "BNI", "Mandiri", "BSI", "CIMB Niaga", "SeaBank", "Jago", "DANA", "OVO", "GoPay", "ShopeePay"]
   .map((label) => ({ label, value: label })).concat({ label: "Lainnya", value: bankLain });
@@ -25,7 +29,7 @@ type GalatIsian = Partial<Record<keyof IsianFreelance, string>>;
 
 export function FormulirFreelance({ kembali, selesai }: {
   kembali: () => void;
-  selesai: (nama: string) => void;
+  selesai: (orang: { id: string; nama: string }) => void;
 }) {
   const form = useRef<HTMLFormElement>(null);
   const [data, setData] = useState(kosong);
@@ -70,7 +74,7 @@ export function FormulirFreelance({ kembali, selesai }: {
       if ("duplikat" in hasil) {
         tandai(Object.fromEntries(hasil.duplikat.map((k) => [k, "Nomor sudah terdaftar"])), hasil.duplikat[0]);
       } else {
-        selesai(hasil.nama);
+        selesai(hasil);
       }
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Pendaftaran freelance belum berhasil. Coba lagi.");
@@ -90,7 +94,7 @@ export function FormulirFreelance({ kembali, selesai }: {
   return <form ref={form} className={formHalaman} onSubmit={simpan}>
     <KembaliInduk judul="Freelance" href="/outlet/freelance/" kembali={() => { if (!sibuk) kembali(); }} />
     <h1 className={judulHalaman}>Daftar freelance baru</h1>
-    <Stepper langkah={langkah} aktif={0} />
+    <LangkahFreelance aktif={0} />
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <Card className={kartuIsian + " gap-3"}>
       <h2 className="font-semibold">Data freelance</h2>
@@ -110,6 +114,6 @@ export function FormulirFreelance({ kembali, selesai }: {
       </div>
     </Card>
     <BilahAksi label="Aksi pendaftaran" sekunder={[{ aksi: "batal", label: "Batal", jalankan: kembali, disabled: sibuk }]}
-      utama={<Button data-utama type="submit" disabled={sibuk}>{sibuk ? "Menyimpan…" : "Daftarkan"}</Button>} />
+      utama={<Button data-utama type="submit" disabled={sibuk}>{sibuk ? "Menyimpan…" : "Lanjut ke selfie"}</Button>} />
   </form>;
 }

@@ -87,7 +87,7 @@ async function buka(page: Page, path: string) {
       await expect(utama(page)).toHaveCount(0);
       await tombol(page, "Daftar freelance baru").click();
       const bilah = page.getByRole("region", { name: "Aksi pendaftaran", exact: true });
-      await expect(bilah.getByRole("button", { name: "Daftarkan", exact: true })).toBeVisible();
+      await expect(bilah.getByRole("button", { name: "Lanjut ke selfie", exact: true })).toBeVisible();
       return;
     }
     await rpc(page, "hrd_spk_saya", null);

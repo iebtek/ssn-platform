@@ -33,13 +33,13 @@ export type IsianFreelance = {
 export type KolomNomor = "nomor_whatsapp" | "nomor_rekening";
 
 export async function daftarFreelance(isian: IsianFreelance): Promise<
-  { nama: string } | { duplikat: KolomNomor[] }
+  { id: string; nama: string } | { duplikat: KolomNomor[] }
 > {
   const { data, error } = await db().rpc("hrd_daftar_freelance", { data: isian });
   if (error?.code === "42501") throw new Error("Pendaftaran hanya tersedia untuk Crew Team Outlet.");
   if (error?.code === "P0001") throw new Error(error.message);
   if (!error && data && typeof data === "object" && !Array.isArray(data)) {
-    if (typeof data.id === "string" && typeof data.nama === "string") return { nama: data.nama };
+    if (typeof data.id === "string" && typeof data.nama === "string") return { id: data.id, nama: data.nama };
     if (Array.isArray(data.duplikat)) {
       const duplikat = data.duplikat.filter((k): k is KolomNomor =>
         k === "nomor_whatsapp" || k === "nomor_rekening");

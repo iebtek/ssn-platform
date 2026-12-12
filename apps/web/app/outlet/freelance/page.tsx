@@ -16,7 +16,7 @@ import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { useAkses } from "../../masuk/sesi";
 import { bacaHariAbsen, jamTampil, labelAbsen } from "../../_hrd/absensi/data";
 import { bacaFreelance, type HasilFreelance, type SubjekFreelance } from "./data";
-import { FormulirFreelance } from "./formulir";
+import { FormulirFreelance, LangkahFreelance } from "./formulir";
 import { useAntreanFreelance } from "./antrean";
 import { FreelanceTercatat, ShiftFreelance } from "./shift";
 import { LabelShiftFreelance, statusFreelance } from "./status";
@@ -33,6 +33,7 @@ function DaftarFreelance() {
   const [page, setPage] = useState(1);
   const [formulir, setFormulir] = useState(false);
   const [subjek, setSubjek] = useState<SubjekFreelance>();
+  const [baru, setBaru] = useState(false);
   const [hasil, setHasil] = useState<HasilFreelance>();
   const antre = useAntreanFreelance(akun, (nilai) => {
     if (!formulir && !subjek) setHasil(nilai);
@@ -57,6 +58,7 @@ function DaftarFreelance() {
       nama: labelAbsen(jenis), ikon: jenis === "masuk" ? LogIn : LogOut,
       disabled: antre.sibuk || !akun || (jenis === "pulang" && !!hari.data?.pengumuman),
       jalankan: () => {
+        setBaru(false);
         setSubjek({ id: orang.id, nama: orang.nama, jenis, shift_id: jenis === "pulang" ? shift ?? undefined : undefined });
       },
     }] : [];
@@ -77,10 +79,10 @@ function DaftarFreelance() {
   if (formulir) return <FormulirFreelance kembali={() => {
     setFormulir(false);
     muat.segarkan();
-  }} selesai={(nama) => {
+  }} selesai={(orang) => {
     setFormulir(false);
-    setCari(nama);
-    setPage(1);
+    setBaru(true);
+    setSubjek({ ...orang, jenis: "masuk" });
     muat.segarkan();
   }} />;
 
@@ -92,6 +94,7 @@ function DaftarFreelance() {
     </section>;
     return <ShiftFreelance key={subjek.id} subjek={subjek} hari={hari.data} sibuk={antre.sibuk}
       kembali={() => setSubjek(undefined)}
+      stepper={baru ? (langkah) => <LangkahFreelance aktif={langkah} /> : undefined}
       kirim={async (kiriman) => {
         const catatan = await antre.kirim(kiriman);
         if (!catatan) return;
