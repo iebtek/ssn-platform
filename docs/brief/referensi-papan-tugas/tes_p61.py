@@ -46,7 +46,7 @@ def kotak_antrean(todo, panel_uji=panel):
 class AntreanTest(unittest.TestCase):
     def test_campuran_mendahulukan_siap_dan_membagi_jumlah(self):
         baris = kotak_antrean(tertahan + siap)
-        self.assertIn("2 waiting · 2 paused", baris[0])
+        self.assertIn("2 To Do · 2 Menunggu aba-aba", baris[0])
         self.assertIn("1! P-UJI-B", baris[1])
         self.assertIn("2  P-UJI-A", baris[2])
         self.assertIn("3  P-UJI-D", baris[3])
@@ -57,13 +57,13 @@ class AntreanTest(unittest.TestCase):
 
     def test_semua_tertahan_menunggu_owner(self):
         baris = kotak_antrean(tertahan)
-        self.assertIn("0 waiting · 2 paused", baris[0])
+        self.assertIn("0 To Do · 2 Menunggu aba-aba", baris[0])
         self.assertIn("Menunggu aba-aba Owner.", baris[-2])
         self.assertNotIn("agent kosong", "\n".join(baris))
 
-    def test_tanpa_tunggu_aba_tampilan_lama(self):
+    def test_tanpa_tunggu_aba_hanya_to_do(self):
         baris = kotak_antrean(siap)
-        self.assertRegex(baris[0], r"^┌─ AGENT QUEUE ─+ 2 waiting ┐$")
+        self.assertRegex(baris[0], r"^┌─ AGENT QUEUE ─+ 2 To Do ┐$")
         self.assertRegex(baris[1], r"^│ 1! P-UJI-B +Siap urgent +10 mnt │$")
         self.assertRegex(baris[2], r"^│ 2  P-UJI-A +Siap biasa +20 mnt │$")
         self.assertIn("Nomor 1 jalan begitu ada agent kosong.", baris[-2])
@@ -78,7 +78,7 @@ class AntreanTest(unittest.TestCase):
         self.assertEqual([t["kode"] for t, _ in panel.antrean_agent(todo, set(), set())],
                          ["P-UJI-B", "P-UJI-E", "P-UJI-A", "P-UJI-D", "P-UJI-F", "P-UJI-C"])
         baris = kotak_antrean(todo)
-        self.assertIn("3 waiting · 3 paused", baris[0])
+        self.assertIn("3 To Do · 3 Menunggu aba-aba", baris[0])
         self.assertIn("+2 more", baris[5])
         self.assertNotIn("P-UJI-F", "\n".join(baris))
 

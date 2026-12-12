@@ -16,6 +16,7 @@ spec = importlib.util.spec_from_file_location("runner_ci", LOKASI / "web-runner-
 panel = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(panel)
 KINI = datetime(2026, 12, 11, 7, tzinfo=timezone.utc)
+HEADER_BACKLOG = "| Judul | Modul | Jenis | Tanggal | Catatan |\n|---|---|---|---|---|\n"
 
 
 class DataTest(unittest.TestCase):
@@ -23,9 +24,28 @@ class DataTest(unittest.TestCase):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
         self.root = Path(folder.name)
+        (self.root / "docs").mkdir()
+        self.backlog = self.root / "docs/backlog.md"
+        self.backlog.write_text(HEADER_BACKLOG, encoding="utf-8")
 
     def tulis(self, nama, data):
         (self.root / nama).write_text(json.dumps(data), encoding="utf-8")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.root), *args], text=True).strip()
+
+    def commit_uji(self, judul):
+        self.git("-c", "user.name=QA", "-c", "user.email=", "commit", "-qm", judul, "--allow-empty")
+        return self.git("rev-parse", "HEAD")
+
+    def mulai_git(self):
+        self.git("init", "-qb", "main")
+        kepala = self.commit_uji("Awal")
+        self.git("update-ref", "refs/remotes/origin/main", kepala)
+        return kepala
+
+    def gabung_cabang_uji(self, cabang):
+        self.git("-c", "user.name=QA", "-c", "user.email=", "merge", "--no-ff", "-qm", "Gabung tugas uji", cabang)
 
     def test_checkpoint_memakai_waktu_ubah_bukan_isi(self):
         path = self.root / "pm-cek.txt"
@@ -144,7 +164,7 @@ class DataTest(unittest.TestCase):
         ci = {"codex/p5": {"status": "running", "run": 99, "duration": 3}}
         tasks, agents, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, ci)
         self.assertFalse(hilang)
-        self.assertEqual(["active", "urgent", "owner", "held", "blocked", "todo"], [t["status"] for t in tasks[:6]])
+        self.assertEqual(["active", "urgent", "owner", "todo", "held", "blocked"], [t["status"] for t in tasks[:6]])
         self.assertEqual(["P17", "P16", "P15", "P14", "P13"], [t["code"] for t in tasks[6:]])
         self.assertEqual(["waitingCI", "asking", "idle", "idle"], [a["status"] for a in agents])
         self.assertEqual([False, True, False, False], [a["stale"] for a in agents])
@@ -222,7 +242,7 @@ class DataTest(unittest.TestCase):
         self.tulis("agents.json", [dict(agen, mulai=None)])
         self.assertIsNone(baca_agent()[0]["progress"])
 
-    def test_antrean_urut_mendesak_dan_mengecualikan_tugas_ditahan_atau_terisi(self):
+    def test_antrean_urut_mendesak_dan_mengecualikan_tugas_menunggu_aba_aba_atau_terisi(self):
         self.tulis("papan.json", {"todo": [
             dict(kode="P1", antre_sejak="2026-12-10T09:00:00+07:00"),
             dict(kode="P2", antre_sejak="2026-12-10T10:00:00+07:00", urgent=True),
@@ -236,9 +256,178 @@ class DataTest(unittest.TestCase):
         tasks, _, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
         self.assertEqual([("P2", 1), ("P3", 2), ("P1", 3)],
                          [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
-        self.assertEqual(["P2", "P3", "P1"], [t["code"] for t in tasks if t["status"] == "queued"])
+        self.assertEqual(["P3", "P1", "P6", "P7"], [t["code"] for t in tasks if t["status"] == "todo"])
+        self.assertEqual("urgent", next(t["status"] for t in tasks if t["code"] == "P2"))
         self.assertEqual("held", next(t["status"] for t in tasks if t["code"] == "P4"))
         self.assertFalse(panel.antrean([t for t in tasks if t["code"] in {"P4", "P5", "P6", "P7", "P8"}]))
+
+    def test_status_bug_dan_menunggu_aba_aba(self):
+        sejak = "2026-12-10T09:00:00+07:00"
+        self.tulis("papan.json", {"todo": [
+            dict(kode="BUG-1", jenis="bug"),
+            dict(kode="BUG-2", jenis="bug", antre_sejak=sejak),
+            dict(kode="BUG-3", jenis="bug", urgent=True),
+            dict(kode="BUG-4", jenis="bug", urgent=True, antre_sejak=sejak),
+            dict(kode="BUG-5", jenis="bug", judul="⏸ Tunggu"),
+            dict(kode="BUG-6", jenis="bug", tunggu_aba=True, antre_sejak=sejak),
+            dict(kode="BUG-7", jenis="bug", tahan_public=True),
+            dict(kode="BUG-8", jenis="bug"),
+        ]})
+        self.tulis("agents.json", [dict(agent="C#1", brief="BUG-8", judul="Terisi", cabang="codex/bug-8")])
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual([
+            ("BUG-4", "urgent", 1), ("BUG-3", "urgent", None), ("BUG-2", "todo", 2),
+            ("BUG-8", "todo", None), ("BUG-5", "held", None), ("BUG-6", "held", None),
+            ("BUG-7", "held", None), ("BUG-1", "backlog", None),
+        ], [(t["code"], t["status"], t["queueRank"]) for t in tasks])
+        self.assertEqual(["Owner · ACC", "Owner · Aba-aba", "Owner · ACC"],
+                         [t["wait"] for t in tasks if t["status"] == "held"])
+
+    def test_cabang_tanpa_commit_tetap_terhambat_di_kepala_main_dan_setelah_main_maju(self):
+        self.mulai_git()
+        self.git("branch", "codex/p49")
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [dict(kode="P50", tunggu_aba=True, menunggu_tugas="P49")]})
+
+        for posisi in ("kepala main", "main sudah maju"):
+            with self.subTest(posisi=posisi):
+                if posisi == "main sudah maju":
+                    self.commit_uji("Kemajuan main")
+                    self.git("update-ref", "refs/remotes/origin/main", "main")
+                tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+                self.assertFalse(hilang)
+                self.assertEqual([("blocked", "Menunggu P49 digabung")], [(t["status"], t["wait"]) for t in tasks])
+
+    def test_status_dan_antrean_pulih_saat_cabang_dependensi_digabung_no_ff(self):
+        self.mulai_git()
+        self.git("checkout", "-qb", "codex/p49")
+        self.commit_uji("P49 contoh")
+        self.git("checkout", "-q", "main")
+        self.gabung_cabang_uji("codex/p49")
+        sejak = "2026-12-10T09:00:00+07:00"
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [
+            dict(kode="P50", judul="⏸ Uji", tunggu_aba=True, menunggu_tugas=["P49"]),
+            dict(kode="P51", antre_sejak=sejak, menunggu_tugas="p49"),
+            dict(kode="P52", antre_sejak=sejak),
+            dict(kode="BUG-1", jenis="bug"),
+        ], "prod": [dict(kode="P10", dites=True)]})
+
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual(["todo", "backlog", "blocked", "blocked", "done"], [t["status"] for t in tasks])
+        self.assertEqual([("P50", "Menunggu P49 digabung"), ("P51", "Menunggu P49 digabung")],
+                         [(t["code"], t["wait"]) for t in tasks if t["status"] == "blocked"])
+        self.assertEqual([("P52", 1)], [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
+
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual(["todo", "todo", "held", "backlog", "done"], [t["status"] for t in tasks])
+        self.assertEqual([("P51", 1), ("P52", 2)], [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
+        self.assertEqual("Owner · Aba-aba", next(t["wait"] for t in tasks if t["code"] == "P50"))
+
+    def test_dependensi_memakai_riwayat_cabang_agent_dan_ref_remote_bug(self):
+        self.mulai_git()
+        self.git("checkout", "-qb", "codex/p49-review")
+        self.commit_uji("P49 contoh")
+        self.git("checkout", "-q", "main")
+        self.gabung_cabang_uji("codex/p49-review")
+        self.git("checkout", "-qb", "codex/bug-9")
+        self.git("update-ref", "refs/remotes/origin/codex/bug-9", self.commit_uji("Bug contoh"))
+        self.git("checkout", "-q", "main")
+        self.gabung_cabang_uji("refs/remotes/origin/codex/bug-9")
+        self.git("branch", "-d", "codex/bug-9")
+        self.git("update-ref", "refs/remotes/origin/main", "main")
+        (self.root / "docs/brief").mkdir()
+        (self.root / "docs/brief/P49-uji.md").touch()
+        self.tulis("agents.json", [dict(agent="C#1", judul="Siaga", sesi_cabang={"codex/p49-review": "sesi fiktif"})])
+        self.tulis("papan.json", {"todo": [dict(kode="P50", judul="⏸ Tunggu", menunggu_tugas=["P49", "BUG-9"])]})
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual([("held", "Owner · ACC")], [(t["status"], t["wait"]) for t in tasks])
+
+    def test_dependensi_prod_dan_done_terpenuhi_kode_asing_tetap_tampil_maksimal_tiga(self):
+        self.mulai_git()
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [
+            dict(kode="P50", menunggu_tugas=["P9", "P98", "P10", " P99 ", "p98", "P100", "P101", "P102"]),
+            dict(kode="P51", menunggu_tugas="P9"),
+        ], "prod": [dict(kode="P9"), dict(kode="P10", dites=True)]})
+        tasks, _, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertFalse(hilang)
+        self.assertEqual([("P9", "owner"), ("P51", "todo"), ("P50", "blocked"), ("P10", "done")],
+                         [(t["code"], t["status"]) for t in tasks])
+        self.assertEqual("Menunggu P98, P99, P100 +2 digabung", tasks[2]["wait"])
+
+    def test_snapshot_dependensi_gagal_git_menampilkan_peringatan_tanpa_jatuh(self):
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [dict(kode="P50", tunggu_aba=True, menunggu_tugas="P49"), dict(kode="P49")]})
+        sumber = panel.Sumber(self.root, self.root, self.root)
+
+        def periksa():
+            data = sumber.snapshot()
+            self.assertIn("referensi Git dependensi tugas", data["error"])
+            self.assertEqual([("P49", "todo"), ("P50", "blocked")], [(t["code"], t["status"]) for t in data["tasks"]])
+            self.assertEqual("Menunggu P49 digabung", data["tasks"][1]["wait"])
+
+        with patch.object(sumber.gh, "ambil", return_value=([], {}, [])):
+            periksa()
+            self.mulai_git()
+            periksa()
+            self.git("checkout", "-qb", "codex/p49")
+            self.commit_uji("P49 contoh")
+            self.git("checkout", "-q", "main")
+            self.gabung_cabang_uji("codex/p49")
+            self.git("update-ref", "refs/remotes/origin/main", "main")
+            run = subprocess.run
+            for perintah in ("rev-list", "merge-base"):
+                with self.subTest(perintah=perintah):
+                    def git_gagal(args, **kwargs):
+                        if args[3:4] == [perintah]:
+                            return subprocess.CompletedProcess(args, 128, "", "Git gagal")
+                        return run(args, **kwargs)
+
+                    with patch.object(panel.subprocess, "run", side_effect=git_gagal):
+                        periksa()
+            data = sumber.snapshot()
+            self.assertFalse(data["error"])
+            self.assertEqual("held", data["tasks"][1]["status"])
+
+    def test_snapshot_backlog_memuat_modul_catatan_tanpa_kode_dan_tautan(self):
+        self.backlog.write_text(HEADER_BACKLOG +
+                                "| Ide contoh | CK | ide | | |\n"
+                                "| Bug contoh | | bug | | |\n"
+                                r"| Tugas \| pilihan | Alat PM | tugas | | Ditunda \| periksa lagi |" + "\n",
+                                encoding="utf-8")
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [{"kode": "P1"}]})
+        sumber = panel.Sumber(self.root, self.root, self.root)
+        dokumen = {"p1": {"brief": "https://example.invalid/p1"}}
+        with (patch.object(sumber.gh, "ambil", return_value=([], {}, [])),
+              patch.object(panel, "dokumen_terverifikasi", return_value=dokumen)):
+            data = sumber.snapshot()
+        self.assertFalse(data["error"])
+        self.assertEqual(dokumen, data["documents"])
+        backlog = [t for t in data["tasks"] if t["status"] == "backlog"]
+        self.assertEqual([(None, "Ide contoh", "CK", ""), (None, "Bug contoh", "", ""),
+                          (None, "Tugas | pilihan", "Alat Orchestrator", "Ditunda | periksa lagi")],
+                         [(t["code"], t["title"], t["modul"], t["note"]) for t in backlog])
+
+    def test_snapshot_tetap_tersedia_saat_backlog_hilang_atau_rusak(self):
+        self.tulis("agents.json", [])
+        self.tulis("papan.json", {"todo": [{"kode": "P1"}]})
+        sumber = panel.Sumber(self.root, self.root, self.root)
+        with patch.object(sumber.gh, "ambil", return_value=([], {}, [])):
+            self.backlog.unlink()
+            for isi in (None, b"\xff", b"Bukan tabel", (HEADER_BACKLOG + "| Baris rusak |\n").encode()):
+                with self.subTest(isi=isi):
+                    if isi is not None:
+                        self.backlog.write_bytes(isi)
+                    data = sumber.snapshot()
+                    self.assertIn("backlog.md", data["error"])
+                    self.assertEqual([("P1", "todo")], [(t["code"], t["status"]) for t in data["tasks"]])
 
     def test_metadata_agent_dan_bukti_ci_cocok_dengan_head(self):
         self.tulis("papan.json", {"todo": [

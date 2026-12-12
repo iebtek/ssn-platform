@@ -122,9 +122,10 @@ def server_panel(port, snapshot):
 
 
 KODE = re.compile(r"(?<![\w/-])(?:P\d+[A-Za-z0-9]*(?:-[0-9]+)?|BUG-\d+)(?![\w/-])", re.I)
+KODE_PAPAN = re.compile(r"(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*", re.I)
 CABANG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")
 PERAN = {"owner": "Owner", "pm": "Orchestrator", "orchestrator": "Orchestrator", "agent": "Agent", "ci": "Tes CI"}
-URUTAN = ("active", "urgent", "pm", "owner", "queued", "held", "blocked", "todo", "done")
+URUTAN = ("active", "urgent", "pm", "owner", "todo", "held", "backlog", "blocked", "done")
 SUREL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIBADI = re.compile(
     r"https?://\S+|(?<!\w)@[\w-]+|(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"
@@ -166,6 +167,38 @@ def json_lokal(path, default):
         return default
 
 
+def baca_backlog(path, sumber_hilang):
+    try:
+        baris = path.read_text(encoding="utf-8").splitlines()
+    except (OSError, ValueError):
+        sumber_hilang.append(path.name)
+        return []
+
+    hasil = []
+    tabel = False
+    rusak = False
+    for baris_tabel in baris:
+        baris_tabel = baris_tabel.strip()
+        if not baris_tabel.startswith("|"):
+            continue
+        sel = [kolom.strip().replace(r"\|", "|")
+               for kolom in re.split(r"(?<!\\)\|", baris_tabel[1:-1])]
+        if not tabel:
+            tabel = sel == ["Judul", "Modul", "Jenis", "Tanggal", "Catatan"]
+            continue
+        if all(re.fullmatch(r":?-+:?", kolom) for kolom in sel):
+            continue
+        if not baris_tabel.endswith("|") or len(sel) != 5 or not sel[0] or sel[2].lower() not in ("ide", "bug", "tugas"):
+            rusak = True
+            continue
+        judul, modul, _, _, catatan = sel
+        hasil.append({"code": None, "title": teks(judul), "status": "backlog", "wait": None,
+                      "modul": teks(modul), "note": teks(catatan)})
+    if not tabel or rusak:
+        sumber_hilang.append(path.name)
+    return hasil
+
+
 def kode_tugas(nilai, dikenal):
     if not isinstance(nilai, str):
         return None
@@ -175,6 +208,84 @@ def kode_tugas(nilai, dikenal):
     # Nama berkas brief memakai kode sebagai awalan, diikuti slug.
     awalan = re.match(r"^(P\d+[a-z0-9]*(?:-\d+)?|BUG-\d+)(?:-|$)", kandidat, re.I)
     return (dikenal.get(awalan[1].lower(), awalan[1].upper()) if awalan else None)
+
+
+def dependensi_tugas(nilai):
+    if isinstance(nilai, str):
+        nilai = [nilai]
+    if not isinstance(nilai, list):
+        return ()
+    return tuple(dict.fromkeys(kode for item in nilai if (kode := teks(item).upper())))
+
+
+def cabang_dependensi(dikenal, alat_agen, agents):
+    riwayat = {}
+    for a in alat_agen.values():
+        peta = a.get("sesi_cabang")
+        if isinstance(peta, dict):
+            for cabang in peta:
+                if CABANG.fullmatch(cabang) and (kode := kode_tugas(cabang, dikenal)):
+                    riwayat.setdefault(kode.lower(), set()).add(cabang)
+    aktif = {a["task"].lower(): a["branch"] for a in agents if a["task"] and CABANG.fullmatch(a["branch"])}
+    return aktif, riwayat
+
+
+def dependensi_tergabung(repo, diperlukan, dikenal, prod, alat_agen, agents, sumber_hilang):
+    # Saat ini status tugas done juga berasal dari kartu prod yang sudah dites.
+    gabung = diperlukan.intersection(prod)
+    cek_git = {kode for kode in diperlukan - gabung if KODE_PAPAN.fullmatch(kode)}
+    if not cek_git:
+        return gabung
+
+    def git(*args):
+        return subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=3,
+                              stdin=subprocess.DEVNULL)
+
+    nama_sumber = "referensi Git dependensi tugas"
+    try:
+        hasil = git("for-each-ref", "--format=%(refname) %(objectname)", "refs/heads/", "refs/remotes/origin/")
+        hasil.check_returncode()
+        refs = dict(baris.split() for baris in hasil.stdout.splitlines())
+        main = refs["refs/remotes/origin/main"]
+        garis_main = git("rev-list", "--first-parent", main)
+        garis_main.check_returncode()
+        komit_main = set(garis_main.stdout.splitlines())
+    except (KeyError, OSError, ValueError, subprocess.SubprocessError):
+        sumber_hilang.append(nama_sumber)
+        return gabung
+
+    aktif, riwayat = cabang_dependensi(dikenal, alat_agen, agents)
+    galat = False
+    for kode in sorted(cek_git):
+        baku = f"codex/{kode}"
+        pilihan = riwayat.get(kode, ())
+        cabang = aktif.get(kode) or (next(iter(pilihan)) if len(pilihan) == 1 else baku)
+        kepala = refs.get(f"refs/heads/{cabang}") or refs.get(f"refs/remotes/origin/{cabang}")
+        if not kepala:
+            if kode in dikenal or kode in aktif or kode in riwayat:
+                galat = True
+            continue
+        # Cabang baru dipotong dari main. Merge --no-ff membawa kepala cabang lewat parent kedua.
+        if kepala in komit_main:
+            continue
+        try:
+            hasil = git("merge-base", "--is-ancestor", kepala, main)
+            if hasil.returncode == 0:
+                gabung.add(kode)
+            elif hasil.returncode != 1:
+                galat = True
+        except (OSError, ValueError, subprocess.SubprocessError):
+            galat = True
+    if galat:
+        sumber_hilang.append(nama_sumber)
+    return gabung
+
+
+def pesan_dependensi(kode):
+    daftar = ", ".join(kode[:3])
+    if len(kode) > 3:
+        daftar += f" +{len(kode) - 3}"
+    return f"Menunggu {daftar} digabung"
 
 
 
@@ -313,7 +424,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     for jenis in ("todo", "blocked", "prod"):
         for item in entri(papan.get(jenis)):
             kode = item.get("kode")
-            if isinstance(kode, str) and re.fullmatch(r"(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*", kode, re.I):
+            if isinstance(kode, str) and KODE_PAPAN.fullmatch(kode):
                 cards[kode.lower()] = (jenis, item)
     dikenal = {k: v["kode"] for k, (_, v) in cards.items()}
     brief_dir = repo / "docs/brief"
@@ -396,7 +507,12 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     status_utama = menunggu_utama(repo, frozenset(cards), frozenset(ok), staging, utama_sha)
 
     agent_tugas = {a["task"].lower(): a for a in agents if a["task"]}
-    siap = (item for jenis, item in cards.values() if jenis == "todo"
+    dependensi = {key: dependensi_tugas(item.get("menunggu_tugas")) for key, (_, item) in cards.items()}
+    diperlukan = {kode.lower() for daftar in dependensi.values() for kode in daftar}
+    gabung = dependensi_tergabung(repo, diperlukan, dikenal, prod, alat_agen, agents, sumber_hilang)
+    belum_gabung = {key: [kode for kode in daftar if kode.lower() not in gabung]
+                    for key, daftar in dependensi.items()}
+    siap = (item for key, (jenis, item) in cards.items() if jenis == "todo" and not belum_gabung[key]
             and item.get("tunggu_aba") is not True and item.get("tahan_public") is not True
             and not teks(item.get("judul")).startswith("⏸"))
     nomor_antre = {item["kode"].lower(): (n, waktu_json(datetime.fromtimestamp(sejak, WIB)))
@@ -409,7 +525,9 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
         giliran = PERAN.get(str(item.get("giliran", "")).lower())
         ditahan = judul.startswith("⏸") or item.get("tunggu_aba") is True or item.get("tahan_public") is True
         perhatian = None
-        if jenis == "prod":
+        if belum_gabung[key]:
+            status, tunggu = "blocked", pesan_dependensi(belum_gabung[key])
+        elif jenis == "prod":
             status = "done" if item.get("dites") is True else "owner"
             tunggu = "Owner · Uji Prod" if status == "owner" else None
         elif ditahan:
@@ -421,15 +539,17 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
             tunggu = "CI cabang" if a["status"] == "waitingCI" else giliran or "Agent"
         elif a and a.get("notice") == "review":
             status, tunggu = "pm", "Orchestrator · Tinjau dan gabungkan"
-        elif key in nomor_antre:
-            status, tunggu = "queued", None
         elif item.get("urgent") is True:
             status, tunggu = "urgent", giliran or "Orchestrator"
+        elif key in nomor_antre:
+            status, tunggu = "todo", None
         elif perhatian_ci := status_utama.get(key):
             status, perhatian = "owner", perhatian_ci
             tunggu = "Owner · Uji Staging" if perhatian == "staging" else "CI · main hijau"
         elif giliran == "Owner":
             status, tunggu, perhatian = "owner", "Owner · Uji Staging", "staging"
+        elif item.get("jenis") == "bug" and not a and not item.get("antre_sejak"):
+            status, tunggu = "backlog", None
         else:
             status = "todo"
             tunggu = "Orchestrator · Jawab pertanyaan" if a and a["status"] == "asking" else giliran or "Orchestrator"
@@ -442,7 +562,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                       "queuedSince": nomor_antre[key][1] if key in nomor_antre else None,
                       "doneAt": tanggal if isinstance(tanggal, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", tanggal) else ""})
 
-    tugas = urut_tugas(tugas)
+    tugas = urut_tugas(tugas + baca_backlog(repo / "docs/backlog.md", sumber_hilang))
     judul_tugas = {k: teks(card.get("judul"), card["kode"]).removeprefix("⏸").strip()
                    for k, (_, card) in cards.items()}
     for a in agents:
@@ -452,7 +572,8 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
 
 
 def urut_tugas(tugas):
-    belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: (URUTAN.index(t["status"]), t.get("queueRank") or 0))
+    belum = sorted((t for t in tugas if t["status"] != "done"),
+                   key=lambda t: (URUTAN.index(t["status"]), t.get("queueRank") or math.inf))
     done = sorted((t for t in tugas if t["status"] == "done"), key=lambda t: t.get("doneAt", ""), reverse=True)
     return belum + done[:5]
 
@@ -823,7 +944,7 @@ class Sumber:
                     "tasks": tugas, "queue": antrean(tugas), "agents": agents, "jobs": jobs, "stats": stats,
                     "attention": perhatikan(tugas, agents), "model": self.model,
                     "documents": {t["code"].lower(): self.documents[t["code"].lower()]
-                                  for t in tugas if t["code"].lower() in self.documents}}
+                                  for t in tugas if t["code"] and t["code"].lower() in self.documents}}
 
 
 
@@ -833,7 +954,7 @@ def snapshot_contoh():
     tasks = urut_tugas(data["tasks"])
     agents = data["agents"]
     mentah = [j | {"start": waktu(j["start"]), "end": waktu(j["end"])} for j in data["jobs"]]
-    jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
+    jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks if t["code"]}, agents)
     return {"asOf": data["asOf"], "updatedAt": None, "checkpoint": data["checkpoint"],
             "example": True, "error": "", "slotCount": SLOT,
             "tasks": tasks, "queue": antrean(tasks), "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents),
