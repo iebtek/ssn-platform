@@ -38,6 +38,12 @@ Kode keluar 0 berarti cocok, 1 berarti ada temuan atau keputusan tertunda, 2 ber
 
 `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Lint melaporkan dua peringatan lama di `referensi-mockup/hrd-review.js`. Suite Node domain mencatat 365 lulus dan 2 dilewati, termasuk 19 tes P53 yang semuanya lulus. Vitest mencatat 369 lulus dan 2 dilewati. Tes web dan DB mencatat 12 lulus.
 
+## CI GitHub 48944577373 · percobaan 1
+
+- Job `check` serta WebKit 2/3 dan 3/3 lulus. Chromium 1280 berhenti sebelum tes browser karena unduhan Docker untuk Supabase Edge Runtime terkena batas permintaan. Laporan browser gagal diunggah karena ZIP belum terbentuk. WebKit 1/3 berhenti saat Docker tidak bisa memakai port database 60402 yang sudah terpakai.
+- Setelah menyusul `origin/main`, 34 tes terkait lulus, mencakup 19 tes P53 dan pemeriksaan jalur Supabase, unduhan Edge Runtime tiruan, serta konfigurasi Playwright. Pembanding tetap memberi Rp0 untuk dua periode fiktif dan mendeteksi kasus sengaja beda Rp1. `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus ulang.
+- Kedua kegagalan terjadi pada persiapan lingkungan GitHub. Perbaikan konfigurasi runner berada di luar wilayah P53. Hasil pengulangan CI GitHub masih menunggu pemantau.
+
 ## Belum terbukti
 
 - Alur impor/hitung di Staging dan akses per peran pada titik panggil server.
