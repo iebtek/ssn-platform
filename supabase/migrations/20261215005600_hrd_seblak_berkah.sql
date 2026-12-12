@@ -404,6 +404,8 @@ begin
     raise exception 'Isi alasan paling banyak 500 karakter.';
   end if;
   perform hrd.berkah_kunci();
+  perform 1 from hrd.berkah_hasil h
+    where h.bulan=p_bulan and h.karyawan_id=p_karyawan order by h.id for update;
   select e->>'status' into status_awal
   from (
     select h.kejadian from hrd.berkah_hasil h

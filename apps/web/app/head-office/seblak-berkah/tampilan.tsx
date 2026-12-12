@@ -20,7 +20,7 @@ export function PilihanBulan({ data, bulan, pilih, disabled }: {
 }) {
   const opsi = [...new Set([geserBulan(data.aktif, 1), data.aktif, geserBulan(data.aktif, -1), ...data.bulan_tersedia, bulan])]
     .sort().reverse().map((value) => ({ value, label: namaBulan(value) }));
-  return <Pilihan label="Bulan Seblak Berkah" value={bulan} opsi={opsi} ubah={pilih} disabled={disabled} />;
+  return <Pilihan label="Bulan Seblak Berkah" className="w-fit" value={bulan} opsi={opsi} ubah={pilih} disabled={disabled} />;
 }
 
 const sebab = {

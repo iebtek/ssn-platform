@@ -4,6 +4,8 @@ import { useCallback, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Settings } from "lucide-react";
 import { formatRupiah } from "@ssn/domain";
+import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -13,21 +15,31 @@ import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
-import { bacaBerkah, siapkanBerkah, type DataBerkah } from "./data";
+import { bacaBerkah, siapkanBerkah, type DataBerkah, type Hasil } from "./data";
+import { alpaVoucher, DialogAlpa, DialogReview } from "./koreksi";
 import { PengaturanBerkah } from "./pengaturan";
 import { RiwayatBerkah } from "./riwayat";
 import { LabelBerkah, labelKelayakan, namaOutlet, PilihanBulan } from "./tampilan";
 
 const filterStatus = ["Layak", "Hangus", "Tidak layak", "Perlu dicek"];
 
-function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan }: {
+function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bolehKoreksi, segarkan }: {
   data: DataBerkah; bulan: string; pilihBulan: (bulan: string) => void; menyegarkan: boolean; bukaPengaturan?: () => void;
+  bolehKoreksi: boolean; segarkan: () => void;
 }) {
   const [voucher, setVoucher] = useState<number>();
   const [kata, setKata] = useState("");
   const [outlet, setOutlet] = useState<string[]>([]);
   const [status, setStatus] = useState<string[]>([]);
   const [halaman, setHalaman] = useState(1);
+  const [dialog, setDialog] = useState<{ hasil: Hasil; jenis: "alpa" | "review" }>();
+  const [pesan, setPesan] = useState("");
+
+  function selesai(teks: string) {
+    setDialog(undefined);
+    setPesan(teks);
+    segarkan();
+  }
 
   const dipilih = data.voucher.find((v) => v.voucher === voucher)
     ?? data.voucher.find((v) => v.tanggal >= data.hari) ?? data.voucher.at(-1);
@@ -50,9 +62,10 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan }: 
         {bukaPengaturan && <Button variant="outline" onClick={bukaPengaturan}><Settings />Pengaturan</Button>}
       </div>
     </div>
+    {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {!data.pengaturan && <PesanInduk>Pengaturan voucher untuk bulan ini belum disiapkan.</PesanInduk>}
     <TabelCK judul="Seblak Berkah" kolom={["Nama", "Status", "Outlet", "Alpa", "E-wallet"]}
-      kolomAngka={["Alpa"]} page={halaman} setPage={setHalaman} menyegarkan={menyegarkan}
+      kolomAngka={["Alpa"]} aksi={bolehKoreksi} page={halaman} setPage={setHalaman} menyegarkan={menyegarkan}
       rows={baris.map((h) => ({
         id: h.karyawan_id,
         sel: [
@@ -62,6 +75,13 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan }: 
           h.kejadian.filter((a) => a.jendela === "ini" && a.status === "alpa").length,
           h.dompet ?? "—",
         ],
+        aksi: bolehKoreksi && !menyegarkan && <AksiBaris nama={h.nama} jumlahMaks={2} tindakan={
+          h.dibayar_pada ? [{ nama: "Catat review", ikon: ikonAksi.ubah, jalankan: () => {
+            setPesan(""); setDialog({ hasil: h, jenis: "review" });
+          } }] : alpaVoucher(h).length ? [{ nama: h.status === "perlu_dicek" ? "Periksa alpa" : "Batalkan alpa",
+            ikon: ikonAksi.batal, jalankan: () => { setPesan(""); setDialog({ hasil: h, jenis: "alpa" }); },
+          }] : []
+        } />,
       }))}
       cari={<Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={kata}
         onChange={(e) => { setKata(e.target.value); setHalaman(1); }} />}
@@ -70,10 +90,14 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan }: 
           onChange={(v) => { setOutlet(v); setHalaman(1); }} />
         <ProductFilter label="Status" values={filterStatus} selected={status}
           onChange={(v) => { setStatus(v); setHalaman(1); }} />
-        {dipilih && data.voucher.length > 1 && <Pilihan label="Voucher" value={String(dipilih.voucher)}
+        {dipilih && data.voucher.length > 1 && <Pilihan label="Voucher" className="w-fit" value={String(dipilih.voucher)}
           opsi={data.voucher.map((v) => ({ value: String(v.voucher), label: "Voucher " + v.voucher }))}
           ubah={(nilai) => { setVoucher(Number(nilai)); setHalaman(1); }} />}
       </>} />
+    {dialog?.jenis === "alpa" && <DialogAlpa bulan={bulan} hasil={dialog.hasil} data={data}
+      tutup={() => setDialog(undefined)} selesai={selesai} />}
+    {dialog?.jenis === "review" && <DialogReview hasil={dialog.hasil}
+      tutup={() => setDialog(undefined)} selesai={selesai} />}
   </>;
 }
 
@@ -111,7 +135,8 @@ export default function SeblakBerkah() {
       : data && periode < data.aktif ? <RiwayatBerkah key={periode}
         data={data} bulan={periode} pilihBulan={pilih} menyegarkan={muat.menyegarkan} />
       : data ? <DaftarBerkah key={periode} data={data} bulan={periode} pilihBulan={pilih}
-        menyegarkan={muat.menyegarkan} bukaPengaturan={bolehUbah && periode === data.aktif ? () => setAtur(true) : undefined} />
+        menyegarkan={muat.menyegarkan} segarkan={muat.segarkan} bolehKoreksi={bolehUbah && periode === data.aktif}
+        bukaPengaturan={bolehUbah && periode === data.aktif ? () => setAtur(true) : undefined} />
       : <PesanInduk menunggu>Memuat Seblak Berkah…</PesanInduk>}
   </section>;
 }

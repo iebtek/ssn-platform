@@ -1,0 +1,249 @@
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import type { DataBerkah, Hasil, OutletBerkah, PengaturanBerkah } from "../apps/web/app/head-office/seblak-berkah/data";
+import { contohPagination } from "./p21f-fixture-pagination";
+import { storagePeran } from "./local-auth.mjs";
+
+const alamat = "/head-office/seblak-berkah/";
+const bulan = "2026-12-01";
+const depan = "2027-01-01";
+const lewat = "2026-11-01";
+
+function contoh() {
+  const pengaturan: PengaturanBerkah = { bulan, nominal: 20_000, jumat1: 2, jumat2: 4, salin_dari: null, revisi: 1 };
+  const outlet: OutletBerkah[] = [
+    { id: "01", nama: "Outlet Uji", dapat: true, bonus: true, aplikasi: "GoFood" },
+    { id: "00", nama: "CK Uji", dapat: false, bonus: false, aplikasi: null },
+  ];
+  const dasar: Hasil = {
+    id: 1, voucher: 1, karyawan_id: "P56-UJI-A", outlet_id: "01", nama: "Karyawan Uji A",
+    dompet: "GoPay", status: "alpa", kejadian: [{ tanggal: "2026-11-29", jendela: "ini", status: "alpa" }],
+    dibayar_pada: null, tujuan_lengkap: true, review: null,
+  };
+  const aktif: DataBerkah = {
+    aktif: bulan, hari: "2026-12-11", bulan_tersedia: [bulan, lewat], pengaturan, outlet,
+    voucher: [
+      { voucher: 1, tanggal: "2026-12-11", mulai: "2026-11-27", nominal: 20_000 },
+      { voucher: 2, tanggal: "2026-12-25", mulai: "2026-12-11", nominal: 20_000 },
+    ],
+    hasil: [
+      dasar,
+      { ...dasar, id: 2, karyawan_id: "P56-UJI-B", nama: "Karyawan Uji B", kejadian: [], status: "masa_kerja" },
+      { ...dasar, id: 3, karyawan_id: "P56-UJI-C", nama: "Karyawan Uji C", kejadian: [], status: "layak",
+        dibayar_pada: "2026-12-11T02:00:00Z" },
+    ],
+    audit: [],
+  };
+  const riwayat: DataBerkah = {
+    ...aktif, pengaturan: { ...pengaturan, bulan: lewat },
+    voucher: [
+      { voucher: 1, tanggal: "2026-11-13", mulai: "2026-10-23", nominal: 20_000 },
+      { voucher: 2, tanggal: "2026-11-27", mulai: "2026-11-13", nominal: 20_000 },
+    ],
+    hasil: [
+      { ...dasar, status: "layak", dibayar_pada: "2026-11-13T01:00:00Z" },
+      { ...dasar, voucher: 2, status: "alpa" },
+    ],
+    audit: [{ karyawan_id: dasar.karyawan_id, tindakan: "batalkan", tanggal: "2026-11-12",
+      peran: "HRD", alasan: "Izin sudah dicek", waktu: "2026-11-14T01:00:00Z" }],
+  };
+  return { aktif, riwayat };
+}
+
+async function pasangData(page: Page) {
+  const { aktif, riwayat } = contoh();
+  let salinan: DataBerkah | undefined;
+  const simpan: { p_bulan: string; p_nominal: number; p_outlet: OutletBerkah[] }[] = [];
+  const koreksi: { p_bulan: string; p_tanggal: string; p_tindakan: string; p_alasan: string }[] = [];
+  const review: { p_id: number; p_status: string }[] = [];
+  await page.route("**/rest/v1/rpc/hrd_berkah_baca", (route) => {
+    const minta = route.request().postDataJSON().p_bulan;
+    if (minta === lewat) return route.fulfill({ json: riwayat });
+    if (minta === depan) return route.fulfill({ json: salinan ?? { ...aktif, pengaturan: null, voucher: [], hasil: [] } });
+    return route.fulfill({ json: aktif });
+  });
+  await page.route("**/rest/v1/rpc/hrd_berkah_siapkan", (route) => {
+    salinan ??= {
+      ...aktif, pengaturan: { ...aktif.pengaturan!, bulan: depan, salin_dari: bulan, revisi: 0 },
+      outlet: aktif.outlet.map((o) => ({ ...o })),
+      voucher: [
+        { voucher: 1, tanggal: "2027-01-08", mulai: "2026-12-25", nominal: 20_000 },
+        { voucher: 2, tanggal: "2027-01-22", mulai: "2027-01-08", nominal: 20_000 },
+      ],
+      hasil: [],
+    };
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/rest/v1/rpc/hrd_berkah_simpan", (route) => {
+    const isi = route.request().postDataJSON();
+    simpan.push(isi);
+    const data = isi.p_bulan === depan ? salinan! : aktif;
+    data.pengaturan = { ...data.pengaturan!, nominal: isi.p_nominal, revisi: data.pengaturan!.revisi + 1 };
+    data.outlet = data.outlet.map((o) => ({ ...o, ...isi.p_outlet.find((x: OutletBerkah) => x.id === o.id) }));
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/rest/v1/rpc/hrd_berkah_putus_alpa", (route) => {
+    koreksi.push(route.request().postDataJSON());
+    aktif.hasil[0] = { ...aktif.hasil[0], status: "layak", kejadian: [] };
+    return route.fulfill({ status: 204 });
+  });
+  await page.route("**/rest/v1/rpc/hrd_berkah_catat_review", (route) => {
+    review.push(route.request().postDataJSON());
+    aktif.hasil[2].review = "Belum";
+    return route.fulfill({ status: 204 });
+  });
+  return { simpan, koreksi, review };
+}
+
+async function pilihBulan(page: Page, nama: string) {
+  await page.getByRole("combobox", { name: "Bulan Seblak Berkah" }).click();
+  await page.getByRole("option", { name: nama, exact: true }).click();
+}
+
+async function bukti(page: Page, info: TestInfo, nama: string) {
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  if (!process.env.P56_GAMBAR || !info.project.name.startsWith("chromium")) return;
+  await page.emulateMedia({ colorScheme: "light" });
+  await page.screenshot({ path: process.env.P56_GAMBAR + "/" + nama + "-" + page.viewportSize()?.width + ".png", fullPage: true, animations: "disabled" });
+}
+
+test.describe("HRD", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
+
+  test("daftar, filter nama, koreksi alpa dengan alasan, dan review", async ({ page }, info) => {
+    const { koreksi, review } = await pasangData(page);
+    await page.goto(alamat);
+    const tabel = page.getByRole("table", { name: "Seblak Berkah" });
+    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await expect(tabel.getByRole("row")).toHaveCount(4);
+    await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
+    await expect(tabel.getByText("GoPay").first()).toBeVisible();
+    await bukti(page, info, "berkah");
+    await page.getByRole("searchbox", { name: "Cari nama" }).fill("Karyawan Uji A");
+    await expect(tabel.getByRole("row")).toHaveCount(2);
+    await page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A" }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByText("Voucher terdampak 1.")).toBeVisible();
+    await expect(dialog.getByRole("button", { name: "Batalkan alpa" })).toBeDisabled();
+    await dialog.getByRole("textbox", { name: "Alasan (wajib)" }).fill("Izin dicek HRD");
+    await bukti(page, info, "berkah-batal-alpa");
+    await dialog.getByRole("button", { name: "Batalkan alpa" }).click();
+    expect(koreksi).toEqual([{
+      p_bulan: bulan, p_karyawan: "P56-UJI-A", p_tanggal: "2026-11-29", p_tindakan: "batalkan", p_alasan: "Izin dicek HRD",
+    }]);
+    await expect(page.getByText("Alpa dibatalkan.", { exact: true })).toHaveCount(1);
+    await expect(tabel.getByText("Layak", { exact: true })).toBeVisible();
+
+    await page.getByRole("searchbox", { name: "Cari nama" }).clear();
+    await page.getByRole("button", { name: "Catat review Karyawan Uji C" }).click();
+    await dialog.getByRole("combobox", { name: "Review voucher" }).click();
+    await page.getByRole("option", { name: "Belum", exact: true }).click();
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    expect(review).toEqual([{ p_id: 3, p_status: "Belum" }]);
+    await expect(page.getByText("Review voucher tersimpan.", { exact: true })).toHaveCount(1);
+  });
+
+  test("pengaturan memakai saklar, salinan bulan depan dan perubahan tersimpan", async ({ page }, info) => {
+    const { simpan } = await pasangData(page);
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Pengaturan Seblak Berkah" })).toBeVisible();
+    const dapat = page.getByRole("switch", { name: "Dapat Seblak Berkah 01-Outlet Uji" });
+    const bonus = page.getByRole("switch", { name: "Bonus checkpoint 01-Outlet Uji" });
+    await expect(dapat).toBeChecked();
+    await expect(bonus).toBeChecked();
+    await dapat.click();
+    await expect(bonus).not.toBeChecked();
+    await expect(bonus).toBeDisabled();
+    await expect(page.getByRole("combobox", { name: "Aplikasi 01-Outlet Uji" })).toHaveCount(0);
+    await bukti(page, info, "berkah-atur");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
+    expect(simpan[0].p_outlet.find((o) => o.id === "01")).toMatchObject({ dapat: false, bonus: false });
+
+    await pilihBulan(page, "Januari 2027");
+    await expect(page.getByText(/Disalin dari Desember 2026/)).toBeVisible();
+    await bukti(page, info, "berkah-atur-depan");
+    const nominal = page.getByRole("textbox", { name: "Nominal per voucher" });
+    await nominal.fill("25000");
+    await page.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
+    expect(simpan[1]).toMatchObject({ p_bulan: depan, p_nominal: 25_000 });
+    await pilihBulan(page, "Desember 2026");
+    await expect(nominal).toHaveValue("Rp20.000");
+    await pilihBulan(page, "Januari 2027");
+    await expect(nominal).toHaveValue("Rp25.000");
+  });
+
+  test("riwayat memajang audit dan mengunci saklar Outlet", async ({ page }, info) => {
+    await pasangData(page);
+    await page.goto(alamat);
+    await pilihBulan(page, "November 2026");
+    const tabel = page.getByRole("table", { name: "Riwayat penerima" });
+    await expect(tabel.getByText("Sudah dibayar")).toBeVisible();
+    await expect(tabel.getByText(/Izin sudah dicek/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pengaturan", exact: true })).toHaveCount(0);
+    await bukti(page, info, "berkah-riwayat");
+
+    const filter = page.getByRole("toolbar", { name: /Pencarian dan filter/ });
+    const tab = page.getByRole("tab", { name: "Status outlet" });
+    await tab.click();
+    await expect(filter.getByRole("button", { name: "Filter Outlet" })).toBeVisible();
+    await expect(filter.getByRole("button", { name: "Filter Status" })).toHaveCount(0);
+    await expect(filter.getByRole("searchbox")).toHaveCount(0);
+    await expect(page.getByRole("switch", { name: "Dapat Seblak Berkah 01-Outlet Uji" })).toBeDisabled();
+    await expect(page.getByRole("switch", { name: "Bonus checkpoint 01-Outlet Uji" })).toBeDisabled();
+    expect((await filter.boundingBox())!.y).toBeLessThan((await tab.boundingBox())!.y);
+    await bukti(page, info, "berkah-riwayat-outlet");
+  });
+});
+
+test.describe("Finance", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
+  test("melihat kelayakan dengan akses baca", async ({ page }) => {
+    await page.route("**/rest/v1/rpc/peran_saya", (r) => r.fulfill({ json: "finance" }));
+    await pasangData(page);
+    await page.goto(alamat);
+    await expect(page.getByRole("heading", { name: "Seblak Berkah" })).toBeVisible();
+    await expect(page.getByRole("table").getByText(/Hangus/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Pengaturan", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("columnheader", { name: "Aksi" })).toHaveCount(0);
+  });
+});
+
+test.describe("Tata letak daftar", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
+  test("tepi daftar dan kaki pagination mengikuti Supplier", async ({ page, context }) => {
+    const daftar = contoh().aktif;
+    daftar.hasil = Array.from({ length: 26 }, (_, i) => ({
+      ...daftar.hasil[0], karyawan_id: "P56-TABEL-" + i, nama: "Karyawan Uji " + i,
+    }));
+    await page.route("**/rest/v1/rpc/hrd_berkah_baca", (r) => r.fulfill({ json: daftar }));
+    const supplier = await context.newPage();
+    await contohPagination(supplier, "supplier");
+    await Promise.all([page.goto(alamat), supplier.goto("/central-kitchen/supplier/")]);
+
+    async function ukur(layar: Page) {
+      const utama = layar.getByRole("main");
+      const judul = utama.getByRole("heading", { level: 1 });
+      const cari = utama.getByRole("searchbox");
+      const tabel = utama.getByRole("table");
+      const paging = utama.getByRole("navigation", { name: "Pagination tabel" });
+      await expect(paging).toBeVisible();
+      const posisi = await Promise.all([judul, cari, tabel].map((el) => el.boundingBox()));
+      const [kepala, kotakCari, kotakTabel] = posisi;
+      expect(Math.abs(kepala!.x - kotakTabel!.x)).toBeLessThanOrEqual(2);
+      expect(Math.abs(kotakCari!.x - kotakTabel!.x)).toBeLessThanOrEqual(2);
+      const kaki = await paging.evaluate((el) => {
+        let wadah = el.parentElement;
+        while (wadah && getComputedStyle(wadah).overflowY !== "auto") wadah = wadah.parentElement;
+        if (!wadah) throw new Error("Wadah gulir daftar tidak ditemukan.");
+        return wadah.getBoundingClientRect().top + wadah.scrollHeight - wadah.scrollTop - el.getBoundingClientRect().bottom;
+      });
+      return { lebarCari: kotakCari!.width, kaki };
+    }
+
+    const [berkah, acuan] = await Promise.all([ukur(page), ukur(supplier)]);
+    expect(Math.abs(berkah.lebarCari - acuan.lebarCari)).toBeLessThanOrEqual(2);
+    expect(Math.abs(berkah.kaki - acuan.kaki)).toBeLessThanOrEqual(2);
+  });
+});
