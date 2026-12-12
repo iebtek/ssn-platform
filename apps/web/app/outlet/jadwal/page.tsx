@@ -39,6 +39,7 @@ export default function JadwalCrewPage() {
       ? " · Berlaku mulai " + tanggalJadwal(data.berlaku_mulai) : ""}</p>}
     <TabelCK key={data?.outlet_id} judul="Jadwal Outlet" kolom={["Nama", ...HARI_JADWAL, "Hari"]} kolomAngka={["Hari"]}
       page={halaman} setPage={setHalaman} memuat={jadwal.menyegarkan && !data}
+      pesan={jadwal.galat && <span role="status">Jadwal tidak tersedia</span>}
       kosong={{ judul: "Belum ada jadwal terbit", catatan: "Jadwal akan muncul setelah HRD menerbitkannya." }}
       toolbar={data?.jam && <p className="flex items-center gap-2 text-sm text-muted-foreground">
         <Clock3 className="size-4" aria-hidden /> Jam Outlet <strong className="text-foreground">{jamJadwal(data.jam)}</strong>

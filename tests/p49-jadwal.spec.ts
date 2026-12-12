@@ -530,3 +530,27 @@ test("P49 Crew membuka Jadwal dari Absensi dan hanya melihat Outlet miliknya", a
     await konteks.close();
   }
 });
+
+test("P76 · Jadwal Crew menampilkan galat, lalu membedakannya dari jadwal belum terbit", async ({ browser }, info) => {
+  const konteks = await browser.newContext({ ...info.project.use, storageState: await sesiCrew(), colorScheme: "light" });
+  try {
+    const page = await konteks.newPage();
+    let gagal = true;
+    await page.route("**/rest/v1/rpc/hrd_jadwal_crew", (route) => gagal
+      ? route.fulfill({ status: 500, json: { code: "P0001", message: "Jadwal belum bisa dimuat." } })
+      : route.fulfill({ json: { outlet_id: "03", outlet: "Outlet Uji 3", berlaku_mulai: null, jam: null, anggota: [] } }));
+    await page.goto("/outlet/jadwal/");
+    const tabel = page.getByRole("table", { name: "Jadwal Outlet" });
+    const galat = page.getByRole("alert").filter({ hasText: "Jadwal belum bisa dimuat." });
+    await expect(galat).toBeVisible();
+    await expect(tabel.getByText("Jadwal tidak tersedia", { exact: true })).toBeVisible();
+    await expect(tabel.getByText("Belum ada jadwal terbit", { exact: true })).toHaveCount(0);
+    await gambarP76(page, "crew-galat");
+    gagal = false;
+    await galat.getByRole("button", { name: "Coba lagi" }).click();
+    await expect(tabel.getByText("Belum ada jadwal terbit", { exact: true })).toBeVisible();
+    await expect(galat).toHaveCount(0);
+  } finally {
+    await konteks.close();
+  }
+});
