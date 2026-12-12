@@ -4,70 +4,86 @@
       "code": "P47",
       "title": "Riwayat absen + Banding",
       "status": "pm",
-      "wait": "Orchestrator · Tinjau dan gabungkan"
+      "wait": "Orchestrator · Tinjau dan gabungkan",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P50",
       "title": "Pengaturan jadwal",
       "status": "pm",
-      "wait": "Orchestrator · Tinjau dan gabungkan"
+      "wait": "Orchestrator · Tinjau dan gabungkan",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P68",
       "title": "Panel web Runner CI",
       "status": "pm",
-      "wait": "Orchestrator · Tinjau dan gabungkan"
+      "wait": "Orchestrator · Tinjau dan gabungkan",
+      "modul": "Alat Orchestrator"
     },
     {
       "code": "P46",
       "title": "G1 · Absen masuk/pulang, absenkan teman",
       "status": "owner",
       "wait": "Owner · Uji Staging",
-      "attention": "staging"
+      "attention": "staging",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P52",
       "title": "G1 · Pengaturan gaji",
       "status": "owner",
       "wait": "Owner · Uji Staging",
-      "attention": "staging"
+      "attention": "staging",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P59",
       "title": "G1 · Kelola akses",
       "status": "owner",
       "wait": "Owner · Uji Staging",
-      "attention": "staging"
+      "attention": "staging",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P44",
       "title": "Wallet: kategori per supplier, pemulihan, pembatalan, akun CK/HO",
       "status": "owner",
-      "wait": "Owner"
+      "wait": "Owner",
+      "modul": "Finance"
     },
     {
       "code": "P45",
       "title": "Rapikan tabel aplikasi: aturan ⋯, tab tabel, kotak geser, toggle",
       "status": "owner",
-      "wait": "Owner"
+      "wait": "Owner",
+      "modul": "UI"
     },
     {
       "code": "P35",
       "title": "Fondasi M2+M3 dan BUG-17",
       "status": "owner",
-      "wait": "Owner · Uji Staging"
+      "wait": "Owner · Uji Staging",
+      "modul": "HRD"
     },
     {
       "code": "P37",
       "title": "M2 Pengajuan",
       "status": "owner",
-      "wait": "Owner · Uji Staging"
+      "wait": "Owner · Uji Staging",
+      "modul": "HRD"
     },
     {
       "code": "P38",
       "title": "M3 Logistik dan Ambil barang",
       "status": "owner",
-      "wait": "Owner · Uji Staging"
+      "wait": "Owner · Uji Staging",
+      "modul": "HRD"
     },
     {
       "code": "P42",
@@ -79,31 +95,66 @@
       "code": "P24",
       "title": "Sumber Dokumen",
       "status": "owner",
-      "wait": "Owner · Uji Staging"
+      "wait": "Owner · Uji Staging",
+      "modul": "HRD"
+    },
+    {
+      "code": "P49",
+      "title": "G2 · Jadwal outlet dan CK",
+      "modul": "HRD",
+      "epic": "HRD M4–M6",
+      "status": "queued",
+      "queueRank": 1,
+      "queuedSince": "2026-12-11T07:45:00+07:00"
+    },
+    {
+      "code": "P51",
+      "title": "G2 · Freelance",
+      "modul": "HRD",
+      "epic": "HRD M4–M6",
+      "status": "queued",
+      "queueRank": 2,
+      "queuedSince": "2026-12-11T07:46:00+07:00"
+    },
+    {
+      "code": "P70",
+      "title": "Effort agent per tugas",
+      "modul": "Alat Orchestrator",
+      "epic": "Alat Orchestrator & CI",
+      "status": "queued",
+      "queueRank": 3,
+      "queuedSince": "2026-12-12T11:30:00+07:00"
     },
     {
       "code": "P48",
       "title": "G3 · Dashboard HRD, Periksa foto, Rekap absen",
       "status": "held",
-      "wait": "Owner · Aba-aba G3"
+      "wait": "Owner · Aba-aba G3",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P53",
       "title": "G3 · Rumus gaji + uji mundur",
       "status": "held",
-      "wait": "Owner · Aba-aba G3"
+      "wait": "Owner · Aba-aba G3",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P56",
       "title": "G3 · Seblak Berkah",
       "status": "held",
-      "wait": "Owner · Aba-aba G3"
+      "wait": "Owner · Aba-aba G3",
+      "modul": "HRD",
+      "epic": "HRD M4–M6"
     },
     {
       "code": "P21j",
       "title": "CI runner Linux (VPS)",
       "status": "blocked",
-      "wait": "Ditunda · Menunggu mesin tambahan"
+      "wait": "Ditunda · Menunggu mesin tambahan",
+      "modul": "Platform"
     },
     {
       "code": "BUG-17",
@@ -428,33 +479,6 @@
       "title": "Alat pantau meneruskan agent dengan effort high",
       "status": "done",
       "doneAt": "2026-12-07"
-    },
-    {
-      "code": "P49",
-      "title": "G2 · Jadwal outlet dan CK",
-      "modul": "HRD",
-      "epic": "HRD M4–M6",
-      "status": "todo",
-      "queueRank": 1,
-      "queuedSince": "2026-12-11T07:45:00+07:00"
-    },
-    {
-      "code": "P51",
-      "title": "G2 · Freelance",
-      "modul": "HRD",
-      "epic": "HRD M4–M6",
-      "status": "todo",
-      "queueRank": 2,
-      "queuedSince": "2026-12-11T07:46:00+07:00"
-    },
-    {
-      "code": "P70",
-      "title": "Effort agent per tugas",
-      "modul": "Alat Orchestrator",
-      "epic": "Alat Orchestrator & CI",
-      "status": "todo",
-      "queueRank": 3,
-      "queuedSince": "2026-12-12T11:30:00+07:00"
     }
   ],
   "agents": [

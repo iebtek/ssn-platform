@@ -130,6 +130,7 @@ class DataTest(unittest.TestCase):
         tasks, _, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
         self.assertEqual([("P2", 1), ("P3", 2), ("P1", 3)],
                          [(t["code"], t["queueRank"]) for t in panel.antrean(tasks)])
+        self.assertEqual(["P2", "P3", "P1"], [t["code"] for t in tasks if t["status"] == "queued"])
         self.assertEqual("held", next(t["status"] for t in tasks if t["code"] == "P4"))
         self.assertFalse(panel.antrean([t for t in tasks if t["code"] in {"P4", "P5", "P6", "P7", "P8"}]))
 
@@ -156,6 +157,8 @@ class DataTest(unittest.TestCase):
             self.assertEqual("review", agents[0]["notice"])
             self.assertEqual("done", agents[0]["status"])
             self.assertEqual("pm", tasks[0]["status"])
+            self.assertEqual(("HRD", "M4–M6"), (tasks[0]["modul"], tasks[0]["epic"]))
+            self.assertEqual("", tasks[1]["epic"])
 
     def test_agent_aktif_tidak_basi(self):
         sesi = "00000000-0000-4000-8000-000000000001"

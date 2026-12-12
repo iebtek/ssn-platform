@@ -102,6 +102,7 @@ const taskStatuses = {
   urgent: ['Mendesak', 'fail', 'alert'],
   pm: ['Menunggu Orchestrator', 'wait', 'clock'],
   owner: ['Menunggu Owner', 'wait', 'clock'],
+  queued: ['Antre', 'wait', 'clock'],
   held: ['Ditahan', 'neutral', 'pause'],
   blocked: ['Terhambat', 'fail', 'blocked'],
   todo: ['Belum dikerjakan', 'neutral', 'list'],
@@ -478,9 +479,9 @@ function renderQueue(queue) {
   refreshQueueHint();
 }
 
-const columnLabels = { code: 'Kode', title: 'Judul', status: 'Status', agent: 'Agent', wait: 'Menunggu siapa' };
+const columnLabels = { code: 'Kode', title: 'Judul', status: 'Status', modul: 'Modul', epic: 'Epic', agent: 'Agent', wait: 'Menunggu siapa' };
 function paintTaskTable(visible) {
-  const columns = taskQuery.matches ? ['code', 'status', 'title', 'agent', 'wait'] : Object.keys(columnLabels);
+  const columns = taskQuery.matches ? ['code', 'status', 'title', 'modul', 'epic', 'agent', 'wait'] : Object.keys(columnLabels);
   byId('task-columns').replaceChildren(...columns.map(key => element('col', `task-${key}-col`)));
   byId('task-head').replaceChildren(...columns.map(key => {
     const head = element('th', '', columnLabels[key]);
@@ -495,13 +496,21 @@ function paintTaskTable(visible) {
     for (const key of columns.slice(1)) {
       const item = cell(row);
       if (key === 'status') {
-        item.append(statusPill(taskStatuses[task.status]));
+        const pill = statusPill(taskStatuses[task.status]);
+        if (task.status === 'queued') {
+          const status = element('span', 'task-queue-status');
+          status.append(pill, element('span', 'queue-rank', `#${task.queueRank}`));
+          if (task.urgent) status.append(urgentTag());
+          item.append(status);
+        } else {
+          item.append(pill);
+        }
       } else if (key === 'agent') {
         item.append(element('code', '', agentsByTask.get(task.code.toLowerCase())?.code ?? '–'));
       } else {
-        const text = element('span', 'cell-text', task[key] ?? '–');
-        enableTextTooltip(text);
-        item.append(text);
+        const value = key === 'wait' && task.status === 'queued'
+          ? `Menunggu agent kosong · sejak ${queueDay(task)}` : task[key];
+        item.append(taskCellText(value, taskTagClasses[key]));
       }
     }
   }

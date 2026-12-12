@@ -122,7 +122,7 @@ def server_panel(port, snapshot):
 KODE = re.compile(r"(?<![\w/-])(?:P\d+[A-Za-z0-9]*(?:-[0-9]+)?|BUG-\d+)(?![\w/-])", re.I)
 CABANG = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,179}")
 PERAN = {"owner": "Owner", "pm": "Orchestrator", "orchestrator": "Orchestrator", "agent": "Agent", "ci": "Tes CI"}
-URUTAN = ("active", "urgent", "pm", "owner", "held", "blocked", "todo", "done")
+URUTAN = ("active", "urgent", "pm", "owner", "queued", "held", "blocked", "todo", "done")
 SUREL = re.compile(r"[\w.!#$%&'*+/=?^`{|}~-]+@[\w.-]+\.[a-z]{2,}", re.I)
 PRIBADI = re.compile(
     r"https?://\S+|(?<!\w)@[\w-]+|(?<!\w)\+?\d(?:[ .()-]*\d){7,}(?!\w)"
@@ -404,6 +404,8 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
             tunggu = "CI cabang" if a["status"] == "waitingCI" else giliran or "Agent"
         elif a and a.get("notice") == "review":
             status, tunggu = "pm", "Orchestrator · Tinjau dan gabungkan"
+        elif key in nomor_antre:
+            status, tunggu = "queued", None
         elif item.get("urgent") is True:
             status, tunggu = "urgent", giliran or "Orchestrator"
         elif perhatian_ci := status_utama.get(key):
@@ -433,7 +435,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
 
 
 def urut_tugas(tugas):
-    belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: URUTAN.index(t["status"]))
+    belum = sorted((t for t in tugas if t["status"] != "done"), key=lambda t: (URUTAN.index(t["status"]), t.get("queueRank") or 0))
     done = sorted((t for t in tugas if t["status"] == "done"), key=lambda t: t.get("doneAt", ""), reverse=True)
     return belum + done[:5]
 
