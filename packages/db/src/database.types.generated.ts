@@ -506,14 +506,26 @@ isOneToOne: false
 "ck_void_terbuang":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_abaikan_omzet_jadwal":
+{ Args: { "p_abaikan": boolean,"p_tanggal": string }; Returns: undefined
+                           },
 "hrd_atur_dokumen":
 { Args: { "data": Json }; Returns: undefined
                            },
 "hrd_atur_rute":
 { Args: { "data"?: Json }; Returns: Json
                            },
+"hrd_baca_bulan_jadwal":
+{ Args: { "p_bulan": string }; Returns: Json
+                           },
 "hrd_baca_pemberitahuan":
 { Args: { "id": string }; Returns: undefined
+                           },
+"hrd_baca_jam_kerja_jadwal":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_baca_pengaturan_jadwal":
+{ Args: { "p_tanggal"?: string }; Returns: Json
                            },
 "hrd_baca_tarif_gaji":
 { Args: { "periode"?: string }; Returns: Json
@@ -536,11 +548,23 @@ isOneToOne: false
 "hrd_final_maintenance":
 { Args: { "bulan": string }; Returns: Json
                            },
+"hrd_impor_omzet_jadwal":
+{ Args: { "data": Json }; Returns: number
+                           },
 "hrd_lapor_kerusakan":
 { Args: { "data": Json }; Returns: string
                            },
+"hrd_simpan_jam_kerja_jadwal":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_simpan_pengaturan_jadwal":
+{ Args: { "data": Json }; Returns: undefined
+                           },
 "hrd_ubah_maintenance":
 { Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_ubah_tanggal_merah_jadwal":
+{ Args: { "p_keterangan"?: string,"p_tanggal": string }; Returns: undefined
                            },
 "hrd_verifikasi_maintenance":
 { Args: { "data": Json }; Returns: undefined
