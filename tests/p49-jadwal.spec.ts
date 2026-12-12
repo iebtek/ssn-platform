@@ -363,6 +363,48 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(page.getByText("Masuk juga di Outlet 03 pada 2026-12-31")).toBeVisible();
   });
 
+  test("P49 tidak menggeser matriks saat memeriksa lintas Outlet", async ({ page }) => {
+    await dataP49(page);
+    let tunggu: Promise<void> | undefined;
+    await page.route("**/rest/v1/rpc/hrd_jadwal_lintas", async (route) => {
+      await tunggu;
+      await route.fulfill({ json: [] });
+    });
+    await page.goto(alamat);
+    const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
+    const sedangMemeriksa = page.getByRole("status").filter({ hasText: "Memeriksa jadwal lintas Outlet…" });
+    await expect(analisa.getByText(/Ideal 6 orang/)).toBeVisible();
+    await expect(sedangMemeriksa).toHaveCount(0);
+    const jarakMatriks = () => page.evaluate(() => {
+      const tab = document.querySelector('[role="tablist"][aria-label="Outlet"]')!;
+      const tabel = document.querySelector('table[aria-label="Pola kerja mingguan"]')!;
+      return tabel.getBoundingClientRect().top - tab.getBoundingClientRect().bottom;
+    });
+
+    for (const pindah of [
+      () => page.getByRole("tab", { name: /02 · Outlet Uji 2/ }).click(),
+      async () => {
+        await page.locator("#jadwal-berlaku").click();
+        await page.getByRole("button", { name: "23 Desember 2026", exact: true }).click();
+      },
+    ]) {
+      let lanjutkan!: () => void;
+      tunggu = new Promise((selesai) => { lanjutkan = selesai; });
+      let saatMenunggu: number;
+      try {
+        await pindah();
+        await expect(sedangMemeriksa).toHaveText("Memeriksa jadwal lintas Outlet…");
+        await expect(analisa.getByText("Belum ada data omzet", { exact: true })).toBeVisible();
+        saatMenunggu = await jarakMatriks();
+      } finally {
+        lanjutkan();
+        tunggu = undefined;
+      }
+      await expect(sedangMemeriksa).toHaveCount(0);
+      expect(Math.abs(saatMenunggu - await jarakMatriks())).toBeLessThanOrEqual(1);
+    }
+  });
+
   test("P49 melaporkan saat pemeriksaan lintas Outlet gagal dimuat", async ({ page }) => {
     await dataP49(page);
     let gagal = true;

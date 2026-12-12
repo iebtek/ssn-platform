@@ -156,7 +156,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
         {aturan.galat && <GalatMuat galat="Aturan jadwal belum berhasil dimuat." coba={aturan.segarkan} ulangGalatBiasa />}
         {bulanGagal.length > 0 && <GalatMuat galat={"Omzet untuk jadwal " + bulanGagal.join(" dan ") + " belum berhasil dimuat."}
           coba={omzet.segarkan} ulangGalatBiasa />}
-        {lintas.menyegarkan && <PesanInduk menunggu>Memeriksa jadwal lintas Outlet…</PesanInduk>}
+        <span className="sr-only" role="status">{lintas.menyegarkan ? "Memeriksa jadwal lintas Outlet…" : ""}</span>
         {lintas.galat && <GalatMuat galat="Pemeriksaan lintas Outlet belum tersedia."
           coba={lintas.segarkan} ulangGalatBiasa />}
         {outlet !== "00" && <AnalisaJadwal outlet={outlet} anggota={anggota} analisa={analisa}
