@@ -2,6 +2,8 @@
 
 Menu **Head Office › Gaji › Periode gaji** membuka 4 langkah WIB, temuan, dan riwayat. Rekap dan rincian mempertahankan bulan pada tautan. Export CSV mencakup semua hasil pencarian dan filter bulan yang dipilih. Nominal di CSV disimpan sebagai angka utuh. Teks yang dapat terbaca sebagai rumus spreadsheet diberi awalan aman.
 
+Atas arahan PM, rentang migrasi P54 menjadi `20261218005400`–`20261218005499`. Jalankan `20261218005400` untuk data periode, lalu `20261218005401` untuk retensi foto. Blok tanggal 18 dipakai sesuai opsi A setelah P56 menambah `20261217005603`. Urutan gabung yang direncanakan PM adalah P56, P76, lalu P54.
+
 ## Sumber dan akses
 
 - Edge Function `periode-gaji` memeriksa sesi dan memanggil `peran_saya`. Owner, Manager, HRD, dan Finance boleh membaca rekap. Rincian draf lengkap tersedia bagi Owner, HRD, dan Finance sesuai 109. Database memeriksa peran kembali. Dua RPC internal hanya dapat dipanggil dari layanan server. JWT gateway memakai bawaan Supabase.
@@ -14,7 +16,7 @@ Menu **Head Office › Gaji › Periode gaji** membuka 4 langkah WIB, temuan, da
 | Paket | Kontrak |
 |---|---|
 | P55 | `hrd.p54_penyesuaian` menyimpan hasil penyesuaian bulanan per ID dan dikunci saat periode ditutup. Penulis P55 memeriksa peran dan mengaudit perubahan. |
-| P56 | Jumlah voucher dan status penyelesaian membaca `hrd.berkah_voucher` dan `hrd.berkah_hasil`. Siklus voucher tetap berjalan sendiri. Gabungkan P56 sebelum P54. |
+| P56 | Jumlah voucher dan status penyelesaian membaca `hrd.berkah_voucher` dan `hrd.berkah_hasil`. Siklus voucher tetap berjalan sendiri. |
 | P57 | Isi `hrd.p54_transfer_resmi` setelah transaksi resmi dan simpan nominal TF 1 di `hrd.p54_tf1_beku`. Nominal TF 1 dalam riwayat dikunci dengan snapshot, status pembayaran tetap dapat diperbarui. Tautan Transfer karyawan aktif setelah tujuan P57 muncul di menu. |
 | P58 | `hrd.p54_slip_resmi` menyimpan versi, jam terbit, dan isi `HasilPegawai`. Format web bersama ada di `FormatPayslip`. P58 memasok PDF serta penerbitan dan pengiriman. |
 

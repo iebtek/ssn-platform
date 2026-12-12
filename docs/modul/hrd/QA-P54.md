@@ -10,7 +10,7 @@ Semua data uji fiktif. Pengujian memakai Supabase lokal jalur C#1.
 | Penutupan dengan transfer dan absen tertunda | Lulus. SQL membuktikan periode terkunci, pengulangan memakai waktu yang sama, perubahan bulan lama ditolak, data bulan berikutnya utuh, dan Finance tetap bisa melihat status resmi setelah diperbarui. Playwright membuktikan alur konfirmasi, satu pesan, pindah bulan dan buka riwayat. |
 | Retensi foto | Lulus tiga pemeriksaan SQL untuk ambang tiga bulan, metadata tetap utuh, dan akses internal. Penghapusan otomatis lewat penjadwal Staging belum diuji. |
 
-- `pnpm typecheck` dan `pnpm lint` lulus. Lint menampilkan dua peringatan lama pada arsip mockup.
+- `pnpm typecheck` dan `pnpm lint` lulus. Lint menampilkan tiga peringatan di berkas di luar P54.
 - `pnpm test` lulus. Vitest 397 lulus, 2 dilewati. Tes cakupan Node 380 lulus, 2 dilewati, cakupan baris 91,97%. DB/web menambah 12 tes lulus.
 - Build statis lulus dengan `SSN_JALUR=1 pnpm jalur build -- --webpack`. Turbopack lokal gagal membuka port proses dengan pesan `Operation not permitted`.
 - Playwright P54 lulus 9 tes pada Chromium 360, Chromium 1280, dan WebKit 360. Tes keseragaman daftar CK lulus dua profil Chromium. Alur layar memakai respons fiktif untuk kondisi transfer dan penutupan. Tes terpisah membaca Edge dan database lokal langsung.
@@ -30,6 +30,6 @@ Semua data uji fiktif. Pengujian memakai Supabase lokal jalur C#1.
 
 HP fisik, login Google sungguhan, pratinjau dan penjadwal Staging (workflow migrasi dan Edge berjalan setelah gabung), data Sheet asli, serta transfer/PDF/WA nyata dari P57/P58. Bandingkan kartu ringkasan dengan panduan pada uji Owner.
 
-## Status serah terima
+## Uji ulang setelah gabung origin/main
 
-Cek sebelum push menemukan `20261216007600` di cabang aktif P76. Push menunggu rentang P54 yang berada di atas migrasi tersebut. Risiko urutan migrasi belum dapat diperiksa di CI dan Staging.
+Migrasi `20261218005400` dan `20261218005401` diterapkan berurutan pada database lokal baru. Seluruh suite SQL lulus 3.018 pemeriksaan dari 83 berkas, termasuk 17 pemeriksaan P54. Pemeriksaan urutan ini mencakup `origin/main` dan P54. Build Webpack, 3 pemeriksaan handler Edge, dan 9 pemeriksaan Playwright P54 di tiga profil juga lulus saat diuji ulang. Integrasi gabungan P56 dan P76 serta migrasi Staging masih menunggu urutan gabung PM.
