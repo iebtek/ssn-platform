@@ -17,6 +17,8 @@ import sys
 import threading
 import time
 
+from pantau_agent import AGEN
+
 ALAMAT = "127.0.0.1"
 PORT = 6868
 ASET = Path(__file__).resolve().parent / "runner-ci"
@@ -207,15 +209,14 @@ def lokal(repo, alat, progres, kini, runs, utama=()):
         if kode := kode_tugas(path.name, dikenal):
             dikenal.setdefault(kode.lower(), kode)
 
-    alat_agen = {a.get("agent"): a for a in entri(agen) if a.get("agent") in ("C#1", "C#2", "C#3")}
+    alat_agen = {a.get("agent"): a for a in entri(agen) if a.get("agent") in AGEN.values()}
     try:
         proses = subprocess.run(["ps", "-ww", "-ax", "-o", "command="], capture_output=True,
                                 text=True, check=True, timeout=2).stdout
     except (OSError, subprocess.SubprocessError):
         proses = ""
     agents = []
-    for n in range(1, 4):
-        id_agen = f"C#{n}"
+    for n, id_agen in AGEN.items():
         a = alat_agen.get(id_agen, {})
         cabang = cabang_aman(a.get("cabang"))
         kode = None if a.get("judul") == "Siaga" else (

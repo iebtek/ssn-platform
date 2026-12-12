@@ -24,8 +24,13 @@ LABEL = "id.sngroup.ssn-pantau"
 BASI = 2 * 60 * 60
 BATAS_AGENT = 90 * 60
 BATAS_CI = 120 * 60
-AGEN = {"1": "C#1", "2": "C#2", "3": "C#3"}
-WORKTREE_BAWAAN = {"C#1": ".worktrees/p3", "C#2": ".worktrees/p4", "C#3": ".worktrees/p5"}
+AGEN = {"1": "C#1", "2": "C#2", "3": "C#3", "4": "C#4"}
+WORKTREE_BAWAAN = {
+    "C#1": ".worktrees/p3",
+    "C#2": ".worktrees/p4",
+    "C#3": ".worktrees/p5",
+    "C#4": ".worktrees/p6",
+}
 KODE = re.compile(r"^(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*$", re.I)
 MODEL_AGEN = "gpt-6.2-sol"
 EFFORT_BARU = "medium"
@@ -88,7 +93,7 @@ def cari(data, nama):
 def nama_agen(nilai):
     nama = AGEN.get(nilai.removeprefix("C").removeprefix("#"))
     if not nama:
-        raise argparse.ArgumentTypeError("Pilih C#1, C#2, atau C#3.")
+        raise argparse.ArgumentTypeError("Pilih C#1, C#2, C#3, atau C#4.")
     return nama
 
 

@@ -70,7 +70,7 @@ class StatusPanelTest(unittest.TestCase):
         for data, harapan in (({}, "6.2sol·H"), ({"effort": "medium"}, "6.2sol·M")):
             with self.subTest(data=data):
                 agent = dict(self.agent, **data)
-                sempit = panel.baris_agent("C#3", sesi, "uji", 36, panel.pantau_agent.label_model_agen(agent))
+                sempit = "\n".join(panel.kotak_para_agent(62, {"P31": agent}, {"C#3": sesi}, [], set(), {}, {}, 0))
                 lebar = "\n".join(panel.kotak_agent("C#3", None, agent, {"C#3": sesi}, {}, {}, 0, (), {}, 38))
                 for tampilan in (sempit, lebar):
                     self.assertIn(harapan, tampilan)
