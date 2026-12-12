@@ -557,6 +557,17 @@ class Sumber:
 
 
 
+def snapshot_contoh():
+    data = json.loads((ASET / "contoh.json").read_text(encoding="utf-8"))
+    kini = waktu(data["asOf"])
+    tasks = urut_tugas(data["tasks"])
+    agents = data["agents"]
+    mentah = [j | {"start": waktu(j["start"]), "end": waktu(j["end"])} for j in data["jobs"]]
+    jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
+    return {"asOf": data["asOf"], "updatedAt": None, "example": True, "error": "", "slotCount": SLOT,
+            "tasks": tasks, "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
+
+
 def lokasi_bawaan():
     folder = ASET.parent
     if folder.name == "referensi-papan-tugas" and folder.parent.name == "brief":
@@ -615,7 +626,8 @@ def kelola(args):
         anak = subprocess.Popen(
             [sys.executable, "-B", str(Path(__file__).resolve()), "serve",
              "--port", str(args.port), "--repo", str(args.repo.resolve()),
-             "--alat", str(args.alat.resolve()), "--progres", str(args.progres.resolve())],
+             "--alat", str(args.alat.resolve()), "--progres", str(args.progres.resolve())]
+            + (["--contoh"] if args.contoh else []),
             stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             start_new_session=True,
         )
@@ -640,6 +652,7 @@ def main():
     repo, alat = lokasi_bawaan()
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("aksi", choices=("serve", "mulai", "berhenti", "status"), nargs="?", default="serve")
+    parser.add_argument("--contoh", action="store_true")
     parser.add_argument("--port", type=int, default=PORT)
     parser.add_argument("--repo", type=Path, default=repo)
     parser.add_argument("--alat", type=Path, default=alat)
@@ -650,8 +663,15 @@ def main():
     if args.aksi != "serve":
         return kelola(args)
     sumber = Sumber(args.repo, args.alat, args.progres)
+    if args.contoh:
+        data = snapshot_contoh()
+
+        def snapshot():
+            return data
+    else:
+        snapshot = sumber.snapshot
     try:
-        with server_panel(args.port, sumber.snapshot) as server:
+        with server_panel(args.port, snapshot) as server:
             print(f"http://{ALAMAT}:{server.server_port}", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
