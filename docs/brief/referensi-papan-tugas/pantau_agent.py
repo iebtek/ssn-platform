@@ -181,13 +181,16 @@ def argumen_model_agen(effort):
 
 
 def effort_agen(a):
-    return a.get("effort", EFFORT_LAMA)
+    effort = a.get("effort", EFFORT_LAMA)
+    if effort not in PILIHAN_EFFORT:
+        raise RuntimeError(f"Effort untuk {a['agent']} di agents.json harus medium atau high.")
+    return effort
 
 
 def label_model_agen(a):
     if a.get("judul") == "Siaga" or not a.get("cabang"):
         return ""
-    effort = effort_agen(a)
+    effort = a.get("effort", EFFORT_LAMA)
     tingkat = effort[0].upper() if effort in PILIHAN_EFFORT else "?"
     return f"6.2sol·{tingkat}"
 
@@ -970,11 +973,13 @@ def main():
     for kolom in ("kode", "brief", "judul", "chat"):
         p.add_argument(kolom)
     p.add_argument("--catatan")
-    p.add_argument("--effort", choices=PILIHAN_EFFORT, default=EFFORT_BARU)
+    p.add_argument("--effort", choices=PILIHAN_EFFORT, default=EFFORT_BARU,
+                   help="Tingkat berpikir untuk tugas baru (bawaan: medium).")
     p = sub.add_parser("lanjut-tugas")
     p.add_argument("agent", type=nama_agen)
     p.add_argument("pesan")
-    p.add_argument("--effort", choices=PILIHAN_EFFORT)
+    p.add_argument("--effort", choices=PILIHAN_EFFORT,
+                   help="Tingkat berpikir untuk lanjutan (bawaan: effort tercatat, atau high untuk sesi lama).")
     sub.add_parser("tunggu-agent").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-tugas").add_argument("agent", nargs="+", type=nama_agen)
     sub.add_parser("tunggu-ci").add_argument("run", nargs="+", type=int)
