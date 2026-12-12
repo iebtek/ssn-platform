@@ -18,7 +18,7 @@ async function bukti(page: Page, nama: string) {
 
 async function api(peran: Peran, alias: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url))
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501|60601)$/.test(url))
     throw new Error("P11e membutuhkan Supabase lokal.");
   const sesi = await sesiUji("qa-p11e-" + peran + "-" + alias, peran, true);
   async function baca(jalur: string, data?: object) {

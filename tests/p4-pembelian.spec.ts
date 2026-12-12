@@ -12,7 +12,7 @@ import { sesiUji, storagePeran } from "./local-auth.mjs";
 async function api(role: "purchasing" | "hrd", alias: string) {
   const sesi = await sesiUji("qa-p4-" + alias, role, true);
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  if (!/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url)) throw Error("Gunakan database lokal P4.");
+  if (!/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501|60601)$/.test(url)) throw Error("Gunakan database lokal P4.");
   async function baca(path: string, data?: unknown) {
     const r = await fetch(url + "/rest/v1/" + path, {
       method: data === undefined ? "GET" : "POST",

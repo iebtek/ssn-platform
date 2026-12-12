@@ -166,7 +166,7 @@ def cek_pm():
             except FileNotFoundError:
                 laporan[nama], baru = None, False
             sha = ("?" if remote is None else remote.get(cab, "—")) if cab else "—"
-            judul = pendek(a.get("judul") or "Belum tercatat", 75)
+            judul = pendek((a.get("judul") or "Belum tercatat") if a else "Siaga", 75)
             status = kini["agent"].get(nama, {}).get("status", "—")
             if a.get("sesi") and a.get("judul") != "Siaga" and status not in {"BEKERJA", "TANYA", "LIMIT"}:
                 if panel is None:

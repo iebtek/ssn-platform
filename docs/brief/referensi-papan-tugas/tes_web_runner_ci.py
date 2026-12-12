@@ -30,6 +30,7 @@ class DataTest(unittest.TestCase):
     def test_lajur_pertama_dan_statistik_contoh(self):
         data = panel.snapshot_contoh()
         self.assertEqual(20, data["slotCount"])
+        self.assertEqual(("C#4", "idle"), (data["agents"][-1]["code"], data["agents"][-1]["status"]))
         self.assertEqual(26, len(data["jobs"]))
         self.assertEqual({"peak": 8, "occupied": 1, "minutes": 991, "failed": 3}, data["stats"])
         self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
@@ -72,11 +73,34 @@ class DataTest(unittest.TestCase):
         self.assertFalse(hilang)
         self.assertEqual(["active", "urgent", "owner", "held", "blocked", "todo"], [t["status"] for t in tasks[:6]])
         self.assertEqual(["P17", "P16", "P15", "P14", "P13"], [t["code"] for t in tasks[6:]])
-        self.assertEqual(["waitingCI", "asking", "idle"], [a["status"] for a in agents])
-        self.assertEqual([False, True, False], [a["stale"] for a in agents])
+        self.assertEqual(["waitingCI", "asking", "idle", "idle"], [a["status"] for a in agents])
+        self.assertEqual([False, True, False, False], [a["stale"] for a in agents])
         self.assertEqual(99, agents[0]["ci"]["run"])
         self.assertEqual({"tasks": ["P3"], "main": [], "staging": ["P3"], "questions": 1},
                          panel.perhatikan(tasks, agents))
+
+    def test_agent_keempat_tetap_ada_tanpa_entri_dan_memakai_laporan_sendiri(self):
+        self.tulis("papan.json", {})
+        agen_1 = dict(agent="C#1", judul="Siaga")
+        self.tulis("agents.json", [agen_1])
+        _, agents, hilang, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertEqual(["C#1", "C#2", "C#3", "C#4"], [a["code"] for a in agents])
+        self.assertFalse(hilang)
+        self.assertEqual("idle", agents[-1]["status"])
+        self.assertIsNone(agents[-1]["task"])
+
+        mulai = (KINI - timedelta(minutes=5)).timestamp()
+        agen_4 = dict(agent="C#4", judul="Tugas uji", brief="P71", cabang="codex/p71", mulai=mulai)
+        self.tulis("agents.json", [agen_1, agen_4])
+        self.tulis("C4.json", dict(persen=42, langkah="2/5"))
+        laporan = self.root / "laporan-C4.txt"
+        laporan.write_text("Hasil: bertanya\n", encoding="utf-8")
+        for path in (laporan, self.root / "C4.json"):
+            os.utime(path, (KINI.timestamp(), KINI.timestamp()))
+        _, agents, _, _ = panel.lokal(self.root, self.root, self.root, KINI, {})
+        self.assertEqual("asking", agents[-1]["status"])
+        self.assertEqual("P71", agents[-1]["task"])
+        self.assertEqual(42, agents[-1]["progress"]["percent"])
 
     def test_agent_aktif_tidak_basi(self):
         sesi = "00000000-0000-4000-8000-000000000001"

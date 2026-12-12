@@ -10,7 +10,7 @@ import { sesiUji } from "./local-auth.mjs";
 
 async function api(peran: "inventory" | "hrd", kode: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url))
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501|60601)$/.test(url))
     throw Error("QA P5 memakai Supabase lokal.");
   const sesi = await sesiUji("qa-p5-" + kode, peran, true);
   async function baca(path: string, body?: unknown) {

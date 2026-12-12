@@ -22,6 +22,17 @@ SESI_UJI = "01990000-0000-7000-8000-000000000001"
 SESI_BARU_UJI = "01990000-0000-7000-8000-000000000002"
 
 
+class NamaAgenTest(unittest.TestCase):
+    def test_agent_keempat_memakai_berkas_dan_worktree_sendiri(self):
+        for nama in ("4", "C4", "C#4"):
+            with self.subTest(nama=nama):
+                self.assertEqual(alat.nama_agen(nama), "C#4")
+        self.assertEqual(alat.WORKTREE_BAWAAN["C#4"], ".worktrees/p6")
+        agen = {"agent": "C#4"}
+        self.assertEqual(alat.berkas_agen(agen, "", "json").name, "C4.json")
+        self.assertEqual(alat.berkas_agen(agen, "laporan-", "txt").name, "laporan-C4.txt")
+
+
 class PantauAgentTest(unittest.TestCase):
     def setUp(self):
         stack = ExitStack()
@@ -247,7 +258,8 @@ class PantauAgentTest(unittest.TestCase):
         spec.loader.exec_module(panel)
         state = {"tanya_pm": True}
         self.assertEqual(panel.status_agent(state)[1], "tanya")
-        self.assertIn("menunggu jawaban PM", panel.baris_agent("C#2", state, "uji", 55))
+        self.assertIn("menunggu jawaban PM", "\n".join(
+            panel.kotak_agent("C#2", None, {}, {"C#2": state}, {}, {}, 0, set(), {}, 55)))
 
     def test_ci_maks_dua_per_cabang_dengan_deduplikasi_dan_tombol_mati(self):
         self.simpan(self.aktif())

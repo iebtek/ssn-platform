@@ -12,7 +12,7 @@ export async function lampirkanNotaUji(page: Page, berkas?: string) {
 
 export async function dataFotoNotaUji(token: string) {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501)$/.test(url))
+  if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501|60601)$/.test(url))
     throw new Error("Foto nota uji hanya boleh di Supabase lokal.");
   const klaim = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString()) as { sub: string };
   const path = klaim.sub + "/" + randomUUID() + ".png";

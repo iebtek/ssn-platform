@@ -69,8 +69,8 @@ class BriefAgentTest(unittest.TestCase):
             (root / "tugas-ok.json").write_text("[]")
             berkas = [dict(kode=kode, judul=f"Tugas {kode}", path=None) for kode in ("P30", "P32")]
             sempit = render(root / "agents.json", root / "papan.json", berkas, 100)
-            kepala = next(b for b in sempit.splitlines() if b.startswith("C#3"))
-            self.assertIn("working P32", kepala)
+            self.assertIn("● working", sempit)
+            self.assertIn("P32 Tugas P32", sempit)
             self.assertNotIn("No open tasks", sempit)
             lebar = render(root / "agents.json", root / "papan.json", berkas, 188)
             ongoing = lebar.split("ONGOING TASK", 1)[1].split("PAPAN", 1)[0]
@@ -90,6 +90,28 @@ class BriefAgentTest(unittest.TestCase):
             self.assertIn("C#3", str(kolom[2][0].isi))
             self.assertNotIn("C#3", str(kolom[1][0].isi))
 
+    def test_empat_kotak_tanpa_label_chat(self):
+        kini = datetime.now(panel.WIB)
+        a = dict(AGENT, chat="orchestrator#1", modul="Finance")
+        t = dict(kode="P32", judul="Tugas aktif", path=None)
+        antre = dict(kode="P33", judul="Tugas antre", chat="orchestrator#1", antre_sejak=kini.isoformat())
+        agen = {"P32": a}
+        keadaan = {"C#3": {"tanya_pm": True}}
+        with patch.multiple(panel, log_main=lambda: [], cabang_ongoing=lambda: {}):
+            for W, jumlah in ((188, [4]), (100, [2, 2]), (24, [2, 2])):
+                with self.subTest(W=W):
+                    baris = panel.kotak_para_agent(W, agen, keadaan, [t], set(), {}, {}, 0)
+                    kepala = [b for b in baris if "┌─ C#" in panel.ANSI.sub("", b)]
+                    self.assertEqual(jumlah, [panel.ANSI.sub("", b).count("┌─ C#") for b in kepala])
+                    self.assertTrue(all(panel.lebar(b) == W for b in baris))
+                    self.assertIn("Siaga", "\n".join(baris))
+                    self.assertNotIn("orchestrator#1", "\n".join(baris))
+            baris, _ = panel.isi_antrean_agent([(antre, kini.timestamp())], kini, 70)
+            ongoing = panel.kotak_ongoing(188, kini, {}, agen, [t], set(), {}, {}, 0)
+            self.assertIn("Tugas antre", "\n".join(baris))
+            self.assertIn("Finance", "\n".join(ongoing))
+            self.assertNotIn("orchestrator#1", "\n".join(baris + ongoing))
+
     def test_cek_pm_mencari_gabungan_brief_bukan_cabang(self):
         with TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -102,6 +124,19 @@ class BriefAgentTest(unittest.TestCase):
             ), patch.multiple(panel, baca_log_main=lambda: log, ci_main=lambda: data, leluhur=lambda a, b: a == b):
                 hasil, _ = ringkas_pm.main_per_tugas([AGENT])
             self.assertEqual(hasil, {"C#3": "✓"})
+
+    def test_papan_membaca_tugas_agent_keempat_dan_label_epic(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            agen = dict(AGENT, agent="C#4")
+            (root / "agents.json").write_text(json.dumps([agen]))
+            (root / "papan.json").write_text(json.dumps(dict(todo=[dict(kode="P32")], epic={"Uji": ["P32"]})))
+            (root / "tugas-ok.json").write_text("[]")
+            sumber = papan.Sumber(root, root)
+            with patch.object(papan, "git", return_value="codex/p30"):
+                sumber.baca()
+            self.assertEqual([("C#4", "P32")], [(a["agent"], a["brief"]) for a in sumber.agents])
+            self.assertEqual("Uji", sumber.info("P32")["epic"])
 
 
 if __name__ == "__main__":

@@ -10,7 +10,7 @@ test("jalur ci dan ci2 hanya tersedia di GitHub Actions", (t) => {
   });
 
   delete process.env.GITHUB_ACTIONS;
-  const pesan = { message: "Jalur ci dan ci2 khusus runner CI; agent pakai jalur 1/2/3" };
+  const pesan = { message: "Jalur ci dan ci2 khusus runner CI; agent pakai jalur 1/2/3/4" };
   for (const jalur of ["ci", "ci2"]) assert.throws(() => portJalur(jalur), pesan);
   process.env.GITHUB_ACTIONS = "false";
   for (const jalur of ["ci", "ci2"]) assert.throws(() => portJalur(jalur), pesan);
@@ -19,9 +19,14 @@ test("jalur ci dan ci2 hanya tersedia di GitHub Actions", (t) => {
   process.env.GITHUB_ACTIONS = "true";
   assert.deepEqual(portJalur("ci"), { id: "ssn-ck-jalur-ci", api: 60401, preview: 4240, tes: 4241 });
   assert.deepEqual(portJalur("ci2"), { id: "ssn-ck-jalur-ci2", api: 60501, preview: 4250, tes: 4251 });
-  const layanan = ["1", "2", "3", "ci", "ci2"].map(portJalur);
+  const layanan = ["1", "2", "3", "4", "ci", "ci2"].map(portJalur);
   const port = layanan.flatMap(({ api, preview, tes }) =>
     [preview, tes, ...Array.from({ length: 10 }, (_, i) => api + i - 1)]);
   port.push(57420, 57421, 57422, 57432, 57433);
   assert.equal(new Set(port).size, port.length);
+});
+
+test("jalur 4 memakai port sendiri dan 5 tetap bukan pilihan agent", () => {
+  assert.deepEqual(portJalur("4"), { id: "ssn-ck-jalur-4", api: 60601, preview: 4260, tes: 4261 });
+  assert.throws(() => portJalur("5"), { message: "Pilih SSN_JALUR 1, 2, 3, 4, ci, atau ci2." });
 });
