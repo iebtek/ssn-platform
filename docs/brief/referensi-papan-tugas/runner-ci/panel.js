@@ -273,7 +273,9 @@ function renderAttention() {
 
 const tooltip = byId('chart-tooltip');
 let activeMark;
+let previewedLink;
 function showTooltip(mark, job) {
+  previewedLink = undefined;
   activeMark?.classList.remove('mark-active');
   activeMark = mark;
   mark.classList.add('mark-active');
@@ -295,6 +297,7 @@ function positionTooltip(target) {
 function hideTooltip() {
   activeMark?.classList.remove('mark-active');
   activeMark = undefined;
+  previewedLink = undefined;
   delete tooltip.dataset.job;
   tooltip.hidden = true;
 }
@@ -461,13 +464,26 @@ function enableTextTooltip(node) {
   node.addEventListener('pointerenter', event => {
     if (event.pointerType !== 'touch' && node.hasAttribute('tabindex')) revealText(node);
   });
-  node.addEventListener('pointerleave', () => {
-    if (document.activeElement !== node) hideTooltip();
+  node.addEventListener('pointerleave', event => {
+    if (event.pointerType !== 'touch' && document.activeElement !== node) hideTooltip();
   });
   node.addEventListener('focus', () => revealText(node));
   node.addEventListener('blur', hideTooltip);
-  node.addEventListener('click', () => {
-    if (node.hasAttribute('tabindex')) revealText(node);
+  node.addEventListener('click', event => {
+    if (!node.hasAttribute('tabindex')) return;
+    if (node.tagName !== 'A') {
+      revealText(node);
+      return;
+    }
+    const touch = event.pointerType ? event.pointerType === 'touch' : matchMedia('(pointer: coarse)').matches;
+    if (!touch || !event.detail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (previewedLink === node) {
+      hideTooltip();
+      return;
+    }
+    event.preventDefault();
+    revealText(node);
+    previewedLink = node;
   });
 }
 function refreshTextTooltips(container) {
@@ -498,6 +514,12 @@ function taskDocument(task, kind, label, className = '') {
   link.title = `${label} · Buka dokumen di tab baru`;
   return link;
 }
+function taskTitle(task) {
+  const link = taskDocument(task, 'brief', task.title, 'cell-text document-title');
+  if (!link) return taskCellText(task.title);
+  enableTextTooltip(link);
+  return link;
+}
 function renderQueue(queue) {
   byId('agent-queue-title').textContent = `Antrean agent (${queue.length})`;
   byId('agent-queue-empty').hidden = queue.length > 0;
@@ -509,7 +531,7 @@ function renderQueue(queue) {
     const title = rowTitle(row);
     title.className = 'queue-code';
     title.append(element('code', 'queue-rank', `#${task.queueRank}`), ' ', taskDocument(task, 'brief', task.code) ?? element('code', '', task.code));
-    cell(row).append(taskDocument(task, 'brief', task.title, 'document-title') ?? taskCellText(task.title));
+    cell(row).append(taskTitle(task));
     for (const [key, tagClass] of Object.entries(taskTagClasses)) cell(row).append(taskCellText(task[key], tagClass));
     const priority = cell(row);
     if (task.urgent) priority.append(urgentTag());
@@ -548,7 +570,7 @@ function paintTaskTable(visible) {
           item.append(pill);
         }
       } else if (key === 'title') {
-        item.append(taskDocument(task, 'brief', task.title, 'document-title') ?? taskCellText(task.title));
+        item.append(taskTitle(task));
         const links = [
           taskDocument(task, 'dev', 'Catatan pengerjaan'),
           taskDocument(task, 'qa', 'Hasil uji'),

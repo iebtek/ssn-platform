@@ -182,7 +182,7 @@
   .filter-footer { margin-top: 3px; padding: 3px 6px; border: 0; background: transparent; color: var(--text); cursor: pointer; font-size: 12px; }
   .filter-footer:hover { text-decoration: underline; }
   .filter-count { padding-inline: 5px; border-radius: 999px; background: var(--muted); }
-  .tasks-table { min-width: 960px; }
+  .tasks-table { min-width: 1140px; }
   .tasks-table .task-code-col { width: 93px; }
   .tasks-table .task-status-col { width: 214px; }
   .tasks-table .task-modul-col { width: 126px; }
@@ -198,7 +198,7 @@
   .cell-text.meta-tag { display: inline-block; }
   .task-document { color: #a8ceff; text-decoration: underline; text-underline-offset: 3px; }
   .task-document:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
-  .document-title { display: block; overflow-wrap: anywhere; }
+  .document-title { touch-action: manipulation; }
   .document-list { display: flex; flex-wrap: wrap; gap: 2px 10px; font-size: 11px; }
   .cell-text[tabindex="0"] { cursor: help; }
   .task-folds { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; }
@@ -268,7 +268,7 @@
     .lane-identity { width: 224px; }
     .lane-status { width: 84px; }
     .status { padding-inline: 6px; }
-    .tasks-table { min-width: 873px; }
+    .tasks-table { min-width: 1050px; }
     .tasks-table .task-code-col { width: 76px; }
     .tasks-table .task-wait-col { width: 178px; }
     .tasks-table tr > :first-child { padding-left: 10px; }
@@ -345,7 +345,7 @@
   <section class="surface agent-queue" aria-labelledby="agent-queue-title">
     <div class="section-head">
       <h2 id="agent-queue-title"></h2>
-      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian.</p>
+      <p class="small scroll-hint" id="agent-queue-hint">Geser untuk rincian. Ketuk judul terpotong untuk membacanya, lalu ketuk lagi untuk membuka brief.</p>
     </div>
     <p class="small" id="agent-queue-empty" hidden>Tidak ada antrean: semua tugas ACC sudah punya agent.</p>
     <div class="table-scroll" id="agent-queue-table" role="region" aria-labelledby="agent-queue-title" tabindex="0">
@@ -453,7 +453,7 @@
     </div>
 
     <div id="panel-tasks" role="tabpanel" aria-labelledby="tab-tasks" hidden>
-      <p class="small scroll-hint">Geser tabel ke samping. Ketuk teks yang dipotong untuk membaca lengkap.</p>
+      <p class="small scroll-hint">Geser tabel ke samping. Ketuk teks terpotong untuk membacanya. Ketuk lagi pada judul bertaut untuk membuka brief.</p>
       <div class="table-scroll" id="task-scroll" role="region" aria-label="Daftar tugas" tabindex="0">
         <table class="tasks-table" aria-label="Daftar tugas">
           <colgroup id="task-columns"></colgroup>

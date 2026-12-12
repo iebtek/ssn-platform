@@ -25,6 +25,25 @@ Baris sukses dengan `error=false` dan `rejected=false` kini diterima. Tes CSV fi
 - Pada baris Sol di agregat, `served_model` tercatat sebagai Sol, `provider` sebagai Codex, `sent_model` kosong, `handed_on=false`, dan `route_id` terisi. Bacaan provider Claude tidak menunjukkan target cadangan Sol. Sampel API riwayat baca-saja juga memuat pengenal rute, tanpa alasan pemilihannya. Bukti tersebut belum menunjukkan bahwa kebijakan cadangan memilih Sol untuk permintaan tersebut. Magpie membedakan kebijakan cadangan dari model yang dicatat menjawab. [Dokumentasi cadangan](https://usemagpie.ai/docs/subscriptions) · [Dokumentasi penggunaan](https://usemagpie.ai/docs/usage)
 - Tes fiktif lulus untuk pemeriksa Sonnet yang tidak memberi konfirmasi pulih, pemeriksa model lain yang tidak menimpa bukti, pemadatan percakapan, jenis tidak dikenal atau hilang, dan sesi lain. Balasan Sol terbaru menampilkan model dan jamnya dengan rute belum terkonfirmasi. Balasan Sonnet sesudah rute tak terkonfirmasi memakai jamnya sendiri. Sonnet sukses sesudah Astra tetap memakai jam pemulihan pertama. Pemeriksa rutin mendeteksi perubahan ke status rute belum terkonfirmasi.
 
-## Belum terbukti
+## Regresi judul tabel pada 360 px
 
-Bentuk keluaran CLI Magpie dicek lewat nama kolom dan metadata. Perpindahan dan pemulihan sesi Orchestrator yang benar-benar terjadi, tampilan GitHub melalui tautan, dan iPhone fisik belum diuji. Playwright aplikasi dan Supabase lokal di luar kebutuhan uji panel ini.
+Chrome dan WebKit diuji dengan data contoh. Posisi awal ditetapkan ke `scrollLeft=0` dan diperiksa sebelum tangkapan. Pengukuran diulang setelah tabel digeser ke `scrollLeft=214`.
+
+| Pengukuran baris P47 | Sebelum, awal dan digeser | Sesudah, awal dan digeser |
+| --- | --- | --- |
+| Lebar tautan Judul | 44 px | 221 px |
+| Tinggi dan jumlah baris judul | 90 px, 5 baris | 18 px, 1 baris |
+| Tinggi baris tabel | 155 px | 48 px |
+| Posisi horizontal Kode | 26 px | 26 px |
+
+Judul panjang fiktif tetap satu baris. Ketukan pertama menampilkan teks lengkap lewat tooltip P72. Ketukan kedua membuka brief di tab baru. Judul yang muat, Kode, Catatan pengerjaan, dan Hasil uji membuka dokumen dengan satu ketukan, menggunakan respons GitHub tiruan. Status tetap kedua dan hanya tabel yang bergeser.
+
+- Chrome [awal](qa-screenshot/p73/tugas-awal-chromium-360.png) · [digeser](qa-screenshot/p73/tugas-geser-chromium-360.png)
+- WebKit [awal](qa-screenshot/p73/tugas-awal-webkit-360.png) · [digeser](qa-screenshot/p73/tugas-geser-webkit-360.png)
+- [Perbandingan mockup dan panel pada posisi awal](qa-screenshot/p73/banding-tugas-360.png)
+
+Uji panel juga lulus di Chrome dan WebKit pada 360 dan 1280 px. Ulangi tes regresi judul dengan `node --test docs/brief/referensi-papan-tugas/tes_p73_judul.mjs`.
+
+## Uji sesi nyata dan batas verifikasi
+
+PM mengonfirmasi uji lokal sesi nyata untuk Astra dan Sol sebagai rute belum terkonfirmasi, serta CI [48948666448](https://github.com/iebtek/ssn-platform/actions/runs/48948666448) lulus pada revisi atribusi. Transisi kembali ke Sonnet diuji dengan fixture. Tampilan GitHub asli dan iPhone fisik belum diuji. Playwright aplikasi dan Supabase lokal di luar kebutuhan uji panel ini.
