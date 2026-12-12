@@ -31,6 +31,8 @@ Keputusan 138 mempertahankan menit lembur CK dari jam masuk/pulang yang lengkap 
 
 3. **Shift lintas tengah malam.** Import Majoo lama menyalin durasi ke Data_Absen F. Sheet H/I/L/V membayar 10 jam untuk Outlet dalam dasar Aktual bila catatan 21.00–07.00 berisi durasi 10 jam dan lolos K. AH/AJ menandai jam tidak wajar untuk diperiksa, sementara R meniadakan denda pada jam shift malam. P53 memakai durasi yang tersedia untuk baris sah dan tidak menyimpulkan hari berikutnya dari jam saja. Konfirmasi cara P54 mencatat tanggal kerja dan durasi sah untuk shift malam dari aplikasi.
 
+4. **Durasi Outlet di bawah satu jam.** Untuk pasangan jam lengkap pada hari sah, Sheet I/L tidak memasukkan durasi di bawah 60 menit dan V membayar batas jam bila tidak ada durasi lain yang lolos. P53 mengikuti hasil ini. Jam pulang kosong tetap mengikuti keputusan 137. Owner perlu memastikan apakah pembayaran penuh untuk durasi pendek yang sudah dinyatakan sah memang dimaksudkan.
+
 ## Sisa untuk PM
 
 - Titik panggil server P54/P55 masih perlu pemeriksaan peran dan pengambilan data otoritatif. Simulasi sekarang berjalan di proses Node lokal, tanpa penyimpanan batch atau migrasi.

@@ -120,3 +120,12 @@ test("P53 Outlet: shift 21.00–07.00 dibayar 10 jam ketika durasi Majoo menyata
   hari.status = "menunggu";
   assert.equal(hitung().hadir, 0);
 });
+
+test("P53 Outlet: hari sah dengan durasi di bawah 60 menit mengikuti pengganti jam maksimal Sheet", () => {
+  const jamDibayar = (pulang) => hitungGajiOutlet(masukanOutlet({
+    hari: [hariOutlet("2026-11-01", "09:45", pulang)],
+  })).komponen.jamReguler;
+  assert.equal(jamDibayar("10:44"), 12);
+  assert.equal(jamDibayar("10:45"), 1);
+  assert.equal(jamDibayar(null), 0);
+});
