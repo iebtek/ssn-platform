@@ -132,7 +132,7 @@ function elapsed(minutes) {
   const whole = Math.floor(minutes);
   return whole >= 60 && whole % 60 === 0 ? `${whole / 60} jam` : `${whole} menit`;
 }
-const agentStages = { agent: 'Agent', push: 'Push', ci: 'Tes CI', main: 'Main', staging: 'Staging', owner: 'OK Owner', production: 'Produksi' };
+const agentStages = { agent: 'Agent', push: 'Push', ci: 'Tes CI', main: 'Main', staging: 'Staging', owner: 'OK Owner', production: 'Production' };
 const stageStatus = { pass: ['✓', 'Selesai'], fail: ['×', 'Gagal'], running: ['◐', 'Berjalan'], pending: ['○', 'Belum'] };
 const taskTagClasses = { modul: 'tag-module', epic: 'tag-epic' };
 const agentNotices = {
@@ -169,16 +169,19 @@ function agentCard(agent) {
   head.append(element('h2', '', `Agent ${agent.code}`));
   if (agent.model) head.append(element('span', 'agent-model', agent.model));
   head.append(status);
-  card.append(head);
+  const top = element('div', 'agent-top');
+  const detail = element('div', 'agent-detail');
+  top.append(head);
+  card.append(top);
   const task = tasksByCode.get(agent.task?.toLowerCase());
   if (agent.task) {
-    card.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
+    top.append(element('p', 'agent-task', task ? `${task.code} ${task.title}` : [agent.task, agent.title].filter(Boolean).join(" ")),
       element('code', 'agent-branch', agent.branch));
     const tags = element('p', 'agent-tags');
     for (const [key, tagClass] of Object.entries(taskTagClasses)) {
       if (agent[key]) tags.append(element('span', `meta-tag ${tagClass}`, agent[key]));
     }
-    if (tags.childElementCount) card.append(tags);
+    if (tags.childElementCount) top.append(tags);
   }
   if (agent.progress) {
     const p = agent.progress;
@@ -191,16 +194,23 @@ function agentCard(agent) {
       const meterLabel = element('div', 'meter-label');
       meterLabel.append(element('strong', '', `${p.percent}%`), p.step ? `Langkah ${p.step}` : '');
       progress.append(bar, meterLabel);
-      card.append(progress);
+      top.append(progress);
     }
   } else if (agent.status === 'working') {
-    card.append(element('p', 'agent-update small', 'Menunggu progres baru'));
+    top.append(element('p', 'small', 'Menunggu progres baru'));
+  }
+  if (agent.estimate) {
+    const label = agent.estimate.kind === 'ci' ? 'Tes CI' : 'Pekerjaan agent';
+    const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
+    const minutes = (Date.parse(agent.estimate.at) - reference) / 60000;
+    if (minutes > 0) top.append(element('p', 'agent-eta',
+      `Perkiraan · ${label} sekitar ${time(agent.estimate.at)} WIB · ±${fmt(Math.ceil(minutes))} menit lagi`));
   }
   if (agent.task) {
-    card.append(stageLine(agent.stages));
+    card.append(stageLine(agent.stages), detail);
     if (agentNotices[agent.notice]) {
       const tone = agent.notice === 'done' ? ' stage-pass' : agent.notice.endsWith('_failed') ? ' stage-fail' : '';
-      card.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
+      detail.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
     }
   }
   if (agent.progress) {
@@ -208,7 +218,7 @@ function agentCard(agent) {
     if (p.now) {
       const now = element('p', 'agent-now');
       now.append(element('strong', '', agent.stale ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
-      card.append(now);
+      detail.append(now);
     }
     const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
     const minutes = Math.max(0, (reference - Date.parse(p.updatedAt)) / 60000);

@@ -41,6 +41,31 @@ class DataTest(unittest.TestCase):
                     panel.checkpoint(self.root, KINI),
                 )
 
+    def test_eta_agent_hanya_saat_aktif_dan_progres_baru(self):
+        mulai = (KINI - timedelta(minutes=30)).timestamp()
+        progress = dict(percent=60, updatedAt=(KINI - timedelta(minutes=2)).isoformat())
+        agent = dict(status="working", progress=progress)
+        hasil = panel.perkiraan_agent(agent, mulai, KINI, None)
+        self.assertEqual("agent", hasil["kind"])
+        self.assertEqual(KINI + timedelta(minutes=16, seconds=40), panel.waktu(hasil["at"]))
+        self.assertIsNone(panel.perkiraan_agent(dict(agent, status="asking"), mulai, KINI, None))
+        progress["updatedAt"] = (KINI - timedelta(minutes=16)).isoformat()
+        self.assertIsNone(panel.perkiraan_agent(agent, mulai, KINI, None))
+
+    def test_eta_ci_perlu_riwayat_dan_run_yang_sedang_berjalan(self):
+        selesai = KINI - timedelta(minutes=20)
+        sample = dict(workflowName="CI", attempt=1, conclusion="success", headBranch="codex/uji",
+                      startedAt=(selesai - timedelta(minutes=15)).isoformat(), updatedAt=selesai.isoformat())
+        aktif = dict(status="in_progress", attempt=1, startedAt=(KINI - timedelta(minutes=5)).isoformat())
+        at = panel.perkiraan_ci(aktif, [dict(sample) for _ in range(5)], KINI)
+        self.assertEqual(KINI + timedelta(minutes=10), panel.waktu(at))
+        self.assertIsNone(panel.perkiraan_ci(aktif, [sample]*4 + [dict(sample, headBranch="main")], KINI))
+        self.assertIsNone(panel.perkiraan_ci(dict(aktif, attempt=2), [sample]*5, KINI))
+        ci = dict(status="running", estimateAt=at)
+        agent = dict(status="waitingCI", stages={"ci": "running"}, progress=None)
+        self.assertEqual({"kind":"ci", "at":at}, panel.perkiraan_agent(agent, None, KINI, ci))
+        self.assertIsNone(panel.perkiraan_agent(dict(agent, stages={"ci":"pending"}), None, KINI, ci))
+
     def test_lajur_pertama_dan_statistik_contoh(self):
         data = panel.snapshot_contoh()
         self.assertEqual(20, data["slotCount"])

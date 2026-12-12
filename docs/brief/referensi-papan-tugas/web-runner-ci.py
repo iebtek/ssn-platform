@@ -14,6 +14,7 @@ import os
 from pathlib import Path
 import re
 import signal
+from statistics import median
 import subprocess
 import sys
 import threading
@@ -280,6 +281,27 @@ def tahap_kartu(kode, penugasan, agent, bukti, ci, ok, prod):
     return tahap, detail["pemberitahuan"]
 
 
+def perkiraan_agent(agent, mulai, kini, ci):
+    if agent["status"] == "waitingCI" and agent["stages"].get("ci") == "running" and ci["status"] == "running":
+        selesai = waktu(ci.get("estimateAt"))
+        if selesai and selesai > kini:
+            return {"kind": "ci", "at": waktu_json(selesai)}
+    progress = agent["progress"]
+    if agent["status"] != "working" or not progress or type(mulai) not in (int, float):
+        return None
+    dicatat = waktu(progress.get("updatedAt"))
+    if not dicatat or not timedelta(0) <= kini - dicatat <= timedelta(minutes=15):
+        return None
+    detik = dicatat.timestamp() - mulai
+    persen = progress.get("percent")
+    if detik < 600 or type(persen) is not int or not 20 <= persen <= 90:
+        return None
+    selesai = dicatat + timedelta(seconds=detik * (100 - persen) / persen)
+    if selesai > kini:
+        return {"kind": "agent", "at": waktu_json(selesai)}
+    return None
+
+
 def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     papan = json_lokal(alat / "papan.json", None)
     agen = json_lokal(alat / "agents.json", None)
@@ -362,6 +384,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                     "updatedAt": waktu_json(update),
                 }
                 agent["stale"] = status != "working" and kini - update > timedelta(minutes=30)
+            agent["estimate"] = perkiraan_agent(agent, a.get("mulai"), kini, ci)
         agents.append(agent)
 
     # Kartu yang sudah digabung dapat menunggu Owner walau penugasannya sudah dilepas.
@@ -494,13 +517,36 @@ def hasil_ci(status, kesimpulan):
     return "fail" if kesimpulan in ("failure", "timed_out", "action_required", "startup_failure") else "neutral"
 
 
-def info_run(run, kini):
+def perkiraan_ci(run, runs, kini):
+    mulai = waktu(run.get("startedAt"))
+    if run.get("status") != "in_progress" or run.get("attempt") != 1 or not mulai or mulai > kini:
+        return None
+    durasi = []
+    for lama in runs:
+        cabang = lama.get("headBranch") or ""
+        if (lama.get("workflowName") != "CI" or not cabang.startswith("codex/") or
+                lama.get("conclusion") != "success" or lama.get("attempt") != 1):
+            continue
+        awal, akhir = waktu(lama.get("startedAt")), waktu(lama.get("updatedAt"))
+        if awal and akhir and kini - JENDELA <= akhir < mulai and awal < akhir:
+            durasi.append(akhir - awal)
+        if len(durasi) == 15:
+            break
+    if len(durasi) >= 5:
+        selesai = mulai + median(durasi)
+        if selesai > kini:
+            return waktu_json(selesai)
+    return None
+
+
+def info_run(run, kini, sejarah=()):
     mulai = waktu(run.get("startedAt"))
     status = hasil_ci(run.get("status"), run.get("conclusion"))
     akhir = waktu(run.get("updatedAt")) if status not in ("running", "queued") else kini
     return {"status": status, "run": run["databaseId"],
             "duration": menit(akhir - mulai) if mulai and akhir and status != "queued" else None,
-            "headSha": run.get("headSha"), "simbol": terminal.simbol_run(run)}
+            "headSha": run.get("headSha"), "simbol": terminal.simbol_run(run),
+            "estimateAt": perkiraan_ci(run, sejarah, kini)}
 
 
 def menit(selisih):
@@ -529,10 +575,13 @@ class SumberGitHub:
                 runs[r["databaseId"]] = r
         selesai, jobs, ci = {}, [], {}
         hilang = []
-        for rid, r in sorted(runs.items(), key=lambda item: item[1].get("createdAt") or "", reverse=True):
+        urut = sorted(runs.items(), key=lambda item: item[1].get("createdAt") or "", reverse=True)
+        sejarah = [r for _, r in urut]
+        for rid, r in urut:
             cabang = cabang_aman(r.get("headBranch"))
             if r.get("workflowName") == "CI":
-                ci.setdefault(cabang, info_run(r, kini))
+                if cabang not in ci:
+                    ci[cabang] = info_run(r, kini, sejarah)
             if r.get("status") == "completed" and (waktu(r.get("updatedAt")) or cutoff) < cutoff:
                 continue
             kunci = rid, r.get("attempt"), r.get("updatedAt")
@@ -565,7 +614,7 @@ class SumberGitHub:
             cadangan = github(*perintah, "--limit", "1", "--branch", nama, "--workflow", "CI")
             for run in entri(cadangan):
                 if type(run.get("databaseId")) is int:
-                    ci[nama] = info_run(run, kini)
+                    ci[nama] = info_run(run, kini, sejarah)
         self.selesai = selesai
         return jobs, ci, [r for r in sorted(runs.values(), key=lambda r: r.get("createdAt") or "", reverse=True)
                           if r.get("headBranch") == "main"]
@@ -708,6 +757,10 @@ class Sumber:
             tugas, agents, hilang, judul_tugas = lokal(
                 self.repo, self.alat, self.progres, kini, self.ci, self.utama, browser=self.gh.bukti_browser,
             )
+            if self.galat:
+                for agent in agents:
+                    if (agent.get("estimate") or {}).get("kind") == "ci":
+                        agent["estimate"] = None
             akhir_ci = self.pembaruan if self.galat and self.pembaruan else kini
             jobs, stats = lajur(self.jobs, akhir_ci, judul_tugas, agents)
             pesan = [self.galat] if self.galat else []

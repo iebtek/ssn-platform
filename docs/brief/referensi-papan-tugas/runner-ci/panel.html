@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Runner CI</title>
+<title>Panel Monitoring</title>
 <style>
   :root {
     color-scheme: dark;
@@ -73,20 +73,22 @@
   .agent { min-width: 0; padding: 11px 13px; background: linear-gradient(to top, color-mix(in srgb, var(--primary) 7%, var(--panel)), var(--panel)); }
   .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
   .agent-head { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; justify-items: start; gap: 3px 8px; }
-  .agent-head h2 { font-size: 13px; }
-  .agent-model { justify-self: end; color: var(--dim); text-align: right; font-size: 11px; }
-  .agent-status { grid-column: 1 / -1; }
+  .agent-head h2 { grid-area: 1 / 1; font-size: 13px; white-space: nowrap; }
+  .agent-model { grid-area: 2 / 1 / 3 / 3; color: var(--dim); font-size: 11px; overflow-wrap: anywhere; }
+  .agent-status { grid-area: 1 / 2; justify-self: end; white-space: normal; }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
   .agent-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
-  .agent-stages { display: flex; flex-wrap: wrap; gap: 2px 8px; margin-top: 7px; font-size: 11px; }
-  .agent-stage { color: var(--dim); white-space: nowrap; }
+  .agent-stages { display: grid; grid-template-columns: repeat(4, max-content); gap: 5px 8px; margin: 9px 0; padding: 7px 0; border-block: 1px solid var(--rule); font-size: 11px; align-content: center; }
+  .agent-stage:nth-child(4) { grid-column: 1; }
+  .agent-stage { color: var(--dim); overflow-wrap: anywhere; }
+  .agent-eta { margin-top: 5px; color: var(--strong); font-size: 12px; }
   .stage-pass { color: #8fdda0; }
   .stage-fail { color: var(--red); }
   .agent-wait { margin-top: 2px; font-size: 11px; }
   .agent-wait:not(.stage-pass, .stage-fail) { color: var(--yellow); }
-  .stage-running { color: var(--yellow); }
+  .stage-running { color: #9fc2ff; }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
-  .agent-branch { display: block; font-size: 11px; color: var(--dim); }
+  .agent-branch { display: block; font-size: 11px; color: var(--dim); overflow-wrap: anywhere; }
   .agent-progress { margin-top: 8px; }
   .agent-progress .meter-label { margin-top: 5px; color: var(--dim); }
   .agent-progress .meter-label strong { font-variant-numeric: tabular-nums; }
@@ -99,7 +101,7 @@
   .agent-now { margin-top: 7px; min-height: 2.9em; font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
   .agent-update { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin-top: 4px; min-height: 20px; }
   .stale-label { color: var(--yellow); font-size: 11px; font-weight: 600; }
-  .agent-ci { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; margin-top: 7px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 11px; }
+  .agent-ci { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 7px; min-height: 35px; padding-top: 7px; border-top: 1px solid var(--rule); font-size: 11px; }
   .agent-ci .status { font-size: 11px; }
   .agent-ci code { white-space: nowrap; }
   .icon { display: inline-block; width: 12px; height: 12px; flex: none; vertical-align: middle; }
@@ -239,6 +241,14 @@
   .guide dt, .guide dd { display: inline; }
   .guide dt { color: var(--text); font-weight: 650; margin-right: 4px; }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
+  @media (min-width: 661px) {
+    .agents > .agent { display: grid; grid-row: span 5; grid-template-rows: subgrid; row-gap: 0; }
+    .agent-top { grid-row: 1; min-width: 0; }
+    .agent-stages { grid-row: 2; }
+    .agent-detail { grid-row: 3; min-width: 0; }
+    .agent-update { grid-row: 4; align-self: end; }
+    .agent-ci { grid-row: 5; }
+  }
   @media (min-width: 1280px) {
     .agents { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   }
@@ -266,6 +276,7 @@
     .agents { grid-template-columns: minmax(0, 1fr); gap: 6px; margin-bottom: 8px; }
     .agent { padding: 8px 10px; }
     .agent-now { min-height: 0; }
+    .agent-ci { margin-top: 7px; }
     .agent-queue { margin-bottom: 8px; padding: 7px 8px; }
     .agent-queue .scroll-hint { margin: 0; }
     .queue-code-col { width: 75px; }
@@ -297,7 +308,7 @@
 <body>
 <main>
   <header class="page-head">
-    <h1>Runner CI</h1>
+    <h1>Panel Monitoring</h1>
     <div class="head-meta">
       <p class="small" id="page-interval"></p>
       <label class="example-switch" id="model-example-switch" hidden>Simulasi model
