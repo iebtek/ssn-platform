@@ -10,7 +10,7 @@
 
 ## Bukti uji
 
-- **120 tes Python** lulus dengan data fiktif. Chrome dan WebKit **8 kombinasi** lulus di 360, 900, 1280, dan 1440 px.
+- **123 tes Python** lulus dengan data fiktif. Chrome dan WebKit **8 kombinasi** lulus di 360, 900, 1280, dan 1440 px.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Lint mencatat dua peringatan lama pada mockup HRD.
 - Perbandingan dengan mockup di kiri dan hasil di kanan. [Kartu 360](qa-screenshot/p73/banding-kartu-360.png) · [Kartu 1440](qa-screenshot/p73/banding-kartu-1440.png) · [Tugas 360](qa-screenshot/p73/banding-tugas-360.png) · [Tugas 1440](qa-screenshot/p73/banding-tugas-1440.png).
 - Skenario judul panjang dan ETA kosong. [Kartu 900](qa-screenshot/p73/kartu-900.png) · [Kartu 1280](qa-screenshot/p73/kartu-1280.png).
@@ -18,6 +18,12 @@
 ## Regresi flag CSV Magpie
 
 Baris sukses dengan `error=false` dan `rejected=false` kini diterima. Tes CSV fiktif mereproduksi hasil `unknown` sebelum perbaikan dan lulus sesudahnya. Flag `true`, pesan galat, status HTTP gagal, dan balasan sesi lain tersaring. Setelah kuota pulih, status tetap menunggu sampai balasan Sonnet sukses dari sesi yang sama. Jam konfirmasi memakai balasan Sonnet sukses pertama setelah fallback walau ada balasan Sonnet yang lebih baru.
+
+## Regresi atribusi dan model Sol
+
+- Audit baca-saja menemukan `kind` kosong pada balasan biasa dan `auto_mode_check_inferred` serta `compact` pada panggilan internal. Kedua jenis internal juga muncul dengan UUID sesi yang sama dengan baris ber-`kind` kosong. Audit dilakukan dalam agregat Claude Code, tanpa menyimpan atau menampilkan data akun, UUID, atau baris asli.
+- Pada baris Sol di agregat, `served_model` tercatat sebagai Sol, `provider` sebagai Codex, `sent_model` kosong, `handed_on=false`, dan `route_id` terisi. Bacaan provider Claude tidak menunjukkan target cadangan Sol. Sampel API riwayat baca-saja juga memuat pengenal rute, tanpa alasan pemilihannya. Bukti tersebut belum menunjukkan bahwa kebijakan cadangan memilih Sol untuk permintaan tersebut. Magpie membedakan kebijakan cadangan dari model yang dicatat menjawab. [Dokumentasi cadangan](https://usemagpie.ai/docs/subscriptions) · [Dokumentasi penggunaan](https://usemagpie.ai/docs/usage)
+- Tes fiktif lulus untuk pemeriksa Sonnet yang tidak memberi konfirmasi pulih, pemeriksa model lain yang tidak menimpa bukti, pemadatan percakapan, jenis tidak dikenal atau hilang, dan sesi lain. Balasan Sol terbaru menampilkan model dan jamnya dengan rute belum terkonfirmasi. Balasan Sonnet sesudah rute tak terkonfirmasi memakai jamnya sendiri. Sonnet sukses sesudah Astra tetap memakai jam pemulihan pertama. Pemeriksa rutin mendeteksi perubahan ke status rute belum terkonfirmasi.
 
 ## Belum terbukti
 

@@ -16,7 +16,7 @@ SESI = UUID(int=1)
 
 def row(menit, served, **lain):
     return dict(agent="claude", session=str(SESI), requested_model="claude-sonnet-5-5",
-                served_model=served, status="200", time=(KINI + timedelta(minutes=menit)).isoformat()) | lain
+                served_model=served, kind="", status="200", time=(KINI + timedelta(minutes=menit)).isoformat()) | lain
 
 
 def kuota(used, **lain):
@@ -83,6 +83,8 @@ class ModelTest(unittest.TestCase):
             row(-9, "claude-sonnet-5-5", error="false", rejected="false", status="429"),
             row(-8, "claude-sonnet-5-5", error="false", rejected="false", session=str(UUID(int=2))),
             row(-7, "claude-sonnet-5-5", error="gangguan fiktif", rejected="false"),
+            row(-7, "claude-sonnet-5-5", error="false", rejected="false", kind="auto_mode_check_inferred"),
+            row(-7, "gpt-6.2-sol", error="false", rejected="false", kind="compact"),
         ]
         pulih = row(-6, "claude-sonnet-5-5", error="false", rejected="false")
         sonnet_lagi = row(-3, "claude-sonnet-5-5", error="false", rejected="false")
@@ -114,6 +116,48 @@ class ModelTest(unittest.TestCase):
             self.assertEqual("recovered", hasil["state"])
             self.assertEqual(pulih["time"], hasil["confirmedAt"])
             self.assertIn("14.54 WIB", model.pesan(hasil)[1])
+
+    def test_baris_internal_uuid_sama_tidak_menimpa_bukti(self):
+        fallback = row(-20, "gpt-6.2-astra")
+        cek_izin = row(-15, "claude-sonnet-5-5", kind="auto_mode_check_inferred")
+        compact = row(-12, "claude-sonnet-5-5", kind="compact")
+        cek_model_lain = row(-1, "gpt-6.2-sol", kind="auto_mode_check_inferred")
+        hasil = model.simpulkan([fallback, cek_izin], [kuota(90)], SESI, KINI)
+        self.assertEqual("pending", hasil["state"])
+        data = [fallback, cek_izin, compact, cek_model_lain]
+        hasil = model.simpulkan(data, [kuota(100)], SESI, KINI)
+        self.assertEqual(("backup", fallback["time"]), (hasil["state"], hasil["confirmedAt"]))
+        pulih = row(-5, "claude-sonnet-5-5")
+        hasil = model.simpulkan([*data, pulih], [kuota(90)], SESI, KINI)
+        self.assertEqual(("recovered", pulih["time"]), (hasil["state"], hasil["confirmedAt"]))
+
+    def test_kind_tidak_dikenal_atau_tidak_tersedia_tidak_jadi_bukti(self):
+        tanpa_kind = row(-1, "gpt-6.2-astra")
+        del tanpa_kind["kind"]
+        baru = row(-2, "gpt-6.2-astra", kind="internal-fiktif")
+        hasil = model.simpulkan([tanpa_kind, baru], [], SESI, KINI)
+        self.assertEqual("unknown", hasil["state"])
+
+    def test_sol_tercatat_tanpa_menyimpulkan_rute_fallback(self):
+        fallback = row(-30, "gpt-6.2-astra")
+        pulih_lama = row(-25, "claude-sonnet-5-5")
+        sol = row(-10, "gpt-6.2-sol", provider="codex", sent_model="", handed_on="false", route_id="rute-fiktif")
+        cek_izin = row(-8, "claude-sonnet-5-5", kind="auto_mode_check_inferred")
+        sesi_lain = row(-7, "claude-sonnet-5-5", session=str(UUID(int=2)))
+        data = [fallback, pulih_lama, sol, cek_izin, sesi_lain]
+        hasil = model.simpulkan(data, [kuota(90)], SESI, KINI)
+        self.assertEqual("unconfirmedRoute", hasil["state"])
+        self.assertEqual(sol["time"], hasil["observedAt"])
+        self.assertNotIn("confirmedAt", hasil)
+        judul, isi = model.pesan(hasil)
+        self.assertEqual("Rute model belum terkonfirmasi", judul)
+        self.assertIn("GPT-6.2-Sol", isi)
+        self.assertIn("14.50 WIB", isi)
+        self.assertNotIn("rute-fiktif", isi)
+        self.assertNotIn("Astra", isi)
+        sonnet = row(-4, "claude-sonnet-5-5")
+        hasil = model.simpulkan([*data, sonnet], [kuota(90)], SESI, KINI)
+        self.assertEqual(("claude", sonnet["time"]), (hasil["state"], hasil["confirmedAt"]))
 
     def test_magpie_putus(self):
         with tempfile.TemporaryDirectory() as folder, patch.object(model, "perintah", side_effect=OSError):

@@ -15,6 +15,8 @@ KUOTA_MAKS = timedelta(minutes=15)
 RIWAYAT = timedelta(hours=24)
 SONNET = re.compile(r"(?:claude/)?claude-sonnet-[0-9]+(?:-[0-9]+)*", re.I)
 ASTRA = re.compile(r"(?:codex/)?gpt-6\.2-astra", re.I)
+SOL = re.compile(r"(?:codex/)?gpt-6\.2-sol", re.I)
+MODEL_TERCATAT = ((SONNET, "sonnet"), (ASTRA, "astra"), (SOL, "sol"))
 
 
 def waktu(nilai):
@@ -37,6 +39,9 @@ def bukti_permintaan(baris, sesi, kini):
         return {}
     hasil = {}
     for row in baris:
+        # Magpie memberi kind pada panggilan internal walau memakai UUID sesi yang sama.
+        if row.get("kind") != "":
+            continue
         if row.get("agent") != "claude" or sesi_uuid(row.get("session")) != sesi:
             continue
         if not re.fullmatch(r"2\d\d", row.get("status") or "") or not SONNET.fullmatch(row.get("requested_model") or ""):
@@ -49,7 +54,7 @@ def bukti_permintaan(baris, sesi, kini):
         if not jam or not kini - RIWAYAT <= jam <= kini:
             continue
         penjawab = row.get("served_model") or ""
-        model = "sonnet" if SONNET.fullmatch(penjawab) else "astra" if ASTRA.fullmatch(penjawab) else "lain"
+        model = next((nama for pola, nama in MODEL_TERCATAT if pola.fullmatch(penjawab)), "lain")
         hasil.setdefault(jam, set()).add(model)
     return hasil
 
@@ -100,17 +105,26 @@ def simpulkan(baris, daftar_kuota, sesi, kini):
         return hasil
     if bukti[jam] == {"astra"}:
         hasil.update(state="pending" if kuota == "available" else "backup", confirmedAt=jam.isoformat())
+    elif bukti[jam] == {"sol"}:
+        hasil.update(state="unconfirmedRoute", observedAt=jam.isoformat())
     elif bukti[jam] == {"sonnet"}:
-        fallback = max((t for t, models in bukti.items() if models == {"astra"} and t < jam), default=None)
-        if fallback:
-            jam = min(t for t, models in bukti.items() if t > fallback and models == {"sonnet"})
-        hasil.update(state="recovered" if fallback else "claude", confirmedAt=jam.isoformat())
+        sonnet_pertama = jam
+        for t in sorted(bukti, reverse=True)[1:]:
+            model = bukti[t]
+            if model == {"sonnet"}:
+                sonnet_pertama = t
+                continue
+            if model == {"astra"}:
+                hasil.update(state="recovered", confirmedAt=sonnet_pertama.isoformat())
+                return hasil
+            break
+        hasil.update(state="claude", confirmedAt=jam.isoformat())
     return hasil
 
 
 def pesan(status):
     state = status.get("state")
-    jam = waktu(status.get("confirmedAt"))
+    jam = waktu(status.get("confirmedAt") or status.get("observedAt"))
     cap = f"{jam.astimezone(WIB):%H.%M} WIB" if jam else ""
     pulih = waktu(status.get("quotaResetAt"))
     perkiraan = f" Perkiraan kuota Claude pulih pukul {pulih.astimezone(WIB):%H.%M} WIB." if pulih else ""
@@ -120,6 +134,8 @@ def pesan(status):
         return "Kuota Claude tersedia", f"Balasan terakhir memakai cadangan pukul {cap}. Menunggu konfirmasi model pada permintaan berikutnya."
     if state == "recovered":
         return "Kembali ke Claude Sonnet", f"Balasan Orchestrator terkonfirmasi pukul {cap}."
+    if state == "unconfirmedRoute":
+        return "Rute model belum terkonfirmasi", f"Balasan Orchestrator tercatat memakai GPT-6.2-Sol pukul {cap}."
     if state == "claude":
         return "Claude Sonnet aktif", f"Balasan Orchestrator terkonfirmasi pukul {cap}."
     if status.get("quota") == "exhausted":
