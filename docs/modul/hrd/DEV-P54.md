@@ -42,6 +42,13 @@ Retensi per jam mengambil maksimal 100 selfie Crew/Freelance dan foto awal penga
 - Kartu Transfer membaca status dan nominal pembayaran resmi terbaru untuk Owner, HRD, dan Finance. Nilainya berasal dari catatan transfer, sehingga tetap tersedia setelah tutup untuk penerima yang tidak lagi punya absen sah. Angka hitung/CSV tetap mengikuti snapshot dan slip terbit tetap memakai versinya. Manager tetap bisa membaca status sesuai akses yang sudah ada.
 - Kontrak nominal wajib berlaku untuk TF 1 dan TF 2. Proses P57 tetap mengambil nominal aktual dari sumber transaksi sesuai briefnya. P54 tidak menulis transaksi pembayaran.
 
+## Verifikasi akhir pemisahan nominal
+
+- Rekap dan CSV memakai komponen P53, TF 1 beku, dan selisih banding TF 2 sesuai keputusan 51. Saat ditutup, Edge menyimpan hasil ini dalam `nominalHitung`. Setelah tutup, status resmi tetap diperbarui di Rekap. Nominal transaksi terbaru ditampilkan di kartu Transfer milik Owner, HRD, dan Finance.
+- Manager menerima angka rekap, status resmi, dan slip terbit sesuai keputusan 109 dan 115. Respons Manager menyembunyikan nominal pada catatan transfer. Isi slip terbit tetap berasal dari versi P58 yang tersimpan.
+- Penerima tanpa absen sah tetap masuk riwayat dengan status resmi dan nilai TF 1 beku bila tersedia. Kolom hitung lain kosong. Sumber nominal P57 tetap memakai tagihan hasil P54 dan mencatat nominal transaksi pada tabel transfer.
+- Arsip uji format lama dapat menyimpan angka transaksi di `nominalTercatat`. Untuk arsip itu, rekap membaca komponen P53 yang tersimpan. TF 1 beku dan koreksi TF 2 historis yang tidak terpisah dengan jelas di arsip lama tidak direkonstruksi dari data terkini. Arsip lama dan slip terbit tetap tersimpan utuh.
+
 ## Perlu keputusan Owner
 
 - Parameter historis yang belum punya pengaturan, seperti pembulatan 11,5 jam dan ambang denda atribut, memakai baseline fiktif yang sama dengan contoh P53. PM/Owner perlu memverifikasi parameter asli pada uji mundur P60 sebelum dipakai untuk pembayaran.

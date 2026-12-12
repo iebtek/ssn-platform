@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import type { PegawaiTersaji, PeriodeGajiTersaji } from "../packages/domain/src/hrd/rekap-gaji";
+import { batasiRincian, bekukanRekapGaji, tampilkanRekap, type OverlayGaji, type PegawaiTersaji, type PeriodeGajiTersaji, type SnapshotGaji } from "../packages/domain/src/hrd/rekap-gaji";
 import { storagePeran } from "./local-auth.mjs";
 import { contohPagination } from "./p21f-fixture-pagination";
 
@@ -218,6 +218,62 @@ test.describe("P54 · pembatasan Finance", () => {
     await expect(slip).not.toContainText("Rp124.500");
   });
 
+});
+
+test.describe("P54 · rekap Manager", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
+
+  test("tabel dan CSV tetap memakai angka hitung saat nominal resmi berbeda", async ({ page }) => {
+    const [sah, koreksi] = orang;
+    const riwayat = { ...koreksi, hasil: null, riwayatTransfer: true };
+    const snapshot: SnapshotGaji = { bulan, orang: [sah, riwayat], tidakTampil: [],
+      temuan: { perluDicek: 0, fotoBelum: 0, absenKosong: 0, izinMenunggu: 0, bandingMenunggu: 0 } };
+    const overlay: OverlayGaji = { ...contoh(), tf1Beku: { [sah.id]: 245000 },
+      bayar: [
+        { karyawan_id: sah.id, tahap: 1, status: "dibayar", nominal: 248765 },
+        { karyawan_id: sah.id, tahap: 2, status: "dibayar", nominal: 124567 },
+        { karyawan_id: riwayat.id, tahap: 2, status: "dibayar", nominal: 98765 },
+      ] };
+    const arsip = bekukanRekapGaji(snapshot, overlay.tf1Beku);
+    const tanggalTutup = "2026-12-13T00:00:00Z";
+    const slip = { versi: 1, terbit_pada: tanggalTutup, isi: {
+      ...sah, nominalTercatat: { tf1: 245000, tf2: 121000, total: 366000 },
+    } };
+    let data = tampilkanRekap(snapshot, overlay, null, "tanda");
+    await page.route("**/functions/v1/periode-gaji", (route) =>
+      route.fulfill({ json: batasiRincian(data, "manager") }));
+    const rekap = awal + "&layar=rekap";
+    const tabel = page.getByRole("table", { name: "Rekap gaji" });
+
+    for (const ditutup of [false, true]) {
+      if (ditutup) {
+        const terbaru = { ...overlay, slip: { [sah.id]: slip }, bayar: overlay.bayar.map((t) =>
+          t.karyawan_id === sah.id && t.tahap === 2 ? { ...t, nominal: 125678 } : t) };
+        data = tampilkanRekap(arsip, terbaru, tanggalTutup, null);
+      }
+      await page.goto(rekap);
+      const kruSah = tabel.getByRole("row").filter({ hasText: sah.nama });
+      const kruRiwayat = tabel.getByRole("row").filter({ hasText: riwayat.nama });
+      await expect(kruSah).toContainText("Sudah TF 1 & TF 2");
+      await expect(kruSah).toContainText("Rp367.000");
+      await expect(kruSah.getByRole("link", { name: sah.nama, exact: true })).toHaveCount(ditutup ? 1 : 0);
+      await expect(kruRiwayat).toContainText("Sudah TF 2");
+      await expect(kruRiwayat.getByRole("cell").nth(7)).toHaveText("—");
+
+      const unduh = page.waitForEvent("download");
+      await page.getByRole("button", { name: "Export", exact: true }).click();
+      const csv = await readFile((await (await unduh).path())!, "utf8");
+      expect(csv).toContain(',8,245000,122000,367000\r\n');
+      expect(csv).toContain('"Crew Uji 02","Sudah TF 2","P54-02","Outlet Uji","Staff",,,,\r\n');
+      expect(csv).not.toMatch(/248765|124567|125678|98765/);
+    }
+
+    await tabel.getByRole("link", { name: sah.nama, exact: true }).click();
+    await expect(page.getByRole("region", { name: "Format gaji" })).toContainText("Rp366.000");
+    const transfer = page.getByRole("region", { name: "Transfer", exact: true });
+    await expect(transfer.getByText("Sudah dibayar", { exact: true })).toHaveCount(2);
+    await expect(transfer.getByText("Nominal resmi")).toHaveCount(0);
+  });
 });
 
 test.describe("P54 · Edge lokal", () => {

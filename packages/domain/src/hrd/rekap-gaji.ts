@@ -27,9 +27,10 @@ export type HasilPegawai = IdentitasGaji & {
   riwayatTransfer?: boolean;
   nominalTercatat?: NominalGaji;
 };
+type BarisSnapshotGaji = Omit<HasilPegawai, "nominalTercatat"> & { nominalHitung?: NominalGaji | null };
 export type SnapshotGaji = {
   bulan: string;
-  orang: HasilPegawai[];
+  orang: BarisSnapshotGaji[];
   temuan: SumberGaji["temuan"] & { absenKosong: number };
   tidakTampil: string[];
 };
@@ -79,7 +80,7 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
     return { k, hari, absenSahTerakhir: sah.at(-1) ?? null };
   });
   const sahTerakhir = perOrang.flatMap((k) => k.absenSahTerakhir ? [k.absenSahTerakhir] : []).sort().at(-1) ?? null;
-  const orang: HasilPegawai[] = [];
+  const orang: BarisSnapshotGaji[] = [];
   const tidakTampil: string[] = [];
   for (const { k, hari, absenSahTerakhir } of perOrang) {
     const layak = kelayakanGaji({ ...k, absenSahTerakhir }, periode, sahTerakhir);
@@ -89,7 +90,7 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
     const skema = skemaGajiPeriode(k, periode.akhir);
     const terlambat = hari.flatMap(({ baris, nilai }) => nilai && nilai.menitTelatGaji > 0
       ? [{ tanggal: baris.tanggal, menit: nilai.menitTelatGaji }] : []);
-    const data: HasilPegawai = { id: k.id, nama: k.nama, outlet_id: k.outlet_id, outlet: k.outlet,
+    const data: BarisSnapshotGaji = { id: k.id, nama: k.nama, outlet_id: k.outlet_id, outlet: k.outlet,
       jabatan: k.jabatan, hasil: null, alasan: null, terlambat };
     if (riwayatTransfer) {
       data.riwayatTransfer = true;
@@ -125,22 +126,30 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
       && !baris.banding.some(({ status }) => status !== "Ditolak"))).length } };
 }
 
+function hitungNominalRekap(orang: BarisSnapshotGaji, tf1Beku?: number): NominalGaji | null {
+  const komponen = orang.hasil?.komponen;
+  if (!komponen && tf1Beku === undefined) return null;
+
+  const tf1 = tf1Beku ?? komponen?.tf1 ?? null;
+  const tf2 = komponen ? komponen.tf2 + (tf1Beku === undefined ? 0 : orang.koreksiTf2 ?? 0) : null;
+  return { tf1, tf2, total: tf1 === null || tf2 === null ? null : tf1 + tf2 };
+}
+
+export function bekukanRekapGaji(snapshot: SnapshotGaji, tf1Beku: OverlayGaji["tf1Beku"]): SnapshotGaji {
+  return { ...snapshot, orang: snapshot.orang.map((orang) => ({
+    ...orang, nominalHitung: hitungNominalRekap(orang, tf1Beku[orang.id]),
+  })) };
+}
+
 export function tampilkanRekap(snapshot: SnapshotGaji, overlay: OverlayGaji, ditutup: string | null, tanda: string | null): PeriodeGajiTersaji {
   const orang = snapshot.orang.map((o) => {
-    const hitung = o.hasil?.komponen;
-    const beku = overlay.tf1Beku[o.id];
-    const tf1Resmi = overlay.bayar.find((t) => t.karyawan_id === o.id && t.tahap === 1);
-    const tf2Resmi = overlay.bayar.find((t) => t.karyawan_id === o.id && t.tahap === 2);
-    let nominal = o.nominalTercatat ?? null;
-    if (!nominal && (hitung || beku !== undefined || tf1Resmi || tf2Resmi)) {
-      const tf1 = ditutup && hitung ? hitung.tf1
-        : beku ?? tf1Resmi?.nominal ?? (tf1Resmi?.status === "dibayar" ? null : hitung?.tf1 ?? null);
-      const tf2 = ditutup && hitung ? hitung.tf2
-        : tf2Resmi?.nominal ?? (tf2Resmi?.status === "dibayar" || !hitung ? null
-          : hitung.tf2 + (beku !== undefined ? o.koreksiTf2 ?? 0 : 0));
-      nominal = { tf1, tf2, total: tf1 === null || tf2 === null ? null : tf1 + tf2 };
-    }
-    return { ...o, nominalTercatat: nominal ?? undefined, nominal, ringkasanHadir: hitung?.hadir ?? null, bolehRinci: true };
+    // Snapshot uji lama bisa berisi nominalTercatat dari transaksi. Bacaan
+    // riwayat hanya memakai nominalHitung atau komponen P53 yang tersimpan.
+    const nominal = ditutup && o.nominalHitung !== undefined ? o.nominalHitung
+      : hitungNominalRekap(o, ditutup ? undefined : overlay.tf1Beku[o.id]);
+    const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer } = o;
+    return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer,
+      nominalTercatat: nominal ?? undefined, nominal, ringkasanHadir: hasil?.komponen.hadir ?? null, bolehRinci: true };
   });
   return { ...snapshot, ...overlay, ditutup, tanda, orang };
 }

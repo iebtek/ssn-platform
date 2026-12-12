@@ -1,4 +1,4 @@
-import { batasiRincian, siapkanRekapGaji, tampilkanRekap, type OverlayGaji, type SnapshotGaji, type SumberGaji } from "#domain/hrd/rekap-gaji";
+import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap, type OverlayGaji, type SnapshotGaji, type SumberGaji } from "#domain/hrd/rekap-gaji";
 import { GalatPeriode, handlerPeriode } from "./handler.ts";
 
 const url = Deno.env.get("SUPABASE_URL")!;
@@ -40,12 +40,10 @@ const gaji = handlerPeriode({
     if (data.snapshot) return batasiRincian(tampilkanRekap(data.snapshot, data.overlay, data.ditutup, null), peran);
     if (!data.sumber) throw new GalatPeriode("Sumber gaji belum tersedia.", 409);
     const snapshot = siapkanRekapGaji(bulan, data.sumber, data.overlay);
-    const tersaji = tampilkanRekap(snapshot, data.overlay, null, data.tanda);
-    if (!tandaTutup) return batasiRincian(tersaji, peran);
+    if (!tandaTutup) return batasiRincian(tampilkanRekap(snapshot, data.overlay, null, data.tanda), peran);
     if (tandaTutup !== data.tanda) throw new GalatPeriode("Sumber periode berubah. Buka ulang peringatan sebelum menutup.", 409);
-    const orang = tersaji.orang.map(({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer, nominalTercatat }) =>
-      ({ id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer, nominalTercatat }));
-    await rpc("hrd_p54_tutup", { ...permintaan, p_tanda: tandaTutup, p_snapshot: { ...snapshot, orang } });
+    await rpc("hrd_p54_tutup", { ...permintaan, p_tanda: tandaTutup,
+      p_snapshot: bekukanRekapGaji(snapshot, data.overlay.tf1Beku) });
     const akhir: DataPeriode = await rpc("hrd_p54_sumber", permintaan);
     if (!akhir.snapshot) throw new GalatPeriode("Penutupan periode belum bisa diperiksa.", 502);
     return batasiRincian(tampilkanRekap(akhir.snapshot, akhir.overlay, akhir.ditutup, null), peran);

@@ -76,7 +76,7 @@ insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,sebab)
 values (pg_temp.bulan(),'P54-uji',2,'menunggu','Perlu diperiksa');
 select lives_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('manager'),
     hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('hrd'))->>'tanda',
-    jsonb_build_object('bulan',pg_temp.bulan(),'orang','[{"id":"P54-uji","hasil":{"komponen":{"tf2":1250}}},{"id":"P54-transfer","hasil":null,"riwayatTransfer":true,"nominalTercatat":{"tf1":12000,"tf2":null,"total":null}}]'::jsonb,
+    jsonb_build_object('bulan',pg_temp.bulan(),'orang','[{"id":"P54-uji","hasil":{"komponen":{"tf2":1250}},"nominalHitung":{"tf1":500,"tf2":1250,"total":1750}},{"id":"P54-transfer","hasil":null,"riwayatTransfer":true,"nominalHitung":{"tf1":12000,"tf2":null,"total":null}}]'::jsonb,
       'tidakTampil','["P54-idle","P54-uji"]'::jsonb,'temuan','{"perluDicek":1}'::jsonb))$$,
   'Manager boleh menutup dengan absen dan transfer tertunda');
 select is(hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),'salah','{}'),
@@ -99,14 +99,14 @@ select throws_ok($$insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,st
 update hrd.p54_transfer_resmi set status='dibayar',pada=statement_timestamp(),nominal=1550 where karyawan_id='P54-uji';
 select ok(not (select tampil_di_web from hrd.karyawan where id='P54-idle')
   and (select tampil_di_web from hrd.karyawan where id='P54-izin')
-  and (hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{snapshot,orang,0,hasil,komponen,tf2}')::integer=1250
+  and (hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{snapshot,orang,0,nominalHitung,tf2}')::integer=1250
   and hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{overlay,bayar,0,status}'='dibayar',
   'Pembayaran resmi dapat diperbarui sesudah tutup, snapshot dan cakupan yang disembunyikan tetap sama');
 
 select ok((select tampil_di_web from hrd.karyawan where id='P54-uji')
   and not (hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>'{snapshot,tidakTampil}' ? 'P54-uji'),
   'Penutupan melindungi Crew dan memperbaiki daftar di snapshot');
-select is((hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{snapshot,orang,1,nominalTercatat,tf1}')::integer,12000,
+select is((hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{snapshot,orang,1,nominalHitung,tf1}')::integer,12000,
   'Riwayat menyimpan nominal TF 1 beku tanpa nominal rekaan');
 
 select is((hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{overlay,bayar,0,nominal}')::integer,1550,
@@ -122,7 +122,7 @@ select ok(not exists(select from hrd.absen_kejadian where subjek_id='P54-transfe
     where b->>'karyawan_id'='P54-transfer' and b->>'status'='dibayar' and (b->>'nominal')::integer=2400),
   'Pembayaran resmi baru tersedia setelah tutup bagi penerima tanpa absen sah');
 
-select is(hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>'{snapshot,orang,1,nominalTercatat}',
+select is(hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>'{snapshot,orang,1,nominalHitung}',
   '{"tf1":12000,"tf2":null,"total":null}'::jsonb,'Pembayaran setelah tutup tidak menambah angka hitung di snapshot');
 select is(hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>'{overlay,slip,P54-uji,isi}',
   '{"nominalTercatat":{"tf1":500,"tf2":1550,"total":2050}}'::jsonb,'Slip yang sudah terbit tetap utuh saat overlay bertambah');

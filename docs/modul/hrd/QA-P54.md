@@ -54,3 +54,10 @@ Suite SQL pada database lokal baru lulus 3.120 pemeriksaan dari 84 berkas, terma
 - Suite SQL lulus 3.126 pemeriksaan dalam 84 berkas, termasuk 31 untuk P54. Typecheck, lint, unit test, dan tiga tes handler Edge juga lulus. Integrasi P57 penuh, CI, dan Staging belum diverifikasi.
 
 - Build Webpack dan 15 pemeriksaan Playwright P54 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Tiga profil juga lulus saat diulang dengan pemeriksaan nominal benar-benar terlihat di layar. Finance melihat nominal resmi terbaru pada kartu Transfer, sedangkan angka snapshot dan slip terbit tetap memakai data masing-masing. [HP 360](qa-screenshot/p54/rinci-transfer-360.png) · [Laptop 1280](qa-screenshot/p54/rinci-transfer-1280.png)
+
+## Regresi verifikasi akhir nominal
+
+- Tes domain memakai nominal transaksi yang sengaja berbeda dari hitungan. Owner, HRD, dan Finance menerima nominal terbaru sebagai data Transfer. Manager mendapat status dan angka hitung. TF 1 beku serta koreksi TF 2 tetap terhitung setelah tutup. Baris riwayat tanpa absen sah tetap muncul dan hanya berisi angka yang tersedia. Tes juga memeriksa arsip lama dan slip terbit.
+- Playwright lulus 18 pemeriksaan pada Chromium 360, Chromium 1280, dan WebKit 360. Manager melihat Rp367.000 di Rekap dan 367000 di CSV sebelum dan sesudah tutup. CSV mempertahankan baris riwayat tanpa mengisi angka kosong. Slip terbit tetap bisa dibuka oleh Manager, dan Finance melihat nominal terbaru di kartu Transfer. Skenario nominal memakai respons fiktif yang diproyeksikan domain, dengan tes terpisah untuk baca Edge dan database lokal.
+- SQL lulus 3.126 pemeriksaan dari 84 berkas pada database lokal bersih, termasuk 31 pemeriksaan P54. Percobaan awal pada database lokal lama gagal di tiga berkas di luar P54. Ketiganya lulus pada database bersih.
+- Typecheck, lint, unit test, tiga tes handler Edge, dan build Webpack lulus. Lint menyisakan tiga peringatan di dokumen di luar wilayah P54. Integrasi P57/P58 penuh, CI, dan Staging belum diuji pada revisi ini.
