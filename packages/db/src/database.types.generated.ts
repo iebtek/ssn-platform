@@ -590,6 +590,9 @@ isOneToOne: false
 "hrd_putus_shift_freelance":
 { Args: { "p_catatan": string,"p_setuju": boolean,"p_shift": string }; Returns: undefined
                            },
+"hrd_freelance_siap_bayar":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "hrd_cari_freelance":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

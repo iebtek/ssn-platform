@@ -1,25 +1,31 @@
 # DEV P51 · Freelance
 
-## Hasil sementara
+## Keputusan Owner
 
-- Butir 1 menambah normalisasi nomor WhatsApp dan rekening, aturan aksi berdasarkan status shift, dan simulasi nominal yang mengacu ke Sheet Freelance J/K/R serta parameter Apps Script. Untuk 07.55–16.00 hasil simulasi Rp44.500. Nominal yang dipakai aplikasi menunggu keputusan PM karena contoh mockup Rp44.000.
-- Bagian registri butir 2 menambah `hrd.freelance`. Tabel berizin terbatas. Crew aktif memakai `hrd_daftar_freelance(data)` untuk mendaftar. Outlet dan pelaku berasal dari sesi. Respons pendaftaran berisi ID dan nama, atau daftar nama isian duplikat. Kendala unik PostgreSQL juga berlaku pada kiriman bersamaan. Nama lengkap di registri tetap unik mengikuti PRD Attendance lama.
-- `hrd_cari_freelance()` memberi Crew aktif daftar nama lintas Outlet. Respons hanya memuat ID, nama, Outlet daftar, dan tanggal daftar. HRD dan Finance tidak memakai RPC Crew ini.
-- Tipe dihasilkan dari Supabase lokal. Commit mengambil dua entri yang ditambahkan oleh RPC P51 karena cadangan lokal masih memuat perbedaan skema modul lain.
-- Nomor migrasi `20261214005100` mengikuti P49 `20261214004900`. Cabang P53 masih tanpa migrasi baru saat dicek. Nomor P51 dicatat di pantauan PM. Urutan gabung P49 → P51 → P53 bila P53 menambah migrasi dengan nomor sesudah P51. Periksa ulang nomor terhadap Staging sebelum gabung jika urutannya berubah.
+- Shift 07.55–16.00 menghasilkan Rp44.500. Rumus Sheet J/K/R memakai Rp5.500/jam, membulatkan ke Rp500 terdekat, dan membatasi waktu dibayar 12 jam per shift. Kurang dari 1 jam tetap dihitung dengan peringatan.
+- Shift dicatat menurut Outlet kerja dari sesi Crew. Setelah shift ditutup, Crew bisa mulai shift lain. Pengiriman ulang memakai UUID yang sama. Kunci database mencegah dua shift terbuka bersamaan untuk satu subjek. Tanggal WIB dipakai untuk tampilan dan pengelompokan.
+- HRD memeriksa selfie di Periksa foto P48. Persetujuan Freelance dari awal sampai akhir tuntas diuji setelah P48 berjalan.
+- Finance membaca daftar siap bayar P57. P51 tidak membuat lonceng atau transaksi Wallet.
 
-## Daftar dan formulir Crew
+## Data dan akses
 
-- Pintasan **Absen → Freelance** memakai tautan di layar depan P46. Rute dikenali oleh penjaga akses Crew dan breadcrumb. Tabel mengikuti pola Absenkan teman untuk nama beku dan pola Supplier untuk pencarian, tinggi kartu, serta pagination.
-- Daftar membaca RPC registri dan mencari nama lintas Outlet. Kolom menunjukkan nama, Outlet pendaftaran, dan tanggal daftar. Kolom Status dan Aksi shift menunggu kontrak shift.
-- Halaman formulir memakai Stepper P46, isian Data Karyawan, dan bilah aksi P46. Daftar penyedia diambil dari saran Apps Script lama. Pilihan **Lainnya** menerima penyedia lain yang didukung RPC.
-- Validasi nomor memakai fungsi domain. RPC tetap menentukan duplikat secara atomik. Formulir menghubungkan pesan ke isian terkait dan memindahkan fokus ke nomor pertama yang duplikat. Setelah pendaftaran berhasil, aplikasi sementara kembali ke daftar, mencari nama yang baru disimpan, dan menampilkan satu konfirmasi. Langkah selfie dan hasil absen menyusul keputusan PM.
+- `hrd.freelance` menyimpan registri privat. `hrd_daftar_freelance(data)` dari sesi Crew menegakkan normalisasi dan kendala unik. `hrd_cari_freelance()` mengembalikan nama lintas Outlet, status dan jam dari Outlet Crew, serta aksi yang sah. Nomor dan data bayar tetap di tabel privat.
+- `hrd_catat_freelance(data)` mencatat masuk atau pulang. Untuk masuk, `id` kiriman juga menjadi `shift_id`. Untuk pulang, `shift_id` merujuk shift yang terbuka di Outlet kerja. Server menyimpan pelaku, waktu, lokasi, alasan bila perlu, dan rujukan bukti. Kiriman offline menyimpan jam HP dengan batas 72 jam.
+- `hrd_putus_shift_freelance(p_shift,p_setuju,p_catatan)` khusus HRD. Persetujuan memerlukan jam pulang, dua hasil foto OK dengan jejak pemeriksa, dan data bayar lengkap. Putusan menyimpan akun, waktu, catatan, serta nominal yang disetujui. Owner dan Manager dapat membaca daftar HRD.
+
+## Kontrak P48 dan P57
+
+- P48 membaca `hrd.foto_shift_freelance` di server. Satu baris per bukti, dipasangkan dengan `shift_id` dan `jenis`. Objek berada di bucket privat `hrd-absensi` dengan jalur `<akun>/freelance/<id-kiriman>.jpg`. Sesi HRD dapat meminta tautan sementara ke foto yang tertaut.
+- RPC Periksa foto milik P48 menulis `hrd.freelance_absen.status_foto` (`ok` atau `ditolak`), `diperiksa_oleh`, `diperiksa_pada`, dan `catatan_foto`. Dalam transaksi, kunci `hrd.freelance_shift` lebih dulu dan periksa putusan HRD sebelum mengubah foto, supaya hasil review dan persetujuan konsisten. P54 memakai tanggal shift dan jalur foto untuk retensi.
+- P57 membaca `hrd.freelance_siap_bayar` di server. `id` adalah identitas tagihan per shift. `outlet_id` adalah Outlet kerja untuk Wallet. Nominal sudah disetujui HRD. RPC `hrd_freelance_siap_bayar()` untuk Owner/Finance menampilkan empat digit akhir saja. P57 menetapkan `dibayar_pada` dalam transaksi pembayaran dan dapat mengosongkannya melalui alur pembatalan miliknya. Status **Sudah dibayar** dan daftar siap bayar membaca kolom itu.
+- Migrasi P51 memakai `20261214005100` sampai `20261214005102`, setelah P49 `20261214004900`. P53 belum menambah migrasi saat diperiksa. Tanda tangan RPC dihasilkan dari Supabase lokal. Hanya entri P51 yang disalin karena cadangan lokal menyimpan perbedaan skema modul lain.
+
+## Acuan layar
+
+- Daftar Crew mengikuti pola Absenkan teman untuk pencarian, tabel beku, dan aksi ikon. Daftar HRD mengikuti Verifikasi pengajuan untuk filter dan dialog putusan. Posisi pencarian dan pagination Crew diperiksa terhadap Supplier.
+- Formulir memakai Stepper P46, isian Data Karyawan, pilihan penyedia dari saran Apps Script, dan bilah aksi P46. Duplikat ditandai pada isian terkait. Setelah pendaftaran, kamera langsung dibuka dengan nama subjek.
+- Kamera dan ringkasan mengikuti P46. Bukti dikompres di browser. Setelah kirim, satu hasil Tercatat menunjukkan status dan Outlet kerja. Tombol Ke daftar freelance memakai bilah bersama. Antrean perangkat mengikuti pola P46 dengan penyimpanan terpisah per akun.
 
 ## Sisa untuk PM
 
-1. **Nominal.** Sheet Freelance J/K/R dan parameter Apps Script menghasilkan Rp44.500 untuk 07.55–16.00. Mockup v15 `#freelance` menampilkan Rp44.000 pada baris tersebut. A (saran) pakai Rp44.500 dan koreksi mockup. B pakai Rp44.000 dan tetapkan rumus penggantinya.
-2. **Selfie.** P51 butir 5 mewajibkan hasil foto OK. P48 membuat Periksa foto di gelombang 3. A (saran) HRD menandai foto masuk dan pulang di P48, kemudian P51 membaca hasilnya. B perluas P51 dengan pemeriksaan foto oleh HRD dan sepakati bentuknya.
-3. **Finance.** `flKabarFinance_` pada Apps Script lama memberi kabar saat persetujuan. Keputusan 32 dan alur P57 mengatur daftar transfer. A (saran) cukup daftar siap bayar P57. B kirim satu lonceng per shift yang disetujui ke peran Finance.
-4. **Cakupan shift.** PRD Attendance lama US-11 menyebut satu baris per orang per hari. `Absensi.js` dan `Freelance.js` membentuk kuncinya dari tanggal dan nama berawalan Outlet. A (saran) satu shift per orang per tanggal WIB di seluruh Outlet, dengan Outlet kerja milik shift. B satu shift per orang per Outlet per tanggal WIB, dengan keputusan tambahan mengenai batas 12 jam lintas Outlet.
-
-Tabel dan pencatatan shift, status serta aksi masuk/pulang pada `fl1`, alur selfie setelah `fl1b`, hasil absen `fl2`, layar HRD `freelance`, audit keputusan HRD, dan kontrak daftar siap bayar P57 masih tertahan. Rencana uji Owner ada di QA.
+- Uji persetujuan dari layar Periksa foto setelah P48 tersambung. P57 menyambungkan bukti transfer dan Wallet serta menetapkan status dibayar. Uji retensi foto mengikuti P54.

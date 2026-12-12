@@ -54,6 +54,7 @@ select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(3,3,'masuk','08:05')
 select is((select f->>'aksi' from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(0)::text),
   'pulang','Crew Outlet kerja mendapat aksi pulang');
 select throws_ok($$select hrd_baca_shift_freelance()$$,'42501',null,'Crew tidak membaca verifikasi dan nominal');
+select throws_ok($$select hrd_freelance_siap_bayar()$$,'42501',null,'Crew tidak membaca antrean Finance');
 select set_config('request.jwt.claim.sub',pg_temp.uid('lain')::text,true);
 select ok((select f->>'masuk' is null and f->>'aksi' is null
   from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(0)::text),'Crew Outlet lain tidak membaca shift aktif atau mendapat aksi pulang');
@@ -101,12 +102,18 @@ reset role;
 update hrd.freelance set bank='Bank Uji' where id=pg_temp.id(0);
 
 set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('finance')::text,true);
+select is(jsonb_array_length(hrd_freelance_siap_bayar()),0,'Foto OK belum membuat tagihan tanpa keputusan HRD');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select lives_ok($$select hrd_putus_shift_freelance(pg_temp.id(1),true,'Bukti uji lengkap')$$,'HRD menyetujui setelah kedua bukti OK');
 select throws_ok($$select hrd_putus_shift_freelance(pg_temp.id(1),true,'')$$,
   'P0001','Shift sudah diputuskan atau tidak ditemukan.','Keputusan yang sudah disimpan tidak diulang');
 select is((select f->>'status' from jsonb_array_elements(hrd_baca_shift_freelance()) f where f->>'id'=pg_temp.id(1)::text),
   'menunggu_pembayaran','HRD melihat status siap bayar');
+select set_config('request.jwt.claim.sub',pg_temp.uid('finance')::text,true);
+select is(jsonb_array_length(hrd_freelance_siap_bayar()),1,'P57 menerima satu shift disetujui');
+select ok((select f->>'outlet_id'='03' and (f->>'nominal')::integer=44500 and not (f ? 'nomor_rekening')
+  from jsonb_array_elements(hrd_freelance_siap_bayar()) f),'P57 menerima Outlet kerja dan nominal Sheet, data lengkap tetap di server');
 reset role;
 select ok((select diputus_oleh=pg_temp.uid('hrd') and diputus_pada is not null and catatan_hrd='Bukti uji tidak sesuai'
   from hrd.freelance_shift where id=pg_temp.id(5)),'Penolakan menyimpan pelaku, waktu dan catatan');
