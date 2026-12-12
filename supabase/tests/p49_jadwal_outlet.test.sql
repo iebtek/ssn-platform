@@ -27,6 +27,11 @@ values ('P49-crew',pg_temp.uid('crew'),'03','Crew Uji P49','Staff',true),
 update hrd.karyawan set tanggal_keluar=hrd.hari_pengaturan_jadwal()+3 where id='P49-cadangan';
 insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,tanggal_tercatat)
 values ('P49-mulai','03','Crew Baru P49','Staff',true,hrd.hari_pengaturan_jadwal()+4);
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+values ('P49-sembunyi','03','Crew Sembunyi P49','Staff',true),
+  ('P49-keluar','03','Crew Keluar P49','Staff',true),
+  ('P49-hari-terakhir','03','Crew Hari Terakhir P49','Staff',true);
+
 
 
 select ok((select relrowsecurity from pg_class where oid='hrd.jadwal_outlet_versi'::regclass)
@@ -123,6 +128,17 @@ select ok(hrd_jadwal_pengelola('02')->'calon' @> '[{"id":"P49-cadangan"}]','Mana
 select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('02',0,
   '{"anggota":[{"id":"P49-cadangan","pola":"0000000"}]}'))$$,'Manager dapat menyimpan versi');
 select is(hrd_jadwal_riwayat('02')#>>'{0,peran_penyimpan}','manager','Riwayat mencatat simpan oleh Manager');
+select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,
+  '{"anggota":[{"id":"P49-crew","pola":"0000000"},{"id":"P49-sembunyi","pola":"1111111"},
+    {"id":"P49-keluar","pola":"1111111"},{"id":"P49-hari-terakhir","pola":"1111111"}]}'))$$,
+  'Roster hari ini terbit sebelum status karyawan berubah');
+
+reset role;
+update hrd.karyawan set tampil_di_web=false where id='P49-sembunyi';
+update hrd.karyawan set tanggal_keluar=hrd.hari_pengaturan_jadwal()-1 where id='P49-keluar';
+update hrd.karyawan set tanggal_keluar=hrd.hari_pengaturan_jadwal() where id='P49-hari-terakhir';
+set local role authenticated;
+
 
 select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
 select throws_ok($$select hrd_jadwal_pengelola('03')$$,'42501','AKSES_DITOLAK','Inventory tidak mengakses jadwal pengelola');
@@ -132,6 +148,11 @@ select throws_ok($$select hrd_jadwal_simpan('{}')$$,'42501','AKSES_DITOLAK','Inv
 select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
 select is(hrd_jadwal_crew()->>'outlet_id','03','Crew tetap mendapat Outlet asal');
 select is(hrd_jadwal_crew()#>>'{anggota,0,pola}','0000000','Crew membaca versi aktif saja');
+select is(
+  (select array_agg(a->>'nama' order by (a->>'id')::int) from jsonb_array_elements(hrd_jadwal_crew()->'anggota') a),
+  array['Crew Uji P49','Crew Hari Terakhir P49'],
+  'Crew menyaring Tidak tampil dan tanggal keluar lewat meski orangnya ada di roster terbit');
+
 select ok(not (hrd_jadwal_crew()->'anggota'->0 ? 'jenis_kelamin' or hrd_jadwal_crew() ? 'alasan'),
   'Respons Crew hanya berisi data untuk menampilkan jadwal');
 select throws_ok($$select hrd_jadwal_crew('04')$$,'42501','AKSES_DITOLAK','Crew tidak dapat meminta Outlet lain');

@@ -157,7 +157,9 @@ begin
     'anggota',(select coalesce(jsonb_agg(jsonb_build_object(
       'id',a.posisi,'nama',a.nama,'jabatan',a.jabatan,'pola',a.pola
     ) order by a.posisi),'[]'::jsonb)
-      from hrd.jadwal_outlet_anggota a where a.versi_id=versi)
+      from hrd.jadwal_outlet_anggota a
+      join hrd.karyawan anggota on anggota.id=a.karyawan_id
+      where a.versi_id=versi and hrd.jadwal_karyawan_aktif(anggota,hari))
   );
 end $$;
 
