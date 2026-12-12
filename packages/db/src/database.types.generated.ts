@@ -665,6 +665,9 @@ isOneToOne: false
 "hrd_ringkasan_onboarding":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_riwayat_absen":
+{ Args: { "bulan"?: string }; Returns: Json
+                           },
 "hrd_simpan_rute":
 { Args: { "data": Json }; Returns: undefined
                            },
