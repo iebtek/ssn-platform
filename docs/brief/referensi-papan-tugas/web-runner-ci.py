@@ -445,7 +445,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
     epics = metadata_epic(papan)
     bukti = bukti_kartu(repo, utama, browser or (lambda r: r.get("browser"))) if alat_agen else None
     agents = []
-    for id_agen in nama_slot_panel(alat_agen, 4):
+    for id_agen in nama_slot_panel(alat_agen, 6):
         n = id_agen[2:]
         a = alat_agen.get(id_agen, {})
         cabang = cabang_aman(a.get("cabang"))
