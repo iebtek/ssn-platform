@@ -268,7 +268,7 @@ def tahap(k, kode):
     return "Thinking / planning"
 
 
-def baris_agent(nama, k, cab, W):
+def baris_agent(nama, k, cab, W, label_model=""):
     model = k.get("model") or "unknown"
     effort = k.get("effort") or "?"
     tingkat = {"minimal": "Min", "low": "L", "medium": "M", "high": "H", "xhigh": "Xtra"}.get(effort, effort)
@@ -288,7 +288,7 @@ def baris_agent(nama, k, cab, W):
     ruang = W - lebar(kiri) - 1
     if lebar(model + "·" + tingkat) > ruang:
         model = model.removeprefix("gpt-")
-    kanan = pas(model, max(1, ruang - lebar(tingkat) - 1)).rstrip() + "·" + tingkat
+    kanan = label_model or pas(model, max(1, ruang - lebar(tingkat) - 1)).rstrip() + "·" + tingkat
     if cab and kode in ("kerja", "tanya", "selesai") and lebar(kiri) + lebar(kanan) + lebar(cab) + 2 <= W:
         kiri += f" {D}{cab}{R}"
     return kiri + " " * max(1, W - lebar(kiri) - lebar(kanan)) + D + kanan + R
@@ -1234,7 +1234,9 @@ def kotak_agent(nama, tugas, a, keadaan_agent, agen, kerja, biasa, ok, prod, W):
         isi.append(f"{KUNING}⚠ {k['peringatan']}{R}")
     model = teks_panel(k.get("model"))
     effort = teks_panel(k.get("effort"))
-    info = model + ("·" + ({"low": "L", "medium": "M", "high": "H"}.get(effort, effort)) if model and effort else "")
+    info = pantau_agent.label_model_agen(a) if pantau_agent else ""
+    if not info:
+        info = model + ("·" + ({"low": "L", "medium": "M", "high": "H"}.get(effort, effort)) if model and effort else "")
     ekor = f" {pas(info, 26).rstrip()} " if info else ""
     return kotak(nama, isi, W, 7, ekor)
 
@@ -1533,7 +1535,8 @@ def tampil():
             k = dict(k, tanya_pm=a.get("tanya_pm"), siaga=otomatis, peringatan=beda)
         keadaan_agent[a["agent"]] = k
         cab = a.get("cabang", "").removeprefix("codex/").lower()
-        out.append(baris_agent(a["agent"], k, kode_per_agent.get(a["agent"]), W))
+        out.append(baris_agent(a["agent"], k, kode_per_agent.get(a["agent"]), W,
+                               pantau_agent.label_model_agen(a)))
         if beda:
             out += bungkus_warna(f"{KUNING}⚠ {a['agent']} {beda}{R}", W)
         if k:

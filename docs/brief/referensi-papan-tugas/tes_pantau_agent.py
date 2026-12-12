@@ -111,6 +111,7 @@ class PantauAgentTest(unittest.TestCase):
         self.assertEqual(lepas.returncode, 0)
         self.assertEqual(alat.daftar()[0]["judul"], "Siaga")
         self.assertNotIn("chat", alat.daftar()[0])
+        self.assertNotIn("effort", alat.daftar()[0])
         self.assertEqual(alat.daftar()[0]["sesi_cabang"], {"codex/uji": SESI_UJI})
 
     def test_cabang_baru_membuat_sesi_dan_revisi_memakai_sesi_lama(self):
@@ -299,6 +300,27 @@ class PantauAgentTest(unittest.TestCase):
             self.assertEqual(argv[9], self.agent["sesi"])
             self.assertIn("tests/uji.spec.ts:9", argv[-1])
             self.assertIn("batas dua", (self.progres / "ci-perlu-pm-uji.txt").read_text())
+
+    def test_ci_memakai_effort_tercatat_dan_menolak_nilai_rusak(self):
+        ci = dict(name="CI", head_branch="codex/uji", id=70, head_sha=self.awal,
+                  run_attempt=1, status="completed", conclusion="failure")
+        gh = json.dumps([dict(databaseId=70, attempt=1, status="completed", conclusion="failure")])
+        self.simpan(dict(self.aktif(), effort="low"))
+        sebelum = alat.DAFTAR.read_bytes()
+        with patch.multiple(alat, kepala=Mock(return_value=self.awal), kepala_origin=Mock(return_value=self.awal),
+                            status_agent=Mock(return_value=("SELESAI", self.awal)),
+                            ringkasan_gagal=Mock(return_value="Uji P70"), jalankan=Mock(return_value=gh)), \
+                patch.object(alat.subprocess, "Popen") as spawn:
+            with self.assertRaisesRegex(RuntimeError, "harus medium atau high"):
+                alat.penerusan(ci)
+            spawn.assert_not_called()
+            self.assertEqual(alat.DAFTAR.read_bytes(), sebelum)
+            self.assertFalse((self.tools / "ci-resume.json").exists())
+            self.simpan(dict(self.aktif(), effort="medium"))
+            alat.penerusan(ci)
+            self.assertEqual(spawn.call_args.args[0][:7], ["codex", "exec", "resume", "-m", "gpt-6.2-sol",
+                                                           "-c", "model_reasoning_effort=medium"])
+            self.assertEqual(alat.daftar()[0]["effort"], "medium")
 
     def test_ringkasan_log_dibatasi_dan_hanya_ambil_lokasi_tes(self):
         jobs = {"jobs": [{"name": "check", "conclusion": "failure", "steps": [

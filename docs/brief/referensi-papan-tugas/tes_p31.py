@@ -65,6 +65,17 @@ class StatusPanelTest(unittest.TestCase):
                 self.agent, self.kini.timestamp(), "codex exec resume sesi-fiktif"
             )[0], "kerja")
 
+    def test_label_effort_tercatat_di_panel_sempit_dan_kartu(self):
+        sesi = dict(model="gpt-6.2-sol", effort="high")
+        for data, harapan in (({}, "6.2sol·H"), ({"effort": "medium"}, "6.2sol·M")):
+            with self.subTest(data=data):
+                agent = dict(self.agent, **data)
+                sempit = panel.baris_agent("C#3", sesi, "uji", 36, panel.pantau_agent.label_model_agen(agent))
+                lebar = "\n".join(panel.kotak_agent("C#3", None, agent, {"C#3": sesi}, {}, {}, 0, (), {}, 38))
+                for tampilan in (sempit, lebar):
+                    self.assertIn(harapan, tampilan)
+                    self.assertNotIn("gpt-6.2-sol", tampilan)
+
     def test_siaga_tetap_siaga(self):
         with patch.object(panel, "berkas_sesi", side_effect=AssertionError("Membaca sesi Siaga")):
             self.assertEqual(panel.keadaan_tercatat(dict(self.agent, judul="Siaga"), ""), {})
