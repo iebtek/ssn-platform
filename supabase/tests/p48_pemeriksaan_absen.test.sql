@@ -153,5 +153,36 @@ select is((select h->>'bagian_kosong'
 
 reset role;
 
+-- Data sintetis hanya dibuat di transaksi tes untuk memenuhi kolom wajib registri P51.
+insert into hrd.freelance(id,nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
+select pg_temp.bukti('freelance'),'Freelance Uji P48','00','P48-crew',
+  concat(0,8,repeat('0',7)),'Uji P48',repeat('0',5),'Subjek Uji';
+insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk,pulang)
+values (pg_temp.bukti('freelance-shift'),pg_temp.bukti('freelance'),'00',
+  (pg_temp.hari()+time '08:00') at time zone 'Asia/Jakarta',
+  (pg_temp.hari()+time '12:00') at time zone 'Asia/Jakarta');
+insert into hrd.freelance_absen(id,shift_id,jenis,pelaku_id,akun_pelaku,waktu,diterima_pada,lokasi,foto)
+select pg_temp.bukti('freelance-'||b.jenis),s.id,b.jenis,'P48-crew',pg_temp.uid('crew'),
+  b.waktu,statement_timestamp(),'dalam_radius',
+  pg_temp.uid('crew')||'/freelance/'||pg_temp.bukti('freelance-'||b.jenis)||'.jpg'
+from hrd.freelance_shift s
+cross join lateral (values ('masuk',s.masuk),('pulang',s.pulang)) b(jenis,waktu)
+where s.id=pg_temp.bukti('freelance-shift');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select is(hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto(pg_temp.bukti('freelance-shift')::text)),'ok'),1,
+  'P48 menyimpan OK untuk satu shift Freelance');
+select lives_ok($$select hrd_putus_shift_freelance(pg_temp.bukti('freelance-shift'),true,'')$$,
+  'P51 dapat menyetujui shift setelah kedua foto dinyatakan OK oleh P48');
+select throws_ok($$select hrd_p48_putus_foto(
+  jsonb_build_array(pg_temp.foto(pg_temp.bukti('freelance-shift')::text)),'tolak','Uji perubahan putusan')$$,
+  'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Foto shift yang sudah diputuskan tidak dapat diubah');
+reset role;
+select is((select count(*) from hrd.freelance_absen
+  where shift_id=pg_temp.bukti('freelance-shift') and status_foto='ok'
+    and diperiksa_oleh=pg_temp.uid('hrd') and diperiksa_pada is not null),2::bigint,
+  'Kedua bukti P51 tetap OK dengan akun dan waktu pemeriksaan setelah upaya perubahan');
+
 select * from finish();
 rollback;

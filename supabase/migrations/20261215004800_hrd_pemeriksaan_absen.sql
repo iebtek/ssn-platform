@@ -185,7 +185,7 @@ declare
   bukti uuid[];
   jumlah_bukti integer := 0;
   jumlah integer := 0;
-  waktu timestamptz;
+  waktu_putusan timestamptz;
 begin
   perform hrd.periksa(array['hrd']::public.peran[]);
   if jsonb_typeof(p_items) is distinct from 'array' or jsonb_array_length(p_items) not between 1 and 60 then
@@ -227,12 +227,12 @@ begin
       and not exists (select from jsonb_array_elements(data.bukti) b where b->>'status'='belum') then
       raise exception 'Putusan foto sudah tersimpan. Muat ulang daftar.';
     end if;
-    waktu:=clock_timestamp();
+    waktu_putusan:=clock_timestamp();
     insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,alasan,atribut,bukti,akun,dibuat)
-    values('foto',sumber,subjek,tanggal,p_putusan,alasan,atribut,bukti,auth.uid(),waktu);
+    values('foto',sumber,subjek,tanggal,p_putusan,alasan,atribut,bukti,auth.uid(),waktu_putusan);
     if sumber='freelance' then
       update hrd.freelance_absen a set status_foto=case when p_putusan='ok' then 'ok' else 'ditolak' end,
-        diperiksa_oleh=auth.uid(),diperiksa_pada=waktu,catatan_foto=alasan
+        diperiksa_oleh=auth.uid(),diperiksa_pada=waktu_putusan,catatan_foto=alasan
       where a.id=any(bukti);
     end if;
     jumlah:=jumlah+1;
