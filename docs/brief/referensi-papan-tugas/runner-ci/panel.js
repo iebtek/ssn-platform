@@ -3,7 +3,7 @@ const windowMinutes = 1440;
 const number = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 const tanggal = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', day: 'numeric', month: 'short' });
 const jamWib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
-const statusLabels = { pass: 'Lulus', fail: 'Gagal', running: 'Berjalan', queued: 'Antre', neutral: 'Selesai' };
+const statusLabels = { pass: 'Lulus', fail: 'Gagal', running: 'Berjalan', queued: 'Antre', cancelled: 'Dibatalkan', skipped: 'Dilewati', neutral: 'Selesai' };
 const byId = id => document.getElementById(id);
 const fmt = value => typeof value === 'number' ? number.format(value) : '–';
 const durasi = value => typeof value === 'number' ? `${fmt(value)} menit` : '–';
@@ -277,6 +277,7 @@ function showTooltip(mark, job) {
   activeMark?.classList.remove('mark-active');
   activeMark = mark;
   mark.classList.add('mark-active');
+  tooltip.dataset.job = job.status;
   tooltip.firstElementChild.textContent = `${job.name} · ${statusLabels[job.status]} · ${durasi(job.duration)}`;
   tooltip.lastElementChild.textContent = `Slot ${job.slot} · ${job.taskTitle} · ${job.branch} · ${timeSpan(job)} WIB · Antre ${durasi(job.wait)}${job.run ? ` · Run #${job.run}` : ''}`;
   positionTooltip(mark);
@@ -294,6 +295,7 @@ function positionTooltip(target) {
 function hideTooltip() {
   activeMark?.classList.remove('mark-active');
   activeMark = undefined;
+  delete tooltip.dataset.job;
   tooltip.hidden = true;
 }
 function timeline(slot) {

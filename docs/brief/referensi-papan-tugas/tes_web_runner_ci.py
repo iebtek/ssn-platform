@@ -75,6 +75,11 @@ class DataTest(unittest.TestCase):
         self.assertEqual(["01", "02", "01"], [j["slot"] for j in data["jobs"][:3]])
         self.assertEqual("01", data["jobs"][-1]["slot"])
 
+    def test_label_status_tes_yang_tidak_dijalankan(self):
+        self.assertEqual("cancelled", panel.hasil_ci("completed", "cancelled"))
+        self.assertEqual("skipped", panel.hasil_ci("completed", "skipped"))
+        self.assertEqual("queued", panel.hasil_ci("queued", None))
+
     def test_potong_jendela_dan_batasi_lajur(self):
         jobs = [{
             "id": i, "name": "check", "start": KINI - panel.JENDELA - timedelta(minutes=10),

@@ -514,6 +514,8 @@ def hasil_ci(status, kesimpulan):
         return "queued"
     if kesimpulan == "success":
         return "pass"
+    if kesimpulan in ("cancelled", "skipped"):
+        return kesimpulan
     return "fail" if kesimpulan in ("failure", "timed_out", "action_required", "startup_failure") else "neutral"
 
 

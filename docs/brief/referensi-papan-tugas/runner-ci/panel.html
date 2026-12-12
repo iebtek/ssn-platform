@@ -225,7 +225,12 @@
   .swatch.fail, .job-mark.fail::before { background: repeating-linear-gradient(135deg, var(--fail) 0 3px, #792f42 3px 5px); }
   .swatch.running, .job-mark.running::before { background: linear-gradient(to bottom, var(--running) 0 3px, var(--inset) 3px 4px, var(--running) 4px 100%); }
   .chart-tooltip { position: fixed; z-index: 5; width: max-content; max-width: min(280px, calc(100vw - 16px)); padding: 6px 9px; border-radius: 5px; background: var(--tooltip); color: white; font-size: 12px; line-height: 1.45; pointer-events: none; }
-  .chart-tooltip strong { display: block; color: white; }
+  .chart-tooltip strong { display: block; color: var(--tooltip-label, white); }
+  .chart-tooltip[data-job="pass"] { background: #166038; --tooltip-label: #d0ffd9; }
+  .chart-tooltip[data-job="fail"] { background: #9a2336; --tooltip-label: #ffd9dd; }
+  .chart-tooltip[data-job="running"] { background: #214c89; --tooltip-label: #dbeaff; }
+  .chart-tooltip[data-job="queued"] { background: #6b5012; --tooltip-label: #fff0b6; }
+  .chart-tooltip:is([data-job="cancelled"], [data-job="skipped"], [data-job="neutral"]) { background: #454a56; --tooltip-label: #edf0f4; }
   .detail-table { min-width: 890px; }
   .detail-identity { width: 225px; }
   .detail-table .time-span { width: 205px; }
@@ -301,7 +306,9 @@
     .job-mark::before, .swatch, .agent-progress { print-color-adjust: exact; }
   }
 
-  .swatch.queued, .swatch.neutral, .job-mark.neutral { background: var(--dim); }
+  .swatch.queued, .job-mark.queued::before { background: var(--yellow); }
+  .swatch:is(.neutral, .cancelled, .skipped), .job-mark:is(.neutral, .cancelled, .skipped)::before { background: var(--dim); }
+  .status:is(.status-cancelled, .status-skipped) { color: var(--text); background: var(--rule); }
   .status-queued { color: var(--yellow); }
 </style>
 </head>
