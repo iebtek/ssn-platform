@@ -48,8 +48,18 @@ export type MasukanGajiBulanan = {
   };
 };
 
+export class KasusGajiTertunda extends Error {
+  readonly kasus: "outlet_pulang_kosong" | "ck_lembur_banding";
+
+  constructor(kasus: KasusGajiTertunda["kasus"], pesan: string) {
+    super(pesan);
+    this.kasus = kasus;
+  }
+}
+
 function bulatRupiah(nilai: number) {
-  return nilai <= -0.5 ? -Math.round(-nilai) : Math.round(nilai) + 0;
+  const bulat = Math.round(Math.abs(nilai));
+  return nilai < 0 && bulat !== 0 ? -bulat : bulat;
 }
 
 function jenjangTelat(menit: number, jenjang: MasukanGajiBulanan["dendaTelat"]["jenjang"]) {
@@ -61,18 +71,26 @@ function jenjangTelat(menit: number, jenjang: MasukanGajiBulanan["dendaTelat"]["
 function hitungHarian(hari: HariGaji, jam: JamKerjaAbsen, parameter: MasukanGajiBulanan["parameter"]) {
   const masukSah = hari.status === "sah" || (hari.status === "ditolak" && hari.bandingPenolakan);
   if (masukSah && jam.mode_lembur === "per_hari" && hari.masuk && !hari.pulang && !hari.bandingLupaAbsen) {
-    throw new Error("P53: kasus Outlet tanpa absen pulang menunggu keputusan gaji.");
+    throw new KasusGajiTertunda("outlet_pulang_kosong", "P53: kasus Outlet tanpa absen pulang menunggu keputusan gaji.");
   }
 
-  return hitungJamAbsen({
+  const absen = {
     jam, masuk: hari.masuk, pulang: hari.pulang,
     izinSebagian: hari.izinSebagian, lemburDisetujui: hari.lemburDisetujui,
-    banding: hari.bandingLupaAbsen ? "lupa_absen" : hari.bandingPenolakan ? "penolakan" : null,
     bandingTelat: hari.bandingTelat || (hari.masuk !== null && hari.masuk.slice(0, 5) >= parameter.mulaiShiftMalam),
     periksaTertunda: hari.status === "menunggu",
     ditolak: hari.status === "ditolak" && !hari.bandingPenolakan,
     dasarJam: parameter.dasarJam, batasJam: parameter.batasJam, ambangBulatJam: parameter.ambangBulatJam,
+  };
+
+  const hasil = hitungJamAbsen({
+    ...absen, banding: hari.bandingLupaAbsen ? "lupa_absen" : hari.bandingPenolakan ? "penolakan" : null,
   });
+  if (hasil.hadir && jam.mode_lembur === "per_jam" && hari.bandingLupaAbsen && hari.masuk && hari.pulang
+    && hitungJamAbsen(absen).menitLembur > 0) {
+    throw new KasusGajiTertunda("ck_lembur_banding", "P53: kasus lembur CK dengan banding lupa absen menunggu keputusan gaji.");
+  }
+  return hasil;
 }
 
 function hitungBulanan(masukan: MasukanGajiBulanan) {
@@ -101,7 +119,7 @@ function hitungBulanan(masukan: MasukanGajiBulanan) {
     if (!hasil.hadir) continue;
     hadir++;
     jamReguler += hasil.jamDihitung;
-    hariLembur += hasil.hariLembur;
+    hariLembur += jam.mode_lembur === "per_jam" ? Number(baris.lemburDisetujui === true) : hasil.hariLembur;
     menitLemburCK += hasil.menitLembur;
     const denda = jenjangTelat(hasil.menitTelatGaji, dendaTelat.jenjang);
     kejadianTelat += Number(denda > 0);
@@ -158,6 +176,14 @@ export function hitungGajiOutlet(masukan: MasukanGajiBulanan): HasilGajiBulanan 
   const { karyawan, jamKerja } = masukan;
   if (karyawan.outlet_id === "00" || karyawan.outlet_id === "HO" || jamKerja.some(jam => jam.mode_lembur !== "per_hari")) {
     throw new Error("P53: masukan Outlet harus menggunakan jam kerja Outlet.");
+  }
+  return hitungBulanan(masukan);
+}
+
+export function hitungGajiCK(masukan: MasukanGajiBulanan): HasilGajiBulanan {
+  const { karyawan, jamKerja } = masukan;
+  if (karyawan.outlet_id !== "00" || jamKerja.some(jam => jam.mode_lembur !== "per_jam")) {
+    throw new Error("P53: masukan CK harus menggunakan jam kerja CK.");
   }
   return hitungBulanan(masukan);
 }

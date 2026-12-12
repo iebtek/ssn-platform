@@ -71,3 +71,50 @@ export function outletNormal() {
   };
   return masukan;
 }
+
+export const jamCKLama = {
+  berlaku_mulai: "2026-01-01", jam_masuk: "07:30", jam_pulang: "15:30",
+  toleransi_telat_menit: 5, batas_pulang_cepat_menit: 0, mode_lembur: "per_jam",
+};
+export const jamCKBaru = {
+  ...jamCKLama, berlaku_mulai: "2026-11-17", jam_masuk: "07:00", jam_pulang: "15:00",
+};
+export const hariCK = (tanggal, masuk, pulang, tambahan = {}) =>
+  ({ tanggal, masuk, pulang, status: "sah", ...tambahan });
+
+export function masukanCK(tambahan = {}) {
+  return masukanOutlet({
+    karyawan: { id: "UJI-CK-01", outlet_id: "00", jabatan: "Staff", skema: "normal" },
+    jamKerja: [jamCKBaru, jamCKLama],
+    ...tambahan,
+  });
+}
+
+// Reguler CK 8 + 8 + 8 + 7,0167 jam. Menit lembur 30 + 14 + 240.
+// Rekap_Gaji Z: 1 hari × Rp10.000 + ROUND(284 / 60 × Rp6.500).
+export const acuanCKNormal = {
+  hadir: 4, jamReguler: 31.0167, hariLembur: 1, menitLemburCK: 284,
+  gajiBruto: 158216, kejadianTelat: 1, dendaTelat: 5000,
+  kejadianAtribut: 0, dendaAtribut: 0, totalDenda: 5000,
+  gajiPokokBersih: 153216, fraksiTf1: 1, tf1: 153216, berhakTunjangan: 1,
+  transport: 30000, makan: 0, tunjanganJabatan: 23000, tunjanganLembur: 40767,
+  setorTunai: 700, rewardCheckpoint: 0, loyalitas: 1200, bonus: 0, sisaGajiPokok: 0,
+  selisihStok: 0, potonganLain: 0, tf2: 95667, total: 248883,
+};
+
+export function ckNormal() {
+  const masukan = masukanCK({
+    hari: [
+      hariCK("2026-11-16", "07:30", "16:00"),
+      hariCK("2026-11-17", "07:16", "15:30", { lemburDisetujui: true }),
+      hariCK("2026-11-18", "06:50", "20:00"),
+      hariCK("2026-11-19", "07:00", "14:01"),
+    ],
+  });
+  masukan.penyesuaian.tanggalAtribut = ["2026-11-17"];
+  masukan.tarif.per_karyawan["UJI-CK-01"] = {
+    berlaku_mulai: masukan.bulan, revisi: 2, tarif_jam_khusus: 5101, tunjangan_khusus: 23000,
+    label_tunjangan: "Koordinator CK Uji", loyalitas: 1200, setor_tunai_tetap: 700,
+  };
+  return masukan;
+}
