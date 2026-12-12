@@ -790,5 +790,10 @@
       "progress": null
     }
   ],
-  "asOf": "2026-12-11T07:00:00+00:00"
+  "asOf": "2026-12-11T07:00:00+00:00",
+  "checkpoint": {
+    "time": "03.05",
+    "minutes": 6,
+    "status": "segar"
+  }
 }

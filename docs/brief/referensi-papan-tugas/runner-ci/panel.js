@@ -568,6 +568,22 @@ tabs.forEach((tab, index) => {
 });
 
 
+function renderCheckpoint(data) {
+  const node = byId('checkpoint');
+  node.className = 'small checkpoint';
+  node.replaceChildren(element('span', 'cp-label', 'Orchestrator Checkpoint'), ' ',
+    element('span', 'cp-time', data?.time ?? '—'));
+  if (!data) return;
+  const state = element('span', 'cp-state');
+  if (data.status === 'segar') {
+    state.append(element('span', 'cp-ok', '✓'), ` ${data.minutes} menit lalu`);
+  } else {
+    node.classList.add(`cp-${data.status}`);
+    state.textContent = `⚠ sudah ${data.minutes} menit`;
+  }
+  node.append(' ', state);
+}
+
 function render(data) {
   snapshot = data;
   tasks = data.tasks;
@@ -579,6 +595,7 @@ function render(data) {
   status.hidden = !data.error;
   status.textContent = data.error ? data.error + (data.updatedAt ? ` Data GitHub terakhir: ${time(data.updatedAt)} WIB.` : '') : '';
   hideTooltip();
+  renderCheckpoint(data.checkpoint);
   renderAttention();
   byId('agent-cards').replaceChildren(...data.agents.map(agentCard));
   renderCi();

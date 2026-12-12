@@ -27,6 +27,20 @@ class DataTest(unittest.TestCase):
     def tulis(self, nama, data):
         (self.root / nama).write_text(json.dumps(data), encoding="utf-8")
 
+    def test_checkpoint_memakai_waktu_ubah_bukan_isi(self):
+        path = self.root / "pm-cek.txt"
+        self.assertIsNone(panel.checkpoint(self.root, KINI))
+        path.write_text("isi tidak dipakai", encoding="utf-8")
+        for minutes, status in [(0, "segar"), (35, "segar"), (36, "lama"), (60, "lama"), (61, "sangat-lama")]:
+            with self.subTest(minutes=minutes):
+                cap = (KINI - timedelta(minutes=minutes)).timestamp()
+                os.utime(path, (cap, cap))
+                self.assertEqual(
+                    {"time": datetime.fromtimestamp(cap, panel.WIB).strftime("%H.%M"),
+                     "minutes": minutes, "status": status},
+                    panel.checkpoint(self.root, KINI),
+                )
+
     def test_lajur_pertama_dan_statistik_contoh(self):
         data = panel.snapshot_contoh()
         self.assertEqual(20, data["slotCount"])

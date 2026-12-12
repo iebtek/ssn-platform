@@ -40,6 +40,14 @@
   .small, small { color: var(--dim); font-size: 12px; }
   code { font-family: inherit; font-size: .94em; }
   .tabular { font-variant-numeric: tabular-nums; }
+  .head-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+  .head-meta p { margin: 0; }
+  .checkpoint .cp-label { color: var(--dim); }
+  .checkpoint .cp-time { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text); }
+  .checkpoint .cp-ok { color: #6fcf97; font-weight: 600; }
+  .checkpoint.cp-lama .cp-state { color: var(--yellow); font-weight: 600; }
+  .checkpoint.cp-sangat-lama .cp-state { color: var(--red); font-weight: 600; }
+  @media (max-width: 640px) { .head-meta { align-items: flex-start; } }
   .page-head { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: baseline; justify-content: space-between; margin-bottom: 14px; }
   .overview { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
   .surface, .metric { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; }
@@ -247,7 +255,10 @@
 <main>
   <header class="page-head">
     <h1>Runner CI</h1>
-    <p class="small" id="page-interval"></p>
+    <div class="head-meta">
+      <p class="small" id="page-interval"></p>
+      <p class="small checkpoint" id="checkpoint" title="Kapan Orchestrator terakhir memeriksa agent dan CI"></p>
+    </div>
   </header>
 
   <p class="warning" id="data-status" role="status" hidden></p>

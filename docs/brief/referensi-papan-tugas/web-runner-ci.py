@@ -8,6 +8,7 @@ from functools import lru_cache
 from http.client import HTTPConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
+import math
 import os
 from pathlib import Path
 import re
@@ -40,6 +41,16 @@ def waktu(nilai):
 
 def waktu_json(nilai):
     return nilai.isoformat(timespec="seconds") if nilai else None
+
+
+def checkpoint(progres, kini):
+    try:
+        diubah = datetime.fromtimestamp((progres / "pm-cek.txt").stat().st_mtime, WIB)
+    except OSError:
+        return None
+    detik = max(0, (kini - diubah).total_seconds())
+    status = "sangat-lama" if detik > 3600 else "lama" if detik > 2100 else "segar"
+    return {"time": diubah.strftime("%H.%M"), "minutes": math.ceil(detik / 60), "status": status}
 
 
 class Panel(BaseHTTPRequestHandler):
@@ -552,6 +563,7 @@ class Sumber:
             if hilang:
                 pesan.append("Berkas lokal belum tersedia atau tidak bisa dibaca: " + ", ".join(hilang) + ".")
             return {"asOf": waktu_json(akhir_ci), "updatedAt": waktu_json(self.pembaruan),
+                    "checkpoint": checkpoint(self.progres, kini),
                     "example": False, "error": " ".join(pesan), "slotCount": SLOT,
                     "tasks": tugas, "agents": agents, "jobs": jobs, "stats": stats,
                     "attention": perhatikan(tugas, agents)}
@@ -565,7 +577,8 @@ def snapshot_contoh():
     agents = data["agents"]
     mentah = [j | {"start": waktu(j["start"]), "end": waktu(j["end"])} for j in data["jobs"]]
     jobs, stats = lajur(mentah, kini, {t["code"].lower(): t["title"] for t in tasks}, agents)
-    return {"asOf": data["asOf"], "updatedAt": None, "example": True, "error": "", "slotCount": SLOT,
+    return {"asOf": data["asOf"], "updatedAt": None, "checkpoint": data["checkpoint"],
+            "example": True, "error": "", "slotCount": SLOT,
             "tasks": tasks, "agents": agents, "jobs": jobs, "stats": stats, "attention": perhatikan(tasks, agents)}
 
 
