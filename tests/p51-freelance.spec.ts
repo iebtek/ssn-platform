@@ -283,14 +283,19 @@ test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", 
     await expect(tabel.getByRole("cell", { name: registri.namaPertama, exact: true })).toBeVisible();
 
     await daftarBaru.click();
+    const dompetLokal = registri.waBaru;
     await nama.fill(registri.namaBaru);
     await wa.fill(registri.waBaru);
-    await rekening.fill(registri.rekeningBaru);
+    await rekening.fill("+62 " + dompetLokal.slice(1));
     await page.getByRole("textbox", { name: "Atas nama", exact: true }).fill("Pemilik Uji");
     await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
-    await page.getByRole("option", { name: "BCA", exact: true }).click();
+    await page.getByRole("option", { name: "DANA", exact: true }).click();
+    const kiriman = page.waitForRequest((req) => req.url().endsWith("/rpc/hrd_daftar_freelance"));
     await simpan.click();
+    expect((await kiriman).postDataJSON().data.nomor_rekening === dompetLokal).toBe(true);
     await selfie(page, registri.namaBaru);
+    expect(sql(`select (nomor_rekening='${dompetLokal}')::text from hrd.freelance where nama='${registri.namaBaru}';`))
+      .toBe("true");
     await page.getByRole("textbox", { name: "Alasan lokasi" }).fill("Lokasi fiktif");
     await page.getByRole("button", { name: "Kirim absen masuk" }).click();
     const hasil = page.getByRole("status").filter({ has: page.getByRole("heading", { name: /^Tercatat/ }) });

@@ -73,7 +73,7 @@ export function FormulirFreelance({ kembali, selesai }: {
     setGalatIsian({});
     setSibuk(true);
     try {
-      const hasil = await daftarFreelance({ ...data, bank: penyedia, nomor_whatsapp: wa }, dompet);
+      const hasil = await daftarFreelance({ ...data, bank: penyedia, nomor_whatsapp: wa, nomor_rekening: rekening }, dompet);
       if ("duplikat" in hasil) {
         tandai(Object.fromEntries(hasil.duplikat.map((k) => [k, "Nomor sudah terdaftar"])), hasil.duplikat[0]);
       } else {

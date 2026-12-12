@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(18);
+select plan(20);
 
 create function pg_temp.akun(kode text) returns text language sql immutable as $$
   select 'qa-p51-'||kode||chr(64)||'example.test'
@@ -72,6 +72,16 @@ select ok(hrd_daftar_freelance(pg_temp.formulir('Bank Kedua','08'||repeat('5',9)
 select is(hrd_daftar_freelance(pg_temp.formulir('Dompet Ketiga','08'||repeat('6',9),'08'||repeat('3',9))
   ||'{"bank":"Dompet Fiktif","e_wallet":true}')->'duplikat','["nomor_rekening"]'::jsonb,
   'Penyedia e-wallet lain juga memakai aturan duplikat');
+
+
+reset role;
+select ok((select nomor_rekening='08'||repeat('3',9) from hrd.freelance where nama='Dompet Pertama'),
+  'RPC menyimpan nomor e-wallet baru dengan awalan lokal');
+insert into hrd.freelance(nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama,e_wallet)
+values('Dompet Lama','03','P51-crew','08'||repeat('7',9),'DANA','628'||repeat('7',9),'Pemilik Uji',true);
+set local role authenticated;
+select is(hrd_daftar_freelance(pg_temp.formulir('Dompet Pengganti','08'||repeat('8',9),'08'||repeat('7',9))
+  ||'{"bank":"OVO"}')->'duplikat','["nomor_rekening"]'::jsonb,'Nomor lama berawalan 62 tetap terdeteksi tanpa diubah');
 
 select * from finish();
 rollback;
