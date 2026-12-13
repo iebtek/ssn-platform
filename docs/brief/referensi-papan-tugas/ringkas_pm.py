@@ -157,10 +157,11 @@ def ringkas_antrean_pesan(terdaftar):
         elif pantau.identitas_penugasan(agen) != tujuan:
             alasan = "penugasan sudah berubah"
         elif item.get("mengirim"):
-            alasan = "hasil pengiriman belum tercatat"
+            alasan = "hasil belum tercatat, periksa sesi asal sebelum kirim ulang"
         status = f" ({pendek(alasan)})" if alasan else ""
-        ringkasan.append(f"{nama} {cabang} sejak {sejak}{status} · {baris_pertama}")
-    return "Antrean pesan · " + " | ".join(ringkasan) if ringkasan else ""
+        petunjuk = f" · {pantau.petunjuk_antrean(item)}" if alasan else ""
+        ringkasan.append(f"{nama} {cabang} sejak {sejak}{status} · {baris_pertama}{petunjuk}")
+    return "Antrean pesan · " + " • ".join(ringkasan) if ringkasan else ""
 
 
 def cek_pm():
