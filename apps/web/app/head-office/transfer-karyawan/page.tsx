@@ -7,6 +7,7 @@ import { Copy, Settings } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { formatNumber, formatRupiah } from "@ssn/domain";
+import { isiTemplatPayslip } from "../../../../../packages/domain/src/hrd/payslip";
 import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { DialogBukti } from "../../_finance/dialog-bukti";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
@@ -130,8 +131,7 @@ function LayarTransfer() {
       const tautan = new URL("/outlet/payslip-saya/?bulan=" + bulan, window.location.origin).href;
       setWA({ tanpaLampiran: true, judul: "Kirim payslip ke WA", namaPenerima: penerima.nama,
         telepon: penerima.telepon,
-        pesan: "Halo, Kak " + penerima.panggilan + ". Pembayaran gaji periode " + labelBulan(bulan)
-          + " sudah tercatat. Cek Payslip saya di " + tautan });
+        pesan: isiTemplatPayslip(penerima.templat, { nama: penerima.panggilan, periode: labelBulan(bulan), tautan }) });
     } catch {
       setGalatSalin(true);
       setPesan("Penerima WA belum bisa dimuat. Coba lagi.");

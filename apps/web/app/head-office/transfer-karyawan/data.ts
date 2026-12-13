@@ -135,5 +135,5 @@ export async function muatKirimPayslip(bulan: string) {
 export async function penerimaPayslip(bulan: string, karyawan: string) {
   const { data, error } = await db().rpc("hrd_p58_wa", { p_bulan: bulan, p_karyawan: karyawan });
   if (error || !data) throw new Error("Penerima WA belum tersedia.");
-  return data as { nama: string; panggilan: string; telepon: string };
+  return data as { nama: string; panggilan: string; telepon: string; templat: string };
 }

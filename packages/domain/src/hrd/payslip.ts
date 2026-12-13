@@ -14,3 +14,7 @@ export function bekukanPayslip(orang: PegawaiTersaji): IsiPayslip | null {
   return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2,
     nominalTercatat: nominal, mode: outlet_id === "00" ? "CK" : "Outlet" };
 }
+
+export function isiTemplatPayslip(templat: string, nilai: Record<"nama" | "periode" | "tautan", string>) {
+  return templat.replace(/\{(nama|periode|tautan)\}/g, (_, kunci: keyof typeof nilai) => nilai[kunci]);
+}

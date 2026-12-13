@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bekukanPayslip } from "./payslip";
+import { bekukanPayslip, isiTemplatPayslip } from "./payslip";
 import type { PegawaiTersaji } from "./rekap-gaji";
 
 const hasil = { komponen: { tf1: 40000, tf2: 20000, total: 60000 } } as PegawaiTersaji["hasil"];
@@ -22,4 +22,10 @@ describe("Payslip", () => {
     expect(bekukanPayslip({ ...orang, hasil: null })).toBeNull();
     expect(bekukanPayslip({ ...orang, bolehRinci: false })).toBeNull();
   });
+});
+
+it("mengisi templat WA dengan teks biasa dan tautan Payslip saya", () => {
+  expect(isiTemplatPayslip("Kak {nama}, {periode}\\n{tautan}", {
+    nama: "Nama {periode}", periode: "November 2026", tautan: "https://contoh.test/outlet/payslip-saya/",
+  })).toBe("Kak Nama {periode}, November 2026\\nhttps://contoh.test/outlet/payslip-saya/");
 });
