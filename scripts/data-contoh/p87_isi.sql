@@ -3,6 +3,7 @@ DECLARE
   e p87_keamanan;
   alasan text;
   jumlah bigint;
+  sebelum jsonb;
 BEGIN
   SELECT * INTO STRICT e FROM p87_keamanan;
   alasan := pg_temp.p87_alasan(e, true);
@@ -20,6 +21,8 @@ BEGIN
     RETURN;
   END IF;
 
+  sebelum := pg_temp.p87_dampak();
+
   INSERT INTO hrd.karyawan (id, outlet_id, nama_lengkap, jabatan, tampil_di_web, wajib_absen, pilihan_pendaftar)
     SELECT karyawan_id, outlet_id, nama, 'Staff', false, false, pilihan_pendaftar FROM p87_rencana;
   GET DIAGNOSTICS jumlah = ROW_COUNT;
@@ -31,6 +34,7 @@ BEGIN
   GET DIAGNOSTICS jumlah = ROW_COUNT;
   IF jumlah <> 2 THEN RAISE EXCEPTION 'P87_ROLLBACK'; END IF;
 
+  PERFORM pg_temp.p87_jaga_dampak(sebelum, 2);
   SELECT * INTO STRICT e FROM p87_keamanan;
   IF e.keadaan <> 'lengkap' OR e.menunggu <> 2 OR pg_temp.p87_alasan(e, true) IS NOT NULL
     OR pg_temp.p87_referensi_fk() THEN

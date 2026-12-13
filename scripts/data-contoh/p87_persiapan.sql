@@ -16,7 +16,7 @@ DECLARE
 BEGIN
   FOR rel IN
     SELECT c.conrelid::regclass AS asal, c.confrelid::regclass AS tujuan,
-      c.conrelid, c.confrelid,
+      c.confrelid,
       string_agg(format('a.%I = b.%I', a.attname, b.attname), ' AND ') AS sambung
     FROM pg_constraint c
     CROSS JOIN LATERAL unnest(c.conkey, c.confkey) AS pasangan(asal, tujuan)
@@ -26,7 +26,7 @@ BEGIN
       AND c.conrelid <> 'hrd.pengajuan_riwayat'::regclass
       AND NOT (c.conrelid = 'hrd.pengajuan'::regclass AND c.confrelid = 'hrd.karyawan'::regclass
         AND cardinality(c.conkey) = 1 AND a.attname = 'pengaju' AND b.attname = 'id')
-    GROUP BY c.oid
+    GROUP BY c.conrelid, c.confrelid
   LOOP
     EXECUTE format('SELECT EXISTS (SELECT FROM %s a JOIN %s b ON %s
       JOIN p87_rencana r ON r.%I = b.id)', rel.asal, rel.tujuan, rel.sambung,

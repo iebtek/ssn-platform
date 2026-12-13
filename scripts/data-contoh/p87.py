@@ -56,7 +56,11 @@ def aksi_github(argv, env):
 
 
 def sql(nama):
-    return (DIREKTORI / f"p87_{nama}.sql").read_text(encoding="utf-8").strip()
+    isi = (DIREKTORI / f"p87_{nama}.sql").read_text(encoding="utf-8").strip()
+    if nama == "dampak":
+        rumus = (DIREKTORI / "kelayakan.sql").read_text(encoding="utf-8").replace("/* BATAS */", "batas")
+        isi = isi.replace("/* P87_KELAYAKAN */", rumus)
+    return isi
 
 
 def kueri(aksi):
@@ -77,7 +81,7 @@ def kueri(aksi):
         + f"CREATE TEMP VIEW p87_rencana AS {sql('rencana')};\n"
         + f"CREATE TEMP VIEW p87_keadaan AS {sql('keadaan')};\n"
         + f"CREATE TEMP VIEW p87_keamanan AS {sql('keamanan')};\n"
-        + "\n".join(sql(nama) for nama in ("persiapan", aksi, "laporan"))
+        + "\n".join(sql(nama) for nama in ("persiapan", "dampak", aksi, "laporan"))
         + "\nCOMMIT;\n"
     )
 
