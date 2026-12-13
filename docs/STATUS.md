@@ -2,16 +2,22 @@
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
 
-Terakhir diperbarui: 12 Des 2026 (orchestrator#1).
+Terakhir diperbarui: 13 Des 2026 08:12 WIB.
 
-## Sedang berjalan
-| Agent | Tugas | Cabang | Chat |
-|---|---|---|---|
-| C#1 | **P49 Jadwal outlet dan CK** ([brief](brief/P49-hrd-m4-jadwal.md), effort high), diluncurkan 12 Des. | `codex/p49` | orchestrator#1 |
-| C#2 | **P50** sudah digabung (`01ede64b`, dijalankan Owner); CI `main` + migrasi Staging berjalan. | `codex/p50` | orchestrator#1 |
-| C#3 | **P71 Agent keempat** (brief [P71](brief/P71-agent-keempat.md), effort medium). Sudah dipush `d44dd6e4`; CI dijalankan ulang (unduhan ditolak `toomanyrequests`). | `codex/p71` | orchestrator#1 |
+## Kondisi sekarang
+- **Menunggu uji Owner di Staging:** P49/P50 setelah revisi P76 (`828472be`, CI `49040064969`, migrasi `49040064875` hijau); P54 periode dan rekap gaji (`766d7de3`, CI `49041778190`, migrasi `49041778218` hijau); P56 Seblak Berkah (`09b7b328`, CI dan migrasi hijau); P48 (`9aecc34f`) serta unggah Majoo BUG-19. P51 sudah di `main` (`42b9d766`).
+- **C#2 · P55** (`codex/p55`, `b6b076b9`): CI `49045899082` merah, sudah diperbaiki agent; CI ulang `49047742988` berjalan; peninjau kedua berjalan. Gabung **sebelum P57** (urutan migrasi), lalu `lepas-agent.sh 'C#2'`.
+- **C#3 · P57** (`codex/p57`, `4c539a92`): agent selesai, sudah memakai keputusan Owner 13 Des; CI `49046929788` **merah** (menunggu pemantau meneruskan ke agent); peninjau kedua berjalan.
+- **P81** digabung (`8b928349`, CI cabang `49045516277` dan CI `main` `49045725582` hijau) dan **sudah terpasang** di Monitoring Dashboard (cadangan `alat-pm/cadangan-pra-P81/`); belum ditandai Done, menunggu Owner melihat panel. **C#1, C#4, C#5** Siaga. **P58** Locked, menunggu P57 di `main`. **P60** tetap Draf.
+- **Evaluasi workflow (Owner 13 Des, 1 A, 2 B, 3 A, 4 A):** (1) antrean pesan ke agent = **P82**, **Locked**, brief `162a4c44` di `main`; berjalan di C#6 sejak 08:02 (Owner memasang aturan izin untuk `siapkan-tugas.sh`, pakai path absolut); (2) tanpa pemeriksa Mac di luar chat; (3) bukti chat macet dikumpulkan sampai 14 Des pagi (`episode.log` penangkap), lalu diputuskan; (4) perubahan aturan dikirim ke `main` 13 Des (Owner memasang aturan izin auto mode yang hanya mencakup `CLAUDE.md`, `.claude/agents`, `.claude/skills`, dan STATUS).
 
-P68, P70, P47 (`6e90331f`), dan P50 (`01ede64b`) sudah di `main`. **Siap diuji Owner di Staging:** P46, P52, P59, P47; P50 setelah CI `main` hijau. Antre: **P72** ([brief](brief/P72-panel-web-mockup-v4.md)) setelah P71.
+**Keputusan Owner 12 Des (1 A, 2 A, 3 A):** denda telat tetap berlaku saat banding lupa absen disetujui (P75). P48 jalan setelah Owner mencoba P49 dan P51 masuk `main`. P56 jalan setelah Owner mencoba P49. Keduanya tidak perlu ACC peluncuran lagi. **Keputusan gaji DEV-P53 (Owner 12 Des malam):** butir 6 CK tanpa jam pulang = ikut aplikasi (nol sampai HRD menyetujui banding lupa absen); butir 7 status Menunggu = ditahan sampai disahkan; butir 4 Outlet kerja <1 jam pada hari sah = dibayar batas jam penuh seperti Sheet. **Tambahan Owner:** aturan Sheet lama 'pulang kurang dari 30 menit sebelum batas tetap dihitung penuh, lebih dari itu dihitung per jam' sudah ada di aplikasi (`jam-absen.ts`: `ambangBulatJam` 11,5 dari `batasJam` 12; Sheet V: `L>=P_BulatJam`); uji mundur harus membuktikannya. Butir 2, 3, 5 diputuskan PM (teknis). **G4:** P54, P55, P57 sudah antre (⏸ dihapus); P54 jalan setelah P48 digabung, bawa keputusan ini lewat `--catatan`. P58 dan P60 (G5) tetap ⏸ sampai G4 digabung.
+
+**Uji P49/P50 sedang berjalan (12 Des malam):** temuan ditampung di `../alat-pm/temuan-uji-p49.md` sampai "selesai tes". Penghalang: impor omzet Majoo gagal (pembaca mencari ringkasan di kolom A–B, berkas asli di K–L), menunggu ACC perbaikan.
+
+**Keputusan Owner 12 Des malam (P48/P56):** (1) tidak ada kasus Freelance dua shift sehari, P48 ikut brief (satu baris per orang per tanggal); **belum diteruskan ke C#1**, kirim dengan `--lanjut` begitu sesinya selesai. (2) Review voucher dicatat di Seblak Berkah. (3) Alpa pengganti kurang: bayar ditahan. (4) HRD, Owner, Manager, Finance boleh mencatat/mengubah pengaturan; batal alpa tetap HRD. Jumat ke-5: **voucher maks 2x sebulan, tanggal tetap Jumat ke-2 dan ke-4** (tanpa pilihan Jumat lain; bila diset 1 voucher = Jumat ke-2, anggapan PM). **Belum diteruskan ke C#3**, kirim dengan `--lanjut` begitu sesinya selesai. Mockup revisi uji P49 (`docs/modul/hrd/referensi-mockup/mockup-revisi-uji-p49.html`) **di-ACC Owner**, dikerjakan bersama temuan lain setelah "selesai tes".
+
+P71 terpasang. CI `main` dan migrasi Staging untuk `256eba56` lulus. P46, P47, P50, P52, dan P59 siap diuji Owner di Staging. **P73 Panel Monitoring:** mockup revisi 3 disetujui Owner, [brief](brief/P73-peringatan-cadangan-claude.md) diperbarui. P72 sudah masuk `main`. Implementasi P73 berjalan di C#2, tidak menunggu pemasangan lokal P72.
 
 P36, P37, P38, P39 sudah di `main`. Staging pulih setelah P41: **P37, P38, P42 menunggu uji Owner di Staging** (P38 CheckPoint kini memakai titik GPS asli P43, radius 100 m). Review mockup M4/M5 sampai ronde 16 (keputusan 76–115; v15 **disetujui Owner** dan sudah di `main`); penugasan P44/P45 dikonfirmasi Owner, lihat tabel; BUG-18 batas banding tgl 2 menunggu "selesai tes" P37. Review berjalan (`docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md`); Seluruh 11 paket M4–M6 menunggu aba-aba Owner tersendiri; jangan otomatis dijalankan setelah P44/P45.
 Antrean M4–M6: **15 paket urut** di [antrean-m4-m6.md](modul/hrd/antrean-m4-m6.md) (Owner 1 A, 11 Des). Belum brief; mulai hanya setelah aba-aba Owner.
@@ -36,7 +42,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 ## Tindak lanjut terbuka
 | Asal | Butir | Status |
 |---|---|---|
-| Owner 11 Des (hemat token magpie) | **Percobaan RTK** dinyalakan 11 Des 13:53 untuk Claude Code saja (`brew install rtk`, `magpie library rtk on claude`), selesai **12 Des 13:53**. Saat itu: kartu `P65` di papan diganti `giliran: Owner`, PM menulis evaluasi (token Claude per jam kerja & per permintaan dari `magpie usage --csv` vs 24 jam sebelumnya, `rtk gain`), Owner memutuskan. Bila cron chat hilang, chat PM berikutnya yang menjalankannya. Sesudahnya tahap 2: `conciseOutput` 24 jam (berlaku juga C#1–C#3). `redactPersonal` dikeluarkan (Owner). Matikan: `magpie library rtk off claude`. | berjalan |
+| P65 · hemat token | **Uji RTK selesai 12 Des 13.53 WIB**. [Evaluasi dua periode 24 jam](modul/alat-pm/evaluasi-P65-rtk.md): keluaran perintah hemat 16,1% menurut RTK; pengaruh ke kuota Claude belum terisolasi. Owner 12 Des (1 A, 2 A): pertahankan RTK di Claude Code dan uji `conciseOutput` 24 jam. Owner mengaktifkan `conciseOutput`; PM memverifikasi `on`. Jendela 12 Des 2026 14:01:24 → 13 Des 2026 14:01:24 WIB; RTK tetap on di Claude Code, off di Codex. Patokan RTK 14:01:42: 606 perintah, 42.846 token hemat. Evaluasi Claude Code dan worker Codex terpisah, termasuk pengulangan dan fallback. Pengingat sesi 13 Des 14.02 WIB; bila sesi ditutup, lanjut dari sini. Jangan ubah pengaturan otomatis. | tahap 2 berjalan |
 | DEV-P9m C | 19 butir butuh keputusan, 27 butir butuh DB fase 2 | ikut skema fase 2 |
 | DEV-P11a/c | Angka modal Bumbu Kencur belum terbukti (fixture belum lengkap) | tunggu fixture Owner |
 | DEV-P11h | Persiapan resep impor hari-H (master produk, sub produk, kemasan, tinjau 25 Draf) | daftar hari-H (Owner/Manager) |

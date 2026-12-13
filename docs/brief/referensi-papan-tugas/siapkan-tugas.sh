@@ -1,5 +1,9 @@
 #!/bin/bash
 alat="$(dirname "$0")"
+if [[ "${1:-}" == "--antrean" ]]; then
+    shift
+    exec python3 "$alat/pantau_agent.py" antrean-pesan "$@"
+fi
 if [[ "${1:-}" == "--lanjut" ]]; then
     shift
     opsi=()
