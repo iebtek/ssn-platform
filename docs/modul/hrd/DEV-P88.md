@@ -24,6 +24,14 @@ Migrasi 20261221008800–20261221008803 berada setelah 20261221008601. Sinkronis
 
 ## BUG-39 · Atribut ditunda
 
+### Versi database dan Edge berbeda
+
+- Migrasi 8802 memasang penjagaan P58 dalam perubahan yang sama dengan pengosongan atribut aktif. Saat Edge lama memanggil cron atau revisi dari layar baca, slip beratribut menunggu payload dengan pembanding yang lengkap. Slip lain tetap mengikuti P58. Pekerja berikutnya membaca sumber terbaru saat Edge baru siap sehingga perubahan sah yang tertunda dapat terbit sekali.
+- Penutupan baru mengirim perhitungan snapshot dan calon revisi ke RPC P54. RPC memeriksa peran, kunci dan tanda sumber, lalu menyimpan versi P58 dan arsip dalam satu transaksi. Payload tutup lama ditahan sementara. Tutup ulang memakai arsip yang sudah tercatat. Kegagalan penutupan membatalkan calon revisi dalam transaksi tersebut.
+- Slip dengan TF 2 terbayar dan denda atribut pada skema yang mempengaruhi bagian pokok TF 2 tetap menunggu Owner jika ada perubahan yang memerlukan revisi. Penutupan kasus itu ditahan supaya revisi bisa diproses setelah ada keputusan. Rekap TF 2 terbuka tetap menghitung tanpa atribut, dengan koreksi Banding satu kali.
+- Format gaji memakai nominal TF 1 beku. Jika komponen terbaru tidak cocok dengan angka beku, rincian TF 1 menampilkan nominal tersimpan dan status beku. Sumber pembanding dan isi slip arsip tetap tersimpan. Butir backlog atribut disalin satu baris dari catatan Owner.
+
+
 - Periksa foto, Tarif umum, jejak di rincian Rekap absen, dan Riwayat absen Crew hanya menampilkan fitur yang aktif. Nilai historis yang tersimpan pada format gaji dan slip resmi tetap dapat dibaca.
 - RPC putusan foto mengabaikan atribut dari payload dan membawa nilai lama. RPC tarif mengabaikan nominal atribut yang dikirim serta membawa nilai terakhir. Penyimpanan tarif lain berjalan seperti biasa.
 - Sumber hitung server, rekap, rincian dan CSV periode terbuka memakai nilai nol untuk dampak atribut. Arsip memakai snapshot. Koreksi Banding TF 2 tetap memakai selisih dua hitungan tanpa atribut dan ditambahkan satu kali. Tidak ada transaksi kompensasi otomatis.

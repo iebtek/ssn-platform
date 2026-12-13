@@ -27,6 +27,12 @@ Judul commit per butir tercatat di [DEV-P88](DEV-P88.md).
 
 Dua subjek sintetis memiliki enam kejadian atribut lama dan denda telat nonnol. Siklus pertama membiarkan empat slip versi lama dan jumlah lonceng tetap identik. Setelah satu bonus sah masuk, siklus berikutnya menghasilkan tepat satu revisi dan satu lonceng. Isi versi lama dan arsip tertutup tetap sama. Revisi memakai denda atribut nol serta nominal TF 1 beku yang sama. Menjalankan siklus lagi tidak menambah versi atau lonceng.
 
+### Regresi versi campuran
+
+Payload lama tanpa pembanding gagal pada pgTAP sebelum perubahan karena menerbitkan versi baru. Sesudah perubahan, 89 berkas pgTAP dan 3.444 pemeriksaan lulus. Tes mencakup payload lama, lonceng, perubahan sah, penutupan atomik, nominal TF 2 terbayar yang menunggu keputusan Owner dan arsip lama.
+
+Fixture penjadwal menjalankan Edge dari P86 terhadap database P88, lalu menggantinya dengan Edge dari cabang P88. Cron dan baca pada Edge lama mempertahankan versi serta lonceng, termasuk ketika bonus baru tersimpan. Tutup lama mengembalikan HTTP 409 dan periode tetap terbuka. Dengan Edge baru, bonus sah terbit sekali. Uji penutupan dan pembacaan ulang membandingkan versi, lonceng, TF 1 beku dan slip tersimpan. Perubahan nominal slip setelah TF 2 terbayar dengan denda masih menunggu Owner.
+
 ## Regresi BUG-41 · Tiga aksi Owner
 
 Sebelum perubahan, PostgreSQL mengembalikan `42501 AKSES_DITOLAK` pada empat RPC tindakan. Tiga tes browser gagal karena kontrol aksi Owner belum tersedia. Tes Freelance juga mencatat galat menutup konteks saat batas waktu tercapai. Tiga tes baca atau periode tertutup lulus.

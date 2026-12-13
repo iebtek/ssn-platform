@@ -47,6 +47,22 @@ test.beforeEach(async ({ page }) => { await page.emulateMedia({ colorScheme: "li
 test.describe("P58 · Rincian gaji", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
+  test("TF 1 beku menampilkan nominal tersimpan tanpa rincian hitung ulang yang berbeda", async ({ page }) => {
+    const hitung = { ...nominal, tf1: 221000, total: 343000 };
+    const isi = { ...slip.isi, tf1Dibekukan: true, nominalTercatat: hitung };
+    const slipBeku = { ...slip, isi };
+    await rekap(page, true, false, slipBeku);
+    await rpc(page, "hrd_p58_riwayat", [slipBeku]);
+    await page.goto("/head-office/periode-gaji/?bulan=2026-11&karyawan=" + id);
+    const format = page.getByRole("region", { name: "Format gaji" });
+    const tf1 = format.locator("section").filter({ has: page.getByRole("heading", { name: "Transfer 1", exact: true }) });
+    await expect(tf1).toContainText("Nominal transfer sudah dibekukan.");
+    await expect(tf1).toContainText("Rp221.000");
+    await expect(tf1).not.toContainText("Rp251.000");
+    await expect(format).toContainText("Rp122.000");
+    await expect(format).toContainText("Rp343.000");
+  });
+
   test("PDF dari tema gelap memakai warna periode dan total versi terang", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("ssn-theme", "dark");

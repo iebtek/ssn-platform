@@ -27,6 +27,7 @@ export type HasilPegawai = IdentitasGaji & {
   koreksiTf2?: number;
   riwayatTransfer?: boolean;
   nominalTercatat?: NominalGaji;
+  tf1Dibekukan?: boolean;
 };
 type BarisSnapshotGaji = Omit<HasilPegawai, "nominalTercatat"> & { nominalHitung?: NominalGaji | null };
 export type SnapshotGaji = {
@@ -142,6 +143,7 @@ function hitungNominalRekap(orang: BarisSnapshotGaji, tf1Beku?: number): Nominal
 export function bekukanRekapGaji(snapshot: SnapshotGaji, tf1Beku: OverlayGaji["tf1Beku"]): SnapshotGaji {
   return { ...snapshot, orang: snapshot.orang.map((orang) => ({
     ...orang, nominalHitung: hitungNominalRekap(orang, tf1Beku[orang.id]),
+    tf1Dibekukan: Object.hasOwn(tf1Beku, orang.id) || undefined,
   })) };
 }
 
@@ -153,6 +155,7 @@ export function tampilkanRekap(snapshot: SnapshotGaji, overlay: OverlayGaji, dit
       : hitungNominalRekap(o, ditutup ? undefined : overlay.tf1Beku[o.id]);
     const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer } = o;
     return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer,
+      tf1Dibekukan: (ditutup ? o.tf1Dibekukan : Object.hasOwn(overlay.tf1Beku, id)) || undefined,
       nominalTercatat: nominal ?? undefined, nominal, ringkasanHadir: hasil?.komponen.hadir ?? null, bolehRinci: true };
   });
   return { ...snapshot, ...overlay, ditutup, tanda, orang };

@@ -17,13 +17,14 @@ function NilaiGaji({ label, nilai }: { label: string; nilai: string }) {
   </div>;
 }
 
-function BagianTransfer({ tahap, baris, total, tanggal }: {
-  tahap: number; baris: [string, number][]; total: number | null; tanggal?: string | null;
+function BagianTransfer({ tahap, baris, total, tanggal, beku }: {
+  tahap: number; baris: [string, number][]; total: number | null; tanggal?: string | null; beku?: boolean;
 }) {
   return <section className="grid gap-2 rounded-lg border p-3">
     <h3 className="font-semibold">Transfer {tahap}</h3>
+    {beku && <p className="text-sm text-muted-foreground">Nominal transfer sudah dibekukan.</p>}
     <dl className="grid gap-1.5 text-sm">
-      {baris.filter(([, nilai]) => nilai !== 0).map(([label, nilai]) =>
+      {!beku && baris.filter(([, nilai]) => nilai !== 0).map(([label, nilai]) =>
         <NilaiGaji key={label} label={label} nilai={rupiahGaji(nilai)} />)}
       {tanggal && <NilaiGaji label="Tanggal transfer" nilai={labelHari(tanggal)} />}
       {total !== null && <div className="border-t pt-2 font-semibold"><NilaiGaji label={"Total transfer " + tahap} nilai={rupiahGaji(total)} /></div>}
@@ -36,6 +37,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
 }) {
   const c = orang.hasil?.komponen;
   const nominal = orang.nominalTercatat ?? c;
+  const rincianTf1Berubah = orang.tf1Dibekukan && nominal?.tf1 !== c?.tf1;
   return <Card role="region" aria-label="Format gaji" className="min-w-0">
     <CardHeader>
       <CardTitle>
@@ -67,7 +69,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
           </dl>
         </section>
         <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
-          <BagianTransfer tahap={1} tanggal={orang.tanggalTf1} total={nominal?.tf1 ?? null} baris={[
+          <BagianTransfer tahap={1} tanggal={orang.tanggalTf1} total={nominal?.tf1 ?? null} beku={rincianTf1Berubah} baris={[
             ["Gaji pokok bruto", c.gajiBruto], ["Denda telat", -c.dendaTelat], ["Denda atribut", -c.dendaAtribut],
             ["Gaji pokok bersih", c.gajiPokokBersih],
           ]} />

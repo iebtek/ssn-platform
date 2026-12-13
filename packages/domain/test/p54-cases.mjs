@@ -210,6 +210,7 @@ test("P54: nominal resmi berbeda dari hitungan aktif dan arsip, serta slip terbi
       const sajian = batasiRincian(data, peran);
       assert.deepEqual(sajian.orang[0].nominal, hitung);
       assert.deepEqual(sajian.orang[0].nominalTercatat, hitung);
+      assert.equal(sajian.orang[0].tf1Dibekukan, true);
       assert.deepEqual(sajian.bayar.map((t) => t.status), resmi.map((t) => t.status));
       if (peran === "manager") {
         assert.equal(sajian.orang[0].hasil, null);

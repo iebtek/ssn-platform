@@ -130,6 +130,15 @@ create function pg_temp.isi_atribut(p_bonus integer,p_jumlah integer) returns js
 $$;
 update hrd.p54_slip_resmi set isi=pg_temp.isi_atribut(0,2)
 where (bulan,karyawan_id,versi)=(pg_temp.bulan(),'P58-A',2);
+select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('bulan',pg_temp.bulan(),'orang','[]'::jsonb,'tidakTampil','[]'::jsonb,'temuan','{}'::jsonb))$$,
+  'P0001','Penutupan menunggu pembaruan layanan gaji. Coba lagi.','Payload Edge lama tidak mengarsipkan slip beratribut');
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('P58-A',pg_temp.isi_atribut(0,0)))#>>'{P58-A,versi}')::int,2,
+  'Payload Edge lama tanpa pembanding tidak memicu revisi atribut');
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('P58-A',pg_temp.isi_atribut(1500,0)))#>>'{P58-A,versi}')::int,2,
+  'Edge lama menunda pemeriksaan perubahan sah pada slip beratribut');
 select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),
   jsonb_build_object('P58-A',pg_temp.isi_atribut(0,0)||jsonb_build_object('pembandingAtributLama',pg_temp.isi_atribut(0,2))))#>>'{P58-A,versi}')::int,2,
   'Penonaktifan atribut saja tidak menerbitkan revisi slip');
@@ -206,6 +215,35 @@ select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),
   jsonb_build_object('P58-TANGGAL',pg_temp.isi('P58-TANGGAL',40000)))#>>'{P58-TANGGAL,versi}')::int,
   2,'Perbandingan slip menerbitkan revisi saat hanya tanggal TF 2 yang berubah');
 select is((pg_temp.slip_tanggal()).isi->>'tanggalTf2',pg_temp.bulan()::text,'Revisi mencatat tanggal TF 2 resmi');
+
+create temp table slip_tanggal_asal as select (pg_temp.slip_tanggal()).isi as isi;
+create function pg_temp.isi_probation(bonus integer, atribut integer) returns jsonb language sql immutable as $$
+  select jsonb_set(jsonb_set(pg_temp.isi_atribut(bonus,atribut),'{hasil,skema}','"probation"'),
+    '{hasil,komponen,tf2}',to_jsonb(40000+bonus-atribut*1500))||'{"id":"P58-TANGGAL"}'::jsonb
+$$;
+create function pg_temp.revisi_probation() returns jsonb language sql immutable as $$
+  select jsonb_build_object('P58-TANGGAL',pg_temp.isi_probation(1500,0)||
+    jsonb_build_object('pembandingAtributLama',pg_temp.isi_probation(1500,2)))
+$$;
+update hrd.p54_slip_resmi set isi=pg_temp.isi_probation(0,2)
+where karyawan_id='P58-TANGGAL' and versi=2;
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),pg_temp.revisi_probation())
+  #>>'{P58-TANGGAL,versi}')::int,2,'TF 2 terbayar dengan denda dan bonus menunggu keputusan nominal');
+select is((select nominal from hrd.p54_transfer_resmi
+  where bulan=pg_temp.bulan() and karyawan_id='P58-TANGGAL' and tahap=2),40000::bigint,
+  'Tidak ada penggantian atau penyesuaian transaksi otomatis');
+select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('revisiSlip',pg_temp.revisi_probation()))$$,'P0001',
+  'Revisi slip TF 2 terbayar masih menunggu keputusan Owner.','Penutupan tidak menghilangkan revisi tertunda');
+select ok(not exists(select from hrd.p54_periode_tutup where bulan=pg_temp.bulan()),'Periode menunggu keputusan tetap terbuka');
+update hrd.p54_slip_resmi set isi=(select isi from pg_temp.slip_tanggal_asal)
+where karyawan_id='P58-TANGGAL' and versi=2;
+
+select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('revisiSlip',jsonb_build_object('P58-A',pg_temp.isi_atribut(2500,0))))$$,
+  'P0001','Hitungan gaji belum lengkap.','Gagal menutup setelah menyiapkan revisi membatalkan transaksi');
+select is((select max(versi) from hrd.p54_slip_resmi where karyawan_id='P58-A'),3,
+  'Penutupan gagal tidak menyimpan revisi di luar transaksi');
 
 insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
 values(pg_temp.bulan(),pg_temp.uid('owner'),'uji','{"orang":[]}','{}');
