@@ -26,7 +26,7 @@ export const outlet: Workspace = {
     { name: "Panduan" },
     { name: "Pengajuan", children: ["Pengajuan saya", "Perizinan", "Banding", "Kompensasi"] },
     { name: "Lapor kerusakan" },
-    { name: "Data diri" },
+    { name: "Data diri", children: ["Data diri", "Payslip saya"] },
   ],
 };
 const menuSeblakBerkah = "Seblak Berkah";
@@ -116,7 +116,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
     groups: outlet.groups.filter((g) => crew || !["Absensi", "Pengajuan", "Lapor kerusakan"].includes(g.name))
       .map((g) => g.name === "Pengajuan" && !bolehKompensasi
         ? { ...g, children: g.children?.filter((nama) => nama !== "Kompensasi") } : g),
-  } : { ...outlet, groups: [{ name: "Data diri" }] };
+  } : { ...outlet, groups: outlet.groups.filter((g) => g.name === "Data diri") };
   if (!peran || crew) return [team];
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string[]>> = {
