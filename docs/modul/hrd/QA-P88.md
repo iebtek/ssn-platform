@@ -5,7 +5,7 @@
 | BUG | Status | Bukti |
 |---|---|---|
 | BUG-38 | Lulus | pgTAP P48 lulus 50 pemeriksaan. Tes browser sintetis Owner lulus untuk baris terbuka, baris terkunci, Batal dialog, putusan massal, dan klik ganda. |
-| BUG-39 | Belum diuji | Ditunda sesuai instruksi Owner karena keputusan dampak pada slip terbit dan TF 1 beku belum diterima. |
+| BUG-39 | Lulus uji database dan domain | Owner 1 A, 2 A. P48 50, P52 40, P54 30, P55 48 dan P58 60. Atribut baru diabaikan, denda lama nonnol dengan 6 kejadian serta denda telat diabaikan untuk atribut saja, TF 1 beku dan arsip utuh, Banding sekali, slip atribut saja tidak bertambah, revisi sah bersamaan menambah satu versi dan satu lonceng lokal. |
 | BUG-40 | Lulus | Tes browser membandingkan ikon dan kelas warna filter dengan baris pada Chromium 360/1280 dan WebKit 360. |
 | BUG-41 | Lulus untuk koreksi alpa | pgTAP Seblak Berkah lulus 99 pemeriksaan. Owner dapat dua tindakan sah dengan alasan dan jejak akun. Manager dan Finance ditolak. Tes browser P56 lulus pada tiga proyek. |
 | BUG-42 | Lulus | Tes browser memeriksa Hadir, Telat, tepat waktu, Alpa, Izin, Sakit, Total jam, Libur di tabel, dan nilai tetap setelah pindah tab. |
@@ -28,6 +28,5 @@ Percobaan terakhir pnpm test:e2e:cepat setelah reset Auth lokal mengarah ke /mas
 
 ## Sisa untuk PM
 
-- BUG-39 masih menunggu keputusan Owner tentang slip terbit dan TF 1 beku.
 - BUG-41 hanya mengubah koreksi alpa karena keputusan yang diterima eksplisit mencakup Konfirmasi alpa dan Batalkan alpa. Hambatan Owner pada keputusan Freelance, Tunjangan/Penyesuaian, dan keputusan hari Rekap absen diaudit statis dan belum diubah.
-- Push dan penyelarasan dengan origin/main belum dilakukan karena P86 belum digabung dan BUG-39 belum diputuskan.
+- P86 sudah masuk melalui origin/main. Pratinjau dan CI bergantung pada penyerahan akhir.

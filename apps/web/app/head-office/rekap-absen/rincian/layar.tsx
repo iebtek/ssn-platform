@@ -34,8 +34,7 @@ function DialogJejak({ row, tutup }: { row: BarisTemuan; tutup: () => void }) {
         <RiwayatStatus baris={row.jejak.map((j) => ({ id:j.dibuat, waktu:j.dibuat,
           status:j.putusan === "tolak" ? "Ditolak" : "Selesai",
           catatan:["HRD", j.jenis === "foto" ? "Foto " + (j.putusan === "ok" ? "OK" : "ditolak")
-            : j.putusan === "sah" ? "Hari disahkan" : "Hari ditolak", j.alasan,
-            j.atribut.length ? "Atribut: " + j.atribut.join(", ") : "", labelSebab(j.sebab)].filter(Boolean).join(" · ") }))} />
+            : j.putusan === "sah" ? "Hari disahkan" : "Hari ditolak", j.alasan, labelSebab(j.sebab)].filter(Boolean).join(" · ") }))} />
       </div>
       <DialogFooter className="border-t pt-4"><Button variant="outline" onClick={tutup}>Tutup</Button></DialogFooter>
     </DialogContent>

@@ -114,6 +114,37 @@ select is(jsonb_array_length(hrd_p58_riwayat(pg_temp.bulan(),'P58-A')),2,'Owner 
 reset role;
 
 
+
+create function pg_temp.isi_atribut(p_bonus integer,p_jumlah integer) returns jsonb language sql immutable as $$
+  select jsonb_build_object('id','P58-A','outlet_id','01','mode','Outlet',
+    'tanggalTf1',null,'tanggalTf2',pg_temp.bulan(),
+    'hasil',jsonb_build_object(
+    'skema','normal','labelTunjangan',null,'komponen',jsonb_build_object(
+      'hadir',10,'jamReguler',80,'hariLembur',0,'menitLemburCK',0,'gajiBruto',300000,
+      'kejadianTelat',1,'dendaTelat',5000,'kejadianAtribut',p_jumlah,'dendaAtribut',p_jumlah*5000,
+      'totalDenda',5000+p_jumlah*5000,'gajiPokokBersih',295000-p_jumlah*5000,
+      'fraksiTf1',1,'tf1',295000-p_jumlah*5000,'berhakTunjangan',1,
+      'transport',0,'makan',0,'tunjanganJabatan',0,'tunjanganLembur',0,'setorTunai',0,
+      'rewardCheckpoint',0,'loyalitas',0,'bonus',p_bonus,'sisaGajiPokok',0,
+      'selisihStok',0,'potonganLain',0,'tf2',40000+p_bonus,'total',335000+p_bonus-p_jumlah*5000)))
+$$;
+update hrd.p54_slip_resmi set isi=pg_temp.isi_atribut(0,2)
+where (bulan,karyawan_id,versi)=(pg_temp.bulan(),'P58-A',2);
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('P58-A',pg_temp.isi_atribut(0,0)||jsonb_build_object('pembandingAtributLama',pg_temp.isi_atribut(0,2))))#>>'{P58-A,versi}')::int,2,
+  'Penonaktifan atribut saja tidak menerbitkan revisi slip');
+select is((select count(*) from hrd.p54_slip_resmi where karyawan_id='P58-A'),2::bigint,
+  'Penonaktifan atribut tidak menambah versi slip');
+select is((select count(*) from hrd.pemberitahuan where penerima=pg_temp.uid('crew')
+  and judul='Payslip November 2014 · Revisi 1 sudah terbit'),1::bigint,
+  'Penonaktifan atribut tidak mengirim lonceng baru');
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('P58-A',pg_temp.isi_atribut(1500,0)||jsonb_build_object('pembandingAtributLama',pg_temp.isi_atribut(1500,2))))#>>'{P58-A,versi}')::int,3,
+  'Perubahan lain bersamaan tetap menerbitkan revisi sah');
+select is((select count(*) from hrd.pemberitahuan where penerima=pg_temp.uid('crew')
+  and judul='Payslip November 2014 · Revisi 2 sudah terbit'),1::bigint,
+  'Revisi sah tetap mengirim satu lonceng');
+
 -- Simulasikan data lama: undangan nonaktif masih tertaut ke karyawan.
 -- Alur admin saat ini mewajibkan Resign untuk akun tertaut.
 alter table public.undangan disable trigger jaga_undangan;
@@ -135,7 +166,7 @@ set local role authenticated;
 select is(public.peran_saya(),'crew'::public.peran,'Akun aktif kembali punya peran sebelum resign');
 set local role hrd_p58_pembaca;
 select is((select array_agg(versi order by versi) from hrd.p54_slip_resmi
-  where (bulan,karyawan_id)=(pg_temp.bulan(),'P58-A')),array[2],
+  where (bulan,karyawan_id)=(pg_temp.bulan(),'P58-A')),array[3],
   'RLS kembali membuka versi terbaru slip milik karyawan setelah undangan aktif');
 reset role;
 update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1,

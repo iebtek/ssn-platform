@@ -90,7 +90,7 @@ select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(
   'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Satu bukti invalid membatalkan batch');
 select is(pg_temp.foto('P48-crew')->>'revisi',null,'Batch gagal tidak menyimpan putusan parsial');
 select is(hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"atribut":["Topi"]}'),'tolak','Alasan foto uji'),1,
-  'HRD dapat menolak pasangan dan menyimpan atribut');
+  'HRD dapat menolak pasangan dan mengabaikan payload atribut baru');
 select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"revisi":null}'),'ok')$$,
   'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Putusan foto menolak revisi basi');
 select ok(hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date) ? 'orang','Rekap bulanan tersedia');
@@ -106,7 +106,7 @@ reset role;
 select is((select count(*) from hrd.p48_putusan where jenis='foto' and akun=pg_temp.uid('owner')),2::bigint,
   'Jejak batch menyimpan satu putusan per baris dan akun Owner sebenarnya');
 select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'foto_ditolak','Penolakan foto muncul di kontrak Riwayat');
-select is((select atribut from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),array['Topi'],'Riwayat menerima atribut');
+select is((select atribut from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),array[]::text[],'Payload atribut baru tidak menimpa riwayat lama');
 select ok((select akun=pg_temp.uid('hrd') and alasan='Alasan foto uji' from hrd.p48_putusan
   where subjek='P48-crew' and jenis='foto'),'Jejak menyimpan akun, waktu, dan alasan');
 insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status,banding_ditolak_pada)
