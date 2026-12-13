@@ -4,6 +4,11 @@
 
 Baca: `docs/brief/P46-P60-aturan-bersama.md`, brief dan `docs/modul/finance/DEV-P44.md` (pengaturan akun/kategori transfer karyawan, biaya admin, antrean Wallet, Coba lagi, Tandai manual, Batalkan: **pakai, jangan dibuat ulang**). Mockup: layar di butir. Keputusan 29–31, 35–37, 56, 57, 63, 66, 74, 84–86, 90–97, 102, 104–106, 113.
 
+## Keputusan Owner 13 Des 2026 (menang atas butir di bawah bila berbeda)
+
+- **Freelance:** satu tagihan dan satu catatan Wallet **per shift**, akun = Outlet tempat bekerja. Aturan "satu baris/catatan per orang" tetap untuk jenis lain.
+- **Kompensasi:** Finance **dan Owner** boleh unggah dan ganti bukti, sama seperti tab lain (server disesuaikan). Riwayat dan alur pembatalan P44 tetap.
+
 ## Butir (satu commit per butir)
 1. **Data dan aturan.** Satu baris tagihan per orang per jenis (TF 1, TF 2, Freelance, Seblak Berkah per voucher, Kompensasi) diambil dari hasil P54 (TF 1/TF 2 per periode), P51 (freelance berstatus Menunggu pembayaran), P56 (voucher berstatus Layak), dan Kompensasi Disetujui (P37/P44). Nominal dibaca dari sumbernya, tidak diketik ulang. Akun Wallet (29): gaji dan Seblak Berkah = Outlet orangnya (01–05, CK, HO); freelance = Outlet tempat bekerja hari itu; Kompensasi = Outlet terkait. Kategori (31) dari tab Kategori transfer karyawan P44. Aturan di `packages/domain` + tes; RPC + RLS: Unggah/Ganti bukti = Finance dan Owner; Coba lagi dan Tandai manual = Finance dan Owner (84); Batalkan = Owner dan Manager, alasan wajib (104). Rekening kosong = baris tanpa aksi.
 2. **Halaman Finance › Transfer karyawan** (`transfer`, `transfer-tf1`, `transfer-fl`, `transfer-berkah`, `transfer-komp`, `transfer-saring`, `transfer-kolom`): tab garis bawah Gaji TF 1 · Gaji TF 2 · Freelance · Seblak Berkah · Kompensasi (102); satu bilah filter di atas tab (Cari nama, Outlet, Status bayar, Status Wallet; Voucher hanya di tab Seblak Berkah), angka tab = baris perlu ditindak dan ikut filter (106). Kolom: Nama (jabatan · Outlet di bawah), Status bayar, Status Wallet, Nominal, Rekening (bank · nomor + salin, nomor disamarkan sesuai aturan M1), Biaya admin, Tgl TF, Aksi; Akun Wallet tersembunyi bawaan lewat menu Kolom (57). Total biaya admin baris yang tampil di bawah tabel (94). Tombol Pengaturan Wallet ke halaman P44.

@@ -4,6 +4,12 @@
 
 Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 10, mockup final `docs/modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html`, `docs/modul/hrd/referensi-review-m4/keputusan-review-m4.md` nomor 8 (jawaban akhir 14 A), 15, 71, 102, 121, r12-230/231/232/241 dan r13-245. Baca juga `docs/modul/hrd/peta-migrasi.md` M5/K7/K20, tab `Input_Bulanan` dan `Rekap_Gaji` di `docs/modul/hrd/rumus-sheet/rumus-master-hr.txt`.
 
+## Keputusan 13 Des 2026 (menang atas butir di bawah bila berbeda)
+
+- **Reward Checkpoint (Owner):** HRD mengisi nominal total per Outlet dan bulan, sistem membaginya menurut hari masuk. Tidak ada tarif otomatis. Status checkpoint P56 mati = nilai 0. Edit manual dipertahankan.
+- **Tunjangan KPI, maintenance, logistik (Owner):** ditunda. P55 tidak membuat kolom, petunjuk, atau sumber khusus untuk ketiganya.
+- **Teknis (Orchestrator):** pembagian dibulatkan ke bawah per orang, sisa Rp1 ke pecahan terbesar, seri menurut urutan ID; Crew lintas Outlet dihitung di Outlet asal dari hari masuk sah rekap P54; yang skemanya tidak berhak tunjangan keluar dari pembagian Reward; tidak ada edit sesudah periode ditutup.
+
 ## Butir (satu commit per butir)
 
 1. **Domain + tes.** Reward Checkpoint dan Bonus menambah, Selisih stok dan Potongan lain mengurangi. Catatan wajib jika Bonus/Potongan lain terisi. Bagi total menurut `total Outlet × hari masuk orang ÷ total hari masuk tim Outlet`. Pakai hari masuk sah dari rekap dan tes kasus tim kosong, hari masuk nol, pembagian tidak habis dan hasil ubah manual. Minta PM menyepakati pembulatan rupiah serta pembagian sisa sebelum menetapkan kebijakan. Untuk nominal otomatis Reward Checkpoint, pakai status bulan/Outlet P56 (71). Konfirmasi sumber dan nominalnya ke PM sebelum mengisi otomatis.
