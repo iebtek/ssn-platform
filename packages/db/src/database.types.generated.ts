@@ -751,6 +751,12 @@ isOneToOne: false
 "hrd_p54_tutup":
 { Args: { "p_aktor": string,"p_bulan": string,"p_snapshot": Json,"p_tanda": string }; Returns: string
                            },
+"hrd_p55_baca":
+{ Args: { "p_bulan": string }; Returns: Json
+                           },
+"hrd_p55_simpan":
+{ Args: { "p_bulan": string,"p_perubahan": Json }; Returns: Json
+                           },
 "hrd_pemberitahuan":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
