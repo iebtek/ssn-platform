@@ -22,7 +22,7 @@ function LayarGaji() {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
     {hasil.menyegarkan && !hasil.data && <GarisMemuat />}
-    {karyawan ? <Rincian bulan={bulan} data={hasil.data} karyawan={karyawan} />
+    {karyawan ? <Rincian key={bulan + karyawan} bulan={bulan} data={hasil.data} karyawan={karyawan} />
       : query.get("layar") === "rekap" ? <Rekap key={bulan} bulan={bulan} data={hasil.data} memuat={hasil.menyegarkan} />
       : <Periode key={bulan} bulan={bulan} data={hasil.data} segarkan={hasil.segarkan} />}
   </section>;

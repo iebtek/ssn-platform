@@ -761,6 +761,9 @@ isOneToOne: false
 "hrd_p58_revisi":
 { Args: { "p_bulan": string; "p_isi": Json; "p_tanda": string }; Returns: Json
                            },
+"hrd_p58_riwayat":
+{ Args: { "p_bulan": string; "p_karyawan": string }; Returns: Json
+                           },
 "hrd_p58_sumber_revisi":
 { Args: { "p_bulan": string }; Returns: Json
                            },
