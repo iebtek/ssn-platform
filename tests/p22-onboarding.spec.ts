@@ -134,6 +134,9 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await expect(tabPengganti).toBeFocused();
     await expect(tabPengganti).toHaveAttribute("aria-selected", "true");
     await cekLatar();
+    const lipatPengganti = kartu.getByRole("button", { name: "Buka atau tutup Perlu pengganti", exact: true });
+    await expect(lipatPengganti).toHaveAttribute("aria-expanded", "false");
+    await lipatPengganti.click();
     if (page.viewportSize()!.width === 1280) {
       const label = kartu.getByRole("button", { name: "Perlu pengganti", exact: true });
       const keterangan = kartu.getByText("keluar ≤30 hari lagi atau belum ada pengganti", { exact: true });
@@ -201,7 +204,9 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     const posisiOnboarding = await posisiBilah(kartu.getByRole("img"));
     expect(Math.abs(posisiOnboarding[0] - posisiPengganti[0])).toBeLessThanOrEqual(1);
     expect(Math.abs(posisiOnboarding[1] - posisiPengganti[1])).toBeLessThanOrEqual(1);
-    await page.getByRole("button", { name: "Buka " + contoh[0].nama }).click();
+    await expect(lipat).toHaveAttribute("aria-expanded", "false");
+    await lipat.click();
+    await kartu.getByRole("button", { name: "Buka " + contoh[0].nama }).click();
     await expect(page.getByText("4 dari 7 langkah", { exact: false })).toBeVisible();
     await gambar("detail", page.getByRole("region", { name: "Onboarding", exact: true }));
     await bandingP22(page, info, "a-detail");
@@ -238,7 +243,9 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
     await page.getByRole("dialog").getByRole("button", { name: "Batal", exact: true }).click();
 
     await page.getByRole("link", { name: "Kembali ke Data Karyawan" }).click();
-    await page.getByRole("button", { name: "Buka " + contoh[1].nama }).click();
+    await expect(lipat).toHaveAttribute("aria-expanded", "false");
+    await lipat.click();
+    await kartu.getByRole("button", { name: "Buka " + contoh[1].nama }).click();
     await expect(page.getByText(/Belum ada SOP/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Atur dokumen" })).toBeVisible();
     await expect(page.getByText("Baca SOP", { exact: true })).toBeVisible();

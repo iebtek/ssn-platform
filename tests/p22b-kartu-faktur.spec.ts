@@ -68,6 +68,9 @@ test("Ringkasan Faktur memakai tabel, aksi dan catatan yang sama", async ({ page
   }
   const tabCek = kartu.getByRole("tab", { name: /Cek harga/i });
   await tabCek.click();
+  const lipatCek = kartu.getByRole("button", { name: "Buka atau tutup Perlu cek harga", exact: true });
+  await expect(lipatCek).toHaveAttribute("aria-expanded", "false");
+  await lipatCek.click();
   const aksi = kartu.getByRole("link", { name: "Cek harga " + nomor });
   await expect(aksi).toHaveAttribute("href", /\?cek=faktur-contoh$/);
   const posisiCek = await posisiBilah();

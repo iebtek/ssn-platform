@@ -79,7 +79,8 @@ test("PO terbuka dari kartu, Draf dilanjutkan, hasil penerimaan menyegarkan kart
   await expect(page.getByRole("table", { name: "Penerimaan Faktur", exact: true }).getByText(nama, { exact: true })).toBeVisible();
 
   await page.goto(faktur);
-  await expect(pemicu).toHaveAttribute("aria-expanded", "true");
+  await expect(pemicu).toHaveAttribute("aria-expanded", "false");
+  await pemicu.click();
   const [barisDraf] = await Promise.all([
     page.waitForResponse((r) => {
       const url = new URL(r.url());

@@ -413,7 +413,7 @@ test("P15b · Dokumen berubah penting, SPK ditandatangani, HRD mencentang dan da
     await lipat.click();
     await expect(lipat).toHaveAttribute("aria-expanded", "true");
     await hrd.reload();
-    await expect(lipat).toHaveAttribute("aria-expanded", "true");
+    await expect(lipat).toHaveAttribute("aria-expanded", "false");
     await hrd.getByRole("textbox", { name: "Cari nama atau ID" }).fill(baru.nama);
     await lihatKaryawanDariMenu(hrd, baru.nama);
     await expect(hrd.getByRole("heading", { name: "Dikerjakan karyawan" })).toBeVisible();
