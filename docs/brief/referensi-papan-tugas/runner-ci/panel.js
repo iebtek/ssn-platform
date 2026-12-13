@@ -177,6 +177,13 @@ function agentNotice(agent, reference) {
   }
   const label = agentNotices[agent.notice];
   if (!label) return null;
+  if (['review', 'ci_start'].includes(agent.notice)) {
+    const ciPending = ['running', 'queued'].includes(agent.ci?.status) || agent.stages?.ci === 'running';
+    if (agent.status === 'done' && agent.stages?.main === 'pending' && !ciPending && agent.quietMinutes > 30) {
+      return [`Perlu dicek · ${fmt(agent.quietMinutes)} menit tanpa kabar`, 'stage-fail'];
+    }
+    return [label, 'stage-pending'];
+  }
   const tone = agent.notice === 'done' ? 'stage-pass' : agent.notice.endsWith('_failed') ? 'stage-fail' : '';
   return [label, tone];
 }

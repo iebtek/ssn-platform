@@ -111,7 +111,8 @@
   .stage-pass { color: #8fdda0; }
   .stage-fail { color: var(--red); }
   .agent-wait { margin-top: 2px; font-size: 11px; overflow-wrap: anywhere; }
-  .agent-wait:not(.stage-pass, .stage-fail) { color: var(--yellow); }
+  .agent-wait:not(.stage-pass, .stage-fail, .stage-pending) { color: var(--yellow); }
+  .agent-wait.stage-pending { color: var(--dim); }
   .stage-running { color: #9fc2ff; }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
   .agent-branch { display: block; font-size: 11px; color: var(--dim); overflow-wrap: anywhere; }
