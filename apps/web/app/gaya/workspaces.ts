@@ -45,9 +45,9 @@ export const headOffice: Workspace = {
   groups: [
     {
       name: "HRD",
-      children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal"],
+      children: ["Beranda HRD", "Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal"],
       subgroups: [
-        { name: "Absensi", children: ["Dashboard HRD", "Rekap absen", "Periksa foto"] },
+        { name: "Absensi", children: ["Rekap absen", "Periksa foto"] },
         { name: "Gaji", children: ["Periode gaji", menuPenyesuaian, "Pengaturan gaji"] },
       ],
     },
@@ -67,6 +67,7 @@ export function menuPath(space: Workspace, name: string) {
     if (name === "Penjualan") return "/central-kitchen/penjualan-ke-outlet/";
     if (name === "Pembeli") return "/central-kitchen/data-pembeli/";
   }
+  if (space.slug === headOffice.slug && name === "Beranda HRD") return "/head-office/dashboard-hrd/";
   if (space.slug === headOffice.slug && name === menuPenyesuaian) return "/head-office/tunjangan-penyesuaian/";
   return "/" + space.slug + "/" + slug(name) + "/";
 }

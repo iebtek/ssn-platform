@@ -40,15 +40,16 @@ function Nama({ nama, jenis }: { nama: string; jenis?: string }) {
 }
 
 function RingkasanDariTautan(props: ComponentProps<typeof RingkasanKaryawan>) {
-  const dariDashboard = useSearchParams().get("tab") === "pengganti";
-  const [terapkan, setTerapkan] = useState(false);
+  const pilihan = useSearchParams().get("tab");
+  const dariBeranda = pilihan === "onboarding" || pilihan === "pengganti" ? pilihan : null;
+  const [terapkan, setTerapkan] = useState<string | null>(null);
   useEffect(() => {
-    if (!dariDashboard) return;
-    try { localStorage.setItem("ssn:hrd:tab-ringkasan-karyawan", "pengganti"); } catch {}
-    const timer = window.setTimeout(() => setTerapkan(true), 0);
+    if (!dariBeranda) return;
+    try { localStorage.setItem("ssn:hrd:tab-ringkasan-karyawan", dariBeranda); } catch {}
+    const timer = window.setTimeout(() => setTerapkan(dariBeranda), 0);
     return () => window.clearTimeout(timer);
-  }, [dariDashboard]);
-  return !dariDashboard || terapkan ? <RingkasanKaryawan {...props} /> : null;
+  }, [dariBeranda]);
+  return !dariBeranda || terapkan === dariBeranda ? <RingkasanKaryawan key={dariBeranda} {...props} /> : null;
 }
 
 export default function DataKaryawan() {

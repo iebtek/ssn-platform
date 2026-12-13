@@ -779,6 +779,9 @@ isOneToOne: false
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_p86_beranda":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "hrd_p48_dashboard":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
