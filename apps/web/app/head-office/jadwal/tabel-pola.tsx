@@ -119,7 +119,7 @@ export function TabelPola({ anggota, cari, hapusCari, aksiKosong, jumlah, diLuar
           <TableCell colSpan={keluarkan ? 2 : 1} />
         </TableRow>
         {butuh && <TableRow>
-          <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Butuh</TableHead>
+          <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Kebutuhan</TableHead>
           <TableCell />
           {HARI_JADWAL.map((hari, h) => {
             const nilai = butuh[h];

@@ -13,7 +13,7 @@ import type { AturanKebutuhan } from "../pengaturan-jadwal/data";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { tanggalJadwal, type bacaOmzetDraf } from "./data";
 
-const kolom = ["Hari", "Status", "Rata-rata omzet", "Butuh", "Terjadwal", "Acuan omzet", "Cakupan"];
+const kolom = ["Hari", "Status", "Rata-rata omzet", "Kebutuhan", "Terjadwal", "Acuan omzet", "Cakupan"];
 const kolomAngka = kolom.slice(2, 5);
 const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const bulanID = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
