@@ -175,6 +175,9 @@ function agentNotice(agent, reference) {
       return [`${held.reason} · sejak ${date}${jamWib.format(since).replace('.', ':')}`, ''];
     }
   }
+  if (agent.stages?.main === 'pass' && ['staging', 'production'].includes(agent.notice)) {
+    return ['Digabung · Menunggu uji Owner', 'stage-pass'];
+  }
   const label = agentNotices[agent.notice];
   if (!label) return null;
   if (['review', 'ci_start'].includes(agent.notice)) {
