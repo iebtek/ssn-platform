@@ -33,3 +33,21 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 10, mockup final `do
 ## Cara uji Owner
 
 - Di HP pilih bulan contoh, bagi Selisih stok menurut Hari masuk, ubah satu bagian lalu Masukkan ke tabel. Coba Bonus tanpa Catatan, lengkapi dan Simpan. Buka Rekap untuk cek perubahan TF 2 dan pastikan tabel bisa digeser.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar. Keputusan 13 Des 2026 di atas juga berlaku jika berbeda dengan gambar.
+
+### Tabel penyesuaian bulanan — Tunjangan/Penyesuaian
+
+[![Mockup Tabel penyesuaian bulanan — Tunjangan/Penyesuaian](../modul/hrd/referensi-mockup/p55/input.png)](../modul/hrd/referensi-mockup/p55/input.png)
+
+Petunjuk lama di mockup menyebut Reward Checkpoint terisi otomatis. Sesuai keputusan 13 Des, HRD mengisi total per Outlet dan bulan, lalu sistem membaginya menurut hari masuk. Tunjangan KPI, maintenance, dan logistik ditunda.
+
+### Dialog Bagi per outlet — Tunjangan/Penyesuaian
+
+[![Mockup Dialog Bagi per outlet — Tunjangan/Penyesuaian](../modul/hrd/referensi-mockup/p55/input-bagi.png)](../modul/hrd/referensi-mockup/p55/input-bagi.png)
+
+Petunjuk di bawah tabel masih menyebut nominal otomatis. Sesuai keputusan 13 Des, nominal total diisi HRD, status checkpoint mati menghasilkan nilai 0, dan edit manual dipertahankan.
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.

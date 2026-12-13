@@ -26,3 +26,43 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 3, mockup M4 final, 
 
 ## Cara uji Owner
 Sebagai HRD, buka Dashboard → Periksa foto, perbesar foto dan simpan atribut; tolak satu data uji. Dari Rekap → Perlu dicek, sahkan satu baris dan tolak baris lain dengan alasan. Cek angka rincian di laptop dan tabel HP, lalu buka Riwayat sebagai Crew untuk melihat status dan lonceng.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Ringkasan harian — Dashboard HRD
+
+[![Mockup Ringkasan harian — Dashboard HRD](../modul/hrd/referensi-mockup/p48/dashhrd.png)](../modul/hrd/referensi-mockup/p48/dashhrd.png)
+
+### Daftar foto absen — Periksa foto
+
+[![Mockup Daftar foto absen — Periksa foto](../modul/hrd/referensi-mockup/p48/foto.png)](../modul/hrd/referensi-mockup/p48/foto.png)
+
+### Foto diperbesar — Periksa foto
+
+[![Mockup Foto diperbesar — Periksa foto](../modul/hrd/referensi-mockup/p48/foto-besar.png)](../modul/hrd/referensi-mockup/p48/foto-besar.png)
+
+### Dialog alasan penolakan — Periksa foto
+
+[![Mockup Dialog alasan penolakan — Periksa foto](../modul/hrd/referensi-mockup/p48/foto-tolak.png)](../modul/hrd/referensi-mockup/p48/foto-tolak.png)
+
+### Rekap per orang — Rekap absen
+
+[![Mockup Rekap per orang — Rekap absen](../modul/hrd/referensi-mockup/p48/rekapabsen.png)](../modul/hrd/referensi-mockup/p48/rekapabsen.png)
+
+### Tab Perlu dicek — Rekap absen
+
+[![Mockup Tab Perlu dicek — Rekap absen](../modul/hrd/referensi-mockup/p48/rekapabsen-cek.png)](../modul/hrd/referensi-mockup/p48/rekapabsen-cek.png)
+
+Di mockup, Sebab berada di kolom kedua. Brief meminta Status tetap di kolom kedua dan Sebab dekat Nama.
+
+### Dialog Tolak absen — Rekap absen
+
+[![Mockup Dialog Tolak absen — Rekap absen](../modul/hrd/referensi-mockup/p48/rekapabsen-tolak.png)](../modul/hrd/referensi-mockup/p48/rekapabsen-tolak.png)
+
+### Rincian per hari — Rekap absen
+
+[![Mockup Rincian per hari — Rekap absen](../modul/hrd/referensi-mockup/p48/rekapabsen-rinci.png)](../modul/hrd/referensi-mockup/p48/rekapabsen-rinci.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.

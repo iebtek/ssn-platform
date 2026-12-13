@@ -28,3 +28,39 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 11, mockup final `do
 ## Cara uji Owner
 
 - Di HP, pilih bulan berjalan, matikan Dapat dan cek Bonus checkpoint terkunci. Buka bulan depan dan ubah salinan, lalu pastikan bulan lalu hanya baca. Sebagai HRD batalkan satu alpa fiktif dengan alasan dan lihat perubahan status voucher.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Penerima bulan berjalan — Seblak Berkah
+
+[![Mockup Penerima bulan berjalan — Seblak Berkah](../modul/hrd/referensi-mockup/p56/berkah.png)](../modul/hrd/referensi-mockup/p56/berkah.png)
+
+### Pengaturan bulan berjalan — Seblak Berkah
+
+[![Mockup Pengaturan bulan berjalan — Seblak Berkah](../modul/hrd/referensi-mockup/p56/berkah-atur.png)](../modul/hrd/referensi-mockup/p56/berkah-atur.png)
+
+Petunjuk lama mengaitkan saklar Bonus checkpoint dengan nominal Reward Checkpoint otomatis. Sesuai keputusan P55, HRD mengisi total per Outlet dan bulan.
+
+### Pengaturan bulan depan — Seblak Berkah
+
+[![Mockup Pengaturan bulan depan — Seblak Berkah](../modul/hrd/referensi-mockup/p56/berkah-atur-depan.png)](../modul/hrd/referensi-mockup/p56/berkah-atur-depan.png)
+
+Petunjuk Reward Checkpoint mengikuti keputusan P55 yang sama.
+
+### Tab Penerima di riwayat — Seblak Berkah
+
+[![Mockup Tab Penerima di riwayat — Seblak Berkah](../modul/hrd/referensi-mockup/p56/berkah-riwayat.png)](../modul/hrd/referensi-mockup/p56/berkah-riwayat.png)
+
+### Tab Status outlet di riwayat — Seblak Berkah
+
+[![Mockup Tab Status outlet di riwayat — Seblak Berkah](../modul/hrd/referensi-mockup/p56/berkah-riwayat-outlet.png)](../modul/hrd/referensi-mockup/p56/berkah-riwayat-outlet.png)
+
+### Dialog Batalkan alpa — Seblak Berkah
+
+[![Mockup Dialog Batalkan alpa — Seblak Berkah](../modul/hrd/referensi-mockup/p56/berkah-batal-alpa.png)](../modul/hrd/referensi-mockup/p56/berkah-batal-alpa.png)
+
+Contoh ini kembali Layak karena alpa satu-satunya penghalang. Bila masih ada penghalang lain, voucher tetap tidak layak sesuai brief.
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.

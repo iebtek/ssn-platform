@@ -29,3 +29,33 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 9, mockup final `doc
 ## Cara uji Owner
 
 - Di HP, buka Periode gaji contoh, ikuti tautan Temuan, saring Rekap dengan Menunggu dan buka Rincian Draf. Tutup periode contoh yang masih punya pembayaran dan absen tertunda, lalu cek bulan baru terbuka dan angka bulan lama tetap sama.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar.
+
+### Ringkasan dan temuan — Periode gaji
+
+[![Mockup Ringkasan dan temuan — Periode gaji](../modul/hrd/referensi-mockup/p54/periode.png)](../modul/hrd/referensi-mockup/p54/periode.png)
+
+Mockup memberi label Tidak tampil otomatis untuk karyawan tanpa absen. Cakupan aturan ini mengikuti konfirmasi di brief.
+
+### Daftar gaji outlet dan CK — Rekap gaji
+
+[![Mockup Daftar gaji outlet dan CK — Rekap gaji](../modul/hrd/referensi-mockup/p54/rekap.png)](../modul/hrd/referensi-mockup/p54/rekap.png)
+
+### Filter Status terbuka — Rekap gaji
+
+[![Mockup Filter Status terbuka — Rekap gaji](../modul/hrd/referensi-mockup/p54/rekap-saring.png)](../modul/hrd/referensi-mockup/p54/rekap-saring.png)
+
+### Draf sebelum TF 2 dibayar — Rincian gaji
+
+[![Mockup Draf sebelum TF 2 dibayar — Rincian gaji](../modul/hrd/referensi-mockup/p54/rinci.png)](../modul/hrd/referensi-mockup/p54/rinci.png)
+
+### Dialog Tutup periode — Periode gaji
+
+[![Mockup Dialog Tutup periode — Periode gaji](../modul/hrd/referensi-mockup/p54/tutup.png)](../modul/hrd/referensi-mockup/p54/tutup.png)
+
+Mockup mencontohkan penghapusan foto otomatis setelah tiga bulan dan status Tidak tampil otomatis. Retensi foto dan cakupan Tidak tampil mengikuti konfirmasi di brief.
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.

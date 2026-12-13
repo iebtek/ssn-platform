@@ -32,3 +32,9 @@ Tidak ada (gelombang 1). Sentuh `data-karyawan/page.tsx` seminimal mungkin; pake
 
 ## Cara uji Owner
 Staging sebagai Owner: Data Karyawan → undang akun tes sebagai Inventory → ganti ke Purchasing → cabut. Buka dialog akses akun itu: tiga baris riwayat dengan peran Owner dan jamnya. Masuk sekali dengan akun Crew tes, lalu cek kolom Terakhir masuk berubah. Ulangi di HP.
+
+## Mockup
+
+Layar `pengguna` dan `ubahperan` didefinisikan di berkas sumber, tetapi tidak ditampilkan di v15 karena menu Pengguna sudah digabung ke Data Karyawan. Pakai definisi itu sebagai acuan isi saja. Keputusan Owner tetap berlaku, yaitu satu akun memiliki satu peran dan satu workspace.
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.

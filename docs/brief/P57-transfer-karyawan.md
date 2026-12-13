@@ -34,3 +34,61 @@ P44 digabung (pengaturan Wallet, biaya admin, Batalkan), P51, P54, P56. Uji hany
 
 ## Cara uji Owner
 Staging, akun Finance: buka tab Gaji TF 1, unggah bukti satu orang dengan biaya admin Rp2.500 → status Sudah dibayar dan dua catatan muncul di Wallet tes. Ganti bukti, ubah biaya admin → catatan biaya admin ikut berubah. Masuk sebagai Owner, Batalkan dengan alasan → kembali Belum dibayar dan kedua catatan hilang di Wallet tes. Ulangi di HP: tabel digeser ke samping, menu ⋯ terbuka.
+
+## Mockup
+
+Tangkapan dari mockup desain asli dengan data contoh atau disamarkan. Klik gambar untuk memperbesar. Keputusan Owner 13 Des 2026 di atas juga berlaku jika berbeda dengan gambar.
+
+### Tab Gaji TF 2 — Transfer karyawan
+
+[![Mockup Tab Gaji TF 2 — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer.png)](../modul/hrd/referensi-mockup/p57/transfer.png)
+
+### Tab Gaji TF 1 — Transfer karyawan
+
+[![Mockup Tab Gaji TF 1 — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-tf1.png)](../modul/hrd/referensi-mockup/p57/transfer-tf1.png)
+
+### Tab Freelance — Transfer karyawan
+
+[![Mockup Tab Freelance — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-fl.png)](../modul/hrd/referensi-mockup/p57/transfer-fl.png)
+
+Teks lama di mockup menyebut satu catatan Wallet per orang. Khusus Freelance, keputusan Owner menetapkan satu tagihan dan satu catatan Wallet per shift, memakai akun Outlet tempat bekerja.
+
+### Tab Seblak Berkah — Transfer karyawan
+
+[![Mockup Tab Seblak Berkah — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-berkah.png)](../modul/hrd/referensi-mockup/p57/transfer-berkah.png)
+
+### Tab Kompensasi — Transfer karyawan
+
+[![Mockup Tab Kompensasi — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-komp.png)](../modul/hrd/referensi-mockup/p57/transfer-komp.png)
+
+Hak unggah dan ganti bukti di tab ini mengikuti keputusan Owner. Finance dan Owner sama-sama boleh melakukannya.
+
+### Filter Outlet aktif — Transfer karyawan
+
+[![Mockup Filter Outlet aktif — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-saring.png)](../modul/hrd/referensi-mockup/p57/transfer-saring.png)
+
+### Menu Kolom terbuka — Transfer karyawan
+
+[![Mockup Menu Kolom terbuka — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-kolom.png)](../modul/hrd/referensi-mockup/p57/transfer-kolom.png)
+
+### Dialog Unggah bukti — Transfer karyawan
+
+[![Mockup Dialog Unggah bukti — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-unggah.png)](../modul/hrd/referensi-mockup/p57/transfer-unggah.png)
+
+### Dialog Ganti bukti — Transfer karyawan
+
+[![Mockup Dialog Ganti bukti — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-ganti.png)](../modul/hrd/referensi-mockup/p57/transfer-ganti.png)
+
+Contoh Ganti bukti tidak memperlihatkan kolom Tanggal TF. Brief menetapkan kedua aksi memakai dialog yang sama dengan kolom Tanggal TF.
+
+### Menu aksi terbuka — Transfer karyawan
+
+[![Mockup Menu aksi terbuka — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-menu.png)](../modul/hrd/referensi-mockup/p57/transfer-menu.png)
+
+Kirim ke WA terlihat sebagai acuan tempat di menu. Implementasinya masuk P58.
+
+### Dialog Batalkan transfer — Transfer karyawan
+
+[![Mockup Dialog Batalkan transfer — Transfer karyawan](../modul/hrd/referensi-mockup/p57/transfer-batal.png)](../modul/hrd/referensi-mockup/p57/transfer-batal.png)
+
+[File sumber HTML](../modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html) — GitHub menampilkan kode sumbernya.
