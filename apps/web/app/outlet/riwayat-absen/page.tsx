@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, ShieldAlert, Timer } from "lucide-react";
+import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, Timer } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
@@ -74,8 +74,7 @@ function Ringkasan({ daftar, kalender, memuat }: {
   kalender?: KalenderAbsen;
   memuat: boolean;
 }) {
-  const total = daftar.reduce((r, { baris, angka: { hitungan } }) => {
-    r.atribut += baris.atribut.length;
+  const total = daftar.reduce((r, { angka: { hitungan } }) => {
     if (!hitungan?.hadir) return r;
     r.hadir++;
     if (hitungan.menitTelat > 0) r.telat++;
@@ -84,11 +83,10 @@ function Ringkasan({ daftar, kalender, memuat }: {
     r.menitLembur += hitungan.menitLembur;
     r.menitDihitung += hitungan.jamDihitung * 60;
     return r;
-  }, { hadir: 0, telat: 0, menitTelat: 0, hariLembur: 0, menitLembur: 0, atribut: 0, menitDihitung: 0 });
+  }, { hadir: 0, telat: 0, menitTelat: 0, hariLembur: 0, menitLembur: 0, menitDihitung: 0 });
   const lemburHari = total.hariLembur > 0 || !daftar.some(({ baris }) => baris.jam?.mode_lembur === "per_jam");
   // Kalender dari server sudah diurutkan dari tanggal terbaru.
   const lemburTerakhir = daftar.find(({ angka: { hitungan } }) => hitungan?.hariLembur || hitungan?.menitLembur)?.baris;
-  const atributTerakhir = daftar.find(({ baris }) => baris.atribut.length > 0)?.baris;
   const keteranganLembur = [
     lemburTerakhir && labelTanggal(lemburTerakhir.tanggal),
     lemburHari && total.menitLembur > 0 && formatNumber(total.menitLembur) + " mnt CK",
@@ -99,10 +97,6 @@ function Ringkasan({ daftar, kalender, memuat }: {
     { judul: "Telat", ikon: Clock3, nilai: total.telat, satuan: "kali", keterangan: formatNumber(total.menitTelat) + " mnt seluruhnya" },
     { judul: "Lembur", ikon: Timer, nilai: lemburHari ? total.hariLembur : total.menitLembur, satuan: lemburHari ? "hari" : "mnt",
       keterangan: keteranganLembur },
-    { judul: "Pelanggaran atribut", ikon: ShieldAlert, nilai: total.atribut, satuan: "kali",
-      keterangan: atributTerakhir && <span className="whitespace-normal">
-        {labelTanggal(atributTerakhir.tanggal)} · {atributTerakhir.atribut.join(", ")}
-      </span> },
     { judul: "Total jam", ikon: Clock3, nilai: Math.round(total.menitDihitung), satuan: "", formatNilai: durasi, keterangan: "yang sudah dihitung" },
   ];
   return <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>*:last-child]:col-span-2" aria-label="Ringkasan absensi">
@@ -136,7 +130,7 @@ function Riwayat() {
     <h1 className={judulHalaman}>{judul}</h1>
     {nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) && <PesanInduk>Banding terkirim · {nomor}</PesanInduk>}
     <Ringkasan daftar={daftar} kalender={kalender} memuat={data.menyegarkan && !kalender} />
-    <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual", "Atribut"]} kolomAngka={["Jam aktual"]}
+    <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual"]} kolomAngka={["Jam aktual"]}
       kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini.",
         reset: !!bulan && bulan !== bulanTersedia[0] && (() => { setBulan(""); setPage(1); }) }}
       aksi page={page} setPage={setPage} memuat={data.menyegarkan}
@@ -154,7 +148,7 @@ function Riwayat() {
         return { id: baris.tanggal,
           sel: [labelTanggal(baris.tanggal), <Status key="status" {...statusHari(baris, angka)} />,
             jamTampil(baris.masuk), jamTampil(baris.pulang), aktual == null ? "—" : durasi(aktual),
-            baris.atribut.length ? baris.atribut.join(", ") : "—"],
+            ],
           aksi: kalender && <AksiBanding baris={baris} hariIni={kalender.hari_ini} />,
         };
       })} />

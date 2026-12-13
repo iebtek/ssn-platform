@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(39);
+select plan(40);
 
 insert into public.undangan(alamat,peran)
 select 'p52-'||peran||chr(64)||'example.test',peran::public.peran
@@ -46,6 +46,8 @@ set local role authenticated;
 select set_config('request.jwt.claim.sub',md5('p52-owner')::uuid::text,true);
 select lives_ok($$select hrd_simpan_tarif_gaji(pg_temp.p52_umum())$$,'Owner dapat menyimpan tarif umum');
 select is(hrd_baca_tarif_gaji()#>>'{umum,outlet,tarif_jam}','4100','Tarif umum terbaca lagi sesudah simpan');
+select lives_ok($$select hrd_simpan_tarif_gaji(jsonb_set(pg_temp.p52_umum(),'{outlet}',
+  (pg_temp.p52_umum()->'outlet')-'denda_atribut'))$$,'Penyimpanan aktif menerima payload tanpa denda atribut');
 select is(hrd_baca_tarif_gaji()#>>'{per_karyawan,p52-ck,tarif_jam_khusus}','0','Tarif M1 Rp0 terbaca apa adanya');
 select ok(not exists(select 1 from jsonb_array_elements(hrd_baca_tarif_gaji()->'karyawan') k where k->>'outlet_id'='HO'),
   'Head Office di luar daftar tarif');

@@ -88,7 +88,7 @@ function DaftarFoto() {
     <h1 className={judulHalaman}>{judul}</h1>
     {baris.length > 0 && galatMuat}
     {umpanBalik && <PesanInduk gagal={umpanBalik.gagal}>{umpanBalik.teks}</PesanInduk>}
-    <TabelCK judul={judul} kolom={["Nama","Status","Tanggal","Masuk","Pulang","Total jam","Penanda","Atribut tidak dipakai","Catatan"]}
+    <TabelCK judul={judul} kolom={["Nama","Status","Tanggal","Masuk","Pulang","Total jam","Penanda","Catatan"]}
       kolomAngka={["Total jam"]} page={page} setPage={setPage} aksi={bolehPutus}
       kosong={{ judul: "Belum ada foto absen", catatan: "Foto absen pada periode ini akan muncul di sini.",
         reset: !!(cari.trim() || (semua.length && status.length) || outlet.length || awal !== awalBulan || akhir !== hari) && (() => {
@@ -130,7 +130,6 @@ function DaftarFoto() {
             <FotoKecil key="pulang" row={r} jenis="pulang" buka={() => buka(r,"pulang")} />,
             lama === null || lama < 0 ? "—" : labelMenit(lama),
             <TeksSel key="penanda" bukaSaatDiketuk className="max-w-44">{penandaFoto(r) || "—"}</TeksSel>,
-            <TeksSel key="atribut" bukaSaatDiketuk className="max-w-36">{r.atribut.join(", ") || "Lengkap"}</TeksSel>,
             <TeksSel key="alasan" bukaSaatDiketuk className="max-w-48">{r.alasan || "—"}</TeksSel>,
           ],
           aksi: bolehPutus && !r.terkunci && <AksiBaris nama={r.nama} jumlahMaks={2} disabled={sibuk || hasil.menyegarkan}

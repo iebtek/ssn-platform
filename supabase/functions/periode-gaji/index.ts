@@ -23,11 +23,21 @@ type DataPeriode = {
   tanda: string | null; overlay: OverlayGaji;
 };
 
-async function revisiPayslip(periode: ReturnType<typeof tampilkanRekap>) {
+async function revisiPayslip(periode: ReturnType<typeof tampilkanRekap>, sumber: SumberGaji, overlay: OverlayGaji) {
   if (!periode.tanda || !Object.keys(periode.slip).length) return periode;
+  const slipBeratribut = Object.entries(periode.slip)
+    .filter(([, slip]) => (slip.isi.hasil?.komponen.kejadianAtribut ?? 0) > 0)
+    .map(([id]) => id);
+  const pembanding = new Map<string, ReturnType<typeof bekukanPayslip>>();
+  if (slipBeratribut.length) {
+    const lama = siapkanRekapGaji(periode.bulan, sumber, overlay, "pembanding-slip-lama");
+    for (const orang of tampilkanRekap(lama, overlay, null, periode.tanda).orang) {
+      if (slipBeratribut.includes(orang.id)) pembanding.set(orang.id, bekukanPayslip(orang));
+    }
+  }
   const isi = Object.fromEntries(periode.orang.flatMap((o) => {
     const slip = periode.slip[o.id] && bekukanPayslip(o);
-    return slip ? [[o.id, slip]] : [];
+    return slip ? [[o.id, { ...slip, pembandingAtributLama: pembanding.get(o.id) }]] : [];
   }));
   const slip: OverlayGaji["slip"] | null = await rpc("hrd_p58_revisi", {
     p_bulan: periode.bulan, p_tanda: periode.tanda, p_isi: isi,
@@ -54,9 +64,9 @@ const gaji = handlerPeriode({
     if (!data.sumber) throw new GalatPeriode("Sumber gaji belum tersedia.", 409);
     const snapshot = siapkanRekapGaji(bulan, data.sumber, data.overlay);
     const rekap = tampilkanRekap(snapshot, data.overlay, null, data.tanda);
-    if (!tandaTutup) return batasiRincian(cekRevisi ? await revisiPayslip(rekap) : rekap, peran);
+    if (!tandaTutup) return batasiRincian(cekRevisi ? await revisiPayslip(rekap, data.sumber, data.overlay) : rekap, peran);
     if (tandaTutup !== data.tanda) throw new GalatPeriode("Sumber periode berubah. Buka ulang peringatan sebelum menutup.", 409);
-    await revisiPayslip(rekap);
+    await revisiPayslip(rekap, data.sumber, data.overlay);
     await rpc("hrd_p54_tutup", { ...permintaan, p_tanda: tandaTutup,
       p_snapshot: bekukanRekapGaji(snapshot, data.overlay.tf1Beku) });
     const akhir: DataPeriode = await rpc("hrd_p54_sumber", permintaan);
@@ -105,7 +115,7 @@ async function periksaRevisi(req: Request) {
     if (data?.sumber) {
       tahap = "hitung dan simpan revisi";
       const snapshot = siapkanRekapGaji(bulan, data.sumber, data.overlay);
-      await revisiPayslip(tampilkanRekap(snapshot, data.overlay, null, data.tanda));
+      await revisiPayslip(tampilkanRekap(snapshot, data.overlay, null, data.tanda), data.sumber, data.overlay);
     }
     return new Response(null, { status: 204 });
   } catch (error) {

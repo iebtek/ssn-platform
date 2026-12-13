@@ -63,7 +63,8 @@ test.describe("P52 · Owner", () => {
     await expect(tabel(page)).toHaveCount(1);
     await expect(tabel(page)).toHaveAccessibleName("Tarif umum");
     await expect(page.getByText("Berlaku mulai bulan Desember", { exact: true })).toBeVisible();
-    await expect(tabel(page).getByText("Tidak berlaku", { exact: true })).toHaveCount(4);
+    await expect(tabel(page).getByText("Tidak berlaku", { exact: true })).toHaveCount(3);
+    await expect(tabel(page).getByText("Denda atribut", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("toolbar", { name: "Pencarian dan filter Tarif umum" })).toBeHidden();
     await expect(pagination(page)).toBeHidden();
     const tarifCK = isian(page, "Tarif per jam Crew CK");
