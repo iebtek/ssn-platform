@@ -3,13 +3,17 @@
 import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Settings } from "lucide-react";
+import { Copy, Settings } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { formatNumber, formatRupiah } from "@ssn/domain";
 import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
+import { DialogBukti } from "../../_finance/dialog-bukti";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { StatusWallet, labelStatusWallet } from "../../_finance/status-wallet";
+import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -20,7 +24,8 @@ import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
-import { muatTransfer, type BarisTransfer } from "./data";
+import { bucketBuktiTransfer, DialogUnggah } from "./dialog-unggah";
+import { muatTransfer, rpcTransfer, type BarisTransfer, type Pembayaran } from "./data";
 
 const tabTersedia = tabTransfer.filter(({ id }) => id === "tf1" || id === "tf2" || id === "seblak_berkah");
 const semuaKolom = ["Nama", "Status bayar", "Status Wallet", "Nominal", "Rekening", "Biaya admin", "Tgl TF", "Akun Wallet"];
@@ -48,6 +53,9 @@ function LayarTransfer() {
   const [wallet, setWallet] = useState<string[]>([]);
   const [voucher, setVoucher] = useState<string[]>([]);
   const [halaman, setHalaman] = useState(1);
+  const [unggah, setUnggah] = useState<{ baris: BarisTransfer; ganti: boolean }>();
+  const [lihat, setLihat] = useState<{ pembayaran: Pembayaran; nama: string }>();
+  const [pesan, setPesan] = useState("");
   const ambil = useCallback(() => muatTransfer(bulan + "-01"), [bulan]);
   const hasil = useMuatDaftar(ambil);
   const daftar = hasil.data?.daftar ?? [];
@@ -69,6 +77,34 @@ function LayarTransfer() {
     setKata(""); setOutlet([]); setBayar([]); setWallet([]); setVoucher([]); setHalaman(1);
   }
 
+  function aksiBaris(b: BarisTransfer) {
+    const tindakan: TindakanBaris[] = [];
+    const bukaUnggah = (ganti: boolean) => { setPesan(""); setUnggah({ baris: b, ganti }); };
+    const pembayaran = b.pembayaran;
+    if (!b.resmi && b.lengkap && izin.catat && b.nominal && b.nominal > 0) {
+      tindakan.push({ nama: "Unggah bukti", ikon: ikonAksi.import, jalankan: () => bukaUnggah(false) });
+    }
+    if (pembayaran?.bukti) {
+      tindakan.push({ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => setLihat({ pembayaran, nama: b.nama }) });
+      if (izin.catat) tindakan.push({ nama: "Ganti bukti", ikon: ikonAksi.ubah, jalankan: () => bukaUnggah(true) });
+    }
+    return <AksiBaris nama={b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
+  }
+
+  async function salin(b: BarisTransfer) {
+    setPesan("");
+    try {
+      // Mulai penulisan saat klik agar Safari mengizinkan ClipboardItem
+      // meski nomor baru dibuka oleh server setelah memeriksa akses.
+      const nomor = rpcTransfer<string>("hrd_p57_salin_rekening", { karyawan_id: b.karyawan_id, voucher_id: b.voucher_id });
+      await navigator.clipboard.write([new ClipboardItem({ "text/plain": nomor.then((nilai) =>
+        new Blob([nilai], { type: "text/plain" })) })]);
+      setPesan("Tujuan transfer disalin.");
+    } catch {
+      setPesan("Tujuan transfer belum bisa disalin.");
+    }
+  }
+
   if (!izin.baca) return null;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
@@ -88,6 +124,7 @@ function LayarTransfer() {
     </div>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
     {tab !== "seblak_berkah" && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
+    {pesan && <PesanInduk>{pesan}</PesanInduk>}
     <Tabs value={tab} onValueChange={(nilai) => pindah(bulan, nilai)} className="min-h-0 flex-1">
       <TabelCK judul="Transfer karyawan" kolom={semuaKolom} kolomAngka={["Nominal", "Biaya admin"]}
         kolomTersembunyiAwal={["Akun Wallet"]} aksi page={halaman} setPage={setHalaman}
@@ -124,14 +161,22 @@ function LayarTransfer() {
             <Status key="bayar" nilai={labelBayar(b)} varian={b.resmi ? "Final" : "Menunggu"} />,
             p ? <StatusWallet key="wallet" status={p.status_wallet} /> : "—",
             b.nominal === null ? "—" : formatRupiah(b.nominal),
-            izin.catat && b.akhir ? [b.bank, "•••• " + b.akhir].filter(Boolean).join(" · ") : b.lengkap ? "—" : "Rekening kosong",
+            izin.catat && b.akhir ? <span key="rekening" className="inline-flex items-center gap-1">
+              {[b.bank, "•••• " + b.akhir].filter(Boolean).join(" · ")}
+              <Button type="button" variant="ghost" size="icon" className="size-8" aria-label={"Salin rekening " + b.nama}
+                onClick={() => void salin(b)}><Copy aria-hidden /></Button>
+            </span> : b.lengkap ? "—" : "Rekening kosong",
             b.pembayaran ? formatRupiah(b.pembayaran.biaya_admin) : "—",
             b.pembayaran ? formatTanggal(b.pembayaran.tanggal) : "—",
             p?.akun ?? b.akun ?? "—",
-          ] };
+          ], aksi: aksiBaris(b) };
         })} />
     </Tabs>
     <p className="text-sm">Total biaya admin <strong>{formatRupiah(totalAdmin)}</strong></p>
+    {unggah && <DialogUnggah {...unggah} bulan={bulan + "-01"} tutup={() => setUnggah(undefined)}
+      selesai={() => { setUnggah(undefined); hasil.segarkan(); }} />}
+    {lihat?.pembayaran.bukti && <DialogBukti bucket={bucketBuktiTransfer} tutup={() => setLihat(undefined)}
+      pembayaran={{ bukti: lihat.pembayaran.bukti, nomor: lihat.pembayaran.nomor, supplier: lihat.nama, total: lihat.pembayaran.nominal }} />}
   </section>;
 }
 
