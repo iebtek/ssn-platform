@@ -81,7 +81,7 @@ export function TabelCK({
   setPage: (n: number) => void;
   kolomTersembunyiAwal?: string[];
   pilihan?: PilihanBanyakTabel;
-  tab?: { aktif: string; navigasi: ReactNode };
+  tab?: { aktif: string; navigasi: ReactNode; bungkusIsi?: (isi: ReactNode) => ReactNode };
 }) {
   const kodeTab = tab?.aktif ?? "";
   const [kolomPerTab, sembunyikan] = useState(() => siapkanKolomTab(new Map(), kodeTab, kolomTersembunyiAwal));
@@ -206,7 +206,7 @@ export function TabelCK({
       )}
       {tab ? <>
         {tab.navigasi}
-        <TabsContent key={tab.aktif} value={tab.aktif} className="flex min-h-0 flex-col gap-4">{isi}</TabsContent>
+        <TabsContent key={tab.aktif} value={tab.aktif} className="flex min-h-0 flex-col gap-4">{tab.bungkusIsi ? tab.bungkusIsi(isi) : isi}</TabsContent>
       </> : isi}
     </div>
   );

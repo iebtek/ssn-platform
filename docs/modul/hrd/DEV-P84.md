@@ -32,3 +32,7 @@ Modal mengikuti kartu informasi M4 dan tetap memakai dialog pengaturan jam yang 
 ## 6 · Pemilih bulan
 
 Omzet Majoo dan Tanggal merah memakai popup M3 bersama, dengan pemicu dan panah seperti pemilih tanggal di daftar CK. Tanggal merah tetap menawarkan 12 bulan sebelum dan sesudah bulan ini. Omzet tetap menawarkan bulan acuan, bulan hasil impor, dan bulan dengan data tersimpan. Pemilih Gaji mempertahankan dua pemilih Bulan dan Tahun sesuai mockup Periode gaji, dengan rentang historis berbeda.
+
+## 7 · Omzet per Outlet
+
+Tab bergaris meniru pilihan Outlet di Jadwal. Tabel bersama mengatur kolom dan pagination, dengan halaman kembali ke awal saat bulan atau Outlet berubah. Tanggal Abaikan tetap dipakai bersama semua Outlet. Riwayat Outlet yang sudah nonaktif tetap bisa dibaca lewat kode Outlet bila tersedia pada bulan tersebut.

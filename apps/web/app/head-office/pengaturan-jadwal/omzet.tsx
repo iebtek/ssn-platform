@@ -1,9 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
+import { Info } from "lucide-react";
 import { flushSync } from "react-dom";
 import { db } from "@ssn/db";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Switch } from "@ssn/ui/components/switch";
 import { bulanAcuanJadwal } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
 import { formatRupiah } from "../../central-kitchen/_bersama/format-rupiah";
@@ -26,6 +28,7 @@ export function Omzet(layar: LayarTab) {
   const { hari_ini, outlet, boleh_ubah, bulan_omzet } = layar.data;
   const acuan = bulanAcuanJadwal(hari_ini) + "-01";
   const [bulan, pilihBulan] = useState(acuan);
+  const [outletDipilih, pilihOutlet] = useState(outlet[0]?.id ?? "");
   const hasilBulan = useBulanJadwal(bulan);
   const [daftar, setDaftar] = useState<Pratinjau[]>([]);
   const [sibuk, setSibuk] = useState(false);
@@ -105,7 +108,27 @@ export function Omzet(layar: LayarTab) {
   }
 
   const omzet = (hasilBulan.data?.omzet ?? []).filter(({ tanggal }) => tanggal.startsWith(bulan.slice(0, 7)));
+  const tabOutlet = new Map(namaOutlet);
+  for (const { outlet_id } of omzet) {
+    if (!tabOutlet.has(outlet_id)) tabOutlet.set(outlet_id, outlet_id);
+  }
+  const outletAktif = tabOutlet.has(outletDipilih) ? outletDipilih : tabOutlet.keys().next().value ?? "";
   const abaikan = new Set(hasilBulan.data?.abaikan);
+  function bungkusOutlet(isi: ReactNode) {
+    return <Tabs value={outletAktif} onValueChange={pilihOutlet} activationMode="manual" className="min-w-0 gap-4">
+      <div className="min-w-0 overflow-x-auto border-b">
+        <TabsList variant="line" aria-label="Outlet">
+          {[...tabOutlet].map(([id, label]) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
+        </TabsList>
+      </div>
+      <TabsContent value={outletAktif} className="flex min-h-0 min-w-0 flex-col gap-4">
+        <p className="flex items-center gap-2 text-sm text-muted-foreground">
+          <Info aria-hidden className="size-4 shrink-0" />Abaikan berlaku untuk semua Outlet pada tanggal itu
+        </p>
+        {isi}
+      </TabsContent>
+    </Tabs>;
+  }
   const lihatImpor = sedangPratinjau && daftar.map((item, i) => {
     const hasil = "hasil" in item ? item.hasil : null;
     const masalah = "galat" in item ? item.galat : null;
@@ -128,21 +151,22 @@ export function Omzet(layar: LayarTab) {
   });
   const opsi = [...new Set([acuan, bulan, ...bulan_omzet])];
 
-  return <TabelJadwal layar={layar} sibuk={sibuk} pesan={pesan} edit={sedangPratinjau && bolehSimpan ? {
+  return <TabelJadwal layar={layar} sibuk={sibuk} pesan={pesan}
+    kunciHalaman={bulan + outletAktif} bungkusIsi={!sedangPratinjau && outletAktif ? bungkusOutlet : undefined} edit={sedangPratinjau && bolehSimpan ? {
     berubah: true, buang: () => setDaftar([]), simpan: () => void simpan(),
   } : undefined} tabel={{
     judul: sedangPratinjau ? "Pratinjau Majoo" : "Omzet harian",
     kolom: sedangPratinjau
       ? ["Outlet", "Status", "Hitung transaksi", "Transaksi file", "Beda transaksi", ...kolomUang]
-      : ["Tanggal", "Abaikan", "Outlet", "Transaksi", "Omzet"],
+      : ["Tanggal", "Abaikan", "Transaksi", "Omzet"],
     kolomAngka: sedangPratinjau
       ? ["Hitung transaksi", "Transaksi file", "Beda transaksi", ...kolomUang] : ["Transaksi", "Omzet"],
-    rows: lihatImpor || omzet.map(({ tanggal, outlet_id, transaksi, omzet }) => ({
+    rows: lihatImpor || omzet.filter(({ outlet_id }) => outlet_id === outletAktif).map(({ tanggal, outlet_id, transaksi, omzet }) => ({
       id: tanggal + "-" + outlet_id,
       sel: [formatTanggal(tanggal), <Switch key="abaikan" aria-label={"Abaikan " + formatTanggal(tanggal) + " untuk semua Outlet"}
         checked={abaikan.has(tanggal)} disabled={sibuk || !boleh_ubah || hasilBulan.menyegarkan}
         onCheckedChange={(aktif) => void aturAbaikan(tanggal, aktif)} />,
-      namaOutlet.get(outlet_id) ?? outlet_id, angkaLokal(transaksi), formatRupiah(omzet, true)],
+      angkaLokal(transaksi), formatRupiah(omzet, true)],
     })),
     memuat: !sedangPratinjau && hasilBulan.menyegarkan && !hasilBulan.data,
     pesan: !sedangPratinjau && (hasilBulan.galat
