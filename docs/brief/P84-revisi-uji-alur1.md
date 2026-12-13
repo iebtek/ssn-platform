@@ -6,6 +6,8 @@
 
 **Bila bentrok:** brief ini > mockup revisi M1–M6 > teks kartu BUG.
 
+**Keputusan final Owner, 13 Des 2026.** Perbarui semua label lama Team Outlet yang terlihat di aplikasi, termasuk ruang kerja Crew, Beranda Crew, sasaran Broadcast Semua Crew, cakupan Dokumen, dan Privasi. Crew adalah nama peran. Pakai Crew Outlet untuk kelompok yang khusus Outlet dan Crew CK untuk kolom CK. Pertahankan nilai tersimpan dan pemetaan audiens; perubahan hanya pada cara aplikasi menampilkan label. Daftar langkah onboarding karyawan baru tetap selalu terbuka. Rincian kartu ringkasan lainnya tertutup setiap kali halaman dibuka.
+
 ## Cara uji Owner
 
 1. HRD › Jadwal › Pengaturan jadwal › Omzet Majoo: pilih berkas, popup konfirmasi muncul. Impor berkas yang sama sekali lagi: angka hari yang sama atau akan ditimpa tampil benar.
@@ -39,7 +41,7 @@ File sumber HTML: [mockup-revisi-uji-alur1.html](../modul/hrd/referensi-mockup/m
 
 Tiap butir punya kartu di `docs/brief/bug/` berisi masalah, cara melihat, dan acuan kode. Baca kartunya.
 
-1. **BUG-30 · Istilah.** Peran = **Crew**; kolom/kelompok = **Crew Outlet** dan **Crew CK**. Nama tempat dan modul "Central Kitchen/CK" tetap. Database tidak diubah. Audit semua "Team Outlet" dan laporkan daftarnya di DEV; label yang bukan soal peran/kolom jangan diubah, tulis sebagai pertanyaan.
+1. **BUG-30 · Istilah.** Ganti semua label aplikasi yang sebelumnya berbunyi Team Outlet sesuai keputusan final Owner. Gunakan **Crew** untuk peran dan ruang kerja, **Crew Outlet** untuk kelompok khusus Outlet, dan **Crew CK** untuk kolom CK. Nama tempat dan modul Central Kitchen/CK tetap. Catat pemetaan label dan nilai tersimpan di DEV.
 2. **BUG-25 · Menu dua tingkat (M5).** HRD berisi Data Karyawan, Freelance, Verifikasi pengajuan, Jadwal, Absensi (Dashboard HRD, Rekap absen, Periksa foto), Gaji (Periode gaji, Tunjangan/Penyesuaian, Pengaturan gaji). **Hak akses tidak berubah** untuk tiap peran; buktikan dengan tes per peran. Breadcrumb mengikuti. Laci menu HP ikut.
 3. **BUG-29 · Header Tunjangan/Penyesuaian.** Buang kalimat "Nilai tetap per karyawan ada di Pengaturan gaji." dan tautan "Buka Rekap gaji". "Isi sebelum TF 2 (…)" tetap.
 4. **BUG-28 · Tarif umum (M6).** Isian kedua kolom sejajar di semua baris; keterangan persis seperti M6. Catatan fakta: lembur CK = menit × tarif per jam **ditambah** nominal harian untuk hari yang disetujui (`nominalLemburGaji`). Rumus tidak diubah.
@@ -48,7 +50,7 @@ Tiap butir punya kartu di `docs/brief/bug/` berisi masalah, cara melihat, dan ac
 7. **BUG-22 · Omzet per Outlet (M2).** Tab Outlet; kolom Tanggal, Abaikan, Transaksi, Omzet. Abaikan tetap berlaku untuk semua Outlet pada tanggal itu, dengan tulisan penjelas.
 8. **BUG-21 · Konfirmasi impor (M1).** Setelah berkas dipilih, popup berisi ringkasan per Outlet (nama berkas, Cocok/Beda, hitung dan berkas) serta **Hari baru** (belum tersimpan), **Akan menimpa** (tersimpan, nilai berbeda), **Sama** (tersimpan, nilai sama). Peringatan menimpa mengikuti M1. Simpan hanya dari popup dan hanya bila semua Cocok; Batal tidak menyimpan apa pun. HP: lembar penuh. Cara simpan (timpa per tanggal + Outlet) tidak berubah. Utamakan baca data yang sudah boleh dibaca pengguna; bila perlu migrasi/RPC, nomornya sesudah migrasi terakhir, dengan RLS dan pgTAP.
 9. **BUG-26 · Periode gaji.** Samakan dengan layar Periode gaji pada `docs/modul/hrd/referensi-mockup/mockup-hrd-v4-m4.html`: header, pemilih periode, stepper, kartu ringkasan, kartu langkah aktif, tabel Temuan. Rumus, tahap, dan hak aksi tidak berubah. Tulis di DEV tiap bagian yang berbeda dari mockup beserta sebabnya; bila butuh keputusan bisnis, tanya.
-10. **BUG-27 · Kartu ringkasan.** Semua kartu ringkasan tertutup setiap halaman dibuka; pilihan tidak diingat. Perbarui `docs/panduan/desain-kartu-ringkasan.md`, halaman contohnya, dan tes.
+10. **BUG-27 · Kartu ringkasan.** Rincian kartu ringkasan tertutup setiap kali halaman dibuka dan pilihan buka/tutup tidak diingat. Daftar langkah onboarding karyawan baru selalu terbuka. Panel Temuan Periode gaji tampil langsung sesuai butir 9. Perbarui `docs/panduan/desain-kartu-ringkasan.md`, halaman contohnya, dan tes.
 11. **BUG-20 · Jarak bawah.** Perbaiki Pengaturan jadwal, lalu **audit semua menu** yang punya tabel, kartu, atau catatan kaki, tulis daftarnya di DEV, dan perbaiki semuanya (acuan jarak: pagination Inventori Stok). Tambah satu tes Playwright jarak bawah minimal di komponen tabel bersama, 1280 px dan 360 px. Dikerjakan terakhir supaya layar baru ikut terukur.
 
 ## Aturan

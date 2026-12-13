@@ -40,6 +40,8 @@ test("kebijakan privasi publik", async ({ page }, info) => {
     await page.getByRole("link", { name: "Kebijakan Privasi" }).click();
     await expect(page).toHaveURL(/\/privasi\/$/);
     await expect(page.getByRole("heading", { name: "Kebijakan Privasi SN System" })).toBeVisible();
+    await expect(page.getByText(/memproses permintaan akun Crew/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Kembali ke Crew", exact: true })).toHaveAttribute("href", "/outlet/");
     await expect(page.getByText("Management mengelola undangan dan hak akses.", { exact: false })).toBeVisible();
     await expect(page.getByText("Hubungi Management perusahaan untuk meminta agar akses akun Anda dicabut atau data Anda dihapus.",
       { exact: true })).toBeVisible();

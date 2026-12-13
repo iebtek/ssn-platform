@@ -4,7 +4,7 @@
 
 | Butir | Hasil dan bukti |
 |---|---|
-| 1 · Istilah | Lulus. P21b dan P59 memeriksa pilihan Crew, label tabel, filter, dan riwayat akun. P52 memeriksa label kolom tarif. |
+| 1 · Istilah | Lulus. P21b dan P59 memeriksa pilihan Crew, label tabel, filter, dan riwayat akun. P52 memeriksa label kolom tarif. Revisi final memeriksa nama ruang kerja dan Beranda, Privasi, Semua Crew di Broadcast, serta Crew Outlet untuk Dokumen dengan nilai server `team_outlet`. |
 | 2 · Menu HRD | Lulus. P35 mengecek tautan dan akses langsung untuk Owner, Manager, HRD, Finance, Logistik, Inventory, Purchasing, dan Crew. Jejak halaman Periode gaji mengikuti HRD → Gaji. Laci HP diuji di Chromium. Sidebar ciut diuji dengan Enter dan panah kanan sampai Periode gaji terbuka. |
 | 3 · Header tunjangan | Lulus. P55 memeriksa tenggat TF 2 tetap tampil dan kedua teks yang dihapus sudah tidak tampil. |
 | 4 · Tarif umum | Lulus. P52 mengukur posisi kotak isian tiap kolom pada baris Tarif per jam dan Lembur. Selisih paling banyak 1 px. Teks cek lembur CK sesuai M6. |
@@ -13,13 +13,14 @@
 | 7 · Omzet per Outlet | Lulus. P50 memeriksa empat kolom, perpindahan Outlet, serta tanda Abaikan yang terbawa saat berganti Outlet dan impor ulang. |
 | 8 · Konfirmasi impor | Lulus. P50 memeriksa hari baru, sama, dan perubahan omzet pada hari yang sudah ada. Simpan nonaktif untuk berkas Beda dan Batal tidak memanggil penyimpanan. Tangkapan 360 px menunjukkan lembar penuh. Tes browser memakai berkas Excel fiktif dan respons simpan terkontrol. |
 | 9 · Periode gaji | Lulus. P54 menguji pilih bulan lain, tahap TF 2, tautan Transfer, tautan Temuan termasuk Banding/Izin di HP, izin Finance, rekap, dan penutupan periode. Saat QA, kolom pertama menutupi tautan Temuan di HP. Lebar keterangan diperbaiki dan klik tautan lulus pada pengujian ulang. |
-| 10 · Kartu ringkasan | Lulus. P13f menguji pilihan jadul yang tersimpan tetap mulai tertutup dan tes P49 membuktikan kartu kembali tertutup setelah berpindah halaman. Tangkapan menunjukkan keadaan tertutup dan terbuka. Progres onboarding dan panel Temuan mengikuti keputusan PM. |
+| 10 · Kartu ringkasan | Lulus. P13f menguji pilihan jadul yang tersimpan tetap mulai tertutup dan tes P49 membuktikan kartu kembali tertutup setelah berpindah halaman. Tangkapan menunjukkan keadaan tertutup dan terbuka. P28 membuktikan empat langkah onboarding Crew langsung terlihat tanpa tombol lipat. Panel Temuan tampil langsung. |
 | 11 · Jarak bawah | Lulus. P84 membandingkan Supplier (tabel bersama) dengan Inventori Stok. Tes keseragaman daftar membandingkan 14 menu CK di kedua lebar. Pengukuran manual bawah pagination Omzet serta catatan Denda telat dan Tanggal merah masing-masing 16 px di 360 dan 1280 px. |
 
 ### Lingkungan dan cakupan
 
 - Jalur lokal 2. Typecheck lulus untuk empat paket. Lint lulus dengan tiga peringatan lama pada arsip mockup dan panel runner. Vitest melaporkan 420 lulus dan dua dilewati. Tes Node dan build statis lulus.
 - Playwright Chromium 360/1280 mencakup 148 skenario lulus setelah tiga kegagalan awal diuji ulang, dengan empat dilewati. Dua kegagalan awal pada daftar CK terjadi sebelum pengukuran karena penyimpanan contoh belum aktif. WebKit 360 mencakup 28 skenario lulus setelah pengujian ulang, dengan satu dilewati.
+- Setelah keputusan final Owner, typecheck, lint, tes unit, dan build kembali lulus. Chromium 360/1280 menghasilkan 96 lulus dan dua dilewati pada paket tes label, akses, dan onboarding.
 - Audit browser 55 rute di tiap ukuran menemukan 49 rute bertabel atau berkartu. Tidak ada limpahan halaman pada ukuran yang diukur. Sepuluh pagination yang muncul punya jarak bawah minimal 16 px. Form Banding Crew lokal menampilkan pesan pembatasan pada data contoh; alur Banding bukan bagian revisi ini.
 - Tes Edge lokal periode gaji dilewati pada putaran ini, begitu juga skenario dengan alamat aplikasi lama. Penyimpanan dan RLS Staging, berkas Majoo asli, login Google nyata, dan perangkat fisik belum diuji. CI cabang diperiksa PM setelah push.
 
@@ -37,6 +38,11 @@ Tangkapan diambil dari sesi UI lokal dengan data contoh.
 | Layar | HP | Laptop |
 |---|---|---|
 | Akses akun dan riwayat peran Crew | [360 px](qa-screenshot/p84/akses-crew-360.png) | [1280 px](qa-screenshot/p84/akses-crew-1280.png) |
+| Ruang kerja Crew dan Beranda Crew | [360 px](qa-screenshot/p84/ruang-kerja-crew-360.png) | [1280 px](qa-screenshot/p84/ruang-kerja-crew-1280.png) |
+| Privasi Crew | [360 px](qa-screenshot/p84/privasi-crew-360.png) | [1280 px](qa-screenshot/p84/privasi-crew-1280.png) |
+| Sasaran Semua Crew di Broadcast | [360 px](qa-screenshot/p84/broadcast-pemilih-crew-360.png) | [1280 px](qa-screenshot/p84/broadcast-pemilih-crew-1280.png) |
+| Cakupan Crew Outlet di Dokumen | [360 px](qa-screenshot/p84/atur-dokumen-360.png) | [1280 px](qa-screenshot/p84/atur-dokumen-1280.png) |
+| Langkah onboarding selalu terbuka | [360 px](qa-screenshot/p84/onboarding-baru-360.png) | [1280 px](qa-screenshot/p84/onboarding-baru-1280.png) |
 | Menu HRD untuk Owner | [360 px](qa-screenshot/p84/menu-owner-360.png) | [1280 px](qa-screenshot/p84/menu-owner-1280.png) |
 | Menu HRD untuk Finance | [360 px](qa-screenshot/p84/menu-finance-360.png) | [1280 px](qa-screenshot/p84/menu-finance-1280.png) |
 | Tunjangan/Penyesuaian | [360 px](qa-screenshot/p84/tunjangan-360.png) | [1280 px](qa-screenshot/p84/tunjangan-1280.png) |

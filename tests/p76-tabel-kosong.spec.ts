@@ -32,6 +32,7 @@ test.describe("P76 tabel kosong", () => {
     await gambar(page, "tabel-belum-ada");
     await tabel.getByRole("button", { name: "Buat broadcast" }).click();
     await expect(page.getByRole("heading", { name: "Buat broadcast" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Semua Crew", exact: true })).toHaveAttribute("aria-pressed", "true");
 
     data = [{ id: "p76-contoh", judul: "Briefing uji", target: "semua", sasaran: [], wajib: false,
       dikirim: "2026-12-09T05:00:00Z", total: 2, konfirmasi: 0 }];

@@ -139,7 +139,7 @@ for (const peran of ["owner", "hrd"] as const) {
       const dialog = page.getByRole("dialog", { name: "Akses akun" });
       await expect(dialog.getByText(alamatPengelola, { exact: true })).toBeVisible();
       await expect(dialog.getByText(alamatPengelolaLain, { exact: true })).toHaveCount(0);
-      await expect(dialog.getByText("Team Outlet, Central Kitchen, Head Office", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("Crew, Central Kitchen, Head Office", { exact: true })).toBeVisible();
       await expect(dialog.getByText("Inventory → Manager")).toBeVisible();
       await bukti(page, info, "akses-pengelola-owner");
       await dialog.getByRole("button", { name: "Cabut akses", exact: true }).click();

@@ -106,9 +106,9 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     "true",
   );
   await inspect();
-  await popup.getByRole("menuitem", { name: /Team Outlet/ }).hover();
+  await popup.getByRole("menuitem", { name: /Crew/ }).hover();
   await checkAccessibility(page);
-  await page.getByRole("menuitem", { name: "Team Outlet Absen & data diri" }).click();
+  await page.getByRole("menuitem", { name: "Crew Absen & data diri" }).click();
   await expect(page.getByRole("heading", { name: /^Halo,/ })).toBeVisible();
   await inspect();
   const missing = await searchMenu("Faktur Pembelian");

@@ -514,7 +514,7 @@ test("P49 Crew membuka Jadwal dari Absensi dan hanya melihat Outlet miliknya", a
     await page.goto("/outlet/");
     const tombolMenu = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
     if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
-    const menu = page.getByRole("navigation", { name: "Menu Team Outlet", exact: true });
+    const menu = page.getByRole("navigation", { name: "Menu Crew", exact: true });
     const absensi = menu.getByRole("button", { name: "Absensi", exact: true });
     if (await absensi.getAttribute("aria-expanded") === "false") await absensi.click();
     await menu.getByRole("link", { name: "Jadwal", exact: true }).click();

@@ -145,13 +145,13 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
 }
 
 for (const jabatan of ["Staff", "SPV", "Wakil SPV"] as const) {
-  test("P35 · menu Team Outlet untuk " + jabatan, async ({ browser, baseURL }, info) => {
+  test("P35 · menu Crew untuk " + jabatan, async ({ browser, baseURL }, info) => {
     const context = await browser.newContext({ ...info.project.use, baseURL, storageState: await gunakanPeran("crew", jabatan) });
     try {
       const page = await context.newPage();
       const bolehKompensasi = jabatan !== "Staff";
       await page.goto("/outlet/");
-      const sidebar = await bukaSidebar(page, "Menu Team Outlet");
+      const sidebar = await bukaSidebar(page, "Menu Crew");
       const ruteOutlet = [
         ["pengajuan-saya", "Pengajuan saya", true], ["perizinan", "Perizinan baru", true],
         ["banding", "Banding absensi", true], ["kompensasi", "Kompensasi", bolehKompensasi],
@@ -163,7 +163,7 @@ for (const jabatan of ["Staff", "SPV", "Wakil SPV"] as const) {
       const pemilih = page.getByRole("button", { name: /Pilih workspace/ });
       await pemilih.click();
       await expect(page.getByRole("menuitem")).toHaveCount(1);
-      await expect(page.getByRole("menuitem")).toContainText("Team Outlet");
+      await expect(page.getByRole("menuitem")).toContainText("Crew");
       await page.keyboard.press("Escape");
       await buktiMenu(page, info, sidebar, "menu-" + jabatan.toLowerCase().replaceAll(" ", "-"));
       const main = page.getByRole("main");

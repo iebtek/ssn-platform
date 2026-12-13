@@ -180,7 +180,7 @@ test("P24 · HRD membuka dokumen melalui ikon mata dan melihat konfirmasi", asyn
     await page.getByRole("button", { name: "Atur Dokumen baru" }).click();
     const atur = page.getByRole("dialog", { name: "Dokumen baru" });
     await expect(atur.getByText(/Mengikuti bawaan kategori/)).toBeVisible();
-    await expect(atur.getByRole("radio", { name: "Team Outlet", exact: true })).toBeChecked();
+    await expect(atur.getByRole("radio", { name: "Crew Outlet", exact: true })).toBeChecked();
     await expect(atur.getByRole("switch", { name: "Wajib dibaca" })).toBeChecked();
     await expect(atur.getByRole("switch", { name: "Ikut onboarding" })).toBeChecked();
     await expect(atur.getByRole("button", { name: "Terbitkan" })).toHaveCount(0);

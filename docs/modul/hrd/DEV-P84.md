@@ -6,16 +6,18 @@
 - Tarif umum memakai Crew Outlet dan Crew CK untuk judul kolom dan label isian. Tab Per karyawan memakai nama Outlet sebagai lokasi, tanpa kolom kelompok.
 - Pesan Absen dan pendaftaran Freelance menyebut Crew karena kedua alur menggunakan peran yang juga mencakup CK.
 
-### Audit Team Outlet
+### Keputusan final Owner dan audit label
 
-| Berkas | Teks yang menunggu keputusan Owner |
-|---|---|
-| `apps/web/app/gaya/workspaces.ts` | `Team Outlet` (nama ruang kerja), `Beranda Team Outlet` |
-| `apps/web/app/head-office/broadcast/page.tsx` | `Semua Team Outlet` (sasaran pengumuman) |
-| `apps/web/app/_hrd/onboarding-data.ts` | `Team Outlet` (cakupan dokumen/onboarding, juga ditampilkan melalui `_hrd/pengaturan-dokumen.tsx`) |
-| `apps/web/app/privasi/page.tsx` | `memproses permintaan akun Team Outlet`, `Kembali ke Team Outlet` (ruang kerja) |
+Keputusan 13 Des menggantikan penahanan sementara label. Semua kemunculan Team Outlet yang dihasilkan kode aplikasi kini memakai label berikut.
 
-Pemakaian nama ruang kerja juga diperiksa di tes gaya, privasi, menu, dan Jadwal, serta skrip `tests/pratinjau-area.mjs`. Pemakaian cakupan dokumen tetap diuji di `tests/p24-sumber-dokumen.spec.ts`, dan daftar ruang kerja di `tests/p59-kelola-akses.spec.ts`. Acuan historis di brief, PRD, arsip, mockup, serta deskripsi tes SQL dan komentar migrasi tetap mengikuti konteks dokumennya.
+| Berkas | Label akhir | Nilai atau cakupan tersimpan |
+|---|---|---|
+| `apps/web/app/gaya/workspaces.ts` | `Crew` dan `Beranda Crew` | Slug `outlet` tetap dipakai. Perubahan ini tampil juga di jejak halaman, pemilih ruang kerja, halaman 404, dan ringkasan ruang kerja di Kelola akses. |
+| `apps/web/app/head-office/broadcast/page.tsx` | `Semua Crew` di pemilih penerima, tabel, dan filter | Target `semua` tetap dipakai untuk cakupan penerima yang sama. |
+| `apps/web/app/_hrd/onboarding-data.ts` | `Crew Outlet` untuk cakupan Dokumen dan Onboarding | Kode `team_outlet` tetap dipakai. Fungsi kelompok karyawan memisahkan CK dan Head Office, jadi cakupan ini khusus Outlet. |
+| `apps/web/app/privasi/page.tsx` | `akun Crew` dan `Kembali ke Crew` | Tautan tetap mengarah ke `/outlet/`. |
+
+Audit kode aplikasi tidak menemukan literal lama yang ditampilkan langsung dari data tersimpan. Pemetaan `team_outlet`, peran `crew`, dan sasaran `semua` tetap berlaku. Tidak ada migrasi maupun perubahan data. PRD, brief lama, arsip, dan mockup historis tetap menyimpan istilah asal sebagai catatan. Skrip pratinjau manual sekarang memeriksa judul Masuk untuk pengunjung, sesuai rute publik saat ini.
 
 ## 2 · Menu HRD
 
@@ -50,7 +52,7 @@ Dialog mengikuti M1 dan memakai pola kepala, isi gulir, dan kaki dialog yang sud
 
 ## 10 · Kartu ringkasan
 
-Buka/tutup rincian hanya berlaku selama kartu ada di layar. Kartu mengabaikan pilihan lama yang tersimpan dan tetap memberi ruang untuk panah selama memuat. Pemilihan tab terakhir tetap mengikuti aturan tab pada panduan. Pemakai komponen bersama yang tercakup: Faktur Pembelian (PO belum difakturkan dan Perlu cek harga), Log Produksi, Stok Opname, Data Karyawan, laporan CheckPoint, Maintenance, Tugas maintenance, dan Analisa kebutuhan tim di Jadwal. Kartu angka tanpa rincian tidak punya tombol lipat. Sesuai keputusan PM, daftar langkah Progres onboarding tetap terbuka sampai Owner memutuskan lain, dan panel Temuan Periode gaji selalu terlihat.
+Buka/tutup rincian hanya berlaku selama kartu ada di layar. Kartu mengabaikan pilihan lama yang tersimpan dan tetap memberi ruang untuk panah selama memuat. Pemilihan tab terakhir tetap mengikuti aturan tab pada panduan. Pemakai komponen bersama yang tercakup: Faktur Pembelian (PO belum difakturkan dan Perlu cek harga), Log Produksi, Stok Opname, Data Karyawan, laporan CheckPoint, Maintenance, Tugas maintenance, dan Analisa kebutuhan tim di Jadwal. Kartu angka tanpa rincian tidak punya tombol lipat. Sesuai keputusan final Owner 13 Des, daftar langkah onboarding karyawan baru di Beranda Crew selalu terbuka. Panel Temuan Periode gaji tetap tampil langsung sesuai butir 9.
 
 ## 11 · Audit jarak bawah
 
@@ -65,12 +67,12 @@ Acuan Inventori Stok memakai bantalan dasar 16 px dari wadah aplikasi. Tabel dan
 | Head Office · Komunikasi dan akun | Broadcast, Dokumen, Kelola akses. Tabel memakai bantalan halaman atau dialog, atau kartu ringkasan dengan bantalan sendiri. |
 | Head Office · Finance | Pembayaran Supplier, Laporan Pembayaran, Transfer karyawan (termasuk Kompensasi), Pengaturan Wallet, Seblak Berkah. Di halaman dengan bilah aktif, isi terpisah dengan jarak komponen; Pengaturan Wallet memakai kartu. |
 | Head Office · Logistik dan Maintenance | CheckPoint, Ambil barang, Laporan CheckPoint, Atur rute, Maintenance, Tugas maintenance. Daftar utama memakai bantalan wadah; detail yang memakai `formHalaman` hanya menutup jarak untuk bilah aksi. |
-| Team Outlet | Beranda dan onboarding, Absen dan Freelance, Riwayat absen, Jadwal, Panduan, Pengajuan saya dan detail Perizinan/Banding/Kompensasi, Lapor kerusakan, Pengumuman, Data diri, Payslip saya. Bantalan wadah/kartu tetap berlaku. Form tanpa bilah mempertahankan ruang bawah melalui `formHalaman`. |
+| Crew | Beranda dan onboarding, Absen dan Freelance, Riwayat absen, Jadwal, Panduan, Pengajuan saya dan detail Perizinan/Banding/Kompensasi, Lapor kerusakan, Pengumuman, Data diri, Payslip saya. Bantalan wadah/kartu tetap berlaku. Form tanpa bilah mempertahankan ruang bawah melalui `formHalaman`. |
 
 Halaman cetak, tampilan penuh untuk papan produksi, kamera, dan layar acuan gaya memiliki wadah khusus. Audit ini mengecek jalur komponen di sumber; hasil pengukuran per layar tercatat di QA.
 
 ### Sisa untuk PM
 
-- Keputusan Owner tentang nama ruang kerja dan Beranda, sasaran Broadcast, serta cakupan Dokumen/Onboarding menunggu daftar pada butir 1. PRD M0/M1 baris 14 masih menyebut nama peran lama; perubahan PRD milik PM.
+- PRD M0/M1 baris 14 masih memuat istilah historis. Keputusan final dan label aktif tercatat di brief P84 dan butir 1 di atas.
 - Pengecualian progres onboarding selalu terlihat dicatat di butir 10. Semua pemakai yang memiliki rincian lipat sudah tercakup melalui komponen bersama.
 - Audit browser dan uji manual tambahan tercatat di QA. CI cabang serta uji Owner di Staging dan di HP fisik menyusul.

@@ -19,9 +19,9 @@ export const centralKitchen: Workspace = {
 };
 export const outlet: Workspace = {
   slug: "outlet",
-  name: "Team Outlet",
+  name: "Crew",
   subtitle: "Absen & data diri",
-  home: "Beranda Team Outlet",
+  home: "Beranda Crew",
   groups: [
     { name: "Absensi", children: ["Absen", "Riwayat absen", "Jadwal"] },
     { name: "Panduan" },

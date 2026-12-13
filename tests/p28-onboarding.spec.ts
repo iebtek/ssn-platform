@@ -125,6 +125,8 @@ test("P28 · banner perubahan dan progres onboarding baru/lama", async ({ page }
   await expect(kartu.getByRole("img", { name: "2 selesai, 2 belum selesai" })).toBeVisible();
   await expect(kartu).toHaveClass(/from-primary/);
   await expect(kartu.getByRole("button", { name: /Buka atau tutup/ })).toHaveCount(0);
+  await expect(kartu.getByRole("list").first().getByRole("listitem")).toHaveCount(4);
+  await expect(kartu.getByRole("list").first()).toBeVisible();
   await expect(kartu.getByText("Diurus HRD (info saja)")).toBeVisible();
   await expect(kartu.getByRole("link", { name: /Baca SOP Outlet/ })).toHaveAttribute("href", "/outlet/panduan/?id=sop-uji");
   await expect(kartu.getByRole("link", { name: /^Tanda tangan SPK/ })).toHaveAttribute("href", "/outlet/spk/");
@@ -159,6 +161,8 @@ test("P28 · aksi tabel berikon dan pola kembali CK", async ({ page }, info) => 
   ]);
   await rpc(page, "hrd_pengingat_broadcast", 1);
   await page.goto("/head-office/broadcast/");
+  await expect(page.getByRole("table", { name: "Broadcast" }).getByText(/Semua Crew/)).toBeVisible();
+  await bukti(page, info, "broadcast-semua-crew");
   const ingatkan = page.getByRole("button", { name: "Ingatkan Broadcast Contoh" });
   await expect(ingatkan).toBeVisible();
   expect((await ingatkan.boundingBox())?.height).toBe(32);
