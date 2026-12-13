@@ -125,7 +125,7 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
       for (const [jalur, label, izin] of menuHrd) {
         const boleh = (izin as readonly string[]).includes(peran);
         await page.goto("/head-office/" + jalur + "/");
-        await expect(main.getByRole("heading", { name: boleh ? new RegExp("^" + label) : "Halaman ini bukan untuk peranmu" }).first()).toBeVisible();
+        await expect(main.getByRole("heading", { name: boleh ? new RegExp(jalur === "periode-gaji" ? "^Periode " : "^" + label) : "Halaman ini bukan untuk peranmu" }).first()).toBeVisible();
         if (boleh && jalur === "periode-gaji") {
           const jejak = page.getByRole("navigation", { name: "Jejak halaman" });
           await expect(jejak.getByRole("link")).toHaveText(["Head Office", "HRD", "Gaji"]);

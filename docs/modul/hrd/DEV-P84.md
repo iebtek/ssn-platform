@@ -31,7 +31,7 @@ Modal mengikuti kartu informasi M4 dan tetap memakai dialog pengaturan jam yang 
 
 ## 6 · Pemilih bulan
 
-Omzet Majoo dan Tanggal merah memakai popup M3 bersama, dengan pemicu dan panah seperti pemilih tanggal di daftar CK. Tanggal merah tetap menawarkan 12 bulan sebelum dan sesudah bulan ini. Omzet tetap menawarkan bulan acuan, bulan hasil impor, dan bulan dengan data tersimpan. Pemilih Gaji mempertahankan dua pemilih Bulan dan Tahun sesuai mockup Periode gaji, dengan rentang historis berbeda.
+Omzet Majoo dan Tanggal merah memakai popup M3 bersama, dengan pemicu dan panah seperti pemilih tanggal di daftar CK. Tanggal merah tetap menawarkan 12 bulan sebelum dan sesudah bulan ini. Omzet tetap menawarkan bulan acuan, bulan hasil impor, dan bulan dengan data tersimpan. Periode gaji memakai pemicu Periode lain sesuai mockup v4. Dua pemilih di dalamnya mempertahankan rentang historis yang berbeda.
 
 ## 7 · Omzet per Outlet
 
@@ -40,3 +40,10 @@ Tab bergaris meniru pilihan Outlet di Jadwal. Tabel bersama mengatur kolom dan p
 ## 8 · Konfirmasi impor
 
 Dialog mengikuti M1 dan memakai pola kepala, isi gulir, dan kaki dialog yang sudah dipakai Ubah jam kerja. Hitung ulang dari pembacaan bulan yang sudah diizinkan, satu permintaan per bulan yang muncul dalam berkas dalam kelompok maksimal delapan permintaan. Bandingkan transaksi dan omzet dari kunci tanggal + Outlet. Hasil membandingkan data saat dialog disiapkan. Jika pembacaan gagal, Simpan nonaktif. Penyimpanan memakai RPC lama, sehingga Abaikan dan tanggal di luar berkas tetap. Data hanya dikirim sebagai impor bila Simpan ditekan di dialog.
+
+## 9 · Periode gaji
+
+- Header, pemicu Periode lain, stepper, empat angka, kartu langkah aktif, dan tabel Temuan mengikuti layar Periode gaji v4. Tahap dan izin aksi tetap fungsi yang sama. Saat tahap TF aktif, Transfer karyawan menjadi tombol utama. Tutup periode tetap tersedia sesuai izin yang sudah berlaku, termasuk bila periode masih pada tahap TF.
+- Periode lain membuka pemilih Bulan dan Tahun yang sudah dipakai layar ini. Contoh v4 hanya menggambar pemicunya. Empat kartu angka memakai komponen ringkasan yang sudah ada, dengan ikon, nilai, dan keterangan dari data nyata.
+- Total TF 1 dan statistik transfer tetap menampilkan tanda pisah ketika data yang mendasarinya belum tersedia. Temuan Banding dan Izin tetap dihitung terpisah. Pembayaran menunggu mencakup semua sebab yang dilaporkan, bukan hanya rekening kosong. Angka contoh v4 tidak dijadikan data aplikasi.
+- Tabel Temuan tampil langsung. Tautan ke sumber mengikuti izin lama. Judul aksi mengikuti komponen tabel ringkasan, dengan tujuan tautan pada laptop dan ikon pada HP. Stepper tetap memakai komponen bersama yang juga dipakai Absenkan teman.

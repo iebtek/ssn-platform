@@ -65,13 +65,31 @@ test.describe("P54 · alur Owner", () => {
       return route.fulfill({ json: aksi.bulan === bulan ? lama : baru });
     });
     await page.goto(awal);
-    await expect(page.getByRole("heading", { name: "Periode gaji" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Periode November 2026" })).toBeVisible();
+    const langkah = page.getByRole("region", { name: "Langkah aktif" });
+    await expect(langkah.getByText("Langkah 3 dari 4 · sekarang", { exact: true })).toBeVisible();
+    await expect(langkah.getByText("Menunggu · Finance", { exact: true })).toBeVisible();
+    await expect(langkah.getByRole("link", { name: "Buka Transfer karyawan" })).toHaveAttribute("href", /tahap=2/);
+    await expect(page.getByText(/Peringatan, tidak menahan langkah/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka sumber Absen perlu dicek" })).toHaveAttribute("href", /bulan=2026-11&tab=perlu-dicek/);
     await expect(page.getByRole("region", { name: "Total TF 1" })).toContainText("Rp7.028.000");
     const angka = page.getByRole("region", { name: "Total TF 1" }).locator("p.tabular-nums");
     expect(await angka.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(true);
     expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await gambar(page, info, "periode");
+    if (process.env.P54_GAMBAR && info.project.name.startsWith("chromium")) {
+      await langkah.scrollIntoViewIfNeeded();
+      await gambar(page, info, "periode-langkah");
+      await page.getByRole("table", { name: "Temuan periode" }).scrollIntoViewIfNeeded();
+      await gambar(page, info, "periode-temuan");
+    }
+    await page.getByRole("button", { name: "Periode lain" }).click();
+    await expect(page.getByRole("combobox", { name: "Bulan periode" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Tahun periode" })).toBeVisible();
+    await page.getByRole("combobox", { name: "Bulan periode" }).click();
+    await page.getByRole("option", { name: "Oktober 2026", exact: true }).click();
+    await expect(page).toHaveURL(/bulan=2026-10/);
+    await page.goto(awal);
     await page.getByRole("link", { name: "Buka Rekap gaji" }).click();
 
     const tabel = page.getByRole("table", { name: "Rekap gaji" });
@@ -135,7 +153,7 @@ test.describe("P54 · alur Owner", () => {
     await expect(page).toHaveURL(/bulan=2026-12/);
     await expect(page.getByRole("status").filter({ hasText: "November 2026 ditutup" })).toHaveCount(1);
     await page.getByRole("link", { name: "Buka riwayat" }).click();
-    await expect(page.getByText("Angka dikunci")).toBeVisible();
+    await expect(page.getByText("Angka dikunci", { exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Total TF 1" })).toContainText("Rp7.028.000");
     expect(tutup).toBe(1);
   });
@@ -153,7 +171,7 @@ test.describe("P54 · alur Owner", () => {
     const verifikasi = "/head-office/verifikasi-pengajuan/";
     for (const [jenis, nomor] of [["Banding", "BD-P54-A"], ["Izin", "IZ-P54-A"]]) {
       await page.goto(awal);
-      await page.getByRole("link", { name: "Buka sumber " + jenis + " menunggu" }).click();
+      await page.getByRole("link", { name: "Buka sumber " + jenis + " menunggu" }).click({ timeout: 10000 });
       await expect(page).toHaveURL(/status=menunggu&bulan=2026-11/);
       await expect(tabel.getByRole("row")).toHaveCount(2);
       await expect(tabel.getByText(nomor, { exact: true })).toBeVisible();
@@ -173,7 +191,7 @@ test.describe("P54 · pembatasan Finance", () => {
   test("Finance membaca periode tanpa aksi Tutup", async ({ page }) => {
     await page.route("**/functions/v1/periode-gaji", (route) => route.fulfill({ json: contoh() }));
     await page.goto(awal);
-    await expect(page.getByRole("heading", { name: "Periode gaji" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Periode November 2026" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka Rekap gaji" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Tutup periode", exact: true })).toHaveCount(0);
   });
