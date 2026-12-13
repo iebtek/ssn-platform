@@ -53,10 +53,11 @@ async function dataP49(page: Page, tanggalHariIni = hariIni) {
     const outlet = route.request().postDataJSON()?.p_outlet ?? "01";
     const isian = kiriman?.outlet_id === outlet ? kiriman : undefined;
     const calon = [spv, wakil, kasir, ck];
+    const hariWIB = new Date(Date.parse(tanggalHariIni + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
     const data: DataJadwal = {
-      hari_ini: tanggalHariIni, boleh_ubah: true, outlet_id: outlet, outlet: daftarOutlet,
+      hari_ini: hariWIB, paling_cepat: tanggalHariIni, boleh_ubah: true, outlet_id: outlet, outlet: daftarOutlet,
       versi: outlet === "01" ? { id: isian ? 2 : 1, berlaku_mulai: tanggalHariIni } : null,
-      versi_berikutnya: null,
+      versi_berikutnya: null, versi_berikutnya_id: null,
       revisi: outlet === "01" ? (isian ? 2 : 1) : null,
       anggota: isian ? isian.anggota.map(({ id, pola }) => ({ ...calon.find((orang) => orang.id === id)!, pola }))
         : outlet === "01" ? anggotaAwal : [],
@@ -83,8 +84,8 @@ async function dataP49(page: Page, tanggalHariIni = hariIni) {
   await page.route("**/rest/v1/rpc/hrd_jadwal_riwayat", (route) => {
     const id = route.request().postDataJSON()?.p_versi;
     const lama = { ...aktif, peran_penyimpan: "hrd", disimpan_pada: "2026-12-20T03:00:00Z", alasan: "Pola awal uji",
-      perubahan: anggotaAwal.map((orang) => ({ sebelum: null, sesudah: orang })), diganti: !!kiriman };
-    const baru = { ...lama, id: 2, disimpan_pada: "2026-12-21T02:00:00Z", alasan: kiriman?.alasan ?? "", diganti: false,
+      perubahan: anggotaAwal.map((orang) => ({ sebelum: null, sesudah: orang })), status: kiriman ? "Diganti" : "Aktif" };
+    const baru = { ...lama, id: 2, disimpan_pada: "2026-12-21T02:00:00Z", alasan: kiriman?.alasan ?? "", status: "Direncanakan",
       perubahan: [
         { sebelum: anggotaAwal[0], sesudah: { ...spv, pola: "0011111" } },
         { sebelum: anggotaAwal[1], sesudah: { ...wakil, pola: "1110011" } },
@@ -119,10 +120,9 @@ test.describe("P49 Jadwal Head Office", () => {
     await page.goto(alamat);
     const tabel = page.getByRole("table", { name: "Pola kerja mingguan" });
     const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
-    const cari = page.getByRole("searchbox", { name: "Cari nama", exact: true });
-    await expect(tabel.getByRole("rowheader", { name: "Butuh", exact: true })).toBeVisible();
-    const [kotakCari, kotakTab] = await Promise.all([cari.boundingBox(), page.getByRole("tablist", { name: "Outlet" }).boundingBox()]);
-    expect(kotakCari!.y).toBeLessThan(kotakTab!.y);
+    await expect(page.getByRole("searchbox", { name: "Cari nama", exact: true })).toHaveCount(0);
+    await expect(tabel.getByRole("rowheader", { name: "Kebutuhan", exact: true })).toBeVisible();
+    await expect(page.getByRole("tablist", { name: "Outlet" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Pengaturan jadwal", exact: true }).last())
       .toHaveAttribute("href", "/head-office/pengaturan-jadwal/");
     await expect(analisa.getByText("Ideal 6 orang", { exact: false })).toBeVisible();
@@ -138,9 +138,6 @@ test.describe("P49 Jadwal Head Office", () => {
     }
     await gambar(page, "jadwal-analisa");
 
-    await cari.fill("tidak ada");
-    await expect(tabel.getByText("Tidak ada hasil yang cocok")).toBeVisible();
-    await cari.clear();
     await tabel.getByRole("button", { name: "SPV Contoh, Jum, Masuk" }).click();
     await expect(jumat.getByRole("cell").nth(4)).toHaveText("1");
 
@@ -196,7 +193,7 @@ test.describe("P49 Jadwal Head Office", () => {
     await gambar(page, "jadwal-versi-snapshot");
   });
 
-  test("P49 memuat roster mendatang dan memakai acuan omzet masing-masing bulan", async ({ page }) => {
+  test("P49 menyegarkan konteks roster tanpa mengganti anggota draf dan memakai omzet tiap bulan", async ({ page }) => {
     const data = await dataP49(page);
     await page.emulateMedia({ colorScheme: "light" });
     const tanggalDraf = "2026-12-29";
@@ -206,9 +203,10 @@ test.describe("P49 Jadwal Head Office", () => {
       if (route.request().postDataJSON()?.p_tanggal !== tanggalDraf) return route.fallback();
       const kiriman = data.kiriman();
       return route.fulfill({ json: {
-        hari_ini: hariIni, boleh_ubah: true, outlet_id: "01", outlet: daftarOutlet,
-        versi: { id: kiriman ? 3 : 2, berlaku_mulai: tanggalDraf }, versi_berikutnya: null, revisi: kiriman ? 3 : 2,
-        anggota: [keluar, { ...baru, pola: kiriman?.anggota[1].pola ?? baru.pola }], calon: [baru, wakil], jam: null,
+        hari_ini: "2026-12-20", paling_cepat: hariIni, boleh_ubah: true, outlet_id: "01", outlet: daftarOutlet,
+        versi: { id: kiriman ? 3 : 2, berlaku_mulai: tanggalDraf }, versi_berikutnya: null, versi_berikutnya_id: null, revisi: kiriman ? 3 : 2,
+        anggota: kiriman ? kiriman.anggota.map(({ id, pola }) => ({ ...(id === spv.id ? keluar : wakil), pola }))
+          : [keluar, baru], calon: [baru, wakil], jam: null,
       } satisfies DataJadwal });
     });
     await page.route("**/rest/v1/rpc/hrd_baca_bulan_jadwal", (route) => {
@@ -226,9 +224,9 @@ test.describe("P49 Jadwal Head Office", () => {
     await page.locator("#jadwal-berlaku").click();
     await page.getByRole("button", { name: "29 Desember 2026", exact: true }).click();
 
-    await expect(tabel.getByText(wakil.nama, { exact: true })).toHaveCount(0);
-    await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Libur" })).toBeVisible();
-    await expect(tabel.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(1)).toHaveText("0");
+    await expect(tabel.getByText(wakil.nama, { exact: true })).toBeVisible();
+    await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Libur" })).toHaveCount(0);
+    await expect(tabel.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(1)).toHaveText("1");
     await expect(tabel.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(2)).toHaveText("1");
     const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
     await expect(analisa).toContainText("November 2026 dan Desember 2026");
@@ -241,15 +239,18 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(rincian.getByRole("row", { name: /^Sab / }).getByRole("cell").nth(3)).toHaveText("6");
     await gambar(page, "jadwal-pekan-lintas");
 
-    await tabel.getByRole("button", { name: "Kasir Contoh, Sen, Libur" }).click();
+    await tabel.getByRole("button", { name: "Wakil Contoh, Sen, Masuk" }).click();
     await page.getByRole("textbox", { name: "Alasan", exact: true }).fill("Rotasi mendatang");
     await page.getByRole("button", { name: "Simpan versi", exact: true }).click();
+    const konfirmasi = page.getByRole("alertdialog");
+    await expect(konfirmasi).toContainText(baru.nama);
+    await konfirmasi.getByRole("button", { name: "Ganti jadwal" }).click();
     await expect(page.getByText(/Versi jadwal disimpan/)).toBeVisible();
     expect(data.kiriman()).toMatchObject({
-      berlaku_mulai: tanggalDraf, revisi: 2,
-      anggota: [{ id: keluar.id, pola: keluar.pola }, { id: baru.id, pola: "1111110" }],
+      berlaku_mulai: tanggalDraf, revisi: 1,
+      anggota: [{ id: keluar.id, pola: keluar.pola }, { id: wakil.id, pola: "0111111" }],
     });
-    await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Masuk" })).toBeVisible();
+    await expect(tabel.getByRole("button", { name: "Wakil Contoh, Sen, Libur" })).toBeVisible();
   });
 
   for (const { nama, tanggal, sabtu } of [
@@ -272,7 +273,7 @@ test.describe("P49 Jadwal Head Office", () => {
       const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
       await expect(analisa.getByText(/Ideal 6 orang/)).toBeVisible();
       await expect(analisa.getByRole("img", { name: "7 Kurang, 0 Pas, 0 Lebih" })).toBeVisible();
-      await expect(page.getByText("Kurang orang: Sen, Sel, Rab, Kam, Jum, Sab, Min", { exact: true })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText: "Peringatan Outlet" }).getByRole("listitem").filter({ hasText: "Kurang 2 orang" })).toHaveCount(7);
       await analisa.getByRole("button", { name: "Analisa kebutuhan tim", exact: true }).click();
       const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
       await expect(rincian.getByRole("row", { name: /^Sen / })).toContainText("28 Des 2026");
@@ -289,16 +290,17 @@ test.describe("P49 Jadwal Head Office", () => {
     });
   }
 
-  test("P49 membatasi Analisa saat dua versi berlaku dalam satu pekan", async ({ page }) => {
+  test("P49 membedakan tujuh hari Analisa dari batas versi jadwal", async ({ page }) => {
     await dataP49(page);
     await page.route("**/rest/v1/rpc/hrd_jadwal_pengelola", (route) => {
       const tanggal = route.request().postDataJSON()?.p_tanggal;
       if (!tanggal) return route.fallback();
       const versiBaru = tanggal >= tanggalMerah;
       return route.fulfill({ json: {
-        hari_ini: hariIni, boleh_ubah: true, outlet_id: "01", outlet: daftarOutlet,
+        hari_ini: "2026-12-20", paling_cepat: hariIni, boleh_ubah: true, outlet_id: "01", outlet: daftarOutlet,
         versi: versiBaru ? { id: 2, berlaku_mulai: tanggalMerah } : aktif,
-        versi_berikutnya: versiBaru ? null : tanggalMerah, revisi: 2, calon: [], jam: null,
+        versi_berikutnya: versiBaru ? null : tanggalMerah, versi_berikutnya_id: versiBaru ? null : 2,
+        revisi: 2, calon: [spv, wakil, kasir], jam: null,
         anggota: versiBaru ? [{ ...kasir, pola: "1111111" }] : anggotaAwal,
       } satisfies DataJadwal });
     });
@@ -307,34 +309,32 @@ test.describe("P49 Jadwal Head Office", () => {
     await page.locator("#jadwal-berlaku").click();
     await page.getByRole("button", { name: "23 Desember 2026", exact: true }).click();
     const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
-    await expect(analisa.getByText("2 dari 2 hari draf dibandingkan")).toBeVisible();
-    await expect(analisa.getByRole("img", { name: "2 Kurang, 0 Pas, 0 Lebih", exact: true })).toBeVisible();
-    await expect(analisa.getByText("Ideal", { exact: false })).toHaveCount(0);
+    await expect(analisa).toContainText("7 dari 7 hari dibandingkan");
+    await expect(analisa.getByRole("img", { name: "7 Kurang, 0 Pas, 0 Lebih", exact: true })).toBeVisible();
+    await expect(analisa).toContainText("Ideal 6 orang");
     await analisa.getByRole("button", { name: "Analisa kebutuhan tim", exact: true }).click();
     const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
     const selasa = rincian.getByRole("row", { name: /^Sel / });
     await expect(selasa).toContainText("29 Des 2026");
-    await expect(selasa).toContainText("Versi berikutnya");
-    await expect(selasa.getByRole("cell").nth(4)).toHaveText("—");
+    await expect(selasa).toContainText("Hanya simulasi");
+    await expect(selasa.getByRole("cell").nth(4)).toHaveText("2");
     await expect(rincian.getByRole("row", { name: /^Rab / }).getByRole("cell").nth(4)).toHaveText("2");
     const jumat = rincian.getByRole("row", { name: /^Jum / });
     await expect(jumat).toContainText("25 Des 2026");
-    await expect(jumat).toContainText("Versi berikutnya");
-    await expect(jumat.getByRole("cell").nth(3)).toHaveText("—");
-    await expect(jumat.getByRole("cell").nth(4)).toHaveText("—");
+    await expect(jumat).toContainText("Hanya simulasi");
+    await expect(jumat.getByRole("cell").nth(3)).toHaveText("5");
+    await expect(jumat.getByRole("cell").nth(4)).toHaveText("2");
     const matriks = page.getByRole("table", { name: "Pola kerja mingguan" });
-    for (const label of ["Terjadwal", "Butuh"]) {
-      const baris = matriks.getByRole("row", { name: new RegExp("^" + label) });
-      await expect(baris.getByRole("cell").nth(5)).toHaveText("-");
-      await expect(baris).not.toContainText("Versi berikutnya");
-    }
-    await expect(page.getByText("Tanda - menandai hari yang sudah masuk versi mulai 25 Des 2026.")).toHaveCount(1);
+    await expect(matriks.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(5)).toHaveText("2");
+    await expect(matriks.getByRole("row", { name: /^Kebutuhan/ }).getByRole("cell").nth(5)).toHaveText("5");
+    await expect(page.getByText(/Versi #2 berlaku mulai 25 Des 2026.*hanya simulasi/)).toHaveCount(1);
     await gambar(page, "jadwal-rentang-draf");
 
     await page.locator("#jadwal-berlaku").click();
     await page.getByRole("button", { name: "25 Desember 2026", exact: true }).click();
     await expect(analisa.getByText(/Ideal 6 orang/)).toBeVisible();
-    await expect(jumat.getByRole("cell").nth(4)).toHaveText("1");
+    await expect(jumat.getByRole("cell").nth(4)).toHaveText("2");
+    await expect(jumat).toContainText("Jika disimpan");
   });
 
   test("P49 menampilkan konflik meski satu bulan omzet atau aturan gagal dimuat", async ({ page }) => {
@@ -352,11 +352,11 @@ test.describe("P49 Jadwal Head Office", () => {
     await page.getByRole("button", { name: "29 Desember 2026", exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: /Omzet untuk jadwal Januari 2027/ })).toBeVisible();
     const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
-    await expect(analisa.getByText("3 dari 7 hari draf dibandingkan")).toBeVisible();
+    await expect(analisa.getByText("3 dari 7 hari dibandingkan")).toBeVisible();
     await analisa.getByRole("button", { name: "Analisa kebutuhan tim", exact: true }).click();
     const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
     await expect(rincian.getByRole("row", { name: /^Kam / }).getByRole("cell").nth(3)).toHaveText("4");
-    await expect(rincian.getByRole("row", { name: /^Jum / })).toContainText("Omzet belum tersedia");
+    await expect(rincian.getByRole("row", { name: /^Jum / })).toContainText("Omzet gagal dimuat");
     const peringatan = page.getByRole("button", { name: /peringatan SPV Contoh/ });
     await peringatan.click();
     await expect(page.getByText("Masuk juga di Outlet 03 pada 2026-12-31")).toBeVisible();
@@ -451,7 +451,7 @@ test.describe("P49 Jadwal Head Office", () => {
     const tabel = page.getByRole("table", { name: "Pola kerja mingguan" });
     await expect(tabel.getByRole("button", { name: ck.nama + ", Sab, Masuk" })).toBeVisible();
     await expect(tabel.getByRole("button", { name: ck.nama + ", Min, Libur" })).toBeVisible();
-    await expect(tabel.getByRole("rowheader", { name: "Butuh" })).toHaveCount(0);
+    await expect(tabel.getByRole("rowheader", { name: "Kebutuhan" })).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Analisa kebutuhan tim" })).toHaveCount(0);
     await gambar(page, "jadwal-ck");
     await tabel.getByRole("button", { name: ck.nama + ", Min, Libur" }).click();

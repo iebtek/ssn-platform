@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { Suspense, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { formatRupiah } from "@ssn/domain";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -102,7 +103,8 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
   const muat = useMuatDaftar(bacaShiftHrd);
   const [cari, setCari] = useState("");
   const [outlet, setOutlet] = useState<string[]>([]);
-  const [status, setStatus] = useState<string[]>([]);
+  const query = useSearchParams();
+  const [status, setStatus] = useState<string[]>(query.get("status") === "menunggu" ? [statusFreelance.menunggu_hrd[0]] : []);
   const [page, setPage] = useState(1);
   const [putusan, setPutusan] = useState<Putusan>();
   const semua = muat.data ?? [];
@@ -159,5 +161,5 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
 export default function FreelanceHrd() {
   const akses = useAkses();
   if (akses.status !== "aktif" || !["owner","manager","hrd"].includes(akses.peran)) return null;
-  return <DaftarShiftHrd bolehPutus={akses.peran === "hrd"} />;
+  return <Suspense><DaftarShiftHrd bolehPutus={akses.peran === "hrd"} /></Suspense>;
 }

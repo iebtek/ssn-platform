@@ -6,11 +6,13 @@ export type JamJadwal = { jam_masuk: string; jam_pulang: string };
 export type OutletJadwal = { id: string; nama: string };
 export type DataJadwal = {
   hari_ini: string;
+  paling_cepat: string;
   boleh_ubah: boolean;
   outlet_id: string | null;
   outlet: OutletJadwal[];
   versi: VersiJadwal | null;
   versi_berikutnya: string | null;
+  versi_berikutnya_id: number | null;
   revisi: number | null;
   jam: JamJadwal | null;
   anggota: AnggotaJadwal[];
@@ -37,6 +39,11 @@ export async function bacaJadwal(outlet?: string, tanggal?: string) {
 
 export async function simpanJadwal(data: KirimanJadwal) {
   const hasil = await db().rpc("hrd_jadwal_simpan", { data });
+  periksaRPCJadwal(hasil.error);
+}
+
+export async function batalkanJadwal(outlet: string, versi: number, revisi: number, alasan: string) {
+  const hasil = await db().rpc("hrd_p86_jadwal_batal", { p_outlet: outlet, p_versi: versi, p_revisi: revisi, p_alasan: alasan });
   periksaRPCJadwal(hasil.error);
 }
 

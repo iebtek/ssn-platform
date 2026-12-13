@@ -54,8 +54,19 @@ select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,
   '{"anggota":[{"id":"P49-crew","pola":"1111111"},{"id":"P49-cadangan","pola":"1100011"}]}'))$$,
   'HRD dapat menyimpan jadwal dengan peringatan 7 hari');
 select is(hrd_jadwal_pengelola('03')#>>'{anggota,1,id}','P49-cadangan','Roster awal tersimpan sesuai urutan');
-select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,'{"anggota":[{"id":"P49-crew","pola":"0000000"}]}'))$$,
-  'HRD dapat menerbitkan revisi untuk tanggal yang sama');
+-- Data historis lintas tanggal tetap terbaca setelah P86. Simulasikan revisi lama yang sudah ada.
+reset role;
+with versi as (
+  insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan,perubahan)
+  values ('03',hrd.hari_pengaturan_jadwal(),'Jadwal uji','hrd',
+    '[{"id":"P49-crew","sebelum":{"pola":"1111111"},"sesudah":{"pola":"0000000"}},{"id":"P49-cadangan","sesudah":null}]')
+  returning id
+)
+insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+select id,1,'P49-crew','Crew Uji P49','Staff','03',true,'0000000' from versi;
+set local role authenticated;
+select throws_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,'{"anggota":[{"id":"P49-crew","pola":"0000000"}]}'))$$,
+  'P0001','Revisi jadwal aktif paling cepat besok WIB.','HRD hanya dapat merevisi jadwal aktif mulai besok');
 select is(hrd_jadwal_pengelola('03')#>>'{anggota,0,pola}','0000000','Revisi terbaru pada tanggal yang sama aktif');
 select is(hrd_jadwal_riwayat('03')#>>'{1,diganti}','true','Revisi lama tetap ada dan ditandai');
 select is(hrd_jadwal_riwayat('03',(hrd_jadwal_riwayat('03')#>>'{1,id}')::bigint)#>>'{anggota,0,pola}',
@@ -128,12 +139,19 @@ select ok(hrd_jadwal_pengelola('02')->'calon' @> '[{"id":"P49-cadangan"}]','Mana
 select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('02',0,
   '{"anggota":[{"id":"P49-cadangan","pola":"0000000"}]}'))$$,'Manager dapat menyimpan versi');
 select is(hrd_jadwal_riwayat('02')#>>'{0,peran_penyimpan}','manager','Riwayat mencatat simpan oleh Manager');
-select lives_ok($$select hrd_jadwal_simpan(pg_temp.kiriman('03',0,
-  '{"anggota":[{"id":"P49-crew","pola":"0000000"},{"id":"P49-sembunyi","pola":"1111111"},
-    {"id":"P49-keluar","pola":"1111111"},{"id":"P49-hari-terakhir","pola":"1111111"}]}'))$$,
-  'Roster hari ini terbit sebelum status karyawan berubah');
-
 reset role;
+with versi as (
+  insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
+  values ('03',hrd.hari_pengaturan_jadwal(),'Roster lama untuk uji Crew','manager') returning id
+)
+insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+select versi.id,a.posisi,k.id,k.nama_lengkap,k.jabatan,k.outlet_id,true,a.pola
+from versi cross join (values (1,'P49-crew','0000000'),(2,'P49-sembunyi','1111111'),
+  (3,'P49-keluar','1111111'),(4,'P49-hari-terakhir','1111111')) a(posisi,id,pola)
+join hrd.karyawan k on k.id=a.id;
+select is((select count(*) from hrd.jadwal_outlet_anggota
+  where versi_id=hrd.jadwal_versi_pada('03',hrd.hari_pengaturan_jadwal())),4::bigint,
+  'Roster hari ini terbit sebelum status karyawan berubah');
 update hrd.karyawan set tampil_di_web=false where id='P49-sembunyi';
 update hrd.karyawan set tanggal_keluar=hrd.hari_pengaturan_jadwal()-1 where id='P49-keluar';
 update hrd.karyawan set tanggal_keluar=hrd.hari_pengaturan_jadwal() where id='P49-hari-terakhir';

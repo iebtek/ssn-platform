@@ -18,8 +18,8 @@ const rpc = (page: Page, nama: string, hasil: unknown) =>
 
 async function jadwal(page: Page, dataPada?: (tanggal: string) => Partial<DataJadwal>) {
   await page.route("**/rest/v1/rpc/hrd_jadwal_pengelola", (route) => route.fulfill({ json: {
-    hari_ini: hariIni, boleh_ubah: true, outlet_id: route.request().postDataJSON()?.p_outlet ?? "01",
-    outlet, versi: null, versi_berikutnya: null, revisi: null, anggota: [], calon, jam: null,
+    hari_ini: hariIni, paling_cepat: hariIni, boleh_ubah: true, outlet_id: route.request().postDataJSON()?.p_outlet ?? "01",
+    outlet, versi: null, versi_berikutnya: null, versi_berikutnya_id: null, revisi: null, anggota: [], calon, jam: null,
     ...dataPada?.(route.request().postDataJSON()?.p_tanggal ?? hariIni),
   } satisfies DataJadwal }));
   await rpc(page, "hrd_baca_pengaturan_jadwal", {
@@ -68,7 +68,7 @@ test.describe("P76 Jadwal Head Office", () => {
     }));
     const lebar = page.viewportSize()!.width;
     const [tanggal, alasan, batal, simpan] = kotak;
-    if (lebar >= 768) {
+    if (lebar >= 1024) {
       const dasar = kotak.map(({ y, height }) => y + height);
       expect(Math.max(...dasar) - Math.min(...dasar)).toBeLessThanOrEqual(1);
     } else {
@@ -138,7 +138,7 @@ test.describe("P76 Jadwal Head Office", () => {
         return tanggal >= mulaiVersiLain ? {
           versi: { id: 2, berlaku_mulai: mulaiVersiLain }, revisi: 2, anggota: anggotaVersiLain,
         } : {
-          versi: { id: 1, berlaku_mulai: hariIni }, versi_berikutnya: mulaiVersiLain, revisi: 2, anggota: [anggotaAwal],
+          versi: { id: 1, berlaku_mulai: hariIni }, versi_berikutnya: mulaiVersiLain, versi_berikutnya_id: 2, revisi: 2, anggota: [anggotaAwal],
         };
       });
 
@@ -255,7 +255,7 @@ test.describe("P76 Jadwal Head Office", () => {
     await page.getByRole("main").getByRole("link", { name: "Pengaturan jadwal", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(alamatAtur + "$"));
     const jejak = page.getByRole("navigation", { name: "Jejak halaman" });
-    await expect(jejak.getByRole("link", { name: "HRD" })).toHaveAttribute("href", "/head-office/data-karyawan/");
+    await expect(jejak.getByRole("link", { name: "HRD" })).toHaveAttribute("href", "/head-office/dashboard-hrd/");
     await expect(jejak.getByText("Pengaturan jadwal", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "Kembali ke Jadwal" }).click();
     await page.getByRole("link", { name: "Buka Omzet Majoo" }).click();
@@ -266,14 +266,14 @@ test.describe("P76 Jadwal Head Office", () => {
 
   test("butir 2 · Snapshot versi memakai pagination yang sama", async ({ page }) => {
     const versi = { id: 1, berlaku_mulai: hariIni, peran_penyimpan: "hrd", alasan: "Pola uji",
-      disimpan_pada: hariIni + "T00:00:00Z", perubahan: [], diganti: false };
+      disimpan_pada: hariIni + "T00:00:00Z", perubahan: [], status: "Aktif" };
     await page.route("**/rest/v1/rpc/hrd_jadwal_riwayat", (route) => route.fulfill({ json:
       route.request().postDataJSON()?.p_versi ? { ...versi, anggota: calon.map((orang) => ({ ...orang, pola: "1111100" })) } : [versi],
     }));
     await jadwal(page);
     await page.getByRole("button", { name: "Riwayat versi" }).click();
     await page.getByRole("button", { name: /Lihat versi/ }).click();
-    const dialog = page.getByRole("dialog", { name: /Versi 21 Des/ });
+    const dialog = page.getByRole("dialog", { name: /Versi #1 · 21 Des/ });
     await ubahUkuranDialog(page, dialog, dialog.getByRole("table", { name: "Snapshot versi jadwal" }));
   });
 });
