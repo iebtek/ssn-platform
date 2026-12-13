@@ -143,6 +143,26 @@ def main_per_tugas(agents):
     return hasil, panel.ci_main_teruji(riwayat)
 
 
+def ringkas_antrean_pesan(terdaftar):
+    ringkasan = []
+    for item in pantau.baca_antrean_pesan():
+        tujuan = item["tujuan"]
+        nama, cabang = tujuan["agent"], tujuan["cabang"]
+        sejak = datetime.fromtimestamp(item["sejak"], WIB).strftime("%d-%m %H:%M WIB")
+        baris_pertama = pendek(item["pesan"].splitlines()[0])
+        agen = terdaftar.get(nama)
+        alasan = item.get("galat")
+        if not agen or agen.get("judul") == "Siaga":
+            alasan = "agent sudah dilepas"
+        elif pantau.identitas_penugasan(agen) != tujuan:
+            alasan = "penugasan sudah berubah"
+        elif item.get("mengirim"):
+            alasan = "hasil pengiriman belum tercatat"
+        status = f" ({pendek(alasan)})" if alasan else ""
+        ringkasan.append(f"{nama} {cabang} sejak {sejak}{status} · {baris_pertama}")
+    return "Antrean pesan · " + " | ".join(ringkasan) if ringkasan else ""
+
+
 def cek_pm():
     pantau.PROGRES.mkdir(parents=True, exist_ok=True)
     path = pantau.PROGRES / "cek-pm-p25.json"
@@ -196,11 +216,17 @@ def cek_pm():
                         model.get("fallbackModel"))
         keadaan = dict(baris=baris, laporan=laporan, ci=kini["ci"], ci_selesai=kini["ci_selesai"],
                        berjalan=jalan, model=list(status_model))
+        antrean = ringkas_antrean_pesan(terdaftar)
+        if antrean:
+            keadaan["antrean_pesan"] = antrean
         perubahan = keadaan != lama
         pantau.simpan_json(path, keadaan)
         pantau.simpan(pantau.PROGRES / "pm-cek.txt", (datetime.now(WIB).strftime("%H:%M") + "\n").encode())
     baris[len(terdaftar)] += " | " + " · ".join(model_orchestrator.pesan(model))
-    return [*baris[:max(9, len(terdaftar) + 5)], "BERUBAH" if perubahan else "TETAP"]
+    hasil = baris[:max(8 if antrean else 9, len(terdaftar) + (4 if antrean else 5))]
+    if antrean:
+        hasil.append(antrean)
+    return [*hasil, "BERUBAH" if perubahan else "TETAP"]
 
 
 def kelompok(path):
