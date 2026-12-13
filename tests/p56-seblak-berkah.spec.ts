@@ -160,6 +160,7 @@ test.describe("HRD", () => {
   });
 
   test("pengaturan memakai saklar, salinan bulan depan dan perubahan tersimpan", async ({ page }, info) => {
+    if (page.viewportSize()?.width === 360) await page.setViewportSize({ width: 360, height: 640 });
     const { simpan } = await pasangData(page);
     await page.goto(alamat);
     await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
@@ -171,6 +172,7 @@ test.describe("HRD", () => {
     await expect(dapat).toBeChecked();
     await expect(bonus).toBeChecked();
     await dapat.click();
+    await expect(dapat).not.toBeChecked();
     await expect(bonus).not.toBeChecked();
     await expect(bonus).toBeDisabled();
     await expect(page.getByRole("combobox", { name: "Aplikasi 01-Outlet Uji" })).toHaveCount(0);

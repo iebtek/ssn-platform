@@ -130,7 +130,7 @@ export default function SeblakBerkah() {
   }
 
   const kelas = tampilAtur && data?.pengaturan && !muat.galat
-    ? formHalaman + " min-h-0 min-w-0" : "flex min-h-0 min-w-0 flex-1 flex-col gap-4";
+    ? formHalaman + " min-w-0" : "flex min-h-0 min-w-0 flex-1 flex-col gap-4";
   return <section className={kelas}>
     {muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa />
       : data && tampilAtur && data.pengaturan ? <PengaturanBerkah key={periode}

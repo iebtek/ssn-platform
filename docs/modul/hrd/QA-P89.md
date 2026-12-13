@@ -35,3 +35,7 @@ Perangkat fisik, login Google, Staging dan Production tidak diuji. Tiga skenario
 ## Uji ulang CI 49169663886
 
 Seluruh 87 kasus yang tercatat gagal pada percobaan pertama atau ulang masing-masing profil CI lulus di lokal. Paket terarah menjalankan 297 kasus di Chromium 360, Chromium 1280, dan WebKit 360 dengan Supabase dan Edge contoh. Hasilnya 279 lulus dan 18 dilewati sesuai profil. Termasuk di dalamnya pagination, saklar Pengaturan jadwal, pendaftaran, Wallet, keputusan Owner Freelance, laporan CheckPoint dan kedua tema Beranda CK. Cek tipe, lint, build dan 834 tes unit lulus, dengan dua tes unit dilewati dan tiga peringatan dokumentasi lama pada lint. Paket penuh CI berjalan setelah push.
+
+## Uji ulang CI 49173037553
+
+Klik saklar Pengaturan Seblak Berkah gagal sebelum perbaikan di Chromium dan WebKit 360. Sesudah perbaikan, klik biasa pada 360×640 dan 1280 mematikan saklar, mengunci bonus, dan menyimpan pengaturan. Alur pemilih bulan dan salinan bulan depan juga lulus. Sebanyak 27 tes P56 dan 12 kasus pagination P88 Seblak Berkah lulus di tiga profil browser. Bukti data sintetis tema terang ada pada [360 px](qa-screenshot/p89/seblak-berkah-pengaturan-360-terang.png) dan [1280 px](qa-screenshot/p89/seblak-berkah-pengaturan-1280-terang.png).

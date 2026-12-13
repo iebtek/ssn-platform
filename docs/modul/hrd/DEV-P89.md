@@ -85,3 +85,7 @@ Bukti tes dan batas verifikasi ada di [QA-P89.md](QA-P89.md).
 Gabungan P88 `410bcf27` memperbaiki jarak tabel pendek pada Pengaturan jadwal dan menyelaraskan tes P8e3 dengan lima kontrol pagination. Gabungan masuk lewat `22a31663` tanpa konflik.
 
 BUG-46 memperbarui data sintetis tes pendaftaran, Data Karyawan, Kompensasi dan Freelance serta nama yang dicari tes Jadwal. BUG-47 menyesuaikan tes P90 dengan tombol kalender CheckPoint. BUG-50 mempertahankan nama tautan kaki Beranda CK termasuk panah dan memperbarui tes tautan Perizinan HRD yang kini memuat jumlah pengajuan. BUG-51 menyelaraskan tes P12h dan P8a dengan token merah utama sambil mempertahankan pemeriksaan aturan ikon dan aksi.
+
+## Perbaikan CI 49173037553
+
+Dua job gagal pada klik saklar Pengaturan Seblak Berkah. Wadah form dapat menyusut sampai area tabel tertutup konten di sekitarnya. Form pengaturan kini memakai `formHalaman` dengan `min-w-0` seperti rincian Maintenance. Tinggi form mengikuti isi dan halaman bisa digulir sampai saklar. Daftar Seblak Berkah tetap memakai tata letak daftarnya.
