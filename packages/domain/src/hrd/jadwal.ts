@@ -53,6 +53,11 @@ export function hitungJadwal(anggota: readonly AnggotaJadwal[], butuh: readonly 
   return { aktif: aktif.length, terjadwal, ideal };
 }
 
+export function statusPerbandinganJadwal(terjadwal: number, kebutuhan: number | null) {
+  if (kebutuhan === null) return null;
+  return terjadwal < kebutuhan ? "Kurang" : terjadwal > kebutuhan ? "Lebih" : "Pas";
+}
+
 export type JadwalLintasOutlet = { id: string; outlet_id: string; tanggal: string };
 const pimpinan = (orang: KaryawanJadwal) => orang.jabatan === "SPV" || orang.jabatan === "Wakil SPV";
 const wanita = (orang: KaryawanJadwal) => orang.jenis_kelamin === "Perempuan";

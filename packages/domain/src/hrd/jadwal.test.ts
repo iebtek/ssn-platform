@@ -1,10 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { hitungJadwal, periksaJadwal, pekanDrafJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
+import { hitungJadwal, periksaJadwal, pekanDrafJadwal, statusPerbandinganJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
 
 const anggota: AnggotaJadwal = {
   id: "UJI-01", nama: "Karyawan Uji", jabatan: "Staff", outlet_asal: "01",
   jenis_kelamin: "Perempuan", tampil: true, pola: "1111001",
 };
+
+it.each([[0, 0, "Pas"], [0, null, null], [2, 3, "Kurang"], [4, 3, "Lebih"]] as const)(
+  "membandingkan %s terjadwal dengan kebutuhan %s", (terjadwal, kebutuhan, status) => {
+    expect(statusPerbandinganJadwal(terjadwal, kebutuhan)).toBe(status);
+  },
+);
 
 describe("jadwal Outlet P49", () => {
   it("memilih tanggal terdekat, lalu revisi terbaru pada tanggal sama", () => {

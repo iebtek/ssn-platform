@@ -49,7 +49,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const ambilAturan = useCallback(() => outlet ? bacaAturanDraf(berlaku) : Promise.resolve(undefined), [outlet, berlaku]);
   const ambilLintas = useCallback(() => outlet ? bacaLintasOutlet(outlet, berlaku) : Promise.resolve(undefined), [outlet, berlaku]);
   const ambilOmzet = useCallback(() => {
-    const bulanDraf = new Set(pekan.filter((hari) => !hari.diLuarDraf).map((hari) => hari.tanggal.slice(0, 7) + "-01"));
+    const bulanDraf = new Set(pekan.map((hari) => hari.tanggal.slice(0, 7) + "-01"));
     return !outlet || outlet === "00" ? Promise.resolve([]) : bacaOmzetDraf([...bulanDraf]);
   }, [outlet, pekan]);
   const aturan = useMuatDaftar(ambilAturan);
