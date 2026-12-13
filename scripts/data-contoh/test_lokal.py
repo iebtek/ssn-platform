@@ -94,6 +94,96 @@ class P83(unittest.TestCase):
         storage.assert_not_called()
         self.assertIsNone(jalankan.call_args.args[3])
 
+    def test_isi_bersihkan_foto_baru_saat_perkiraan_berubah(self):
+        data = {
+            "periode_tutup": False, "outlet_nonaktif_dilewati": 1,
+            "terdampak": {"2026-11": 0, "2026-12": 0}, "jalur": ["foto-baru"],
+        }
+        ditolak = {"status": "dibatalkan", "terdampak": {"2026-11": 1, "2026-12": 0}}
+        db_uji = Mock(side_effect=[[data], [ditolak], [["foto-baru", "foto-lama"]]])
+        storage = Mock()
+        self.assertEqual(p83.jalankan("isi", False, db_uji, storage), [ditolak])
+        storage.unggah.assert_called_once_with(["foto-baru"])
+        storage.hapus.assert_called_once_with(["foto-baru"])
+        self.assertIn("READ ONLY", db_uji.call_args_list[0].args[0])
+        self.assertIn("SERIALIZABLE", db_uji.call_args_list[1].args[0])
+
+    def periksa_periode_ditutup(self, cara, cek):
+        awal_foto = cek()["foto_tersedia"]
+        db("""
+            INSERT INTO hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
+            VALUES ('2026-12-01',md5('P83:uji:pelaku')::uuid,'P83-uji','{}','{}');
+        """)
+        try:
+            self.assertEqual(cara("isi", True)[0]["status"], "periode ditutup")
+            self.assertEqual(cek()["foto_tersedia"], awal_foto)
+            self.assertEqual(cek()["karyawan"], 0)
+        finally:
+            db("DELETE FROM hrd.p54_periode_tutup WHERE bulan='2026-12-01' AND tanda_sumber='P83-uji';")
+
+    def periksa_hapus_setelah_diuji(self, cara, cek):
+        awal_berkah = cek()["seblak_berkah"]
+        db("""
+            BEGIN;
+            INSERT INTO hrd.berkah_bulan(bulan) VALUES ('2099-11-01'),('2099-12-01');
+            INSERT INTO hrd.berkah_outlet(bulan,outlet_id,dapat,bonus) VALUES ('2099-11-01','01',false,false);
+            INSERT INTO hrd.berkah_voucher(bulan,voucher,tanggal,mulai,nominal)
+            VALUES ('2099-11-01',1,'2099-11-13','2099-10-23',1);
+            INSERT INTO hrd.berkah_hasil(bulan,voucher,karyawan_id,outlet_id,nama,dasar,status,kejadian,dibayar_pada)
+            SELECT '2099-11-01',1,id,outlet_id,nama_lengkap,'layak','layak','[]',
+              CASE WHEN id='P83-02' THEN statement_timestamp() END
+            FROM hrd.karyawan WHERE id IN ('P83-01','P83-02','P83-03','P83-uji-lama');
+            INSERT INTO hrd.berkah_review(hasil_id,status)
+              SELECT id,'Sudah' FROM hrd.berkah_hasil WHERE bulan='2099-11-01';
+            INSERT INTO hrd.p57_transfer(id,bulan,karyawan_id,jenis,voucher_id,outlet_id,nominal,tanggal,biaya_admin,dibuat_oleh)
+              SELECT md5('P83:uji:transfer')::uuid,bulan,karyawan_id,'seblak_berkah',id,outlet_id,1,'2099-11-13',0,
+                md5('P83:uji:pelaku')::uuid
+              FROM hrd.berkah_hasil WHERE bulan='2099-11-01' AND karyawan_id='P83-03';
+
+            INSERT INTO hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
+            VALUES ('2026-11-01','P83-04',1,statement_timestamp(),'{}');
+            UPDATE hrd.pengajuan SET status='Disetujui',diperiksa=statement_timestamp(),
+              pemeriksa=md5('P83:uji:pelaku')::uuid
+            WHERE pengaju='P83-01' AND jenis='banding' AND tanggal='2026-12-04';
+            INSERT INTO hrd.pengajuan_riwayat(pengajuan_id,aksi,pelaku)
+              SELECT id,'Disetujui',md5('P83:uji:pelaku')::uuid FROM hrd.pengajuan
+              WHERE pengaju='P83-01' AND jenis='banding' AND tanggal='2026-12-04';
+            INSERT INTO hrd.p48_putusan(id,jenis,sumber,subjek,tanggal,putusan,bukti,akun)
+              SELECT md5('P83:uji:foto:'||subjek_id)::uuid,'foto','crew',subjek_id,tanggal,'ok',
+                ARRAY[id],md5('P83:uji:pelaku')::uuid FROM hrd.absen_kejadian
+              WHERE subjek_id IN ('P83-01','P83-04') AND tanggal='2026-11-03' AND jenis='masuk';
+            COMMIT;
+        """)
+        try:
+            hasil = cara("hapus")[0]["hapus"]
+            self.assertEqual(hasil["berkah_hasil"], {"dihapus": 1, "dipertahankan": 2})
+            self.assertEqual(hasil["berkah_review"], {"dihapus": 1, "dipertahankan": 2})
+            self.assertEqual(hasil["pengajuan_riwayat"], {"dihapus": 1, "dipertahankan": 0})
+            self.assertEqual(hasil["p48_putusan"], {"dihapus": 1, "dipertahankan": 1})
+            self.assertGreater(hasil["absen"]["dipertahankan"], 0)
+            self.assertEqual(db("""
+                SELECT json_build_array(
+                  (SELECT count(*) FROM hrd.berkah_hasil WHERE bulan='2099-11-01' AND karyawan_id='P83-uji-lama'),
+                  (SELECT count(*) FROM hrd.berkah_review r JOIN hrd.berkah_hasil h ON r.hasil_id=h.id
+                    WHERE h.bulan='2099-11-01' AND h.karyawan_id='P83-uji-lama'),
+                  (SELECT count(*) FROM hrd.berkah_voucher WHERE bulan='2099-11-01'),
+                  (SELECT count(*) FROM hrd.pengajuan WHERE pengaju='P83-01' AND jenis='banding'),
+                  (SELECT count(*) FROM hrd.p54_slip_resmi WHERE karyawan_id='P83-04'));
+            """), [[1, 1, 1, 0, 1]])
+            status_berkah = cek()["seblak_berkah"]
+            self.assertEqual(status_berkah["bulan_diatur"], awal_berkah["bulan_diatur"] + 1)
+            self.assertEqual(status_berkah["voucher_belum_dikunci"], awal_berkah["voucher_belum_dikunci"] + 1)
+        finally:
+            db("""
+                DELETE FROM hrd.p57_transfer WHERE id=md5('P83:uji:transfer')::uuid;
+                DELETE FROM hrd.berkah_review r USING hrd.berkah_hasil h WHERE r.hasil_id=h.id AND h.bulan='2099-11-01';
+                DELETE FROM hrd.berkah_hasil WHERE bulan='2099-11-01';
+                DELETE FROM hrd.berkah_voucher WHERE bulan='2099-11-01';
+                DELETE FROM hrd.berkah_outlet WHERE bulan='2099-11-01';
+                DELETE FROM hrd.berkah_bulan WHERE bulan IN ('2099-11-01','2099-12-01');
+                DELETE FROM hrd.p54_slip_resmi WHERE bulan='2026-11-01' AND karyawan_id='P83-04';
+            """)
+
     def test_supabase_lokal(self):
         if JALUR not in PORT or (JALUR != "1" and os.environ.get("GITHUB_ACTIONS") != "true"):
             self.skipTest("Pilih Supabase lokal jalur 1 atau jalur CI.")
@@ -149,6 +239,8 @@ class P83(unittest.TestCase):
         self.assertEqual(awal["karyawan"], 0, "DB uji harus bebas data contoh P83.")
         self.assertEqual(awal["bulan"][BULAN]["terdampak"], 0)
         self.assertFalse(awal["bulan"][BULAN]["tertutup"])
+        self.assertFalse(awal["bulan"]["2026-12"]["tertutup"])
+        self.periksa_periode_ditutup(cara, cek)
         sebelum = db("SELECT to_json(md5(coalesce(json_agg(to_jsonb(k) ORDER BY id)::text,''))) FROM hrd.karyawan k;")
         versi = db("""INSERT INTO hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
             VALUES ('01','2026-11-20','Jadwal uji lama','owner') RETURNING id;""")[0]
@@ -164,6 +256,7 @@ class P83(unittest.TestCase):
             self.assertEqual(gagal["status"], "dibatalkan")
             self.assertEqual(gagal["terdampak"][BULAN], 1)
             batal = cek()
+            self.assertEqual(batal["foto_tersedia"], awal["foto_tersedia"])
             for jenis in ("karyawan", "jadwal", "absen", "pengajuan"):
                 self.assertEqual(batal[jenis], 0)
             berhasil = cara("isi", True)[0]
@@ -182,6 +275,7 @@ class P83(unittest.TestCase):
                 hrd.jadwal_versi_pada('01',date '2026-11-20'));"""), [[None, [], versi]])
             tarif = simpan_gaji_uji()
             periksa_gaji()
+            self.periksa_hapus_setelah_diuji(cara, cek)
         finally:
             cara("hapus")
             db(f"""DELETE FROM hrd.jadwal_outlet_anggota WHERE versi_id={versi};
@@ -191,8 +285,21 @@ class P83(unittest.TestCase):
                 db(f"DELETE FROM hrd.gaji_tarif_umum WHERE revisi={tarif};")
         self.assertEqual(cek(), awal)
         self.assertEqual(db("SELECT to_json(md5(coalesce(json_agg(to_jsonb(k) ORDER BY id)::text,''))) FROM hrd.karyawan k;"), sebelum)
-        self.assertEqual(cara("isi")[0]["status"], "terisi")
-        cara("hapus")
+        db("UPDATE hrd.outlet SET aktif=false WHERE id='05';")
+        try:
+            hasil_ulang = cara("isi")[0]
+            self.assertEqual(hasil_ulang["status"], "terisi")
+            self.assertEqual(hasil_ulang["outlet_nonaktif_dilewati"], 1)
+            self.assertEqual(cek()["karyawan"], 10)
+            self.assertEqual(db("""
+                SELECT json_build_array(
+                  (SELECT count(*) FROM hrd.pengajuan WHERE pengaju='P83-01'
+                    AND jenis='banding' AND status='Menunggu HRD'),
+                  (SELECT count(*) FROM hrd.p48_putusan WHERE subjek='P83-01' AND sumber='crew'));
+            """), [[1, 0]])
+        finally:
+            cara("hapus")
+            db("UPDATE hrd.outlet SET aktif=true WHERE id='05';")
         self.assertEqual(cek(), awal)
 
 
