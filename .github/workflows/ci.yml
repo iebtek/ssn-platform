@@ -181,6 +181,9 @@ jobs:
           cp -R supabase/functions/dokumen-sinkron "$fungsi/dokumen-sinkron"
           node scripts/supabase/siapkan-fungsi.mjs "$fungsi"
           node --test "$fungsi/dokumen-sinkron/index.test.ts"
+      - name: Uji data contoh P83 pada Supabase lokal
+        if: steps.scope.outputs.db == 'true'
+        run: python3 -B scripts/data-contoh/test_lokal.py
       - name: Uji kunci transaksi Periode gaji
         if: steps.scope.outputs.db == 'true'
         run: node tests/p54-kunci-bersamaan.mjs "supabase_db_$SUPABASE_CI_PROJECT"
