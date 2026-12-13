@@ -94,18 +94,46 @@ Tes P76 tetap mengukur batas 32 px. Tes P8e3 memeriksa satu baris, lebar yang mu
 
 Uji cepat Chromium 360 lulus 17/17. Dari 390 kasus pada Chromium 360, Chromium 1280 dan WebKit 360, 386 langsung lulus dan satu cek keseragaman dilewati di WebKit sesuai cakupan P9n. Tiga kasus reset Kompensasi tersendat saat fungsi lokal belum dijalankan (dua lulus pada retry dan satu gagal). Ketiganya lulus saat diulang dengan fungsi lokal aktif dalam mode contoh yang dipakai CI. Total 389 kasus lulus dan satu dilewati. CI setelah push dipantau PM.
 
+## Tinjauan lanjutan P88
+
+Galat muat ulang Pembayaran Supplier direproduksi sesudah dua faktur ditandai lunas pada browser lokal. Sebelum perbaikan, faktur tersisa tampil tanpa galat dan tombol Coba lagi. Tes memeriksa satu galat yang dapat dicoba ulang, centang faktur serta supplier yang terkunci, kunci yang bertahan selama Coba lagi, dan subtotal Rp3.000 ketika data segar sudah tersedia.
+
+Paket gabungan pertama lulus 621 kasus pada Chromium 360, Chromium 1280 dan WebKit 360. P8e3 tetap mengukur satu baris pada HP. P76 tetap memakai batas 32 px pada jarak Tangga Kebutuhan Orang. Pengukuran berikutnya menemukan tiga kondisi tambahan. Snapshot versi Jadwal pernah terpotong di HP, catatan aturan Seblak Berkah menghalangi klik kontrol, dan pagination Beranda HRD mencapai dasar wadah dengan jarak 0 px. Riwayat Harga Beli Inventori Stok juga sempat terpotong saat pemilih ukuran berubah pada laptop. Tes tiap kasus mengukur lagi sesudah tata letak diperbaiki. Putaran lanjutan lulus 243 kasus dan menemukan sembilan kegagalan bantalan Beranda. Kesembilan kasus itu lulus pada putaran akhir bersama sembilan tes P86. Beranda terukur 16 px setelah gulir pada ketiga profil. Snapshot Jadwal terukur 16–93 px dan Riwayat Harga Beli 16–24 px. Pada Pengaturan Seblak Berkah, bilah menerima klik dan catatan tetap berada di bawah tabel.
+
+Tes cepat akhir lulus 50/50. Typecheck, lint, unit, build standar, dan build dengan Supabase lokal lulus. Lint menampilkan tiga peringatan yang juga ada sebelum tinjauan. Uji kunci bersamaan P54 lulus pada database lokal bersih.
+
+### Pemakai yang diukur pada tinjauan
+
+| Layar | Peran sintetis | Data uji |
+|---|---|---|
+| Broadcast, Dokumen, Kategori dokumen, Data Karyawan, Beranda HRD | Owner, Manager, HRD | 25, 26, 117 |
+| Jadwal, Riwayat versi, Snapshot versi dan dialog Tambah orang | Owner, Manager, HRD | 25, 26, 117. Pola contoh diperiksa di bawah ambang. |
+| Pengaturan Jadwal | Owner, Manager, HRD | Jam kerja dan Butuh per hari 25, 26, 117. Omzet dan Tanggal merah 25, 26, 30 tanggal sah. Denda dan Tangga mengikuti batas maksimal jenjang server. |
+| Pengaturan gaji | Owner, Manager, HRD | Per karyawan 25, 26, 117. Tarif umum memakai daftar komponen tetap. |
+| Ambil barang | Owner, Manager, Logistik | 25, 26, 117 |
+| Atur rute, Laporan CheckPoint, Maintenance | Owner, Manager | 25, 26, 117. Hari rute terbatas tujuh hari. |
+| Tugas maintenance | Logistik | 25, 26, 117 |
+| Riwayat Karyawan dan Riwayat Akses dari Pengguna | Riwayat Owner, Manager, HRD. Akses Owner dan HRD. | Riwayat 5, 6, 117. Akses 25, 26, 117. |
+| Pengaturan Seblak Berkah dan Status Outlet | Owner, Manager, HRD, Finance | 25, 26, 117 |
+| Jadwal Outlet, Freelance, Lapor kerusakan, Pengajuan saya | Crew | 25, 26, 117 |
+| Panduan dan Pengumuman | Owner, Manager, HRD, Crew | 25, 26, 117 |
+| Payslip saya | Owner, Manager, HRD, Finance, Inventory, Purchasing, Logistik, Crew | 25, 26, 117 periode sintetis |
+| Riwayat absen | Crew | 25, 26, 30 hari pada satu bulan |
+| Purchase Order, Faktur Pembelian, Penjualan, Rencana Produksi, Pergerakan Stok, Riwayat Harga Beli dan Stok Opname | Owner, Manager, Inventory, Purchasing, Finance | 10, 11, 117 item. Satu kelompok barang Opname bisa merender lebih dari satu baris visual. |
+
+[Data ukur per skenario dan profil](qa-screenshot/p88/pagination-tinjauan.csv) memuat 4.455 pengukuran dari 330 kombinasi skenario, peran, dan profil yang lulus. Kolom CSV mencatat tahap, posisi, potongan dan jarak dalam piksel. Urutan nilai tiap kontrol mengikuti pemilih ukuran, halaman pertama, sebelumnya, berikutnya, dan terakhir. Panjang 117 juga diukur setelah memilih 50, menuju akhir dan kembali ke awal. Kartu ringkasan berkomponen TabelKartuRingkas bergulir di dalam kartu. Jumlah bagian Total Kebutuhan Bahan pada Rencana Produksi mengikuti kelompok masak dan packing. Barisnya dapat panjang dengan jumlah kelompok tetap.
+
+| Layar | HP 360×800 | Laptop 1280×720 |
+|---|---|---|
+| Beranda HRD | [Terang](qa-screenshot/p88/beranda-hrd-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/beranda-hrd-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/beranda-hrd-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/beranda-hrd-pagination-1280-gelap.png) |
+| Snapshot Jadwal | [Terang](qa-screenshot/p88/snapshot-jadwal-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/snapshot-jadwal-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/snapshot-jadwal-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/snapshot-jadwal-pagination-1280-gelap.png) |
+| Pengaturan Seblak Berkah | [Terang](qa-screenshot/p88/pengaturan-seblak-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/pengaturan-seblak-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/pengaturan-seblak-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/pengaturan-seblak-pagination-1280-gelap.png) |
+| Riwayat Harga Beli | [Terang](qa-screenshot/p88/detail-harga-beli-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/detail-harga-beli-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/detail-harga-beli-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/detail-harga-beli-pagination-1280-gelap.png) |
+
 ## Belum terbukti
 
-### Sisa pengukuran pagination
-
-| Pemakai | Status dan alasan |
-|---|---|
-| Jadwal, Beranda HRD, Pengaturan jadwal, Data Karyawan dan dialog tambah orang/pola | Alur P86 dan inventaris kode diperiksa. Geometri setiap ambang masih memerlukan fixture versi jadwal, daftar calon karyawan, dan riwayat lintas tanggal. |
-| Broadcast, Dokumen, Pengguna, Ambil barang, Atur rute, Laporan CheckPoint, Maintenance dan Tugas maintenance | Pemakai tercatat di DEV. Pengukuran panjang per peran belum dijalankan karena tiap daftar memerlukan respons lokal yang sesuai status, bukti, atau cakupan Outlet-nya. |
-| Detail item Purchase Order, Penjualan, Rencana Produksi, Inventori Stok dan Stok Opname | Daftarnya telah masuk matriks CK. Rincian dengan ukuran halaman tetap masih perlu fixture dokumen atau aktivitas stok di atas ambangnya. |
-| Antarmuka Crew lain seperti Jadwal, Freelance, Lapor kerusakan, Panduan, Pengajuan, Pengumuman dan Payslip saya | Regresi Crew Riwayat absen dan Payslip ikut paket. Bukti geometri semua daftar Crew perlu fixture terikat akun dan kontrak per layar. Riwayat harian dibatasi panjang bulan kalender. |
-| Kartu terbuka yang memakai TabelKartuRingkas | Tidak berlaku untuk kontrol halaman. Komponen memakai gulir pada wadahnya. Detail keterlambatan P58 dan panel Beranda P86 ikut regresi. |
-| Pengaturan gaji dan Pengaturan Seblak Berkah | Regresi perilaku tab ikut paket. Ukuran semua tab tarif per peran dan ambang belum diukur. Pengaturan Seblak Berkah memakai jumlah Outlet aplikasi yang berada di bawah ambang pada data lokal. |
+- Pengukuran memakai respons dan sesi sintetis lokal. Cakupan akun nyata, riwayat produksi, kondisi perangkat fisik dan penempatan hotfix pada lingkungan rilis belum diperiksa.
+- Keputusan nominal slip ketika TF 2 sudah dibayar dengan denda atribut dan ada perubahan sah masih menunggu Owner. Uji lokal membuktikan penahanan versi dalam kasus tersebut dan rekonsiliasi nominal TF 1 beku.
 
 ### Lingkungan
 - Belum ada uji kamera, GPS, iPhone, Google atau akun nyata. Tes lokal memakai data sintetis. Pratinjau cabang dan CI berada di luar putaran uji lokal.

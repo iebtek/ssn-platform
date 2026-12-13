@@ -108,7 +108,7 @@ function DashboardHRD() {
   const foto = "/head-office/periksa-foto/" + (data?.foto.sejak ? "?sejak=" + data.foto.sejak : "");
   const rekap = "/head-office/rekap-absen/";
   const gaji = "/head-office/periode-gaji/" + (data ? "?bulan=" + data.gaji.bulan.slice(0, 7) + "#temuan-periode" : "");
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section className="grid min-w-0 shrink-0 gap-4 pb-4">
     <header>
       <h1 className={judulHalaman}>Beranda HRD</h1>
       {data && <p className="text-sm text-muted-foreground">{tanggalLengkap.format(tanggal(data.hari))}

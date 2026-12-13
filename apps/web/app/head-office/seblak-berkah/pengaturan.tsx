@@ -129,12 +129,14 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
         </Isian>
       </div>
     </section>
-    <h2 className="font-semibold">Per Outlet · {namaBulan(bulan)}</h2>
-    <TabelCK judul="Pengaturan per Outlet" kolom={kolomOutlet} toolbar={null} page={halaman} setPage={setHalaman}
-      menyegarkan={menyegarkan} rows={outletTampil.map((o) => ({
-        id: o.id, sel: selOutlet(o, blokir, (nilai) => setOutlet((lama) => ({ ...lama, [o.id]: { ...lama[o.id], ...nilai } }))),
-      }))} />
-    <p className="text-sm text-muted-foreground">Bonus checkpoint hanya dapat menyala saat Outlet menerima Seblak Berkah.</p>
+    <section className="grid min-w-0 gap-4">
+      <h2 className="font-semibold">Per Outlet · {namaBulan(bulan)}</h2>
+      <TabelCK judul="Pengaturan per Outlet" kolom={kolomOutlet} toolbar={null} page={halaman} setPage={setHalaman}
+        menyegarkan={menyegarkan} rows={outletTampil.map((o) => ({
+          id: o.id, sel: selOutlet(o, blokir, (nilai) => setOutlet((lama) => ({ ...lama, [o.id]: { ...lama[o.id], ...nilai } }))),
+        }))} />
+      <p className="text-sm text-muted-foreground">Bonus checkpoint hanya dapat menyala saat Outlet menerima Seblak Berkah.</p>
+    </section>
     <section className="space-y-2 rounded-lg border bg-card p-4">
       <h2 className="font-semibold">Aturan kelayakan</h2>
       <ul className="list-inside list-disc space-y-1 text-sm">
