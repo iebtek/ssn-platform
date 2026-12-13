@@ -40,9 +40,15 @@ Tangkapan terang dan gelap lokal ada di [qa-screenshot/p86](qa-screenshot/p86/).
 
 Pada 360 px, [Analisa lokal](qa-screenshot/p86/jadwal-analisa-terbuka-360-terang.png) memakai kolom Hari beku dan Status kedua, mengikuti [contoh tabel kartu](../../panduan/referensi-kartu/desain-kartu-ringkasan.html). Di laptop, formulir memakai satu garis kontrol. Hasil Chromium 360 yang diubah ke 1024 px menunjukkan posisi atas sama dan tinggi 35,97–36 px. Pada 1280 px posisi atas sama dan semua tinggi 36 px. Pada 768 px kedua isian sejajar di atas sepasang tombol.
 
+## Tindak lanjut CI 49145338528
+
+- Penjaga bilah gagal di Chromium 360 dan 1280. Data tiruan Jadwal belum mengirim tanggal paling awal yang boleh dipilih. Data tiruan kini mengikuti tipe respons Jadwal P86. Pemilih tombol Broadcast di tes yang sama dibatasi ke kepala halaman karena kondisi daftar kosong juga punya tombol dengan nama yang sama.
+- Tes Void seluruh produk sempat gagal di Chromium 360 dan lulus pada retry CI. Artefak browser menunjukkan pesan tanggal rencana sudah dipakai sebelum aplikasi mengirim permintaan simpan. Tes itu memakai rentang tanggal tersendiri dan tetap menguji simpan serta Void lewat layar.
+- Uji ulang penjaga bilah, Void produksi, dan P86 lulus 45 skenario pada Chromium 360 dan 45 skenario pada Chromium 1280. Empat pengulangan tes produksi dan dialog dengan tiga worker lulus 44 skenario.
+
 ## Yang belum bisa dibuktikan
 
-- CI GitHub setelah push belum tersedia pada saat laporan ini ditulis.
+- CI GitHub untuk commit perbaikan masih menunggu pemantau PM.
 - Uji Owner di Staging, login Google nyata, iPhone asli, kamera/GPS asli, dan data produksi belum dilakukan.
 - Satu skenario lintas proyek dilewati sesuai filter proyek yang sudah ada di konfigurasi Playwright.
 - Perbandingan visual berdampingan memakai tangkapan lokal dan mockup repo. Tidak ada data Staging yang disalin sebagai acuan.
