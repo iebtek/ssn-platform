@@ -9,6 +9,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
+from urllib.error import HTTPError, URLError
 
 import data_contoh as p83
 from foto import Storage
@@ -93,6 +94,37 @@ class P83(unittest.TestCase):
             p83.main()
         storage.assert_not_called()
         self.assertIsNone(jalankan.call_args.args[3])
+
+    def test_storage_memisahkan_galat_http_dan_koneksi(self):
+        ref = p83.wallet.STAGING["project_id"]
+        isi = Mock(spec=BytesIO)
+        for galat, pesan in (
+            (HTTPError("alamat-uji", 403, "pesan-uji", {}, isi), "HTTP 403"),
+            (HTTPError("alamat-uji", "kode-uji", "pesan-uji", {}, isi), "galat HTTP"),
+            (URLError("pesan-uji"), "koneksi gagal."),
+        ):
+            with self.subTest(pesan=pesan), patch.object(p83.wallet, "build_opener") as buat:
+                buat.return_value.open.side_effect = galat
+                with self.assertRaises(p83.wallet.GalatTahap) as hasil:
+                    p83.ambil_kunci_storage(ref, "akses-uji")
+                self.assertEqual(str(hasil.exception), "Storage P83 / Management API: " + pesan)
+        isi.read.assert_not_called()
+
+    def test_storage_memisahkan_respons_rusak_dan_kunci_tidak_tersedia(self):
+        ref = p83.wallet.STAGING["project_id"]
+        for isi, pesan in (
+            (b"penanda-uji", "respons tidak valid."),
+            (b'{"galat":"penanda-uji"}', "respons tidak valid."),
+            (b'["penanda-uji"]', "respons tidak valid."),
+            (b'[{"name":"service_role","api_key":"penanda-uji"}]', "respons tidak valid."),
+            (b'[{"name":"service_role","api_key":null}]', "kunci server Staging tidak tersedia."),
+            (b'[]', "kunci server Staging tidak tersedia."),
+        ):
+            with self.subTest(pesan=pesan), patch.object(p83.wallet, "build_opener") as buat:
+                buat.return_value.open.return_value = BytesIO(isi)
+                with self.assertRaises(p83.wallet.GalatTahap) as hasil:
+                    p83.ambil_kunci_storage(ref, "akses-uji")
+                self.assertEqual(str(hasil.exception), "Storage P83 / Management API: " + pesan)
 
     def test_isi_bersihkan_foto_baru_saat_perkiraan_berubah(self):
         data = {

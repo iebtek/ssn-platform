@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import re
 import sys
+from urllib.error import HTTPError
 
 from foto import Storage
 
@@ -40,20 +41,34 @@ def ambil_kunci_storage(ref, akses):
     ref = pastikan_ref_staging(ref)
     if not akses.strip():
         raise ValueError("SUPABASE_ACCESS_TOKEN belum tersedia.")
+    tahap = "Storage P83 / Management API"
     alamat = f"https://api.supabase.com/v1/projects/{ref}/api-keys?reveal=true"
-    with wallet.diagnosis("Storage P83 / Management API"):
+    try:
         permintaan = wallet.Request(alamat, headers={"Authorization": f"Bearer {akses}"})
         with wallet.build_opener(wallet.NoRedirect()).open(permintaan, timeout=15) as respons:
-            pilihan = [
-                baris.get("api_key") for baris in json.load(respons)
-                if baris.get("name") == "service_role" and baris.get("type") in (None, "legacy")
-            ]
-        if len(pilihan) != 1 or not isinstance(pilihan[0], str):
-            raise wallet.GalatTahap("Kunci server Staging tidak tersedia.")
-        kunci = pilihan[0]
-        if not re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2}", kunci):
-            raise wallet.GalatTahap("Respons kunci server Staging tidak valid.")
-        return kunci
+            daftar = json.load(respons)
+    except HTTPError as galat:
+        galat.close()
+        kode = galat.code
+        detail = f"HTTP {kode}" if type(kode) is int and 100 <= kode <= 599 else "galat HTTP"
+        raise wallet.GalatTahap(f"{tahap}: {detail}") from None
+    except OSError:
+        raise wallet.GalatTahap(f"{tahap}: koneksi gagal.") from None
+    except (ValueError, RecursionError):
+        raise wallet.GalatTahap(f"{tahap}: respons tidak valid.") from None
+
+    if not isinstance(daftar, list) or not all(isinstance(baris, dict) for baris in daftar):
+        raise wallet.GalatTahap(f"{tahap}: respons tidak valid.")
+    pilihan = [
+        baris.get("api_key") for baris in daftar
+        if baris.get("name") == "service_role" and baris.get("type") in (None, "legacy")
+    ]
+    if len(pilihan) != 1 or not isinstance(pilihan[0], str):
+        raise wallet.GalatTahap(f"{tahap}: kunci server Staging tidak tersedia.")
+    kunci = pilihan[0]
+    if not re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2}", kunci):
+        raise wallet.GalatTahap(f"{tahap}: respons tidak valid.")
+    return kunci
 
 
 def storage_staging(ref, env):
