@@ -14,7 +14,7 @@
 - Rincian dan Payslip saya memakai FormatPayslip P54. PDF membuat salinan tampilan yang sama dengan pencetak A4 CK. Payslip saya memakai judul, tabel, status, aksi ikon dan pagination dari pola Riwayat absen/Supplier.
 - Aksi Gaji TF 2 memakai menu P57 dan ikon WA dari CK. Server memeriksa ulang status bayar dan keberadaan nomor saat popup dibuka. Dialog tanpa lampiran mengikuti dialog PO dan muncul dari bawah pada HP.
 - Templat awal disimpan di pengaturan database. Isian dinamisnya adalah nama panggilan, periode, dan tautan Payslip saya. Finance dapat menyunting pesan di popup untuk penerima itu. WhatsApp dibuka dengan isian siap diperiksa oleh Finance.
-- Catatan K12 diperbarui sesuai keputusan 72 A dan persetujuan PM. Migrasi P58 memakai nomor 20261220005800 hingga 20261220005805, di atas 20261220005712 yang ditemukan di main dan semua kepala cabang Codex di GitHub saat penamaan.
+- Catatan K12 diperbarui sesuai keputusan 72 A dan persetujuan Orchestrator. Migrasi P58 memakai nomor 20261220005800 hingga 20261220005805, di atas 20261220005712 yang ditemukan di main dan semua kepala cabang Codex di GitHub saat penamaan.
 
 ## Cara uji Owner di HP
 
@@ -24,7 +24,7 @@
 4. Masuk sebagai karyawan uji. Buka lonceng atau Data diri › Payslip saya. Buka dan unduh slip. Coba akun karyawan lain satu Outlet untuk mengecek akses.
 5. Pada periode yang masih terbuka, simpan perubahan nominal P55. Periksa pesan lonceng baru, versi terbaru di Payslip saya, dan pilihan versi lama di Rincian gaji HRD.
 
-## Sisa untuk PM
+## Sisa untuk Orchestrator
 
 - Pasang migrasi dan Edge periode-gaji serta wallet-kirim melalui jalur Staging. Cocokkan pekerja revisi dengan konfigurasi penjadwal P54 dan uji pengiriman WA/unduhan di HP asli.
 - Penerbitan awal mengikuti transaksi TF 2 yang berjalan melalui jalur P58. Rekonstruksi isi slip untuk pembayaran lama memerlukan salinan data historis yang dapat diverifikasi.

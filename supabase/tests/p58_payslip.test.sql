@@ -107,5 +107,36 @@ select pg_temp.sebagai('owner');
 select is(jsonb_array_length(hrd_p58_riwayat(pg_temp.bulan(),'P58-A')),2,'Owner dapat membaca versi lama');
 reset role;
 
+
+-- Simulasikan data lama: undangan nonaktif masih tertaut ke karyawan.
+-- Alur admin saat ini mewajibkan Resign untuk akun tertaut.
+alter table public.undangan disable trigger jaga_undangan;
+update public.undangan u set aktif=false from public.profil p
+  where p.id=pg_temp.uid('crew') and u.id=p.undangan_id;
+alter table public.undangan enable trigger jaga_undangan;
+set local role authenticated;
+select pg_temp.sebagai('crew');
+select is(public.peran_saya(),null,'Undangan nonaktif mencabut peran lama');
+select is(hrd_p58_slip_saya(),'[]'::jsonb,'Akun nonaktif tidak dapat membaca slip dengan sesi lama');
+set local role hrd_p58_pembaca;
+select is((select count(*) from hrd.p54_slip_resmi where karyawan_id='P58-A'),0::bigint,
+  'RLS menutup jalur milik sendiri untuk undangan nonaktif');
+reset role;
+
+update public.undangan u set aktif=true from public.profil p
+  where p.id=pg_temp.uid('crew') and u.id=p.undangan_id;
+set local role authenticated;
+select is(public.peran_saya(),'crew'::public.peran,'Akun aktif kembali punya peran sebelum resign');
+reset role;
+update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1,
+  jenis_resign='baik-baik' where id='P58-A';
+set local role authenticated;
+select is(public.peran_saya(),null,'Tanggal keluar yang lewat mencabut peran lama');
+select is(hrd_p58_slip_saya(),'[]'::jsonb,'Akun resign tidak dapat membaca slip dengan sesi lama');
+set local role hrd_p58_pembaca;
+select is((select count(*) from hrd.p54_slip_resmi where karyawan_id='P58-A'),0::bigint,
+  'RLS menutup jalur milik sendiri setelah resign');
+reset role;
+
 select * from finish();
 rollback;
