@@ -12,6 +12,7 @@ import { BilahPilihanTabel, CentangTabel, type PilihanBanyakTabel } from "./tabe
 import { statusPilihSemua } from "./tabel-status-pilihan";
 import { TombolAksi } from "./tombol-aksi";
 import { potongKelompok } from "./paging-kelompok";
+import { wadahTabelDaftar } from "./kelas-tabel";
 import { siapkanKolomTab } from "./kolom-per-tab";
 
 export { tombolUtamaHP, judulHalaman, formHalaman } from "./kelas-tabel";
@@ -117,7 +118,7 @@ export function TabelCK({
       {pilihan && <BilahPilihanTabel pilihan={pilihan} ids={dipilih} tersedia={tersedia.length} />}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
-        className="relative @container min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
+        className={wadahTabelDaftar + " @container"}
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
         <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul}

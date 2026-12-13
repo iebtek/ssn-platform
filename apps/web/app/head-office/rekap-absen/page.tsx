@@ -33,13 +33,15 @@ function Rekap() {
   const hari = hariIni();
   const sekarang = hari.slice(0, 7);
   const belum = query.get("belum") === hari;
-  const bulan = bulanRekap(query.get("bulan"), sekarang);
-  const outlet = query.get("outlet") ?? "";
+  const bulanUrl = bulanRekap(query.get("bulan"), sekarang);
+  const outletUrl = query.get("outlet") ?? "";
+  const [bulan, setBulan] = useState(bulanUrl);
+  const [outlet, setOutlet] = useState(outletUrl);
   const [tab, setTab] = useState(query.get("tab") === "perlu-dicek" ? "cek" : "orang");
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [ids, setIds] = useState<string[]>([]);
-  const ambil = useCallback(() => bacaRekapAbsen(bulan, outlet), [bulan,outlet]);
+  const ambil = useCallback(() => bacaRekapAbsen(bulan, outlet), [bulan, outlet]);
   const hasil = useMuatDaftar(ambil);
   const data = hasil.data;
   const [opsiOutlet, setOpsiOutlet] = useState<RekapAbsen["outlet"]>([]);
@@ -59,6 +61,8 @@ function Rekap() {
       if (nilai) params.set(kunci, nilai);
       else params.delete(kunci);
     }
+    if (perubahan.bulan) setBulan(perubahan.bulan);
+    if ("outlet" in perubahan) setOutlet(perubahan.outlet);
     reset();
     const tujuan = rekapPath + (params.size ? "?" + params : "");
     if (simpanRiwayat) router.push(tujuan, { scroll: false });
@@ -134,6 +138,11 @@ function HalamanRekap() {
   return useSearchParams().has("karyawan") ? <Rincian /> : <Rekap />;
 }
 
+function HalamanRekapBerubah() {
+  const query = useSearchParams();
+  return <HalamanRekap key={query.toString()} />;
+}
+
 export default function Page() {
-  return <AksesKomunikasi peran={["hrd","owner","manager"]}><Suspense><HalamanRekap /></Suspense></AksesKomunikasi>;
+  return <AksesKomunikasi peran={["hrd","owner","manager"]}><Suspense><HalamanRekapBerubah /></Suspense></AksesKomunikasi>;
 }
