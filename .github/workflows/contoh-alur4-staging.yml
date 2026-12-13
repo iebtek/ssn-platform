@@ -1,0 +1,31 @@
+name: Data contoh Alur 4 P90 Staging
+on:
+  workflow_dispatch:
+    inputs:
+      aksi:
+        description: "Cek baca saja. Isi sekali oleh Orchestrator. Hapus hanya dengan izin Owner."
+        required: true
+        type: choice
+        options: [cek, isi, hapus]
+        default: cek
+permissions:
+  contents: read
+concurrency:
+  group: migrasi-ssn-staging-refs/heads/main
+  cancel-in-progress: false
+jobs:
+  contoh-alur4:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.aksi == 'cek' || github.run_attempt == 1)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Kelola data contoh P90
+        env:
+          AKSI_P90: ${{ inputs.aksi }}
+          STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
+          STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+          STAGING_DB_CA: ${{ secrets.STAGING_DB_CA }}
+        run: python3 -B scripts/data-contoh/p90.py "$AKSI_P90"
