@@ -110,8 +110,9 @@
   .agent-eta { margin-top: 5px; color: var(--strong); font-size: 12px; }
   .stage-pass { color: #8fdda0; }
   .stage-fail { color: var(--red); }
-  .agent-wait { margin-top: 2px; font-size: 11px; }
-  .agent-wait:not(.stage-pass, .stage-fail) { color: var(--yellow); }
+  .agent-wait { margin-top: 2px; font-size: 11px; overflow-wrap: anywhere; }
+  .agent-wait:not(.stage-pass, .stage-fail, .stage-pending) { color: var(--yellow); }
+  .agent-wait.stage-pending { color: var(--dim); }
   .stage-running { color: #9fc2ff; }
   .agent-task { margin-top: 5px; color: var(--strong); font-weight: 650; overflow-wrap: anywhere; }
   .agent-branch { display: block; font-size: 11px; color: var(--dim); overflow-wrap: anywhere; }
@@ -545,6 +546,9 @@
         <div id="queue-guide-statuses"><h3>Status antrean</h3></div>
         <div id="queue-guide-priority"><h3>Agent prioritas</h3></div>
       </div>
+      <dl>
+        <div><dt>Status agent Selesai:</dt> <dd><span class="status-queued">Kuning</span> berarti tugas sengaja tertahan dan alasannya tercatat. <span class="stage-fail">Merah</span> berarti perlu dicek setelah lebih dari 30 menit tanpa gerakan dan tanpa alasan tertulis.</dd></div>
+      </dl>
     </section>
     <section aria-labelledby="guide-title">
       <h2 id="guide-title">Cara baca angka</h2>

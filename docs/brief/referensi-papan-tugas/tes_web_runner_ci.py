@@ -484,6 +484,77 @@ class DataTest(unittest.TestCase):
             self.assertEqual(("HRD", "M4–M6"), (tasks[0]["modul"], tasks[0]["epic"]))
             self.assertEqual("", tasks[1]["epic"])
 
+    def test_tertahan_valid_dan_diabaikan_saat_sudah_masuk_main(self):
+        self.tulis("agents.json", [dict(agent="C#1", brief="P81", cabang="codex/p81", judul="Tugas contoh")])
+        bukti = dict(git=lambda *_: "kepala", kepala_cabang=lambda *_: "kepala", log=[])
+        tahan = dict(alasan="Tunggu hasil tinjauan", sejak="2026-12-13 06:12")
+        hasil = dict(reason=tahan["alasan"], since="2026-12-13T06:12:00+07:00")
+
+        def agent():
+            return panel.lokal(self.root, self.root, self.root, KINI, {})[1][0]
+
+        with patch.object(panel, "bukti_kartu", return_value=bukti):
+            for nilai in (None, [], "teks", {}, {"sejak": tahan["sejak"]}, dict(tahan, alasan=" "),
+                          dict(tahan, sejak=612), dict(tahan, sejak="2026-02-30 06:12"), tahan):
+                with self.subTest(nilai=nilai):
+                    self.tulis("papan.json", {"todo": [{"kode": "P81", "tertahan": nilai}]})
+                    self.assertEqual(hasil if nilai == tahan else None, agent().get("held"))
+
+            bukti.update(log=[("gabung", "Gabung P81: Tugas contoh")],
+                         pilih_main=lambda *_: None)
+            sedang_ci_main = agent()
+            self.assertEqual("running", sedang_ci_main["stages"]["main"])
+            self.assertEqual("main_pending", sedang_ci_main["notice"])
+            self.assertNotIn("held", sedang_ci_main)
+
+            bukti.update(pilih_main=lambda *_: {"status": "completed", "conclusion": "success"},
+                         leluhur=lambda *_: True, migrasi=[{"status": "completed", "conclusion": "success",
+                                                            "headSha": "gabung"}])
+            menunggu_owner = agent()
+            self.assertEqual("pass", menunggu_owner["stages"]["main"])
+            self.assertEqual("staging", menunggu_owner["notice"])
+            self.assertNotIn("held", menunggu_owner)
+
+    def test_gerakan_agent_selesai_memakai_sumber_terbaru_dan_batas_menit(self):
+        mulai = (KINI - timedelta(minutes=90)).timestamp()
+        self.tulis("papan.json", {"todo": [{"kode": "P81"}]})
+        self.tulis("agents.json", [dict(agent="C#1", brief="P81", cabang="codex/p81", judul="Tugas contoh", mulai=mulai)])
+        bukti = dict(git=lambda *_: "kepala", kepala_cabang=lambda *_: "kepala", log=[])
+        ci = dict(status="pass", run=123, duration=5, headSha="kepala", simbol="✅")
+
+        def agent(run):
+            return panel.lokal(self.root, self.root, self.root, KINI, {"codex/p81": run} if run else {})[1][0]
+
+        with patch.object(panel, "bukti_kartu", return_value=bukti):
+            self.assertEqual(("ci_start", 90), (agent(None)["notice"], agent(None)["quietMinutes"]))
+            self.tulis("C1.json", {"persen": 100, "langkah": "6/6"})
+            laporan = self.root / "laporan-C1.txt"
+            laporan.write_text("Hasil: selesai\n", encoding="utf-8")
+            for progres, lapor, tes_ci, hasil in ((30, 41, 51, 30), (41, 30, 51, 30),
+                                                    (41, 51, 30, 30), (31, 41, 51, 31)):
+                with self.subTest(progres=progres, laporan=lapor, ci=tes_ci):
+                    for path, menit in ((self.root / "C1.json", progres), (laporan, lapor)):
+                        cap = (KINI - timedelta(minutes=menit)).timestamp()
+                        os.utime(path, (cap, cap))
+                    info = agent(dict(ci, completedAt=(KINI - timedelta(minutes=tes_ci)).isoformat()))
+                    self.assertEqual(("done", "review", hasil, False),
+                                     (info["status"], info["notice"], info["quietMinutes"], info["stale"]))
+            for status, simbol in (("running", "⏳"), ("queued", "⏳")):
+                info = agent(dict(ci, status=status, simbol=simbol))
+                self.assertEqual(("waitingCI", "ci_pending", True), (info["status"], info["notice"], info["stale"]))
+                self.assertNotIn("quietMinutes", info)
+
+    def test_gerakan_ci_memakai_percobaan_yang_terakhir_selesai(self):
+        run = dict(databaseId=7, workflowName="CI", status="completed", conclusion="success", attempt=2,
+                   headBranch="codex/p81", createdAt="2026-12-11T06:00:00Z", updatedAt="2026-12-11T06:55:00Z")
+        terbaru = dict(run, databaseId=8, attempt=1, createdAt="2026-12-11T06:10:00Z", updatedAt="2026-12-11T06:25:00Z")
+        with (patch.object(panel, "repo_github", return_value="contoh/panel"),
+              patch.object(panel, "github", return_value=[run, terbaru]),
+              patch.object(panel, "ambil_job", return_value=([], True))):
+            _, ci, _ = panel.SumberGitHub(self.root).ambil(KINI, [])
+        self.assertEqual(8, ci["codex/p81"]["run"])
+        self.assertEqual("2026-12-11T06:55:00+00:00", ci["codex/p81"]["completedAt"])
+
     def test_agent_aktif_tidak_basi(self):
         sesi = "00000000-0000-4000-8000-000000000001"
         self.tulis("agents.json", [dict(agent="C#1", brief="P5", cabang="codex/p5", sesi=sesi, judul="Fiktif",

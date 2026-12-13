@@ -164,8 +164,36 @@ function stageLine(states) {
   return line;
 }
 
+const hariWib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full' });
+
+function agentNotice(agent, reference) {
+  const held = agent.held;
+  if (agent.status === 'done' && agent.stages?.main === 'pending' && held?.reason) {
+    const since = new Date(held.since);
+    if (Number.isFinite(since.getTime())) {
+      const date = hariWib.format(since) === hariWib.format(reference) ? '' : `${tanggal.format(since)} `;
+      return [`${held.reason} · sejak ${date}${jamWib.format(since).replace('.', ':')}`, ''];
+    }
+  }
+  if (agent.stages?.main === 'pass' && ['staging', 'production'].includes(agent.notice)) {
+    return ['Digabung · Menunggu uji Owner', 'stage-pass'];
+  }
+  const label = agentNotices[agent.notice];
+  if (!label) return null;
+  if (['review', 'ci_start'].includes(agent.notice)) {
+    const ciPending = ['running', 'queued'].includes(agent.ci?.status) || agent.stages?.ci === 'running';
+    if (agent.status === 'done' && agent.stages?.main === 'pending' && !ciPending && agent.quietMinutes > 30) {
+      return [`Perlu dicek · ${fmt(agent.quietMinutes)} menit tanpa kabar`, 'stage-fail'];
+    }
+    return [label, 'stage-pending'];
+  }
+  const tone = agent.notice === 'done' ? 'stage-pass' : agent.notice.endsWith('_failed') ? 'stage-fail' : '';
+  return [label, tone];
+}
+
 function agentCard(agent) {
-  const card = element('article', agent.stale ? 'surface agent stale' : 'surface agent');
+  const stale = agent.status !== 'done' && agent.stale;
+  const card = element('article', stale ? 'surface agent stale' : 'surface agent');
   const head = element('header', 'agent-head');
   const status = statusPill(agentStatuses[agent.status]);
   status.classList.add('agent-status');
@@ -206,7 +234,7 @@ function agentCard(agent) {
       const bar = element('progress');
       bar.max = 100;
       bar.value = p.percent;
-      bar.setAttribute('aria-label', agent.stale ? 'Progres terakhir, data lama' : 'Progres agent');
+      bar.setAttribute('aria-label', stale ? 'Progres terakhir, data lama' : 'Progres agent');
       const meterLabel = element('div', 'meter-label');
       meterLabel.append(element('strong', '', `${p.percent}%`), p.step ? `Langkah ${p.step}` : '');
       progress.append(bar, meterLabel);
@@ -224,16 +252,18 @@ function agentCard(agent) {
   card.append(progress);
   if (agent.task) {
     card.append(stageLine(agent.stages), detail);
-    if (agentNotices[agent.notice]) {
-      const tone = agent.notice === 'done' ? ' stage-pass' : agent.notice.endsWith('_failed') ? ' stage-fail' : '';
-      detail.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
+    const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
+    const notice = agentNotice(agent, reference);
+    if (notice) {
+      const [message, tone] = notice;
+      detail.append(element('p', ['agent-wait', tone].filter(Boolean).join(' '), `▸ ${message}`));
     }
   }
   if (agent.progress) {
     const p = agent.progress;
     if (p.now) {
       const now = element('p', 'agent-now');
-      now.append(element('strong', '', agent.stale ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
+      now.append(element('strong', '', stale || agent.status === 'done' ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
       detail.append(now);
     }
     const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
@@ -245,7 +275,7 @@ function agentCard(agent) {
     label.dataset.tooltip = label.title;
     enableTextTooltip(label);
     update.append(label);
-    if (agent.stale) update.append(element('span', 'stale-label', '· Data lama'));
+    if (stale) update.append(element('span', 'stale-label', '· Data lama'));
     card.append(update);
   }
   if (agent.ci) {
