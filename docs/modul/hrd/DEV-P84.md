@@ -51,3 +51,26 @@ Dialog mengikuti M1 dan memakai pola kepala, isi gulir, dan kaki dialog yang sud
 ## 10 · Kartu ringkasan
 
 Buka/tutup rincian hanya berlaku selama kartu ada di layar. Kartu mengabaikan pilihan lama yang tersimpan dan tetap memberi ruang untuk panah selama memuat. Pemilihan tab terakhir tetap mengikuti aturan tab pada panduan. Pemakai komponen bersama yang tercakup: Faktur Pembelian (PO belum difakturkan dan Perlu cek harga), Log Produksi, Stok Opname, Data Karyawan, laporan CheckPoint, Maintenance, Tugas maintenance, dan Analisa kebutuhan tim di Jadwal. Kartu angka tanpa rincian tidak punya tombol lipat. Sesuai keputusan PM, daftar langkah Progres onboarding tetap terbuka sampai Owner memutuskan lain, dan panel Temuan Periode gaji selalu terlihat.
+
+## 11 · Audit jarak bawah
+
+Acuan Inventori Stok memakai bantalan dasar 16 px dari wadah aplikasi. Tabel dan pagination bersama tetap memakai bantalan yang sama. `formHalaman` dan `DuaKolom` kini hanya mengompensasi bantalan ketika bilah aksi lengket benar-benar ada. Jarak isi TabelJadwal diseragamkan ke 16 px. Tab Outlet pada Omzet mengisi tinggi area tabel agar pagination berada di dasar. Pemeriksaan sumber mencakup daftar, kartu ringkasan dan catatan terkait berikut.
+
+| Area | Menu yang diaudit dan hasil di kode |
+|---|---|
+| CK · Data Utama dan Penjualan | Bahan Baku, Supplier, Pembeli, Harga Produk, Penjualan. Daftar memakai bantalan wadah; formulir yang memakai `formHalaman` kini mempertahankannya saat tanpa bilah. |
+| CK · Stok dan Pembelian | Inventori Stok (acuan), Stok Opname, Stok Terbuang, Purchase Order, Faktur Pembelian termasuk Perlu cek harga. Daftar dan kartu ringkasan punya bantalan. Perapian `formHalaman` juga mencakup cek harga dan formulir pembelian. |
+| CK · Produksi | Beranda, Acuan Produksi, Acuan Packing, Rencana Produksi, Log Produksi. Daftar memakai bantalan wadah. Detail Rencana dan Log melalui `DuaKolom` kehilangan bantalan ketika tidak ada bilah, kini memakai bantalan wadah. |
+| Head Office · HRD, Absensi, Gaji | Data Karyawan, Onboarding, Freelance, Verifikasi pengajuan, Jadwal, Pengaturan jadwal (Jam kerja, Denda telat, Kebutuhan orang, Omzet Majoo, Butuh per hari, Tanggal merah), Dashboard HRD, Rekap absen/rincian, Periksa foto, Periode gaji/Rekap/Rincian, Tunjangan/Penyesuaian, Pengaturan gaji. Temuan utama di Pengaturan jadwal dan halaman tanpa bilah yang memakai `formHalaman`. |
+| Head Office · Komunikasi dan akun | Broadcast, Dokumen, Kelola akses. Tabel memakai bantalan halaman atau dialog, atau kartu ringkasan dengan bantalan sendiri. |
+| Head Office · Finance | Pembayaran Supplier, Laporan Pembayaran, Transfer karyawan (termasuk Kompensasi), Pengaturan Wallet, Seblak Berkah. Di halaman dengan bilah aktif, isi terpisah dengan jarak komponen; Pengaturan Wallet memakai kartu. |
+| Head Office · Logistik dan Maintenance | CheckPoint, Ambil barang, Laporan CheckPoint, Atur rute, Maintenance, Tugas maintenance. Daftar utama memakai bantalan wadah; detail yang memakai `formHalaman` hanya menutup jarak untuk bilah aksi. |
+| Team Outlet | Beranda dan onboarding, Absen dan Freelance, Riwayat absen, Jadwal, Panduan, Pengajuan saya dan detail Perizinan/Banding/Kompensasi, Lapor kerusakan, Pengumuman, Data diri, Payslip saya. Bantalan wadah/kartu tetap berlaku. Form tanpa bilah mempertahankan ruang bawah melalui `formHalaman`. |
+
+Halaman cetak, tampilan penuh untuk papan produksi, kamera, dan layar acuan gaya memiliki wadah khusus. Audit ini mengecek jalur komponen di sumber; hasil pengukuran per layar tercatat di QA.
+
+### Sisa untuk PM
+
+- Keputusan Owner tentang nama ruang kerja dan Beranda, sasaran Broadcast, serta cakupan Dokumen/Onboarding menunggu daftar pada butir 1. PRD M0/M1 baris 14 masih menyebut nama peran lama; perubahan PRD milik PM.
+- Pengecualian progres onboarding selalu terlihat dicatat di butir 10. Semua pemakai yang memiliki rincian lipat sudah tercakup melalui komponen bersama.
+- Audit browser dan uji manual tambahan tercatat di QA. CI cabang serta uji Owner di Staging dan di HP fisik menyusul.

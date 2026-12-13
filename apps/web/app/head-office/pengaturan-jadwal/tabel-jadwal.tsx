@@ -61,7 +61,7 @@ export function TabelJadwal({
 
   return <>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Tabs value={layar.tab} activationMode="manual" className={"min-h-0 min-w-0 " + (tinggiSesuaiIsi ? "mb-4" : "flex-1")}
+    <Tabs value={layar.tab} activationMode="manual" className={"min-h-0 min-w-0 gap-4 " + (tinggiSesuaiIsi ? "" : "flex-1")}
       onValueChange={(nilai) => {
         if (!blokir) batal(edit?.berubah ?? false, () => layar.pilihTab(nilai as TabJadwal));
       }}>

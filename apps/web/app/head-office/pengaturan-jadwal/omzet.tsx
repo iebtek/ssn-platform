@@ -123,7 +123,7 @@ export function Omzet(layar: LayarTab) {
   const outletAktif = tabOutlet.has(outletDipilih) ? outletDipilih : tabOutlet.keys().next().value ?? "";
   const abaikan = new Set(hasilBulan.data?.abaikan);
   function bungkusOutlet(isi: ReactNode) {
-    return <Tabs value={outletAktif} onValueChange={pilihOutlet} activationMode="manual" className="min-w-0 gap-4">
+    return <Tabs value={outletAktif} onValueChange={pilihOutlet} activationMode="manual" className="min-h-0 min-w-0 flex-1 gap-4">
       <div className="min-w-0 overflow-x-auto border-b">
         <TabsList variant="line" aria-label="Outlet">
           {[...tabOutlet].map(([id, label]) => <TabsTrigger key={id} value={id}>{label}</TabsTrigger>)}
