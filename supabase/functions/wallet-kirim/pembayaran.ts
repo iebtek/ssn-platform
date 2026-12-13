@@ -6,6 +6,17 @@ const cors = {
 };
 const jawab = (status: number, pesan: string) => Response.json({ pesan }, { status, headers: cors });
 
+async function tolakRPC(respons: Response, bawaan: string) {
+  const galat = await respons.json().catch(() => null);
+  if (galat?.code === "P0001" && typeof galat.message === "string") {
+    if (galat.hint === "P57_SUDAH_TERSIMPAN" && typeof galat.details === "string") {
+      return Response.json({ pesan: galat.message, tersimpan: JSON.parse(galat.details) }, { status: 409, headers: cors });
+    }
+    return jawab(409, galat.message);
+  }
+  return jawab(respons.status === 403 ? 403 : 502, bawaan);
+}
+
 type TagihanGaji = {
   orang: { id: string; nominal: { tf1: number | null; tf2: number | null } | null; riwayatTransfer?: boolean }[];
 };
@@ -36,6 +47,13 @@ export async function bayarGaji(req: Request, url: string, anon: string, server:
     const { id: aktor } = await masuk.json();
     if (typeof aktor !== "string") return jawab(401, "Akses ditolak.");
 
+    const tagihan = { id: data.id, jenis, aktor, bulan: data.bulan, karyawan_id: data.karyawan_id,
+      nominal_tampil: data.nominal_tampil, tanggal: data.tanggal, biaya_admin: data.biaya_admin, bukti: data.bukti };
+    const ulang = await post("/rest/v1/rpc/hrd_p57_ulang_gaji", layanan, { data: tagihan });
+    if (!ulang.ok) return await tolakRPC(ulang, "Pembayaran belum bisa diperiksa.");
+    const sudah = await ulang.json();
+    if (sudah) return Response.json(sudah, { headers: cors });
+
     const tanda = await post("/rest/v1/rpc/hrd_p57_tanda_gaji", layanan, { data: { aktor, bulan: data.bulan } });
     if (!tanda.ok) return jawab(tanda.status === 403 ? 403 : 409, "Tagihan gaji tidak tersedia.");
     const versi = await tanda.json();
@@ -48,15 +66,11 @@ export async function bayarGaji(req: Request, url: string, anon: string, server:
       return jawab(409, "Tagihan belum siap dibayar.");
     }
 
-    const dibayar = await post("/rest/v1/rpc/hrd_p57_bayar_gaji", layanan, { data: {
-      id: data.id, jenis, aktor, bulan: data.bulan, karyawan_id: data.karyawan_id,
-      nominal_tampil: data.nominal_tampil, tanggal: data.tanggal, biaya_admin: data.biaya_admin,
-      bukti: data.bukti, nominal, tanda: versi,
-    } });
+    const dibayar = await post("/rest/v1/rpc/hrd_p57_bayar_gaji", layanan, {
+      data: { ...tagihan, nominal, tanda: versi },
+    });
     if (dibayar.ok) return Response.json(await dibayar.json(), { headers: cors });
-    const galat = await dibayar.json().catch(() => null);
-    if (galat?.code === "P0001" && typeof galat.message === "string") return jawab(409, galat.message);
-    return jawab(dibayar.status === 403 ? 403 : 502, "Pembayaran belum bisa diproses.");
+    return await tolakRPC(dibayar, "Pembayaran belum bisa diproses.");
   } catch {
     return jawab(502, "Pembayaran belum bisa diproses.");
   }

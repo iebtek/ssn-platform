@@ -23,6 +23,8 @@ import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/ta
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { Input } from "../../gaya/b/_ui/input";
+import { DetailPengajuan } from "../../outlet/pengajuan-saya/bersama";
+import { rpcPengajuan, type Pengajuan } from "../../outlet/pengajuan-saya/data";
 import { useAkses } from "../../masuk/sesi";
 import { ringkasanWallet } from "../pembayaran-supplier/data";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
@@ -57,6 +59,8 @@ function LayarTransfer() {
   const [voucher, setVoucher] = useState<string[]>([]);
   const [halaman, setHalaman] = useState(1);
   const [unggah, setUnggah] = useState<{ baris: BarisTransfer; ganti: boolean }>();
+  const [detail, setDetail] = useState<Pengajuan>();
+  const [memuatDetail, setMemuatDetail] = useState(false);
   const [lihat, setLihat] = useState<{ pembayaran: Pembayaran; nama: string }>();
   const [pemulihan, setPemulihan] = useState<{ pembayaran: Pembayaran; nama: string; aksi: AksiWallet }>();
   const [pesan, setPesan] = useState("");
@@ -96,10 +100,29 @@ function LayarTransfer() {
     setKata(""); setOutlet([]); setBayar([]); setWallet([]); setVoucher([]); setHalaman(1);
   }
 
+  async function lihatPengajuan(id: string) {
+    setPesan(""); setMemuatDetail(true);
+    try {
+      const daftar = await rpcPengajuan<Pengajuan[]>("hrd_m2_daftar", { lingkup: "finance", id });
+      const ajuan = daftar.find((a) => a.id === id && a.jenis === "kompensasi");
+      if (!ajuan) throw new Error();
+      setDetail(ajuan);
+    } catch {
+      setGalatSalin(true); setPesan("Detail pengajuan belum bisa dimuat. Coba lagi.");
+    } finally {
+      setMemuatDetail(false);
+    }
+  }
+
   function aksiBaris(b: BarisTransfer) {
     const tindakan: TindakanBaris[] = [];
     const bukaUnggah = (ganti: boolean) => { setPesan(""); setUnggah({ baris: b, ganti }); };
     const pembayaran = b.pembayaran;
+    if (b.kompensasi_id) {
+      const id = b.kompensasi_id;
+      tindakan.push({ nama: "Lihat detail pengajuan", ikon: ikonAksi.lihat, disabled: memuatDetail,
+        jalankan: () => void lihatPengajuan(id) });
+    }
     if (!b.resmi && b.lengkap && izin.catat && b.nominal && b.nominal > 0) {
       tindakan.push({ nama: "Unggah bukti", ikon: ikonAksi.import, jalankan: () => bukaUnggah(false) });
     }
@@ -117,6 +140,14 @@ function LayarTransfer() {
       }
     }
     return <AksiBaris nama={b.nomor ?? b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
+  }
+
+  async function bukaGantiTersimpan(id: string) {
+    const baru = await muatTransfer(bulan + "-01");
+    const baris = baru.daftar.find((b) => b.id === id);
+    if (!baris?.pembayaran?.bukti) throw new Error("Bukti tersimpan belum bisa dimuat. Coba lagi.");
+    hasil.segarkan();
+    setUnggah({ baris, ganti: true });
   }
 
   async function salin(b: BarisTransfer) {
@@ -214,7 +245,9 @@ function LayarTransfer() {
         })} />
     </Tabs>
     <p className="text-sm">Total biaya admin <strong>{formatRupiah(totalAdmin)}</strong></p>
-    {unggah && <DialogUnggah {...unggah} bulan={bulan + "-01"} tutup={() => setUnggah(undefined)}
+    {detail && <DetailPengajuan ajuan={detail} judul="Kompensasi" tutup={() => setDetail(undefined)} />}
+    {unggah && <DialogUnggah key={unggah.ganti ? unggah.baris.pembayaran?.bukti : unggah.baris.id}
+      {...unggah} bulan={bulan + "-01"} bukaGanti={() => bukaGantiTersimpan(unggah.baris.id)} tutup={() => setUnggah(undefined)}
       selesai={() => { if (unggah.ganti) { setGalatSalin(false); setPesan("Bukti transfer diganti."); } setUnggah(undefined); hasil.segarkan(); sambungan.segarkan(); }} />}
     {pemulihan && <DialogTindakanWallet jenis={pemulihan.pembayaran.jenis === "kompensasi" ? "kompensasi" : "karyawan"} aksi={pemulihan.aksi}
       sasaran={{ ...pemulihan.pembayaran, status_wallet: pemulihan.pembayaran.status_wallet ?? undefined, nama: pemulihan.nama, total: pemulihan.pembayaran.nominal }}

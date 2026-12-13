@@ -15,6 +15,7 @@ test("P57 membaca nominal gaji dari P54 dengan identitas pengguna terverifikasi"
     const path = new URL(String(sumber)).pathname;
     dilalui.push(path);
     if (path.endsWith("/user")) return Response.json({ id: "aktor-uji" });
+    if (path.endsWith("/hrd_p57_ulang_gaji")) return Response.json(null);
     if (path.endsWith("/hrd_p57_tanda_gaji")) return Response.json("versi-uji");
     if (path.endsWith("/periode-gaji")) return Response.json({
       orang: [{ id: "karyawan-uji", nominal: { tf1: 55000, tf2: 30000 } }],
@@ -27,7 +28,7 @@ test("P57 membaca nominal gaji dari P54 dengan identitas pengguna terverifikasi"
     nominal: 1, nominal_tampil: 1, aktor: "aktor-palsu", tanda: "versi-palsu",
   }) });
   expect((await bayarGaji(req, url, "anon-uji", "server-uji", panggil)).ok).toBeTruthy();
-  expect(dilalui).toEqual(["/auth/v1/user", "/rest/v1/rpc/hrd_p57_tanda_gaji", "/functions/v1/periode-gaji",
+  expect(dilalui).toEqual(["/auth/v1/user", "/rest/v1/rpc/hrd_p57_ulang_gaji", "/rest/v1/rpc/hrd_p57_tanda_gaji", "/functions/v1/periode-gaji",
     "/rest/v1/rpc/hrd_p57_bayar_gaji"]);
   expect(disimpan).toMatchObject({ nominal: 55000, nominal_tampil: 1, aktor: "aktor-uji", tanda: "versi-uji" });
 });
@@ -60,4 +61,46 @@ test("P57 Wallet tiruan mencocokkan respons putus lalu menghapus pengeluaran dan
   } finally {
     await wallet.tutup();
   }
+});
+
+test("P57 gaji pulih sebelum hitung ulang ketika respons simpan terputus", async () => {
+  const url = "http://p57.test";
+  const data = {
+    id: "transaksi-uji", aksi: "bayar_gaji", bulan: "2025-02-01", jenis: "tf1", karyawan_id: "karyawan-uji",
+    tanggal: "2025-03-05", biaya_admin: 2500, nominal_tampil: 55000, bukti: "bukti-uji.pdf",
+  };
+  let resmi: typeof data | undefined;
+  let jumlahHitung = 0;
+  let jumlahSimpan = 0;
+  const panggil: typeof fetch = async (sumber, pilihan) => {
+    const path = new URL(String(sumber)).pathname;
+    if (path.endsWith("/user")) return Response.json({ id: "aktor-uji" });
+    if (path.endsWith("/hrd_p57_tanda_gaji")) return Response.json("versi-uji");
+    if (path.endsWith("/periode-gaji")) {
+      jumlahHitung++;
+      return Response.json({ orang: [{ id: data.karyawan_id, nominal: { tf1: 55000 } }] });
+    }
+    const kirim = JSON.parse(String(pilihan?.body)).data;
+    if (path.endsWith("/hrd_p57_ulang_gaji")) {
+      if (!resmi) return Response.json(null);
+      if (kirim.biaya_admin === resmi.biaya_admin) return Response.json(resmi.id);
+      return Response.json({
+        code: "P0001", hint: "P57_SUDAH_TERSIMPAN", message: "Buka Ganti bukti.",
+        details: JSON.stringify({ tanggal: resmi.tanggal, biaya_admin: resmi.biaya_admin }),
+      }, { status: 400 });
+    }
+    jumlahSimpan++;
+    resmi = kirim;
+    throw new TypeError("Respons penyimpanan putus");
+  };
+  const kirim = (biaya_admin: number) => bayarGaji(new Request(url, {
+    method: "POST", headers: { authorization: "Bearer sesi-uji" },
+    body: JSON.stringify({ ...data, biaya_admin }),
+  }), url, "anon-uji", "server-uji", panggil);
+  expect((await kirim(2500)).status).toBe(502);
+  expect(await (await kirim(2500)).json()).toBe(data.id);
+  const beda = await kirim(3000);
+  expect(beda.status).toBe(409);
+  expect(await beda.json()).toEqual({ pesan: "Buka Ganti bukti.", tersimpan: { tanggal: data.tanggal, biaya_admin: 2500 } });
+  expect({ jumlahHitung, jumlahSimpan }).toEqual({ jumlahHitung: 1, jumlahSimpan: 1 });
 });

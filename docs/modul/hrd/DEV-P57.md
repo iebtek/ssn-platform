@@ -24,6 +24,12 @@
 - Migrasi `20261220005707` membedakan panggilan Kompensasi lama dari form P57 lewat Tanggal TF. Pemanggil lama tetap Finance dan mendapat galat saat mencoba membayar kedua kali. Form P57 menerima Finance atau Owner dan mengakui percobaan ulang dengan bukti yang sama sebagai transaksi yang sudah tersimpan.
 - Tes area, menu Head Office, dan reset filter sekarang memeriksa menu Transfer karyawan, pengalihan Kompensasi ke tab kelima, dan filter pada sumber data P57.
 
+## Tindak lanjut tinjauan setelah CI 49050510617
+
+- `20261220005709` mempertahankan status Hapus manual di Wallet ketika bukti Kompensasi diganti lalu transfer dibatalkan. Pengiriman ulang melihat semua catatan yang dibatalkan untuk ID pengajuan tersebut. Satu catatan lama yang belum selesai menahan klaim baru, termasuk melalui M2 lama. Antrean Supplier mengikuti aturan sebelumnya.
+- `20261220005710` membandingkan tagihan, pelaku, nominal, tanggal, biaya admin, berkas dan versi bukti pada percobaan ulang sesuai operasinya. Edge gaji memeriksa pembayaran tersimpan sebelum menghitung ulang P54. Konflik menampilkan tanggal TF dan biaya admin yang tersimpan, lalu membuka form Ganti bukti dengan data terbaru.
+- Tab Kompensasi memakai DetailPengajuan dari Pengajuan saya. Server M2 membaca satu pengajuan sesuai akses Finance, Owner, atau Manager dan tetap menentukan lampiran yang boleh diterima tiap peran.
+
 ## Uji Owner di HP
 
 1. Sebagai Finance, buka **Transfer karyawan → Gaji TF 1**. Pilih periode contoh dan ketuk **⋯ → Unggah bukti**. Masukkan bukti contoh dan biaya admin Rp2.500 lalu simpan. Cek **Sudah dibayar**, dua catatan di Wallet tiruan, dan status di Rekap gaji.

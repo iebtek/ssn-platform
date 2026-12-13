@@ -24,6 +24,23 @@ create function pg_temp.aksi(kode text,tindakan text,alasan text default null) r
   select jsonb_build_object('jenis','karyawan','id',pg_temp.uid(kode),'aksi',tindakan,'alasan',alasan)
 $$;
 
+create function pg_temp.ulang_identik(nama text,data jsonb,jenis text) returns setof text language plpgsql as $$
+declare
+  ubah jsonb;
+begin
+  return next lives_ok(format('select %I(%L::jsonb)',nama,data),jenis||' menerima kiriman ulang identik');
+  foreach ubah in array array[
+    jsonb_build_object('tanggal',(data->>'tanggal')::date+1),
+    jsonb_build_object('biaya_admin',coalesce((data->>'biaya_admin')::bigint,0)+1),
+    jsonb_build_object('bukti',pg_temp.bukti('berbeda')),
+    jsonb_build_object('nominal_tampil',(data->>'nominal_tampil')::bigint+1)
+  ] loop
+    return next throws_ok(format('select %I(%L::jsonb)',nama,data||ubah),
+      'P0001','Pembayaran sudah tersimpan dengan isian berbeda. Buka Ganti bukti untuk mengubahnya.',
+      jenis||' menolak perubahan '||(select jsonb_object_keys(ubah)));
+  end loop;
+end $$;
+
 with u as (
   insert into public.undangan(alamat,peran)
   select 'p57-'||r||chr(64)||'example.test',r::public.peran
@@ -71,9 +88,9 @@ select is((select (v->>'lengkap')::boolean from jsonb_array_elements(hrd_p57_bac
 select throws_ok($$select hrd_p57_bayar_voucher(pg_temp.tagihan('awal')||'{"nominal_tampil":100}'::jsonb)$$,
   'P0001','Nominal tagihan sudah berubah. Muat ulang sebelum membayar.','Nominal tidak dapat diubah');
 select is(hrd_p57_bayar_voucher(pg_temp.tagihan('awal')),pg_temp.uid('awal'),'Finance membayar voucher');
-select is(hrd_p57_bayar_voucher(pg_temp.tagihan('awal')),pg_temp.uid('awal'),'Klik ganda mengembalikan transaksi yang sama');
+select * from pg_temp.ulang_identik('hrd_p57_bayar_voucher',pg_temp.tagihan('awal'),'Simpan voucher');
 select throws_ok($$select hrd_p57_bayar_voucher(pg_temp.tagihan('ulang'))$$,
-  'P0001','Voucher ini belum siap dibayar atau sudah dibayar.','Permintaan berbeda tidak membayar voucher yang sama');
+  'P0001','Pembayaran sudah tersimpan dengan isian berbeda. Buka Ganti bukti untuk mengubahnya.','Permintaan berbeda tidak membayar voucher yang sama');
 select throws_ok($$select fin_wallet_p44_tindakan(pg_temp.aksi('awal','batal','Uji P57'))$$,
   '42501','AKSES_DITOLAK','Finance tidak dapat membatalkan');
 select throws_ok($$select count(*) from hrd.p57_transfer$$,
@@ -108,6 +125,8 @@ select fin_wallet_p44_selesai(pg_temp.tugas('awal',true)||'{"hasil":"tercatat","
 set local role authenticated;
 select lives_ok($$select hrd_p57_ganti_bukti(jsonb_build_object('id',pg_temp.uid('awal'),'tanggal',pg_temp.bulan(),
   'bukti',pg_temp.bukti('ganti'),'versi_bukti',pg_temp.bukti('awal'),'biaya_admin',3000))$$,'Finance mengganti bukti dan biaya admin');
+select * from pg_temp.ulang_identik('hrd_p57_ganti_bukti',jsonb_build_object('id',pg_temp.uid('awal'),'tanggal',pg_temp.bulan(),
+  'bukti',pg_temp.bukti('ganti'),'versi_bukti',pg_temp.bukti('awal'),'biaya_admin',3000,'nominal_tampil',20000),'Ganti voucher');
 reset role;
 select is((select c.status from fin.wallet_catatan c join fin.wallet_bayar b on b.id=c.bayar
   where b.transfer_karyawan=pg_temp.uid('awal') and c.admin),'hapus','Admin lama masuk antrean hapus sebelum pengganti');
@@ -168,6 +187,14 @@ select is(hrd_p57_bayar_gaji(jsonb_build_object('id',pg_temp.uid('gaji2'),'jenis
   pg_temp.uid('gaji2'),'TF 2 dibayar melalui kontrak P54 yang sama');
 select is((select array_agg(nominal order by tahap) from hrd.p54_transfer_resmi where bulan=pg_temp.bulan()
   and karyawan_id='P57-UJI' and status='dibayar'),array[50000,40000]::bigint[],'Rekap melihat nominal resmi kedua tahap');
+create function pg_temp.ulang_gaji() returns jsonb language sql stable as $$
+  select jsonb_build_object('id',pg_temp.uid('gaji1'),'jenis','tf1','bulan',pg_temp.bulan(),
+    'karyawan_id','P57-UJI','tanggal',pg_temp.bulan(),'nominal_tampil',50000,'nominal',50000,
+    'bukti',pg_temp.bukti('gaji1'),'aktor',pg_temp.uid('finance'),'tanda','tanda-sumber-lama')
+$$;
+select * from pg_temp.ulang_identik('hrd_p57_bayar_gaji',pg_temp.ulang_gaji(),'Simpan gaji');
+select is(hrd_p57_ulang_gaji(pg_temp.ulang_gaji()),pg_temp.uid('gaji1'),'Pemeriksaan Edge mengenali gaji tersimpan walau tanda sumber berbeda');
+
 -- Satu orang bekerja dua shift di Outlet berbeda dan masing-masing harus
 -- menyimpan nominal serta akun menurut shift.
 insert into hrd.freelance(id,nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
@@ -190,6 +217,7 @@ set local role authenticated;
 select pg_temp.sebagai('finance');
 select is(hrd_p57_bayar_freelance(pg_temp.bayar_shift('shift1',38500)),pg_temp.uid('bayar-shift1'),'Finance bayar shift pertama');
 select is(hrd_p57_bayar_freelance(pg_temp.bayar_shift('shift2',33000)),pg_temp.uid('bayar-shift2'),'Orang yang sama dapat dibayar untuk shift kedua');
+select * from pg_temp.ulang_identik('hrd_p57_bayar_freelance',pg_temp.bayar_shift('shift2',33000),'Simpan Freelance');
 reset role;
 select is((select array_agg(b.akun order by t.nominal desc) from fin.wallet_bayar b
   join hrd.p57_transfer t on t.id=b.transfer_karyawan where t.shift_id in (pg_temp.uid('shift1'),pg_temp.uid('shift2'))),
@@ -214,14 +242,21 @@ select pg_temp.sebagai('owner');
 select lives_ok($$select hrd_m2_transfer(jsonb_build_object('id',pg_temp.uid('kompensasi'),
   'bukti',pg_temp.bukti_kompensasi('komp-lama'),'tanggal',pg_temp.bulan(),'nominal_tampil',40000,
   'biaya_admin',2500))$$,'Owner dapat unggah PDF dan membayar Kompensasi');
-select lives_ok($$select hrd_m2_transfer(jsonb_build_object('id',pg_temp.uid('kompensasi'),
+select * from pg_temp.ulang_identik('hrd_m2_transfer',jsonb_build_object('id',pg_temp.uid('kompensasi'),
   'bukti',pg_temp.bukti_kompensasi('komp-lama'),'tanggal',pg_temp.bulan(),'nominal_tampil',40000,
-  'biaya_admin',2500))$$,'Ulang kiriman bukti P57 mengakui transaksi yang sama');
+  'biaya_admin',2500),'Simpan Kompensasi');
 select is((select k->>'status_wallet' from jsonb_array_elements(hrd_p57_kompensasi(jsonb_build_object('bulan',pg_temp.bulan()))) k
   where k->>'nomor'='KP-UJI-P57'),'belum_tercatat','Tab Kompensasi membaca antrean P44');
+reset role;
+update fin.wallet_catatan c set status='manual' from fin.wallet_bayar b
+  where c.bayar=b.id and b.kompensasi=pg_temp.uid('kompensasi') and c.admin;
+set local role authenticated;
 select lives_ok($$select hrd_p57_ganti_bukti_kompensasi(jsonb_build_object('id',pg_temp.uid('kompensasi'),
   'bukti',pg_temp.bukti_kompensasi('komp-baru'),'versi_bukti',pg_temp.bukti_kompensasi('komp-lama'),
   'tanggal',pg_temp.bulan(),'biaya_admin',3000))$$,'Owner dapat ganti bukti Kompensasi');
+select * from pg_temp.ulang_identik('hrd_p57_ganti_bukti_kompensasi',jsonb_build_object('id',pg_temp.uid('kompensasi'),
+  'bukti',pg_temp.bukti_kompensasi('komp-baru'),'versi_bukti',pg_temp.bukti_kompensasi('komp-lama'),
+  'tanggal',pg_temp.bulan(),'biaya_admin',3000,'nominal_tampil',40000),'Ganti Kompensasi');
 reset role;
 select is((select k.nominal from hrd.pengajuan_kompensasi k where id=pg_temp.uid('kompensasi')),
   40000::bigint,'Nominal Kompensasi lama utuh');
@@ -235,17 +270,53 @@ reset role;
 select is((select status from hrd.pengajuan where id=pg_temp.uid('kompensasi')),'Disetujui','Pembatalan mengembalikan status M2');
 
 -- Aturan yang sama berlaku pada pembayaran ulang Kompensasi dengan bukti P57.
-update fin.wallet_catatan c set status='hapus_manual' from fin.wallet_bayar b
-  where c.bayar=b.id and b.kompensasi=pg_temp.uid('kompensasi') and b.batal_pada is not null;
-insert into storage.objects(bucket_id,name) values ('hrd-bukti-pengajuan',pg_temp.bukti_kompensasi('komp-ulang'));
+select is((select fin.wallet_status_bayar(b) from fin.wallet_bayar b
+  where b.kompensasi=pg_temp.uid('kompensasi') and b.batal_pada is not null),
+  'hapus_manual','Batal mempertahankan hapus manual yang dimulai saat ganti bukti');
+insert into storage.objects(bucket_id,name)
+  values ('hrd-bukti-pengajuan','transfer/'||pg_temp.uid('finance')||'/'||pg_temp.uid('komp-ulang')||'.pdf');
 set local role authenticated;
-select pg_temp.sebagai('owner');
+select pg_temp.sebagai('finance');
 select lives_ok($$select hrd_m2_transfer(jsonb_build_object('id',pg_temp.uid('kompensasi'),
-  'bukti',pg_temp.bukti_kompensasi('komp-ulang'),'tanggal',pg_temp.bulan(),'nominal_tampil',40000))$$,
-  'Kompensasi dapat dibayar ulang di aplikasi');
+  'bukti','transfer/'||auth.uid()||'/'||pg_temp.uid('komp-ulang')||'.pdf'))$$,
+  'Pemanggil M2 lama dapat membayar ulang di aplikasi');
 reset role;
 select ok(not (select fin.wallet_boleh_akun(b,b.akun) from fin.wallet_bayar b
   where b.kompensasi=pg_temp.uid('kompensasi') and b.batal_pada is null),
   'Wallet menunggu penghapusan Kompensasi dari pembayaran sebelumnya');
+select ok(not exists(select from hrd.p57_kompensasi_bukti p join fin.wallet_bayar b on b.id=p.wallet_bayar
+  where b.kompensasi=pg_temp.uid('kompensasi') and b.batal_pada is null),'Pembayaran ulang lama tidak memiliki bukti versi P57');
+set local role authenticated;
+select pg_temp.sebagai('manager');
+select is(fin_wallet_p44_tindakan((select jsonb_build_object('jenis','kompensasi','id',pg_temp.uid('kompensasi'),
+  'aksi','hapus_manual','wallet_bayar',p->>'wallet_bayar') from jsonb_array_elements(
+    hrd_p57_kompensasi(jsonb_build_object('bulan',date_trunc('month',statement_timestamp() at time zone 'Asia/Jakarta')::date))) k
+  cross join lateral jsonb_array_elements(k->'pemulihan') p where k->>'nomor'='KP-UJI-P57')),1,
+  'Manager mengonfirmasi hapus manual catatan lama');
+reset role;
+select ok((select fin.wallet_boleh_akun(b,b.akun) from fin.wallet_bayar b
+  where b.kompensasi=pg_temp.uid('kompensasi') and b.batal_pada is null),
+  'Pembayaran M2 lama boleh dikirim setelah riwayat bersih');
+
+insert into storage.objects(bucket_id,name) select 'hrd-bukti-transfer',pg_temp.bukti(kode)
+  from unnest(array['ganti-gaji','ganti-shift']) kode;
+set local role authenticated;
+select pg_temp.sebagai('finance');
+select lives_ok($$select hrd_p57_ganti_bukti(jsonb_build_object('id',pg_temp.uid('gaji1'),
+  'tanggal',pg_temp.bulan(),'bukti',pg_temp.bukti('ganti-gaji'),'versi_bukti',pg_temp.bukti('gaji1'),'biaya_admin',3000))$$,
+  'Finance mengganti bukti gaji');
+select * from pg_temp.ulang_identik('hrd_p57_ganti_bukti',jsonb_build_object('id',pg_temp.uid('gaji1'),
+  'tanggal',pg_temp.bulan(),'bukti',pg_temp.bukti('ganti-gaji'),'versi_bukti',pg_temp.bukti('gaji1'),
+  'biaya_admin',3000,'nominal_tampil',50000),'Ganti gaji');
+select lives_ok($$select hrd_p57_ganti_bukti(jsonb_build_object('id',pg_temp.uid('bayar-shift2'),
+  'tanggal',pg_temp.bulan(),'bukti',pg_temp.bukti('ganti-shift'),'versi_bukti',pg_temp.bukti('shift2'),'biaya_admin',3000))$$,
+  'Finance mengganti bukti Freelance');
+select * from pg_temp.ulang_identik('hrd_p57_ganti_bukti',jsonb_build_object('id',pg_temp.uid('bayar-shift2'),
+  'tanggal',pg_temp.bulan(),'bukti',pg_temp.bukti('ganti-shift'),'versi_bukti',pg_temp.bukti('shift2'),
+  'biaya_admin',3000,'nominal_tampil',33000),'Ganti Freelance');
+reset role;
+select is((select count(*) from hrd.p57_bukti where transfer_id in (pg_temp.uid('gaji1'),pg_temp.uid('bayar-shift2'))),
+  4::bigint,'Pengulangan ganti bukti tidak menambah riwayat ganda');
+
 select * from finish();
 rollback;

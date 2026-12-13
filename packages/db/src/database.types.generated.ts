@@ -752,6 +752,9 @@ isOneToOne: false
 "hrd_p57_tanda_gaji":
 { Args: { "data": Json }; Returns: string
                            },
+"hrd_p57_ulang_gaji":
+{ Args: { "data": Json }; Returns: string
+                           },
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },

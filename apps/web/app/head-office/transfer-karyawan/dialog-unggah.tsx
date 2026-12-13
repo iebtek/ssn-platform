@@ -7,12 +7,13 @@ import { Button } from "@ssn/ui/components/button";
 import { biayaAdminTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
+import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
-import { rpcTransfer, type BarisTransfer } from "./data";
+import { galatTransfer, GalatTransferTersimpan, rpcTransfer, type BarisTransfer } from "./data";
 
 export const bucketBuktiTransfer = "hrd-bukti-transfer";
 export const bucketBuktiKompensasi = "hrd-bukti-pengajuan";
@@ -30,8 +31,8 @@ async function unggahBukti(file: File, kompensasi: boolean) {
   return jalur;
 }
 
-export function DialogUnggah({ baris, bulan, ganti, tutup, selesai }: {
-  baris: BarisTransfer; bulan: string; ganti: boolean; tutup: () => void; selesai: () => void;
+export function DialogUnggah({ baris, bulan, ganti, tutup, selesai, bukaGanti }: {
+  baris: BarisTransfer; bulan: string; ganti: boolean; tutup: () => void; selesai: () => void; bukaGanti: () => Promise<void>;
 }) {
   const kompensasi = baris.jenis === "kompensasi";
   const sebelum = ganti ? baris.pembayaran : undefined;
@@ -40,26 +41,29 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai }: {
   const [biaya, setBiaya] = useState(String(sebelum?.biaya_admin ?? 0));
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
-  const kiriman = useRef<{ id: string; bukti: string } | undefined>(undefined);
+  const [tersimpan, setTersimpan] = useState<GalatTransferTersimpan>();
+  const idKiriman = useRef<string | undefined>(undefined);
+  const buktiKiriman = useRef<{ file: File; jalur: string } | undefined>(undefined);
   const terkunci = useRef(false);
   const biayaAdmin = parseNonNegativeNumber(biaya || "0");
   const sah = biayaAdmin !== undefined && biayaAdminTransfer(biayaAdmin);
   const judul = ganti ? "Ganti bukti" : "Unggah bukti";
   async function simpan() {
-    if (!file || !tanggal || !sah || terkunci.current) return;
+    if (!file || !tanggal || !sah || tersimpan || terkunci.current) return;
     terkunci.current = true;
     setSibuk(true); setGalat("");
     try {
-      kiriman.current ??= { id: crypto.randomUUID(), bukti: await unggahBukti(file, kompensasi) };
-      const { id, bukti } = kiriman.current;
-      const isian = { bukti, tanggal, biaya_admin: biayaAdmin };
+      idKiriman.current ??= crypto.randomUUID();
+      if (buktiKiriman.current?.file !== file) buktiKiriman.current = { file, jalur: await unggahBukti(file, kompensasi) };
+      const id = idKiriman.current;
+      const isian = { bukti: buktiKiriman.current.jalur, tanggal, biaya_admin: biayaAdmin, nominal_tampil: baris.nominal };
       if (sebelum) {
         await rpcTransfer(kompensasi ? "hrd_p57_ganti_bukti_kompensasi" : "hrd_p57_ganti_bukti", { id: sebelum.id, versi_bukti: sebelum.bukti, ...isian });
       } else if (kompensasi) {
-        await rpcTransfer("hrd_m2_transfer", { id: baris.kompensasi_id, nominal_tampil: baris.nominal, ...isian });
+        await rpcTransfer("hrd_m2_transfer", { id: baris.kompensasi_id, ...isian });
       } else {
         const data = { id, bulan, jenis: baris.jenis, karyawan_id: baris.karyawan_id,
-          voucher_id: baris.voucher_id, shift_id: baris.shift_id, nominal_tampil: baris.nominal, ...isian };
+          voucher_id: baris.voucher_id, shift_id: baris.shift_id, ...isian };
         if (baris.jenis === "seblak_berkah") await rpcTransfer("hrd_p57_bayar_voucher", data);
         else if (baris.jenis === "freelance") await rpcTransfer("hrd_p57_bayar_freelance", data);
         else {
@@ -67,17 +71,26 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai }: {
           if (hasil.error) {
             const respons = "context" in hasil.error && hasil.error.context instanceof Response ? hasil.error.context : null;
             const galatServer = await respons?.json().catch(() => null);
-            throw new Error(typeof galatServer?.pesan === "string" ? galatServer.pesan : "Pembayaran belum bisa diproses.");
+            throw galatTransfer(typeof galatServer?.pesan === "string" ? galatServer.pesan : "Pembayaran belum bisa diproses.",
+              galatServer?.tersimpan);
           }
         }
       }
       selesai();
     } catch (error) {
-      setGalat(error instanceof Error ? error.message : "Bukti belum bisa disimpan.");
+      if (error instanceof GalatTransferTersimpan) setTersimpan(error);
+      else setGalat(error instanceof Error ? error.message : "Bukti belum bisa disimpan.");
     } finally {
       terkunci.current = false;
       setSibuk(false);
     }
+  }
+
+  async function pulihkan() {
+    setSibuk(true); setGalat("");
+    try { await bukaGanti(); }
+    catch (e) { setGalat(e instanceof Error ? e.message : "Transfer tersimpan belum bisa dimuat. Coba lagi."); }
+    finally { setSibuk(false); }
   }
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
@@ -88,15 +101,20 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai }: {
       </DialogHeader>
       {kompensasi && <p className="text-sm">Wallet · {baris.akun ?? "Belum diatur"}</p>}
       <Isian label="Berkas bukti"><Input type="file" aria-label="Berkas bukti"
-        accept="application/pdf,image/jpeg,image/png,image/webp" disabled={sibuk}
-        onChange={(e) => { kiriman.current = undefined; setFile(e.target.files?.[0]); }} /></Isian>
-      <Isian label="Tanggal TF"><PilihTanggal id="p57-tanggal-tf" nilai={tanggal} ubah={setTanggal} disabled={sibuk} /></Isian>
+        accept="application/pdf,image/jpeg,image/png,image/webp" disabled={sibuk || !!tersimpan}
+        onChange={(e) => setFile(e.target.files?.[0])} /></Isian>
+      <Isian label="Tanggal TF"><PilihTanggal id="p57-tanggal-tf" nilai={tanggal} ubah={setTanggal} disabled={sibuk || !!tersimpan} /></Isian>
       <Isian label="Biaya admin"><InputAngka aria-label="Biaya admin" value={biaya} ubah={setBiaya}
-        uang desimal={0} disabled={sibuk} /></Isian>
+        uang desimal={0} disabled={sibuk || !!tersimpan} /></Isian>
+      {tersimpan && <PesanInduk menunggu>
+        {tersimpan.message} Tanggal TF tersimpan {formatTanggal(tersimpan.tersimpan.tanggal)} · Biaya admin {formatRupiah(tersimpan.tersimpan.biaya_admin)}.
+      </PesanInduk>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       <DialogFooter>
         <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
-        <Button type="button" disabled={sibuk || !file || !sah || !tanggal} onClick={() => void simpan()}>Simpan</Button>
+        {tersimpan
+          ? <Button type="button" disabled={sibuk} onClick={() => void pulihkan()}>Buka Ganti bukti</Button>
+          : <Button type="button" disabled={sibuk || !file || !sah || !tanggal} onClick={() => void simpan()}>Simpan</Button>}
       </DialogFooter>
     </DialogContent>
   </Dialog>;

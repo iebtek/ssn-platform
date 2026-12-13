@@ -71,6 +71,13 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     const baris = barisPengajuan(kasir, nomor);
     const menu = baris.getByRole("button", { name: "Aksi " + nomor, exact: true });
     await menu.click();
+    await kasir.getByRole("menuitem", { name: "Lihat detail pengajuan", exact: true }).click();
+    const detail = kasir.getByRole("dialog", { name: "Kompensasi", exact: true });
+    await expect(detail.getByText("Pengajuan uji P40 " + kode, { exact: true })).toBeVisible();
+    await expect(detail.getByText("Yang tidak masuk · " + staf, { exact: true })).toBeVisible();
+    await expect(detail.getByRole("button", { name: /^Lihat bukti/ })).toHaveCount(0);
+    await detail.getByRole("button", { name: "Tutup", exact: true }).click();
+    await menu.click();
     await kasir.getByRole("menuitem", { name: "Unggah bukti", exact: true }).click();
     const dialog = kasir.getByRole("dialog", { name: "Unggah bukti" });
     await dialog.locator('input[type="file"]').setInputFiles({ name: "bukti-uji.png", mimeType: "image/png", buffer: pngUji });
@@ -95,7 +102,7 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     expect(statusAntrean(id)).toEqual({ status: "belum", wallet_id: null, perlu_cocok: false, galat: null });
     expect(sqlP40(`select (bukti_tf is not null) and ditransfer is not null
       from hrd.pengajuan_kompensasi where id='${id}';`)).toBe("t");
-    return { id, akun, nomor, kasir, tutup };
+    return { id, akun, nomor, kasir, tutup, idFinance };
   } catch (error) {
     await tutup();
     throw error;
@@ -217,6 +224,49 @@ test("P40 · Finance mencoba lagi respons Wallet putus tanpa membuat catatan gan
       .toEqual(["POST", "GET", "GET"]);
     expect(mock.kiriman).toHaveLength(1);
     expect(mock.records).toHaveLength(1);
+  } finally {
+    await Promise.all([mock.tutup(), fixture.tutup()]);
+  }
+});
+
+test("P57 · Wallet menahan pembayaran ulang M2 sampai catatan Kompensasi lama terhapus", async ({ browser }, info) => {
+  const fixture = await siapkanKompensasi(browser, info);
+  const { id, akun, idFinance } = fixture;
+  const mock = await buatWallet(akun);
+  try {
+    await jalankanPekerja(fixture, mock, 1);
+    const idLama = mock.records[0].id;
+    // Catatan independen juga memastikan tiruan yang memakai panjang daftar
+    // untuk ID tidak mendaur ulang ID catatan yang baru dihapus.
+    const idLain = "catatan-outlet-lain";
+    mock.records.push({ id: idLain, accountId: "akun-lain", note: "Uji catatan lain" });
+    const pembayaranLama = sqlP40(`select id from fin.wallet_bayar where kompensasi='${id}' and batal_pada is null;`);
+    expect(pembayaranLama).toMatch(/^[a-f\d-]{36}$/);
+    sqlP40(`begin;
+      select set_config('request.jwt.claim.sub',(
+        select p.id::text from public.profil p join public.undangan u on u.id=p.undangan_id
+        join auth.users a on a.id=p.id and lower(a.email)=u.alamat
+        where u.peran='owner' and u.aktif limit 1),true);
+      select fin_wallet_p44_tindakan(jsonb_build_object('jenis','kompensasi','aksi','batal',
+        'id','${id}','wallet_bayar','${pembayaranLama}','alasan','Uji riwayat Wallet P57'));
+      select set_config('request.jwt.claim.sub','${idFinance}',true);
+      select hrd_m2_transfer(jsonb_build_object('id','${id}','bukti',(
+        select bukti_transfer from fin.wallet_bayar where id='${pembayaranLama}')));
+      update fin.wallet_bayar set akun='${akun}' where kompensasi='${id}' and batal_pada is null;
+      update fin.wallet_catatan set coba_pada='infinity' where bayar='${pembayaranLama}';
+      commit;`);
+    expect(sqlP40(`select not exists(select from hrd.p57_kompensasi_bukti p
+      join fin.wallet_bayar b on b.id=p.wallet_bayar where b.kompensasi='${id}' and b.batal_pada is null);`)).toBe("t");
+    await jalankanPekerja(fixture, mock, 0);
+    expect(mock.records.map((r) => r.id)).toEqual([idLama, idLain]);
+    expect(mock.kiriman).toHaveLength(1);
+
+    sqlP40(`update fin.wallet_catatan set coba_pada=now() where bayar='${pembayaranLama}';`);
+    await jalankanPekerja(fixture, mock, 2);
+    expect(mock.jejak.filter(({ jalur }) => jalur === "records").map(({ metode }) => metode))
+      .toEqual(["POST", "DELETE", "POST"]);
+    expect(mock.records.map((r) => r.id)).toEqual([idLain, expect.any(String)]);
+    expect(mock.records[1].id).not.toBe(idLama);
   } finally {
     await Promise.all([mock.tutup(), fixture.tutup()]);
   }

@@ -27,6 +27,13 @@
 - `node scripts/ck/uji-bersamaan.mjs supabase_db_ssn-ck-jalur-3` lulus. Dua Faktur bersamaan mengubah saldo 70 menjadi 75. Wallet tiruan membuktikan klaim tunggal, pemulihan respons putus, dan batas coba lagi. SQL P57 lulus 53 pemeriksaan. Typecheck, lint, unit test, dan build lulus.
 - WebKit shard 3 berhenti sebelum tes berjalan karena registry mengembalikan `toomanyrequests: Rate exceeded` saat mengunduh Edge Runtime. Laporan blob belum terbentuk pada job itu sehingga langkah unggah ikut gagal. Uji lokal dengan image Edge dari cache lulus 11 tes WebKit, termasuk Periode gaji yang memakai Edge sungguhan, dan menghasilkan laporan blob yang bisa dibuka. Chromium 360 lulus lima tes transfer dan regresi Kompensasi. Tiga tes persiapan image Edge lulus.
 
+## Tinjauan setelah CI 49050510617
+
+- SQL P57 lulus 99 pemeriksaan. SQL regresi P37 dan P44 lulus 48 dan 52. Kasus P44 lokal memakai isolasi antrean uji lama dalam transaksi yang di-rollback. Uji transaksi bersamaan pada klon juga lulus. Typecheck, lint, unit test, dan build lulus.
+- SQL membuktikan status hapus manual bertahan setelah ganti bukti dan batal. Pekerja sebenarnya diuji lewat Wallet tiruan. Urutannya satu POST awal, DELETE catatan lama, lalu satu POST baru dari pemanggil M2 tanpa Tanggal TF. Selama hapus lama tertunda, pekerja tidak mengirim catatan baru.
+- SQL menolak perubahan bukti, tanggal, biaya dan nominal dalam percobaan ulang simpan atau ganti untuk gaji, Freelance, voucher dan Kompensasi. Playwright memutus respons pertama setelah data uji tersimpan, lalu memeriksa pengulangan payload yang sama serta dialog konflik yang menampilkan keadaan tersimpan dan membuka Ganti bukti. Tes Edge gaji membuktikan pengulangan tidak menghitung atau menyimpan gaji dua kali. Playwright lulus 26 tes di Chromium 360/1280 dan WebKit 360.
+- Asersi DetailPengajuan sebelum bayar mencakup alasan, rincian, penerima, dan lampiran yang dikembalikan untuk Owner. Alur Finance membaca alasan/rincian dari basis data lokal dan tidak menampilkan lampiran pengajuan privat.
+
 ## Tangkapan terang
 
 | Layar | HP | Laptop |
@@ -41,6 +48,8 @@
 | Menu aksi | [360](qa-screenshot/p57/transfer-menu-360.png) | [1280](qa-screenshot/p57/transfer-menu-1280.png) |
 | Unggah bukti | [360](qa-screenshot/p57/transfer-unggah-360.png) | [1280](qa-screenshot/p57/transfer-unggah-1280.png) |
 | Ganti bukti | [360](qa-screenshot/p57/transfer-ganti-360.png) | [1280](qa-screenshot/p57/transfer-ganti-1280.png) |
+| Detail pengajuan Kompensasi | [360](qa-screenshot/p57/transfer-detail-komp-360.png) | [1280](qa-screenshot/p57/transfer-detail-komp-1280.png) |
+| Konflik Ganti bukti | [360](qa-screenshot/p57/transfer-konflik-bukti-360.png) | [1280](qa-screenshot/p57/transfer-konflik-bukti-1280.png) |
 | Batalkan transfer | [360](qa-screenshot/p57/transfer-batal-360.png) | [1280](qa-screenshot/p57/transfer-batal-1280.png) |
 
 ## Batas uji

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
@@ -37,6 +37,12 @@ async function fixture(page: Page) {
     rekening: pegawai.map(({ id }) => ({ id, ...tujuan })), voucher, freelance: [shift], transfer: [pembayaran],
   } }));
   await page.route("**/rest/v1/rpc/hrd_p57_kompensasi", (r) => r.fulfill({ json: [kompensasi] }));
+  await page.route("**/rest/v1/rpc/hrd_m2_daftar", (r) => {
+    expect(r.request().postDataJSON().data).toEqual({ lingkup: "finance", id: kompensasi.id });
+    return r.fulfill({ json: [{ ...kompensasi, jenis: "kompensasi", rincian: "tidak_hadir", status: "Disetujui",
+      tanggal: kompensasi.mulai, alasan: "Alasan pengajuan uji", nama_absen: "Staf Uji", nama_penerima: kompensasi.nama,
+      bukti: ["ajuan/bukti-uji.jpg"], bukti_tf: null }] });
+  });
 }
 
 async function gambar(page: Page, layar: string) {
@@ -119,7 +125,16 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   const tabelKomp = page.getByRole("table", { name: "Kompensasi", exact: true });
   await expect(tabelKomp.getByText("KP-UJI", { exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Aksi KP-UJI" })).toBeVisible();
-  await gambar(page, "transfer-komp");
+  await page.getByRole("button", { name: "Aksi KP-UJI" }).click();
+  await page.getByRole("menuitem", { name: "Lihat detail pengajuan", exact: true }).click();
+  const detail = page.getByRole("dialog", { name: "Kompensasi" });
+  await expect(detail.getByText("Alasan pengajuan uji", { exact: true })).toBeVisible();
+  await expect(detail.getByText(/Kompensasi ·/)).toBeVisible();
+  await expect(detail.getByText("Yang tidak masuk · Staf Uji", { exact: true })).toBeVisible();
+  await expect(detail.getByText("Penerima · " + kompensasi.nama, { exact: true })).toBeVisible();
+  await expect(detail.getByRole("button", { name: "Lihat bukti 1", exact: true })).toBeVisible();
+  await gambar(page, "transfer-detail-komp");
+  await detail.getByRole("button", { name: "Tutup", exact: true }).click();
   await page.getByRole("tab", { name: /Gaji TF 1/ }).click();
   await expect(tabel.getByText(pegawai[0].nama)).toBeVisible();
   const judulTransfer = await page.getByRole("heading", { name: "Transfer karyawan", exact: true }).boundingBox();
@@ -136,3 +151,110 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   expect(Math.abs(judulTransfer!.x - (await judulSupplier.boundingBox())!.x)).toBeLessThanOrEqual(2);
   expect(Math.abs(tepiTransfer!.x - (await utama.getByRole("table").boundingBox())!.x)).toBeLessThanOrEqual(2);
 });
+
+for (const kasus of [
+  { tab: "tf1", label: "Gaji", aksi: pegawai[0].nama, nominal: 100000, simpan: "**/functions/v1/wallet-kirim" },
+  { tab: "freelance", label: "Freelance", aksi: shift.nama, nominal: shift.nominal, simpan: "**/rest/v1/rpc/hrd_p57_bayar_freelance" },
+  { tab: "seblak_berkah", label: "Voucher", aksi: pegawai[0].nama, nominal: 20000, simpan: "**/rest/v1/rpc/hrd_p57_bayar_voucher" },
+  { tab: "kompensasi", label: "Kompensasi", aksi: kompensasi.nomor, nominal: kompensasi.nominal, simpan: "**/rest/v1/rpc/hrd_m2_transfer" },
+]) {
+  test("P57 " + kasus.label + " pulih setelah respons simpan dan ganti bukti terputus", async ({ page }, info) => {
+    const komp = kasus.tab === "kompensasi";
+    const gaji = kasus.tab === "tf1";
+    const jenis = kasus.tab;
+    const pesan = "Pembayaran sudah tersimpan dengan isian berbeda. Buka Ganti bukti untuk mengubahnya.";
+    type Kiriman = { id: string; bukti: string; tanggal: string; biaya_admin: number; nominal_tampil: number; versi_bukti?: string };
+    let terbayar: Kiriman | undefined;
+    let pengganti: Kiriman | undefined;
+    let unggahan = 0;
+    const diterima: Kiriman[] = [];
+
+    async function catat(r: Route, ganti: boolean) {
+      const body = r.request().postDataJSON();
+      const kirim: Kiriman = body.data ?? body;
+      const lama = ganti ? pengganti : terbayar;
+      diterima.push(kirim);
+      if (!lama) {
+        if (ganti) {
+          expect(kirim.versi_bukti).toBe(terbayar?.bukti);
+          pengganti = kirim;
+        } else terbayar = kirim;
+        await r.abort("connectionreset");
+      } else if (JSON.stringify(lama) === JSON.stringify(kirim)) {
+        await r.fulfill({ json: gaji && !ganti ? lama.id : null });
+      } else {
+        const tersimpan = { tanggal: lama.tanggal, biaya_admin: lama.biaya_admin };
+        await r.fulfill({ status: gaji && !ganti ? 409 : 400,
+          json: gaji && !ganti ? { pesan, tersimpan } : { code: "P0001", message: pesan,
+            hint: "P57_SUDAH_TERSIMPAN", details: JSON.stringify(tersimpan) } });
+      }
+    }
+
+    await page.route(kasus.simpan, (r) => catat(r, false));
+    await page.route("**/rest/v1/rpc/" + (komp ? "hrd_p57_ganti_bukti_kompensasi" : "hrd_p57_ganti_bukti"),
+      (r) => catat(r, true));
+    await page.route("**/storage/v1/object/" + (komp ? "hrd-bukti-pengajuan" : "hrd-bukti-transfer") + "/**", (r) => {
+      unggahan++;
+      return r.fulfill({ json: { Key: "bukti-uji" } });
+    });
+    await page.route("**/functions/v1/periode-gaji", (r) => r.fulfill({ json: {
+      bulan: "2025-02-01", orang: [pegawai[0]], bayar: [],
+    } }));
+    await page.route("**/rest/v1/rpc/hrd_p57_baca", (r) => {
+      const p = pengganti ?? terbayar;
+      return r.fulfill({ json: {
+        rekening: [{ id: pegawai[0].id, ...tujuan }], voucher, freelance: [shift],
+        transfer: p && !komp ? [{ ...pembayaran, ...p, jenis, nominal: kasus.nominal,
+          voucher_id: jenis === "seblak_berkah" ? 1 : null, shift_id: jenis === "freelance" ? shift.id : null }] : [],
+      } });
+    });
+    await page.route("**/rest/v1/rpc/hrd_p57_kompensasi", (r) => {
+      const p = pengganti ?? terbayar;
+      return r.fulfill({ json: komp ? [{ ...kompensasi, ...(p ? { dibayar_pada: p.tanggal + "T06:00:00Z",
+        bukti: p.bukti, biaya_admin: p.biaya_admin, nomor_bayar: kompensasi.nomor, wallet_bayar: "komp-wallet-uji",
+        status_wallet: "tercatat" } : {}) }] : [] });
+    });
+
+    await page.goto(awal + "&tab=" + jenis);
+    const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Aksi " + kasus.aksi, exact: true }) });
+    const menu = row.getByRole("button", { name: "Aksi " + kasus.aksi, exact: true });
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Unggah bukti", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    const simpan = dialog.getByRole("button", { name: "Simpan", exact: true });
+    async function berkas(nama: string) {
+      await dialog.getByLabel("Berkas bukti").setInputFiles({
+        name: nama + ".pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nBukti uji"),
+      });
+    }
+    await berkas("awal");
+    await simpan.click();
+    await expect(simpan).toBeEnabled();
+    expect(diterima).toHaveLength(1);
+    expect(diterima[0].nominal_tampil).toBe(kasus.nominal);
+    await simpan.click();
+    await expect(dialog).toHaveCount(0);
+    expect(diterima[1]).toEqual(diterima[0]);
+    expect(unggahan).toBe(1);
+
+    await menu.click();
+    await page.getByRole("menuitem", { name: "Ganti bukti", exact: true }).click();
+    await berkas("pengganti");
+    const biaya = dialog.getByLabel("Biaya admin", { exact: true });
+    await biaya.fill("2500");
+    await simpan.click();
+    await expect(simpan).toBeEnabled();
+    expect(diterima).toHaveLength(3);
+    expect(diterima[2].versi_bukti).toBe(diterima[0].bukti);
+    await biaya.fill("6500");
+    await simpan.click();
+    await expect(dialog.getByText(/Tanggal TF tersimpan.*Biaya admin Rp2\.500/)).toBeVisible();
+    expect(diterima[3]).toEqual({ ...diterima[2], biaya_admin: 6500 });
+    expect(unggahan).toBe(2);
+    if (komp && info.project.name.startsWith("chromium")) await gambar(page, "transfer-konflik-bukti");
+    await dialog.getByRole("button", { name: "Buka Ganti bukti", exact: true }).click();
+    await expect(dialog.getByLabel("Biaya admin", { exact: true })).toHaveValue(/2[.]?500/);
+    await expect(simpan).toBeDisabled();
+    expect(diterima).toHaveLength(4);
+  });
+}

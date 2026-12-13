@@ -24,13 +24,32 @@ export type BarisTransfer = Rekening & Penerima & {
 };
 type Bacaan = { rekening: (Rekening & { id: string })[]; voucher: Voucher[]; freelance?: Shift[]; transfer: Pembayaran[] };
 
+export type TransferTersimpan = { tanggal: string; biaya_admin: number };
+
+export class GalatTransferTersimpan extends Error {
+  constructor(pesan: string, readonly tersimpan: TransferTersimpan) { super(pesan); }
+}
+
+export function galatTransfer(pesan: string, nilai?: unknown) {
+  if (nilai && typeof nilai === "object" && "tanggal" in nilai && typeof nilai.tanggal === "string"
+    && /^\d{4}-\d{2}-\d{2}$/.test(nilai.tanggal) && "biaya_admin" in nilai
+    && typeof nilai.biaya_admin === "number" && Number.isSafeInteger(nilai.biaya_admin)) {
+    return new GalatTransferTersimpan(pesan, { tanggal: nilai.tanggal, biaya_admin: nilai.biaya_admin });
+  }
+  return new Error(pesan);
+}
+
 export async function rpcTransfer<T>(nama: string, data: object) {
   const client = db();
   const rpc = client.rpc as unknown as (nama: string, arg: { data: object }) =>
-    PromiseLike<{ data: T; error: { code: string; message: string } | null }>;
+    PromiseLike<{ data: T; error: { code: string; message: string; hint?: string; details?: string } | null }>;
   const hasil = await rpc.call(client, nama, { data });
-  if (hasil.error) throw new Error(hasil.error.code === "P0001" ? hasil.error.message
-    : hasil.error.code === "42501" ? "Akses ditolak." : "Transfer karyawan belum bisa diproses.");
+  if (hasil.error) {
+    const { code, message, hint, details } = hasil.error;
+    if (hint === "P57_SUDAH_TERSIMPAN" && details) throw galatTransfer(message, JSON.parse(details));
+    throw new Error(code === "P0001" ? message
+      : code === "42501" ? "Akses ditolak." : "Transfer karyawan belum bisa diproses.");
+  }
   return hasil.data;
 }
 
