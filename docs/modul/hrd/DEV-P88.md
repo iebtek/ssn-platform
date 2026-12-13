@@ -188,6 +188,10 @@ Jalur di bawah relatif ke `apps/web/app`. Inventaris mencakup pemakai langsung d
 - Tab dan kartu yang menerima daftar lewat properti `tab` atau `bungkusIsi` memakai kontrol TabelCK. Tabel bersarang pada Pembayaran Supplier memakai pengelompokan TabelCK.
 - Riwayat Akses dan Data Karyawan, jadwal tambah orang dan pratinjau pola, pratinjau pembagian tunjangan, detail Produk dan Opname, serta kartu Wallet tercakup dalam pemeriksaan pemakai statis. Detail dengan ukuran tunggal memakai tombol halaman tanpa pemilih ukuran.
 
+## Tindak lanjut CI BUG-44
+
+Cadangan tinggi pada wadah TabelCK kini berlaku saat jumlah baris memerlukan pagination. Panel yang mengikuti isi, seperti Tangga Kebutuhan Orang pada Pengaturan Jadwal, mengikuti tinggi tabelnya jika tidak melewati ambang. Ambang awal TabelCK memakai nilai yang sama dengan pagination bersama. Hub desain dan tes P8e3 memakai pemilih ukuran beserta empat tombol navigasi P88 pada HP dan laptop.
+
 ## Sisa untuk PM
 
 - QA merinci layar yang telah diukur serta sisa pemakai yang belum memiliki hasil ukur untuk setiap peran, ambang, dan keadaan dialog. Inventaris di atas mencantumkan berkas sumber untuk pengecekan lanjutan.

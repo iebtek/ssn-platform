@@ -2,10 +2,11 @@
 import { BarisKerangka, GarisMemuat } from "./muat";
 import { Fragment, useState, type ReactNode } from "react";
 import { TabsContent } from "@ssn/ui/components/tabs";
+import { cn } from "@ssn/ui/utils";
 import { CornerDownRight } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
 import { BilahFilter } from "./bilah-filter";
-import { Pagination } from "./pagination";
+import { Pagination, ukuranHalamanAwal } from "./pagination";
 import { ProductFilter } from "./filter";
 import { JudulKelompok, type KelompokTabel } from "./kelompok-tabel";
 import { BilahPilihanTabel, CentangTabel, type PilihanBanyakTabel } from "./tabel-pilihan";
@@ -91,7 +92,7 @@ export function TabelCK({
   const kolomTabAktif = siapkanKolomTab(kolomPerTab, kodeTab, kolomTersembunyiAwal);
   if (kolomTabAktif !== kolomPerTab) sembunyikan(kolomTabAktif);
   const disembunyikan = kolomTabAktif.get(kodeTab) ?? [];
-  const ukuran = ukuranPerTab[kodeTab] ?? 25;
+  const ukuran = ukuranPerTab[kodeTab] ?? ukuranHalamanAwal;
   const beku =
     "sticky left-0 z-[1] " +
     (tergulir
@@ -118,7 +119,7 @@ export function TabelCK({
       {pilihan && <BilahPilihanTabel pilihan={pilihan} ids={dipilih} tersedia={tersedia.length} />}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
-        className={wadahTabelDaftar + " @container"}
+        className={cn(wadahTabelDaftar, "@container", rows.length <= ukuranHalamanAwal && "min-h-0")}
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
         <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul}
