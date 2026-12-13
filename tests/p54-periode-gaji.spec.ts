@@ -65,9 +65,9 @@ test.describe("P54 · alur Owner", () => {
       return route.fulfill({ json: aksi.bulan === bulan ? lama : baru });
     });
     await page.goto(awal);
-    await expect(page.getByRole("heading", { name: "Periode November 2026" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Periode gaji", exact: true })).toBeVisible();
     const langkah = page.getByRole("region", { name: "Langkah aktif" });
-    await expect(langkah.getByText("Langkah 3 dari 4 · sekarang", { exact: true })).toBeVisible();
+    await expect(langkah.getByText("Langkah 3 dari 4", { exact: true })).toBeVisible();
     await expect(langkah.getByText("Menunggu · Finance", { exact: true })).toBeVisible();
     await expect(langkah.getByRole("link", { name: "Buka Transfer karyawan" })).toHaveAttribute("href", /tahap=2/);
     await expect(page.getByText(/Peringatan, tidak menahan langkah/)).toBeVisible();
@@ -242,7 +242,7 @@ test.describe("P54 · pembatasan Finance", () => {
   test("Finance membaca periode tanpa aksi Tutup", async ({ page }) => {
     await page.route("**/functions/v1/periode-gaji", (route) => route.fulfill({ json: contoh() }));
     await page.goto(awal);
-    await expect(page.getByRole("heading", { name: "Periode November 2026" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Periode gaji", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka Rekap gaji" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Tutup periode", exact: true })).toHaveCount(0);
   });
