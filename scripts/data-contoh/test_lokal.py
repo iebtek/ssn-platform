@@ -1,6 +1,8 @@
 """Kontrak P83 pada jalur Supabase lokal yang ditetapkan repo."""
 
-from io import BytesIO
+from contextlib import redirect_stderr, redirect_stdout
+from http.client import BadStatusLine, IncompleteRead
+from io import BytesIO, StringIO
 import json
 import os
 import re
@@ -8,10 +10,12 @@ import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
+from urllib.error import HTTPError, URLError
 
 import data_contoh as p83
 from foto import Storage
+import uji_diagnosis
 
 JALUR = os.environ.get("SSN_JALUR", "")
 PORT = {"1": 60101, "ci": 60401, "ci2": 60501}
@@ -94,6 +98,69 @@ class P83(unittest.TestCase):
         storage.assert_not_called()
         self.assertIsNone(jalankan.call_args.args[3])
 
+    def test_storage_memisahkan_galat_http_dan_koneksi(self):
+        ref = p83.wallet.STAGING["project_id"]
+        isi = Mock(spec=BytesIO)
+        for galat, pesan in (
+            (HTTPError("alamat-uji", 403, "pesan-uji", {}, isi), "HTTP 403"),
+            (HTTPError("alamat-uji", "kode-uji", "pesan-uji", {}, isi), "galat HTTP"),
+            (URLError("pesan-uji"), "koneksi gagal."),
+        ):
+            with self.subTest(pesan=pesan), patch.object(p83.wallet, "build_opener") as buat:
+                buat.return_value.open.side_effect = galat
+                with self.assertRaises(p83.wallet.GalatTahap) as hasil:
+                    p83.ambil_kunci_storage(ref, "akses-uji")
+                self.assertEqual(str(hasil.exception), "Storage P83 / Management API: " + pesan)
+        isi.read.assert_not_called()
+
+    def test_storage_memisahkan_respons_rusak_dan_kunci_tidak_tersedia(self):
+        ref = p83.wallet.STAGING["project_id"]
+        for isi, pesan in (
+            (b"penanda-uji", "respons tidak valid."),
+            (b'{"galat":"penanda-uji"}', "respons tidak valid."),
+            (b'["penanda-uji"]', "respons tidak valid."),
+            (b'[{"name":"service_role","api_key":"penanda-uji"}]', "respons tidak valid."),
+            (b'[{"name":"service_role","api_key":null}]', "kunci server Staging tidak tersedia."),
+            (b'[]', "kunci server Staging tidak tersedia."),
+        ):
+            with self.subTest(pesan=pesan), patch.object(p83.wallet, "build_opener") as buat:
+                buat.return_value.open.return_value = BytesIO(isi)
+                with self.assertRaises(p83.wallet.GalatTahap) as hasil:
+                    p83.ambil_kunci_storage(ref, "akses-uji")
+                self.assertEqual(str(hasil.exception), "Storage P83 / Management API: " + pesan)
+
+    def test_storage_melaporkan_galat_protokol_tanpa_detail(self):
+        ref = p83.wallet.STAGING["project_id"]
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main",
+               "SUPABASE_ACCESS_TOKEN": "akses-uji"}
+        penanda = "PENANDA-SENSITIF-SINTETIS"
+        for jenis in (IncompleteRead, BadStatusLine):
+            with self.subTest(jenis=jenis.__name__):
+                pembuka = MagicMock()
+                if jenis is IncompleteRead:
+                    respons = pembuka.open.return_value.__enter__.return_value
+                    respons.read.side_effect = IncompleteRead(penanda.encode(), 10)
+                else:
+                    pembuka.open.side_effect = BadStatusLine(f"https://alamat.invalid/\r\nX-Uji: {penanda}")
+
+                stdout, stderr = StringIO(), StringIO()
+                with (
+                    patch.dict(os.environ, env, clear=True),
+                    patch.object(p83.sys, "argv", ["data_contoh.py", "isi"]),
+                    patch.object(p83, "koneksi_staging", return_value=({}, ref)),
+                    patch.object(p83.wallet, "build_opener", return_value=pembuka),
+                    patch.object(p83, "jalankan") as jalankan,
+                    redirect_stdout(stdout), redirect_stderr(stderr),
+                    self.assertRaises(SystemExit) as hasil,
+                ):
+                    p83.main()
+                pesan = str(hasil.exception)
+                self.assertNotIn(penanda, pesan + stdout.getvalue() + stderr.getvalue())
+                self.assertEqual(pesan, "Storage P83 / Management API: respons tidak valid.")
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertEqual(stderr.getvalue(), "")
+                jalankan.assert_not_called()
+
     def test_isi_bersihkan_foto_baru_saat_perkiraan_berubah(self):
         data = {
             "periode_tutup": False, "outlet_nonaktif_dilewati": 1,
@@ -107,6 +174,17 @@ class P83(unittest.TestCase):
         storage.hapus.assert_called_once_with(["foto-baru"])
         self.assertIn("READ ONLY", db_uji.call_args_list[0].args[0])
         self.assertIn("SERIALIZABLE", db_uji.call_args_list[1].args[0])
+
+    def test_hapus_storage_setelah_transaksi_db(self):
+        alur = Mock()
+        ringkasan = {"hapus": {"karyawan": 1}}
+        alur.db.side_effect = [[ringkasan], [["foto-uji"]]]
+        hasil = p83.jalankan("hapus", False, alur.db, alur.storage)
+        self.assertEqual(hasil, [ringkasan, {"foto_dihapus": 1}])
+        self.assertEqual([panggilan[0] for panggilan in alur.mock_calls], ["db", "db", "storage.hapus"])
+        self.assertIn("SERIALIZABLE", alur.db.call_args_list[0].args[0])
+        self.assertIn("READ ONLY", alur.db.call_args_list[1].args[0])
+        alur.storage.hapus.assert_called_once_with(["foto-uji"])
 
     def periksa_periode_ditutup(self, cara, cek):
         awal_foto = cek()["foto_tersedia"]
@@ -304,4 +382,4 @@ class P83(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(defaultTest=("P83", "uji_diagnosis"))
