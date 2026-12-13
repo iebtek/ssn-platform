@@ -68,6 +68,10 @@ select is(hrd.p48_sebab('P48-kedua',pg_temp.hari()),array['jam_tidak_wajar'],'Du
 select is(hrd.p48_sebab('P48-kosong',pg_temp.hari()),'{}'::text[],'Jam kosong lewat Banding');
 select is(hrd.p48_sebab('P48-lembur',pg_temp.hari()),'{}'::text[],'Lembur disetujui mengecualikan temuan Di luar jadwal');
 
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,atribut,bukti,akun)
+values('foto','crew','P48-kedua',pg_temp.hari(),'ok',array['Apron'],
+  array[pg_temp.bukti('keduamasuk'),pg_temp.bukti('keduapulang')],pg_temp.uid('hrd'));
+
 set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
 select throws_ok($$select hrd_p48_foto(pg_temp.hari(),pg_temp.hari())$$,'42501','AKSES_DITOLAK','Crew tidak membuka antrean foto');
@@ -90,23 +94,34 @@ select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(
   'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Satu bukti invalid membatalkan batch');
 select is(pg_temp.foto('P48-crew')->>'revisi',null,'Batch gagal tidak menyimpan putusan parsial');
 select is(hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"atribut":["Topi"]}'),'tolak','Alasan foto uji'),1,
-  'HRD dapat menolak pasangan dan menyimpan atribut');
+  'HRD dapat menolak pasangan dan mengabaikan payload atribut baru');
 select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"revisi":null}'),'ok')$$,
   'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Putusan foto menolak revisi basi');
 select ok(hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date) ? 'orang','Rekap bulanan tersedia');
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select set_config('p88.bukti_awal',jsonb_build_array(pg_temp.foto('P48-lain'),pg_temp.foto('P48-lembur'))::text,true);
+select is(hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-kedua')||'{"atribut":["Sepatu"]}'),
+  'tolak','Foto lama diuji ulang'),1,'Owner dapat mengubah keputusan dengan payload atribut lama');
 select is(hrd_p48_putus_foto(current_setting('p88.bukti_awal')::jsonb,'ok'),2,
   'Owner bisa memutus foto beberapa baris memakai akunnya sendiri');
 select throws_ok($$select hrd_p48_putus_foto(current_setting('p88.bukti_awal')::jsonb,'ok')$$,
   'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Pengiriman ganda tidak membuat putusan kedua');
 
 
+select is((select jejak->>'peran_pelaku'
+  from jsonb_array_elements(hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date,null,'P48-kedua')#>'{orang,0,hari}') hari
+  cross join lateral jsonb_array_elements(hari->'jejak') jejak
+  where hari->>'tanggal'=pg_temp.hari()::text and jejak->>'peran_pelaku'='owner'),
+  'owner','Rincian Rekap membawa peran Owner yang tercatat saat memutus foto');
 reset role;
-select is((select count(*) from hrd.p48_putusan where jenis='foto' and akun=pg_temp.uid('owner')),2::bigint,
-  'Jejak batch menyimpan satu putusan per baris dan akun Owner sebenarnya');
+select is((select count(*) from hrd.p48_putusan where jenis='foto' and akun=pg_temp.uid('owner')),3::bigint,
+  'Jejak mencatat akun Owner pada putusan tunggal dan dua putusan batch');
+select is((select array_agg(array_to_string(d.atribut,',') order by d.dibuat) from hrd.p48_putusan d
+  where d.jenis='foto' and d.subjek='P48-kedua'),array['Apron','Apron'],
+  'Putusan baru mengabaikan atribut kiriman dan menyimpan jejak atribut sebelumnya');
+delete from hrd.p48_putusan where jenis='foto' and subjek='P48-kedua' and akun=pg_temp.uid('owner');
 select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'foto_ditolak','Penolakan foto muncul di kontrak Riwayat');
-select is((select atribut from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),array['Topi'],'Riwayat menerima atribut');
+select is((select atribut from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),array[]::text[],'Payload atribut baru tidak menimpa riwayat lama');
 select ok((select akun=pg_temp.uid('hrd') and alasan='Alasan foto uji' from hrd.p48_putusan
   where subjek='P48-crew' and jenis='foto'),'Jejak menyimpan akun, waktu, dan alasan');
 insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status,banding_ditolak_pada)

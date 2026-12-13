@@ -84,7 +84,7 @@ test("P54: absen perlu dicek tidak dibayar, 137 dan 138 memakai P53", () => {
   assert.deepEqual(snapshot.tidakTampil, ["P54-idle"]);
   const [hasilOutlet, hasilCK] = snapshot.orang.map((o) => o.hasil.komponen);
   assert.equal(hasilOutlet.hadir, 1);
-  assert.equal(hasilOutlet.kejadianAtribut, 2);
+  assert.equal(hasilOutlet.kejadianAtribut, 0);
   assert.equal(hasilCK.jamReguler, 8);
   assert.equal(hasilCK.menitLemburCK, 30);
 
@@ -130,7 +130,7 @@ test("P54: shift Outlet 20.00–06.00 yang disahkan masuk rekap dan atribut terh
   const komponen = hasil.orang.find((o) => o.id === malam.id).hasil.komponen;
   assert.equal(komponen.hadir, 1);
   assert.equal(komponen.jamReguler, 10);
-  assert.equal(komponen.kejadianAtribut, 1);
+  assert.equal(komponen.kejadianAtribut, 0);
   assert.equal(komponen.kejadianTelat, 0);
 });
 
@@ -232,4 +232,29 @@ test("P54: arsip lama membaca komponen tersimpan ketika angka rekap lama mungkin
   const arsip = tampilkanRekap(snapshot, overlay, "ditutup", null);
   assert.deepEqual(arsip.orang[0].nominal, { tf1, tf2, total: tf1 + tf2 });
   assert.doesNotMatch(JSON.stringify(arsip.orang), /123456|234567|345678/);
+});
+
+test("P88: atribut lama dan ambang ganda tidak masuk TF 2 terbuka, Banding dipulihkan sekali", () => {
+  const atribut = ["Topi", "Apron", "Sepatu"];
+  const orang = { ...calon, skema_manual: "Normal", hari: [
+    efektif("2026-11-17", { atribut_lama: atribut }),
+    efektif("2026-11-18", { atribut_lama: atribut }),
+    efektif("2026-11-22", { masuk: "09:45", pulang: "21:45", koreksi_tf2: true }),
+  ] };
+  const data = { ...sumber, orang: [orang] };
+  const overlay = { tf1Beku: { [calon.id]: 50000 }, bayar: [], slip: {}, seblak: null };
+  const lama = siapkanRekapGaji(bulan, data, overlay, "pembanding-slip-lama");
+  const aktif = siapkanRekapGaji(bulan, data, overlay);
+  const pembanding = tampilkanRekap(lama, overlay, null, "uji").orang[0];
+  const baru = tampilkanRekap(aktif, overlay, null, "uji").orang[0];
+  assert.equal(pembanding.hasil.komponen.dendaAtribut, 60000);
+  assert.equal(baru.hasil.komponen.dendaAtribut, 0);
+  assert.ok(baru.hasil.komponen.dendaTelat > 0);
+  assert.equal(baru.hasil.komponen.dendaTelat, pembanding.hasil.komponen.dendaTelat);
+  assert.equal(baru.nominal.tf1, 50000);
+  assert.equal(baru.koreksiTf2, pembanding.koreksiTf2);
+  assert.equal(baru.nominal.tf2, baru.hasil.komponen.tf2 + baru.koreksiTf2);
+  assert.equal(baru.nominal.tf2, pembanding.nominal.tf2);
+  const snapshot = bekukanRekapGaji(lama, overlay.tf1Beku);
+  assert.deepEqual(tampilkanRekap(snapshot, overlay, "ditutup", null).orang[0].hasil, pembanding.hasil);
 });

@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(28);
+select plan(30);
 
 create function pg_temp.uid(p text) returns uuid language sql immutable as $$
   select md5('p54-'||p||chr(64)||'example.test')::uuid
@@ -34,8 +34,17 @@ from (values
   ('masuk',(pg_temp.bulan()+interval '1 month')::date,time '10:00','dalam_radius')
 ) a(jenis,tanggal,pukul,lokasi);
 
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,atribut,bukti,akun)
+select 'foto','crew','P54-uji',pg_temp.bulan()+1,'ok',array['Topi'],array_agg(id),pg_temp.uid('hrd')
+from hrd.absen_kejadian where subjek_id='P54-uji' and tanggal=pg_temp.bulan()+1;
+
 insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan)
 values ('P54-PENGAJUAN','izin','tidak_masuk','P54-uji','01',pg_temp.bulan()+2,gen_random_uuid(),'Izin uji');
+select is((select h->>'atribut' from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o
+  cross join lateral jsonb_array_elements(o->'hari') h
+  where o->>'id'='P54-uji' and h->>'tanggal'=(pg_temp.bulan()+1)::text), '[]',
+  'Periode terbuka mengabaikan atribut lama dalam sumber hitung');
+
 
 insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,perlu_dicek,foto)
 select gen_random_uuid(),jenis,'P54-malam','P54-malam','01',pg_temp.bulan()+3,
@@ -82,6 +91,11 @@ select lives_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('manager'),
 select is(hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),'salah','{}'),
   (select ditutup_pada from hrd.p54_periode_tutup where bulan=pg_temp.bulan()),'Tutup ulang memakai waktu yang sama');
 select ok(hrd.riwayat_periode_tertutup(pg_temp.bulan()),'Banding dan P48 membaca periode terkunci');
+update hrd.p54_periode_tutup set snapshot=jsonb_set(snapshot,'{bug39_arsip}', '{"dendaAtribut":5200}'::jsonb)
+where bulan=pg_temp.bulan();
+select is(hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('finance'))#>>'{snapshot,bug39_arsip,dendaAtribut}',
+  '5200','Snapshot periode tertutup mempertahankan nilai atribut lama');
+
 select throws_ok($$update hrd.absen_kejadian set lokasi='dalam_radius' where subjek_id='P54-uji' and tanggal=pg_temp.bulan()+1$$,
   'P0001','Periode gaji sudah ditutup.','Tidak bisa menyunting absensi bulan lalu');
 select throws_ok($$update hrd.pengajuan set status='Disetujui' where nomor='P54-PENGAJUAN'$$,

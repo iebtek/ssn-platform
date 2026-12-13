@@ -5,7 +5,7 @@ import type { VersiPayslip } from "#domain/hrd/payslip";
 import type { HariRekapAbsen } from "#domain/hrd/rekap-absen";
 
 type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut">;
-type HariSumber = HariRekapAbsen & { durasi: number | null; atribut: string[]; koreksi_tf2?: boolean };
+type HariSumber = HariRekapAbsen & { durasi: number | null; atribut?: string[]; atribut_lama?: string[]; koreksi_tf2?: boolean };
 type KaryawanSumber = {
   id: string; nama: string; outlet_id: string; outlet: string; jabatan: string;
   tanggal_tercatat: string | null; tanggal_keluar: string | null; tampil_di_web: boolean;
@@ -68,7 +68,8 @@ function hariHitung(baris: HariSumber): HariGaji {
 }
 
 export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
-  overlay: Pick<OverlayGaji, "bayar" | "tf1Beku"> = { bayar: [], tf1Beku: {} }): SnapshotGaji {
+  overlay: Pick<OverlayGaji, "bayar" | "tf1Beku"> = { bayar: [], tf1Beku: {} },
+  mode: "aktif" | "pembanding-slip-lama" = "aktif"): SnapshotGaji {
   const penerima = new Set([...Object.keys(overlay.tf1Beku), ...overlay.bayar.map((t) => t.karyawan_id)]);
   const periode = periodeGaji(bulan);
   const perOrang = sumber.orang.map((k) => {
@@ -105,8 +106,10 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
         karyawan: { id: k.id, outlet_id: k.outlet_id, jabatan: k.jabatan, tanggalKeluar: k.tanggal_keluar, skema },
         jamKerja: hari.flatMap(({ baris }) => baris.jam ? [{ ...baris.jam, berlaku_mulai: baris.tanggal }] : []),
         hari: hari.map(({ masukan }) => masukan),
-        penyesuaian: { ...k.penyesuaian, tanggalAtribut: hari.flatMap(({ baris, nilai }) =>
-          nilai?.hadir ? baris.atribut.map(() => baris.tanggal) : []) },
+        penyesuaian: { ...k.penyesuaian, tanggalAtribut: mode === "pembanding-slip-lama"
+          ? hari.flatMap(({ baris, nilai }) => nilai?.hadir
+            ? (baris.atribut_lama ?? baris.atribut ?? []).map(() => baris.tanggal) : [])
+          : [] },
       };
       data.hasil = hitungGajiUntukRekap(masukan);
       const koreksi = new Set(hari.filter(({ baris }) => baris.koreksi_tf2).map(({ baris }) => baris.tanggal));

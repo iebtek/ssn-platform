@@ -23,7 +23,6 @@ const komponen: {
     ] },
   { outlet: "tunjangan_spv", nama: "Tunjangan jabatan SPV", keterangan: "Per bulan, dapat diganti per karyawan" },
   { outlet: "tunjangan_wakil_spv", nama: "Tunjangan jabatan Wakil SPV", keterangan: "Per bulan, dapat diganti per karyawan" },
-  { outlet: "denda_atribut", nama: "Denda atribut", keterangan: "Per pelanggaran dari Periksa foto" },
 ];
 
 export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: DataGaji }) {
