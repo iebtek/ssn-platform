@@ -2,13 +2,13 @@
 
 | Butir | Commit |
 |---|---|
-| BUG-45 | P89 BUG-45: sejajarkan input toleransi jam kerja |
-| BUG-46 | P89 BUG-46: rapikan nama karyawan dan freelance |
-| BUG-47 | P89 BUG-47: seragamkan pemilih bulan |
-| BUG-48 | P89 BUG-48: ringkas tampilan Periode gaji |
-| BUG-49 | P89 BUG-49: seragamkan popup keputusan |
-| BUG-50 | P89 BUG-50: samakan panel Beranda HRD dengan mockup |
-| BUG-51 | P89 BUG-51: gunakan merah utama untuk aksi berbahaya |
+| BUG-45 | `dc462921` · Sejajarkan input toleransi jam kerja |
+| BUG-46 | `16ba7608` · Rapikan nama karyawan dan Freelance |
+| BUG-47 | `fd4ae928` · Seragamkan pemilih bulan |
+| BUG-48 | `06763b79` · Ringkas tampilan Periode gaji |
+| BUG-49 | `5a1b72d7` · Seragamkan popup keputusan |
+| BUG-50 | `d522c532` · Samakan panel Beranda HRD dengan mockup |
+| BUG-51 | `3e294784` · Gunakan merah utama untuk aksi berbahaya |
 
 ## BUG-45 · Jam kerja
 
@@ -65,4 +65,6 @@ Tombol bahaya penuh dari packages/ui dan gaya/b memakai merah utama. Aksi teks, 
 
 ## Sisa untuk PM
 
-Acuan, bukti tes, dan batas verifikasi ada di [QA-P89.md](QA-P89.md).
+Cabang memuat `origin/main` di `24ab3acc` dan P88 di `435cf56f`. P89 meminta Owner bisa memakai semua aksi yang dicakup. Putusan Freelance masih khusus HRD di [layar](../../../apps/web/app/head-office/freelance/page.tsx) dan [server](../../../supabase/migrations/20261214005103_hrd_tutup_shift_freelance.sql). P88 menempatkan akses itu di BUG-41. PM perlu menentukan apakah jalur akses Owner diselesaikan di P88 dulu atau dipindahkan ke P89.
+
+Acuan, bukti tes dan batas verifikasi ada di [QA-P89.md](QA-P89.md).

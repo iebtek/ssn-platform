@@ -23,9 +23,9 @@ Tangkapan layar [QA P89](qa-screenshot/p89/) memuat tampilan terang dan gelap. H
 ## Hasil pemeriksaan
 
 - Typecheck, lint, tes unit dan build lulus. Lint mencatat tiga peringatan lama pada contoh dokumentasi.
-- Migrasi dari basis data kosong berhasil. pgTAP lulus 3.423 pemeriksaan dalam 90 berkas, termasuk 11 pemeriksaan agregat dan akses P89. Seed CK lama ditolak oleh pemeriksa purchasing lokal. Tes P89 memakai data sendiri dan lulus tanpa seed itu.
+- Migrasi dari basis data kosong berhasil setelah P88 digabung. pgTAP lulus 3.431 pemeriksaan dalam 90 berkas, termasuk 11 pemeriksaan agregat dan akses P89. Seed CK lama ditolak oleh pemeriksa Purchasing lokal. Tes P89 memakai data sendiri dan lulus tanpa seed itu.
 - Playwright lulus 93 skenario, 3 dilewati sesuai proyek. Delapan skenario penerimaan yang mencakup ketujuh BUG gagal pada build awal, pada pemeriksaan yang dituju. Ukuran sebelum/sesudah dan tangkapan popup disimpan. Navigasi keyboard penuh di WebKit macOS memakai Option+Tab.
 
 ## Batas uji
 
-Perangkat fisik, login Google, Staging dan Production tidak diuji. Belum ada hasil CI cabang. Hak Owner pada putusan Freelance dan isi pulang mengikuti jalur BUG-41 P88.
+Perangkat fisik, login Google, Staging dan Production tidak diuji. Tiga skenario Edge Periode gaji dilewati karena runtime Edge tidak dijalankan. Pembuktian Owner untuk popup keputusan mencakup Verifikasi pengajuan. Putusan Freelance lulus sebagai HRD dan masih dibatasi untuk Owner pada UI dan server. Lihat catatan BUG-41 P88 di DEV. Bukti ambang pagination memakai tes regresi Seblak Berkah dan Rekap gaji, sedangkan pengecekan di setiap menu pemilih bulan belum dijalankan satu per satu.
