@@ -16,7 +16,10 @@ Di November, buka Rekap absen dan Periode gaji untuk memeriksa telat, lembur, se
 
 Jika `cek` atau `isi` melaporkan karyawan lama terdampak, jangan pilih **Tutup periode** untuk November atau Desember ketika data contoh masih ada. Penutupan bisa menyembunyikan karyawan itu dari web. Hapus data contoh dulu. Orchestrator memakai `izinkan_terdampak=true` setelah Owner setuju.
 
-## Sisa untuk PM
+## Akses Storage Staging
 
-- Workflow berhenti dengan pesan jelas bila variabel service-role kosong. Cara menyediakan kunci Staging menunggu keputusan Owner.
-- Pemeriksa persetujuan otomatis menolak penulisan nilai kontak dan pembayaran fiktif di SQL karena aturan data repo. Registri dan shift Freelance serta pembeda satu karyawan tanpa rekening belum tersedia. Perlu cara yang disetujui PM untuk menyiapkan fixture itu tanpa menyimpan nilai terlarang di repo atau log. Skrip saat ini meninggalkan data tujuan pembayaran seluruh Karyawan contoh kosong.
+Keputusan Owner 13 Des 2026 (2 A) mengizinkan workflow memakai secret `SUPABASE_ACCESS_TOKEN` untuk mengambil kunci server Staging. Skrip memeriksa ref memakai konfigurasi Wallet Staging sebelum tersambung. Skrip memakai endpoint daftar kunci Management API yang mendukung kunci lama, lalu memilih hanya `service_role` dari respons untuk klien Storage. Dalam langkah yang sama, `add-mask` dipasang sebelum klien dibuat. Kunci berada di memori proses Python dan hanya dipakai untuk unggah atau hapus selfie P83. Log, berkas, artefak, dan `GITHUB_ENV` bebas dari nilai kunci. Aksi `cek` cukup memakai koneksi database.
+
+## Lingkup yang ditunda PM
+
+Registri dan shift Freelance serta pembeda satu karyawan tanpa rekening masuk tugas lanjutan. Data tujuan pembayaran Karyawan contoh dibiarkan kosong karena aturan repo membatasi penulisan nilai kontak dan rekening.

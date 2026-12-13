@@ -5,6 +5,7 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import re
 import sys
 
 from foto import Storage
@@ -17,10 +18,14 @@ wallet = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(wallet)
 
 
-def koneksi_staging(env):
-    ref = env.get("STAGING_PROJECT_REF")
+def pastikan_ref_staging(ref):
     if ref != wallet.STAGING["project_id"]:
         raise ValueError("Ref tujuan harus cocok dengan ssn-staging di repo.")
+    return ref
+
+
+def koneksi_staging(env):
+    ref = pastikan_ref_staging(env.get("STAGING_PROJECT_REF"))
     ca = env.get("STAGING_DB_CA", "")
     if not ca.strip():
         raise ValueError("Sertifikat root Staging belum tersedia.")
@@ -29,6 +34,35 @@ def koneksi_staging(env):
     except ValueError:
         raise ValueError("Alamat database Staging ditolak.") from None
     return {"PATH": env.get("PATH", os.defpath), **pg}, ref
+
+
+def ambil_kunci_storage(ref, akses):
+    ref = pastikan_ref_staging(ref)
+    if not akses.strip():
+        raise ValueError("SUPABASE_ACCESS_TOKEN belum tersedia.")
+    alamat = f"https://api.supabase.com/v1/projects/{ref}/api-keys?reveal=true"
+    with wallet.diagnosis("Storage P83 / Management API"):
+        permintaan = wallet.Request(alamat, headers={"Authorization": f"Bearer {akses}"})
+        with wallet.build_opener(wallet.NoRedirect()).open(permintaan, timeout=15) as respons:
+            pilihan = [
+                baris.get("api_key") for baris in json.load(respons)
+                if baris.get("name") == "service_role" and baris.get("type") in (None, "legacy")
+            ]
+        if len(pilihan) != 1 or not isinstance(pilihan[0], str):
+            raise wallet.GalatTahap("Kunci server Staging tidak tersedia.")
+        kunci = pilihan[0]
+        if not re.fullmatch(r"[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+){2}", kunci):
+            raise wallet.GalatTahap("Respons kunci server Staging tidak valid.")
+        return kunci
+
+
+def storage_staging(ref, env):
+    ref = pastikan_ref_staging(ref)
+    if env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_REF") != "refs/heads/main":
+        raise ValueError("Akses Storage Staging hanya tersedia pada GitHub Actions dari main.")
+    kunci = ambil_kunci_storage(ref, env.get("SUPABASE_ACCESS_TOKEN", ""))
+    print(f"::add-mask::{kunci}", flush=True)
+    return Storage(f"https://{ref}.supabase.co", kunci)
 
 
 def sql(nama):
@@ -103,9 +137,7 @@ def main():
         parser.error("Izin dampak hanya berlaku untuk isi.")
     try:
         env, ref = koneksi_staging(os.environ)
-        storage = None if args.aksi == "cek" else Storage(
-            f"https://{ref}.supabase.co", os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
-        )
+        storage = None if args.aksi == "cek" else storage_staging(ref, os.environ)
         hasil = jalankan(args.aksi, args.izinkan_terdampak, lambda query: jalankan_db(env, query), storage)
         for status in hasil:
             print(json.dumps(status, ensure_ascii=False))

@@ -1,5 +1,6 @@
 """Kontrak P83 pada jalur Supabase lokal yang ditetapkan repo."""
 
+from io import BytesIO
 import json
 import os
 import re
@@ -7,7 +8,7 @@ import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import data_contoh as p83
 from foto import Storage
@@ -43,6 +44,55 @@ class P83(unittest.TestCase):
                     "STAGING_DB_URL": "postgresql://bukan-staging.invalid/postgres",
                 })
             psql.assert_not_called()
+
+    def test_storage_menolak_ref_dan_cabang_sebelum_koneksi(self):
+        ref_staging = p83.wallet.STAGING["project_id"]
+        with patch.object(p83.wallet, "build_opener") as buka:
+            for ref in (None, "", "ref-prod-uji", "proyek-lain"):
+                with self.subTest(ref=ref), self.assertRaisesRegex(ValueError, "Ref tujuan"):
+                    p83.ambil_kunci_storage(ref, "akses-uji")
+            with self.assertRaisesRegex(ValueError, "dari main"):
+                p83.storage_staging(ref_staging, {
+                    "GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/codex/p83",
+                })
+            with self.assertRaisesRegex(ValueError, "belum tersedia"):
+                p83.ambil_kunci_storage(ref_staging, "")
+            buka.assert_not_called()
+
+    def test_storage_hanya_membuka_kunci_server_dan_menyamarkannya_dulu(self):
+        ref = p83.wallet.STAGING["project_id"]
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main",
+               "SUPABASE_ACCESS_TOKEN": "akses-uji"}
+        fixture = ".".join(("header", "payload", "tanda-uji"))
+        pembuka = Mock()
+        pembuka.open.return_value = BytesIO(json.dumps([
+            {"name": "anon", "type": "legacy", "api_key": "nilai-uji-diabaikan"},
+            {"name": "service_role", "type": "legacy", "api_key": fixture},
+        ]).encode())
+        urutan = Mock()
+        with patch.object(p83.wallet, "build_opener", return_value=pembuka) as buat, (
+            patch.object(p83, "Storage", urutan.storage)
+        ), patch("builtins.print", urutan.mask):
+            p83.storage_staging(ref, env)
+        self.assertIsInstance(buat.call_args.args[0], p83.wallet.NoRedirect)
+        pembuka.open.assert_called_once()
+        permintaan = pembuka.open.call_args.args[0]
+        self.assertEqual(permintaan.full_url, f"https://api.supabase.com/v1/projects/{ref}/api-keys?reveal=true")
+        self.assertEqual(permintaan.get_method(), "GET")
+        self.assertEqual([e[0] for e in urutan.mock_calls], ["mask", "storage"])
+        urutan.mask.assert_called_once_with("::add-mask::" + fixture, flush=True)
+        urutan.storage.assert_called_once_with(f"https://{ref}.supabase.co", fixture)
+        self.assertNotIn("SUPABASE_SERVICE_ROLE_KEY", env)
+
+    def test_cek_melewati_management_api(self):
+        with patch.object(p83.sys, "argv", ["data_contoh.py", "cek"]), (
+            patch.object(p83, "koneksi_staging", return_value=({}, "ref-uji"))
+        ), patch.object(p83, "jalankan", return_value=[]) as jalankan, (
+            patch.object(p83, "storage_staging")
+        ) as storage:
+            p83.main()
+        storage.assert_not_called()
+        self.assertIsNone(jalankan.call_args.args[3])
 
     def test_supabase_lokal(self):
         if JALUR not in PORT or (JALUR != "1" and os.environ.get("GITHUB_ACTIONS") != "true"):
