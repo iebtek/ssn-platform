@@ -10,6 +10,7 @@ let origin;
 const screenshots = process.env.P77_QA_DIR;
 const p79Screenshots = process.env.P79_QA_DIR;
 const p80Screenshots = process.env.P80_QA_DIR;
+const p81Screenshots = process.env.P81_QA_DIR;
 
 before(async () => {
   server = spawn('python3', ['-B', '-c', [
@@ -28,6 +29,7 @@ before(async () => {
   if (screenshots) await mkdir(screenshots, { recursive: true });
   if (p79Screenshots) await mkdir(p79Screenshots, { recursive: true });
   if (p80Screenshots) await mkdir(p80Screenshots, { recursive: true });
+  if (p81Screenshots) await mkdir(p81Screenshots, { recursive: true });
 });
 after(() => server?.kill());
 
@@ -291,7 +293,7 @@ for (const width of [1500, 640, 390, 360]) {
       const boxes = guide.locator('.queue-legend > div');
       await expect(boxes.locator('h3')).toHaveText(['Requirement', 'Status antrean', 'Agent prioritas']);
       await expect(guide.locator('.queue-legend p > :last-child')).toHaveCount(6);
-      await expect(guide.locator('dl dd')).toHaveCount(6);
+      await expect(guide.locator('dl dd')).toHaveCount(7);
       const layout = await guide.evaluate(node => {
         const panels = [...node.querySelectorAll('.queue-legend > div')];
         const rows = [...node.querySelectorAll('.queue-legend p, dl > div')];
@@ -363,6 +365,105 @@ for (const width of [1500, 640, 390, 360]) {
         scroll.scrollLeft = matchMedia('(max-width: 640px)').matches ? 214 : 0;
       });
       await screenshot('tabel-tugas');
+    } finally {
+      await browser.close();
+    }
+  });
+}
+
+for (const width of [1440, 1280, 390, 360]) {
+  test('P81 Chrome ' + width + ' px menampilkan status dan keterangan agent', async () => {
+    const browser = await chromium.launch({ channel: 'chrome' });
+    try {
+      const page = await browser.newPage({ viewport: { width, height: 900 }, hasTouch: width <= 390 });
+      const errors = [];
+      page.on('pageerror', error => errors.push(error.message));
+      const source = await (await page.request.get(origin + '/api/data')).json();
+      const base = {
+        status: 'done',
+        model: 'GPT 6.2 Sol · Medium',
+        progress: { percent: 100, step: '6/6', now: 'Laporan contoh tersedia', updatedAt: '2026-12-13T06:00:00+07:00' },
+        stages: { agent: 'pass', push: 'pass', ci: 'pass', main: 'pending' },
+        notice: 'review',
+        quietMinutes: 31,
+        stale: true,
+      };
+      const held = { reason: 'Menunggu tinjauan laporan contoh', since: '2026-12-13T06:12:00+07:00' };
+      const examples = [
+        { held },
+        {},
+        { quietMinutes: 30 },
+        { status: 'waitingCI', notice: 'ci_pending', ci: { status: 'running', duration: 5 },
+          stages: { ...base.stages, ci: 'running' } },
+        { notice: 'staging', held, stages: { ...base.stages, main: 'pass', staging: 'pass', owner: 'running' } },
+        { notice: 'ci_start', stages: { ...base.stages, ci: 'pending' } },
+      ];
+      const data = {
+        ...source,
+        asOf: '2026-12-13T07:46:00+07:00',
+        agents: examples.map((example, i) => ({
+          ...base, ...example, code: 'C#' + (i + 1),
+          task: 'P90' + (i + 1), title: 'Tugas contoh ' + (i + 1), branch: 'codex/p90' + (i + 1),
+        })),
+      };
+      await page.route('**/api/data', route => route.fulfill({ json: data }));
+      await page.goto(origin);
+      const cards = page.locator('#agent-cards > .agent');
+      const row = i => cards.nth(i).locator('.agent-wait');
+      await expect(row(0)).toHaveText('▸ Menunggu tinjauan laporan contoh · sejak 06:12');
+      await expect(row(1)).toHaveText('▸ Perlu dicek · 31 menit tanpa kabar');
+      await expect(row(1)).toHaveClass('agent-wait stage-fail');
+      await expect(row(2)).toHaveText('▸ Menunggu Orchestrator meninjau dan menggabungkan');
+      await expect(row(2)).toHaveClass('agent-wait stage-pending');
+      await expect(row(3)).toHaveText('▸ Menunggu tes CI');
+      await expect(row(3)).toHaveClass('agent-wait');
+      await expect(row(4)).toHaveText('▸ Digabung · Menunggu uji Owner');
+      await expect(row(4)).toHaveClass('agent-wait stage-pass');
+      await expect(row(5)).toHaveText('▸ Perlu dicek · 31 menit tanpa kabar');
+      await expect(cards.nth(0).locator('.agent-now')).toContainText('Terakhir');
+      await expect(cards.locator('.stale-label')).toHaveText(['· Data lama']);
+      await expect(cards.nth(1).locator('progress')).toHaveAccessibleName('Progres agent');
+      await expect(cards.nth(3).locator('progress')).toHaveAccessibleName('Progres terakhir, data lama');
+      await expect(cards.nth(3)).toHaveClass('surface agent stale');
+      await expect(cards.nth(1)).toHaveClass('surface agent');
+
+      const guide = page.locator('#ci-guide');
+      await guide.locator('summary').click();
+      const explanation = guide.locator('[aria-labelledby="queue-guide-title"] dl');
+      await expect(explanation).toHaveText('Status agent Selesai: Kuning berarti tugas sengaja tertahan dan alasannya tercatat. Merah berarti perlu dicek setelah lebih dari 30 menit tanpa gerakan dan tanpa alasan tertulis.');
+      assert.ok(await explanation.evaluate(node => node.scrollWidth <= node.clientWidth));
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      const color = locator => locator.evaluate(node => getComputedStyle(node).color);
+      assert.equal(await color(row(0)), await color(explanation.getByText('Kuning')));
+      assert.equal(await color(row(1)), await color(explanation.getByText('Merah')));
+      assert.equal(await color(row(2)), await color(cards.nth(2).locator('.agent-stage.stage-pending').first()));
+      assert.equal(await color(row(4)), await color(cards.nth(4).locator('.agent-stage.stage-pass').first()));
+      assert.equal(new Set(await Promise.all([0, 1, 2, 4].map(i => color(row(i))))).size, 4);
+
+      if (p81Screenshots && [1440, 390].includes(width)) {
+        await page.evaluate(() => scrollTo(0, 0));
+        for (const [name, section] of [['kartu', page.locator('#agent-cards')], ['keterangan', guide]]) {
+          const box = await section.boundingBox();
+          const y = Math.floor(box.y);
+          await page.screenshot({
+            path: join(p81Screenshots, name + '-' + width + '.png'),
+            fullPage: true,
+            clip: { x: 0, y, width, height: Math.ceil(box.y + box.height) - y },
+          });
+        }
+      }
+
+      data.agents[0].held = { ...held, reason: 'Pemeriksaan'.repeat(24), since: '2026-12-12T06:12:00+07:00' };
+      data.agents[4].notice = 'production';
+      data.agents[5].held = { reason: 'Rusak', since: 'keliru' };
+      data.agents[5].quietMinutes = 30;
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await expect(row(0)).toContainText('· sejak 12 Des 06:12');
+      assert.ok(await row(0).evaluate(node => node.scrollWidth <= node.clientWidth));
+      await expect(row(4)).toHaveText('▸ Digabung · Menunggu uji Owner');
+      await expect(row(5)).toHaveText('▸ Menunggu Orchestrator menjalankan tes CI');
+      await expect(row(5)).toHaveClass('agent-wait stage-pending');
+      assert.deepEqual(errors, []);
     } finally {
       await browser.close();
     }

@@ -186,6 +186,22 @@ class PantauAgentTest(unittest.TestCase):
         self.assertTrue(dependensi.is_dir())
         self.assertTrue((self.wt / ".git").exists())
 
+    def test_lepas_menghapus_tertahan_hanya_dari_tugas_agent(self):
+        aktif = dict(self.aktif(), brief="docs/brief/P81-status-contoh.md", cabang="codex/p70")
+        self.simpan(aktif)
+        tahan = {"alasan": "Menunggu tinjauan", "sejak": "2026-12-13 06:12"}
+        for bagian in ("todo", "blocked", "prod"):
+            with self.subTest(bagian=bagian), redirect_stdout(StringIO()):
+                self.simpan(aktif)
+                path = self.tools / "papan.json"
+                lain = {"kode": "P70", "tertahan": tahan}
+                alat.simpan_json(path, {bagian: [{"kode": "p81", "tertahan": tahan}, lain]})
+                with patch.object(alat, "simpan_json", wraps=alat.simpan_json) as simpan:
+                    alat.lepas(alat.argparse.Namespace(agent="C#2"))
+                simpan.assert_any_call(path, {bagian: [{"kode": "p81"}, lain]})
+                self.assertEqual({bagian: [{"kode": "p81"}, lain]}, alat.baca(path))
+                self.assertEqual("Siaga", alat.daftar()[0]["judul"])
+
     def test_bersih_cache_menolak_agent_aktif_dan_sesi_berjalan(self):
         self.buat_cache()
         args = alat.argparse.Namespace(agent="C#2")
