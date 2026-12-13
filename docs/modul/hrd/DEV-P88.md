@@ -12,9 +12,9 @@ Keputusan Owner 14 Desember untuk BUG-39 adalah 1 A dan 2 A. Periode terbuka men
 - BUG-42 · `P88 BUG-42 Satukan ringkasan rincian Rekap absen`. Perubahan mengganti tujuh kartu rincian Rekap absen dengan satu kartu bersama. Hadir mencakup Telat, tepat waktu dihitung sebagai Hadir dikurangi Telat, dan Libur tetap berada di tabel harian. Hub diperbarui.
 - BUG-43 · `P88 BUG-43 Pakai satu pemilih bulan Rekap absen`. Layar memakai satu PilihBulan pada Rekap absen. Rentang dimulai Januari 2024 sampai bulan berjalan WIB, format URL lama YYYY-MM-01 tetap diterima, dan navigasi kembali memakai riwayat URL. Normalisasi hanya membuang penanda hari dari alamat panjang 10 karakter. Alamat pendek Januari seperti 2024-01 dan 2025-01 tetap tujuh karakter. RPC menerima tanggal pertama pada bulan yang dipilih.
 - BUG-41 · `P88 BUG-41 Izinkan Owner mengoreksi alpa`. Perubahan memberi Owner hak Konfirmasi alpa dan Batalkan alpa di Seblak Berkah. Alasan wajib, periode aktif, status kejadian, batas pembayaran, dan jejak akun tetap diperiksa server. Manager dan Finance tetap ditolak untuk koreksi alpa. Audit statis Maintenance, CheckPoint, Ambil barang, dan batas kepemilikan Crew tidak diubah.
-- BUG-44 · `P88 BUG-44 Benahi ruang pagination lintas menu`. Perubahan membenahi ruang pagination bersama. TabelCK, daftar Purchase Order, Inventori Stok, detail tabel, dan Pembayaran Supplier memakai ruang tabel yang dapat menyusut. Kontrol halaman dan pemilih ukuran tetap utuh. Wadah daftar Acuan Packing, Acuan Produksi, Log Produksi, dan Rencana Produksi mengikuti susunan flex DaftarInduk Supplier. Rekap memakai riwayat URL yang dibaca langsung dari Next.js agar kembali dari rincian memulihkan bulan. Cakupan per layar dan peran dicatat di QA.
+- BUG-44 · `P88 BUG-44 Benahi ruang pagination lintas menu`. Perubahan membenahi ruang pagination bersama. TabelCK, daftar Purchase Order, Inventori Stok, detail tabel, dan Pembayaran Supplier memakai ruang tabel yang dapat menyusut. Kontrol halaman dan pemilih ukuran tetap utuh. Wadah daftar Acuan Packing, Acuan Produksi, Log Produksi, Rencana Produksi, dan Harga Produk mengikuti susunan flex DaftarInduk Supplier. Rekap memakai riwayat URL yang dibaca langsung dari Next.js agar kembali dari rincian memulihkan bulan. Cakupan per layar dan peran dicatat di QA.
 
-Migrasi 20261221008800–20261221008802 berada setelah 20261221008601. Sinkronisasi memakai origin/main yang sudah memuat P86.
+Migrasi 20261221008800–20261221008803 berada setelah 20261221008601. Sinkronisasi memakai origin/main yang sudah memuat P86.
 
 ## Pola UI yang ditiru
 
@@ -30,6 +30,12 @@ Migrasi 20261221008800–20261221008802 berada setelah 20261221008601. Sinkronis
 - Jalur baca, penjadwal, dan tutup P58 memakai pembanding hasil rumus lama hanya bagi slip yang mencatat kejadian atribut. Jika komponen, nominal resmi, koreksi, dan tanggal cocok dengan slip lama, versi lama dipertahankan. Perubahan sah tetap mengikuti P58. Pembanding tidak disimpan dalam slip.
 - Penyimpanan tarif dan putusan foto yang hanya mengirim atribut lama tidak membuat perubahan atribut yang dapat memicu revisi. Penyimpanan transfer dan perubahan sah lain tetap memakai pemeriksaan serta jalur versi P58. Kebijakan atribut berikutnya masuk backlog PM.
 
+## Izin lanjutan BUG-41
+
+Owner menjawab **1 A** pada 14 Desember 2026. Izin mencakup putusan hari Rekap absen, putusan dan pengisian pulang Freelance, serta simpan Tunjangan/Penyesuaian. Batas izin tercatat di [kartu BUG-41](../../brief/bug/BUG-41-akses-owner.md).
+
+Commit lanjutan `P88 BUG-41 Lengkapi tiga aksi Owner` menyelaraskan tombol dan empat RPC dengan hak yang disetujui. Rekap dan Tunjangan/Penyesuaian tetap mengunci periode tertutup. Freelance memakai status shift, alasan, waktu, bukti foto, dan kelengkapan penerima yang sama dengan HRD. Hak peran lain tetap. Server memakai akun sesi untuk kolom auditnya. Rekap menyimpan peran saat putusan dan menampilkannya pada jejak dan catatan pengesahan.
+
 ## Audit akses
 
 Pemeriksaan statis membaca areaPeran dan menuItems di apps/web/app/gaya/workspaces.ts, termasuk tautan turunan. Skenario Crew memakai syarat akses Kompensasi terpenuhi. Halaman terlindungi melewati apps/web/app/masuk/akses.tsx. Pemeriksaan tombol, RPC dan penyimpanan berikut merinci tindakan yang disebut BUG-41.
@@ -37,9 +43,9 @@ Pemeriksaan statis membaca areaPeran dan menuItems di apps/web/app/gaya/workspac
 | Menu | Akses langsung dan aksi | Aturan server, baris dan bukti privat |
 |---|---|---|
 | Periksa foto | Owner dan HRD memutus. Manager membaca. | hrd_p48_foto dan hrd_p48_putus_foto. Server memeriksa revisi, foto masuk/pulang, periode, batas batch dan akun pelaku. hrd-absensi privat. |
-| Rekap absen dan rincian | Owner dan Manager membaca. HRD punya putusan hari. | hrd_p48_rekap dan hrd_p48_putus_hari. Data keputusan di tabel privat dan dikunci menurut periode. Perlu verifikasi akses baru Owner setelah persetujuan yang diminta pemeriksa izin. |
-| Freelance | Owner dan Manager membaca daftar HO. HRD mengisi pulang dan memutus. Crew memakai alur catat shift tersendiri. | hrd_baca_shift_freelance, hrd_isi_pulang_freelance, hrd_putus_shift_freelance. Waktu pulang, status shift, alasan, kedua foto, dan kelengkapan tujuan bayar tetap diperiksa. hrd-absensi privat. |
-| Tunjangan/Penyesuaian | Owner dan HRD membuka layar. HRD menyimpan. | hrd_p55_baca dan hrd_p55_simpan. Server memeriksa periode, revisi, catatan, kelayakan dan jejak auth.uid(). Data penyesuaian serta audit privat. |
+| Rekap absen dan rincian | Owner dan Manager membaca. Owner dan HRD punya putusan hari. | hrd_p48_rekap dan hrd_p48_putus_hari. Data keputusan di tabel privat dan dikunci menurut periode. Peran saat keputusan tersimpan bersama ID akun pelaku. |
+| Freelance | Owner dan Manager membaca daftar HO. Owner dan HRD mengisi pulang dan memutus. Crew memakai alur catat shift tersendiri. | hrd_baca_shift_freelance, hrd_isi_pulang_freelance, hrd_putus_shift_freelance. Waktu pulang, status shift, alasan, kedua foto, dan kelengkapan tujuan bayar tetap diperiksa. hrd-absensi privat. |
+| Tunjangan/Penyesuaian | Owner dan HRD membuka layar dan menyimpan. | hrd_p55_baca dan hrd_p55_simpan. Server memeriksa periode, revisi, catatan, kelayakan dan jejak auth.uid(). Data penyesuaian serta audit privat. |
 | Seblak Berkah | Owner dan HRD bisa koreksi. Manager dan Finance masih dapat pengaturan dan review yang diizinkan. | hrd_berkah_putus_alpa memeriksa periode aktif, status, alasan, pembayaran dan jejak pelaku. hrd_berkah_baca hanya membawa tanda kelengkapan tujuan. Tabel koreksi dan tujuan bayar privat. |
 | Verifikasi pengajuan | Owner, HRD dan Manager membuka daftar dan memutus. | hrd_m2_daftar dan hrd_m2_putuskan. Kebijakan storage bukti M2 memisahkan pengaju, pembaca yang diberi hak dan unggahan milik akun. |
 | Maintenance dan Tugas maintenance | Owner dan Manager lewat Maintenance untuk validasi dan verifikasi. Logistik punya Tugas maintenance. Crew melapor dari Outlet. | hrd_ubah_maintenance dan hrd_verifikasi_maintenance memeriksa tahap dan peran. hrd_boleh_baca_maintenance memeriksa outlet Crew dan validasi untuk Logistik. Upload hrd-maintenance hanya Crew/Logistik di folder akun sendiri, baca sesuai laporan dan retensi. |
@@ -184,5 +190,4 @@ Jalur di bawah relatif ke `apps/web/app`. Inventaris mencakup pemakai langsung d
 
 ## Sisa untuk PM
 
-- Pemeriksa izin otomatis menolak perubahan tiga aksi administrasi Owner pada BUG-41. Perlu persetujuan eksplisit untuk putusan hari Rekap absen, putusan shift dan isi pulang Freelance, serta simpan Tunjangan/Penyesuaian, dengan pemeriksaan status, periode, bukti, kepemilikan dan jejak yang berlaku.
-- Bukti browser seluruh kombinasi pemakai pagination, peran serta ambang masih terbuka. QA membedakan pengukuran batas kontrol, tes regresi daftar, dan inventaris statis.
+- QA merinci layar yang telah diukur serta sisa pemakai yang belum memiliki hasil ukur untuk setiap peran, ambang, dan keadaan dialog. Inventaris di atas mencantumkan berkas sumber untuk pengecekan lanjutan.

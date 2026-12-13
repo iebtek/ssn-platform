@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(48);
+select plan(49);
 
 create function pg_temp.uid(p text) returns uuid language sql immutable as $$
   select md5('p55-'||p||chr(64)||'example.test')::uuid
@@ -45,8 +45,11 @@ select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55
   '42501','AKSES_DITOLAK','Finance tidak boleh menulis');
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select is(hrd_p55_baca(pg_temp.bulan())->'nilai','{}'::jsonb,'Owner dapat membaca');
+select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-A',pg_temp.isian(0,50,'')))$$,
+  'P0001','Catatan wajib bila Bonus atau Potongan lain diisi.','Owner harus memenuhi aturan catatan');
+select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
 select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-A',pg_temp.isian(0)))$$,
-  '42501','AKSES_DITOLAK','Owner hanya baca');
+  '42501','AKSES_DITOLAK','Manager tidak boleh menulis');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 
 select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object(
@@ -57,7 +60,9 @@ select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55
   'P0001','Nominal harus rupiah utuh antara 0 dan 999.999.999.999.','Tolak pecahan rupiah');
 select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-tidak-ada',pg_temp.isian(0)))$$,
   'P0001','Karyawan tidak tercatat untuk periode ini.','Tolak karyawan di luar sumber periode');
-select is(hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-A',pg_temp.isian(0)))#>>'{nilai,P55-A,revisi}','1','HRD simpan rangkaian lengkap');
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select is(hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-A',pg_temp.isian(0)))#>>'{nilai,P55-A,revisi}','1','Owner menyimpan rangkaian lengkap');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select is(hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-A',pg_temp.isian(0)))#>>'{nilai,P55-A,revisi}','1','Kirim ulang identik aman');
 select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-A',pg_temp.isian(0,9)))$$,
   'P0001','Penyesuaian sudah berubah. Muat ulang sebelum menyimpan.','Draf lama tidak menimpa edit tersimpan');
@@ -66,7 +71,7 @@ reset role;
 select is((select o->'penyesuaian' from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o where o->>'id'='P55-A'),
   '{"rewardCheckpoint":100,"selisihStok":20,"bonus":50,"potonganLain":7}'::jsonb,'P54 membaca empat nominal untuk P53');
 select is((select nominal from hrd.p54_tf1_beku where bulan=pg_temp.bulan() and karyawan_id='P55-A'),12000::bigint,'TF 1 beku utuh');
-select is((select pelaku from hrd.p55_riwayat_penyesuaian where bulan=pg_temp.bulan() and karyawan_id='P55-A'),pg_temp.uid('hrd'),'Audit mencatat pelaku sekali');
+select is((select pelaku from hrd.p55_riwayat_penyesuaian where bulan=pg_temp.bulan() and karyawan_id='P55-A'),pg_temp.uid('owner'),'Audit mencatat akun Owner sekali');
 
 update hrd.berkah_outlet set bonus=false where bulan=pg_temp.bulan() and outlet_id='01';
 select is((select o#>>'{penyesuaian,rewardCheckpoint}' from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o
@@ -186,6 +191,7 @@ reset role;
 insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
   values(pg_temp.bulan(),pg_temp.uid('owner'),'uji','{}','{}');
 set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55-A',pg_temp.isian(6,51)))$$,
   'P0001','Periode gaji sudah ditutup.','Periode tertutup tidak menerima perubahan');
 select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),'{}',

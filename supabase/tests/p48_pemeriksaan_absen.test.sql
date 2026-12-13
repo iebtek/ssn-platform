@@ -137,17 +137,28 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
 select ok((select (b->>'perlu_dicek')::boolean and b->>'penolakan' is null from jsonb_array_elements(
     hrd_riwayat_absen(to_char(pg_temp.hari(),'YYYY-MM'))->'baris') b where b->>'tanggal'=pg_temp.hari()::text),
   'Kalender Crew menampilkan Perlu dicek setelah Banding foto berhasil');
+select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
+select throws_ok($$select hrd_p48_putus_hari('[]','sah')$$,'42501','AKSES_DITOLAK','Manager tidak memutus hari');
+select set_config('request.jwt.claim.sub',pg_temp.uid('finance')::text,true);
+select throws_ok($$select hrd_p48_putus_hari('[]','sah')$$,'42501','AKSES_DITOLAK','Finance tidak memutus hari');
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select throws_ok($$select hrd_p48_putus_hari(jsonb_build_array(pg_temp.temuan('P48-kedua',array['jam_tidak_wajar'])),'tolak','')$$,
+  'P0001','Alasan wajib, 3 sampai 320 karakter.','Owner juga wajib memberi alasan penolakan');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select throws_ok($$select hrd_p48_putus_hari(jsonb_build_array(pg_temp.temuan('P48-kedua',array['jam_tidak_wajar'])),'tolak','')$$,
   'P0001','Alasan wajib, 3 sampai 320 karakter.','Tolak hari membutuhkan alasan');
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select is(hrd_p48_putus_hari(jsonb_build_array(
   pg_temp.temuan('P48-kedua',array['jam_tidak_wajar']),
   pg_temp.temuan('P48-crew',array['di_luar_jadwal','luar_radius','gps_gagal','jam_tidak_wajar'])
-),'sah'),2,'Sah massal menyelesaikan dua hari sekaligus');
+),'sah'),2,'Owner mengesahkan dua hari secara massal');
 select throws_ok($$select hrd_p48_putus_hari(jsonb_build_array(pg_temp.temuan('P48-kedua',array['jam_tidak_wajar'])),'sah')$$,
   'P0001','Temuan sudah berubah atau diperiksa. Muat ulang daftar.','Sah ulang tidak mencatat audit ganda');
 reset role;
 select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'sah','Riwayat menerima kelayakan hari setelah Sah');
+select is((select count(*) from hrd.p48_putusan where jenis='hari' and akun=pg_temp.uid('owner')
+  and peran_pelaku='owner' and subjek in ('P48-crew','P48-kedua')),2::bigint,
+  'Jejak massal mencatat akun dan peran Owner pada dua hari');
 
 select is((select count(*) from hrd.pemberitahuan where penerima=pg_temp.uid('crew')
   and judul='Foto absen ditolak' and teks='Alasan foto uji'
@@ -266,6 +277,25 @@ with periode as (select (date_trunc('month',pg_temp.hari()::timestamp)-interval 
 select is((select array_agg(t.tanggal order by t.tanggal) from periode
   cross join lateral hrd.p48_temuan_periode(awal+14,(awal+interval '1 month')::date) t where t.karyawan='P48-kedua'),
   (select array[awal] from periode),'Temuan P54 mencakup tanggal 1 dan berhenti sebelum bulan berikutnya');
+
+select set_config('p88.bulan_tertutup',
+  (date_trunc('month',pg_temp.hari()::timestamp)-interval '2 months')::date::text,true);
+select set_config('p88.hari_tunggal', (select jsonb_build_array(jsonb_build_object(
+  'subjek','P48-kedua','tanggal',(current_setting('p88.bulan_tertutup')::date+interval '1 month')::date,
+  'sebab',h.sebab,'revisi',h.revisi))
+  from hrd.p48_hari('P48-kedua',(current_setting('p88.bulan_tertutup')::date+interval '1 month')::date) h)::text,true);
+insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
+values(current_setting('p88.bulan_tertutup')::date,pg_temp.uid('owner'),'fixture P88','{}','{}');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select throws_ok($$select hrd_p48_putus_hari(jsonb_build_array(jsonb_build_object(
+  'subjek','P48-kedua','tanggal',current_setting('p88.bulan_tertutup'))),'sah')$$,
+  'P0001','Periode gaji sudah ditutup.','Owner tidak bisa mengubah hari di periode tertutup');
+select is(hrd_p48_putus_hari(current_setting('p88.hari_tunggal')::jsonb,'tolak','Bukti uji belum sesuai'),1,
+  'Owner menolak satu hari dengan alasan');
+reset role;
+select is((select akun from hrd.p48_putusan where jenis='hari' and subjek='P48-kedua' and putusan='tolak'),
+  pg_temp.uid('owner'),'Putusan tunggal juga menyimpan akun Owner');
 
 select * from finish();
 rollback;

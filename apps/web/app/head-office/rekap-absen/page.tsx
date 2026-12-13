@@ -48,7 +48,7 @@ function Rekap() {
   const data = hasil.data;
   const [opsiOutlet, setOpsiOutlet] = useState<RekapAbsen["outlet"]>([]);
   if (data?.outlet && data.outlet !== opsiOutlet) setOpsiOutlet(data.outlet);
-  const bolehPutus = akses.status === "aktif" && akses.peran === "hrd" && !data?.tertutup;
+  const bolehPutus = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner") && !data?.tertutup;
   const putusan = usePutusanHari(hasil.segarkan, () => setIds([]));
   const cek = tab === "cek";
   const kata = cari.trim().toLocaleLowerCase("id");

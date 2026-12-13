@@ -50,7 +50,7 @@ export default function Rincian() {
   const ambil = useCallback(() => karyawan ? bacaRekapAbsen(bulan,outlet,karyawan) : Promise.resolve(undefined), [bulan,outlet,karyawan]);
   const hasil = useMuatDaftar(ambil);
   const data = hasil.data;
-  const bolehPutus = akses.status === "aktif" && akses.peran === "hrd" && !data?.tertutup;
+  const bolehPutus = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner") && !data?.tertutup;
   const [page, setPage] = useState(1);
   const [tab, setTab] = useState("semua");
   const [jejak, setJejak] = useState<BarisTemuan>();
@@ -87,7 +87,9 @@ export default function Rincian() {
         </div> }}
         rows={dipilih.map((r) => {
           const nilai = nilaiHariAbsen(r);
-          const sah = r.jejak.find((d) => d.jenis === "hari")?.putusan === "sah";
+          const keputusanHari = r.jejak.find((d) => d.jenis === "hari");
+          const sah = keputusanHari?.putusan === "sah";
+          const peranPengesah = keputusanHari?.peran_pelaku === "owner" ? "Owner" : "HRD";
           const tindakan = [
             ...(bolehPutus && r.perlu_dicek ? putus.aksi(r) : []),
             ...(r.jejak.length ? [{ nama:"Jejak keputusan", ikon:ikonAksi.lihat, jalankan:() => setJejak(r) }] : []),
@@ -96,7 +98,7 @@ export default function Rincian() {
             <StatusHariAbsen key="status" hari={r} />,
             jamAbsen(r.masuk),jamAbsen(r.pulang),nilai.hadir ? labelMenit(nilai.menit) : "—",
             <TeksSel key="catatan" bukaSaatDiketuk className="max-w-60">
-              {[sah ? "Disahkan HRD" : "",labelSebab(r.sebab)].filter(Boolean).join(" · ") || "—"}
+              {[sah ? "Disahkan " + peranPengesah : "",labelSebab(r.sebab)].filter(Boolean).join(" · ") || "—"}
             </TeksSel>],
             aksi:<AksiBaris nama={labelHari(r.tanggal)} jumlahMaks={jumlahAksi} tindakan={tindakan}
               disabled={putus.sibuk || hasil.menyegarkan} /> };

@@ -466,8 +466,8 @@ async function selfie(page: Page, nama: string) {
   await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
 }
 
-test("HRD mengisi pulang manual dan menolak shift terbuka dengan alasan", async ({ browser, registri }, info) => {
-  const context = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("hrd") });
+test("P88 Owner mengisi pulang manual dan menolak shift terbuka dengan alasan", async ({ browser, registri }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("owner") });
   try {
     const namaTolak = "Pekerja B " + registri.penyaring;
     sql(`insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk)
