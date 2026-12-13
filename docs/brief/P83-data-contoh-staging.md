@@ -40,5 +40,5 @@
 1. Staging, HRD › Gaji › Periode gaji, pilih November 2026: Total TF 1 terisi dan tabel Temuan punya angka.
 2. Rekap absen November: ada Karyawan contoh dengan telat dan lembur.
 3. HRD › Jadwal: Karyawan contoh terlihat di tab Outlet yang sebelumnya belum punya jadwal. Untuk Outlet yang sudah punya jadwal, lihat versi contoh lewat Riwayat versi bila Outlet itu memenuhi syarat pengisian.
-4. Finance › Transfer karyawan: pilih November 2026 dan cek daftar calon transfer dari hasil rekap bila tarif tersedia.
+4. Finance › Transfer karyawan: pilih November 2026 dan cek daftar calon transfer dari hasil rekap bila tarif tersedia. Semua Karyawan contoh tertahan karena rekeningnya kosong. Jangan tandai voucher Seblak Berkah milik Karyawan contoh sebagai dibayar.
 5. Bila `cek` atau `isi` menunjukkan ada karyawan lama terdampak, jangan pilih **Tutup periode** untuk November atau Desember selama data contoh masih ada. Penutupan bisa menyembunyikan karyawan tersebut dari web. Hapus data contoh dulu.
