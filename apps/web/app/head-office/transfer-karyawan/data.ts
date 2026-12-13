@@ -93,18 +93,24 @@ function susunDaftar(bacaan: Bacaan, kompensasi: Kompensasi[], gaji?: PeriodeGaj
     const id = "shift." + shift.id;
     daftar.push({ ...shift, id, jenis: "freelance", shift_id: shift.id, jabatan: "Freelance", resmi: !!shift.dibayar_pada, ...riwayat(id) });
   }
-  for (const k of kompensasi) {
-    const dasar = { id: k.id, karyawan_id: k.karyawan_id, jenis: "kompensasi" as const,
-      nominal: k.nominal, voucher_id: null, tanggal: tanggalWIB.format(new Date(k.dibayar_pada ?? k.mulai + "T12:00:00Z")),
-      biaya_admin: k.biaya_admin, akun: k.akun, akun_id: k.akun_id, kategori_id: k.kategori_id };
-    daftar.push({ ...k, id: "kompensasi." + k.id, jenis: "kompensasi", kompensasi_id: k.id,
-      resmi: !!k.dibayar_pada, pembayaran: k.dibayar_pada ? { ...dasar, batal: false,
-        nomor: k.nomor_bayar, wallet_bayar: k.wallet_bayar, status_wallet: k.status_wallet,
-        pesan_wallet: k.pesan_wallet, bukti: k.bukti } : undefined,
-      pemulihan: k.pemulihan.map((p) => ({ ...dasar, ...p, batal: true, pesan_wallet: null, bukti: null })),
-    });
-  }
-  return daftar;
+  return [...daftar, ...kompensasi.map(barisKompensasi)];
+}
+
+function barisKompensasi(k: Kompensasi): BarisTransfer {
+  const dasar = { id: k.id, karyawan_id: k.karyawan_id, jenis: "kompensasi" as const,
+    nominal: k.nominal, voucher_id: null, tanggal: tanggalWIB.format(new Date(k.dibayar_pada ?? k.mulai + "T12:00:00Z")),
+    biaya_admin: k.biaya_admin, akun: k.akun, akun_id: k.akun_id, kategori_id: k.kategori_id };
+  return { ...k, id: "kompensasi." + k.id, jenis: "kompensasi", kompensasi_id: k.id,
+    resmi: !!k.dibayar_pada, pembayaran: k.dibayar_pada ? { ...dasar, batal: false,
+      nomor: k.nomor_bayar, wallet_bayar: k.wallet_bayar, status_wallet: k.status_wallet,
+      pesan_wallet: k.pesan_wallet, bukti: k.bukti } : undefined,
+    pemulihan: k.pemulihan.map((p) => ({ ...dasar, ...p, batal: true, pesan_wallet: null, bukti: null })),
+  };
+}
+
+export async function muatKompensasiAktif(id: string) {
+  const [k] = await rpcTransfer<Kompensasi[]>("hrd_p57_kompensasi", { id });
+  return k && barisKompensasi(k);
 }
 
 export const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });

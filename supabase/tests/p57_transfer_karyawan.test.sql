@@ -237,8 +237,12 @@ $$;
 insert into storage.objects(bucket_id,name) values
   ('hrd-bukti-pengajuan',pg_temp.bukti_kompensasi('komp-lama')),
   ('hrd-bukti-pengajuan',pg_temp.bukti_kompensasi('komp-baru'));
+create function pg_temp.komp_id() returns jsonb language sql as $$
+  select jsonb_build_object('id',pg_temp.uid('kompensasi'))
+$$;
 set local role authenticated;
 select pg_temp.sebagai('owner');
+select is(hrd_p57_kompensasi(pg_temp.komp_id()),'[]'::jsonb,'Lookup ID belum memuat Kompensasi sebelum TF');
 select lives_ok($$select hrd_m2_transfer(jsonb_build_object('id',pg_temp.uid('kompensasi'),
   'bukti',pg_temp.bukti_kompensasi('komp-lama'),'tanggal',pg_temp.bulan(),'nominal_tampil',40000,
   'biaya_admin',2500))$$,'Owner dapat unggah PDF dan membayar Kompensasi');
@@ -247,16 +251,36 @@ select * from pg_temp.ulang_identik('hrd_m2_transfer',jsonb_build_object('id',pg
   'biaya_admin',2500),'Simpan Kompensasi');
 select is((select k->>'status_wallet' from jsonb_array_elements(hrd_p57_kompensasi(jsonb_build_object('bulan',pg_temp.bulan()))) k
   where k->>'nomor'='KP-UJI-P57'),'belum_tercatat','Tab Kompensasi membaca antrean P44');
+select is((select k from jsonb_array_elements(hrd_p57_kompensasi(
+  jsonb_build_object('bulan',pg_temp.bulan()+interval '1 month'))) k where k->>'nomor'='KP-UJI-P57'),
+  null::jsonb,'Kompensasi tidak muncul pada bulan lain');
+select pg_temp.sebagai('crew');
+select throws_ok($$select hrd_p57_kompensasi(pg_temp.komp_id())$$,'42501','AKSES_DITOLAK','Crew ditolak saat membaca transaksi lewat ID');
+select pg_temp.sebagai('hrd');
+select throws_ok($$select hrd_p57_kompensasi(pg_temp.komp_id())$$,'42501','AKSES_DITOLAK','HRD ditolak saat membaca transaksi lewat ID');
+select pg_temp.sebagai('owner');
 reset role;
 update fin.wallet_catatan c set status='manual' from fin.wallet_bayar b
   where c.bayar=b.id and b.kompensasi=pg_temp.uid('kompensasi') and c.admin;
 set local role authenticated;
 select lives_ok($$select hrd_p57_ganti_bukti_kompensasi(jsonb_build_object('id',pg_temp.uid('kompensasi'),
   'bukti',pg_temp.bukti_kompensasi('komp-baru'),'versi_bukti',pg_temp.bukti_kompensasi('komp-lama'),
-  'tanggal',pg_temp.bulan(),'biaya_admin',3000))$$,'Owner dapat ganti bukti Kompensasi');
+  'tanggal',(pg_temp.bulan()+interval '2 months')::date,'biaya_admin',3000))$$,'Owner dapat ganti bukti Kompensasi');
 select * from pg_temp.ulang_identik('hrd_p57_ganti_bukti_kompensasi',jsonb_build_object('id',pg_temp.uid('kompensasi'),
   'bukti',pg_temp.bukti_kompensasi('komp-baru'),'versi_bukti',pg_temp.bukti_kompensasi('komp-lama'),
-  'tanggal',pg_temp.bulan(),'biaya_admin',3000,'nominal_tampil',40000),'Ganti Kompensasi');
+  'tanggal',(pg_temp.bulan()+interval '2 months')::date,'biaya_admin',3000,'nominal_tampil',40000),'Ganti Kompensasi');
+select pg_temp.sebagai('finance');
+select is((select k from jsonb_array_elements(hrd_p57_kompensasi(
+  jsonb_build_object('bulan',pg_temp.bulan()+interval '1 month'))) k where k->>'nomor'='KP-UJI-P57'),
+  null::jsonb,'Bulan tampilan berbeda dari bulan pengajuan dan TF');
+select is(hrd_p57_kompensasi(pg_temp.komp_id())->0->>'bukti',pg_temp.bukti_kompensasi('komp-baru'),
+  'Finance membuka bukti aktif lewat ID meski pengajuan dan TF di luar bulan');
+select is((hrd_p57_kompensasi(pg_temp.komp_id())->0->>'biaya_admin')::numeric,3000::numeric,
+  'Lookup ID mengembalikan biaya admin yang tersimpan');
+select pg_temp.sebagai('manager');
+select is(hrd_p57_kompensasi(pg_temp.komp_id())->0->>'nomor','KP-UJI-P57','Manager bisa membaca transaksi aktif lewat ID');
+select ok((select (k->>'bank') is null and (k->>'akhir') is null and (k->>'bukti') is null
+  from jsonb_array_elements(hrd_p57_kompensasi(pg_temp.komp_id())) k),'Lookup Manager tetap menyembunyikan rekening dan bukti');
 reset role;
 select is((select k.nominal from hrd.pengajuan_kompensasi k where id=pg_temp.uid('kompensasi')),
   40000::bigint,'Nominal Kompensasi lama utuh');
@@ -266,6 +290,7 @@ set local role authenticated;
 select pg_temp.sebagai('manager');
 select is(fin_wallet_p44_tindakan(jsonb_build_object('jenis','kompensasi','id',pg_temp.uid('kompensasi'),
   'aksi','batal','alasan','Pembatalan uji')),1,'Manager membatalkan lewat P44');
+select is(hrd_p57_kompensasi(pg_temp.komp_id()),'[]'::jsonb,'Lookup ID tidak membuka transaksi yang sudah dibatalkan');
 reset role;
 select is((select status from hrd.pengajuan where id=pg_temp.uid('kompensasi')),'Disetujui','Pembatalan mengembalikan status M2');
 

@@ -29,7 +29,7 @@ import { useAkses } from "../../masuk/sesi";
 import { ringkasanWallet } from "../pembayaran-supplier/data";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
 import { bucketBuktiKompensasi, bucketBuktiTransfer, DialogUnggah } from "./dialog-unggah";
-import { muatTransfer, rpcTransfer, tanggalWIB, type BarisTransfer, type Pembayaran } from "./data";
+import { muatKompensasiAktif, muatTransfer, rpcTransfer, tanggalWIB, type BarisTransfer, type Pembayaran } from "./data";
 
 const semuaKolom = ["Nama", "Status bayar", "Status Wallet", "Nominal", "Rekening", "Biaya admin", "Tgl TF", "Akun Wallet"];
 const labelBayar = (b: BarisTransfer) => b.resmi ? "Sudah dibayar" : "Belum dibayar";
@@ -142,9 +142,10 @@ function LayarTransfer() {
     return <AksiBaris nama={b.nomor ?? b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
   }
 
-  async function bukaGantiTersimpan(id: string) {
-    const baru = await muatTransfer(bulan + "-01");
-    const baris = baru.daftar.find((b) => b.id === id);
+  async function bukaGantiTersimpan(lama: BarisTransfer) {
+    const baris = lama.kompensasi_id
+      ? await muatKompensasiAktif(lama.kompensasi_id)
+      : (await muatTransfer(bulan + "-01")).daftar.find((b) => b.id === lama.id);
     if (!baris?.pembayaran?.bukti) throw new Error("Bukti tersimpan belum bisa dimuat. Coba lagi.");
     hasil.segarkan();
     setUnggah({ baris, ganti: true });
@@ -247,7 +248,7 @@ function LayarTransfer() {
     <p className="text-sm">Total biaya admin <strong>{formatRupiah(totalAdmin)}</strong></p>
     {detail && <DetailPengajuan ajuan={detail} judul="Kompensasi" tutup={() => setDetail(undefined)} />}
     {unggah && <DialogUnggah key={unggah.ganti ? unggah.baris.pembayaran?.bukti : unggah.baris.id}
-      {...unggah} bulan={bulan + "-01"} bukaGanti={() => bukaGantiTersimpan(unggah.baris.id)} tutup={() => setUnggah(undefined)}
+      {...unggah} bulan={bulan + "-01"} bukaGanti={() => bukaGantiTersimpan(unggah.baris)} tutup={() => setUnggah(undefined)}
       selesai={() => { if (unggah.ganti) { setGalatSalin(false); setPesan("Bukti transfer diganti."); } setUnggah(undefined); hasil.segarkan(); sambungan.segarkan(); }} />}
     {pemulihan && <DialogTindakanWallet jenis={pemulihan.pembayaran.jenis === "kompensasi" ? "kompensasi" : "karyawan"} aksi={pemulihan.aksi}
       sasaran={{ ...pemulihan.pembayaran, status_wallet: pemulihan.pembayaran.status_wallet ?? undefined, nama: pemulihan.nama, total: pemulihan.pembayaran.nominal }}

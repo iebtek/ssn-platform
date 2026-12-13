@@ -168,6 +168,8 @@ for (const kasus of [
     let pengganti: Kiriman | undefined;
     let unggahan = 0;
     const diterima: Kiriman[] = [];
+    const lookupKompensasi: string[] = [];
+    if (komp) await page.clock.setFixedTime(new Date("2025-02-05T06:00:00Z"));
 
     async function catat(r: Route, ganti: boolean) {
       const body = r.request().postDataJSON();
@@ -209,10 +211,19 @@ for (const kasus of [
       } });
     });
     await page.route("**/rest/v1/rpc/hrd_p57_kompensasi", (r) => {
+      if (!komp) return r.fulfill({ json: [] });
+      const { id, bulan } = r.request().postDataJSON().data;
       const p = pengganti ?? terbayar;
-      return r.fulfill({ json: komp ? [{ ...kompensasi, ...(p ? { dibayar_pada: p.tanggal + "T06:00:00Z",
-        bukti: p.bukti, biaya_admin: p.biaya_admin, nomor_bayar: kompensasi.nomor, wallet_bayar: "komp-wallet-uji",
-        status_wallet: "tercatat" } : {}) }] : [] });
+      if (id) {
+        lookupKompensasi.push(id);
+        if (id !== kompensasi.id || !p) return r.fulfill({ json: [] });
+      } else if (p && !p.tanggal.startsWith(bulan.slice(0, 7))) {
+        return r.fulfill({ json: [] });
+      }
+      return r.fulfill({ json: [{ ...kompensasi, mulai: "2025-01-04", ...(p ? {
+        dibayar_pada: p.tanggal + "T06:00:00Z", bukti: p.bukti, biaya_admin: p.biaya_admin,
+        nomor_bayar: kompensasi.nomor, wallet_bayar: "komp-wallet-uji", status_wallet: "tercatat",
+      } : {}) }] });
     });
 
     await page.goto(awal + "&tab=" + jenis);
@@ -239,6 +250,11 @@ for (const kasus of [
 
     await menu.click();
     await page.getByRole("menuitem", { name: "Ganti bukti", exact: true }).click();
+    if (komp) {
+      await dialog.getByLabel("Tanggal TF").click();
+      await page.getByRole("button", { name: "Bulan berikutnya" }).click();
+      await page.getByRole("button", { name: "5 Maret 2025", exact: true }).click();
+    }
     await berkas("pengganti");
     const biaya = dialog.getByLabel("Biaya admin", { exact: true });
     await biaya.fill("2500");
@@ -255,6 +271,11 @@ for (const kasus of [
     await dialog.getByRole("button", { name: "Buka Ganti bukti", exact: true }).click();
     await expect(dialog.getByLabel("Biaya admin", { exact: true })).toHaveValue(/2[.]?500/);
     await expect(simpan).toBeDisabled();
+    if (komp) {
+      expect(diterima[2].tanggal).toBe("2025-03-05");
+      expect(lookupKompensasi).toEqual([kompensasi.id]);
+      await expect(dialog.getByLabel("Tanggal TF")).toHaveText("5 Mar 2025");
+    }
     expect(diterima).toHaveLength(4);
   });
 }
