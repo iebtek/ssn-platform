@@ -755,6 +755,27 @@ isOneToOne: false
 "hrd_p57_ulang_gaji":
 { Args: { "data": Json }; Returns: string
                            },
+"hrd_p58_bayar_tf2":
+{ Args: { "data": Json; "p_isi": Json }; Returns: string
+                           },
+"hrd_p58_revisi":
+{ Args: { "p_bulan": string; "p_isi": Json; "p_tanda": string }; Returns: Json
+                           },
+"hrd_p58_riwayat":
+{ Args: { "p_bulan": string; "p_karyawan": string }; Returns: Json
+                           },
+"hrd_p58_slip_saya":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"hrd_p58_sumber_revisi":
+{ Args: { "p_bulan": string }; Returns: Json
+                           },
+"hrd_p58_wa":
+{ Args: { "p_bulan": string; "p_karyawan": string }; Returns: Json
+                           },
+"hrd_p58_wa_tersedia":
+{ Args: { "p_bulan": string }; Returns: Json
+                           },
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },

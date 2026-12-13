@@ -1,6 +1,7 @@
 import { hitungGajiUntukRekap, type HariGaji, type HasilGajiBulanan, type MasukanGajiBulanan } from "#domain/hrd/kontrak-gaji";
 import { kelayakanGaji, periodeGaji, skemaGajiPeriode, type TahapBayarGaji } from "#domain/hrd/periode-gaji";
 import { hitungHarianGaji } from "#domain/hrd/rumus-gaji";
+import type { VersiPayslip } from "#domain/hrd/payslip";
 import type { HariRekapAbsen } from "#domain/hrd/rekap-absen";
 
 type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut">;
@@ -38,7 +39,7 @@ export type TransferResmi = TahapBayarGaji & { karyawan_id: string; tahap: 1 | 2
 export type OverlayGaji = {
   bayar: TransferResmi[];
   tf1Beku: Record<string, number>;
-  slip: Record<string, { versi: number; terbit_pada: string; isi: HasilPegawai }>;
+  slip: Record<string, VersiPayslip>;
   seblak: { voucher: number; selesai: number } | null;
 };
 export type PegawaiTersaji = HasilPegawai & {

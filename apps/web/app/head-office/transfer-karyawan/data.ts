@@ -125,3 +125,15 @@ export async function muatTransfer(bulan: string) {
   ]);
   return { daftar: susunDaftar(bacaan, kompensasi.data, gaji.data), galatGaji: gaji.galat, galatKompensasi: kompensasi.galat };
 }
+
+export async function muatKirimPayslip(bulan: string) {
+  const { data, error } = await db().rpc("hrd_p58_wa_tersedia", { p_bulan: bulan });
+  if (error) throw new Error("Aksi Kirim ke WA belum bisa dimuat.");
+  return data as string[];
+}
+
+export async function penerimaPayslip(bulan: string, karyawan: string) {
+  const { data, error } = await db().rpc("hrd_p58_wa", { p_bulan: bulan, p_karyawan: karyawan });
+  if (error || !data) throw new Error("Penerima WA belum tersedia.");
+  return data as { nama: string; panggilan: string; telepon: string; templat: string };
+}

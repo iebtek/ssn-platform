@@ -74,7 +74,7 @@ export async function bayarGaji(req: Request, url: string, anon: string, server:
         if (!orang || orang.riwayatTransfer || typeof nominal !== "number" || !Number.isSafeInteger(nominal) || nominal <= 0) {
           return jawab(409, "Tagihan belum siap dibayar.");
         }
-        return { nominal, versi };
+        return { nominal, versi, orang };
       } catch {
         return jawab(502, "Tagihan gaji belum bisa dimuat.");
       }
@@ -87,9 +87,10 @@ export async function bayarGaji(req: Request, url: string, anon: string, server:
       return await cekTersimpan(AbortSignal.timeout(5_000)) ?? sumber;
     }
 
-    const dibayar = await post("/rest/v1/rpc/hrd_p57_bayar_gaji", layanan, {
-      data: { ...tagihan, nominal: sumber.nominal, tanda: sumber.versi },
-    });
+    const dataBayar = { ...tagihan, nominal: sumber.nominal, tanda: sumber.versi };
+    const dibayar = tahap === "tf2"
+      ? await post("/rest/v1/rpc/hrd_p58_bayar_tf2", layanan, { data: dataBayar, p_isi: sumber.orang })
+      : await post("/rest/v1/rpc/hrd_p57_bayar_gaji", layanan, { data: dataBayar });
     if (dibayar.ok) return Response.json(await dibayar.json(), { headers: cors });
     return await tolakRPC(dibayar, "Pembayaran belum bisa diproses.");
   } catch {

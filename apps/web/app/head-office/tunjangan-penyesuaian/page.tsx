@@ -126,6 +126,7 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
       const perubahan = Object.fromEntries(Object.entries(draf.nilai).map(([id, isian]): [string, PerubahanNilai] =>
         [id, { ...isian, revisi: tersimpan[id]?.revisi ?? 0 }]));
       aturHasilSimpan(await simpanPenyesuaian(bulan, perubahan, draf.pembagian));
+      hasil.segarkan();
       aturDraf(drafKosong);
       aturPesan({ teks: "Penyesuaian tersimpan." });
     } catch (error: unknown) {

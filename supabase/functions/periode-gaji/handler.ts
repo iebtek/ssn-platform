@@ -3,7 +3,7 @@ export const peranTutup = ["owner", "manager", "hrd"];
 
 type Dependensi = {
   aktor: (token: string) => Promise<{ id: string; peran: string } | null>;
-  periode: (bulan: string, aktor: string, tanda: string | null, peran: string) => Promise<unknown>;
+  periode: (bulan: string, aktor: string, tanda: string | null, peran: string, cekRevisi: boolean) => Promise<unknown>;
 };
 
 const cors = {
@@ -39,7 +39,7 @@ export function handlerPeriode(deps: Dependensi) {
         return jawab({ pesan: "Permintaan periode gaji tidak valid." }, 400);
       }
       if (data.aksi === "tutup" && !peranTutup.includes(aktor.peran)) return jawab({ pesan: "Akses ditolak." }, 403);
-      return jawab(await deps.periode(data.bulan, aktor.id, data.aksi === "tutup" ? data.tanda : null, aktor.peran), 200);
+      return jawab(await deps.periode(data.bulan, aktor.id, data.aksi === "tutup" ? data.tanda : null, aktor.peran, data.cekRevisi === true), 200);
     } catch (error) {
       if (error instanceof GalatPeriode) return jawab({ pesan: error.message }, error.status);
       return jawab({ pesan: "Periode gaji belum bisa diproses. Coba lagi." }, 500);
