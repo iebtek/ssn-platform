@@ -2,7 +2,11 @@ SELECT e.*,
   current_setting('session_replication_role') = 'origin'
     AND NOT EXISTS (SELECT FROM pg_rewrite WHERE ev_class IN ('hrd.karyawan'::regclass, 'hrd.pengajuan'::regclass))
     AND (SELECT count(*) FROM pg_trigger WHERE tgrelid IN ('hrd.karyawan'::regclass, 'hrd.pengajuan'::regclass)
-      AND NOT tgisinternal) = 1
+      AND NOT tgisinternal) = 2
+    AND EXISTS (SELECT FROM pg_trigger WHERE tgrelid = 'hrd.karyawan'::regclass
+      AND NOT tgisinternal AND tgname = 'gaji_catat_tarif_lama' AND tgenabled IN ('O','A')
+      AND tgfoid = 'hrd.gaji_catat_tarif_lama()'::regprocedure AND tgtype = 21
+      AND tgargs = ''::bytea)
     AND EXISTS (SELECT FROM pg_trigger WHERE tgrelid = 'hrd.pengajuan'::regclass
       AND NOT tgisinternal AND tgname = 'p54_kunci_pengajuan' AND tgenabled IN ('O','A')
       AND tgfoid = 'hrd.p54_jaga_periode()'::regprocedure AND tgtype = 31

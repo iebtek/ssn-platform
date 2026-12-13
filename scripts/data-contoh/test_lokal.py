@@ -16,6 +16,7 @@ from urllib.error import HTTPError, URLError
 import data_contoh as p83
 from foto import Storage
 import uji_diagnosis
+import test_p87
 
 JALUR = os.environ.get("SSN_JALUR", "")
 PORT = {"1": 60101, "ci": 60401, "ci2": 60501}
@@ -382,4 +383,8 @@ class P83(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main(defaultTest=("P83", "uji_diagnosis"))
+    suite = ("P83", "uji_diagnosis")
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        # Workflow CI sudah menyalakan jalur DB. Gagal bila integrasi P87 tidak dapat dijalankan.
+        suite += ("test_p87",)
+    unittest.main(defaultTest=suite)

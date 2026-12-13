@@ -118,7 +118,7 @@ def staging(aksi, env):
             proses = subprocess.run(
                 [psql, "-XqAtw", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=sqlstate"],
                 input=kueri(aksi), text=True, encoding="utf-8", errors="replace",
-                env={**koneksi, "LC_ALL": "C"}, capture_output=True, timeout=90, check=False,
+                env={**koneksi, "LC_ALL": "C", "PGGSSENCMODE": "disable"}, capture_output=True, timeout=90, check=False,
             )
     except ValueError:
         raise Ditolak("tujuan_tidak_valid") from None
