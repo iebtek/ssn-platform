@@ -5,6 +5,18 @@ import { expect, test, type Locator, type Page, type TestInfo } from "@playwrigh
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 
+const menuHrd = [
+  ["data-karyawan", "Data Karyawan", ["owner", "manager", "hrd"]],
+  ["freelance", "Freelance", ["owner", "manager", "hrd"]],
+  ["jadwal", "Jadwal", ["owner", "manager", "hrd"]],
+  ["dashboard-hrd", "Dashboard HRD", ["owner", "manager", "hrd"]],
+  ["rekap-absen", "Rekap absen", ["owner", "manager", "hrd"]],
+  ["periksa-foto", "Periksa foto", ["owner", "manager", "hrd"]],
+  ["periode-gaji", "Periode gaji", ["owner", "manager", "hrd", "finance"]],
+  ["pengaturan-gaji", "Pengaturan gaji", ["owner", "manager", "hrd"]],
+  ["tunjangan-penyesuaian", "Tunjangan/Penyesuaian", ["owner", "hrd"]],
+] as const;
+
 const tujuan = [
   ["verifikasi-pengajuan", "Verifikasi pengajuan", ["owner", "manager", "hrd"]],
   ["kompensasi", "Kompensasi", ["owner", "manager", "finance"]],
@@ -56,10 +68,11 @@ async function bukaSidebar(page: Page, judul: string) {
   const sidebar = page.getByRole("navigation", { name: judul, exact: true });
   await expect(sidebar).toBeVisible();
   const grupTertutup = sidebar.locator("button[aria-expanded=false]");
-  const jumlah = await grupTertutup.count();
-  for (let i = 0; i < jumlah; i++) {
-    await grupTertutup.first().click();
-    await expect(grupTertutup).toHaveCount(jumlah - i - 1);
+  while (await grupTertutup.count()) {
+    const label = (await grupTertutup.first().innerText()).trim();
+    const tombolGrup = sidebar.getByRole("button", { name: label, exact: true });
+    await tombolGrup.click();
+    await expect(tombolGrup).toHaveAttribute("aria-expanded", "true");
   }
   return sidebar;
 }
@@ -87,7 +100,7 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
       const main = page.getByRole("main");
       await expect(main.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
       const sidebar = await bukaSidebar(page, "Menu Head Office");
-      for (const [jalur, , izin] of tujuan) {
+      for (const [jalur, , izin] of [...menuHrd, ...tujuan]) {
         const boleh = (izin as readonly string[]).includes(peran);
         const rute = "/head-office/" + jalur + "/";
         await expect(sidebar.locator('a[href="' + rute + '"]')).toHaveCount(boleh ? 1 : 0);
@@ -108,6 +121,18 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
         if (logistikAktif) await expect(main.getByText("Segera hadir", { exact: true })).toHaveCount(0);
         else await expect(main.getByRole("table", { name: label, exact: true })).toBeVisible();
         if (peran === "owner" || jalur === "tugas-maintenance") await bukti(page, info, "ho-" + jalur);
+      }
+      for (const [jalur, label, izin] of menuHrd) {
+        const boleh = (izin as readonly string[]).includes(peran);
+        await page.goto("/head-office/" + jalur + "/");
+        await expect(main.getByRole("heading", { name: boleh ? new RegExp("^" + label) : "Halaman ini bukan untuk peranmu" }).first()).toBeVisible();
+        if (boleh && jalur === "periode-gaji") {
+          const jejak = page.getByRole("navigation", { name: "Jejak halaman" });
+          await expect(jejak.getByRole("link")).toHaveText(["Head Office", "HRD", "Gaji"]);
+          await expect(jejak.getByRole("link", { name: "Gaji" })).toHaveAttribute("href", "/head-office/periode-gaji/");
+          await expect(jejak.getByRole("link", { name: "HRD" })).toHaveAttribute("href",
+            peran === "finance" ? "/head-office/periode-gaji/" : "/head-office/data-karyawan/");
+        }
       }
       if (peran === "logistik") {
         await page.goto("/head-office/checkpoint-logistik/");
@@ -147,7 +172,7 @@ for (const jabatan of ["Staff", "SPV", "Wakil SPV"] as const) {
         await expect(main.getByRole("heading", { name: boleh ? label : "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
         if (boleh && jabatan === "SPV") await bukti(page, info, "outlet-" + jalur);
       }
-      for (const jalur of ["/head-office/", ...tujuan.map(([slug]) => "/head-office/" + slug + "/")]) {
+      for (const jalur of ["/head-office/", ...[...menuHrd, ...tujuan].map(([slug]) => "/head-office/" + slug + "/")]) {
         await page.goto(jalur);
         await expect(main.getByRole("heading", { name: "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
         await expect(page.getByRole("navigation", { name: "Menu Head Office", exact: true })).toHaveCount(0);

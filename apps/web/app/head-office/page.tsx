@@ -1,7 +1,7 @@
 "use client";
 import { useAkses } from "../masuk/sesi";
 import { ArrowUpRight } from "lucide-react";
-import { alamatLama, areaPeran, headOffice, menuPath } from "../gaya/workspaces";
+import { alamatLama, areaPeran, headOffice, menuPath, namaMenuGrup } from "../gaya/workspaces";
 import { Card, CardHeader, CardTitle, CardContent, CardDescription } from "../gaya/b/_ui/card";
 
 export default function HeadOfficeDashboard() {
@@ -25,7 +25,7 @@ export default function HeadOfficeDashboard() {
               )}
             </CardHeader>
             <CardContent className="space-y-2">
-              {(group.children ?? [group.name]).map((name) => (
+              {namaMenuGrup(group).map((name) => (
                 <a
                   key={name}
                   href={group.legacy ? alamatLama || undefined : menuPath(headOffice, name)}

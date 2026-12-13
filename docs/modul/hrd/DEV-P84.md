@@ -16,3 +16,7 @@
 | `apps/web/app/privasi/page.tsx` | `memproses permintaan akun Team Outlet`, `Kembali ke Team Outlet` (ruang kerja) |
 
 Pemakaian nama ruang kerja juga diperiksa di tes gaya, privasi, menu, dan Jadwal, serta skrip `tests/pratinjau-area.mjs`. Pemakaian cakupan dokumen tetap diuji di `tests/p24-sumber-dokumen.spec.ts`, dan daftar ruang kerja di `tests/p59-kelola-akses.spec.ts`. Acuan historis di brief, PRD, arsip, mockup, serta deskripsi tes SQL dan komentar migrasi tetap mengikuti konteks dokumennya.
+
+## 2 · Menu HRD
+
+Cabang Absensi dan Gaji memakai pola buka/tutup grup sidebar yang sudah ada, termasuk laci HP. Sidebar ciut memakai submenu dari DropdownMenu bersama. Breadcrumb mengikuti U15, sehingga Finance diarahkan ke Periode gaji, entri HRD pertamanya. Pemetaan rute dan akses tetap mengikuti daftar untuk masing-masing peran. Finance hanya mendapat Periode gaji di HRD, Manager tetap tanpa Tunjangan/Penyesuaian, dan HRD tetap mendapat Seblak Berkah di grup Finance.

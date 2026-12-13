@@ -32,10 +32,13 @@ import {
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@ssn/ui/components/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ssn/ui/components/sidebar";
-import { alamatLama, menuPath, type MenuGroup, type Workspace } from "./workspaces";
+import { alamatLama, menuPath, namaMenuGrup, type MenuGroup, type Workspace } from "./workspaces";
 
 const icons = {
   Komunikasi: Megaphone,
@@ -190,9 +193,11 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
   );
 }
 
-function MenuBranch({ group, space, current }: { group: MenuGroup; space: Workspace; current: string }) {
+function MenuBranch({ group, space, current, nested }: {
+  group: MenuGroup; space: Workspace; current: string; nested?: boolean;
+}) {
   const { state, isMobile, setOpenMobile } = useSidebar();
-  const active = group.children?.includes(current) ?? group.name === current;
+  const active = namaMenuGrup(group).includes(current);
   const [open, setOpen] = useState(active);
   const Icon = icons[group.name as keyof typeof icons] ?? Package;
   function menuLink(name: string, children: ReactNode, className?: string) {
@@ -218,7 +223,7 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
       </Link>
     );
   }
-  if (!group.children)
+  if (!group.children && !group.subgroups)
     return (
       <SidebarMenuItem>
         <SidebarMenuButton className="ssn-menu-row" asChild tooltip={group.name} isActive={active}>
@@ -258,10 +263,20 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
             className="min-w-56"
           >
             <DropdownMenuLabel>{group.name}</DropdownMenuLabel>
-            {group.children.map((name) => (
+            {group.children?.map((name) => (
               <DropdownMenuItem key={name} asChild>
                 {childLink(name)}
               </DropdownMenuItem>
+            ))}
+            {group.subgroups?.map((subgroup) => (
+              <DropdownMenuSub key={subgroup.name}>
+                <DropdownMenuSubTrigger>{subgroup.name}</DropdownMenuSubTrigger>
+                <DropdownMenuSubContent>
+                  {subgroup.children.map((name) => (
+                    <DropdownMenuItem key={name} asChild>{childLink(name)}</DropdownMenuItem>
+                  ))}
+                </DropdownMenuSubContent>
+              </DropdownMenuSub>
             ))}
           </DropdownMenuContent>
         </DropdownMenu>
@@ -270,12 +285,12 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
   return (
     <SidebarMenuItem>
       <SidebarMenuButton
-        className="ssn-menu-row"
+        className={nested ? "ssn-menu-row ssn-menu-child" : "ssn-menu-row"}
         data-current-group={active}
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <Icon />
+        {!nested && <Icon />}
         <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5">
           <span>{group.name}</span>
           {group.legacy && <LegacyBadge />}
@@ -284,8 +299,11 @@ function MenuBranch({ group, space, current }: { group: MenuGroup; space: Worksp
       </SidebarMenuButton>
       {open && (
         <ul className="ml-3.5 flex flex-col gap-0.5 border-l border-sidebar-border pl-2.5 py-1">
-          {group.children.map((name) => (
+          {group.children?.map((name) => (
             <li key={name}>{childLink(name)}</li>
+          ))}
+          {group.subgroups?.map((subgroup) => (
+            <MenuBranch key={subgroup.name} group={subgroup} space={space} current={current} nested />
           ))}
         </ul>
       )}
@@ -317,7 +335,7 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
         </SidebarMenuItem>
         {space.groups.map((group) => (
           <MenuBranch
-            key={space.slug + group.name + (group.children?.includes(current) ? current : "")}
+            key={space.slug + group.name + (namaMenuGrup(group).includes(current) ? current : "")}
             group={group}
             space={space}
             current={current}
