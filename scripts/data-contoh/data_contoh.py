@@ -83,7 +83,12 @@ def transaksi(aksi, perintah):
 
 
 def bentuk_sql(perintah):
-    return perintah.replace("/* RENCANA */", sql("rencana")).replace("/* REKAP */", sql("rekap"))
+    pilih = sql("kelayakan")
+    return (perintah.replace("/* PERKIRAAN */", sql("perkiraan"))
+        .replace("/* RENCANA */", sql("rencana"))
+        .replace("/* REKAP */", sql("rekap"))
+        .replace("/* KELAYAKAN ASAL */", pilih.replace("/* BATAS */", "batas"))
+        .replace("/* KELAYAKAN KINI */", pilih.replace("/* BATAS */", "batas_baru")))
 
 
 def isi_sql(izin):
@@ -94,9 +99,11 @@ def isi_sql(izin):
     return bentuk_sql(sql("isi").replace("/* SEBELUM */", sebelum).replace("/* SESUDAH */", akhir))
 
 
-FOTO_KURANG = """WITH /* RENCANA */
-SELECT json_build_object('periode_tutup',hrd.riwayat_periode_tertutup(date '2026-11-01')
-    OR hrd.riwayat_periode_tertutup(date '2026-12-01'),
+PERSIAPAN_ISI = """WITH /* PERKIRAAN */
+SELECT json_build_object('periode_tutup',(SELECT bool_or(hrd.riwayat_periode_tertutup(bulan)) FROM bulan),
+  'terdampak',(SELECT json_object_agg(to_char(b.bulan,'YYYY-MM'),coalesce(d.jumlah,0) ORDER BY b.bulan)
+    FROM bulan b LEFT JOIN dampak d USING (bulan)),
+  'outlet_nonaktif_dilewati',(SELECT count(*) FROM lokasi WHERE id<>'00' AND NOT aktif),
   'jalur',coalesce((SELECT json_agg(f.jalur ORDER BY f.jalur) FROM foto f WHERE NOT EXISTS (
     SELECT FROM storage.objects o WHERE (o.bucket_id,o.name)=('hrd-absensi',f.jalur)
   )),'[]'));"""
@@ -113,15 +120,27 @@ def jalankan(aksi, izin, db, storage=None):
         return db(transaksi("cek", bentuk_sql(perintah)))
 
     if aksi == "cek":
-        pilih = sql("kelayakan")
-        return baca(sql("cek").replace("/* KELAYAKAN ASAL */", pilih.replace("/* BATAS */", "batas"))
-            .replace("/* KELAYAKAN KINI */", pilih.replace("/* BATAS */", "batas_baru")))
+        return baca(sql("cek"))
     if aksi == "isi":
-        [foto] = baca(FOTO_KURANG)
-        if foto["periode_tutup"]:
-            return [{"status": "periode ditutup"}]
-        storage.unggah(foto["jalur"])
-        return db(transaksi("isi", isi_sql(izin)))
+        [persiapan] = baca(PERSIAPAN_ISI)
+        dilewati = persiapan["outlet_nonaktif_dilewati"]
+        if persiapan["periode_tutup"]:
+            return [{"status": "periode ditutup", "outlet_nonaktif_dilewati": dilewati}]
+        terdampak = persiapan["terdampak"]
+        if not izin and any(terdampak.values()):
+            return [{"status": "dibatalkan", "terdampak": terdampak, "outlet_nonaktif_dilewati": dilewati}]
+
+        foto_baru = set(persiapan["jalur"])
+        storage.unggah(persiapan["jalur"])
+        tersimpan = False
+        try:
+            hasil = db(transaksi("isi", isi_sql(izin)))
+            tersimpan = hasil[0]["status"] == "terisi"
+            return hasil
+        finally:
+            if not tersimpan and foto_baru:
+                [lepas] = baca(FOTO_LEPAS)
+                storage.hapus(sorted(foto_baru.intersection(lepas)))
     hasil = db(transaksi("hapus", bentuk_sql(sql("hapus"))))
     [jalur] = baca(FOTO_LEPAS)
     storage.hapus(jalur)
