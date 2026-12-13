@@ -116,7 +116,7 @@ test.describe("P58 · Rincian gaji", () => {
     const berkas = await unduh;
     expect((await readFile((await berkas.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
     const tercetak = await page.evaluate(() => [...(window as typeof window & { menitTercetak: Set<string> }).menitTercetak].sort());
-    expect(tercetak).toEqual(terlambat.map(({ menit }) => String(menit)));
+    expect(tercetak, "Nilai keterlambatan di dalam halaman PDF").toEqual(terlambat.map(({ menit }) => String(menit)));
   });
 
   test("format resmi dan PDF memuat angka versi yang dipilih, CK draf belum dapat diunduh", async ({ page }) => {
