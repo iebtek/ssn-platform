@@ -156,6 +156,19 @@ def teks(nilai, cadangan=""):
     return " ".join(nilai.split())[:360] or cadangan
 
 
+def tertahan_kartu(nilai):
+    if not isinstance(nilai, dict):
+        return None
+    alasan, sejak = teks(nilai.get("alasan")), nilai.get("sejak")
+    if not alasan or not isinstance(sejak, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", sejak):
+        return None
+    try:
+        jam = datetime.fromisoformat(sejak).replace(tzinfo=WIB)
+    except ValueError:
+        return None
+    return {"reason": alasan, "since": waktu_json(jam)}
+
+
 def cabang_aman(nilai):
     cabang = teks(nilai)
     return cabang if CABANG.fullmatch(cabang) else "–"
@@ -458,6 +471,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
         )
         ci = runs.get(cabang) if kode else None
         status = "idle"
+        laporan_at = None
         if kode:
             status = "stopped"
             sesi = a.get("sesi")
@@ -472,8 +486,11 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                     mulai = a.get("mulai")
                     if type(mulai) in (int, float):
                         with laporan.open(encoding="utf-8", errors="replace") as berkas:
-                            if 0 < mulai <= os.fstat(berkas.fileno()).st_mtime and hasil_bertanya(berkas.read(8192)):
-                                status = "asking"
+                            diubah = os.fstat(berkas.fileno()).st_mtime
+                            if 0 < mulai <= diubah:
+                                laporan_at = diubah
+                                if hasil_bertanya(berkas.read(8192)):
+                                    status = "asking"
                 except OSError:
                     pass
                 if status == "stopped" and ci and ci["status"] in ("running", "queued"):
@@ -493,6 +510,10 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                          epic=epics.get(kode.lower(), ""), stages=tahap, notice=pesan)
             if tahap["agent"] == "pass" and status == "stopped":
                 agent["status"] = status = "done"
+            if status == "done" and tahap["main"] == "pending":
+                tahan = tertahan_kartu(item.get("tertahan"))
+                if tahan:
+                    agent["held"] = tahan
             p, dicatat = terminal.baca_progres(progres / f"C{n}.json", a.get("mulai"))
             if p is not None:
                 update = datetime.fromtimestamp(dicatat, timezone.utc)
@@ -504,7 +525,17 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                     "now": teks(p.get("sekarang")),
                     "updatedAt": waktu_json(update),
                 }
-                agent["stale"] = status != "working" and kini - update > timedelta(minutes=30)
+                agent["stale"] = status not in ("working", "done") and kini - update > timedelta(minutes=30)
+            if status == "done" and pesan in ("review", "ci_start"):
+                mulai = a.get("mulai")
+                selesai_ci = waktu(ci.get("completedAt")) if ci else None
+                batas = kini.timestamp()
+                awal = mulai if type(mulai) in (int, float) and 0 < mulai <= batas else None
+                gerakan = [t for t in (dicatat, laporan_at, selesai_ci.timestamp() if selesai_ci else None)
+                           if t is not None and (awal or 0) <= t <= batas]
+                terakhir = max(gerakan, default=awal)
+                if terakhir is not None:
+                    agent["quietMinutes"] = math.ceil((batas - terakhir) / 60)
             agent["estimate"] = perkiraan_agent(agent, a.get("mulai"), kini, ci)
         agents.append(agent)
 
@@ -703,7 +734,8 @@ def info_run(run, kini, sejarah=()):
     return {"status": status, "run": run["databaseId"],
             "duration": menit(akhir - mulai) if mulai and akhir and status != "queued" else None,
             "headSha": run.get("headSha"), "simbol": terminal.simbol_run(run),
-            "estimateAt": perkiraan_ci(run, sejarah, kini)}
+            "estimateAt": perkiraan_ci(run, sejarah, kini),
+            "completedAt": waktu_json(akhir) if run.get("status") == "completed" else None}
 
 
 def menit(selisih):
@@ -731,6 +763,7 @@ class SumberGitHub:
             if type(r.get("databaseId")) is int:
                 runs[r["databaseId"]] = r
         selesai, jobs, ci = {}, [], {}
+        selesai_ci = {}
         hilang = []
         urut = sorted(runs.items(), key=lambda item: item[1].get("createdAt") or "", reverse=True)
         sejarah = [r for _, r in urut]
@@ -739,6 +772,8 @@ class SumberGitHub:
             if r.get("workflowName") == "CI":
                 if cabang not in ci:
                     ci[cabang] = info_run(r, kini, sejarah)
+                if r.get("status") == "completed" and (akhir := waktu(r.get("updatedAt"))):
+                    selesai_ci[cabang] = max(akhir, selesai_ci.get(cabang, akhir))
             if r.get("status") == "completed" and (waktu(r.get("updatedAt")) or cutoff) < cutoff:
                 continue
             kunci = rid, r.get("attempt"), r.get("updatedAt")
@@ -772,6 +807,8 @@ class SumberGitHub:
             for run in entri(cadangan):
                 if type(run.get("databaseId")) is int:
                     ci[nama] = info_run(run, kini, sejarah)
+        for cabang, akhir in selesai_ci.items():
+            ci[cabang]["completedAt"] = waktu_json(akhir)
         self.selesai = selesai
         return jobs, ci, [r for r in sorted(runs.values(), key=lambda r: r.get("createdAt") or "", reverse=True)
                           if r.get("headBranch") == "main"]
