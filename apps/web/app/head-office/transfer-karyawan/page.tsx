@@ -25,16 +25,15 @@ import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
-import { bucketBuktiTransfer, DialogUnggah } from "./dialog-unggah";
-import { muatTransfer, rpcTransfer, type BarisTransfer, type Pembayaran } from "./data";
+import { bucketBuktiKompensasi, bucketBuktiTransfer, DialogUnggah } from "./dialog-unggah";
+import { muatTransfer, rpcTransfer, tanggalWIB, type BarisTransfer, type Pembayaran } from "./data";
 
-const tabTersedia = tabTransfer.filter(({ id }) => id === "tf1" || id === "tf2" || id === "seblak_berkah");
 const semuaKolom = ["Nama", "Status bayar", "Status Wallet", "Nominal", "Rekening", "Biaya admin", "Tgl TF", "Akun Wallet"];
 const labelBayar = (b: BarisTransfer) => b.resmi ? "Sudah dibayar" : "Belum dibayar";
 const catatanWallet = (b: BarisTransfer) => b.pembayaran ?? b.pemulihan[0];
 const labelWallet = (b: BarisTransfer) => {
   const p = catatanWallet(b);
-  return p ? labelStatusWallet[p.status_wallet] : "—";
+  return p?.status_wallet ? labelStatusWallet[p.status_wallet] : "—";
 };
 const nomorVoucher = (b: BarisTransfer) => b.voucher ? "Voucher " + b.voucher : "";
 
@@ -46,8 +45,10 @@ function LayarTransfer() {
   const izin = peranTransfer(peran);
   const kini = hariIni().slice(0, 7);
   const bulanQuery = query.get("bulan");
-  const bulan = bulanValid(bulanQuery) && bulanQuery >= "1900-01" && bulanQuery <= kini ? bulanQuery : kini;
-  const tab = tabTersedia.find(({ id }) => id === query.get("tab"))?.id ?? (query.get("tahap") === "2" ? "tf2" : "tf1");
+  const bulanGaji = new Date(Date.UTC(Number(kini.slice(0, 4)), Number(kini.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const tab = tabTransfer.find(({ id }) => id === query.get("tab"))?.id ?? (query.get("tahap") === "2" ? "tf2" : "tf1");
+  const bulan = bulanValid(bulanQuery) && bulanQuery >= "1900-01" && bulanQuery <= kini
+    ? bulanQuery : tab === "tf1" || tab === "tf2" ? bulanGaji : kini;
   const [kata, setKata] = useState("");
   const [outlet, setOutlet] = useState<string[]>([]);
   const [bayar, setBayar] = useState<string[]>([]);
@@ -58,10 +59,11 @@ function LayarTransfer() {
   const [lihat, setLihat] = useState<{ pembayaran: Pembayaran; nama: string }>();
   const [pemulihan, setPemulihan] = useState<{ pembayaran: Pembayaran; nama: string; aksi: AksiWallet }>();
   const [pesan, setPesan] = useState("");
+  const [galatSalin, setGalatSalin] = useState(false);
   const ambil = useCallback(() => muatTransfer(bulan + "-01"), [bulan]);
   const hasil = useMuatDaftar(ambil);
   const daftar = hasil.data?.daftar ?? [];
-  const baris = daftar.filter((b) => b.nama.toLocaleLowerCase("id-ID").includes(kata.trim().toLocaleLowerCase("id-ID"))
+  const baris = daftar.filter((b) => [b.nama, b.nomor].some((teks) => teks?.toLocaleLowerCase("id-ID").includes(kata.trim().toLocaleLowerCase("id-ID")))
     && (!outlet.length || outlet.includes(b.outlet))
     && (!bayar.length || bayar.includes(labelBayar(b)))
     && (!wallet.length || wallet.includes(labelWallet(b)))
@@ -92,14 +94,14 @@ function LayarTransfer() {
     }
     for (const p of [pembayaran, ...b.pemulihan]) {
       if (!p) continue;
-      for (const aksi of aksiUntukWallet(p.status_wallet, p.batal, izin.catat, izin.batal)) {
+      for (const aksi of aksiUntukWallet(p.status_wallet ?? undefined, p.batal, izin.catat, izin.batal)) {
         const nama = aksi === "batal" ? "Batalkan transfer" : aksi === "ulang" ? "Coba lagi catat Wallet" : labelAksiWallet[aksi];
         const ikon = aksi === "batal" ? ikonAksi.batal : aksi === "ulang" || aksi === "ulang_hapus" ? ikonAksi.kirim : ikonAksi.setujui;
         tindakan.push({ nama: p.batal && (pembayaran || b.pemulihan.length > 1) ? nama + " · " + p.nomor : nama,
           ikon, jalankan: () => { setPesan(""); setPemulihan({ pembayaran: p, nama: b.nama, aksi }); } });
       }
     }
-    return <AksiBaris nama={b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
+    return <AksiBaris nama={b.nomor ?? b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
   }
 
   async function salin(b: BarisTransfer) {
@@ -107,11 +109,14 @@ function LayarTransfer() {
     try {
       // Mulai penulisan saat klik agar Safari mengizinkan ClipboardItem
       // meski nomor baru dibuka oleh server setelah memeriksa akses.
-      const nomor = rpcTransfer<string>("hrd_p57_salin_rekening", { karyawan_id: b.karyawan_id, voucher_id: b.voucher_id });
+      if (!navigator.clipboard || typeof ClipboardItem === "undefined") throw new Error();
+      setGalatSalin(false);
+      const nomor = rpcTransfer<string>("hrd_p57_salin_rekening", { karyawan_id: b.karyawan_id, voucher_id: b.voucher_id, shift_id: b.shift_id });
       await navigator.clipboard.write([new ClipboardItem({ "text/plain": nomor.then((nilai) =>
         new Blob([nilai], { type: "text/plain" })) })]);
       setPesan("Tujuan transfer disalin.");
     } catch {
+      setGalatSalin(true);
       setPesan("Tujuan transfer belum bisa disalin.");
     }
   }
@@ -130,19 +135,23 @@ function LayarTransfer() {
           .filter((b) => b <= kini).reverse().map((b) => ({ value: b, label: labelBulan(b) }))} />
       <Pilihan label="Tahun periode" className="w-auto" value={tahun}
         ubah={(nilai) => pindah(nilai === kini.slice(0, 4) ? kini : nilai + bulan.slice(4), tab)}
-        opsi={[...new Set([kini.slice(0, 4), String(Number(kini.slice(0, 4)) - 1), tahun])]
+        opsi={Array.from({ length: Number(kini.slice(0, 4)) - 1899 }, (_, i) => String(Number(kini.slice(0, 4)) - i))
           .map((nilai) => ({ value: nilai, label: nilai }))} />
     </div>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
-    {tab !== "seblak_berkah" && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
-    {pesan && <PesanInduk>{pesan}</PesanInduk>}
-    <Tabs value={tab} onValueChange={(nilai) => pindah(bulan, nilai)} className="min-h-0 flex-1">
-      <TabelCK judul="Transfer karyawan" kolom={semuaKolom} kolomAngka={["Nominal", "Biaya admin"]}
+    {(tab === "tf1" || tab === "tf2") && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
+    {pesan && <PesanInduk gagal={galatSalin}>{pesan}</PesanInduk>}
+    {tab === "kompensasi" && hasil.data?.galatKompensasi && <GalatMuat galat={hasil.data.galatKompensasi} coba={hasil.muat} ulangGalatBiasa />}
+    <Tabs value={tab} onValueChange={(nilai) => {
+      pindah(bulanQuery ? bulan : nilai === "tf1" || nilai === "tf2" ? bulanGaji : kini, nilai);
+    }} className="min-h-0 flex-1">
+      <TabelCK judul={tab === "kompensasi" ? "Kompensasi" : "Transfer karyawan"} kolom={semuaKolom} kolomAngka={["Nominal", "Biaya admin"]}
         kolomTersembunyiAwal={["Akun Wallet"]} aksi page={halaman} setPage={setHalaman}
         memuat={!hasil.data && hasil.menyegarkan} menyegarkan={hasil.menyegarkan}
         kosong={{ judul: "Belum ada tagihan", reset: kata || outlet.length || bayar.length || wallet.length ||
           (tab === "seblak_berkah" && voucher.length) ? reset : false }}
-        cari={<Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={kata}
+        cari={<Input type="search" aria-label={tab === "kompensasi" ? "Cari nama atau nomor" : "Cari nama"}
+          placeholder={tab === "kompensasi" ? "Cari nama atau nomor" : "Cari nama"} value={kata}
           onChange={(e) => { setKata(e.target.value); setHalaman(1); }} />}
         toolbar={<>
           <ProductFilter label="Outlet" values={[...new Set(daftar.map((b) => b.outlet))].sort()} selected={outlet}
@@ -156,8 +165,9 @@ function LayarTransfer() {
         </>}
         tab={{ aktif: tab, navigasi: <div className="overflow-x-auto border-b">
           <TabsList variant="line" aria-label="Jenis Transfer karyawan">
-            {tabTersedia.map(({ id, label }) => {
-              const jumlah = baris.filter((b) => b.jenis === id && perluTindakanTransfer(b.resmi, catatanWallet(b)?.status_wallet ?? null)).length;
+            {tabTransfer.map(({ id, label }) => {
+              const jumlah = baris.filter((b) => b.jenis === id && (perluTindakanTransfer(b.resmi, catatanWallet(b)?.status_wallet ?? null) ||
+                b.pemulihan.some((p) => perluTindakanTransfer(true, p.status_wallet)))).length;
               return <TabsTrigger key={id} value={id}>{label} <span>{formatNumber(jumlah)}</span></TabsTrigger>;
             })}
           </TabsList>
@@ -165,12 +175,16 @@ function LayarTransfer() {
         rows={tampil.map((b) => {
           const p = catatanWallet(b);
           return { id: b.id, sel: [
-            <div key="nama" className="max-sm:max-w-28">
-              <TeksSel bukaSaatDiketuk>{b.nama}</TeksSel>
-              <TeksSel className="text-xs font-normal text-muted-foreground">{[b.jabatan, b.outlet, nomorVoucher(b)].filter(Boolean).join(" · ")}</TeksSel>
+            <div key="nama" className="grid w-28 min-w-0 sm:w-44">
+              <TeksSel bukaSaatDiketuk className="min-w-0">{b.nama}</TeksSel>
+              <div className="flex min-w-0 gap-1 text-xs font-normal text-muted-foreground">
+                {b.nomor && <span className="shrink-0">{b.nomor}</span>}
+                <TeksSel className="min-w-0">{[b.jabatan, b.outlet,
+                  b.mulai && !b.nomor ? formatTanggal(tanggalWIB.format(new Date(b.mulai))) : nomorVoucher(b)].filter(Boolean).join(" · ")}</TeksSel>
+              </div>
             </div>,
             <Status key="bayar" nilai={labelBayar(b)} varian={b.resmi ? "Final" : "Menunggu"} />,
-            p ? <StatusWallet key="wallet" status={p.status_wallet} /> : "—",
+            p?.status_wallet ? <span key="wallet" title={p.pesan_wallet ?? undefined}><StatusWallet status={p.status_wallet} /></span> : "—",
             b.nominal === null ? "—" : formatRupiah(b.nominal),
             izin.catat && b.akhir ? <span key="rekening" className="inline-flex items-center gap-1">
               {[b.bank, "•••• " + b.akhir].filter(Boolean).join(" · ")}
@@ -185,11 +199,11 @@ function LayarTransfer() {
     </Tabs>
     <p className="text-sm">Total biaya admin <strong>{formatRupiah(totalAdmin)}</strong></p>
     {unggah && <DialogUnggah {...unggah} bulan={bulan + "-01"} tutup={() => setUnggah(undefined)}
-      selesai={() => { setUnggah(undefined); hasil.segarkan(); }} />}
-    {pemulihan && <DialogTindakanWallet jenis="karyawan" aksi={pemulihan.aksi}
-      sasaran={{ ...pemulihan.pembayaran, nama: pemulihan.nama, total: pemulihan.pembayaran.nominal }}
+      selesai={() => { if (unggah.ganti) { setGalatSalin(false); setPesan("Bukti transfer diganti."); } setUnggah(undefined); hasil.segarkan(); }} />}
+    {pemulihan && <DialogTindakanWallet jenis={pemulihan.pembayaran.jenis === "kompensasi" ? "kompensasi" : "karyawan"} aksi={pemulihan.aksi}
+      sasaran={{ ...pemulihan.pembayaran, status_wallet: pemulihan.pembayaran.status_wallet ?? undefined, nama: pemulihan.nama, total: pemulihan.pembayaran.nominal }}
       tutup={() => setPemulihan(undefined)} selesai={() => { setPemulihan(undefined); hasil.segarkan(); }} />}
-    {lihat?.pembayaran.bukti && <DialogBukti bucket={bucketBuktiTransfer} tutup={() => setLihat(undefined)}
+    {lihat?.pembayaran.bukti && <DialogBukti bucket={lihat.pembayaran.jenis === "kompensasi" ? bucketBuktiKompensasi : bucketBuktiTransfer} tutup={() => setLihat(undefined)}
       pembayaran={{ bukti: lihat.pembayaran.bukti, nomor: lihat.pembayaran.nomor, supplier: lihat.nama, total: lihat.pembayaran.nominal }} />}
   </section>;
 }

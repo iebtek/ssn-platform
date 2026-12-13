@@ -2,20 +2,27 @@ import { db } from "@ssn/db";
 import { muatPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
 import type { NilaiStatusWallet } from "../../_finance/status-wallet";
 
-export type JenisTagihan = "tf1" | "tf2" | "seblak_berkah";
+export type JenisTagihan = "tf1" | "tf2" | "seblak_berkah" | "freelance" | "kompensasi";
 export type Rekening = { bank: string | null; akhir: string | null; lengkap: boolean; akun: string | null };
-type Penerima = { karyawan_id: string; nama: string; jabatan: string; outlet_id: string; outlet: string };
+type Penerima = { karyawan_id?: string; nama: string; jabatan: string; outlet_id: string; outlet: string };
 type Voucher = Rekening & Penerima & { id: number; voucher: number; nominal: number; dibayar_pada: string | null };
+type Shift = Rekening & Penerima & { id: string; mulai: string; nominal: number; dibayar_pada: string | null };
+type Kompensasi = Rekening & Penerima & {
+  id: string; nomor: string; mulai: string; nominal: number; dibayar_pada: string | null;
+  biaya_admin: number; nomor_bayar: string; wallet_bayar: string | null; akun_id: string | null; kategori_id: string | null;
+  status_wallet: NilaiStatusWallet | null; pesan_wallet: string | null; bukti: string | null;
+  pemulihan: { wallet_bayar: string; nomor: string; status_wallet: NilaiStatusWallet }[];
+};
 export type Pembayaran = {
-  id: string; karyawan_id: string; jenis: JenisTagihan; voucher_id: number | null; nominal: number; tanggal: string;
-  biaya_admin: number; batal: boolean; nomor: string; wallet_bayar: string; akun: string | null; akun_id: string | null;
-  kategori_id: string | null; status_wallet: NilaiStatusWallet; pesan_wallet: string | null; bukti: string | null;
+  id: string; karyawan_id?: string; jenis: JenisTagihan; voucher_id: number | null; shift_id?: string | null; nominal: number; tanggal: string;
+  biaya_admin: number; batal: boolean; nomor: string; wallet_bayar: string | null; akun: string | null; akun_id: string | null;
+  kategori_id: string | null; status_wallet: NilaiStatusWallet | null; pesan_wallet: string | null; bukti: string | null;
 };
 export type BarisTransfer = Rekening & Penerima & {
-  id: string; jenis: JenisTagihan; nominal: number | null; voucher?: number; voucher_id?: number;
+  id: string; jenis: JenisTagihan; nominal: number | null; voucher?: number; voucher_id?: number; shift_id?: string; mulai?: string; kompensasi_id?: string; nomor?: string;
   resmi: boolean; pembayaran?: Pembayaran; pemulihan: Pembayaran[];
 };
-type Bacaan = { rekening: (Rekening & { id: string })[]; voucher: Voucher[]; transfer: Pembayaran[] };
+type Bacaan = { rekening: (Rekening & { id: string })[]; voucher: Voucher[]; freelance?: Shift[]; transfer: Pembayaran[] };
 
 export async function rpcTransfer<T>(nama: string, data: object) {
   const client = db();
@@ -29,10 +36,10 @@ export async function rpcTransfer<T>(nama: string, data: object) {
 
 const rekeningKosong: Rekening = { bank: null, akhir: null, lengkap: false, akun: null };
 
-function susunDaftar(bacaan: Bacaan, gaji?: PeriodeGajiTersaji) {
+function susunDaftar(bacaan: Bacaan, kompensasi: Kompensasi[], gaji?: PeriodeGajiTersaji) {
   const berdasarkanTagihan = new Map<string, Pembayaran[]>();
   for (const pembayaran of bacaan.transfer) {
-    const kunci = pembayaran.voucher_id === null ? pembayaran.jenis + "." + pembayaran.karyawan_id
+    const kunci = pembayaran.shift_id ? "shift." + pembayaran.shift_id : pembayaran.voucher_id === null ? pembayaran.jenis + "." + pembayaran.karyawan_id
       : "voucher." + pembayaran.voucher_id;
     const ada = berdasarkanTagihan.get(kunci);
     if (ada) ada.push(pembayaran);
@@ -63,14 +70,33 @@ function susunDaftar(bacaan: Bacaan, gaji?: PeriodeGajiTersaji) {
     const id = "voucher." + v.id;
     daftar.push({ ...v, id, jenis: "seblak_berkah", voucher_id: v.id, resmi: !!v.dibayar_pada, ...riwayat(id) });
   }
+  for (const shift of bacaan.freelance ?? []) {
+    const id = "shift." + shift.id;
+    daftar.push({ ...shift, id, jenis: "freelance", shift_id: shift.id, jabatan: "Freelance", resmi: !!shift.dibayar_pada, ...riwayat(id) });
+  }
+  for (const k of kompensasi) {
+    const dasar = { id: k.id, karyawan_id: k.karyawan_id, jenis: "kompensasi" as const,
+      nominal: k.nominal, voucher_id: null, tanggal: tanggalWIB.format(new Date(k.dibayar_pada ?? k.mulai + "T12:00:00Z")),
+      biaya_admin: k.biaya_admin, akun: k.akun, akun_id: k.akun_id, kategori_id: k.kategori_id };
+    daftar.push({ ...k, id: "kompensasi." + k.id, jenis: "kompensasi", kompensasi_id: k.id,
+      resmi: !!k.dibayar_pada, pembayaran: k.dibayar_pada ? { ...dasar, batal: false,
+        nomor: k.nomor_bayar, wallet_bayar: k.wallet_bayar, status_wallet: k.status_wallet,
+        pesan_wallet: k.pesan_wallet, bukti: k.bukti } : undefined,
+      pemulihan: k.pemulihan.map((p) => ({ ...dasar, ...p, batal: true, pesan_wallet: null, bukti: null })),
+    });
+  }
   return daftar;
 }
 
+export const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
+
 export async function muatTransfer(bulan: string) {
-  const [bacaan, gaji] = await Promise.all([
+  const [bacaan, gaji, kompensasi] = await Promise.all([
     rpcTransfer<Bacaan>("hrd_p57_baca", { bulan }),
     muatPeriode(bulan).then((data) => ({ data, galat: "" }))
       .catch(() => ({ data: undefined, galat: "Tagihan gaji belum bisa dimuat." })),
+    rpcTransfer<Kompensasi[]>("hrd_p57_kompensasi", { bulan }).then((data) => ({ data, galat: "" }))
+      .catch(() => ({ data: [], galat: "Tagihan Kompensasi belum bisa dimuat." })),
   ]);
-  return { daftar: susunDaftar(bacaan, gaji.data), galatGaji: gaji.galat };
+  return { daftar: susunDaftar(bacaan, kompensasi.data, gaji.data), galatGaji: gaji.galat, galatKompensasi: kompensasi.galat };
 }
