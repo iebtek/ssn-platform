@@ -10,7 +10,8 @@
 | Log publik dan kegagalan sebagian | Lulus | Pembandingan persis atas stdout dan stderr mencakup 401, 403, 429, 5xx, redirect, galat jaringan/TLS/protokol, dan kode palsu. Penanda sintetis disisipkan dalam isi respons, header pengalihan, dan pesan galat. Kanal keluaran antar langkah tetap kosong. Satu tahap gagal menghasilkan kode keluar 1 walau tahap lain mendapat 200. |
 | Tes diagnosis dapat berjalan di CI cabang | Lulus lokal, CI menunggu PM | Job CI yang sudah ada memanggil `test_lokal.py`, yang memuat suite P83 dan P85. Tes pemilihan langkah CI juga lulus. |
 
-- `python3 -B scripts/data-contoh/test_lokal.py` dengan jalur DB dimatikan menghasilkan 19 lulus dan 1 tes integrasi DB dilewati.
+- `python3 -B scripts/data-contoh/test_lokal.py` dengan jalur DB dimatikan menghasilkan 20 lulus dan 1 tes integrasi DB dilewati.
+- Uji ulang peninjau untuk `ambil_kunci_storage` menyuntikkan `IncompleteRead` saat membaca isi respons dan `BadStatusLine` saat membuka respons. Sebelum perbaikan, kedua kasus hanya memberi pesan galat umum. Setelah perbaikan, keduanya keluar dengan pesan tetap `Storage P83 / Management API: respons tidak valid.` Penanda sintetis, isi, header, URL, dan pesan server tidak tercetak. Operasi data contoh berhenti sebelum dijalankan.
 - `python3 -B -m unittest discover -s scripts/ci` menghasilkan 17 lulus.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Suite pnpm mencakup tiga paket. Build memakai alamat lokal dan lingkungan tanpa kredensial.
 - Parser YAML Psych memeriksa pemicu manual, pemilihan runner yang sama, dan env diagnosis. Perintah diagnosis di luar GitHub Actions keluar dengan kode 1 dan pesan tetap.

@@ -1,6 +1,8 @@
 """Kontrak P83 pada jalur Supabase lokal yang ditetapkan repo."""
 
-from io import BytesIO
+from contextlib import redirect_stderr, redirect_stdout
+from http.client import BadStatusLine, IncompleteRead
+from io import BytesIO, StringIO
 import json
 import os
 import re
@@ -8,7 +10,7 @@ import subprocess
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
-from unittest.mock import Mock, patch
+from unittest.mock import MagicMock, Mock, patch
 from urllib.error import HTTPError, URLError
 
 import data_contoh as p83
@@ -126,6 +128,38 @@ class P83(unittest.TestCase):
                 with self.assertRaises(p83.wallet.GalatTahap) as hasil:
                     p83.ambil_kunci_storage(ref, "akses-uji")
                 self.assertEqual(str(hasil.exception), "Storage P83 / Management API: " + pesan)
+
+    def test_storage_melaporkan_galat_protokol_tanpa_detail(self):
+        ref = p83.wallet.STAGING["project_id"]
+        env = {"GITHUB_ACTIONS": "true", "GITHUB_REF": "refs/heads/main",
+               "SUPABASE_ACCESS_TOKEN": "akses-uji"}
+        penanda = "PENANDA-SENSITIF-SINTETIS"
+        for jenis in (IncompleteRead, BadStatusLine):
+            with self.subTest(jenis=jenis.__name__):
+                pembuka = MagicMock()
+                if jenis is IncompleteRead:
+                    respons = pembuka.open.return_value.__enter__.return_value
+                    respons.read.side_effect = IncompleteRead(penanda.encode(), 10)
+                else:
+                    pembuka.open.side_effect = BadStatusLine(f"https://alamat.invalid/\r\nX-Uji: {penanda}")
+
+                stdout, stderr = StringIO(), StringIO()
+                with (
+                    patch.dict(os.environ, env, clear=True),
+                    patch.object(p83.sys, "argv", ["data_contoh.py", "isi"]),
+                    patch.object(p83, "koneksi_staging", return_value=({}, ref)),
+                    patch.object(p83.wallet, "build_opener", return_value=pembuka),
+                    patch.object(p83, "jalankan") as jalankan,
+                    redirect_stdout(stdout), redirect_stderr(stderr),
+                    self.assertRaises(SystemExit) as hasil,
+                ):
+                    p83.main()
+                pesan = str(hasil.exception)
+                self.assertNotIn(penanda, pesan + stdout.getvalue() + stderr.getvalue())
+                self.assertEqual(pesan, "Storage P83 / Management API: respons tidak valid.")
+                self.assertEqual(stdout.getvalue(), "")
+                self.assertEqual(stderr.getvalue(), "")
+                jalankan.assert_not_called()
 
     def test_isi_bersihkan_foto_baru_saat_perkiraan_berubah(self):
         data = {

@@ -1,6 +1,7 @@
 """Jalankan P83 hanya pada proyek Staging yang tercatat di repo."""
 
 import argparse
+from http.client import HTTPException
 import importlib.util
 import json
 import os
@@ -54,7 +55,7 @@ def ambil_kunci_storage(ref, akses):
         raise wallet.GalatTahap(f"{tahap}: {detail}") from None
     except OSError:
         raise wallet.GalatTahap(f"{tahap}: koneksi gagal.") from None
-    except (ValueError, RecursionError):
+    except (HTTPException, ValueError, RecursionError):
         raise wallet.GalatTahap(f"{tahap}: respons tidak valid.") from None
 
     if not isinstance(daftar, list) or not all(isinstance(baris, dict) for baris in daftar):
