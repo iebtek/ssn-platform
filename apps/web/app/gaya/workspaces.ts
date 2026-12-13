@@ -30,6 +30,7 @@ export const outlet: Workspace = {
   ],
 };
 const menuSeblakBerkah = "Seblak Berkah";
+const menuPenyesuaian = "Tunjangan/Penyesuaian";
 
 export function bolehKelolaSeblakBerkah(peran: Peran | "crew") {
   return ["owner", "manager", "hrd", "finance"].includes(peran);
@@ -44,7 +45,7 @@ export const headOffice: Workspace = {
     { name: "HRD", children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal"] },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen", "Periksa foto"] },
-    { name: "Gaji", children: ["Periode gaji", "Pengaturan gaji"] },
+    { name: "Gaji", children: ["Periode gaji", menuPenyesuaian, "Pengaturan gaji"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
@@ -60,6 +61,7 @@ export function menuPath(space: Workspace, name: string) {
     if (name === "Penjualan") return "/central-kitchen/penjualan-ke-outlet/";
     if (name === "Pembeli") return "/central-kitchen/data-pembeli/";
   }
+  if (space.slug === headOffice.slug && name === menuPenyesuaian) return "/head-office/tunjangan-penyesuaian/";
   return "/" + space.slug + "/" + slug(name) + "/";
 }
 export function menuItems(space: Workspace, sertakanAcuan = true) {
@@ -125,6 +127,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
     .filter((g) => semua || grup[peran]?.includes(g.name))
     .map((g) => {
       if (g.name === "Gaji" && peran === "finance") return { ...g, children: ["Periode gaji"] };
+      if (g.name === "Gaji" && peran === "manager") return { ...g, children: g.children?.filter((nama) => nama !== menuPenyesuaian) };
       if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
       if (g.name === "Logistik" && !semua) return { ...g, children: ["CheckPoint", "Ambil barang"] };
       if (g.name === "Finance")
