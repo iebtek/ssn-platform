@@ -88,7 +88,7 @@ class PantauAgentTest(unittest.TestCase):
                                 text=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
 
     def pasang_cli_uji(self):
-        for nama in ("ambil-agent.sh", "lepas-agent.sh", "pantau_agent.py"):
+        for nama in ("ambil-agent.sh", "lepas-agent.sh", "siapkan-tugas.sh", "pantau_agent.py"):
             shutil.copy2(SUMBER / nama, self.tools / nama)
         # Pisahkan direktori progres proses uji dari panel yang sedang berjalan.
         sumber = self.tools / "pantau_agent.py"
@@ -115,6 +115,76 @@ class PantauAgentTest(unittest.TestCase):
 
     def panggilan_cli(self):
         return [json.loads(baris) for baris in (self.tools / "panggilan.jsonl").read_text().splitlines()]
+
+    def test_dua_proses_lanjut_ke_agent_sibuk_mempertahankan_kedua_pesan(self):
+        self.pasang_cli_uji()
+        self.codex_uji(kode=1)
+        self.simpan(self.aktif())
+        (self.tools / "ps").write_text(f"#!/bin/sh\nprintf '%s\\n' 'codex exec resume {self.agent['sesi']}'\n")
+        sebelum = alat.DAFTAR.read_bytes()
+        perintah = [self.jalan_cli("siapkan-tugas.sh", "--lanjut", "C#2", pesan)
+                    for pesan in ("Pesan A", "Pesan B")]
+        for anak in perintah:
+            keluaran, galat = anak.communicate(timeout=10)
+            self.assertEqual((anak.returncode, galat), (0, ""))
+            self.assertEqual(keluaran.splitlines(), ["C#2 codex/uji: pesan diantrekan, belum terkirim."])
+        antrean = alat.baca_antrean_pesan()
+        self.assertEqual({item["pesan"] for item in antrean}, {"Pesan A", "Pesan B"})
+        self.assertEqual([item["sejak"] for item in antrean], sorted(item["sejak"] for item in antrean))
+        self.assertTrue(all(item["tujuan"] == alat.identitas_penugasan(self.aktif()) for item in antrean))
+        self.assertEqual(alat.DAFTAR.read_bytes(), sebelum)
+        self.assertFalse((self.tools / "panggilan.jsonl").exists())
+
+    def test_perintah_antrean_melihat_dan_membuang_pesan_penugasan_yang_dilepas(self):
+        self.pasang_cli_uji()
+        self.codex_uji(kode=1)
+        a = self.aktif()
+        self.simpan(a)
+        with patch.object(alat, "proses", return_value=f"codex exec resume {a['sesi']}"), redirect_stdout(StringIO()):
+            kode = alat.lanjut_tugas(alat.argparse.Namespace(agent=a["agent"], pesan="Baris satu\nBaris dua", effort=None))
+        self.assertEqual(kode, 0)
+        identitas = alat.baca_antrean_pesan()[0]["id"]
+        self.simpan(self.agent)
+
+        def cli(tindakan):
+            anak = self.jalan_cli("siapkan-tugas.sh", "--antrean", tindakan, identitas)
+            stdout, stderr = anak.communicate(timeout=10)
+            return anak.returncode, stdout, stderr
+
+        kode, stdout, _ = cli("lihat")
+        self.assertEqual(kode, 0)
+        self.assertIn("Baris satu\nBaris dua", stdout)
+        kode, _, stderr = cli("kirim-ulang")
+        self.assertEqual(kode, 1)
+        self.assertIn("Penugasan asal sudah berubah", stderr)
+        self.assertEqual(len(alat.baca_antrean_pesan()), 1)
+        kode, stdout, _ = cli("buang")
+        self.assertEqual(kode, 0)
+        self.assertIn(f"{identitas} dibuang", stdout)
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+        self.assertFalse((self.tools / "panggilan.jsonl").exists())
+
+    def test_kunci_sesi_dipegang_proses_anak_sampai_keluar(self):
+        a = self.aktif()
+        self.simpan(a)
+        alat_codex = self.tools / "codex"
+        alat_codex.write_text("#!/bin/sh\nread pesan\n")
+        alat_codex.chmod(0o755)
+        popen_asli = subprocess.Popen
+
+        def codex_tiruan(argv, **opsi):
+            return popen_asli([str(alat_codex), *argv[1:]], **dict(opsi, stdin=subprocess.PIPE))
+
+        with patch.object(alat.subprocess, "Popen", side_effect=codex_tiruan) as spawn:
+            anak = alat.mulai_resume(a, "Pesan pertama")
+            try:
+                self.assertTrue(alat.sesi_sibuk(a, ""))
+                with self.assertRaises(alat.SesiSibuk):
+                    alat.mulai_resume(a, "Pesan kedua", ci=True)
+                self.assertEqual(spawn.call_count, 1)
+            finally:
+                anak.communicate(b"selesai\n", timeout=10)
+        self.assertFalse(alat.sesi_sibuk(a, ""))
 
     def test_dua_proses_ambil_agent_bersamaan(self):
         self.pasang_cli_uji()
@@ -590,6 +660,306 @@ class TungguTugasTest(unittest.TestCase):
         with patch.object(sys, "argv", ["pantau_agent.py", "tunggu-tugas", "C#2"]), redirect_stdout(self.keluaran):
             kode = alat.main()
         return kode, self.keluaran.getvalue().splitlines()
+
+    def antre(self, pesan, effort=None):
+        dengan_proses = f"codex exec resume {self.agent['sesi']}"
+        with patch.object(alat, "proses", return_value=dengan_proses), redirect_stdout(StringIO()) as hasil:
+            kode = alat.lanjut_tugas(alat.argparse.Namespace(agent=self.agent["agent"], pesan=pesan, effort=effort))
+        self.assertEqual((kode, hasil.getvalue().splitlines()), (0, [
+            "C#2 codex/uji: pesan diantrekan, belum terkirim.",
+        ]))
+
+    def cli(self, *args):
+        with patch.object(sys, "argv", ["pantau_agent.py", *args]), \
+                redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr:
+            kode = alat.main()
+        return kode, stdout.getvalue(), stderr.getvalue()
+
+    def test_lanjut_mengambil_alih_antrean_biasa_setelah_pemantau_berhenti(self):
+        self.antre("Pesan lama")
+        self.perbaikan = lambda: 0
+        kode, stdout, stderr = self.cli("lanjut-tugas", "C#2", "Pesan baru")
+        self.assertEqual((kode, stderr), (0, ""))
+        self.assertEqual([p[-1] for p in self.codex], ["Pesan lama", "Pesan baru"])
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+        self.assertEqual(self.dispatch, [self.sha])
+        self.assertIn("completed success", stdout)
+
+    def test_pesan_galat_dapat_dikirim_ulang_tanpa_menimpa_arsip_pertama(self):
+        self.antre("Pesan yang gagal\nBaris lengkap")
+        pesan, = alat.baca_antrean_pesan()
+        identitas = pesan["id"]
+        self.perbaikan = lambda: 1
+        kode, stdout, _ = self.cli("tunggu-tugas", "C#2")
+        self.assertEqual(kode, 2)
+        for tindakan in ("lihat", "kirim-ulang", "buang"):
+            self.assertIn(f"--antrean {tindakan} {identitas}", stdout)
+        arsip = alat.ALAT / "laporan-antrean" / f"C2-uji-{identitas}.txt"
+        self.assertEqual(arsip.read_text(), "Hasil: selesai")
+        self.laporan.write_text("Laporan sebelum pengiriman ulang")
+
+        kode, stdout, _ = self.cli("lanjut-tugas", "C#2", "Pesan sesudah galat")
+        self.assertEqual(kode, 2)
+        self.assertIn(f"--antrean kirim-ulang {identitas}", stdout)
+        self.assertEqual(len(self.codex), 1)
+        kode, stdout, _ = self.cli("antrean-pesan", "lihat", identitas)
+        self.assertEqual(kode, 0)
+        self.assertIn(pesan["pesan"], stdout)
+
+        self.perbaikan = lambda: 0
+        kode, stdout, stderr = self.cli("antrean-pesan", "kirim-ulang", identitas)
+        self.assertEqual((kode, stderr), (0, ""))
+        self.assertEqual([p[-1] for p in self.codex], [pesan["pesan"], pesan["pesan"], "Pesan sesudah galat"])
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+        self.assertEqual(arsip.read_text(), "Hasil: selesai")
+        arsip_ulang, = arsip.parent.glob(f"C2-uji-{identitas}-*.txt")
+        self.assertEqual(arsip_ulang.read_text(), "Laporan sebelum pengiriman ulang")
+
+    def test_pesan_belum_pasti_hanya_dikirim_ulang_setelah_konfirmasi(self):
+        self.antre("Pesan belum pasti")
+        antrean = alat.baca_antrean_pesan()
+        identitas = antrean[0]["id"]
+        antrean[0]["mengirim"] = True
+        alat.simpan_antrean_pesan(antrean)
+        self.perbaikan = lambda: 0
+
+        kode, stdout, _ = self.cli("lanjut-tugas", "C#2", "Pesan setelahnya")
+        self.assertEqual(kode, 2)
+        self.assertIn(f"--antrean kirim-ulang {identitas} --konfirmasi", stdout)
+        kode, _, stderr = self.cli("antrean-pesan", "kirim-ulang", identitas)
+        self.assertEqual(kode, 1)
+        self.assertIn("Periksa hasil di sesi asal", stderr)
+        self.assertEqual(self.codex, [])
+        kode, _, stderr = self.cli("antrean-pesan", "kirim-ulang", identitas, "--konfirmasi")
+        self.assertEqual((kode, stderr), (0, ""))
+        self.assertEqual([p[-1] for p in self.codex], ["Pesan belum pasti", "Pesan setelahnya"])
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+
+    def test_buang_tidak_bisa_mengubah_pesan_sebelum_pemantau_mencatat_hasil(self):
+        self.antre("Pesan yang sedang dipantau")
+        identitas = alat.baca_antrean_pesan()[0]["id"]
+
+        def selesaikan():
+            # Codex sudah tak terlihat di ps, tetapi hasil kirim masih dimiliki pemantau.
+            for tindakan in (("buang", identitas), ("kirim-ulang", identitas, "--konfirmasi")):
+                kode, _, stderr = self.cli("antrean-pesan", *tindakan)
+                self.assertEqual(kode, 1)
+                self.assertIn("Pemantau masih menangani antrean", stderr)
+            return 0
+
+        self.perbaikan = selesaikan
+        kode, _, stderr = self.cli("tunggu-tugas", "C#2")
+        self.assertEqual((kode, stderr), (0, ""))
+        self.assertEqual(len(self.codex), 1)
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+
+    def test_buang_pesan_tertahan_membuka_jalan_untuk_pesan_lain_dan_ci_merah(self):
+        self.antre("Pesan yang akan dibuang")
+        self.antre("Pesan berikut")
+        antrean = alat.baca_antrean_pesan()
+        antrean[0]["mengirim"] = True
+        alat.simpan_antrean_pesan(antrean)
+        self.runs[10]["conclusion"] = "failure"
+        self.terdaftar[self.sha] = 10
+        self.assertIsNone(alat.penerusan(self.runs[10]))
+        self.assertEqual(self.codex, [])
+
+        def jalankan(timeout=None):
+            return 0 if timeout is None else self.push_perbaikan(timeout)
+
+        self.perbaikan = jalankan
+        kode, stdout, stderr = self.cli("antrean-pesan", "buang", antrean[0]["id"])
+        self.assertEqual((kode, stderr), (0, ""))
+        self.assertIn("dibuang", stdout)
+        self.assertEqual(self.codex[0][-1], "Pesan berikut")
+        self.assertIn("CI 10", self.codex[1][-1])
+        self.assertEqual(len(self.codex), 2)
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+        self.assertEqual(self.cek_run, [10, 11])
+
+    def test_pemantau_cek_ulang_pesan_yang_masuk_saat_status_selesai(self):
+        self.perbaikan = lambda: 0
+        asli = alat.status_agent
+        status_dibaca = False
+
+        def sisipkan(a, daftar_proses):
+            nonlocal status_dibaca
+            status, sha = asli(a, daftar_proses)
+            if status == "SELESAI" and not status_dibaca:
+                status_dibaca = True
+                self.antre("Pesan saat status selesai diputuskan")
+            return status, sha
+
+        with patch.object(alat, "status_agent", side_effect=sisipkan):
+            kode, _ = self.tunggu()
+        self.assertEqual(kode, 0)
+        self.assertEqual([p[-1] for p in self.codex], ["Pesan saat status selesai diputuskan"])
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+
+    def test_pemantau_mengirim_berurutan_sekali_dan_mengarsipkan_laporan_utuh(self):
+        laporan_asli = b"Hasil: selesai\n" + b"Bagian awal\n" + b"x" * 1800 + b"\n"
+        self.laporan.write_bytes(laporan_asli)
+        self.antre("Pesan pertama\nBaris kedua", "high")
+        self.antre("-Pesan kedua", "medium")
+        antrean = alat.baca_antrean_pesan()
+
+        def jalankan_pesan():
+            self.laporan.write_text(f"Hasil: selesai\n{self.codex[-1][-1]}")
+            return 0
+
+        self.perbaikan = jalankan_pesan
+        kode, baris = self.tunggu()
+        self.assertEqual(kode, 0)
+        self.assertEqual([p[-1] for p in self.codex], [item["pesan"] for item in antrean])
+        self.assertEqual([p[6] for p in self.codex],
+                         ["model_reasoning_effort=high", "model_reasoning_effort=medium"])
+        self.assertTrue(all(p[-2] == self.agent["sesi"] for p in self.codex))
+        self.assertEqual(baris.count("C#2 codex/uji: pesan antrean terkirim."), 2)
+        folder = alat.ALAT / "laporan-antrean"
+        arsip = [folder / f"C2-uji-{item['id']}.txt" for item in antrean]
+        self.assertTrue(all(any(str(berkas) in b for b in baris) for berkas in arsip))
+        self.assertEqual(arsip[0].read_bytes(), laporan_asli)
+        self.assertEqual(arsip[1].read_text(), "Hasil: selesai\nPesan pertama\nBaris kedua")
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+        alat.layani_antrean(alat.daftar()[0], self.fail)
+        self.assertEqual(len(self.codex), 2)
+
+    def test_pemantau_menahan_pesan_jika_agent_dilepas_atau_tujuan_berubah(self):
+        for perubahan, alasan in (
+            ({"judul": "Siaga", "cabang": ""}, "Agent sudah dilepas"),
+            ({"cabang": "codex/lain"}, "Agent pindah cabang"),
+            ({"sesi": SESI_BARU_UJI}, "Penugasan atau sesi agent sudah berubah"),
+            ({"penugasan": "giliran-baru"}, "Penugasan atau sesi agent sudah berubah"),
+        ):
+            with self.subTest(perubahan=perubahan):
+                alat.simpan_antrean_pesan([])
+                alat.simpan_json(alat.DAFTAR, [self.agent])
+                self.antre("Pesan khusus cabang lama")
+                alat.simpan_json(alat.DAFTAR, [dict(self.agent, **perubahan)])
+                keluaran = StringIO()
+                with redirect_stdout(keluaran):
+                    kode = alat.tunggu_tugas(alat.argparse.Namespace(agent=["C#2"]), penugasan=self.agent)
+                self.assertEqual(kode, 2)
+                self.assertIn(alasan, keluaran.getvalue())
+                tersisa, = alat.baca_antrean_pesan()
+                self.assertIn(alasan, tersisa["galat"])
+                self.assertEqual(tersisa["pesan"], "Pesan khusus cabang lama")
+        self.assertEqual(self.codex, [])
+
+    def test_gagal_membuka_codex_mempertahankan_pesan_dan_penugasan(self):
+        self.antre("Coba buka proses")
+        sebelum = alat.DAFTAR.read_bytes()
+        with patch.object(alat, "mulai_resume", side_effect=OSError("Proses uji gagal")) as buka:
+            kode, baris = self.tunggu()
+            self.assertEqual(kode, 2)
+            self.assertTrue(any("Proses uji gagal" in pesan for pesan in baris))
+            alat.layani_antrean(self.agent, lambda _pesan: None)
+        buka.assert_called_once()
+        self.assertEqual(alat.baca_antrean_pesan()[0]["pesan"], "Coba buka proses")
+        self.assertEqual(alat.DAFTAR.read_bytes(), sebelum)
+
+    def test_kode_gagal_tidak_mengirim_ulang_atau_melompati_pesan(self):
+        self.antre("Pesan gagal")
+        self.antre("Pesan sesudahnya")
+        self.perbaikan = lambda: 1
+        kode, baris = self.tunggu()
+        self.assertEqual(kode, 2)
+        self.assertTrue(any("Codex berhenti dengan kode 1" in pesan for pesan in baris))
+        alat.layani_antrean(self.agent, lambda _pesan: None)
+        self.assertEqual([p[-1] for p in self.codex], ["Pesan gagal"])
+        satu, dua = alat.baca_antrean_pesan()
+        self.assertIn("kode 1", satu["galat"])
+        self.assertEqual(dua["pesan"], "Pesan sesudahnya")
+
+    def test_pesan_masuk_saat_tunggu_ci_memperbaiki_tanpa_resume_bersamaan(self):
+        self.runs[10]["conclusion"] = "failure"
+        self.terdaftar[self.sha] = 10
+        self.antre("Pesan saat proses sebelumnya")
+        self.assertIsNone(alat.penerusan(self.runs[10]))
+        self.assertEqual(self.codex, [])
+        self.perbaikan = lambda: 0
+        alat.layani_antrean(self.agent, lambda _pesan: None)
+        self.assertEqual(len(self.codex), 1)
+        self.codex.clear()
+
+        def perbaikan(timeout=None):
+            if timeout is None:
+                self.laporan.write_text("Hasil: selesai\nPesan PM diproses")
+                return 0
+            with alat.kunci_sesi(self.agent):
+                # Kunci proses anak melindungi sesi walau ps belum menampilkannya.
+                with redirect_stdout(StringIO()) as hasil:
+                    kode = alat.lanjut_tugas(alat.argparse.Namespace(
+                        agent="C#2", pesan="Pesan saat CI merah", effort=None))
+                self.assertEqual(kode, 0)
+                self.assertIn("diantrekan", hasil.getvalue())
+                alat.layani_antrean(self.agent, self.fail)
+                self.assertEqual(len(self.codex), 1)
+            return self.push_perbaikan(timeout)
+
+        self.perbaikan = perbaikan
+        self.keluaran = StringIO()
+        with redirect_stdout(StringIO()) as keluaran:
+            kode = alat.tunggu_ci(alat.argparse.Namespace(run=[10]))
+        self.assertEqual(kode, 0)
+        self.assertEqual(len(self.codex), 2)
+        self.assertIn("CI 10", self.codex[0][-1])
+        self.assertEqual(self.codex[1][-1], "Pesan saat CI merah")
+        self.assertIn("pesan antrean terkirim", keluaran.getvalue())
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+        self.assertEqual(self.cek_run, [10, 11])
+
+    def test_pemantau_tetap_menunggu_bila_sesi_selesai_sesudah_cek_antrean(self):
+        self.antre("Jawaban setelah sesi berhenti")
+        self.perbaikan = lambda: 0
+        sibuk = f"codex exec resume {self.agent['sesi']}"
+        self.ps.side_effect = ["", sibuk, "", "", ""]
+        hasil = alat.tunggu_status_agent(["C#2"], cetak_antrean=lambda _pesan: None)
+        self.assertEqual(hasil[1:], ("SELESAI", self.sha))
+        self.jeda.assert_called_once_with(30)
+        self.assertEqual([p[-1] for p in self.codex], ["Jawaban setelah sesi berhenti"])
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+
+    def test_pengiriman_terputus_tetap_tercatat_tanpa_pengiriman_ganda(self):
+        self.antre("Pesan yang belum pasti diterima")
+
+        def terputus():
+            raise alat.BatasPantauan
+
+        self.perbaikan = terputus
+        with self.assertRaises(alat.BatasPantauan):
+            alat.layani_antrean(self.agent, lambda _pesan: None)
+        keluaran = []
+        _, status = alat.layani_antrean(self.agent, keluaran.append)
+        self.assertEqual(status, "ANTREAN TERTAHAN")
+        self.assertIn("hasil pengiriman belum tercatat", keluaran[0].lower())
+        self.assertTrue(alat.baca_antrean_pesan()[0]["mengirim"])
+        self.assertEqual(len(self.codex), 1)
+
+    def test_cek_pm_membaca_pesan_setelah_pemantau_berhenti(self):
+        import ringkas_pm as ringkas
+
+        self.antre("Baris pertama pesan\nBaris kedua pesan")
+        antrean = alat.baca_antrean_pesan()
+        antrean[0]["sejak"] = 1797127200
+        alat.simpan_antrean_pesan(antrean)
+        alat.simpan_json(alat.DAFTAR, [dict(self.agent, judul="Siaga", cabang="")])
+        with patch.multiple(ringkas, main_per_tugas=Mock(return_value=({}, None)),
+                            commit_origin=Mock(return_value={})), \
+                patch.object(alat, "daftar_ci", return_value=[]), \
+                patch.object(ringkas.model_orchestrator, "status_model", return_value={"state": "unknown", "quota": None}):
+            pertama, ulang = ringkas.cek_pm(), ringkas.cek_pm()
+        ringkasan = next(baris for baris in pertama if baris.startswith("Antrean pesan"))
+        self.assertRegex(ringkasan, r"C#2 codex/uji sejak \d\d-\d\d \d\d:\d\d WIB")
+        self.assertIn("Baris pertama pesan", ringkasan)
+        self.assertNotIn("Baris kedua pesan", ringkasan)
+        self.assertIn("agent sudah dilepas", ringkasan)
+        identitas = antrean[0]["id"]
+        for tindakan in ("lihat", "kirim-ulang", "buang"):
+            self.assertIn(f"--antrean {tindakan} {identitas}", ringkasan)
+        self.assertEqual((pertama[-1], ulang[-1]), ("BERUBAH", "TETAP"))
+        self.assertEqual(alat.baca_antrean_pesan(), antrean)
+        self.assertEqual(self.codex, [])
 
     def test_push_memicu_ci_sekali_dan_melapor_setelah_hijau(self):
         awal = "Bagian lama\n" + "x" * 1500
