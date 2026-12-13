@@ -34,6 +34,14 @@
 - SQL menolak perubahan bukti, tanggal, biaya dan nominal dalam percobaan ulang simpan atau ganti untuk gaji, Freelance, voucher dan Kompensasi. Playwright memutus respons pertama setelah data uji tersimpan, lalu memeriksa pengulangan payload yang sama serta dialog konflik yang menampilkan keadaan tersimpan dan membuka Ganti bukti. Tes Edge gaji membuktikan pengulangan tidak menghitung atau menyimpan gaji dua kali. Playwright lulus 26 tes di Chromium 360/1280 dan WebKit 360.
 - Asersi DetailPengajuan sebelum bayar mencakup alasan, rincian, penerima, dan lampiran yang dikembalikan untuk Owner. Alur Finance membaca alasan/rincian dari basis data lokal dan tidak menampilkan lampiran pengajuan privat.
 
+## Revisi setelah CI 49056163643
+
+- SQL P57 lulus 110 pemeriksaan. Ulang voucher mengembalikan UUID yang sama. Lookup transaksi aktif diuji saat bulan tampilan, pengajuan, dan TF berbeda. Finance menerima bukti aktif, Manager melihat transaksi tanpa rekening dan bukti, Crew dan HRD ditolak, dan transaksi yang dibatalkan tidak muncul.
+- Wallet tiruan dan SQL lokal membuktikan kiriman M2 pengganti masih menunggu setelah 25 jam. Penghapusan lama masuk Gagal hapus sesuai tenggat P44. Setelah Coba lagi hapus, pekerja mengonfirmasi DELETE lama lalu mengirim POST baru tanpa percobaan ulang dari Finance. Tenggat pengganti dimulai saat hambatan lepas.
+- Uji Edge menyisipkan penyimpanan pertama setelah cek awal dari permintaan kedua tetapi sebelum rekap kedua selesai. Empat kondisi diuji untuk kiriman identik dan isian berbeda, yaitu tagihan hilang, hanya ada riwayat, rekap gagal, dan sambungan rekap putus. Hasilnya ID resmi atau konflik dengan isian tersimpan, dengan satu penyimpanan untuk tiap pasangan.
+- Regresi SQL P37, P44, P51, P54, dan P56 lulus 343 pemeriksaan pada klon lokal tanpa sisa data uji. Uji transaksi bersamaan dan Wallet Supplier tiruan lulus. Playwright lulus 34 tes P57, P40, P44 dan keseragaman daftar, dengan 7 tes dilewati mengikuti cakupan profil. Dua uji tangkapan konflik tambahan lulus pada Chromium 360/1280.
+- Typecheck, lint, unit test, dan build lulus. Lint menampilkan tiga peringatan lama. Uji Edge gaji memakai respons HTTP tiruan. CI untuk commit revisi, alur penuh gaji di Staging, serta perangkat fisik masih menunggu verifikasi.
+
 ## Tangkapan terang
 
 | Layar | HP | Laptop |

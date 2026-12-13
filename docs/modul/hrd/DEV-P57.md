@@ -30,6 +30,12 @@
 - `20261220005710` membandingkan tagihan, pelaku, nominal, tanggal, biaya admin, berkas dan versi bukti pada percobaan ulang sesuai operasinya. Edge gaji memeriksa pembayaran tersimpan sebelum menghitung ulang P54. Konflik menampilkan tanggal TF dan biaya admin yang tersimpan, lalu membuka form Ganti bukti dengan data terbaru.
 - Tab Kompensasi memakai DetailPengajuan dari Pengajuan saya. Server M2 membaca satu pengajuan sesuai akses Finance, Owner, atau Manager dan tetap menentukan lampiran yang boleh diterima tiap peran.
 
+## Revisi setelah CI 49056163643
+
+- Migrasi `20261220005711` menambah pencarian transaksi Kompensasi aktif berdasarkan ID pengajuan. Tombol **Buka Ganti bukti** memakainya setelah konflik meski bulan pilihan berbeda dari bulan pengajuan dan tanggal TF. Akses dan penyamaran rekening/bukti memakai pemeriksaan yang sama dengan tab Kompensasi.
+- Migrasi `20261220005712` menjeda tenggat kiriman pengganti selama catatan Kompensasi lama masih perlu dihapus. Setelah penghapusan terakhir pasti, pekerja langsung dapat mengirim dan tenggat 24 jam mulai dihitung. Kiriman pengganti yang sudah kedaluwarsa sebelum klaim pertama dapat kembali menunggu bila riwayatnya masih menahan. Tenggat penghapusan lama dan aturan Supplier tetap mengikuti P44.
+- Edge mengecek kembali pembayaran gaji ketika permintaan tanda sumber atau rekap gagal, atau tagihan di rekap sudah tidak bisa dibayar. Pemeriksaan ulang punya waktu 5 detik sendiri bila rekap sempat habis waktu. Jika rekap masih memberikan nominal, RPC simpan memeriksa pembayaran yang sudah ada di dalam transaksi sebelum memvalidasi sumber. Ulang identik memakai ID resmi. Isian berbeda menampilkan konflik dengan tanggal TF dan biaya admin yang tersimpan.
+
 ## Uji Owner di HP
 
 1. Sebagai Finance, buka **Transfer karyawan → Gaji TF 1**. Pilih periode contoh dan ketuk **⋯ → Unggah bukti**. Masukkan bukti contoh dan biaya admin Rp2.500 lalu simpan. Cek **Sudah dibayar**, dua catatan di Wallet tiruan, dan status di Rekap gaji.

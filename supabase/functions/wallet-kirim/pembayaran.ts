@@ -34,11 +34,12 @@ export async function bayarGaji(req: Request, url: string, anon: string, server:
     return jawab(400, "Tagihan gaji tidak valid.");
   }
 
-  const opsi = { signal: AbortSignal.timeout(15_000), redirect: "error" } as const;
+  const batas = AbortSignal.timeout(15_000);
+  const opsi = { signal: batas, redirect: "error" } as const;
   const pengguna = { authorization, apikey: anon };
   const layanan = { authorization: "Bearer " + server, apikey: server };
-  function post(path: string, headers: Record<string, string>, body: object) {
-    return panggil(url + path, { ...opsi, method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
+  function post(path: string, headers: Record<string, string>, body: object, signal = batas) {
+    return panggil(url + path, { ...opsi, signal, method: "POST", headers: { ...headers, "content-type": "application/json" }, body: JSON.stringify(body) });
   }
 
   try {
@@ -47,27 +48,47 @@ export async function bayarGaji(req: Request, url: string, anon: string, server:
     const { id: aktor } = await masuk.json();
     if (typeof aktor !== "string") return jawab(401, "Akses ditolak.");
 
-    const tagihan = { id: data.id, jenis, aktor, bulan: data.bulan, karyawan_id: data.karyawan_id,
+    const tahap = jenis;
+    const tagihan = { id: data.id, jenis: tahap, aktor, bulan: data.bulan, karyawan_id: data.karyawan_id,
       nominal_tampil: data.nominal_tampil, tanggal: data.tanggal, biaya_admin: data.biaya_admin, bukti: data.bukti };
-    const ulang = await post("/rest/v1/rpc/hrd_p57_ulang_gaji", layanan, { data: tagihan });
-    if (!ulang.ok) return await tolakRPC(ulang, "Pembayaran belum bisa diperiksa.");
-    const sudah = await ulang.json();
-    if (sudah) return Response.json(sudah, { headers: cors });
+    async function cekTersimpan(signal = batas) {
+      const ulang = await post("/rest/v1/rpc/hrd_p57_ulang_gaji", layanan, { data: tagihan }, signal);
+      if (!ulang.ok) return tolakRPC(ulang, "Pembayaran belum bisa diperiksa.");
+      const sudah = await ulang.json();
+      return sudah ? Response.json(sudah, { headers: cors }) : undefined;
+    }
 
-    const tanda = await post("/rest/v1/rpc/hrd_p57_tanda_gaji", layanan, { data: { aktor, bulan: data.bulan } });
-    if (!tanda.ok) return jawab(tanda.status === 403 ? 403 : 409, "Tagihan gaji tidak tersedia.");
-    const versi = await tanda.json();
-    const rekap = await post("/functions/v1/periode-gaji", pengguna, { bulan: data.bulan, aksi: "baca" });
-    if (!rekap.ok) return jawab(502, "Tagihan gaji belum bisa dimuat.");
-    const daftar: TagihanGaji = await rekap.json();
-    const orang = daftar.orang.find((o) => o.id === data.karyawan_id);
-    const nominal = orang?.nominal?.[jenis];
-    if (!orang || orang.riwayatTransfer || typeof nominal !== "number" || !Number.isSafeInteger(nominal) || nominal <= 0) {
-      return jawab(409, "Tagihan belum siap dibayar.");
+    const sudah = await cekTersimpan();
+    if (sudah) return sudah;
+
+    async function bacaSumber() {
+      try {
+        const tanda = await post("/rest/v1/rpc/hrd_p57_tanda_gaji", layanan, { data: { aktor, bulan: tagihan.bulan } });
+        if (!tanda.ok) return jawab(tanda.status === 403 ? 403 : 409, "Tagihan gaji tidak tersedia.");
+        const versi = await tanda.json();
+        const rekap = await post("/functions/v1/periode-gaji", pengguna, { bulan: tagihan.bulan, aksi: "baca" });
+        if (!rekap.ok) return jawab(502, "Tagihan gaji belum bisa dimuat.");
+        const daftar: TagihanGaji = await rekap.json();
+        const orang = daftar.orang.find((o) => o.id === tagihan.karyawan_id);
+        const nominal = orang?.nominal?.[tahap];
+        if (!orang || orang.riwayatTransfer || typeof nominal !== "number" || !Number.isSafeInteger(nominal) || nominal <= 0) {
+          return jawab(409, "Tagihan belum siap dibayar.");
+        }
+        return { nominal, versi };
+      } catch {
+        return jawab(502, "Tagihan gaji belum bisa dimuat.");
+      }
+    }
+
+    const sumber = await bacaSumber();
+    if (sumber instanceof Response) {
+      // Permintaan lain bisa selesai sesudah cek awal dan sebelum rekap
+      // berubah. Beri pengecekan ini batas baru bila rekap sempat timeout.
+      return await cekTersimpan(AbortSignal.timeout(5_000)) ?? sumber;
     }
 
     const dibayar = await post("/rest/v1/rpc/hrd_p57_bayar_gaji", layanan, {
-      data: { ...tagihan, nominal, tanda: versi },
+      data: { ...tagihan, nominal: sumber.nominal, tanda: sumber.versi },
     });
     if (dibayar.ok) return Response.json(await dibayar.json(), { headers: cors });
     return await tolakRPC(dibayar, "Pembayaran belum bisa diproses.");

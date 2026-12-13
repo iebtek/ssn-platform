@@ -104,3 +104,65 @@ test("P57 gaji pulih sebelum hitung ulang ketika respons simpan terputus", async
   expect(await beda.json()).toEqual({ pesan: "Buka Ganti bukti.", tersimpan: { tanggal: data.tanggal, biaya_admin: 2500 } });
   expect({ jumlahHitung, jumlahSimpan }).toEqual({ jumlahHitung: 1, jumlahSimpan: 1 });
 });
+
+for (const rekap of ["hilang", "riwayat", "gagal", "putus"] as const) {
+  for (const identik of [true, false]) {
+    test(`P57 gaji cek ulang setelah rekap ${rekap} dan kiriman ${identik ? "identik" : "berbeda"}`, async () => {
+      const url = "http://p57.test";
+      const data = {
+        id: "transaksi-uji", aksi: "bayar_gaji", bulan: "2025-02-01", jenis: "tf1", karyawan_id: "karyawan-uji",
+        tanggal: "2025-03-05", biaya_admin: 2500, nominal_tampil: 55000, bukti: "bukti-uji.pdf",
+      };
+      let resmi: typeof data | undefined;
+      let jumlahCek = 0;
+      let jumlahSimpan = 0;
+      const siapSimpan = Promise.withResolvers<void>();
+      const izinkanSimpan = Promise.withResolvers<void>();
+      const rekapAwal = { orang: [{ id: data.karyawan_id, nominal: { tf1: data.nominal_tampil } }] };
+
+      const jalankan = (isian: typeof data, percobaanUlang = false) => bayarGaji(new Request(url, {
+        method: "POST", headers: { authorization: "Bearer sesi-uji" }, body: JSON.stringify(isian),
+      }), url, "anon-uji", "server-uji", async (sumber, pilihan) => {
+        const path = new URL(String(sumber)).pathname;
+        if (path.endsWith("/user")) return Response.json({ id: "aktor-uji" });
+        if (path.endsWith("/hrd_p57_ulang_gaji")) {
+          jumlahCek++;
+          if (!resmi) return Response.json(null);
+          const { data: kirim } = JSON.parse(String(pilihan?.body));
+          if (kirim.biaya_admin === resmi.biaya_admin) return Response.json(resmi.id);
+          return Response.json({
+            code: "P0001", hint: "P57_SUDAH_TERSIMPAN", message: "Buka Ganti bukti.",
+            details: JSON.stringify({ tanggal: resmi.tanggal, biaya_admin: resmi.biaya_admin }),
+          }, { status: 400 });
+        }
+        if (path.endsWith("/hrd_p57_tanda_gaji")) return Response.json("versi-uji");
+        if (path.endsWith("/periode-gaji")) {
+          if (!percobaanUlang) return Response.json(rekapAwal);
+          expect(resmi).toBeUndefined();
+          izinkanSimpan.resolve();
+          expect((await pertama).status).toBe(200);
+
+          if (rekap === "putus") throw new TypeError("Respons rekap putus");
+          if (rekap === "gagal") return new Response(null, { status: 503 });
+          if (rekap === "hilang") return Response.json({ orang: [] });
+          return Response.json({ orang: [{ ...rekapAwal.orang[0], riwayatTransfer: true }] });
+        }
+        expect(path).toBe("/rest/v1/rpc/hrd_p57_bayar_gaji");
+        jumlahSimpan++;
+        siapSimpan.resolve();
+        await izinkanSimpan.promise;
+        resmi = JSON.parse(String(pilihan?.body)).data;
+        return Response.json(data.id);
+      });
+
+      const pertama = jalankan(data);
+      await siapSimpan.promise;
+      const ulang = await jalankan({ ...data, biaya_admin: identik ? data.biaya_admin : 3000 }, true);
+      expect(ulang.status).toBe(identik ? 200 : 409);
+      expect(await ulang.json()).toEqual(identik ? data.id : {
+        pesan: "Buka Ganti bukti.", tersimpan: { tanggal: data.tanggal, biaya_admin: data.biaya_admin },
+      });
+      expect({ jumlahCek, jumlahSimpan }).toEqual({ jumlahCek: 3, jumlahSimpan: 1 });
+    });
+  }
+}

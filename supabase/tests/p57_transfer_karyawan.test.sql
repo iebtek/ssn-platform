@@ -89,6 +89,7 @@ select throws_ok($$select hrd_p57_bayar_voucher(pg_temp.tagihan('awal')||'{"nomi
   'P0001','Nominal tagihan sudah berubah. Muat ulang sebelum membayar.','Nominal tidak dapat diubah');
 select is(hrd_p57_bayar_voucher(pg_temp.tagihan('awal')),pg_temp.uid('awal'),'Finance membayar voucher');
 select * from pg_temp.ulang_identik('hrd_p57_bayar_voucher',pg_temp.tagihan('awal'),'Simpan voucher');
+select is(hrd_p57_bayar_voucher(pg_temp.tagihan('awal')),pg_temp.uid('awal'),'Ulang identik voucher mengembalikan UUID yang sama');
 select throws_ok($$select hrd_p57_bayar_voucher(pg_temp.tagihan('ulang'))$$,
   'P0001','Pembayaran sudah tersimpan dengan isian berbeda. Buka Ganti bukti untuk mengubahnya.','Permintaan berbeda tidak membayar voucher yang sama');
 select throws_ok($$select fin_wallet_p44_tindakan(pg_temp.aksi('awal','batal','Uji P57'))$$,
