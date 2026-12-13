@@ -62,7 +62,7 @@ function JadwalPengelola({ awal, konteks, langsungRiwayat }: { awal: DataJadwal;
   const bulanGagal = omzet.data?.filter((bulan) => !bulan.data).map(({ bulan }) => labelBulanJadwal(bulan)) ?? [];
   const analisa = bandingkanJadwal(pekan, omzet.data ?? [], aturan.data, outlet ?? "");
   const { butuh } = analisa;
-  const { terjadwal } = hitungJadwal(anggota, butuh);
+  const jumlahDraf = hitungJadwal(anggota, butuh);
   const catatan = periksaJadwal({
     anggota, outlet: outlet ?? "", outletDaftar: data.outlet, butuh, berlaku, lintas: lintas.data ?? [],
     liburBerurutan: aturan.data?.libur_berurutan ?? false,
@@ -249,7 +249,7 @@ function JadwalPengelola({ awal, konteks, langsungRiwayat }: { awal: DataJadwal;
         <span className="sr-only" role="status">{lintas.menyegarkan ? "Memeriksa jadwal lintas Outlet…" : ""}</span>
         {lintas.galat && <GalatMuat galat="Pemeriksaan lintas Outlet belum tersedia."
           coba={lintas.segarkan} ulangGalatBiasa />}
-        {outlet !== "00" && <AnalisaJadwal outlet={outlet} anggota={anggota} analisa={analisa}
+        {outlet !== "00" && <AnalisaJadwal outlet={outlet} jumlahDraf={jumlahDraf} analisa={analisa}
           memuat={aturan.menyegarkan || omzet.menyegarkan || memuatTanggal}
           aturanGagal={!!aturan.galat} bulanGagal={bulanGagal.length > 0} bolehBukaOmzet={edit} />}
         {konteksTanggal === berlaku && <MasaBerlaku mulai={berlaku} tanggalBerikut={data.versi_berikutnya}
@@ -266,8 +266,8 @@ function JadwalPengelola({ awal, konteks, langsungRiwayat }: { awal: DataJadwal;
         </div>}
         <TabelPola anggota={anggota}
           aksiKosong={edit && <TombolAksi type="button" aksi="tambah" utama disabled={sibuk}
-            onClick={() => aturTambahOrang(true)}>Tambah orang</TombolAksi>} catatan={catatan.perOrang} jumlah={terjadwal}
-          diLuarDraf={pekan.map((hari) => hari.diLuarDraf)} butuh={outlet !== "00" ? butuh : undefined}
+            onClick={() => aturTambahOrang(true)}>Tambah orang</TombolAksi>} catatan={catatan.perOrang} jumlah={jumlahDraf.terjadwal}
+          pekan={pekan} butuh={outlet !== "00" ? butuh : undefined}
           sibuk={sibuk} ubah={edit ? (i, h) => {
             aturPesan(undefined);
             aturAnggota((lama) => lama.map((orang, indeks) => indeks === i

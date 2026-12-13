@@ -8,7 +8,7 @@ import { Status } from "../../central-kitchen/_bersama/status";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { bulanAcuanJadwal, kebutuhanPadaTanggal, kebutuhanPerHari } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
-import { hitungJadwal, indeksHariJadwal, statusPerbandinganJadwal, type AnggotaJadwal, type pekanDrafJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { indeksHariJadwal, statusPerbandinganJadwal, type hitungJadwal, type pekanDrafJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 import type { AturanKebutuhan } from "../pengaturan-jadwal/data";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { tanggalJadwal, type bacaOmzetDraf } from "./data";
@@ -51,16 +51,16 @@ export function bandingkanJadwal(
   return { hari, butuh: hari.map((baris) => baris.butuh), bulanAcuan };
 }
 
-export function AnalisaJadwal({ outlet, anggota, analisa, memuat, aturanGagal, bulanGagal, bolehBukaOmzet }: {
+export function AnalisaJadwal({ outlet, jumlahDraf, analisa, memuat, aturanGagal, bulanGagal, bolehBukaOmzet }: {
   outlet: string;
-  anggota: AnggotaJadwal[];
+  jumlahDraf: ReturnType<typeof hitungJadwal>;
   analisa: ReturnType<typeof bandingkanJadwal>;
   memuat: boolean;
   aturanGagal: boolean;
   bulanGagal: boolean;
   bolehBukaOmzet: boolean;
 }) {
-  const { aktif, terjadwal, ideal } = hitungJadwal(anggota, analisa.butuh);
+  const { aktif, terjadwal, ideal } = jumlahDraf;
   const hari = analisa.hari.map((baris, i) => {
     const jumlah = terjadwal[i];
     const perbandingan = statusPerbandinganJadwal(jumlah, baris.butuh);
