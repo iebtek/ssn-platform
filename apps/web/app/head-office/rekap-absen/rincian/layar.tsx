@@ -19,7 +19,7 @@ import { TeksSel } from "../../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../../central-kitchen/_bersama/tanggal-ck";
 import { ikonAksi } from "../../../central-kitchen/_bersama/tombol-aksi";
 import { labelHari, labelMenit, labelOutlet } from "../../periksa-foto/data";
-import { bacaRekapAbsen, bulanValid, jamAbsen, labelBulan, labelSebab, menjadiTemuan, rekapPath, type BarisTemuan } from "../data";
+import { bacaRekapAbsen, bulanRekap, jamAbsen, labelBulan, labelSebab, menjadiTemuan, rekapPath, type BarisTemuan } from "../data";
 import { StatusHariAbsen } from "../status-hari";
 import { usePutusanHari } from "../tindakan";
 
@@ -44,8 +44,7 @@ function DialogJejak({ row, tutup }: { row: BarisTemuan; tutup: () => void }) {
 
 export default function Rincian() {
   const query = useSearchParams();
-  const bulanan = query.get("bulan");
-  const bulan = bulanValid(bulanan) ? bulanan : hariIni().slice(0,7);
+  const bulan = bulanRekap(query.get("bulan"), hariIni().slice(0, 7));
   const outlet = query.get("outlet") ?? "";
   const karyawan = query.get("karyawan") ?? "";
   const akses = useAkses();
