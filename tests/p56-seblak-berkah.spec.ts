@@ -255,7 +255,9 @@ for (const peran of ["owner", "manager", "finance"] as const) {
       if (page.viewportSize()!.width < 768) await page.keyboard.press("Escape");
       else if (await toggle.getAttribute("aria-expanded") === "true") await toggle.click();
 
-      await expect(page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A" })).toHaveCount(0);
+      const koreksiAlpa = page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A" });
+      if (peran === "owner") await expect(koreksiAlpa).toBeVisible();
+      else await expect(koreksiAlpa).toHaveCount(0);
       if (peran === "finance") await bukti(page, info, "berkah-finance");
       await page.getByRole("button", { name: "Catat review Karyawan Uji C" }).click();
       const dialog = page.getByRole("dialog");
