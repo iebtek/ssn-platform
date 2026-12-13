@@ -45,6 +45,8 @@ test.describe("P86 Beranda dan Jadwal", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
   test("Beranda menampilkan enam kondisi dan mendahulukan kendala lokasi saat semua libur", async ({ page }) => {
+    const width = lebarAsli(page);
+    await page.setViewportSize({ width, height: width === 360 ? 800 : 720 });
     const dasar = { versi: 2, berikutnya: null, anggota_jadwal: 2, terjadwal: 2, masuk: 2, telat: 1,
       belum: 0, lokasi: 0, belum_jam_masuk: false, jam_masuk: "07:00:00", jam_pulang: "15:00:00" };
     const rows = [
@@ -60,6 +62,13 @@ test.describe("P86 Beranda dan Jadwal", () => {
       pengajuan: { izin: 2, kompensasi: 1, banding: 2 }, freelance: 1, aktif: 10, pengganti: 2,
       onboarding: { berjalan: 3, menunggu_hrd: 1 }, gaji: { bulan: "2026-12-01", ditutup: false, temuan: 2, tf1: 4, tf2: 0 },
       celah: [{ outlet: "01", mulai: "2026-12-12", sampai: "2026-12-16" }],
+      rincian: {
+        foto: [{ outlet_id: "05", nama: "Outlet Contoh E", jumlah: 1 }],
+        batas_banding: "2027-01-02T16:59:00Z",
+        pengganti: [{ outlet_id: "04", nama: "Outlet Contoh D", jumlah: 2 }],
+        gaji: [{ outlet_id: "04", nama: "Outlet Contoh D", jumlah: 2 }],
+        onboarding: [{ outlet_id: "01", nama: "Outlet Contoh A", langkah: 4, jumlah: 3 }],
+      },
     } }));
     await page.route(rpc("hrd_baca_bulan_jadwal"), (route) => route.fulfill({ json: {
       omzet: [{ tanggal: "2026-11-29", omzet: 1_800_000, outlet_id: "04" }], abaikan: [], tanggal_merah: [],
@@ -69,6 +78,7 @@ test.describe("P86 Beranda dan Jadwal", () => {
     }));
     await page.goto(beranda);
     await expect(page.getByRole("heading", { name: "Beranda HRD", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Perlu tindakan hari ini" })).toBeVisible();
     await expect(page.getByText(/diperbarui.*11.30.*WIB/)).toBeVisible();
     const tabel = page.getByRole("table", { name: "Absensi hari ini per Outlet" });
     await expect(tabel.locator("tbody tr")).toHaveCount(6);
@@ -83,6 +93,14 @@ test.describe("P86 Beranda dan Jadwal", () => {
     await expect(page.getByRole("searchbox", { name: /Cari Outlet/i })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Kolom", exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Rekap gaji" })).toBeVisible();
+    await expect(page.getByText("Desember 2026 · Anjuran tutup 16 Jan", { exact: true })).toBeVisible();
+    const barisGaji = page.getByRole("link", { name: "Rekap Outlet Contoh D" }).locator("xpath=ancestor::li");
+    await expect(barisGaji).toContainText("Anjuran tutup 16 Jan");
+    await expect(barisGaji).toContainText("2 temuan");
+    await expect(barisGaji).not.toContainText(/WIB|terlambat/i);
+    await expect(page.getByRole("link", { name: "Periksa foto", exact: true }).locator("xpath=ancestor::li"))
+      .toContainText("4 foto rutin · Outlet Contoh E · 1 kendala lokasi");
+    await expect(page.getByRole("link", { name: "Tanda tangan SPK" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Onboarding" })).toBeVisible();
     await tangkap(page, "beranda");
     await page.getByRole("heading", { name: "Onboarding", exact: true }).scrollIntoViewIfNeeded();

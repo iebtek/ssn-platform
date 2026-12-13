@@ -48,15 +48,19 @@ export function Angka({ judul, nilai, unit, badge, baris1, baris2, bungkusCatata
   );
 }
 
-export type Baris = { id: string; nama: string; catatan: string; nilai: ReactNode; warna?: keyof typeof warna };
+export type Baris = {
+  id: string; nama: string; catatan: ReactNode; nilai: ReactNode; warna?: keyof typeof warna;
+  href?: string; inisial?: string;
+};
 export type Grup = { judul?: string; baris: Baris[] };
 type Tautan = [label: string, jalan: string];
 
-export function Kaki({ tautan, jumlah, bergulir }: { tautan: Tautan[]; jumlah?: number; bergulir?: boolean }) {
+export function Kaki({ tautan, jumlah, bergulir }: { tautan: Tautan[]; jumlah?: number | string; bergulir?: boolean }) {
   return (
     <CardFooter className="mt-auto flex-wrap justify-between gap-x-3 gap-y-1.5 py-3" data-kaki>
-      {tautan.map(([label, href]) => <Link key={href} href={"/central-kitchen/" + href + "/"} className={"text-sm font-medium hover:underline " + teksMerah}>{label} →</Link>)}
-      {jumlah !== undefined && <p className="text-xs text-muted-foreground">{jumlah} item
+      {tautan.map(([label, href]) => <Link key={href} href={href.startsWith("/") ? href : "/central-kitchen/" + href + "/"}
+        className={"text-sm font-medium hover:underline " + (href.startsWith("/") ? "text-primary dark:text-sidebar-accent-foreground" : teksMerah)}>{label} →</Link>)}
+      {jumlah !== undefined && <p className="text-xs text-muted-foreground">{typeof jumlah === "number" ? jumlah + " item" : jumlah}
         {bergulir && " · gulir untuk melihat semua"}
       </p>}
     </CardFooter>
@@ -89,8 +93,9 @@ export function KartuDataBelumSiap({ judul, status, className }: {
   );
 }
 
-export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan }: {
+export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan, jumlahTeks }: {
   judul: string; catatan: string; grup: Grup[]; tautan: Tautan[]; lebar: "luas" | "sempit"; tambahan?: ReactNode;
+  jumlahTeks?: string;
 }) {
   const daftar = grup.filter(({ baris }) => baris.length > 0);
   const jumlah = daftar.reduce((sum, { baris }) => sum + baris.length, 0);
@@ -111,7 +116,7 @@ export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan }: {
   }, [jumlah]);
   return (
     <Card className={"min-w-0 " + (lebar === "luas" ? "lg:col-span-4" : "lg:col-span-3")} data-kartu-daftar>
-      <CardHeader><CardTitle>{judul}</CardTitle><CardDescription>{catatan}</CardDescription></CardHeader>
+      <CardHeader><CardTitle><h2>{judul}</h2></CardTitle><CardDescription>{catatan}</CardDescription></CardHeader>
       <CardContent>
         {jumlah === 0 ? !tambahan && <Kosong>Belum ada data.</Kosong> : (
           <div className="relative">
@@ -123,11 +128,13 @@ export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan }: {
                   {baris.map((b) => (
                     <li key={b.id} className="flex min-h-9 min-w-0 items-center gap-3.5">
                       <span aria-hidden="true" className={"flex size-9 shrink-0 items-center justify-center rounded-full text-sm " + (b.warna ? warna[b.warna] : "bg-muted")}>
-                        {b.nama.split(/\s+|-/).slice(0, 2).map((kata) => kata[0]).join("").toUpperCase()}
+                        {b.inisial ?? b.nama.split(/\s+|-/).slice(0, 2).map((kata) => kata[0]).join("").toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1 space-y-1">
-                        <p className="truncate text-sm leading-none font-medium" title={b.nama}>{b.nama}</p>
-                        <p className="truncate text-xs text-muted-foreground" title={b.catatan}>{b.catatan}</p>
+                        {b.href ? <Link href={b.href} className="block truncate text-sm leading-tight font-medium hover:underline"
+                          title={b.nama}>{b.nama}</Link> : <p className="truncate text-sm leading-none font-medium" title={b.nama}>{b.nama}</p>}
+                        <p className="truncate text-xs text-muted-foreground"
+                          title={typeof b.catatan === "string" ? b.catatan : undefined}>{b.catatan}</p>
                       </div>
                       <div className="flex shrink-0 flex-col items-end gap-1 text-right text-sm font-medium tabular-nums">{b.nilai}</div>
                     </li>
@@ -140,7 +147,7 @@ export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan }: {
         )}
         {tambahan}
       </CardContent>
-      <Kaki tautan={tautan} jumlah={jumlah} bergulir={bergulir && jumlah > 0} />
+      <Kaki tautan={tautan} jumlah={jumlahTeks ?? jumlah} bergulir={bergulir && jumlah > 0} />
     </Card>
   );
 }
