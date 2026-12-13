@@ -4,7 +4,7 @@ import { tanggal } from "../../central-kitchen/_bersama/tanggal-ck";
 
 export type JejakPutusan = {
   jenis: "hari" | "foto"; putusan: "ok" | "sah" | "tolak"; alasan: string | null;
-  dibuat: string; atribut: string[]; sebab: TemuanAbsen[];
+  dibuat: string; atribut: string[]; sebab: TemuanAbsen[]; peran_pelaku?: "owner" | "hrd";
 };
 export type HariAbsen = HariRekapAbsen & {
   outlet_id: string; outlet: string; revisi: string | null; sebab: TemuanAbsen[]; jejak: JejakPutusan[];
