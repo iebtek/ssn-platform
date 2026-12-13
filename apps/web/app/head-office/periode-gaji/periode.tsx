@@ -5,11 +5,11 @@ import { BadgeDollarSign, ChevronDown, ChevronRight, CircleAlert, Clock3, Users 
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, formatRupiah } from "@ssn/domain";
 import { bolehTutupGaji, langkahGaji, periodeGaji } from "../../../../../packages/domain/src/hrd/periode-gaji";
+import { peranTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { Stepper } from "../../_hrd/absensi/stepper";
 import { alamatTransfer, statusPerOrang, urlPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
 import { useAkses } from "../../masuk/sesi";
 import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
-import { headOffice, menuItems } from "../../gaya/workspaces";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { AksiKartuRingkas, TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { Status } from "../../central-kitchen/_bersama/status";
@@ -17,7 +17,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
-import { labelHari } from "../periksa-foto/data";
+import { labelHari, labelJamWIB } from "../periksa-foto/data";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
 import { TutupPeriode } from "./tutup";
 
@@ -25,10 +25,10 @@ const rentangHari = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "s
 const labelRentang = (awal: string, akhir: string) =>
   rentangHari.formatRange(new Date(awal + "T00:00:00Z"), new Date(akhir + "T00:00:00Z"));
 
-const transferTersedia = menuItems(headOffice, false).some((menu) => menu.path === alamatTransfer);
-
-type RingkasanProps = { data: PeriodeGajiTersaji; aksesAbsen: boolean; children: ReactNode };
-export function RingkasanPeriode({ data, aksesAbsen, children }: RingkasanProps) {
+type RingkasanProps = {
+  data: PeriodeGajiTersaji; aksesAbsen: boolean; aksesTransfer: boolean; batasBanding: string; children: ReactNode;
+};
+function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding, children }: RingkasanProps) {
   const bayar = data.orang.map((k) => statusPerOrang(data, k.id));
   const { perluDicek, absenKosong, fotoBelum, bandingMenunggu, izinMenunggu } = data.temuan;
   const b = data.bulan.slice(0, 7);
@@ -40,17 +40,17 @@ export function RingkasanPeriode({ data, aksesAbsen, children }: RingkasanProps)
     { nama: "Foto belum dicek", jumlah: fotoBelum, href: aksesAbsen ? "/head-office/periksa-foto/?sejak=" + b + "-01" : null },
     { nama: "Banding menunggu", jumlah: bandingMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=banding&status=menunggu&bulan=" + b : null },
     { nama: "Izin menunggu", jumlah: izinMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=izin&status=menunggu&bulan=" + b : null },
-    { nama: "Pembayaran menunggu", jumlah: data.bayar.length ? belum : null, href: transferTersedia ? alamatTransfer + "?bulan=" + b : null },
+    { nama: "Pembayaran menunggu", jumlah: data.bayar.length ? belum : null, href: aksesTransfer ? alamatTransfer + "?bulan=" + b : null },
     { nama: "Karyawan tanpa absen", jumlah: data.tidakTampil.length, href: aksesAbsen ? "/head-office/data-karyawan/" : null },
   ];
   const sumber = [
     { label: "Rekap absen · Perlu dicek", ket: "Belum terhitung sampai disahkan HRD", satuan: "absen" },
-    { label: "Rekap absen", ket: "Jam masuk atau pulang kosong tanpa banding", satuan: "orang" },
+    { label: "Rekap absen", ket: "Jam masuk atau pulang kosong tanpa banding aktif · batas banding reguler " + batasBanding, satuan: "orang" },
     { label: "Periksa foto", ket: "Foto absen belum diperiksa HRD", satuan: "foto" },
     { label: "Verifikasi pengajuan", ket: "Banding belum diverifikasi HRD", satuan: "pengajuan" },
     { label: "Verifikasi pengajuan", ket: "Izin belum diverifikasi HRD", satuan: "pengajuan" },
     { label: "Transfer karyawan", ket: "Pembayaran berstatus menunggu", satuan: "orang" },
-    { label: "Data Karyawan", ket: "Otomatis Tidak tampil saat periode ditutup", satuan: "orang" },
+    { label: "Data Karyawan", ket: "Otomatis Tidak tampil saat periode ditutup · pemulihan oleh HRD belum tersedia di Data Karyawan", satuan: "orang" },
   ];
   const jenisTemuan = temuan.filter((t) => t.jumlah).length;
   const adaAngka = data.orang.every((o) => o.nominal?.tf1 != null);
@@ -105,11 +105,13 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const [pilihPeriode, aturPilihPeriode] = useState(false);
   const riwayat = useSearchParams().get("ditutup");
   const peran = akses.status === "aktif" ? akses.peran : "";
+  const aksesTransfer = peranTransfer(peran).baca;
   const aksesAbsen = peran !== "finance";
   const hari = hariIni();
   const bulanKini = hari.slice(0, 7);
   const tahun = bulan.slice(0, 4);
   const periode = periodeGaji(bulan);
+  const batasBanding = labelHari(periode.batasBanding.slice(0, 10)) + " · " + labelJamWIB(periode.batasBanding) + " WIB";
   const semuaDibayar = (tahap: 1 | 2) => !!data?.orang.length && data.orang.every((o) => {
     const transfer = data.bayar.find((t) => t.karyawan_id === o.id && t.tahap === tahap);
     if (transfer) return transfer.status === "dibayar";
@@ -121,7 +123,7 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const bolehTutup = !!data && bolehTutupGaji(peran, periode, sekarang, !!data.ditutup);
   const tujuan = alamatTransfer + "?bulan=" + bulan.slice(0, 7) + "&tahap=" + (langkah === 2 ? "2" : "1");
   const langkahIsi = [
-    { judul: "Batas banding", keterangan: labelHari(periode.batasBanding.slice(0, 10)) + " · 23.59 WIB",
+    { judul: "Batas banding", keterangan: batasBanding,
       penjelasan: "Banding absensi ditutup otomatis pada batas waktu periode ini." },
     { judul: "TF 1", keterangan: "Dibayar " + labelHari(periode.tf1),
       penjelasan: "Finance mengunggah bukti per karyawan di Transfer karyawan. Setelah dibayar, TF 1 dibekukan. Selisih dikoreksi lewat Potongan lain di Tunjangan/Penyesuaian." },
@@ -150,12 +152,12 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
         {aktif && <p className="text-sm text-muted-foreground">{aktif.penjelasan}</p>}
       </div>
       <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-        <Button variant={sedangTransfer || (langkah === 3 && bolehTutup) ? "outline" : "default"} asChild>
+        <Button variant={(sedangTransfer && aksesTransfer) || (langkah === 3 && bolehTutup) ? "outline" : "default"} asChild>
           <Link href={urlPeriode(bulan, "rekap")}>Buka Rekap gaji</Link>
         </Button>
-        {langkah > 0 && (transferTersedia
-          ? <Button variant={sedangTransfer ? "default" : "outline"} asChild><Link href={tujuan}>Buka Transfer karyawan</Link></Button>
-          : <Button variant="outline" disabled>Transfer karyawan belum tersedia</Button>)}
+        {langkah > 0 && aksesTransfer && <Button variant={sedangTransfer ? "default" : "outline"} asChild>
+          <Link href={tujuan}>Buka Transfer karyawan</Link>
+        </Button>}
         {langkah === 0 && aksesAbsen && <Button variant="outline" asChild>
           <Link href={"/head-office/rekap-absen/?bulan=" + bulan.slice(0, 7) + "&tab=perlu-dicek"}>Buka Perlu dicek</Link>
         </Button>}
@@ -189,7 +191,7 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
       Periode {labelBulan(riwayat)} ditutup. <Link href={urlPeriode(riwayat + "-01")} className="text-primary underline">Buka riwayat</Link>
     </p>}
     <Stepper langkah={langkahIsi} aktif={langkah} />
-    {data ? <RingkasanPeriode data={data} aksesAbsen={aksesAbsen}>{aksi}</RingkasanPeriode> : aksi}
+    {data ? <RingkasanPeriode data={data} aksesAbsen={aksesAbsen} aksesTransfer={aksesTransfer} batasBanding={batasBanding}>{aksi}</RingkasanPeriode> : aksi}
     {data && bolehTutup && <TutupPeriode data={data} buka={bukaTutup} ubah={aturBukaTutup} segarkan={segarkan}
       selesai={() => {
         aturBukaTutup(false);

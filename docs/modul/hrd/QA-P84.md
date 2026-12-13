@@ -1,5 +1,17 @@
 # QA P84 · Revisi uji Alur 1
 
+## Tinjauan kedua atas 80399b97
+
+| Temuan | Hasil dan bukti |
+|---|---|
+| Izin Transfer di Periode gaji | Lulus. Pada TF 1 dan TF 2, HRD mendapat aksi utama Rekap gaji dan tidak melihat tautan Transfer pada kartu langkah atau baris Pembayaran menunggu. Finance mendapat tautan kartu sesuai bulan dan tahap, serta tautan Temuan sesuai bulan. |
+| Pilihan sesudah impor | Lulus. Excel fiktif A berisi Oktober dan B berisi November. Layar berpindah dari Oktober dan Outlet A ke November dan Outlet B, menampilkan omzet B dan satu pesan untuk dua baris harian. |
+| Rincian per berkas dan simpan ulang | Lulus. Dua berkas berbeda untuk Outlet A menampilkan masing-masing Sama 1 dan Akan menimpa 1. Simpan nonaktif dan Batal tidak menambah panggilan simpan. Impor Excel identik disimpan dua kali lewat dialog. Isi utuh kedua permintaan RPC sama, pesan kedua menghitung dua baris yang sama, dan tanda Abaikan tetap. Uji SQL P50 juga menjalankan RPC asli dua kali dan memastikan data tidak ganda. |
+| Keterangan Temuan | Lulus untuk panel langsung tampil, tanggal dan jam berganti antara periode Oktober dan November, dan keterangan lengkap terbuka saat diketuk. Pemulihan untuk karyawan tanpa absen belum tersedia di Data Karyawan. Selisih dengan mockup tercatat di DEV. |
+| Rincian kartu | Lulus. Analisa Jadwal mulai tertutup, rincian bisa dibuka, dan kartu kembali tertutup saat kembali dari Pengaturan jadwal. Tangkapan 360 dan 1280 px diambil pada keadaan awal dan setelah rincian dibuka. |
+
+Typecheck, lint, tes unit, dan build lulus. Vitest melaporkan 420 lulus dan dua dilewati. Lint mencatat tiga peringatan lama. Playwright P50, P54, dan P84 lulus 16 skenario di masing-masing Chromium 360 px, Chromium 1280 px, dan WebKit 360 px, termasuk Edge lokal dengan basis data asli. Pengambilan bukti Chromium mengulang delapan skenario P50/P54 serta menjalankan empat skenario Analisa Jadwal, semuanya lulus. Tes SQL lokal P50 lulus 25/25 dan P54 lulus 28/28. Playwright impor membuktikan perilaku browser dengan respons terkontrol. Berkas asli Majoo, login Google nyata, dan perangkat fisik belum diuji.
+
 ## Hasil uji
 
 | Butir | Hasil dan bukti |
@@ -54,12 +66,18 @@ Tangkapan diambil dari sesi UI lokal dengan data contoh.
 | Ubah jam kerja CK | [360 px](qa-screenshot/p84/ubah-jam-ck-360.png) | [1280 px](qa-screenshot/p84/ubah-jam-ck-1280.png) |
 | Pemilih bulan | [360 px](qa-screenshot/p84/pemilih-bulan-360.png) | [1280 px](qa-screenshot/p84/pemilih-bulan-1280.png) |
 | Omzet harian per Outlet | [360 px](qa-screenshot/p84/omzet-harian-360.png) | [1280 px](qa-screenshot/p84/omzet-harian-1280.png) |
+| Omzet sesudah impor lintas bulan | [360 px](qa-screenshot/p84/omzet-periode-terbaru-360.png) | [1280 px](qa-screenshot/p84/omzet-periode-terbaru-1280.png) |
 | Omzet dengan pagination | [360 px](qa-screenshot/p84/omzet-pagination-360.png) | [1280 px](qa-screenshot/p84/omzet-pagination-1280.png) |
 | Konfirmasi hari baru | [360 px](qa-screenshot/p84/konfirmasi-hari-baru-360.png) | [1280 px](qa-screenshot/p84/konfirmasi-hari-baru-1280.png) |
 | Konfirmasi menimpa | [360 px](qa-screenshot/p84/konfirmasi-menimpa-360.png) | [1280 px](qa-screenshot/p84/konfirmasi-menimpa-1280.png) |
+| Konfirmasi dua berkas dari Outlet yang sama | [360 px](qa-screenshot/p84/konfirmasi-duplikat-360.png) | [1280 px](qa-screenshot/p84/konfirmasi-duplikat-1280.png) |
+| Kedua rincian duplikat dibuka | [360 px](qa-screenshot/p84/konfirmasi-duplikat-rinci-360.png) | [1280 px](qa-screenshot/p84/konfirmasi-duplikat-rinci-1280.png) |
 | Periode gaji | [360 px](qa-screenshot/p84/periode-gaji-360.png) | [1280 px](qa-screenshot/p84/periode-gaji-1280.png) |
 | Langkah aktif Periode gaji | [360 px](qa-screenshot/p84/periode-langkah-360.png) | [1280 px](qa-screenshot/p84/periode-langkah-1280.png) |
 | Temuan Periode gaji | [360 px](qa-screenshot/p84/periode-temuan-360.png) | [1280 px](qa-screenshot/p84/periode-temuan-1280.png) |
+| Langkah aktif HRD | [360 px](qa-screenshot/p84/periode-hrd-langkah-360.png) | [1280 px](qa-screenshot/p84/periode-hrd-langkah-1280.png) |
+| Temuan HRD | [360 px](qa-screenshot/p84/periode-hrd-temuan-360.png) | [1280 px](qa-screenshot/p84/periode-hrd-temuan-1280.png) |
+| Keterangan tenggat HRD dibuka | [360 px](qa-screenshot/p84/periode-hrd-batas-banding-360.png) | [1280 px](qa-screenshot/p84/periode-hrd-batas-banding-1280.png) |
 | Denda telat dan catatan kaki | [360 px](qa-screenshot/p84/denda-telat-360.png) | [1280 px](qa-screenshot/p84/denda-telat-1280.png) |
 | Tanggal merah dan catatan kaki | [360 px](qa-screenshot/p84/tanggal-merah-360.png) | [1280 px](qa-screenshot/p84/tanggal-merah-1280.png) |
 | Kebutuhan orang | [360 px](qa-screenshot/p84/kebutuhan-orang-360.png) | [1280 px](qa-screenshot/p84/kebutuhan-orang-1280.png) |

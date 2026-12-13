@@ -185,6 +185,59 @@ test.describe("P54 · alur Owner", () => {
 
 });
 
+for (const peran of ["hrd", "finance"] as const) {
+  test.describe("P84 · aksi Periode gaji untuk " + peran, () => {
+    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran)) });
+
+    test("tautan dan aksi utama mengikuti izin baca Transfer pada TF 1 dan TF 2", async ({ page }, info) => {
+      await page.clock.setFixedTime(new Date("2026-12-13T00:00:00Z"));
+      await page.emulateMedia({ colorScheme: "light" });
+      await page.route("**/functions/v1/periode-gaji", (route) => {
+        const { bulan: periode } = route.request().postDataJSON();
+        const data = { ...contoh(), bulan: periode };
+        if (periode === "2026-10-01") {
+          data.bayar[0] = { ...data.bayar[0]!, status: "menunggu" };
+        }
+        return route.fulfill({ json: data });
+      });
+      for (const [periode, tahap, batas] of [["2026-10", 1, "2 Nov"], ["2026-11", 2, "2 Des"]] as const) {
+        await page.goto("/head-office/periode-gaji/?bulan=" + periode);
+        const langkah = page.getByRole("region", { name: "Langkah aktif" });
+        const rekap = langkah.getByRole("link", { name: "Buka Rekap gaji" });
+        const transfer = langkah.getByRole("link", { name: "Buka Transfer karyawan" });
+        await expect(langkah.getByRole("heading", { name: new RegExp("^TF " + tahap) })).toBeVisible();
+        const temuan = page.getByRole("table", { name: "Temuan periode" });
+        const pembayaran = temuan.getByRole("link", { name: "Buka sumber Pembayaran menunggu" });
+        const absen = temuan.getByRole("row").filter({ hasText: "Absen kosong" });
+        await expect(absen).toContainText(batas + " · 23.59 WIB");
+        await expect(temuan.getByRole("row").filter({ hasText: "Karyawan tanpa absen" }))
+          .toContainText("pemulihan oleh HRD belum tersedia di Data Karyawan");
+        if (peran === "hrd") {
+          await expect(rekap).toHaveAttribute("data-variant", "default");
+          await expect(transfer).toHaveCount(0);
+          await expect(pembayaran).toHaveCount(0);
+          await expect(temuan.getByRole("link", { name: "Buka sumber Karyawan tanpa absen" }))
+            .toHaveAttribute("href", "/head-office/data-karyawan/");
+          if (tahap === 2 && process.env.P54_GAMBAR && info.project.name.startsWith("chromium")) {
+            await langkah.scrollIntoViewIfNeeded();
+            await gambar(page, info, "periode-hrd-langkah");
+            await temuan.scrollIntoViewIfNeeded();
+            await gambar(page, info, "periode-hrd-temuan");
+            await absen.getByRole("button", { name: /batas banding reguler/ }).click();
+            await expect(page.getByRole("tooltip")).toContainText(batas + " · 23.59 WIB");
+            await gambar(page, info, "periode-hrd-batas-banding");
+          }
+        } else {
+          await expect(rekap).toHaveAttribute("data-variant", "outline");
+          await expect(transfer).toHaveAttribute("data-variant", "default");
+          await expect(transfer).toHaveAttribute("href", new RegExp("bulan=" + periode + "&tahap=" + tahap));
+          await expect(pembayaran).toHaveAttribute("href", "/head-office/transfer-karyawan/?bulan=" + periode);
+        }
+      }
+    });
+  });
+}
+
 test.describe("P54 · pembatasan Finance", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("finance")) });
 
