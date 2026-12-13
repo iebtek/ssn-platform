@@ -555,14 +555,14 @@ def tahan_antrean(antrean, item, alasan, cetak):
 def layani_antrean(a, cetak):
     """Kirim berurutan melalui pemantau yang sudah menunggu agent atau CI."""
     if not antrean_penugasan(a, baca_antrean_pesan()):
-        return a, False
+        return a, None
 
     while True:
         with kunci(ALAT / ".agents.lock"):
             antrean = baca_antrean_pesan()
             item = antrean_penugasan(a, antrean)
             if not item:
-                return a, False
+                return a, None
             try:
                 data = daftar()
                 kini = cari(data, a["agent"])
@@ -573,12 +573,13 @@ def layani_antrean(a, cetak):
                 if identitas_penugasan(kini) != item["tujuan"]:
                     raise RuntimeError("Penugasan atau sesi agent sudah berubah.")
                 if sesi_sibuk(kini, proses()):
-                    return kini, False
+                    return kini, "BEKERJA"
                 if item.get("galat"):
-                    raise RuntimeError(item["galat"])
+                    cetak(f"ANTREAN TERTAHAN {a['agent']} {a['cabang']}: {item['galat']}")
+                    return kini, "ANTREAN TERTAHAN"
                 if item.get("mengirim"):
                     cetak(f"ANTREAN TERTAHAN {a['agent']} {a['cabang']}: hasil pengiriman belum tercatat.")
-                    return kini, True
+                    return kini, "ANTREAN TERTAHAN"
 
                 kepala(kini)
                 arsip = arsipkan_laporan(kini, item)
@@ -598,11 +599,8 @@ def layani_antrean(a, cetak):
                     a = kini
                     raise
             except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as galat:
-                alasan = f"Gagal mengirim pesan. {galat}"
-                if item.get("galat") == str(galat):
-                    alasan = str(galat)
-                tahan_antrean(antrean, item, alasan, cetak)
-                return a, True
+                tahan_antrean(antrean, item, f"Gagal mengirim pesan. {galat}", cetak)
+                return a, "ANTREAN TERTAHAN"
 
         kode = anak.wait()
         with kunci(ALAT / ".agents.lock"):
@@ -610,7 +608,7 @@ def layani_antrean(a, cetak):
             if kode:
                 item = next(pesan for pesan in antrean if pesan["id"] == item["id"])
                 tahan_antrean(antrean, item, f"Codex berhenti dengan kode {kode}.", cetak)
-                return a, True
+                return a, "ANTREAN TERTAHAN"
             simpan_antrean_pesan([pesan for pesan in antrean if pesan["id"] != item["id"]])
         cetak(f"{a['agent']} {a['cabang']}: pesan antrean terkirim.")
 
@@ -793,17 +791,17 @@ def tunggu_status_agent(agens, keadaan=None, *, cetak_antrean=None, penugasan=No
         daftar_proses = proses()
         for nama in agens:
             a = cari(data, nama)
+            status_antrean = None
             if cetak_antrean is not None:
                 target = penugasan or a
                 cocok = identitas_penugasan(target) == identitas_penugasan(a)
-                a, tertahan = layani_antrean(a if cocok else target, cetak_antrean)
-                if tertahan:
-                    return a, "ANTREAN TERTAHAN", None
+                a, status_antrean = layani_antrean(a if cocok else target, cetak_antrean)
+                if status_antrean == "ANTREAN TERTAHAN":
+                    return a, status_antrean, None
                 if not cocok:
                     cetak_antrean(f"{nama}: penugasan berubah saat pemantauan.")
                     return a, "PERLU CEK PM", None
-                daftar_proses = proses()
-            status, sha = status_agent(a, daftar_proses)
+            status, sha = (status_antrean, None) if status_antrean else status_agent(a, daftar_proses)
             if keadaan is not None:
                 keadaan[nama] = baris_status_agent(a, status, sha)
             if status in {"SELESAI", "TANYA", "LIMIT", "GALAT", "PERLU CEK PM", "BELUM TERCATAT", "SIAGA"}:
@@ -985,9 +983,11 @@ def tunggu_perbaikan(a, anak, cetak):
         kode = anak.wait(timeout=5400)
     except subprocess.TimeoutExpired as galat:
         raise RuntimeError(f"{a['agent']} masih berjalan setelah 90 menit.") from galat
-    a, tertahan = layani_antrean(a, cetak)
-    if tertahan:
+    a, status_antrean = layani_antrean(a, cetak)
+    if status_antrean == "ANTREAN TERTAHAN":
         raise RuntimeError(f"Antrean pesan {a['agent']} tertahan.")
+    if status_antrean == "BEKERJA":
+        return a, None, "sesi agent sedang dilanjutkan oleh pemantau lain"
     if kode:
         raise RuntimeError(f"{a['agent']} gagal menyelesaikan proses Codex (kode {kode}).")
     status, _ = status_agent(a, "")
