@@ -23,7 +23,8 @@ export async function periksaHariImpor(hasil: HasilMajoo[]) {
       for (const baris of omzet) tersimpan.set(baris.outlet_id + "/" + baris.tanggal, baris);
     }
   }
-  return new Map(hasil.map(({ outlet_id, impor }) => {
+  return new Map(hasil.map((berkas) => {
+    const { outlet_id, impor } = berkas;
     const jumlah: JumlahHari = { baru: 0, timpa: 0, sama: 0 };
     for (const hari of impor.hari) {
       const lama = tersimpan.get(outlet_id + "/" + hari.tanggal);
@@ -31,7 +32,7 @@ export async function periksaHariImpor(hasil: HasilMajoo[]) {
       else if (lama.omzet === hari.omzet && lama.transaksi === hari.transaksi) jumlah.sama++;
       else jumlah.timpa++;
     }
-    return [outlet_id, jumlah];
+    return [berkas, jumlah];
   }));
 }
 
@@ -44,7 +45,7 @@ export function statusBerkasMajoo(hasil: HasilMajoo, semua: HasilMajoo[]) {
 
 export function KonfirmasiImpor({ daftar, semua, namaOutlet, hari, galat, sibuk, bolehSimpan, simpan, tutup, kembaliFokus }: {
   daftar: BerkasMajoo[]; semua: HasilMajoo[]; namaOutlet: Map<string, string>;
-  hari?: Map<string, JumlahHari>; galat?: string; sibuk: boolean; bolehSimpan: boolean;
+  hari?: Map<HasilMajoo, JumlahHari>; galat?: string; sibuk: boolean; bolehSimpan: boolean;
   simpan: () => void; tutup: () => void; kembaliFokus: () => void;
 }) {
   const adaMasalah = daftar.some((berkas) => "galat" in berkas || statusBerkasMajoo(berkas.hasil, semua));
@@ -67,7 +68,7 @@ export function KonfirmasiImpor({ daftar, semua, namaOutlet, hari, galat, sibuk,
         {daftar.map((berkas, i) => {
           const hasil = "hasil" in berkas ? berkas.hasil : undefined;
           const masalah = "galat" in berkas ? berkas.galat : statusBerkasMajoo(berkas.hasil, semua);
-          const jumlah = hasil && hari?.get(hasil.outlet_id);
+          const jumlah = hasil && hari?.get(hasil);
           return <details key={i} open={i === 0 || !!masalah} className="group min-w-0 rounded-lg border bg-card">
             <summary className="flex cursor-pointer list-none items-center gap-2 p-3 [&::-webkit-details-marker]:hidden">
               <ChevronRight aria-hidden className="size-4 shrink-0 group-open:rotate-90" />

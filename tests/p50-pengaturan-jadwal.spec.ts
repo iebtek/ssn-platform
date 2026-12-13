@@ -206,8 +206,9 @@ test.describe("HRD · Pengaturan jadwal", () => {
     const dialog = page.getByRole("dialog", { name: "Konfirmasi impor omzet Majoo" });
     const simpanImpor = dialog.getByRole("button", { name: "Simpan", exact: true });
     const batalImpor = dialog.getByRole("button", { name: "Batal", exact: true });
-    const angka = (label: string, nilai: number) => dialog.locator("details").first().locator("dl > div")
-      .filter({ hasText: label }).locator("dd").getByText(String(nilai), { exact: true });
+    const detail = dialog.locator("details");
+    const angka = (label: string, nilai: number, indeks = 0) => detail.nth(indeks).locator("dl > div")
+      .filter({ has: page.getByText(label, { exact: true }) }).locator("dd").getByText(String(nilai), { exact: true });
 
     await pilihBerkas.setInputFiles(fileMajoo("Outlet Uji A", 2000000, 1000000));
     await expect(dialog.getByText("Beda", { exact: true })).toBeVisible();
@@ -241,8 +242,36 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await pilihBerkas.setInputFiles(file);
     await expect(angka("Sama", 1)).toBeVisible();
     await expect(angka("Akan menimpa", 0)).toBeVisible();
+    await simpanImpor.click();
+    await expect(dialog).toHaveCount(0);
+    const pesan = page.getByText("Impor omzet selesai. 2 baris harian diproses.", { exact: true });
+    await expect(pesan).toHaveCount(1);
+    expect(berkas).toHaveLength(2);
+    expect(berkas[1]).toEqual(berkas[0]);
+    await expect(abaikan).toBeChecked();
+
+    const duplikat = { ...fileMajoo("Outlet Uji A", 2100000), name: "p50-A-duplikat.xlsx" };
+    await pilihBerkas.setInputFiles([file[0]!, duplikat]);
+    await expect(detail).toHaveCount(2);
+    await expect(detail.nth(0)).toContainText(file[0]!.name);
+    await expect(detail.nth(1)).toContainText(duplikat.name);
+    await expect(dialog.getByText("Outlet berulang", { exact: true })).toHaveCount(2);
+    await expect(angka("Hari baru", 0)).toBeVisible();
+    await expect(angka("Akan menimpa", 0)).toBeVisible();
+    await expect(angka("Sama", 1)).toBeVisible();
+    await expect(angka("Hari baru", 0, 1)).toBeVisible();
+    await expect(angka("Akan menimpa", 1, 1)).toBeVisible();
+    await expect(angka("Sama", 0, 1)).toBeVisible();
+    await expect(simpanImpor).toBeDisabled();
+    if (process.env.P50_GAMBAR && info.project.name.startsWith("chromium")) {
+      await gambar(page, info, "omzet-impor-duplikat");
+      await detail.nth(1).locator("dl").scrollIntoViewIfNeeded();
+      await gambar(page, info, "omzet-impor-duplikat-rinci");
+    }
     await batalImpor.click();
-    expect(berkas).toHaveLength(1);
+    await expect(dialog).toHaveCount(0);
+    expect(berkas).toHaveLength(2);
+    await expect(tabel(page).getByText("Rp2.000.000")).toBeVisible();
 
     await pilihBerkas.setInputFiles([fileMajoo("Outlet Uji A", 2100000), file[1]!]);
     await expect(angka("Hari baru", 0)).toBeVisible();
@@ -254,7 +283,8 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await expect(dialog).toHaveCount(0);
     await expect(abaikan).toBeChecked();
     await expect(tabel(page).getByText("Rp2.100.000")).toBeVisible();
-    expect(berkas).toHaveLength(2);
+    expect(berkas).toHaveLength(3);
+    await expect(pesan).toHaveCount(1);
     await gambar(page, info, "omzet-harian");
 
     await bukaTab(page, "Butuh per hari");
