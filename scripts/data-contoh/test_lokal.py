@@ -13,6 +13,7 @@ from urllib.error import HTTPError, URLError
 
 import data_contoh as p83
 from foto import Storage
+import uji_diagnosis
 
 JALUR = os.environ.get("SSN_JALUR", "")
 PORT = {"1": 60101, "ci": 60401, "ci2": 60501}
@@ -139,6 +140,17 @@ class P83(unittest.TestCase):
         storage.hapus.assert_called_once_with(["foto-baru"])
         self.assertIn("READ ONLY", db_uji.call_args_list[0].args[0])
         self.assertIn("SERIALIZABLE", db_uji.call_args_list[1].args[0])
+
+    def test_hapus_storage_setelah_transaksi_db(self):
+        alur = Mock()
+        ringkasan = {"hapus": {"karyawan": 1}}
+        alur.db.side_effect = [[ringkasan], [["foto-uji"]]]
+        hasil = p83.jalankan("hapus", False, alur.db, alur.storage)
+        self.assertEqual(hasil, [ringkasan, {"foto_dihapus": 1}])
+        self.assertEqual([panggilan[0] for panggilan in alur.mock_calls], ["db", "db", "storage.hapus"])
+        self.assertIn("SERIALIZABLE", alur.db.call_args_list[0].args[0])
+        self.assertIn("READ ONLY", alur.db.call_args_list[1].args[0])
+        alur.storage.hapus.assert_called_once_with(["foto-uji"])
 
     def periksa_periode_ditutup(self, cara, cek):
         awal_foto = cek()["foto_tersedia"]
@@ -336,4 +348,4 @@ class P83(unittest.TestCase):
 
 
 if __name__ == "__main__":
-    unittest.main()
+    unittest.main(defaultTest=("P83", "uji_diagnosis"))

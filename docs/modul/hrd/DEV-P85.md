@@ -8,6 +8,12 @@ Perbaikan terbatas pada penanganan galat klien. JSON rusak atau daftar berisi un
 
 ## Diagnosis P85
 
-Workflow menjalankan job khusus `diagnosis` hanya dari `main`, dengan kredensial Management API yang sama. Konfigurasi tujuan dibaca dari entri Staging di repo lalu dicocokkan dengan sidik ref yang disetujui untuk P85. Ref Staging tidak disuntikkan sebagai variabel langkah karena runner GitHub mencetak variabel langkah di log. Bila ref dalam repo berubah, pemeriksaan berhenti sebelum tersambung. Job ini tidak menerima koneksi atau sertifikat DB, kredensial Storage, maupun pilihan izin dampak. [Cara runner GitHub menampilkan detail langkah](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ScriptHandler.cs).
+Workflow menjalankan job khusus `diagnosis` hanya untuk pemicu manual dari `main`, dengan kredensial Management API yang sama. Tujuan dibaca dari entri Staging di repo lalu dicocokkan dengan sidik ref yang tercatat saat audit P85. Runner GitHub mencetak variabel langkah di log, jadi workflow diagnosis mengambil ref langsung dari repo. Bila ref dalam repo berubah, pemeriksaan berhenti sebelum tersambung. Env diagnosis hanya berisi token Management API. [Cara runner GitHub menampilkan detail langkah](https://github.com/actions/runner/blob/main/src/Runner.Worker/Handlers/ScriptHandler.cs).
 
 Dua permintaan GET ke host HTTPS resmi memeriksa metadata proyek tertentu dan daftar metadata kunci dengan `reveal=false`. Izin kedua permintaan diperiksa terpisah. Klien hanya mengambil status HTTP, langsung menutup respons, serta menolak pengalihan dan tidak mencoba ulang. Setiap sambungan memakai batas waktu 10 detik, dan GitHub membatasi job dua menit. [Metadata proyek](https://supabase.com/docs/reference/api/v1-get-project), [Daftar kunci proyek](https://supabase.com/docs/reference/api/v1-get-project-api-keys), [Izin token](https://supabase.com/docs/guides/platform/personal-access-tokens).
+
+Keluaran hanya berisi tahap, kategori tetap, dan kode HTTP bila valid. Proses keluar dengan kode 0 hanya bila kedua permintaan menerima HTTP 200. Penyebab penolakan 403 dilaporkan belum diketahui. Workflow mempertahankan `cek` sebagai pilihan bawaan, dan langkah P83 lama tetap menerima opsi izin dampak hanya untuk `isi`.
+
+## Sisa untuk PM
+
+Setelah CI cabang hijau, tinjau perubahan sebelum gabung. Sesudah gabung, Orchestrator menjalankan satu diagnosis baca saja dari `main`. Keputusan tentang perubahan akses atau pengisian contoh memerlukan izin Owner terpisah. Hasil kedua tahap hanya menunjukkan akses metadata pada saat permintaan.

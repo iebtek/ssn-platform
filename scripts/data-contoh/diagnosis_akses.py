@@ -50,7 +50,7 @@ def cek_metadata(tahap, jalur, akses, tls):
         kategori = "galat_layanan"
     else:
         kategori = {
-            200: "diterima", 401: "autentikasi_ditolak", 403: "akses_ditolak",
+            200: "diterima", 401: "autentikasi_ditolak", 403: "akses_ditolak_penyebab_belum_diketahui",
             429: "batas_permintaan",
         }.get(kode, "penyebab_belum_diketahui")
     lapor(tahap, kategori, kode)
@@ -58,7 +58,10 @@ def cek_metadata(tahap, jalur, akses, tls):
 
 
 def jalankan(env):
-    if env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_REF") != "refs/heads/main":
+    if (
+        env.get("GITHUB_ACTIONS") != "true" or env.get("GITHUB_REF") != "refs/heads/main"
+        or env.get("GITHUB_EVENT_NAME") != "workflow_dispatch"
+    ):
         lapor("persiapan", "lingkungan_ditolak")
         return 1
     try:
