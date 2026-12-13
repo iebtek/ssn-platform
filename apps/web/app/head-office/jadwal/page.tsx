@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { Clock3, History, Settings2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
@@ -21,7 +22,7 @@ import { bacaAturanDraf, bacaJadwal, bacaLintasOutlet, bacaOmzetDraf, jamJadwal,
 import { TabelPola } from "./tabel-pola";
 import { TambahOrangJadwal } from "./tambah-orang";
 import { DialogPolaJadwal } from "./dialog-pola";
-import { RiwayatJadwal } from "./riwayat";
+import { ambilRiwayatJadwal, RiwayatJadwal, type Riwayat, type Snapshot } from "./riwayat";
 
 function anggotaAwal(data: DataJadwal) {
   return data.outlet_id === "00" && !data.versi
@@ -29,15 +30,15 @@ function anggotaAwal(data: DataJadwal) {
     : data.anggota;
 }
 
-function JadwalPengelola({ awal }: { awal: DataJadwal }) {
-  const [data, setData] = useState(awal);
+function JadwalPengelola({ awal, konteks, langsungRiwayat }: { awal: DataJadwal; konteks: DataJadwal; langsungRiwayat: boolean }) {
+  const [data, setData] = useState(konteks);
   const [revisiDraf, aturRevisiDraf] = useState(awal.revisi);
   const [versiAsalDraf, aturVersiAsalDraf] = useState(awal.versi?.id ?? null);
   const [konfirmasiTimpa, aturKonfirmasiTimpa] = useState(false);
   const pemicuSimpan = useRef<HTMLButtonElement>(null);
-  const [riwayat, bukaRiwayat] = useState(false);
+  const [riwayat, bukaRiwayat] = useState(langsungRiwayat);
   const [anggota, aturAnggota] = useState(() => anggotaAwal(awal));
-  const [berlaku, aturBerlaku] = useState(awal.hari_ini);
+  const [berlaku, aturBerlaku] = useState(konteks.paling_cepat);
   const [alasan, aturAlasan] = useState("");
   const [cari, aturCari] = useState("");
   const [tambahOrang, aturTambahOrang] = useState(false);
@@ -63,16 +64,18 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     anggota, outlet: outlet ?? "", outletDaftar: data.outlet, butuh, berlaku, lintas: lintas.data ?? [],
     liburBerurutan: aturan.data?.libur_berurutan ?? false,
   });
-  const dasar = anggotaAwal(data);
+  const [dasar, aturDasar] = useState(() => anggotaAwal(awal));
   const anggotaBerubah = anggota.length !== dasar.length
     || anggota.some((orang, i) => orang.id !== dasar[i]?.id || orang.pola !== dasar[i]?.pola);
   const berubah = alasan !== "" || anggotaBerubah;
 
-  function kosongkan(terbaru: DataJadwal, tanggal = terbaru.hari_ini) {
+  function kosongkan(terbaru: DataJadwal, tanggal = terbaru.paling_cepat) {
     setData(terbaru);
     aturRevisiDraf(terbaru.revisi);
     aturVersiAsalDraf(terbaru.versi?.id ?? null);
-    aturAnggota(anggotaAwal(terbaru));
+    const pola = anggotaAwal(terbaru);
+    aturAnggota(pola);
+    aturDasar(pola);
     aturBerlaku(tanggal);
     aturAlasan("");
   }
@@ -81,7 +84,11 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     aturSibuk(true);
     aturPesan(undefined);
     try {
-      const terbaru = await bacaJadwal(tujuan, tanggal);
+      let terbaru = await bacaJadwal(tujuan, tanggal);
+      if (tanggal < terbaru.paling_cepat) {
+        tanggal = terbaru.paling_cepat;
+        terbaru = await bacaJadwal(tujuan, tanggal);
+      }
       if (!pindahTanggal || !berubah) {
         kosongkan(terbaru, tanggal);
         return;
@@ -107,11 +114,38 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
 
   function pilihTanggal(tanggal: string) {
     if (!outlet || tanggal === berlaku || sibuk) return;
-    if (!tanggal || tanggal < data.hari_ini) {
-      aturPesan({ teks: "Pilih hari ini atau tanggal mendatang.", gagal: true });
+    if (!tanggal || tanggal < data.paling_cepat) {
+      aturPesan({ teks: "Pilih tanggal mulai " + tanggalJadwal(data.paling_cepat) + " atau setelahnya.", gagal: true });
       return;
     }
     void muatDraf(outlet, tanggal, true);
+  }
+
+  async function buatDraf(versi: Riwayat) {
+    if (!outlet || !edit || sibuk) return;
+    aturSibuk(true);
+    aturPesan(undefined);
+    try {
+      const [sumber, hariIni] = await Promise.all([
+        ambilRiwayatJadwal<Snapshot | null>(outlet, versi.id), bacaJadwal(outlet),
+      ]);
+      if (!sumber) throw new Error("Versi sumber belum tersedia.");
+      const terbaru = hariIni.hari_ini === hariIni.paling_cepat ? hariIni : await bacaJadwal(outlet, hariIni.paling_cepat);
+      const calon = new Map(terbaru.calon.map((orang) => [orang.id, orang]));
+      const pola = sumber.anggota.map((orang) => ({
+        ...orang, ...calon.get(orang.id), tampil: calon.has(orang.id), pola: orang.pola,
+      }));
+      kosongkan(terbaru);
+      aturAnggota(pola);
+      aturVersiAsalDraf(sumber.id);
+      aturRevisiDraf(versi.revisi);
+      bukaRiwayat(false);
+      aturPesan({ teks: "Draf dari versi #" + sumber.id + ". Isi alasan sebelum menyimpan versi baru.", menunggu: true });
+    } catch (e) {
+      aturPesan({ teks: galat(e), gagal: true });
+    } finally {
+      aturSibuk(false);
+    }
   }
 
   function tambah(orang: KaryawanJadwal) {
@@ -129,7 +163,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   }
 
   async function simpan() {
-    if (sibuk || !outlet || !edit || !berlaku || berlaku < data.hari_ini || !alasan.trim()) return;
+    if (sibuk || !outlet || !edit || !berlaku || berlaku < data.paling_cepat || !alasan.trim()) return;
     let tersimpan = false;
     aturSibuk(true);
     aturPesan(undefined);
@@ -158,7 +192,14 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   const idAnggotaDraf = new Set(anggota.map((orang) => orang.id));
   const anggotaHilang = data.anggota.filter((orang) => !idAnggotaDraf.has(orang.id));
   const nama = data.outlet.find((baris) => baris.id === outlet)?.nama ?? outlet;
-  if (riwayat) return <RiwayatJadwal outlet={outlet} nama={nama} hariIni={data.hari_ini} kembali={() => bukaRiwayat(false)} />;
+  if (riwayat) return <>
+    {pesan?.gagal && <PesanInduk gagal>{pesan.teks}</PesanInduk>}
+    {sibuk && <GarisMemuat />}
+    <RiwayatJadwal outlet={outlet} nama={nama} hariIni={data.hari_ini} edit={edit && !sibuk}
+      kembali={() => { bukaRiwayat(false); void muatDraf(outlet, berlaku, true); }}
+      buatDraf={(versi) => batal(berubah, () => void buatDraf(versi))} sesudahBatal={() => aturPesan(undefined)} />
+    {dialog}
+  </>;
   return <section className={formHalaman + " min-h-0 min-w-0"}>
     <div className="flex flex-wrap items-start justify-between gap-2">
       <h1 className={judulHalaman}>Jadwal</h1>
@@ -229,7 +270,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     </Tabs>
     {edit && <BilahAksi label="Simpan jadwal" sejajarBawah ringkasan={<div className="grid min-w-0 gap-2 sm:grid-cols-2">
       <Field><FieldLabel htmlFor="jadwal-berlaku">Berlaku mulai</FieldLabel>
-        <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={pilihTanggal} disabled={sibuk} min={data.hari_ini} pilihTahun />
+        <PilihTanggal id="jadwal-berlaku" nilai={berlaku} ubah={pilihTanggal} disabled={sibuk} min={data.paling_cepat} pilihTahun />
       </Field>
       <Field><FieldLabel htmlFor="jadwal-alasan">Alasan</FieldLabel>
         <Input id="jadwal-alasan" value={alasan} maxLength={480} onChange={(e) => aturAlasan(e.target.value)} disabled={sibuk} />
@@ -237,7 +278,7 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
     </div>} sekunder={[{
       aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => batal(berubah, () => { kosongkan(data, berlaku); aturPesan(undefined); }),
     }]} utama={<TombolAksi aksi="simpan" utama ref={pemicuSimpan} onClick={mintaSimpan}
-      disabled={sibuk || !berlaku || berlaku < data.hari_ini || !alasan.trim() || anggota.some((orang) => !/^[01]{7}$/.test(orang.pola))}>
+      disabled={sibuk || !berlaku || berlaku < data.paling_cepat || !alasan.trim() || anggota.some((orang) => !/^[01]{7}$/.test(orang.pola))}>
       Simpan versi
     </TombolAksi>} />}
     {dialog}
@@ -253,12 +294,24 @@ function JadwalPengelola({ awal }: { awal: DataJadwal }) {
   </section>;
 }
 
-export default function JadwalPage() {
-  const hasil = useMuatDaftar(bacaJadwal);
-  if (hasil.data) return <JadwalPengelola awal={hasil.data} />;
+function JadwalDariAlamat() {
+  const query = useSearchParams();
+  const outlet = query.get("outlet") ?? undefined;
+  const ambil = useCallback(async () => {
+    const awal = await bacaJadwal(outlet);
+    const konteks = awal.hari_ini === awal.paling_cepat ? awal
+      : await bacaJadwal(awal.outlet_id ?? undefined, awal.paling_cepat);
+    return { awal, konteks };
+  }, [outlet]);
+  const hasil = useMuatDaftar(ambil);
+  if (hasil.data) return <JadwalPengelola key={outlet} {...hasil.data} langsungRiwayat={query.get("riwayat") === "1"} />;
   return <section className={formHalaman + " min-h-0 min-w-0"}>
     <h1 className={judulHalaman}>Jadwal</h1>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
     {hasil.menyegarkan && <GarisMemuat />}
   </section>;
+}
+
+export default function JadwalPage() {
+  return <Suspense><JadwalDariAlamat /></Suspense>;
 }
