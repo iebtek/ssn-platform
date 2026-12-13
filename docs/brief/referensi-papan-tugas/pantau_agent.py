@@ -410,7 +410,7 @@ class GagalMulaiCodex(RuntimeError):
 
 def tunggu_resume(anak, a):
     kode = anak.wait()
-    if kode and status_agent(a, "")[0] == "MENUNGGU":
+    if kode and status_agent(a, "")[0] == "MENUNGGU" and not antrean_penugasan(a, baca_antrean_pesan()):
         log = berkas_agen(a, "log-", "txt")
         raise GagalMulaiCodex(f"Codex berhenti (kode {kode}) tanpa hasil. Periksa {log}.")
     return tunggu_tugas(argparse.Namespace(agent=[a["agent"]]), penugasan=a)
@@ -544,6 +544,14 @@ def arsipkan_laporan(a, item):
     return arsip
 
 
+def tahan_antrean(antrean, item, alasan, cetak):
+    item["galat"] = alasan
+    item.pop("mengirim", None)
+    simpan_antrean_pesan(antrean)
+    tujuan = item["tujuan"]
+    cetak(f"ANTREAN TERTAHAN {tujuan['agent']} {tujuan['cabang']}: {alasan}")
+
+
 def layani_antrean(a, cetak):
     """Kirim berurutan melalui pemantau yang sudah menunggu agent atau CI."""
     if not antrean_penugasan(a, baca_antrean_pesan()):
@@ -555,31 +563,54 @@ def layani_antrean(a, cetak):
             item = antrean_penugasan(a, antrean)
             if not item:
                 return a, False
-            data = daftar()
-            kini = cari(data, a["agent"])
-            if kini.get("judul") == "Siaga" or identitas_penugasan(kini) != item["tujuan"]:
-                return a, True
-            if sesi_sibuk(kini, proses()):
-                return kini, False
-            if item.get("mengirim"):
-                return kini, True
+            try:
+                data = daftar()
+                kini = cari(data, a["agent"])
+                if kini.get("judul") == "Siaga":
+                    raise RuntimeError("Agent sudah dilepas.")
+                if kini.get("cabang") != a["cabang"]:
+                    raise RuntimeError("Agent pindah cabang.")
+                if identitas_penugasan(kini) != item["tujuan"]:
+                    raise RuntimeError("Penugasan atau sesi agent sudah berubah.")
+                if sesi_sibuk(kini, proses()):
+                    return kini, False
+                if item.get("galat"):
+                    raise RuntimeError(item["galat"])
+                if item.get("mengirim"):
+                    cetak(f"ANTREAN TERTAHAN {a['agent']} {a['cabang']}: hasil pengiriman belum tercatat.")
+                    return kini, True
 
-            kepala(kini)
-            arsip = arsipkan_laporan(kini, item)
-            if arsip:
-                cetak(f"{kini['agent']} {kini['cabang']}: laporan sebelum pesan antrean tersimpan di {arsip}.")
-            effort = item["effort"] or effort_agen(kini)
-            a = dict(kini, mulai=time.time(), effort=effort)
-            item["mengirim"] = True
-            simpan_antrean_pesan(antrean)
-            simpan_json(DAFTAR, [a if agen is kini else agen for agen in data])
-            anak = mulai_resume(a, item["pesan"])
+                kepala(kini)
+                arsip = arsipkan_laporan(kini, item)
+                if arsip:
+                    cetak(f"{kini['agent']} {kini['cabang']}: laporan sebelum pesan antrean tersimpan di {arsip}.")
+                effort = item["effort"] or effort_agen(kini)
+                a = dict(kini, mulai=time.time(), effort=effort)
+                # Catat sebelum membuka proses. Setelah interupsi, hasil yang belum
+                # diketahui tetap terlihat dan tidak memicu pengiriman ganda.
+                item["mengirim"] = True
+                simpan_antrean_pesan(antrean)
+                simpan_json(DAFTAR, [a if agen is kini else agen for agen in data])
+                try:
+                    anak = mulai_resume(a, item["pesan"])
+                except (OSError, RuntimeError, ValueError):
+                    simpan_json(DAFTAR, data)
+                    a = kini
+                    raise
+            except (OSError, RuntimeError, ValueError, subprocess.TimeoutExpired) as galat:
+                alasan = f"Gagal mengirim pesan. {galat}"
+                if item.get("galat") == str(galat):
+                    alasan = str(galat)
+                tahan_antrean(antrean, item, alasan, cetak)
+                return a, True
 
         kode = anak.wait()
-        if kode:
-            return a, True
         with kunci(ALAT / ".agents.lock"):
             antrean = baca_antrean_pesan()
+            if kode:
+                item = next(pesan for pesan in antrean if pesan["id"] == item["id"])
+                tahan_antrean(antrean, item, f"Codex berhenti dengan kode {kode}.", cetak)
+                return a, True
             simpan_antrean_pesan([pesan for pesan in antrean if pesan["id"] != item["id"]])
         cetak(f"{a['agent']} {a['cabang']}: pesan antrean terkirim.")
 
@@ -649,7 +680,7 @@ def lapor_cache(a):
 
 
 def pastikan_tidak_berjalan(a):
-    if a.get("sesi") and berjalan(a, proses()):
+    if a.get("sesi") and sesi_sibuk(a, proses()):
         raise RuntimeError(f"{a['agent']} masih berjalan.")
 
 
@@ -763,9 +794,14 @@ def tunggu_status_agent(agens, keadaan=None, *, cetak_antrean=None, penugasan=No
         for nama in agens:
             a = cari(data, nama)
             if cetak_antrean is not None:
-                a, tertahan = layani_antrean(penugasan or a, cetak_antrean)
+                target = penugasan or a
+                cocok = identitas_penugasan(target) == identitas_penugasan(a)
+                a, tertahan = layani_antrean(a if cocok else target, cetak_antrean)
                 if tertahan:
                     return a, "ANTREAN TERTAHAN", None
+                if not cocok:
+                    cetak_antrean(f"{nama}: penugasan berubah saat pemantauan.")
+                    return a, "PERLU CEK PM", None
                 daftar_proses = proses()
             status, sha = status_agent(a, daftar_proses)
             if keadaan is not None:
