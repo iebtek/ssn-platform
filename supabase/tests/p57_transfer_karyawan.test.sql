@@ -214,6 +214,9 @@ select pg_temp.sebagai('owner');
 select lives_ok($$select hrd_m2_transfer(jsonb_build_object('id',pg_temp.uid('kompensasi'),
   'bukti',pg_temp.bukti_kompensasi('komp-lama'),'tanggal',pg_temp.bulan(),'nominal_tampil',40000,
   'biaya_admin',2500))$$,'Owner dapat unggah PDF dan membayar Kompensasi');
+select lives_ok($$select hrd_m2_transfer(jsonb_build_object('id',pg_temp.uid('kompensasi'),
+  'bukti',pg_temp.bukti_kompensasi('komp-lama'),'tanggal',pg_temp.bulan(),'nominal_tampil',40000,
+  'biaya_admin',2500))$$,'Ulang kiriman bukti P57 mengakui transaksi yang sama');
 select is((select k->>'status_wallet' from jsonb_array_elements(hrd_p57_kompensasi(jsonb_build_object('bulan',pg_temp.bulan()))) k
   where k->>'nomor'='KP-UJI-P57'),'belum_tercatat','Tab Kompensasi membaca antrean P44');
 select lives_ok($$select hrd_p57_ganti_bukti_kompensasi(jsonb_build_object('id',pg_temp.uid('kompensasi'),

@@ -16,6 +16,11 @@
 - Playwright akhir lulus 81 tes di Chromium 360, Chromium 1280, dan WebKit 360. Sebanyak 36 tes dilewati sesuai profil atau karena Edge P54 lokal tidak dinyalakan. Suite mencakup keseragaman daftar, Supplier, Kompensasi, P54, dan P56.
 - Regresi Kompensasi P40 sempat gagal saat konfigurasi akun tiruan baru dipasang sesudah pembayaran menyimpan akun. Fixture kini memasang akun sebelum pembayaran dan mengembalikan pengaturan setelahnya. Kedua alur P40 lulus saat diuji ulang.
 
+## Uji ulang CI 49046929788
+
+- SQL P37 gagal pada kontrak Kompensasi lama, yakni hak Owner pada panggilan lama dan penolakan transfer kedua. Keduanya lulus setelah migrasi `20261220005707`. SQL P37, P44, dan P57 lulus 151 pemeriksaan di jalur 3. Data uji dari sesi sebelumnya disisihkan dalam transaksi yang di-rollback.
+- Uji browser yang merah berasal dari `area.spec.ts`, `p35-menu.spec.ts`, dan `p76-reset-filter.spec.ts`. Tes sekarang memeriksa menu, pengalihan, dan reset filter Kompensasi di P57. Playwright lulus 81 tes pada Chromium 360/1280 dan WebKit 360, dengan tiga tes dilewati sesuai konfigurasi. Typecheck, lint, unit test, dan build lulus.
+
 ## Tangkapan terang
 
 | Layar | HP | Laptop |

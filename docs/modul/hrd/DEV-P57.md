@@ -19,6 +19,11 @@
 - Tipe RPC P57 disalin dari hasil generator lokal. Perbedaan tipe paket lain dari cadangan Supabase lokal tidak dibawa ke cabang.
 - Data gaji dari Sheet asli, Wallet nyata, login Google sungguhan, perangkat Owner, dan alur penuh Edge gaji di Staging masih menunggu verifikasi.
 
+## Tindak lanjut CI 49046929788
+
+- Migrasi `20261220005707` membedakan panggilan Kompensasi lama dari form P57 lewat Tanggal TF. Pemanggil lama tetap Finance dan mendapat galat saat mencoba membayar kedua kali. Form P57 menerima Finance atau Owner dan mengakui percobaan ulang dengan bukti yang sama sebagai transaksi yang sudah tersimpan.
+- Tes area, menu Head Office, dan reset filter sekarang memeriksa menu Transfer karyawan, pengalihan Kompensasi ke tab kelima, dan filter pada sumber data P57.
+
 ## Uji Owner di HP
 
 1. Sebagai Finance, buka **Transfer karyawan → Gaji TF 1**. Pilih periode contoh dan ketuk **⋯ → Unggah bukti**. Masukkan bukti contoh dan biaya admin Rp2.500 lalu simpan. Cek **Sudah dibayar**, dua catatan di Wallet tiruan, dan status di Rekap gaji.
