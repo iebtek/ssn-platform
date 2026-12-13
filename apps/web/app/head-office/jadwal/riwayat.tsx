@@ -1,35 +1,44 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { Ban, Copy, Info, X } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
-import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
-import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import { Field, FieldLabel } from "../../gaya/b/_ui/field";
+import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
+import { galat, KembaliInduk, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { HARI_JADWAL } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
-import { jumlahHariMasuk, versiJadwalPada, type AnggotaJadwal, type VersiJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
-import { periksaRPCJadwal, tanggalJadwal } from "./data";
+import { jumlahHariMasuk, type AnggotaJadwal, type VersiJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { batalkanJadwal, periksaRPCJadwal, tanggalJadwal } from "./data";
 import { TandaHari } from "./tabel-pola";
 
 type Keadaan = { nama: string; pola: string } | null;
-type Riwayat = VersiJadwal & {
+export type Riwayat = VersiJadwal & {
   peran_penyimpan: string;
   disimpan_pada: string;
   alasan: string;
-  diganti: boolean;
+  status: "Aktif" | "Direncanakan" | "Dibatalkan" | "Diganti" | "Berakhir";
+  revisi: number;
+  dibatalkan_pada: string | null;
+  peran_pembatal: string | null;
+  alasan_pembatalan: string | null;
   perubahan: { sebelum: Keadaan; sesudah: Keadaan }[];
 };
-type Snapshot = VersiJadwal & { anggota: AnggotaJadwal[] };
+export type Snapshot = VersiJadwal & { anggota: AnggotaJadwal[] };
 
 const waktu = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 const peran: Record<string, string> = { owner: "Owner", hrd: "HRD", manager: "Manager" };
 
-async function ambilRiwayatJadwal<T>(outlet: string, versi?: number) {
+export async function ambilRiwayatJadwal<T>(outlet: string, versi?: number) {
   const hasil = await db().rpc("hrd_jadwal_riwayat", { p_outlet: outlet, p_versi: versi });
   periksaRPCJadwal(hasil.error);
   return hasil.data as T;
@@ -66,11 +75,34 @@ function VersiJadwalBaca({ outlet, versi }: { outlet: string; versi: Riwayat }) 
   </>;
 }
 
-export function RiwayatJadwal({ outlet, nama, hariIni, kembali }: {
+function hariSebelum(tanggal: string) {
+  return new Date(Date.parse(tanggal + "T00:00:00Z") - 86_400_000).toISOString().slice(0, 10);
+}
+
+function dampakPembatalan(target: Riwayat, daftar: Riwayat[]) {
+  const sah = daftar.filter(({ status }) => status !== "Diganti" && status !== "Dibatalkan");
+  const pendahulu = sah.find((baris) => baris.berlaku_mulai < target.berlaku_mulai);
+  const berikut = sah.filter((baris) => baris.berlaku_mulai > target.berlaku_mulai).at(-1);
+  const rentang = berikut ? tanggalJadwal(target.berlaku_mulai) + "–" + tanggalJadwal(hariSebelum(berikut.berlaku_mulai))
+    : "mulai " + tanggalJadwal(target.berlaku_mulai);
+  const dampak = pendahulu
+    ? "Versi #" + pendahulu.id + " melanjutkan jadwal " + rentang + "."
+    : "Belum ada jadwal " + rentang + ". Beranda HRD akan menampilkan peringatan.";
+  return {
+    teks: dampak + (berikut ? " Versi #" + berikut.id + " berlaku mulai " + tanggalJadwal(berikut.berlaku_mulai) + "." : ""),
+    celah: !pendahulu,
+    adaDiganti: daftar.some((baris) => baris.status === "Diganti" && baris.berlaku_mulai === target.berlaku_mulai),
+  };
+}
+
+export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, sesudahBatal }: {
   outlet: string;
   nama: string;
   hariIni: string;
+  edit: boolean;
   kembali: () => void;
+  buatDraf: (versi: Riwayat) => void;
+  sesudahBatal: () => void;
 }) {
   const ambil = useCallback(() => ambilRiwayatJadwal<Riwayat[]>(outlet), [outlet]);
   const hasil = useMuatDaftar(ambil);
@@ -78,11 +110,38 @@ export function RiwayatJadwal({ outlet, nama, hariIni, kembali }: {
   const [halaman, aturHalaman] = useState(1);
   const [versi, lihat] = useState<Riwayat>();
   const daftar = hasil.data ?? [];
-  const aktif = versiJadwalPada(daftar, hariIni);
+  const [batal, aturBatal] = useState<{ versi: Riwayat; dampak: ReturnType<typeof dampakPembatalan>; pemicu: HTMLElement | null }>();
+  const [alasan, aturAlasan] = useState("");
+  const [gagal, aturGagal] = useState("");
+  const [pesan, aturPesan] = useState("");
+  const [sibuk, aturSibuk] = useState(false);
+  const kembaliDialog = useRef<HTMLButtonElement>(null);
+  const mulai = useRef(false);
+
+  async function konfirmasi() {
+    if (!batal || mulai.current || !alasan.trim()) return;
+    mulai.current = true;
+    aturSibuk(true);
+    aturGagal("");
+    try {
+      await batalkanJadwal(outlet, batal.versi.id, batal.versi.revisi, alasan.trim());
+      aturBatal(undefined);
+      aturPesan("Rencana versi #" + batal.versi.id + " dibatalkan. " + batal.dampak.teks);
+      hasil.segarkan();
+      sesudahBatal();
+    } catch (error) {
+      aturGagal(galat(error));
+      hasil.segarkan();
+    } finally {
+      mulai.current = false;
+      aturSibuk(false);
+    }
+  }
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <KembaliInduk judul="Jadwal" href="/head-office/jadwal/" kembali={kembali} />
     <h1 className={judulHalaman}>Riwayat versi jadwal</h1>
-    <p className="text-sm text-muted-foreground">{outlet} · {nama}</p>
+    <p className="text-sm text-muted-foreground">{outlet} · {nama} · {tanggalJadwal(hariIni)} WIB</p>
+    {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
     <TabelCK judul="Riwayat versi" kolom={["Berlaku mulai", "Status", "Disimpan oleh", "Pada", "Perubahan", "Alasan"]}
       kosong={{ judul: "Belum ada versi jadwal", catatan: "Versi akan muncul setelah jadwal disimpan.",
@@ -90,30 +149,79 @@ export function RiwayatJadwal({ outlet, nama, hariIni, kembali }: {
       aksi memuat={hasil.menyegarkan} toolbar={null} page={halaman} setPage={aturHalaman}
       cari={<Input type="search" aria-label="Cari perubahan" placeholder="Cari perubahan" value={cari}
         onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
-      rows={daftar.filter((baris) => [baris.alasan, peran[baris.peran_penyimpan], ...baris.perubahan.map(rincian)]
+      rows={daftar.filter((baris) => [baris.alasan, baris.alasan_pembatalan ?? "", String(baris.id), baris.status, peran[baris.peran_penyimpan], ...baris.perubahan.map(rincian)]
         .some((teks) => teks?.toLowerCase().includes(cari.trim().toLowerCase())))
         .map((baris) => {
           const label = tanggalJadwal(baris.berlaku_mulai);
-          const status = baris.diganti ? "Diganti" : aktif?.id === baris.id ? "Aktif"
-            : baris.berlaku_mulai > hariIni ? "Direncanakan" : "Berakhir";
+          const { status } = baris;
+          const tindakan: TindakanBaris[] = [{ nama: "Lihat versi", ikon: ikonAksi.lihat, jalankan: () => lihat(baris) }];
+          if (edit && status === "Direncanakan") tindakan.push({
+            nama: "Batalkan rencana", ikon: Ban, jalankan: () => {
+              aturPesan("");
+              aturAlasan("");
+              aturGagal("");
+              aturBatal({ versi: baris, dampak: dampakPembatalan(baris, daftar),
+                pemicu: document.activeElement instanceof HTMLElement ? document.activeElement : null });
+            },
+          });
+          if (edit && (status === "Aktif" || status === "Diganti" || status === "Berakhir")) tindakan.push({
+            nama: status === "Aktif" ? "Buat revisi" : "Salin sebagai versi baru",
+            ikon: status === "Aktif" ? ikonAksi.ubah : Copy, jalankan: () => buatDraf(baris),
+          });
           const perubahan = baris.perubahan.map(rincian).join(" · ") || "Pola sama";
           return { id: String(baris.id), sel: [
-            label, <Status key="status" nilai={status} />, peran[baris.peran_penyimpan] ?? baris.peran_penyimpan,
+            <div key="tanggal">{label}<span className="block text-xs text-muted-foreground">Versi #{baris.id}</span></div>,
+            <Status key="status" nilai={status} varian={status === "Dibatalkan" ? "Void" : undefined} />,
+            peran[baris.peran_penyimpan] ?? baris.peran_penyimpan,
             waktu.format(new Date(baris.disimpan_pada)),
             <TeksSel key="perubahan" bukaSaatDiketuk>{perubahan}</TeksSel>,
             <TeksSel key="alasan" bukaSaatDiketuk>{baris.alasan}</TeksSel>,
-          ], aksi: <AksiBaris nama={label} jumlahMaks={1} tindakan={[{
-            nama: "Lihat versi", ikon: ikonAksi.lihat, jalankan: () => lihat(baris),
-          }]} /> };
+          ], aksi: <AksiBaris nama={label + " versi #" + baris.id} jumlahMaks={2} tindakan={tindakan} /> };
         })} />
     {versi && <Dialog open onOpenChange={(buka) => { if (!buka) lihat(undefined); }}>
       <DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
-          <DialogTitle>Versi {tanggalJadwal(versi.berlaku_mulai)}</DialogTitle>
+          <DialogTitle>Versi #{versi.id} · {tanggalJadwal(versi.berlaku_mulai)}</DialogTitle>
           <DialogDescription>{versi.alasan}</DialogDescription>
         </DialogHeader>
+        {versi.dibatalkan_pada && <PesanInduk menunggu>
+          Dibatalkan oleh {peran[versi.peran_pembatal ?? ""]} · {waktu.format(new Date(versi.dibatalkan_pada))} WIB.
+          {" Alasan: " + versi.alasan_pembatalan}
+        </PesanInduk>}
         <VersiJadwalBaca outlet={outlet} versi={versi} />
       </DialogContent>
     </Dialog>}
+    {batal && <AlertDialog open onOpenChange={(buka) => { if (!buka && !sibuk) aturBatal(undefined); }}>
+      <AlertDialogContent className="max-h-[85dvh] overflow-y-auto"
+        onOpenAutoFocus={(event) => { event.preventDefault(); kembaliDialog.current?.focus(); }}
+        onCloseAutoFocus={(event) => { event.preventDefault(); batal.pemicu?.focus(); }}>
+        <AlertDialogHeader className="text-left">
+          <AlertDialogTitle>Batalkan rencana {tanggalJadwal(batal.versi.berlaku_mulai)}?</AlertDialogTitle>
+          <AlertDialogDescription>{outlet} · {nama} · Versi #{batal.versi.id}</AlertDialogDescription>
+        </AlertDialogHeader>
+        {batal.dampak.celah ? <PesanInduk menunggu>{batal.dampak.teks}</PesanInduk>
+          : <p className="flex items-start gap-2 rounded-lg bg-muted p-3 text-sm">
+            <Info aria-hidden className="mt-0.5 size-4 shrink-0" />{batal.dampak.teks}
+          </p>}
+        {batal.dampak.adaDiganti && <p className="text-sm text-muted-foreground">
+          Versi Diganti pada tanggal ini tetap tersimpan dan tidak berlaku kembali.
+        </p>}
+        <Field>
+          <FieldLabel htmlFor="alasan-batal-jadwal">Alasan pembatalan (wajib)</FieldLabel>
+          <Textarea id="alasan-batal-jadwal" required rows={3} maxLength={240}
+            value={alasan} onChange={(event) => aturAlasan(event.target.value)} disabled={sibuk} />
+        </Field>
+        {gagal && <PesanInduk gagal>{gagal}</PesanInduk>}
+        <AlertDialogFooter className="grid grid-cols-2 sm:flex">
+          <AlertDialogCancel ref={kembaliDialog} disabled={sibuk} className="min-h-11">
+            <X aria-hidden />Kembali
+          </AlertDialogCancel>
+          <Button type="button" variant="destructive" className="min-h-11 whitespace-normal"
+            onClick={() => void konfirmasi()} disabled={sibuk || !alasan.trim()}>
+            <Ban aria-hidden />Batalkan rencana
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>}
   </section>;
 }
