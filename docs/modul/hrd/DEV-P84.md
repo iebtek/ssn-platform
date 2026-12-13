@@ -20,3 +20,7 @@ Pemakaian nama ruang kerja juga diperiksa di tes gaya, privasi, menu, dan Jadwal
 ## 2 · Menu HRD
 
 Cabang Absensi dan Gaji memakai pola buka/tutup grup sidebar yang sudah ada, termasuk laci HP. Sidebar ciut memakai submenu dari DropdownMenu bersama. Breadcrumb mengikuti U15, sehingga Finance diarahkan ke Periode gaji, entri HRD pertamanya. Pemetaan rute dan akses tetap mengikuti daftar untuk masing-masing peran. Finance hanya mendapat Periode gaji di HRD, Manager tetap tanpa Tunjangan/Penyesuaian, dan HRD tetap mendapat Seblak Berkah di grup Finance.
+
+## 3–4 · Header penyesuaian dan Tarif umum
+
+Header penyesuaian menyisakan tenggat TF 2. Tarif umum memakai isian Rupiah yang sama untuk setiap baris. Satuan dan keterangan pindah ke kolom Keterangan, persis seperti M6. Rumus `nominalLemburGaji` tetap menambahkan tarif harian untuk hari lembur yang disetujui dan tarif per jam sesuai jumlah menit lembur CK.

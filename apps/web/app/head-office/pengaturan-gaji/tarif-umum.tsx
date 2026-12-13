@@ -11,14 +11,16 @@ import { TabelPengaturan, type PropertiPengaturan } from "./tabel-pengaturan";
 const formatBulan = new Intl.DateTimeFormat("id-ID", { month: "long", timeZone: "Asia/Jakarta" });
 
 const komponen: {
-  outlet: keyof TarifOutlet; ck?: keyof TarifCK; nama: string; keterangan: string;
-  satuanOutlet?: string; satuanCK?: string;
+  outlet: keyof TarifOutlet; ck?: keyof TarifCK; nama: string; keterangan: string | string[];
 }[] = [
-  { outlet: "tarif_jam", ck: "tarif_jam", nama: "Tarif per jam", keterangan: "Gaji pokok = jam dibayar × tarif" },
+  { outlet: "tarif_jam", ck: "tarif_jam", nama: "Tarif per jam", keterangan: "Dibayar per jam kerja: gaji pokok = jumlah jam kerja × tarif per jam." },
   { outlet: "transport_harian", ck: "transport_harian", nama: "Transport per hari", keterangan: "Per hari hadir" },
   { outlet: "uang_makan_harian", nama: "Uang makan per hari", keterangan: "Per hari hadir" },
-  { outlet: "lembur_harian", ck: "lembur_jam", nama: "Lembur", satuanOutlet: "/hari", satuanCK: "/jam",
-    keterangan: "Per hari (nominal tetap). CK per menit, ditambah tarif harian jika lembur disetujui." },
+  { outlet: "lembur_harian", ck: "lembur_jam", nama: "Lembur",
+    keterangan: [
+      "Crew Outlet: per hari (nominal tetap)",
+      "Crew CK: per menit, ditambah nominal harian bila lembur disetujui",
+    ] },
   { outlet: "tunjangan_spv", nama: "Tunjangan jabatan SPV", keterangan: "Per bulan, dapat diganti per karyawan" },
   { outlet: "tunjangan_wakil_spv", nama: "Tunjangan jabatan Wakil SPV", keterangan: "Per bulan, dapat diganti per karyawan" },
   { outlet: "denda_atribut", nama: "Denda atribut", keterangan: "Per pelanggaran dari Periksa foto" },
@@ -35,11 +37,11 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
     return awal == null ? "" : formatNumber(Number(awal));
   }
 
-  function input<K extends keyof TarifUmumGaji>(grup: K, kolom: keyof TarifUmumGaji[K], nama: string, sibuk: boolean, satuan?: string) {
+  function input<K extends keyof TarifUmumGaji>(grup: K, kolom: keyof TarifUmumGaji[K], nama: string, sibuk: boolean) {
     const kunci = grup + "." + String(kolom);
     const awal = nominal(grup, kolom);
     return <NominalGaji key={kunci} label={nama + (grup === "ck" ? " Crew CK" : " Crew Outlet")} nilai={isian[kunci] ?? awal}
-      bacaSaja={!properti.bolehUbah} sibuk={sibuk} satuan={satuan} ubah={(teks) => {
+      bacaSaja={!properti.bolehUbah} sibuk={sibuk} ubah={(teks) => {
         setIsian(kunci, teks, awal);
       }} />;
   }
@@ -73,9 +75,11 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
       toolbar: null, page: 1, setPage: () => {},
       rows: komponen.map((r) => ({ id: r.outlet, sel: [
         <TeksSel key="komponen" className="max-w-none">{r.nama}</TeksSel>,
-        input("outlet", r.outlet, r.nama, sibuk, r.satuanOutlet),
-        r.ck ? input("ck", r.ck, r.nama, sibuk, r.satuanCK) : <span key="ck" className="text-muted-foreground">Tidak berlaku</span>,
-        <span key="keterangan">{r.keterangan}</span>,
+        input("outlet", r.outlet, r.nama, sibuk),
+        r.ck ? input("ck", r.ck, r.nama, sibuk) : <span key="ck" className="text-muted-foreground">Tidak berlaku</span>,
+        <div key="keterangan">
+          {[r.keterangan].flat().map((teks) => <div key={teks}>{teks}</div>)}
+        </div>,
       ] })),
     })} />;
 }
