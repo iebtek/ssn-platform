@@ -142,7 +142,7 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await expect(dialog).toHaveCount(0);
     expect(pilih).toBe(1);
     await berkas.setFiles(fileMajoo("Outlet Uji A", 2000000));
-    await expect(page.getByRole("table", { name: "Pratinjau Majoo" })).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Konfirmasi impor omzet Majoo" })).toBeVisible();
   });
 
   test("Denda batal dan simpan, tangga menolak ambang ganda, saklar dapat disimpan", async ({ page }, info) => {
@@ -193,33 +193,58 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await bukaTab(page, "Omzet Majoo");
     await expect(tabel(page).getByText("Belum ada data omzet pada periode ini")).toBeVisible();
     const pilihBerkas = page.locator('input[type="file"][aria-label="Berkas Majoo"]');
+    const dialog = page.getByRole("dialog", { name: "Konfirmasi impor omzet Majoo" });
+    const simpanImpor = dialog.getByRole("button", { name: "Simpan", exact: true });
+    const batalImpor = dialog.getByRole("button", { name: "Batal", exact: true });
+    const angka = (label: string, nilai: number) => dialog.locator("details").first().locator("dl > div")
+      .filter({ hasText: label }).locator("dd").getByText(String(nilai), { exact: true });
+
     await pilihBerkas.setInputFiles(fileMajoo("Outlet Uji A", 2000000, 1000000));
-    await expect(tabel(page).getByText("Beda", { exact: true })).toBeVisible();
-    await expect(simpan(page)).toHaveCount(0);
+    await expect(dialog.getByText("Beda", { exact: true })).toBeVisible();
+    await expect(simpanImpor).toBeDisabled();
+    await batalImpor.click();
+    expect(berkas).toHaveLength(0);
     await pilihBerkas.setInputFiles({ name: "format-salah.xlsx", mimeType: "application/octet-stream", buffer: Buffer.from("Uji") });
-    await expect(tabel(page).getByText("Format tidak cocok", { exact: true })).toBeVisible();
-    await expect(page.getByText(/Berkas ini bukan Excel/)).toBeVisible();
+    await expect(dialog.getByText(/Berkas ini bukan Excel/)).toBeVisible();
+    await batalImpor.click();
+
     const file = [fileMajoo("Outlet Uji A", 2000000), fileMajoo("Outlet Uji B", 3800000)];
     await pilihBerkas.setInputFiles(file);
-    await expect(tabel(page).getByText("Cocok", { exact: true })).toHaveCount(2);
-    await gambar(page, info, "omzet-pratinjau");
-    await simpan(page).click();
+    await expect(dialog.getByText("Cocok", { exact: true })).toHaveCount(2);
+    await expect(angka("Hari baru", 1)).toBeVisible();
+    await expect(angka("Akan menimpa", 0)).toBeVisible();
+    await expect(angka("Sama", 0)).toBeVisible();
+    await gambar(page, info, "omzet-impor-baru");
+    await simpanImpor.click();
+    await expect(dialog).toHaveCount(0);
     await expect(tabel(page).getByRole("row")).toHaveCount(2);
     await expect(tabel(page).getByRole("columnheader")).toHaveText(["Tanggal", "Abaikan", "Transaksi", "Omzet"]);
     await expect(tabel(page).getByText("Rp2.000.000")).toBeVisible();
     const outletA = page.getByRole("tab", { name: "01 · Outlet Uji A" });
     const outletB = page.getByRole("tab", { name: "02 · Outlet Uji B" });
     const abaikan = page.getByRole("switch", { name: /^Abaikan/ });
-    await abaikan.first().click();
+    await abaikan.click();
     await outletB.click();
     await expect(abaikan).toBeChecked();
     await expect(tabel(page).getByText("Rp3.800.000")).toBeVisible();
+
     await pilihBerkas.setInputFiles(file);
-    await simpan(page).click();
-    await expect(tabel(page).getByRole("row")).toHaveCount(2);
+    await expect(angka("Sama", 1)).toBeVisible();
+    await expect(angka("Akan menimpa", 0)).toBeVisible();
+    await batalImpor.click();
+    expect(berkas).toHaveLength(1);
+
+    await pilihBerkas.setInputFiles([fileMajoo("Outlet Uji A", 2100000), file[1]!]);
+    await expect(angka("Hari baru", 0)).toBeVisible();
+    await expect(angka("Akan menimpa", 1)).toBeVisible();
+    await expect(angka("Sama", 0)).toBeVisible();
+    await expect(dialog.getByText(/^Data omzet lama pada tanggal/)).toBeVisible();
+    await gambar(page, info, "omzet-impor-menimpa");
+    await simpanImpor.click();
+    await expect(dialog).toHaveCount(0);
     await expect(abaikan).toBeChecked();
+    await expect(tabel(page).getByText("Rp2.100.000")).toBeVisible();
     expect(berkas).toHaveLength(2);
-    expect(berkas[0]).toEqual(berkas[1]);
     await gambar(page, info, "omzet-harian");
 
     await bukaTab(page, "Butuh per hari");

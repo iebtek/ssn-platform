@@ -36,3 +36,7 @@ Omzet Majoo dan Tanggal merah memakai popup M3 bersama, dengan pemicu dan panah 
 ## 7 · Omzet per Outlet
 
 Tab bergaris meniru pilihan Outlet di Jadwal. Tabel bersama mengatur kolom dan pagination, dengan halaman kembali ke awal saat bulan atau Outlet berubah. Tanggal Abaikan tetap dipakai bersama semua Outlet. Riwayat Outlet yang sudah nonaktif tetap bisa dibaca lewat kode Outlet bila tersedia pada bulan tersebut.
+
+## 8 · Konfirmasi impor
+
+Dialog mengikuti M1 dan memakai pola kepala, isi gulir, dan kaki dialog yang sudah dipakai Ubah jam kerja. Hitung ulang dari pembacaan bulan yang sudah diizinkan, satu permintaan per bulan yang muncul dalam berkas dalam kelompok maksimal delapan permintaan. Bandingkan transaksi dan omzet dari kunci tanggal + Outlet. Hasil membandingkan data saat dialog disiapkan. Jika pembacaan gagal, Simpan nonaktif. Penyimpanan memakai RPC lama, sehingga Abaikan dan tanggal di luar berkas tetap. Data hanya dikirim sebagai impor bila Simpan ditekan di dialog.
