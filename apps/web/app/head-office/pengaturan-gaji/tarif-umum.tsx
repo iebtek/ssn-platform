@@ -38,7 +38,7 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
   function input<K extends keyof TarifUmumGaji>(grup: K, kolom: keyof TarifUmumGaji[K], nama: string, sibuk: boolean, satuan?: string) {
     const kunci = grup + "." + String(kolom);
     const awal = nominal(grup, kolom);
-    return <NominalGaji key={kunci} label={nama + (grup === "ck" ? " CK" : " Team Outlet")} nilai={isian[kunci] ?? awal}
+    return <NominalGaji key={kunci} label={nama + (grup === "ck" ? " Crew CK" : " Crew Outlet")} nilai={isian[kunci] ?? awal}
       bacaSaja={!properti.bolehUbah} sibuk={sibuk} satuan={satuan} ubah={(teks) => {
         setIsian(kunci, teks, awal);
       }} />;
@@ -61,15 +61,15 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
       return Number(angka);
     };
     const outlet = Object.fromEntries(komponen.map(({ outlet, nama }) =>
-      [outlet, tarif("outlet", outlet, nama + " Team Outlet")])) as TarifOutlet;
+      [outlet, tarif("outlet", outlet, nama + " Crew Outlet")])) as TarifOutlet;
     const ck = Object.fromEntries(komponen.flatMap(({ ck, nama }) =>
-      ck ? [[ck, tarif("ck", ck, nama + " CK")]] : [])) as TarifCK;
+      ck ? [[ck, tarif("ck", ck, nama + " Crew CK")]] : [])) as TarifCK;
     return { tab: "umum", periode: data.periode, revisi: umum?.revisi ?? null, outlet, ck };
   }
 
   return <TabelPengaturan {...properti} berubah={!!draf} buang={() => aturDraf(undefined)}
     siapkanSimpan={siapkanSimpan} ringkasan={"Berlaku mulai bulan " + bulanKerja} tabel={(sibuk) => ({
-      judul: "Tarif umum", kolom: ["Komponen", "Team Outlet", "CK", "Keterangan"], kolomAngka: ["Team Outlet", "CK"],
+      judul: "Tarif umum", kolom: ["Komponen", "Crew Outlet", "Crew CK", "Keterangan"], kolomAngka: ["Crew Outlet", "Crew CK"],
       toolbar: null, page: 1, setPage: () => {},
       rows: komponen.map((r) => ({ id: r.outlet, sel: [
         <TeksSel key="komponen" className="max-w-none">{r.nama}</TeksSel>,

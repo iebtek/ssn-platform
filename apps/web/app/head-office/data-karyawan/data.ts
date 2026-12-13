@@ -90,7 +90,7 @@ const formatWaktuAkun = new Intl.DateTimeFormat("id-ID", {
 export const waktuAkun = (waktu?: string | null) => waktu ? formatWaktuAkun.format(new Date(waktu)) + " WIB" : "—";
 
 export const daftarJabatan = ["Staff", "SPV", "Wakil SPV", "Kasir"];
-export const namaPeran = (peran?: PeranKaryawan | null) => peran === "crew" ? "Team Outlet" : peran ? labelPeran[peran] : "—";
+export const namaPeran = (peran?: PeranKaryawan | null) => peran === "crew" ? "Crew" : peran ? labelPeran[peran] : "—";
 export const statusKaryawan = (keluar?: string | null) => keluar && keluar <
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" }).format(new Date()) ? "Nonaktif" : "Aktif";
 export function samarkanGmail(alamat?: string | null) {

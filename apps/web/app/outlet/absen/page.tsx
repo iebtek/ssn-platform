@@ -162,7 +162,7 @@ export default function Absen() {
   if (akses.status !== "aktif") return null;
   if (String(akses.peran) !== "crew" || !akses.teamOutlet) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    <PesanInduk gagal>Absen tersedia untuk akun Crew Team Outlet.</PesanInduk>
+    <PesanInduk gagal>Absen tersedia untuk akun Crew.</PesanInduk>
   </section>;
   return <LayarAbsen />;
 }

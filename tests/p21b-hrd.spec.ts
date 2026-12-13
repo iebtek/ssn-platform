@@ -74,7 +74,7 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await tombol(page, "Ganti peran").click();
     const peran = page.getByRole("dialog", { name: "Akses akun" });
     await peran.getByRole("combobox", { name: "Peran" }).click();
-    await expect(page.getByRole("option", { name: "Team Outlet", exact: true })).toBeVisible();
+    await expect(page.getByRole("option", { name: "Crew", exact: true })).toBeVisible();
     await page.getByRole("option", { name: "Inventory", exact: true }).click();
     await ambilGambar(peran, page, "peran");
     await tombol(peran, "Batal").click();

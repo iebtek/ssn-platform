@@ -1,0 +1,18 @@
+# DEV P84 · Revisi uji Alur 1
+
+## 1 · Istilah Crew
+
+- Label peran di Data Karyawan, Kelola akses, riwayat, filter, dan menu akun memakai Crew. Nama peran di database tetap `crew`.
+- Tarif umum memakai Crew Outlet dan Crew CK untuk judul kolom dan label isian. Tab Per karyawan memakai nama Outlet sebagai lokasi, tanpa kolom kelompok.
+- Pesan Absen dan pendaftaran Freelance menyebut Crew karena kedua alur menggunakan peran yang juga mencakup CK.
+
+### Audit Team Outlet
+
+| Berkas | Teks yang menunggu keputusan Owner |
+|---|---|
+| `apps/web/app/gaya/workspaces.ts` | `Team Outlet` (nama ruang kerja), `Beranda Team Outlet` |
+| `apps/web/app/head-office/broadcast/page.tsx` | `Semua Team Outlet` (sasaran pengumuman) |
+| `apps/web/app/_hrd/onboarding-data.ts` | `Team Outlet` (cakupan dokumen/onboarding, juga ditampilkan melalui `_hrd/pengaturan-dokumen.tsx`) |
+| `apps/web/app/privasi/page.tsx` | `memproses permintaan akun Team Outlet`, `Kembali ke Team Outlet` (ruang kerja) |
+
+Pemakaian nama ruang kerja juga diperiksa di tes gaya, privasi, menu, dan Jadwal, serta skrip `tests/pratinjau-area.mjs`. Pemakaian cakupan dokumen tetap diuji di `tests/p24-sumber-dokumen.spec.ts`, dan daftar ruang kerja di `tests/p59-kelola-akses.spec.ts`. Acuan historis di brief, PRD, arsip, mockup, serta deskripsi tes SQL dan komentar migrasi tetap mengikuti konteks dokumennya.
