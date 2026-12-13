@@ -10,6 +10,7 @@ import { formatNumber, formatRupiah } from "@ssn/domain";
 import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { DialogBukti } from "../../_finance/dialog-bukti";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
+import { aksiUntukWallet, DialogTindakanWallet, labelAksiWallet, type AksiWallet } from "../../_finance/dialog-tindakan-wallet";
 import { StatusWallet, labelStatusWallet } from "../../_finance/status-wallet";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -55,6 +56,7 @@ function LayarTransfer() {
   const [halaman, setHalaman] = useState(1);
   const [unggah, setUnggah] = useState<{ baris: BarisTransfer; ganti: boolean }>();
   const [lihat, setLihat] = useState<{ pembayaran: Pembayaran; nama: string }>();
+  const [pemulihan, setPemulihan] = useState<{ pembayaran: Pembayaran; nama: string; aksi: AksiWallet }>();
   const [pesan, setPesan] = useState("");
   const ambil = useCallback(() => muatTransfer(bulan + "-01"), [bulan]);
   const hasil = useMuatDaftar(ambil);
@@ -87,6 +89,15 @@ function LayarTransfer() {
     if (pembayaran?.bukti) {
       tindakan.push({ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => setLihat({ pembayaran, nama: b.nama }) });
       if (izin.catat) tindakan.push({ nama: "Ganti bukti", ikon: ikonAksi.ubah, jalankan: () => bukaUnggah(true) });
+    }
+    for (const p of [pembayaran, ...b.pemulihan]) {
+      if (!p) continue;
+      for (const aksi of aksiUntukWallet(p.status_wallet, p.batal, izin.catat, izin.batal)) {
+        const nama = aksi === "batal" ? "Batalkan transfer" : aksi === "ulang" ? "Coba lagi catat Wallet" : labelAksiWallet[aksi];
+        const ikon = aksi === "batal" ? ikonAksi.batal : aksi === "ulang" || aksi === "ulang_hapus" ? ikonAksi.kirim : ikonAksi.setujui;
+        tindakan.push({ nama: p.batal && (pembayaran || b.pemulihan.length > 1) ? nama + " · " + p.nomor : nama,
+          ikon, jalankan: () => { setPesan(""); setPemulihan({ pembayaran: p, nama: b.nama, aksi }); } });
+      }
     }
     return <AksiBaris nama={b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
   }
@@ -175,6 +186,9 @@ function LayarTransfer() {
     <p className="text-sm">Total biaya admin <strong>{formatRupiah(totalAdmin)}</strong></p>
     {unggah && <DialogUnggah {...unggah} bulan={bulan + "-01"} tutup={() => setUnggah(undefined)}
       selesai={() => { setUnggah(undefined); hasil.segarkan(); }} />}
+    {pemulihan && <DialogTindakanWallet jenis="karyawan" aksi={pemulihan.aksi}
+      sasaran={{ ...pemulihan.pembayaran, nama: pemulihan.nama, total: pemulihan.pembayaran.nominal }}
+      tutup={() => setPemulihan(undefined)} selesai={() => { setPemulihan(undefined); hasil.segarkan(); }} />}
     {lihat?.pembayaran.bukti && <DialogBukti bucket={bucketBuktiTransfer} tutup={() => setLihat(undefined)}
       pembayaran={{ bukti: lihat.pembayaran.bukti, nomor: lihat.pembayaran.nomor, supplier: lihat.nama, total: lihat.pembayaran.nominal }} />}
   </section>;

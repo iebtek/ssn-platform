@@ -38,7 +38,7 @@ export function aksiUntukWallet(status: string | undefined, batal: boolean, bole
 export const labelAksiWallet = judul;
 
 export function DialogTindakanWallet({ jenis, aksi, sasaran, tutup, selesai }: {
-  jenis: "supplier" | "kompensasi"; aksi: AksiWallet; sasaran?: SasaranWallet;
+  jenis: "supplier" | "kompensasi" | "karyawan"; aksi: AksiWallet; sasaran?: SasaranWallet;
   tutup: () => void; selesai: (pesan: string) => void;
 }) {
   const [sibuk, setSibuk] = useState(false);
@@ -54,7 +54,7 @@ export function DialogTindakanWallet({ jenis, aksi, sasaran, tutup, selesai }: {
   const biaya = sasaran?.biaya_admin ?? 0;
   const infoBiaya = biaya > 0 ? " + biaya admin " + formatRupiah(biaya) : "";
   const keterangan = aksi === "batal"
-    ? (jenis === "supplier" ? `${sasaran?.jumlah ?? 0} Faktur kembali Siap dibayar.` : "Kompensasi kembali Belum dibayar.")
+    ? (jenis === "supplier" ? `${sasaran?.jumlah ?? 0} Faktur kembali Siap dibayar.` : jenis === "karyawan" ? "Transfer kembali Belum dibayar." : "Kompensasi kembali Belum dibayar.")
       + (sasaran?.status_wallet === "manual"
         ? " Hapus catatan manual sendiri di Wallet, lalu tandai sudah dihapus."
         : " Catatan pembayaran dan biaya admin yang tercatat otomatis akan dihapus di Wallet.")
@@ -81,7 +81,7 @@ export function DialogTindakanWallet({ jenis, aksi, sasaran, tutup, selesai }: {
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false}>
       <DialogHeader>
-        <DialogTitle>{judul[aksi]}{sasaran ? " · " + sasaran.nomor : ""}?</DialogTitle>
+        <DialogTitle>{jenis === "karyawan" && aksi === "batal" ? "Batalkan transfer" : judul[aksi]}{sasaran ? " · " + sasaran.nomor : ""}?</DialogTitle>
         <DialogDescription>{sasaran && <>{sasaran.nama && sasaran.nama + " · "}{formatRupiah(sasaran.total)}{infoBiaya}. </>}{keterangan}</DialogDescription>
       </DialogHeader>
       {aksi === "ulang" && <>
