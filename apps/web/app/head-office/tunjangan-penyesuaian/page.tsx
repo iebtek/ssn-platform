@@ -19,7 +19,7 @@ import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { Status } from "../../central-kitchen/_bersama/status";
-import { TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TabelCK, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -116,7 +116,9 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
   const kosong = { judul: "Belum ada karyawan", reset: !!(kata || outlet || hanyaTerisi) && (() => {
     aturCari(""); aturOutlet(""); aturHanyaTerisi(false); setPage(1);
   }) };
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section className={bolehUbah && hasil.data
+    ? formHalaman + " min-h-0 min-w-0"
+    : "flex min-h-0 min-w-0 flex-1 flex-col gap-4"}>
     <header className="grid gap-1">
       <div className="flex flex-wrap items-center gap-2">
         <h1 className={judulHalaman}>{judul} · {labelBulan(bulan.slice(0, 7))}</h1>

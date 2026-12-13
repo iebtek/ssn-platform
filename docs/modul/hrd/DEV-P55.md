@@ -16,6 +16,10 @@
 - Layar induk memakai tabel, pencarian, dan filter Rekap gaji dan Supplier. Isian per baris dan bilah Simpan mengikuti Pengaturan gaji › Per karyawan. Posisi kolom Nama beku, jarak sel, pemotongan teks, dan pagination mengikuti TabelCK. Peringatan catatan memakai pola tooltip ketuk dan arahkan pada teks sel.
 - Dialog memakai ukuran dan tabel bersama dari Tambah orang di Jadwal. Pilihan jenis memakai ToggleGroup seperti pada dialog Laporan CheckPoint. Seluruh nominal menggunakan InputAngka.
 
+## Tindak lanjut CI 49045899082
+
+Penjaga bilah sekarang membuka Tunjangan/Penyesuaian sebagai HRD dengan periode contoh terbuka. Posisi bilah Simpan memakai tata letak formulir Pengaturan gaji agar menempel di dasar kartu, termasuk saat tabel kosong.
+
 ## Perlu keputusan Owner
 
 Kedua butir berikut sudah diputuskan Owner pada 13 Des.

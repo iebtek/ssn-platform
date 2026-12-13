@@ -3,6 +3,7 @@ import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import ts from "typescript";
 import { expect, test, type Page } from "@playwright/test";
+import type { PeriodeGajiTersaji } from "../packages/domain/src/hrd/rekap-gaji";
 import type { DataBerkah } from "../apps/web/app/head-office/seblak-berkah/data";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { aksesProduksi } from "./fixture-produksi-db";
@@ -38,6 +39,7 @@ const pintu: Record<string, string> = {
 const kode = "00000000-0000-4000-8000-000000000114";
 const tanggal = "2026-12-05T00:00:00+07:00";
 const checkpoint = "/head-office/checkpoint/";
+const penyesuaian = "/head-office/tunjangan-penyesuaian/";
 const absen = "/outlet/absen/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const utama = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true }).last();
@@ -187,6 +189,25 @@ async function buka(page: Page, path: string) {
     await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
     return;
   }
+  if (path === penyesuaian) {
+    const bulan = "2026-11-01";
+    const periode: PeriodeGajiTersaji = {
+      bulan, ditutup: null, tanda: null, orang: [], tidakTampil: [],
+      temuan: { perluDicek: 0, fotoBelum: 0, bandingMenunggu: 0, izinMenunggu: 0, absenKosong: 0 },
+      bayar: [], tf1Beku: {}, slip: {}, seblak: null,
+    };
+    await page.route("**/functions/v1/periode-gaji", (route) => route.request().method() === "OPTIONS"
+      ? route.fulfill({ status: 204, headers: {
+        "access-control-allow-origin": "*",
+        "access-control-allow-methods": "POST, OPTIONS",
+        "access-control-allow-headers": "authorization, x-client-info, apikey, content-type",
+      } })
+      : route.fulfill({ json: periode }));
+    await rpc(page, "hrd_p55_baca", { ditutup: false, checkpoint: {}, nilai: {} });
+    await page.goto(path + "?bulan=" + bulan.slice(0, 7));
+    await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
+    return;
+  }
   if (path === "/head-office/seblak-berkah/") {
     const bulan = "2026-12-01";
     const data: DataBerkah = {
@@ -210,7 +231,9 @@ async function buka(page: Page, path: string) {
 }
 
 test.use({ storageState: async ({}, pakai, info) => {
-  await pakai(await storagePeran(info.title === "Bilah menempel · " + checkpoint ? "logistik" : "owner"));
+  const peran = info.title === "Bilah menempel · " + checkpoint ? "logistik"
+    : info.title === "Bilah menempel · " + penyesuaian ? "hrd" : "owner";
+  await pakai(await storagePeran(peran));
 } });
 for (const path of daftar) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {

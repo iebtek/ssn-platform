@@ -13,6 +13,10 @@
 | Tabel bersama dan ukuran layar | Lulus | 9 skenario Playwright P55 pada Chromium 360/1280 dan WebKit 360. Halaman P55 dan Supplier dibuka berdampingan di 360 dan 1280. Tepi kiri judul, cari, tabel, dan pagination sejajar. Pilihan bulan dan pengantar menambah ruang di atas tabel P55. Pagination mengikuti kaki tabel, tampil dengan 28 baris dan hilang saat filter menyisakan 2 baris. Di 360 px, tabel bisa digeser dan Nama tetap beku. Keseragaman daftar CK lulus di kedua ukuran Chromium. WebKit dilewati oleh tes CK sesuai konfigurasi. |
 | Pemeriksaan repo | Lulus | `pnpm typecheck` lulus 4 paket. `pnpm lint` tanpa galat dengan 3 peringatan yang sudah ada di referensi. `pnpm test` lulus, termasuk Vitest 414 tes dan 2 dilewati, serta cakupan domain 90,68%. `pnpm jalur build` lulus memakai konfigurasi build jalur 2. |
 
+## Uji ulang CI 49045899082
+
+Chromium 360 dan 1280 gagal karena penjaga bilah menunggu tombol Buat dokumen di layar P55. Setelah skenario membuka periode contoh sebagai HRD dan layar memakai tata letak formulir Pengaturan gaji, kedua pemeriksaan bilah lulus dengan jarak ke dasar kartu maksimal 1 px. Sembilan skenario P55 lulus ulang di Chromium 360/1280 dan WebKit 360. Penjaga bilah P55 dilewati di WebKit sesuai cakupannya. Typecheck, lint, tes repo, dan build lulus ulang. Empat tangkapan tetap sama setelah diambil ulang.
+
 ## Tangkapan tema terang
 
 | Layar | HP 360 px | Laptop 1280 px |
