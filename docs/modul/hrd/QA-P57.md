@@ -21,6 +21,12 @@
 - SQL P37 gagal pada kontrak Kompensasi lama, yakni hak Owner pada panggilan lama dan penolakan transfer kedua. Keduanya lulus setelah migrasi `20261220005707`. SQL P37, P44, dan P57 lulus 151 pemeriksaan di jalur 3. Data uji dari sesi sebelumnya disisihkan dalam transaksi yang di-rollback.
 - Uji browser yang merah berasal dari `area.spec.ts`, `p35-menu.spec.ts`, dan `p76-reset-filter.spec.ts`. Tes sekarang memeriksa menu, pengalihan, dan reset filter Kompensasi di P57. Playwright lulus 81 tes pada Chromium 360/1280 dan WebKit 360, dengan tiga tes dilewati sesuai konfigurasi. Typecheck, lint, unit test, dan build lulus.
 
+## Uji ulang CI 49048927581
+
+- Klon untuk uji transaksi bersamaan memuat definisi Storage sebelum migrasi HRD. Nama kebijakan P57 kini memakai awalan `hrd_` lewat migrasi `20261220005708`, sehingga klon membuatnya kembali saat fungsi pendukung sudah tersedia. Izin SELECT dan INSERT tetap mengikuti aturan yang sama.
+- `node scripts/ck/uji-bersamaan.mjs supabase_db_ssn-ck-jalur-3` lulus. Dua Faktur bersamaan mengubah saldo 70 menjadi 75. Wallet tiruan membuktikan klaim tunggal, pemulihan respons putus, dan batas coba lagi. SQL P57 lulus 53 pemeriksaan. Typecheck, lint, unit test, dan build lulus.
+- WebKit shard 3 berhenti sebelum tes berjalan karena registry mengembalikan `toomanyrequests: Rate exceeded` saat mengunduh Edge Runtime. Laporan blob belum terbentuk pada job itu sehingga langkah unggah ikut gagal. Uji lokal dengan image Edge dari cache lulus 11 tes WebKit, termasuk Periode gaji yang memakai Edge sungguhan, dan menghasilkan laporan blob yang bisa dibuka. Chromium 360 lulus lima tes transfer dan regresi Kompensasi. Tiga tes persiapan image Edge lulus.
+
 ## Tangkapan terang
 
 | Layar | HP | Laptop |
