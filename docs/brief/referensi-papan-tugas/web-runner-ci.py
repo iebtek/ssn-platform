@@ -525,7 +525,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                     "now": teks(p.get("sekarang")),
                     "updatedAt": waktu_json(update),
                 }
-                agent["stale"] = status != "working" and kini - update > timedelta(minutes=30)
+                agent["stale"] = status not in ("working", "done") and kini - update > timedelta(minutes=30)
             if status == "done" and pesan in ("review", "ci_start"):
                 mulai = a.get("mulai")
                 selesai_ci = waktu(ci.get("completedAt")) if ci else None

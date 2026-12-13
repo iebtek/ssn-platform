@@ -192,7 +192,8 @@ function agentNotice(agent, reference) {
 }
 
 function agentCard(agent) {
-  const card = element('article', agent.stale ? 'surface agent stale' : 'surface agent');
+  const stale = agent.status !== 'done' && agent.stale;
+  const card = element('article', stale ? 'surface agent stale' : 'surface agent');
   const head = element('header', 'agent-head');
   const status = statusPill(agentStatuses[agent.status]);
   status.classList.add('agent-status');
@@ -233,7 +234,7 @@ function agentCard(agent) {
       const bar = element('progress');
       bar.max = 100;
       bar.value = p.percent;
-      bar.setAttribute('aria-label', agent.stale ? 'Progres terakhir, data lama' : 'Progres agent');
+      bar.setAttribute('aria-label', stale ? 'Progres terakhir, data lama' : 'Progres agent');
       const meterLabel = element('div', 'meter-label');
       meterLabel.append(element('strong', '', `${p.percent}%`), p.step ? `Langkah ${p.step}` : '');
       progress.append(bar, meterLabel);
@@ -262,7 +263,7 @@ function agentCard(agent) {
     const p = agent.progress;
     if (p.now) {
       const now = element('p', 'agent-now');
-      now.append(element('strong', '', agent.stale ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
+      now.append(element('strong', '', stale || agent.status === 'done' ? 'Terakhir' : 'Sekarang'), ` · ${p.now}`);
       detail.append(now);
     }
     const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
@@ -274,7 +275,7 @@ function agentCard(agent) {
     label.dataset.tooltip = label.title;
     enableTextTooltip(label);
     update.append(label);
-    if (agent.stale) update.append(element('span', 'stale-label', '· Data lama'));
+    if (stale) update.append(element('span', 'stale-label', '· Data lama'));
     card.append(update);
   }
   if (agent.ci) {
