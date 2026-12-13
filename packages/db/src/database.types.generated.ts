@@ -755,7 +755,7 @@ isOneToOne: false
 { Args: { "p_bulan": string }; Returns: Json
                            },
 "hrd_p55_simpan":
-{ Args: { "p_bulan": string,"p_perubahan": Json }; Returns: Json
+{ Args: { "p_bulan": string,"p_pembagian"?: Json,"p_perubahan": Json }; Returns: Json
                            },
 "hrd_pemberitahuan":
 { Args: Record<PropertyKey, never>; Returns: Json

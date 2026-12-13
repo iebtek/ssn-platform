@@ -1,14 +1,6 @@
 alter table hrd.p54_penyesuaian
   add column catatan text not null default '',
-  add column revisi integer not null default 1 check (revisi > 0),
-  add constraint p55_nominal_rupiah check (
-    reward_checkpoint between 0 and 999999999999 and selisih_stok between 0 and 999999999999
-    and bonus between 0 and 999999999999 and potongan_lain between 0 and 999999999999
-  ),
-  add constraint p55_catatan check (
-    length(catatan)<=500 and ((bonus=0 and potongan_lain=0)
-      or translate(catatan,chr(160)||chr(65279),'  ') ~ '[^[:space:]]')
-  );
+  add column revisi integer not null default 1 check (revisi > 0);
 
 create table hrd.p55_riwayat_penyesuaian (
   bulan date not null,

@@ -13,12 +13,14 @@ export function rupiahValid(nilai: number) {
   return Number.isSafeInteger(nilai) && nilai >= 0 && nilai <= maksimumRupiah;
 }
 
-export function perluCatatan({ bonus, potongan_lain, catatan }: PenyesuaianGaji) {
-  return (bonus > 0 || potongan_lain > 0) && !catatan.trim();
+type NilaiTabel = Record<KolomNominal, number | string> & { catatan: string };
+
+export function perluCatatan({ bonus, potongan_lain, catatan }: NilaiTabel) {
+  return (Number(bonus) !== 0 || Number(potongan_lain) !== 0) && !catatan.trim();
 }
 
-export function penyesuaianTerisi(nilai: PenyesuaianGaji) {
-  return kolomNominal.some((kolom) => nilai[kolom] !== 0) || !!nilai.catatan.trim();
+export function penyesuaianTerisi(nilai: NilaiTabel) {
+  return kolomNominal.some((kolom) => Number(nilai[kolom]) !== 0) || !!nilai.catatan.trim();
 }
 
 export function bagiPerOutlet(jenis: JenisBagi, total: number, tim: readonly AnggotaBagi[]) {

@@ -7,7 +7,7 @@ import {
 } from "../../gaya/b/_ui/dialog";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import {
-  bagiPerOutlet, bagianAktual, rupiahValid, type JenisBagi, type PenyesuaianGaji,
+  bagiPerOutlet, bagianAktual,
 } from "../../../../../packages/domain/src/hrd/penyesuaian-gaji";
 import type { PegawaiTersaji } from "../../../../../packages/domain/src/hrd/rekap-gaji";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
@@ -15,37 +15,27 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { editRupiah, isiRupiah } from "./data";
+import { editRupiah, isiRupiah, kunciRencana, rencanaKosong, type PilihanBagi, type RencanaBagi } from "./data";
 
 const labelJenis = { reward_checkpoint: "Reward Checkpoint", selisih_stok: "Selisih stok" };
 const kolom = ["Nama", "Hari masuk", "Bagian (Rp)"];
 const kolomAngka = kolom.slice(1);
 
 type Bagian = ReturnType<typeof bagiPerOutlet>;
-type Rencana = { total: number; manual: Record<string, number> };
-type PilihanBagi = { jenis: JenisBagi; outlet: string };
 type Properti = {
   sibuk: boolean; outletAwal: string; outletOpsi: { value: string; label: string }[];
-  orang: readonly PegawaiTersaji[]; nilai: (id: string, outlet: string) => PenyesuaianGaji; checkpoint: Record<string, boolean>;
-  masukkan: (jenis: JenisBagi, bagian: Bagian) => void;
+  orang: readonly PegawaiTersaji[]; checkpoint: Record<string, boolean>;
+  pembagian: Record<string, RencanaBagi>;
+  masukkan: (rencana: RencanaBagi, bagian: Bagian) => void;
 };
 
-const kunciRencana = ({ jenis, outlet }: PilihanBagi) => jenis + "/" + outlet;
-
-function rencanaAwal(jenis: JenisBagi, tim: Parameters<typeof bagiPerOutlet>[2],
-  nilai: (id: string) => PenyesuaianGaji, sebelumnya?: Rencana): Rencana {
-  const jumlah = tim.reduce((n, { id }) => n + nilai(id)[jenis], 0);
-  const total = sebelumnya?.total ?? (rupiahValid(jumlah) ? jumlah : 0);
-  const manual = Object.fromEntries(bagiPerOutlet(jenis, total, tim)
-    .filter(({ id, nominal }) => nilai(id)[jenis] !== nominal || Object.hasOwn(sebelumnya?.manual ?? {}, id))
-    .map(({ id }) => [id, nilai(id)[jenis]]));
-  return { total, manual };
+export function berhakReward(orang: PegawaiTersaji) {
+  return orang.hasil?.komponen.berhakTunjangan === 1;
 }
 
 export function BagiPerOutlet({ sibuk, masukkan, ...props }: Properti) {
   const [buka, aturBuka] = useState(false);
   const [terakhir, aturTerakhir] = useState<PilihanBagi>();
-  const [rencanaTersimpan, aturRencanaTersimpan] = useState<Record<string, Rencana>>({});
 
   return <Dialog open={buka} onOpenChange={aturBuka}>
     <DialogTrigger render={<Button type="button" variant="outline" disabled={sibuk || !props.outletOpsi.length}>
@@ -53,35 +43,31 @@ export function BagiPerOutlet({ sibuk, masukkan, ...props }: Properti) {
     </Button>} />
     {buka && <DialogBagi {...props} awal={{
       jenis: terakhir?.jenis ?? "reward_checkpoint",
-      outlet: props.outletAwal || terakhir?.outlet || props.outletOpsi[0]?.value || "",
-    }} rencanaTersimpan={rencanaTersimpan} terapkan={(pilihan, rencana, bagian) => {
-      aturTerakhir(pilihan);
-      aturRencanaTersimpan((lama) => ({ ...lama, [kunciRencana(pilihan)]: rencana }));
-      masukkan(pilihan.jenis, bagian);
+      outlet_id: props.outletAwal || terakhir?.outlet_id || props.outletOpsi[0]?.value || "",
+    }} terapkan={(rencana, bagian) => {
+      aturTerakhir({ jenis: rencana.jenis, outlet_id: rencana.outlet_id });
+      masukkan(rencana, bagian);
       aturBuka(false);
     }} />}
   </Dialog>;
 }
 
-function DialogBagi({ awal, outletOpsi, orang, nilai, checkpoint, rencanaTersimpan, terapkan }: Omit<Properti, "sibuk" | "outletAwal" | "masukkan"> & {
-  awal: PilihanBagi; rencanaTersimpan: Record<string, Rencana>;
-  terapkan: (pilihan: PilihanBagi, rencana: Rencana, bagian: Bagian) => void;
+function DialogBagi({ awal, outletOpsi, orang, checkpoint, pembagian, terapkan }: Omit<Properti, "sibuk" | "outletAwal" | "masukkan"> & {
+  awal: PilihanBagi; terapkan: Properti["masukkan"];
 }) {
   const [pilihan, aturPilihan] = useState(awal);
   const [page, setPage] = useState(1);
-  const [drafRencana, aturDrafRencana] = useState<Record<string, Rencana>>({});
-  const { jenis, outlet } = pilihan;
+  const [drafRencana, aturDrafRencana] = useState<Record<string, RencanaBagi>>({});
+  const { jenis, outlet_id } = pilihan;
   const kunci = kunciRencana(pilihan);
-  const rewardMati = jenis === "reward_checkpoint" && !checkpoint[outlet];
+  const rewardMati = jenis === "reward_checkpoint" && !checkpoint[outlet_id];
   const tim = orang.flatMap((o) => {
-    if (rewardMati || o.outlet_id !== outlet || o.ringkasanHadir === null) return [];
-    const berhakReward = !!o.hasil?.komponen.berhakTunjangan;
-    if (jenis === "reward_checkpoint" && !berhakReward) return [];
-    return [{ id: o.id, nama: o.nama, hari: o.ringkasanHadir, berhakReward }];
+    if (rewardMati || o.outlet_id !== outlet_id || o.ringkasanHadir === null) return [];
+    if (jenis === "reward_checkpoint" && !berhakReward(o)) return [];
+    return [{ id: o.id, nama: o.nama, hari: o.ringkasanHadir, berhakReward: berhakReward(o) }];
   });
-  const rencana = rewardMati ? { total: 0, manual: {} } :
-    drafRencana[kunci] ?? rencanaAwal(jenis, tim, (id) => nilai(id, outlet), rencanaTersimpan[kunci]);
-  const bagian = bagianAktual(bagiPerOutlet(jenis, rencana.total, tim), rencana.manual);
+  const rencana = drafRencana[kunci] ?? pembagian[kunci] ?? rencanaKosong(pilihan);
+  const bagian = bagianAktual(bagiPerOutlet(jenis, rencana.total ?? 0, tim), rencana.manual);
   const aktual = bagian.reduce((n, b) => n + b.nominal, 0);
   const totalHari = tim.reduce((n, o) => n + o.hari, 0);
 
@@ -90,7 +76,7 @@ function DialogBagi({ awal, outletOpsi, orang, nilai, checkpoint, rencanaTersimp
     setPage(1);
   }
 
-  function ubah(rencanaBaru: Rencana) {
+  function ubah(rencanaBaru: RencanaBagi) {
     aturDrafRencana((lama) => ({ ...lama, [kunci]: rencanaBaru }));
   }
 
@@ -104,7 +90,7 @@ function DialogBagi({ awal, outletOpsi, orang, nilai, checkpoint, rencanaTersimp
         <span id="p55-jenis" className="text-sm font-medium">Jenis</span>
         <ToggleGroup type="single" variant="outline" aria-labelledby="p55-jenis" value={jenis} className="flex-wrap"
           onValueChange={(v) => {
-            if (v === "reward_checkpoint" || v === "selisih_stok") pilih({ jenis: v, outlet });
+            if (v === "reward_checkpoint" || v === "selisih_stok") pilih({ jenis: v, outlet_id });
           }}>
           <ToggleGroupItem value="reward_checkpoint">Reward Checkpoint (+)</ToggleGroupItem>
           <ToggleGroupItem value="selisih_stok">Selisih stok (−)</ToggleGroupItem>
@@ -113,13 +99,13 @@ function DialogBagi({ awal, outletOpsi, orang, nilai, checkpoint, rencanaTersimp
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
         <div className="grid min-w-0 gap-1">
           <label htmlFor="p55-outlet" className="text-sm font-medium">Outlet</label>
-          <Pilihan id="p55-outlet" label="Outlet pembagian" value={outlet} opsi={outletOpsi}
-            ubah={(v) => pilih({ jenis, outlet: v })} />
+          <Pilihan id="p55-outlet" label="Outlet pembagian" value={outlet_id} opsi={outletOpsi}
+            ubah={(v) => pilih({ jenis, outlet_id: v })} />
         </div>
         <div className="grid min-w-0 gap-1">
           <label htmlFor="p55-total" className="text-sm font-medium">Total {labelJenis[jenis]} Outlet</label>
           <InputAngka id="p55-total" className="bg-background text-right tabular-nums" desimal={0}
-            disabled={rewardMati} value={rewardMati ? "0" : isiRupiah(rencana.total)} ubah={(teks) => editRupiah(teks, (total) => ubah({ ...rencana, total }))} />
+            disabled={rewardMati} value={rewardMati || rencana.total === 0 ? "0" : isiRupiah(rencana.total)} ubah={(teks) => editRupiah(teks, (total) => ubah({ ...rencana, total }))} />
         </div>
       </div>
     </div>
@@ -137,8 +123,8 @@ function DialogBagi({ awal, outletOpsi, orang, nilai, checkpoint, rencanaTersimp
     </p>
     <DialogFooter>
       <DialogClose render={<TombolAksi type="button" aksi="batal">Batal</TombolAksi>} />
-      <TombolAksi type="button" aksi="simpan" utama disabled={!bagian.length}
-        onClick={() => terapkan(pilihan, rencana, bagian)}>Masukkan ke tabel</TombolAksi>
+      <TombolAksi type="button" aksi="simpan" utama disabled={!bagian.length || rencana.total === null}
+        onClick={() => terapkan(rencana, bagian)}>Masukkan ke tabel</TombolAksi>
     </DialogFooter>
   </DialogContent>;
 }

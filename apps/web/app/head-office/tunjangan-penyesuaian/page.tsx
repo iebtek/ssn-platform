@@ -5,8 +5,9 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatNumber } from "@ssn/domain";
 import {
-  kolomNominal, penyesuaianKosong, penyesuaianTerisi, perluCatatan, type PenyesuaianGaji,
+  kolomNominal, penyesuaianKosong, penyesuaianTerisi, perluCatatan, type KolomNominal, type PenyesuaianGaji,
 } from "../../../../../packages/domain/src/hrd/penyesuaian-gaji";
+import type { PegawaiTersaji } from "../../../../../packages/domain/src/hrd/rekap-gaji";
 import { periodeGaji } from "../../../../../packages/domain/src/hrd/periode-gaji";
 import { Input } from "@ssn/ui/components/input";
 import { Switch } from "@ssn/ui/components/switch";
@@ -27,10 +28,11 @@ import { useAkses } from "../../masuk/sesi";
 import { labelHari } from "../periksa-foto/data";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
 import {
-  alamat, editRupiah, isiRupiah, judul, muatPenyesuaian, simpanPenyesuaian, type NilaiTersimpan,
+  alamat, editRupiah, isiRupiah, judul, kunciRencana, muatPenyesuaian, rencanaKosong, simpanPenyesuaian,
+  type PerubahanNilai, type RencanaBagi,
 } from "./data";
 import { CatatanBaris } from "./isian";
-import { BagiPerOutlet } from "./bagi";
+import { BagiPerOutlet, berhakReward } from "./bagi";
 
 const namaKolom = {
   reward_checkpoint: "Reward Checkpoint (+)",
@@ -40,6 +42,9 @@ const namaKolom = {
 };
 const kolomAngka = ["Hari masuk", ...kolomNominal.map((k) => namaKolom[k])];
 const kolom = ["Nama", "Outlet", ...kolomAngka, "Catatan"];
+type EditBaris = Partial<PenyesuaianGaji>;
+type Draf = { nilai: Record<string, EditBaris>; pembagian: Record<string, RencanaBagi> };
+const drafKosong: Draf = { nilai: {}, pembagian: {} };
 
 function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
   const router = useRouter();
@@ -50,7 +55,7 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
   const [outlet, aturOutlet] = useState("");
   const [hanyaTerisi, aturHanyaTerisi] = useState(false);
   const [page, setPage] = useState(1);
-  const [draf, aturDraf] = useState<Record<string, PenyesuaianGaji>>({});
+  const [draf, aturDraf] = useState<Draf>(drafKosong);
   const [hasilSimpan, aturHasilSimpan] = useState<Awaited<ReturnType<typeof simpanPenyesuaian>>>();
   const [sibuk, aturSibuk] = useState(false);
   const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean }>();
@@ -66,45 +71,62 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
   const outletOpsi = [...new Map(daftar.map((o) => [o.outlet_id, o.outlet]))]
     .sort(([a], [b]) => a.localeCompare(b, "id")).map(([value, label]) => ({ value, label }));
   const kata = cari.trim().toLocaleLowerCase("id");
-  function nilai(id: string, outletId: string) {
-    const baris = draf[id] ?? tersimpan[id] ?? penyesuaianKosong;
-    return checkpoint[outletId] ? baris : { ...baris, reward_checkpoint: 0 };
+  const pembagian = penyimpanan?.pembagian ?? {};
+  const rewardAktif = (orang: PegawaiTersaji) => !!checkpoint[orang.outlet_id] && berhakReward(orang);
+  function nilai(orang: PegawaiTersaji) {
+    const baris = { ...(tersimpan[orang.id] ?? penyesuaianKosong), ...draf.nilai[orang.id] };
+    return rewardAktif(orang) ? baris : { ...baris, reward_checkpoint: 0 };
   }
   const tampil = daftar.filter((o) => (!outlet || outlet === o.outlet_id)
-    && o.nama.toLocaleLowerCase("id").includes(kata) && (!hanyaTerisi || penyesuaianTerisi(nilai(o.id, o.outlet_id))));
-  const terisi = daftar.filter((o) => penyesuaianTerisi(nilai(o.id, o.outlet_id))).length;
-  const kurangCatatan = daftar.filter((o) => perluCatatan(nilai(o.id, o.outlet_id))).length;
-  const berubah = Object.keys(draf).length > 0;
+    && o.nama.toLocaleLowerCase("id").includes(kata) && (!hanyaTerisi || penyesuaianTerisi(nilai(o))));
+  const terisi = daftar.filter((o) => penyesuaianTerisi(nilai(o))).length;
+  const kurangCatatan = daftar.filter((o) => draf.nilai[o.id] && perluCatatan(nilai(o))).length;
+  const berubah = Object.keys(draf.nilai).length > 0 || Object.keys(draf.pembagian).length > 0;
 
   function pindah(b: string) {
     if (b !== bulan.slice(0, 7)) konfirmasi.batal(berubah, () => router.replace(alamat + "?bulan=" + b));
   }
 
-  function ubahBanyak(perubahan: Record<string, Partial<PenyesuaianGaji>>) {
+  function ubahBanyak(perubahan: Record<string, EditBaris>,
+    buatRencana?: (sebelum: Draf["pembagian"]) => RencanaBagi | undefined) {
     aturPesan(undefined);
     aturDraf((sebelum) => {
-      const lanjut = { ...sebelum };
+      const lanjut = { ...sebelum.nilai };
       for (const [id, edit] of Object.entries(perubahan)) {
         const asal = tersimpan[id] ?? penyesuaianKosong;
-        const baru = { ...(sebelum[id] ?? asal), ...edit };
-        if (kolomNominal.every((k) => baru[k] === asal[k]) && baru.catatan === asal.catatan) delete lanjut[id];
-        else lanjut[id] = baru;
+        const baru = { ...lanjut[id], ...edit };
+        for (const k of [...kolomNominal, "catatan"] as const) {
+          if (baru[k] === asal[k]) delete baru[k];
+        }
+        if (Object.keys(baru).length) lanjut[id] = baru;
+        else delete lanjut[id];
       }
-      return lanjut;
+      const rencana = buatRencana?.(sebelum.pembagian);
+      return { nilai: lanjut, pembagian: rencana
+        ? { ...sebelum.pembagian, [kunciRencana(rencana)]: rencana } : sebelum.pembagian };
     });
   }
 
-  const ubah = (id: string, perubahan: Partial<PenyesuaianGaji>) => ubahBanyak({ [id]: perubahan });
+  function ubahNominal(orang: PegawaiTersaji, kolom: KolomNominal, nominal: number) {
+    ubahBanyak({ [orang.id]: { [kolom]: nominal } }, (sebelum) => {
+      if (kolom !== "reward_checkpoint" && kolom !== "selisih_stok") return;
+      const pilihan = { jenis: kolom, outlet_id: orang.outlet_id };
+      const kunci = kunciRencana(pilihan);
+      const rencana = sebelum[kunci] ?? pembagian[kunci] ?? rencanaKosong(pilihan);
+      if (rencana.manual[orang.id] === nominal) return;
+      return { ...rencana, manual: { ...rencana.manual, [orang.id]: nominal } };
+    });
+  }
 
   async function simpan() {
     if (!bolehUbah || sibuk || !berubah || kurangCatatan) return;
     aturSibuk(true);
     aturPesan(undefined);
     try {
-      const perubahan = Object.fromEntries(Object.entries(draf).map(([id, isian]): [string, NilaiTersimpan] =>
+      const perubahan = Object.fromEntries(Object.entries(draf.nilai).map(([id, isian]): [string, PerubahanNilai] =>
         [id, { ...isian, revisi: tersimpan[id]?.revisi ?? 0 }]));
-      aturHasilSimpan(await simpanPenyesuaian(bulan, perubahan));
-      aturDraf({});
+      aturHasilSimpan(await simpanPenyesuaian(bulan, perubahan, draf.pembagian));
+      aturDraf(drafKosong);
       aturPesan({ teks: "Penyesuaian tersimpan." });
     } catch (error: unknown) {
       aturPesan({ teks: error instanceof Error ? error.message : "Penyesuaian belum tersimpan.", gagal: true });
@@ -144,8 +166,9 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
           konfirmasi.batal(true, () => router.push(urlPeriode(bulan, "rekap")));
         }}>Buka Rekap gaji</Link>
       {bolehUbah && hasil.data && <BagiPerOutlet sibuk={sibuk} outletAwal={outlet} outletOpsi={outletOpsi}
-        orang={daftar} nilai={nilai} checkpoint={checkpoint} masukkan={(jenis, bagian) =>
-          ubahBanyak(Object.fromEntries(bagian.map(({ id, nominal }) => [id, { [jenis]: nominal }])))}
+        orang={daftar} checkpoint={checkpoint} pembagian={{ ...pembagian, ...draf.pembagian }}
+        masukkan={(rencana, bagian) => ubahBanyak(Object.fromEntries(
+          bagian.map(({ id, nominal }) => [id, { [rencana.jenis]: nominal }])), () => rencana)}
       />}
     </div>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
@@ -163,17 +186,17 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
       </>}
       rows={tampil.map((orang) => {
         const id = orang.id;
-        const baris = nilai(id, orang.outlet_id);
-        return { id, berubah: !!draf[id], sel: [
+        const baris = nilai(orang);
+        return { id, berubah: !!draf.nilai[id], sel: [
           <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{orang.nama}</TeksSel>,
           orang.outlet, orang.ringkasanHadir === null ? "—" : formatNumber(orang.ringkasanHadir),
-          ...kolomNominal.map((k) => bolehUbah && (k !== "reward_checkpoint" || checkpoint[orang.outlet_id])
+          ...kolomNominal.map((k) => bolehUbah && (k !== "reward_checkpoint" || rewardAktif(orang))
             ? <InputAngka key={k} aria-label={namaKolom[k] + " " + orang.nama}
               className="w-28 bg-background text-right tabular-nums" desimal={0} disabled={sibuk}
-              value={isiRupiah(baris[k])} ubah={(teks) => editRupiah(teks, (n) => ubah(id, { [k]: n }))} />
-            : k === "reward_checkpoint" && !checkpoint[orang.outlet_id] ? "0" : isiRupiah(baris[k]) || "—"),
+              value={isiRupiah(baris[k])} ubah={(teks) => editRupiah(teks, (n) => ubahNominal(orang, k, n))} />
+            : k === "reward_checkpoint" && !rewardAktif(orang) ? "0" : isiRupiah(baris[k]) || "—"),
           <CatatanBaris key="catatan" nama={orang.nama} nilai={baris.catatan} bacaSaja={!bolehUbah}
-            wajib={perluCatatan(baris)} sibuk={sibuk} ubah={(catatan) => ubah(id, { catatan })} />,
+            wajib={perluCatatan(baris)} sibuk={sibuk} ubah={(catatan) => ubahBanyak({ [id]: { catatan } })} />,
         ] };
       })} />
     {bolehUbah && hasil.data && <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">
