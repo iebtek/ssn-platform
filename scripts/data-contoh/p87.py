@@ -63,11 +63,12 @@ def kueri(aksi):
     if aksi == "cek":
         return (
             "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;\n" + INISIASI
-            + f"WITH p87_rencana AS ({sql('rencana')}), ringkasan AS ({sql('keadaan')})\n"
-            + "SELECT to_jsonb(r) - ARRAY['tertaut','keadaan'] "
-              "|| jsonb_build_object('status','cek','tertahan',0,"
-              "'aman', keadaan <> 'benturan' AND lokasi AND terbuka AND jendela) FROM ringkasan r;\n"
-              "COMMIT;\n"
+            + f"WITH p87_rencana AS ({sql('rencana')}), p87_keadaan AS ({sql('keadaan')}), "
+              f"ringkasan AS ({sql('keamanan')})\n"
+            + "SELECT to_jsonb(r) - ARRAY['tertaut','keadaan','pemicu','rujukan'] "
+              "|| jsonb_build_object('status','cek','tertahan',0, 'aman', "
+              "keadaan <> 'benturan' AND lokasi AND terbuka AND jendela AND pemicu AND NOT rujukan) "
+              "FROM ringkasan r;\nCOMMIT;\n"
         )
     if aksi not in ("isi", "hapus"):
         raise Ditolak("aksi_tidak_valid")
@@ -75,7 +76,9 @@ def kueri(aksi):
         "BEGIN ISOLATION LEVEL SERIALIZABLE;\n" + INISIASI
         + f"CREATE TEMP VIEW p87_rencana AS {sql('rencana')};\n"
         + f"CREATE TEMP VIEW p87_keadaan AS {sql('keadaan')};\n"
-        + sql(aksi) + "\nCOMMIT;\n"
+        + f"CREATE TEMP VIEW p87_keamanan AS {sql('keamanan')};\n"
+        + "\n".join(sql(nama) for nama in ("persiapan", aksi, "laporan"))
+        + "\nCOMMIT;\n"
     )
 
 
