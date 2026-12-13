@@ -7,7 +7,7 @@ Judul commit per butir tercatat di [DEV-P88](DEV-P88.md).
 | BUG | Status | Bukti |
 |---|---|---|
 | BUG-38 | Lulus lokal pada cakupan uji | P48 menguji Owner dan HRD lewat RPC, Manager/Crew ditolak, perubahan bukti, periode terkunci, alasan, pengiriman ulang, serta jejak akun asli dan peran pelaku. `p88-foto.spec.ts` menguji putusan tunggal dan massal Owner, Batal, alasan kosong, klik ganda, baris terkunci, serta label Owner di rincian. |
-| BUG-39 | Lulus lokal pada cakupan uji | Owner memilih 1 A dan 2 A. P48/P52 memeriksa payload aktif dan nilai lama. P54/P55 serta unit domain menguji nilai atribut nonnol dan enam kejadian, kombinasi denda Telat, TF 1 beku, Banding TF 2 satu kali dan arsip tertutup. P58 menguji versi dan lonceng lokal untuk perubahan atribut saja dan perubahan sah bersamaan. Uji peningkatan membandingkan data yang tersimpan sebelum dan sesudah migrasi. |
+| BUG-39 | Lulus lokal pada cakupan uji | Owner memilih 1 A dan 2 A. P48/P52 memeriksa payload aktif dan nilai lama. P54/P55 serta unit domain menguji nilai atribut nonnol dan enam kejadian, kombinasi denda Telat, TF 1 beku, Banding TF 2 satu kali dan arsip tertutup. P58 menguji versi dan lonceng lokal untuk perubahan atribut saja dan perubahan sah bersamaan, termasuk TF 2 terbayar. Uji peningkatan membandingkan data yang tersimpan sebelum dan sesudah migrasi. |
 | BUG-40 | Lulus lokal | `p88-status-foto.spec.ts` membandingkan ikon dan warna filter dengan baris untuk Menunggu HRD, Selesai · OK, Ditolak dan Perlu dicek. |
 | BUG-41 | Lulus lokal pada cakupan aksi yang disetujui | SQL menguji Owner untuk putusan hari tunggal dan massal, isi pulang dan putus shift Freelance, simpan Tunjangan/Penyesuaian, dan dua koreksi alpa. Server memeriksa alasan, kunci periode, status dan bukti yang berlaku serta mencatat akun pelaku. Manager, Finance, dan Crew tetap ditolak pada tindakan yang tidak diberikan kepada perannya. |
 | BUG-42 | Lulus lokal pada cakupan uji | `p88-ringkasan-absen.spec.ts` memeriksa Hadir 2, tepat waktu 1, Telat 1 kali dan 10 menit, Alpa/Izin/Sakit masing-masing 1, Total jam 15 j 50 m, dan Libur di tabel. Angka bulan tetap setelah pindah tab. Kasus 30 hari Libur pada BUG-44 memeriksa tampilan saat Hadir nol. |
@@ -18,20 +18,20 @@ Judul commit per butir tercatat di [DEV-P88](DEV-P88.md).
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test` dan `pnpm build` lulus. Build browser lokal dengan webpack juga lulus. Unit dan skrip tes paket lulus 831 pemeriksaan dengan dua skip. Lint mencatat tiga peringatan lama tanpa error.
 - Instalasi bersih Supabase tanpa seed lulus. Uji peningkatan dari 20261221008601 menerapkan empat migrasi P88 dan membandingkan empat data sintetis lama. Jejak atribut, TF 1 beku, isi slip, dan arsip tertutup tetap identik pada kolom asal.
-- Tes SQL gabungan dari database bersih lulus 3.435 pemeriksaan dalam 89 berkas. Eksekusi sebelumnya pada basis data yang sudah dipakai browser gagal di empat berkas P15 yang mengharapkan kondisi awal.
+- Tes SQL gabungan dari database bersih lulus 3.455 pemeriksaan dalam 89 berkas. Eksekusi sebelumnya pada basis data yang sudah dipakai browser gagal di empat berkas P15 yang mengharapkan kondisi awal.
 - Paket akhir melewati 182 tes regresi dan 291 tes pagination di Chromium 360, Chromium 1280, serta WebKit 360. Sepuluh tes yang dibatasi ke profil tertentu dilewati sesuai konfigurasinya. Tes cepat Chromium 360 lulus 9/9. Putaran Januari sebelumnya mencatat satu kegagalan sementara ketika mengukur posisi kontrol Jadwal P86. Tes itu lulus pada dua pengulangan terpisah dan pada paket akhir.
 
 ## Penjadwal slip BUG-39
 
 `SSN_JALUR=1 node tests/p88-penjadwal-slip.mjs` menjalankan rutin yang terdaftar pada cron PostgreSQL lokal. Rutin mengirim permintaan lewat pg_net menuju Edge Function lokal, lalu tes memeriksa HTTP 204 dan membaca kembali versi serta lonceng dari database. Edge Function menolak permintaan tanpa penanda penjadwal. Tes memicu rutin secara langsung agar tidak bergantung pada waktu tunggu cron lima menit.
 
-Dua subjek sintetis memiliki enam kejadian atribut lama dan denda telat nonnol. Siklus pertama membiarkan empat slip versi lama dan jumlah lonceng tetap identik. Setelah satu bonus sah masuk, siklus berikutnya menghasilkan tepat satu revisi dan satu lonceng. Isi versi lama dan arsip tertutup tetap sama. Revisi memakai denda atribut nol serta nominal TF 1 beku yang sama. Menjalankan siklus lagi tidak menambah versi atau lonceng.
+Dua subjek sintetis memiliki enam kejadian atribut lama dan denda telat nonnol. Siklus pertama membiarkan empat slip versi lama dan jumlah lonceng tetap identik. Setelah satu bonus sah masuk, siklus berikutnya menghasilkan tepat satu revisi dan satu lonceng. Isi versi lama dan arsip tertutup tetap sama. Revisi TF 2 terbayar mempertahankan denda dan bagian historisnya, nominal TF 1 beku serta rinciannya tetap sama. Pengembalian hanya lewat Penyesuaian dan tercatat satu kali. Menjalankan siklus lagi tidak menambah versi atau lonceng.
 
 ### Regresi versi campuran
 
-Payload lama tanpa pembanding gagal pada pgTAP sebelum perubahan karena menerbitkan versi baru. Sesudah perubahan, 89 berkas pgTAP dan 3.444 pemeriksaan lulus. Tes mencakup payload lama, lonceng, perubahan sah, penutupan atomik, nominal TF 2 terbayar yang menunggu keputusan Owner dan arsip lama.
+Payload lama tanpa pembanding gagal pada pgTAP sebelum perubahan karena menerbitkan versi baru. Sesudah perubahan, 89 berkas pgTAP dan 3.455 pemeriksaan lulus. Tes mencakup payload lama, lonceng, perubahan sah, penutupan atomik, nominal TF 2 terbayar dengan potongan historis, Penyesuaian satu kali dan arsip lama.
 
-Fixture penjadwal menjalankan Edge dari P86 terhadap database P88, lalu menggantinya dengan Edge dari cabang P88. Cron dan baca pada Edge lama mempertahankan versi serta lonceng, termasuk ketika bonus baru tersimpan. Tutup lama mengembalikan HTTP 409 dan periode tetap terbuka. Dengan Edge baru, bonus sah terbit sekali. Uji penutupan dan pembacaan ulang membandingkan versi, lonceng, TF 1 beku dan slip tersimpan. Perubahan nominal slip setelah TF 2 terbayar dengan denda masih menunggu Owner.
+Fixture penjadwal menjalankan Edge dari P86 terhadap database P88, lalu menggantinya dengan Edge dari cabang P88. Cron dan baca pada Edge lama mempertahankan versi serta lonceng, termasuk ketika bonus baru tersimpan. Tutup lama mengembalikan HTTP 409 dan periode tetap terbuka. Dengan Edge baru, bonus sah terbit sekali dan membawa potongan historis. Penyesuaian pengembalian tercatat sekali, lalu revisi berikut hanya membawa selisih sah. Uji penutupan dan pembacaan ulang membandingkan versi, lonceng, TF 1 beku, rincian dan slip tersimpan.
 
 ## Regresi BUG-41 · Tiga aksi Owner
 
@@ -133,7 +133,6 @@ Tes cepat akhir lulus 50/50. Typecheck, lint, unit, build standar, dan build den
 ## Belum terbukti
 
 - Pengukuran memakai respons dan sesi sintetis lokal. Cakupan akun nyata, riwayat produksi, kondisi perangkat fisik dan penempatan hotfix pada lingkungan rilis belum diperiksa.
-- Keputusan nominal slip ketika TF 2 sudah dibayar dengan denda atribut dan ada perubahan sah masih menunggu Owner. Uji lokal membuktikan penahanan versi dalam kasus tersebut dan rekonsiliasi nominal TF 1 beku.
 
 ### Lingkungan
 - Belum ada uji kamera, GPS, iPhone, Google atau akun nyata. Tes lokal memakai data sintetis. Pratinjau cabang dan CI berada di luar putaran uji lokal.

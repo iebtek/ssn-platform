@@ -168,6 +168,14 @@ try {
     assert.equal(respons.status, 200, "Pembacaan periode harus tetap berfungsi.");
     return respons.json();
   }
+  async function simpanPenyesuaian(id, revisi, bonus, catatan) {
+    const respons = await fetch(urlLokal + "/rest/v1/rpc/hrd_p55_simpan", {
+      method: "POST", signal: AbortSignal.timeout(15000), headers: aksesHrd,
+      body: JSON.stringify({ p_bulan: bulanBuka, p_perubahan: { [id]: { revisi, bonus, catatan } } }),
+    });
+    assert.equal(respons.status, 200, "Penyesuaian resmi harus tersimpan melalui RPC P55.");
+    return (await respons.json()).nilai[id].revisi;
+  }
   await mulaiEdge(true);
 
   // Semua identitas dan tujuan HTTP dibuat khusus untuk jalur sintetis ini.
@@ -182,6 +190,7 @@ try {
     with fixture(id,akun,alamat) as (values ${identitas})
     insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
       select id,akun::uuid,'01','Crew Uji Penjadwal','Staff',true,true,date '2025-01-01' from fixture;
+    update hrd.karyawan set skema_manual='probation' where id=${sqlLiteral(pegawai[1])};
     insert into hrd.gaji_tarif_umum(berlaku_mulai,outlet,ck)
     values (date '2025-04-01',
       '{"tarif_jam":4000,"transport_harian":4000,"uang_makan_harian":10000,"lembur_harian":10000,"tunjangan_spv":250000,"tunjangan_wakil_spv":150000,"denda_atribut":5000}',
@@ -200,17 +209,28 @@ try {
       select distinct 'hari','crew',a.subjek_id,a.tanggal,'sah',k.akun_id
       from hrd.absen_kejadian a join hrd.karyawan k on k.id=a.subjek_id
       where a.subjek_id in (${daftarSql(pegawai)});
-    insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal)
-      select b,k.id,29000 from hrd.karyawan k cross join (values (date '${bulanBuka}'),(date '${bulanTutup}')) bulan(b)
-      where k.id in (${daftarSql(pegawai)});
     commit;
   `);
   dataUji = true;
   for (const bulan of [bulanBuka, bulanTutup]) {
     const isi = isiLama(bulan);
     assert.equal(isi.length, 2);
-    const values = isi.map((baris) => `('${bulan}',${sqlLiteral(baris.id)},1,statement_timestamp(),${sqlLiteral(JSON.stringify(baris))}::jsonb)`);
-    sql(`insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi) values ${values.join(",")};`);
+    for (const baris of isi) {
+      const karyawan = sqlLiteral(baris.id);
+      const { tf1, tf2 } = baris.nominalTercatat;
+      const tanggalTf1 = bulan.slice(0, 8) + "19";
+      const tanggalTf2 = bulan.slice(0, 8) + "20";
+      sql(`insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal) values ('${bulan}',${karyawan},${tf1});
+        insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
+          values ('${bulan}',${karyawan},1,'dibayar','${tanggalTf1} 12:00+07',${tf1});`);
+      if (baris.id === pegawai[1]) {
+        sql(`insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
+          values ('${bulan}',${karyawan},2,'dibayar','${tanggalTf2} 12:00+07',${tf2});`);
+      }
+      const slip = { ...baris, tanggalTf1, tanggalTf2, tf1Dibekukan: true };
+      sql(`insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
+        values ('${bulan}',${karyawan},1,statement_timestamp(),${sqlLiteral(JSON.stringify(slip))}::jsonb);`);
+    }
   }
   const arsip = sumberPeriode(bulanTutup);
   const snapshotArsip = bekukanRekapGaji(
@@ -220,6 +240,16 @@ try {
       ${sqlLiteral(JSON.stringify(snapshotArsip))},${sqlLiteral(JSON.stringify(arsip.sumber))});`);
   const awal = bacaSlip();
   const loncengAwal = bacaLonceng();
+  const slipAwal = (id) => awal.find(({ bulan, karyawan }) => bulan === bulanBuka && karyawan === id).isi;
+  const bayar = () => sql(`select jsonb_agg(to_jsonb(t) order by bulan,karyawan_id,tahap)
+    from hrd.p54_transfer_resmi t where karyawan_id in (${daftarSql(pegawai)});`);
+  const bayarAwal = bayar();
+  const awalBayar = slipAwal(pegawai[1]);
+  const historis = awalBayar.hasil.komponen;
+  assert.equal(historis.dendaAtribut, 60000);
+  sql(`update hrd.gaji_tarif_umum set outlet=jsonb_set(outlet,'{denda_atribut}','7000')
+    where berlaku_mulai='2025-04-01';`);
+  assert.equal(isiLama(bulanBuka).find((orang) => orang.id === pegawai[1]).hasil.komponen.dendaAtribut, 84000);
   const alamat = "http://supabase_kong_" + jalur.id + ":8000";
   sql(`begin;
     select vault.create_secret(${sqlLiteral(alamat)},'${namaVault[0]}');
@@ -235,8 +265,13 @@ try {
   assert.equal(sql(`select count(*) from hrd.p54_periode_tutup where bulan='${bulanBuka}';`), "0");
   assert.deepEqual(bacaSlip(), awal, "Penjadwal, baca, dan tutup dari Edge lama mempertahankan slip.");
   assert.equal(bacaLonceng(), loncengAwal, "Penonaktifan atribut saja tidak memicu lonceng.");
-  sql(`insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus,catatan)
-    values ('${bulanBuka}',${sqlLiteral(pegawai[1])},1500,'Penyesuaian fixture penjadwal');`);
+  await mulaiEdge(false);
+  await siklus();
+  await bacaPeriode();
+  assert.deepEqual(bacaSlip(), awal, "Tarif atribut berbeda saja tidak mengubah slip terbayar atau belum dibayar.");
+  assert.equal(bacaLonceng(), loncengAwal);
+  await mulaiEdge(true);
+  assert.equal(await simpanPenyesuaian(pegawai[1], 0, 1500, "Bonus uji penjadwal"), 1);
   await siklus();
   await bacaPeriode();
   assert.deepEqual(bacaSlip(), awal, "Perubahan sah menunggu pemanggil yang dapat menghitung pembanding.");
@@ -251,39 +286,61 @@ try {
   assert.equal(revisi[0].bulan, bulanBuka);
   assert.equal(revisi[0].karyawan, pegawai[1]);
   assert.equal(revisi[0].isi.hasil.komponen.bonus, 1500);
-  assert.equal(revisi[0].isi.hasil.komponen.dendaAtribut, 0);
-  assert.equal(revisi[0].isi.nominalTercatat.tf1, 29000);
-  assert.equal(revisi[0].isi.tf1Dibekukan, true);
+  const hasil = revisi[0].isi;
+  assert.equal(hasil.hasil.komponen.dendaAtribut, historis.dendaAtribut);
+  assert.equal(hasil.atributHistorisTf2, 18000);
+  assert.equal(hasil.nominalTercatat.tf2, awalBayar.nominalTercatat.tf2 + 1500);
+  assert.equal(hasil.nominalTercatat.tf1, awalBayar.nominalTercatat.tf1);
+  assert.equal(hasil.rincianTf1Beku.dendaAtribut, historis.dendaAtribut);
+  assert.equal(hasil.rincianTf1Beku.gajiPokokBersih, historis.gajiPokokBersih);
+  assert.equal(hasil.tf1Dibekukan, true);
   assert.equal(bacaLonceng(), loncengAwal + 1);
   await siklus();
   assert.deepEqual(bacaSlip(), akhir, "Siklus ulang tidak menambah revisi.");
   assert.equal(bacaLonceng(), loncengAwal + 1);
   const denganRevisi = await bacaPeriode();
   assert.equal(denganRevisi.slip[pegawai[1]].versi, 2);
-  sql(`insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus,catatan)
-    values ('${bulanBuka}',${sqlLiteral(pegawai[0])},2000,'Penyesuaian fixture baca');`);
+  const bonusDanPengembalian = 1500 + historis.dendaAtribut;
+  const catatan = "Pengembalian denda atribut lewat Penyesuaian uji";
+  assert.equal(await simpanPenyesuaian(pegawai[1], 1, bonusDanPengembalian, catatan), 2);
+  assert.equal(await simpanPenyesuaian(pegawai[1], 1, bonusDanPengembalian, catatan), 2);
+  assert.equal(await simpanPenyesuaian(pegawai[0], 0, 2000, "Bonus uji TF 2 terbuka"), 1);
   for (let i = 0; i < 2; i++) {
     const melaluiBaca = await bacaPeriode();
+    const resmiBayar = melaluiBaca.slip[pegawai[1]];
+    assert.equal(resmiBayar.versi, 3);
+    assert.equal(resmiBayar.isi.nominalTercatat.tf2, hasil.nominalTercatat.tf2 + historis.dendaAtribut);
+    assert.equal(resmiBayar.isi.hasil.komponen.dendaAtribut, historis.dendaAtribut);
     const slip = melaluiBaca.slip[pegawai[0]];
     assert.equal(slip.versi, 2);
     assert.equal(slip.isi.hasil.komponen.bonus, 2000);
-    assert.equal(bacaLonceng(), loncengAwal + 2);
+    assert.equal(slip.isi.hasil.komponen.dendaAtribut, 0);
+    assert.equal(slip.isi.nominalTercatat.tf1, slipAwal(pegawai[0]).nominalTercatat.tf1);
+    assert.equal(slip.isi.rincianTf1Beku.dendaAtribut, slipAwal(pegawai[0]).hasil.komponen.dendaAtribut);
+    assert.equal(slip.isi.nominalTercatat.tf2, melaluiBaca.orang.find((o) => o.id === pegawai[0]).nominal.tf2);
+    assert.equal(bacaLonceng(), loncengAwal + 3);
   }
-  sql(`update hrd.p54_penyesuaian set bonus=2500 where bulan='${bulanBuka}' and karyawan_id=${sqlLiteral(pegawai[1])};`);
+  assert.equal(sql(`select count(*) from hrd.p55_riwayat_penyesuaian where
+    bulan='${bulanBuka}' and karyawan_id=${sqlLiteral(pegawai[1])} and sesudah->>'catatan'=${sqlLiteral(catatan)};`), "1");
+  assert.equal(await simpanPenyesuaian(pegawai[1], 2, bonusDanPengembalian + 500, "Bonus berikutnya"), 3);
   const tandaTutup = sql(`select hrd.p57_tanda_gaji('${bulanBuka}');`);
   const responsTutup = await periode("tutup", bulanBuka, tandaTutup);
   assert.equal(responsTutup.status, 200, "Edge baru menyimpan perubahan sah sebelum mengarsipkan.");
   const tertutup = await responsTutup.json();
   assert.ok(tertutup.ditutup);
-  assert.equal(tertutup.slip[pegawai[1]].versi, 3);
-  assert.equal(tertutup.slip[pegawai[1]].isi.hasil.komponen.bonus, 2500);
-  assert.equal(bacaLonceng(), loncengAwal + 3);
+  assert.equal(tertutup.slip[pegawai[1]].versi, 4);
+  assert.equal(tertutup.slip[pegawai[1]].isi.nominalTercatat.tf2, hasil.nominalTercatat.tf2 + historis.dendaAtribut + 500);
+  assert.equal(tertutup.slip[pegawai[1]].isi.hasil.komponen.dendaAtribut, historis.dendaAtribut);
+  assert.deepEqual(tertutup.slip[pegawai[1]].isi.rincianTf1Beku, hasil.rincianTf1Beku);
+  assert.equal(bacaLonceng(), loncengAwal + 4);
+  assert.equal(bayar(), bayarAwal, "Revisi tidak mengubah transaksi transfer.");
   const slipTertutup = bacaSlip();
   assert.equal((await periode("tutup", bulanBuka, tandaTutup)).status, 200);
   assert.equal((await bacaPeriode(bulanTutup)).slip[pegawai[0]].versi, 1);
   assert.deepEqual(bacaSlip(), slipTertutup);
-  assert.equal(bacaLonceng(), loncengAwal + 3);
-  console.log("Penjadwal P88 lulus: Edge lama lalu baru, cron, baca, tutup, arsip, TF 1 beku, versi dan lonceng.");
+  assert.deepEqual(slipTertutup.filter(({ versi }) => versi === 1), awal);
+  assert.equal(bacaLonceng(), loncengAwal + 4);
+  console.log("Penjadwal P88 lulus: Edge lama dan baru, cron, baca, tutup, arsip, denda historis TF 2, TF 1 beku dan Penyesuaian sekali.");
 } finally {
   if (edge?.exitCode === null) edge.kill();
   if (vaultUji) sql(`delete from vault.secrets where name in (${daftarSql(namaVault)});`);
@@ -292,6 +349,8 @@ try {
     delete from hrd.p54_periode_tutup where (bulan='${bulanTutup}' and tanda_sumber='fixture-p88')
       or (bulan='${bulanBuka}' and ditutup_oleh=${sqlLiteral(idHrd)});
     delete from hrd.p54_slip_resmi where karyawan_id in (${daftarSql(pegawai)});
+    delete from hrd.p55_riwayat_penyesuaian where karyawan_id in (${daftarSql(pegawai)});
+    delete from hrd.p54_transfer_resmi where karyawan_id in (${daftarSql(pegawai)});
     delete from hrd.p54_penyesuaian where karyawan_id in (${daftarSql(pegawai)});
     delete from hrd.p54_tf1_beku where karyawan_id in (${daftarSql(pegawai)});
     delete from hrd.p48_putusan where subjek in (${daftarSql(pegawai)});

@@ -37,7 +37,8 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
 }) {
   const c = orang.hasil?.komponen;
   const nominal = orang.nominalTercatat ?? c;
-  const rincianTf1Berubah = orang.tf1Dibekukan && nominal?.tf1 !== c?.tf1;
+  const rincianTf1 = orang.rincianTf1Beku?.tf1 === nominal?.tf1 ? orang.rincianTf1Beku ?? c : c;
+  const rincianTf1Berubah = orang.tf1Dibekukan && nominal?.tf1 !== rincianTf1?.tf1;
   return <Card role="region" aria-label="Format gaji" className="min-w-0">
     <CardHeader>
       <CardTitle>
@@ -57,7 +58,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
         <NilaiGaji label="Outlet" nilai={orang.outlet} />
         <NilaiGaji label="Jabatan" nilai={orang.jabatan} />
       </dl>
-      {c ? <>
+      {c && rincianTf1 ? <>
         <section className="grid gap-2 rounded-lg border p-3">
           <h3 className="font-semibold">Kehadiran</h3>
           <dl className="grid gap-1.5 text-sm">
@@ -70,8 +71,8 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
         </section>
         <div className="grid min-w-0 items-start gap-3 lg:grid-cols-2">
           <BagianTransfer tahap={1} tanggal={orang.tanggalTf1} total={nominal?.tf1 ?? null} beku={rincianTf1Berubah} baris={[
-            ["Gaji pokok bruto", c.gajiBruto], ["Denda telat", -c.dendaTelat], ["Denda atribut", -c.dendaAtribut],
-            ["Gaji pokok bersih", c.gajiPokokBersih],
+            ["Gaji pokok bruto", rincianTf1.gajiBruto], ["Denda telat", -rincianTf1.dendaTelat],
+            ["Denda atribut", -rincianTf1.dendaAtribut], ["Gaji pokok bersih", rincianTf1.gajiPokokBersih],
           ]} />
           <BagianTransfer tahap={2} tanggal={orang.tanggalTf2} total={nominal?.tf2 ?? null} baris={[
             ["Sisa gaji pokok", c.sisaGajiPokok], ["Transport", c.transport], ["Uang makan", c.makan],
