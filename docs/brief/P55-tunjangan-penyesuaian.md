@@ -17,7 +17,7 @@ Baca: `docs/brief/P46-P60-aturan-bersama.md`, antrean paket 10, mockup final `do
 
 ## Wilayah berkas
 
-- Halaman baru Tunjangan/Penyesuaian di `apps/web/app/head-office/`, menu `apps/web/app/gaya/workspaces.ts`, `packages/domain/src/hrd/`, migrasi P55 `20261211005500`–`20261211005599`, tipe DB, tes dan DEV/QA P55.
+- Halaman baru Tunjangan/Penyesuaian di `apps/web/app/head-office/`, menu `apps/web/app/gaya/workspaces.ts`, `packages/domain/src/hrd/`, migrasi P55 `20261219005500`–`20261219005599` (diperbarui 13 Des: harus lebih besar dari migrasi P54 `20261218005402` yang sudah di main), tipe DB, tes dan DEV/QA P55.
 
 ## Selesai bila
 
