@@ -1,7 +1,6 @@
 "use client";
 
 import { Suspense, useCallback, useState } from "react";
-import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { formatNumber } from "@ssn/domain";
 import {
@@ -12,7 +11,6 @@ import { periodeGaji } from "../../../../../packages/domain/src/hrd/periode-gaji
 import { Input } from "@ssn/ui/components/input";
 import { Switch } from "@ssn/ui/components/switch";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
-import { urlPeriode } from "../../_hrd/gaji/data";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -148,8 +146,7 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
         {terkunci && <Status nilai="Ditutup" varian="Final" />}
       </div>
       <p className="text-sm text-muted-foreground">
-        Isi sebelum TF 2 ({labelHari(periodeGaji(bulan).tf2)}). Nilai tetap per karyawan ada di{" "}
-        <Link href="/head-office/pengaturan-gaji/" className="text-primary underline">Pengaturan gaji</Link>.
+        Isi sebelum TF 2 ({labelHari(periodeGaji(bulan).tf2)}).
       </p>
     </header>
     <div className="flex flex-wrap gap-2">
@@ -160,12 +157,6 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
         ubah={(t) => pindah(t === sekarang.slice(0, 4) ? sekarang : t + bulan.slice(4, 7))}
         opsi={Array.from({ length: Number(sekarang.slice(0, 4)) - 1899 }, (_, i) => String(Number(sekarang.slice(0, 4)) - i))
           .map((t) => ({ value: t, label: t }))} />
-      <Link href={urlPeriode(bulan, "rekap")} className="self-center text-sm text-primary underline"
-        onClick={(e) => {
-          if (!berubah) return;
-          e.preventDefault();
-          konfirmasi.batal(true, () => router.push(urlPeriode(bulan, "rekap")));
-        }}>Buka Rekap gaji</Link>
       {bolehUbah && hasil.data && <BagiPerOutlet sibuk={sibuk} outletAwal={outlet} outletOpsi={outletOpsi}
         orang={daftar} checkpoint={checkpoint} pembagian={{ ...pembagian, ...draf.pembagian }}
         masukkan={(rencana, bagian) => ubahBanyak(Object.fromEntries(
