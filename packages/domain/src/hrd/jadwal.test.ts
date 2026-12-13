@@ -64,8 +64,7 @@ describe("jadwal Outlet P49", () => {
       { peringatan: ["Masuk juga di Outlet 03 pada 2026-12-21", "Masuk juga di Outlet 04 pada 2027-01-04"], info: [] },
       { peringatan: ["SPV/Wakil SPV perlu masuk Jumat–Minggu"], info: ["Tidak tampil", "Jenis kelamin belum diisi", "Outlet asal 05", "6 hari/minggu"] },
     ]);
-    expect(hasil.perOutlet).toContain("Jumat tanpa karyawan perempuan");
-    expect(hasil.perOutlet).toContain("Kurang orang: Jum");
+    expect(hasil.perOutlet.hari).toContainEqual({ indeks: 4, tanpaPimpinan: true, jumatTanpaPerempuan: true, kurang: 2 });
   });
 
   it("menampilkan kode dan nama Outlet asal bila nama tersedia", () => {
@@ -87,6 +86,6 @@ describe("jadwal Outlet P49", () => {
     expect(periksa([{ ...anggota, pola: "0101111" }]).perOrang[0].peringatan).toEqual(["Dua hari libur tidak berurutan"]);
     expect(periksa([anggota, { ...anggota, nama: "", pola: "1111111" }]).perOrang[1].peringatan)
       .toEqual(["ID tidak ditemukan di Data Karyawan", "ID ganda di jadwal Outlet", "Lebih dari 6 hari/minggu"]);
-    expect(periksa([anggota]).perOutlet).toEqual([]);
+    expect(periksa([anggota]).perOutlet).toEqual({ pimpinanBelumLengkap: false, hari: [] });
   });
 });

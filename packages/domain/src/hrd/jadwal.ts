@@ -112,18 +112,17 @@ export function periksaJadwal({
     if (hari === 6) info.push("6 hari/minggu");
     return { peringatan, info };
   });
-  const perOutlet: string[] = [];
-  if (outlet === "00" || !anggota.length) return { perOrang, perOutlet };
+  if (outlet === "00" || !anggota.length) return { perOrang, perOutlet: { pimpinanBelumLengkap: false, hari: [] } };
   const aktif = anggota.filter((orang) => orang.id && orang.tampil && !orang.freelance);
   const pemimpin = aktif.filter(pimpinan);
-  if (new Set(pemimpin.map((orang) => orang.id)).size < 2) perOutlet.push("SPV/Wakil SPV belum lengkap");
-  const tanpaPemimpin = HARI_JADWAL.filter((_, hari) => !pemimpin.some((orang) => orang.pola[hari] === "1"));
-  if (tanpaPemimpin.length) perOutlet.push("Tanpa SPV/Wakil SPV: " + tanpaPemimpin.join(", "));
-  if (aktif.some(wanita) && !aktif.some((orang) => wanita(orang) && orang.pola[4] === "1")) {
-    perOutlet.push("Jumat tanpa karyawan perempuan");
-  }
+  const pimpinanBelumLengkap = new Set(pemimpin.map((orang) => orang.id)).size < 2;
+  const jumatKurang = aktif.some(wanita) && !aktif.some((orang) => wanita(orang) && orang.pola[4] === "1");
   const { terjadwal } = hitungJadwal(anggota, butuh);
-  const kurang = HARI_JADWAL.filter((_, hari) => butuh[hari] != null && terjadwal[hari] < butuh[hari]!);
-  if (kurang.length) perOutlet.push("Kurang orang: " + kurang.join(", "));
-  return { perOrang, perOutlet };
+  const hari = HARI_JADWAL.map((_, indeks) => ({
+    indeks,
+    tanpaPimpinan: !pemimpin.some((orang) => orang.pola[indeks] === "1"),
+    jumatTanpaPerempuan: indeks === 4 && jumatKurang,
+    kurang: Math.max(0, (butuh[indeks] ?? terjadwal[indeks]) - terjadwal[indeks]),
+  })).filter((baris) => baris.tanpaPimpinan || baris.jumatTanpaPerempuan || baris.kurang > 0);
+  return { perOrang, perOutlet: { pimpinanBelumLengkap, hari } };
 }

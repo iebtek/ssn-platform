@@ -19,6 +19,7 @@ import { POLA_AWAL_CK, cakupanPekanDraf, hitungJadwal, pekanDrafJadwal, periksaJ
 import { AnalisaJadwal, bandingkanJadwal, labelBulanJadwal } from "./analisa";
 import { bacaAturanDraf, bacaJadwal, bacaLintasOutlet, bacaOmzetDraf, jamJadwal, simpanJadwal, tanggalJadwal, type DataJadwal } from "./data";
 import { TabelPola } from "./tabel-pola";
+import { PeringatanOutlet } from "./peringatan-outlet";
 import { TambahOrangJadwal } from "./tambah-orang";
 import { DialogPolaJadwal } from "./dialog-pola";
 import { ambilRiwayatJadwal, RiwayatJadwal, type Riwayat, type Snapshot } from "./riwayat";
@@ -274,15 +275,7 @@ function JadwalPengelola({ awal, konteks, langsungRiwayat }: { awal: DataJadwal;
               ? { ...orang, pola: orang.pola.slice(0, h) + (orang.pola[h] === "1" ? "0" : "1") + orang.pola.slice(h + 1) } : orang));
           } : undefined}
           keluarkan={edit ? (i) => aturAnggota((lama) => lama.filter((_, indeks) => indeks !== i)) : undefined} />
-        {data.versi_berikutnya && pekan.some((hari) => hari.diLuarDraf) && <p className="text-sm text-muted-foreground">
-          Tanda - menandai hari yang sudah masuk versi mulai {tanggalJadwal(data.versi_berikutnya)}.
-        </p>}
-        {catatan.perOutlet.length > 0 && <PesanInduk menunggu>
-          <div>
-            <strong>Peringatan Outlet</strong>
-            <ul className="list-disc space-y-1 pl-4">{catatan.perOutlet.map((item) => <li key={item}>{item}</li>)}</ul>
-          </div>
-        </PesanInduk>}
+        {konteksTanggal === berlaku && <PeringatanOutlet peringatan={catatan.perOutlet} pekan={pekan} />}
       </TabsContent>
     </Tabs>
     {edit && <BilahAksi label="Simpan jadwal" className="md:max-lg:grid-cols-1 lg:items-start!"
