@@ -475,8 +475,8 @@ for (const peran of ["owner", "manager", "hrd", "finance"] as const)
         await page.goto("/head-office/seblak-berkah/");
         await expect(page.getByRole("table", { name: "Seblak Berkah" }).getByText("Crew Berkah 1", { exact: true })).toBeVisible();
         await periksaAmbang(page, info, jumlah, "seblak-aktif-" + peran + "-" + jumlah);
-        await page.getByRole("combobox", { name: "Bulan Seblak Berkah" }).click();
-        await page.getByRole("option", { name: "November 2026", exact: true }).click();
+        await page.getByRole("button", { name: "Bulan Seblak Berkah", exact: true }).click();
+        await page.getByRole("button", { name: "November 2026", exact: true }).click();
         await expect(page.getByRole("table", { name: "Riwayat penerima" }).getByText("Crew Berkah 1", { exact: true })).toBeVisible();
         await periksaAmbang(page, info, jumlah, "seblak-riwayat-" + peran + "-" + jumlah);
         await page.getByRole("tab", { name: "Status outlet", exact: true }).click();

@@ -63,8 +63,19 @@ Perbandingan dengan mockup
 
 Tombol bahaya penuh dari packages/ui dan gaya/b memakai merah utama. Aksi teks, ikon, menu dan tautan Beranda HRD memakai token `action-primary`. Pada tema gelap, token mencampur 55% merah utama dengan putih. Warna yang terhitung di browser `#C8102E` di atas `#FFFFFF` (5,88), dan `#EE7C7C` di atas `#141414` (6,85). Pesan galat, status, dan peringatan tetap memakai token masing-masing.
 
-## Sisa untuk PM
+## Gabungan P88 dan main
 
-Cabang memuat `origin/main` di `24ab3acc` dan P88 di `435cf56f`. P89 meminta Owner bisa memakai semua aksi yang dicakup. Putusan Freelance masih khusus HRD di [layar](../../../apps/web/app/head-office/freelance/page.tsx) dan [server](../../../supabase/migrations/20261214005103_hrd_tutup_shift_freelance.sql). P88 menempatkan akses itu di BUG-41. PM perlu menentukan apakah jalur akses Owner diselesaikan di P88 dulu atau dipindahkan ke P89.
+Arahan PM untuk BUG-41 mengikuti P88. `origin/main` di `9985ea03` masuk lewat `6b911d96` tanpa konflik. `origin/codex/p88` di `79b4cb4f` masuk lewat `2e88a139`. Aturan akses Owner untuk putusan hari Rekap, putusan dan isi pulang Freelance, serta simpan Tunjangan/Penyesuaian berasal dari P88. Reset lokal menerapkan `20261221008803_hrd_aksi_owner_p88.sql` sebelum `20261221009000_hrd_rincian_beranda.sql`. Seluruh migrasi P88 sama dengan versi di cabang P88.
 
-Acuan, bukti tes dan batas verifikasi ada di [QA-P89.md](QA-P89.md).
+| Berkas yang konflik | Penyelesaian |
+|---|---|
+| `apps/web/app/head-office/rekap-absen/data.ts`, `page.tsx`, `rincian/layar.tsx` | Pertahankan navigasi, izin dan jejak peran P88 serta format nama P89. |
+| `docs/panduan/design-system/index.html` | Pertahankan bagian Design Hub dari kedua cabang. |
+| `docs/modul/hrd/DEV-P88.md`, `QA-P88.md` | Pakai laporan P88 terbaru. |
+| `supabase/migrations/20261221008800_hrd_putusan_foto_owner.sql`, `20261221008802_hrd_tunda_denda_atribut.sql` | Pakai migrasi P88 terbaru. |
+| `supabase/tests/p48_pemeriksaan_absen.test.sql`, `p52_tarif_gaji.test.sql` | Pakai tes SQL P88 terbaru. |
+| `tests/p88-bulan-rekap.spec.ts`, `p88-foto.spec.ts`, `p88-pagination.spec.ts`, `p88-ringkasan-absen.spec.ts` | Pakai tes browser P88 terbaru. |
+
+Tes pagination Seblak Berkah P88 mengikuti pemilih bulan P89 dengan mencari tombol bulan. Pemeriksaan ambang dan peran tetap sama. Tes batas tahun Rekap menunggu data terlihat sebelum membuka pemilih bulan pada navigasi kedua. Tes popup P89 kini membuka Setujui dan Tolak sebagai Owner dan memeriksa status, alasan wajib serta letak kaki dialog.
+
+Bukti tes dan batas verifikasi ada di [QA-P89.md](QA-P89.md).

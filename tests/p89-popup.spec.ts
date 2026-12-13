@@ -69,8 +69,8 @@ test("putusan pengajuan menjaga fokus, alasan, isian kompensasi dan satu pengiri
   if (!process.env.P89_SEBELUM) expect(putusan).toHaveLength(width === 360 ? 4 : 2);
 });
 
-test.describe("Freelance", () => {
-  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
+for (const peran of ["hrd", "owner"] as const) test.describe("Freelance · " + peran, () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran)) });
 
   test("putusan shift menampilkan status dan alasan, dengan kaki tetap terlihat", async ({ page }) => {
     await page.route("**/rest/v1/rpc/hrd_baca_shift_freelance", (route) => route.fulfill({ json: [{
@@ -81,10 +81,17 @@ test.describe("Freelance", () => {
     }] }));
     if (page.viewportSize()!.width === 360) await page.setViewportSize({ width: 360, height: 520 });
     await page.goto("/head-office/freelance/");
+    if (peran === "owner") {
+      await page.getByRole("button", { name: "Setujui Crew Uji", exact: true }).click();
+      const setuju = page.getByRole("dialog", { name: "Setujui shift freelance" });
+      await expect(setuju.getByText("Menunggu HRD", { exact: true })).toBeVisible();
+      await expect(setuju.getByRole("button", { name: "Setujui", exact: true })).toBeEnabled();
+      await setuju.getByRole("button", { name: "Batal", exact: true }).click();
+    }
     await page.getByRole("button", { name: "Tolak Crew Uji", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Tolak shift freelance" });
     await expect(dialog).toBeVisible();
-    await gambarP89(page, process.env.P89_SEBELUM ? "freelance-sebelum" : "freelance-tolak");
+    if (peran === "hrd") await gambarP89(page, process.env.P89_SEBELUM ? "freelance-sebelum" : "freelance-tolak");
     if (process.env.P89_SEBELUM) return;
     await expect(dialog.getByText("Menunggu HRD", { exact: true })).toBeVisible();
     await expect(dialog.getByRole("button", { name: "Tolak", exact: true })).toBeInViewport();

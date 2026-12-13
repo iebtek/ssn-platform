@@ -8,7 +8,7 @@ Supabase lokal jalur 2 dan data sintetis. Layar utama diuji di Chromium 1280×72
 | BUG-46 | Nama lama diformat di daftar/rincian dan masih bisa dicari dengan spasi asli. Fokus tanpa edit tidak mengaktifkan Simpan. Enter memformat isi dan kiriman. | Tes `p89-nama` dan tiga contoh domain, ditambah ekspor dan slip pada `p54-periode-gaji` |
 | BUG-47 | Kisi 12 bulan, bulan tanpa data, perpindahan tahun dan reset Semua bulan diuji. Regresi mencakup Riwayat absen, Periode gaji, Verifikasi dan tiga layar Seblak Berkah. | `p89-bulan`, `p47-riwayat-banding`, `p54-periode-gaji`, `p56-seblak-berkah` |
 | BUG-48 | Judul, tahapan HP tertutup, ringkasan empat angka, tautan dan pengukuran Temuan lulus. Aksi Owner, HRD, Finance, dan kondisi tutup diperiksa. | `p89-gaji` dan `p54-periode-gaji` |
-| BUG-49 | Kompensasi tetap punya pemilih penerima. Tombol Batal/Tolak sejajar pada HP. Escape mengembalikan fokus. Alasan kosong/spasi menahan Tolak. Kaki terlihat pada HP pendek. Shift Freelance menampilkan status dan alasan wajib. | `p89-popup` dan tangkapan sebelum/sesudah |
+| BUG-49 | Kompensasi tetap punya pemilih penerima. Tombol Batal/Tolak sejajar pada HP. Escape mengembalikan fokus. Alasan kosong/spasi menahan Tolak. Kaki terlihat pada HP pendek. Popup shift Freelance menampilkan status dan alasan wajib. Owner bisa membuka Setujui dan Tolak. | `p89-popup` dan tangkapan sebelum/sesudah |
 | BUG-50 | Empat panel, enam kondisi absensi, tautan baris, peringatan jadwal, warna foto kuning dan saran tutup tanpa jam diperiksa. Server mengelompokkan foto, temuan, pengganti, serta onboarding. | `p86-beranda-jadwal` dan `p89_rincian_beranda.test.sql` |
 | BUG-51 | Latar Batalkan rencana sama persis dengan merah utama. Teks putih di kedua tema. Kontras tautan Beranda HRD 5,88 terang dan 6,85 gelap. | `p86-beranda-jadwal` dan tangkapan tombol aktif |
 
@@ -22,10 +22,12 @@ Tangkapan layar [QA P89](qa-screenshot/p89/) memuat tampilan terang dan gelap. H
 
 ## Hasil pemeriksaan
 
-- Typecheck, lint, tes unit dan build lulus. Lint mencatat tiga peringatan lama pada contoh dokumentasi.
-- Migrasi dari basis data kosong berhasil setelah P88 digabung. pgTAP lulus 3.431 pemeriksaan dalam 90 berkas, termasuk 11 pemeriksaan agregat dan akses P89. Seed CK lama ditolak oleh pemeriksa Purchasing lokal. Tes P89 memakai data sendiri dan lulus tanpa seed itu.
-- Playwright lulus 93 skenario, 3 dilewati sesuai proyek. Delapan skenario penerimaan yang mencakup ketujuh BUG gagal pada build awal, pada pemeriksaan yang dituju. Ukuran sebelum/sesudah dan tangkapan popup disimpan. Navigasi keyboard penuh di WebKit macOS memakai Option+Tab.
+- Typecheck, lint, tes unit dan build lulus. Tes unit mencatat 834 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama pada contoh dokumentasi.
+- Migrasi dari basis data kosong berhasil. Migrasi akses Owner P88 `20261221008803` berjalan sebelum agregat Beranda P89 `20261221009000`. pgTAP lulus 3.446 pemeriksaan dalam 90 berkas, termasuk 11 pemeriksaan agregat dan akses P89. Seed CK lama ditolak oleh pemeriksa Purchasing lokal. Tes P89 memakai data sendiri dan lulus tanpa seed itu.
+- Playwright lulus 438 skenario unik di tiga konfigurasi browser, 3 dilewati. Putaran gabungan pertama mencatat 422 lulus dan 13 gagal. Dua belas kasus Seblak Berkah mencari pemilih bulan lama, dan satu kasus Rekap di WebKit sempat gagal membuka pemilih setelah pindah halaman. Penyesuaian pada kedua tes lulus dalam 18 uji terarah, termasuk tiga skenario simpan Freelance Owner.
+- Owner membuka **Setujui** dan **Tolak** di popup P89. Tes P51 menyimpan jam pulang manual dan menolak shift terbuka lewat layar sebagai Owner. Tes SQL P51 juga membuktikan persetujuan dan pencatatan pelaku Owner. Putusan Rekap dan simpan Tunjangan/Penyesuaian lolos regresi P88/P55.
+- Delapan skenario penerimaan yang mencakup ketujuh BUG gagal pada build awal, pada pemeriksaan yang dituju. Ukuran sebelum/sesudah dan tangkapan popup disimpan. Navigasi keyboard penuh di WebKit macOS memakai Option+Tab.
 
 ## Batas uji
 
-Perangkat fisik, login Google, Staging dan Production tidak diuji. Tiga skenario Edge Periode gaji dilewati karena runtime Edge tidak dijalankan. Pembuktian Owner untuk popup keputusan mencakup Verifikasi pengajuan. Putusan Freelance lulus sebagai HRD dan masih dibatasi untuk Owner pada UI dan server. Lihat catatan BUG-41 P88 di DEV. Bukti ambang pagination memakai tes regresi Seblak Berkah dan Rekap gaji, sedangkan pengecekan di setiap menu pemilih bulan belum dijalankan satu per satu.
+Perangkat fisik, login Google, Staging dan Production tidak diuji. Tiga skenario Edge Periode gaji dilewati karena runtime Edge tidak dijalankan. Bukti ambang pagination memakai tes regresi Seblak Berkah dan Rekap gaji, sedangkan pengecekan di setiap menu pemilih bulan belum dijalankan satu per satu.
