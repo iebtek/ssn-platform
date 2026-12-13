@@ -556,11 +556,34 @@ def bersih_cache(args):
         return lapor_cache(a)
 
 
+def hapus_tertahan(a):
+    path = ALAT / "papan.json"
+    papan = baca(path)
+    dikenal = kode_tugas_papan(papan)
+    kode = kode_tugas_agent(a, dikenal).lower()
+    if kode not in dikenal:
+        return
+    berubah = False
+    for bagian in ("todo", "blocked", "prod"):
+        kartu = papan.get(bagian)
+        if not isinstance(kartu, list):
+            continue
+        for item in kartu:
+            if (isinstance(item, dict) and isinstance(item.get("kode"), str)
+                    and item["kode"].lower() == kode and "tertahan" in item):
+                del item["tertahan"]
+                berubah = True
+    if berubah:
+        simpan_json(path, papan)
+
+
 def lepas(args):
     with kunci(ALAT / ".agents.lock"):
         data = daftar()
         a = cari(data, args.agent)
         pastikan_tidak_berjalan(a)
+        if a.get("judul") != "Siaga":
+            hapus_tertahan(a)
         a.update(judul="Siaga", brief="", cabang="", sesi_cabang=sesi_per_cabang(a))
         for kolom in ("chat", "awal", "mulai", "effort"):
             a.pop(kolom, None)
