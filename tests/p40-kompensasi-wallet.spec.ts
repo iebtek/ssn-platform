@@ -11,6 +11,8 @@ const kategoriInduk = "beban-karyawan";
 const halamanFinance = "/head-office/kompensasi/";
 type MockWallet = Awaited<ReturnType<typeof walletTiruan>>;
 
+test.describe.configure({ mode: "serial" });
+
 async function siapkanKompensasi(browser: Browser, info: TestInfo) {
   expect(sqlP40(`select not exists (select from vault.secrets
     where name in ('wallet_project_url','wallet_cron_secret'));`), "Gunakan DB tanpa pemicu Wallet eksternal").toBe("t");
@@ -35,6 +37,8 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,akun_id) values
       ('${idKaryawan}-spv','${outlet}','Penyelia Contoh','SPV',true,'${idCrew}'),
       ('${idKaryawan}-staf','${outlet}','${staf}','Staff',true,null);
+    insert into hrd.karyawan_rahasia(karyawan_id,nomor_rekening)
+      values ('${idKaryawan}-spv',repeat('7',8));
     commit;`);
 
   const konteks = await Promise.all([crew, hrd, finance].map((sesi) =>
@@ -66,19 +70,27 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     await kasir.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill(nomor);
     const baris = barisPengajuan(kasir, nomor);
     const menu = baris.getByRole("button", { name: "Aksi " + nomor, exact: true });
-    const transfer = baris.getByRole("button", { name: "Transfer " + nomor, exact: true });
-    await expect(menu.or(transfer)).toBeVisible();
-    if (await menu.isVisible()) {
-      await menu.click();
-      await kasir.getByRole("menuitem", { name: "Transfer", exact: true }).click();
-    } else {
-      await transfer.click();
-    }
-    const dialog = kasir.getByRole("dialog", { name: "Transfer kompensasi" });
+    await menu.click();
+    await kasir.getByRole("menuitem", { name: "Unggah bukti", exact: true }).click();
+    const dialog = kasir.getByRole("dialog", { name: "Unggah bukti" });
     await dialog.locator('input[type="file"]').setInputFiles({ name: "bukti-uji.png", mimeType: "image/png", buffer: pngUji });
-    await dialog.getByRole("button", { name: "Tandai Sudah dibayar" }).click();
-    await expect(kasir.getByText("Transfer ditandai.", { exact: true })).toBeVisible();
-    await expect(barisPengajuan(kasir, nomor)).toContainText("Sudah dibayar");
+    const akunSebelum = sqlP40(`select coalesce(akun,'') from hrd.wallet_outlet where outlet_id='${outlet}'`);
+    const akunSQL = "'" + akunSebelum.replaceAll("'", "''") + "'";
+    sqlP40(`begin;
+      insert into fin.wallet_akun_diizinkan(id_akun,nama) values ('${akun}','Wallet Outlet P40');
+      insert into hrd.wallet_outlet(outlet_id,akun) values ('${outlet}','${akun}')
+        on conflict (outlet_id) do update set akun=excluded.akun;
+      commit;`);
+    try {
+      await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(barisPengajuan(kasir, nomor)).toContainText("Sudah dibayar");
+    } finally {
+      sqlP40(`begin;
+        ${akunSebelum ? `update hrd.wallet_outlet set akun=${akunSQL} where outlet_id='${outlet}';`
+          : `delete from hrd.wallet_outlet where outlet_id='${outlet}';`}
+        delete from fin.wallet_akun_diizinkan where id_akun='${akun}';
+        commit;`);
+    }
     await expect(barisPengajuan(kasir, nomor).getByRole("cell", { name: "Menunggu Wallet", exact: true })).toBeVisible();
     expect(statusAntrean(id)).toEqual({ status: "belum", wallet_id: null, perlu_cocok: false, galat: null });
     expect(sqlP40(`select (bukti_tf is not null) and ditransfer is not null
@@ -91,7 +103,7 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
 }
 
 function barisPengajuan(page: Page, nomor: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("cell", { name: nomor, exact: true }) });
+  return page.getByRole("row").filter({ has: page.getByText(nomor, { exact: true }) });
 }
 
 function statusAntrean(id: string) {
@@ -190,15 +202,10 @@ test("P40 · Finance mencoba lagi respons Wallet putus tanpa membuat catatan gan
     await kasir.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill(nomor);
     const baris = barisPengajuan(kasir, nomor);
     await expect(baris.getByText("Gagal", { exact: true })).toBeVisible();
-    await expect(baris.getByText(galat, { exact: true })).toBeVisible();
+    await expect(baris.getByText("Gagal", { exact: true }).locator("..")).toHaveAttribute("title", galat);
     await baris.getByRole("button", { name: "Aksi " + nomor }).click();
-    await kasir.getByRole("menuitem", { name: "Lihat", exact: true }).click();
-    const detail = kasir.getByRole("dialog", { name: "Kompensasi" });
-    await expect(detail.getByText(galat, { exact: true })).toBeVisible();
-    await kasir.keyboard.press("Escape");
-    await expect(detail).toBeHidden();
-    await baris.getByRole("button", { name: "Aksi " + nomor }).click();
-    await kasir.getByRole("menuitem", { name: "Coba lagi", exact: true }).click();
+    await kasir.getByRole("menuitem", { name: "Coba lagi catat Wallet", exact: true }).click();
+    await expect(kasir.getByRole("dialog").getByText(galat, { exact: true })).toBeVisible();
     await kasir.getByRole("dialog").getByRole("button", { name: "Kirim ulang" }).click();
     await expect(baris.getByRole("cell", { name: "Menunggu Wallet", exact: true })).toBeVisible();
     expect(statusAntrean(id)).toEqual({ status: "belum", wallet_id: null, perlu_cocok: true, galat: null });

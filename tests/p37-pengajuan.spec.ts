@@ -143,21 +143,19 @@ test("P37 Finance wajib menyiapkan bukti transfer", async ({ browser },info) => 
     const page = await browserKonteks.newPage();
     const kp = { ...ajuan,nomor:"KP-20261210-001",jenis:"kompensasi",rincian:"tidak_hadir",sebab:null,info:null,
       status:"Disetujui",nominal:40000,nama_penerima:"Penyelia Contoh",nama_absen:"Karyawan Contoh" };
-    await page.route("**/rest/v1/rpc/hrd_m2_daftar", (r) => {
-      expect(r.request().postDataJSON().data).toEqual({ lingkup:"finance" });
-      return r.fulfill({ json:[kp] });
-    });
-    await rpc(page,"hrd_m2_wallet_status",{ [kp.id]:{ akun_wallet:"Wallet Outlet Contoh" } });
+    await rpc(page,"hrd_p57_baca",{ rekening: [], voucher: [], freelance: [], transfer: [] });
+    await rpc(page,"hrd_p57_kompensasi",[{ id:kp.id, nomor:kp.nomor, nama:kp.nama_penerima, mulai:kp.tanggal,
+      jabatan:"SPV", outlet:"Outlet Contoh", nominal:kp.nominal, akun:"Wallet Outlet Contoh", lengkap:true, pemulihan:[] }]);
     await page.goto("/head-office/kompensasi/");
     await expect(page.getByRole("table",{ name:"Kompensasi" })).toBeVisible();
     if (process.env.P44_GAMBAR && info.project.name.startsWith("chromium"))
       await page.screenshot({ path: `${process.env.P44_GAMBAR}/komp-${page.viewportSize()?.width}.png`, animations: "disabled" });
     await foto(page,"kompensasi-finance");
-    await expect(page.getByRole("button",{ name:"Aksi " + kp.nomor })).toHaveCount(0);
-    await page.getByRole("button",{ name:"Transfer " + kp.nomor,exact:true }).click();
-    const transfer = page.getByRole("dialog",{ name:"Transfer kompensasi" });
-    await expect(transfer.getByRole("button",{ name:"Tandai Sudah dibayar" })).toBeDisabled();
-    await expect(transfer.getByLabel("Bukti transfer")).toBeVisible();
+    await page.getByRole("button",{ name:"Aksi " + kp.nomor,exact:true }).click();
+    await page.getByRole("menuitem",{ name:"Unggah bukti",exact:true }).click();
+    const transfer = page.getByRole("dialog",{ name:"Unggah bukti" });
+    await expect(transfer.getByRole("button",{ name:"Simpan",exact:true })).toBeDisabled();
+    await expect(transfer.getByLabel("Berkas bukti")).toBeVisible();
     await expect(transfer.getByText("Wallet · Wallet Outlet Contoh",{ exact:true })).toBeVisible();
     await expect(transfer.getByLabel("Biaya admin", { exact: true })).toHaveValue("0");
     if (process.env.P44_GAMBAR && info.project.name.startsWith("chromium"))

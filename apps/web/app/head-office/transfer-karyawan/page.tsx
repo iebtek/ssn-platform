@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useEffect, useEffectEvent, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Copy, Settings } from "lucide-react";
@@ -11,7 +11,7 @@ import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../.
 import { DialogBukti } from "../../_finance/dialog-bukti";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { aksiUntukWallet, DialogTindakanWallet, labelAksiWallet, type AksiWallet } from "../../_finance/dialog-tindakan-wallet";
-import { StatusWallet, labelStatusWallet } from "../../_finance/status-wallet";
+import { StatusWallet, WalletTerputus, labelStatusWallet } from "../../_finance/status-wallet";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -24,6 +24,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
+import { ringkasanWallet } from "../pembayaran-supplier/data";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
 import { bucketBuktiKompensasi, bucketBuktiTransfer, DialogUnggah } from "./dialog-unggah";
 import { muatTransfer, rpcTransfer, tanggalWIB, type BarisTransfer, type Pembayaran } from "./data";
@@ -62,6 +63,20 @@ function LayarTransfer() {
   const [galatSalin, setGalatSalin] = useState(false);
   const ambil = useCallback(() => muatTransfer(bulan + "-01"), [bulan]);
   const hasil = useMuatDaftar(ambil);
+  const sambungan = useMuatDaftar(ringkasanWallet);
+  const ambilUlang = useEffectEvent(() => {
+    if (document.visibilityState !== "visible") return;
+    hasil.segarkan();
+    sambungan.segarkan();
+  });
+  const antre = hasil.data?.daftar.some((b) => [b.pembayaran, ...b.pemulihan]
+    .some((p) => p?.status_wallet === "belum_tercatat" || p?.status_wallet === "menghapus"));
+  const terputus = sambungan.data?.terputus_pada;
+  useEffect(() => {
+    if (!antre && !terputus) return;
+    const interval = window.setInterval(() => ambilUlang(), 10_000);
+    return () => window.clearInterval(interval);
+  }, [antre, terputus]);
   const daftar = hasil.data?.daftar ?? [];
   const baris = daftar.filter((b) => [b.nama, b.nomor].some((teks) => teks?.toLocaleLowerCase("id-ID").includes(kata.trim().toLocaleLowerCase("id-ID")))
     && (!outlet.length || outlet.includes(b.outlet))
@@ -140,6 +155,7 @@ function LayarTransfer() {
     </div>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
     {(tab === "tf1" || tab === "tf2") && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
+    {terputus && <WalletTerputus sejak={terputus} menunggu={sambungan.data?.menunggu} />}
     {pesan && <PesanInduk gagal={galatSalin}>{pesan}</PesanInduk>}
     {tab === "kompensasi" && hasil.data?.galatKompensasi && <GalatMuat galat={hasil.data.galatKompensasi} coba={hasil.muat} ulangGalatBiasa />}
     <Tabs value={tab} onValueChange={(nilai) => {
@@ -199,7 +215,7 @@ function LayarTransfer() {
     </Tabs>
     <p className="text-sm">Total biaya admin <strong>{formatRupiah(totalAdmin)}</strong></p>
     {unggah && <DialogUnggah {...unggah} bulan={bulan + "-01"} tutup={() => setUnggah(undefined)}
-      selesai={() => { if (unggah.ganti) { setGalatSalin(false); setPesan("Bukti transfer diganti."); } setUnggah(undefined); hasil.segarkan(); }} />}
+      selesai={() => { if (unggah.ganti) { setGalatSalin(false); setPesan("Bukti transfer diganti."); } setUnggah(undefined); hasil.segarkan(); sambungan.segarkan(); }} />}
     {pemulihan && <DialogTindakanWallet jenis={pemulihan.pembayaran.jenis === "kompensasi" ? "kompensasi" : "karyawan"} aksi={pemulihan.aksi}
       sasaran={{ ...pemulihan.pembayaran, status_wallet: pemulihan.pembayaran.status_wallet ?? undefined, nama: pemulihan.nama, total: pemulihan.pembayaran.nominal }}
       tutup={() => setPemulihan(undefined)} selesai={() => { setPemulihan(undefined); hasil.segarkan(); }} />}

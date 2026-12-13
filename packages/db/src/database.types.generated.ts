@@ -722,6 +722,36 @@ isOneToOne: false
 "hrd_m2_wallet_ulang":
 { Args: { "data": Json }; Returns: undefined
                            },
+"hrd_p57_baca":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_p57_bayar_freelance":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_p57_bayar_gaji":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_p57_bayar_voucher":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_p57_boleh_bukti":
+{ Args: { "p_berkas": string }; Returns: boolean
+                           },
+"hrd_p57_ganti_bukti":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_p57_ganti_bukti_kompensasi":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"hrd_p57_kompensasi":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_p57_salin_rekening":
+{ Args: { "data": Json }; Returns: string
+                           },
+"hrd_p57_tanda_gaji":
+{ Args: { "data": Json }; Returns: string
+                           },
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },
