@@ -209,7 +209,7 @@ def select(ref, before=None):
         shared = path.startswith(("packages/db/", "packages/domain/", "scripts/ci/")) or path in {
             ".github/workflows/ci.yml", "package.json", "pnpm-lock.yaml", "pnpm-workspace.yaml",
         }
-        db |= shared or path.startswith(("supabase/", "scripts/ck/"))
+        db |= shared or path.startswith(("supabase/", "scripts/ck/", "scripts/data-contoh/"))
         web |= shared or path.startswith(("apps/web/", "packages/", "tests/", "supabase/migrations/")) or path in {
             ".env.example", "turbo.json", "tsconfig.base.json", "playwright.config.ts", "wrangler.jsonc",
         }

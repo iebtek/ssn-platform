@@ -19,6 +19,7 @@ class BranchChecksTest(unittest.TestCase):
             "supabase/tests/p46_absensi.test.sql": ("true", "true", "true", "false"),
             "supabase/migrations/contoh.sql": ("true", "true", "true", "false"),
             "scripts/ck/contoh.mjs": ("true", "true", "false", "false"),
+            "scripts/data-contoh/hapus.sql": ("true", "true", "false", "false"),
             "scripts/auth-staging/contoh.py": ("true", "false", "false", "false"),
             "packages/domain/contoh.ts": ("true", "true", "true", "false"),
             "scripts/cadangan/contoh.py": ("true", "false", "false", "true"),
