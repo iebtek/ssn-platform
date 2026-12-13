@@ -73,9 +73,15 @@ select is((select (isi#>>'{hasil,komponen,tf2}')::bigint from hrd.p54_slip_resmi
   40000::bigint,'Angka slip lama tetap beku');
 select is((select count(*) from hrd.pemberitahuan where penerima=pg_temp.uid('crew') and judul='Payslip November 2014 · Revisi 1 sudah terbit'),
   1::bigint,'Revisi memicu lonceng sekali');
+-- Pembayaran lama bisa sudah tercatat sebelum P58 terpasang dan belum punya slip.
+update hrd.karyawan set telepon='0'||repeat('1',10) where id='P58-B';
+insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
+values (pg_temp.bulan(),'P58-B',2,'dibayar',statement_timestamp(),10000);
 set local role authenticated;
 select pg_temp.sebagai('finance');
-select is(hrd_p58_wa_tersedia(pg_temp.bulan()),'["P58-A"]'::jsonb,'Finance mendapat penanda penerima yang sudah dibayar');
+select is(hrd_p58_wa_tersedia(pg_temp.bulan()),'["P58-A"]'::jsonb,
+  'Tombol WA hanya tersedia bila TF 2 dibayar dan slip sudah terbit');
+select is(hrd_p58_wa(pg_temp.bulan(),'P58-B'),null,'Kontak dan pesan tidak terbuka untuk TF 2 yang belum punya slip');
 select ok((hrd_p58_wa(pg_temp.bulan(),'P58-A')->>'templat') like '%{tautan}%', 'Templat WA disediakan ke Finance');
 reset role;
 select pg_temp.sebagai('owner');
