@@ -1,3 +1,4 @@
+import { formatNamaOrang } from "../packages/domain/src/hrd/nama";
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { mkdir } from "node:fs/promises";
@@ -99,8 +100,8 @@ test("P15a · Masuk memberi jalur Daftar karyawan baru", async ({ page, baseURL 
 
 test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendiri", async ({ browser, baseURL }, info) => {
   const tanda = randomUUID().slice(0,8);
-  const nama = "Contoh Anggrek " + tanda;
-  const namaPanggilan = "Anggrek " + tanda;
+  const nama = formatNamaOrang("Contoh Anggrek " + tanda);
+  const namaPanggilan = formatNamaOrang("Anggrek " + tanda);
   const idKeluar = "P59-PENGGANTI-" + tanda;
   const pelamar = await browser.newContext({ ...info.project.use, baseURL, storageState: await sesiPendaftar(tanda) });
   const admin = await browser.newContext({ ...info.project.use, baseURL, storageState: storageUji(await sesiUji("qa-p15a-hrd-" + tanda,"hrd",true)) });
@@ -312,7 +313,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
 test("P15a · Manager bisa membaca detail kerja tanpa NIK atau rekening", async ({ browser, baseURL }, info) => {
   const tanda = randomUUID().slice(0, 8);
   const id = "UJI-MGR-" + tanda;
-  const nama = "Contoh Telaga " + tanda;
+  const nama = formatNamaOrang("Contoh Telaga " + tanda);
   sql(`insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,bank)
     values('${id}','03','${nama}','Staff',true,'Bank Contoh');
     insert into hrd.karyawan_rahasia(karyawan_id,nik,nomor_rekening)
@@ -370,7 +371,7 @@ async function optsJabatan(page: Page) { await opsi(page,"Jabatan","Staff"); }
 
 test("P15a · pendaftar memilih nama di outlet dan HRD menyetujui pilihan", async ({ browser, baseURL }, info) => {
   const tanda = randomUUID().slice(0,8);
-  const nama = "Contoh Uji Cempaka " + tanda;
+  const nama = formatNamaOrang("Contoh Uji Cempaka " + tanda);
   sql(`insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web) values
     ('UJI-${tanda}','03','${nama}','Staff',true),('LUAR-${tanda}','04','Contoh Luar ${tanda}','Staff',true);
     update hrd.karyawan set email='uji.p21a.lama.${tanda}'||chr(64)||'gmail.com' where id='UJI-${tanda}';`);

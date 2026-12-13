@@ -1,3 +1,4 @@
+import { formatNamaOrang } from "../packages/domain/src/hrd/nama";
 import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { walletTiruan } from "../scripts/finance/wallet-tiruan.mjs";
@@ -20,7 +21,7 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
   const kode = randomUUID();
   const idKaryawan = kode.replaceAll("-", "");
   const akun = "p40-outlet-" + kode;
-  const staf = "Staf Contoh " + kode.slice(0, 8);
+  const staf = formatNamaOrang("Staf Contoh " + kode.slice(0, 8));
   const [crew, hrd, finance] = await Promise.all([
     sesiUji("qa-p40-crew-" + kode, "inventory", true),
     sesiUji("qa-p40-hrd-" + kode, "hrd", true),

@@ -31,3 +31,7 @@ Tangkapan layar [QA P89](qa-screenshot/p89/) memuat tampilan terang dan gelap. H
 ## Batas uji
 
 Perangkat fisik, login Google, Staging dan Production tidak diuji. Tiga skenario Edge Periode gaji dilewati karena runtime Edge tidak dijalankan. Bukti ambang pagination memakai tes regresi Seblak Berkah dan Rekap gaji, sedangkan pengecekan di setiap menu pemilih bulan belum dijalankan satu per satu.
+
+## Uji ulang CI 49169663886
+
+Seluruh 87 kasus yang tercatat gagal pada percobaan pertama atau ulang masing-masing profil CI lulus di lokal. Paket terarah menjalankan 297 kasus di Chromium 360, Chromium 1280, dan WebKit 360 dengan Supabase dan Edge contoh. Hasilnya 279 lulus dan 18 dilewati sesuai profil. Termasuk di dalamnya pagination, saklar Pengaturan jadwal, pendaftaran, Wallet, keputusan Owner Freelance, laporan CheckPoint dan kedua tema Beranda CK. Cek tipe, lint, build dan 834 tes unit lulus, dengan dua tes unit dilewati dan tiga peringatan dokumentasi lama pada lint. Paket penuh CI berjalan setelah push.

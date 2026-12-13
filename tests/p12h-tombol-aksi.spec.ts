@@ -48,7 +48,7 @@ async function cekBilah(page: Page, info: TestInfo, nama: string, aksi: Aksi[], 
     const bentuk = ikon[tipe];
     await expect(b.locator(bentuk ? "svg.lucide-" + bentuk : "svg")).toHaveCount(bentuk ? 1 : 0);
     await expect(b).toHaveAttribute("data-variant", tipe === utama ? "default" : "outline");
-    if (tipe === "void" || tipe === "hapus") await expect(b).toHaveClass(/border-destructive\/35/);
+    if (tipe === "void" || tipe === "hapus") await expect(b).toHaveClass(/border-primary\/35.*text-action-primary/);
   }
   const utamaTombol = bilah.locator("[data-utama]");
   await expect(utamaTombol).toHaveCount(utama ? 1 : 0);
@@ -111,13 +111,13 @@ test("P12h · aturan ikon dan tombol berbahaya terpusat", () => {
   const bersama = baca("_bersama/tombol-aksi.tsx");
   for (const aksi of Object.keys(ikon)) expect(bersama).toMatch(new RegExp(`(?:\\b${aksi}|"${aksi}")\\s*:`));
   expect(bersama).toContain('aksi === "void" || aksi === "hapus"');
-  expect(bersama).toContain("border-destructive/35");
+  expect(bersama).toContain("border-primary/35 text-action-primary");
   for (const jalur of [
     "purchase-order/isian-pembelian.tsx", "penjualan-ke-outlet/page.tsx", "stok-opname/isian-stok.tsx",
     "log-produksi/form-log.tsx", "rencana-produksi/form-rencana.tsx", "acuan-produksi/page.tsx", "acuan-packing/page.tsx",
   ]) {
     const sumber = baca(jalur);
-    expect(sumber).not.toMatch(/TindakanCetak|>Tindakan<|border-destructive\/35/);
+    expect(sumber).not.toMatch(/TindakanCetak|>Tindakan<|border-(destructive|primary)\/35/);
     expect(sumber).toMatch(/aksi: "(?:void|hapus)"[^\n]*merusak: true/);
   }
 });

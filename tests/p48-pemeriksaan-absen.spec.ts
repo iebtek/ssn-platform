@@ -104,7 +104,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await page.goto(dashboard);
     await expect(page.getByRole("heading",{ name:"Beranda HRD",exact:true })).toBeVisible();
     await expect(page.getByRole("table",{ name:"Absensi hari ini per Outlet" }).getByText("Outlet QA " + kode,{ exact:false })).toBeVisible();
-    await expect(page.getByRole("link",{ name:"Perizinan",exact:true })).toHaveAttribute("href","/head-office/verifikasi-pengajuan/?status=menunggu&jenis=izin");
+    await expect(page.getByRole("link",{ name:/^[\d.]+ perizinan$/ })).toHaveAttribute("href","/head-office/verifikasi-pengajuan/?status=menunggu&jenis=izin");
     await expect(page.getByRole("link",{ name:"Periksa foto",exact:true }).last()).toHaveAttribute("href", /periksa-foto\/\?sejak=/);
     await tangkap(page,info,"dashhrd",1310);
     await page.getByRole("link",{ name:/Absensi hari ini/ }).click();

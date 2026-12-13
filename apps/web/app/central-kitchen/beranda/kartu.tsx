@@ -58,10 +58,13 @@ type Tautan = [label: string, jalan: string];
 export function Kaki({ tautan, jumlah, bergulir }: { tautan: Tautan[]; jumlah?: number | string; bergulir?: boolean }) {
   return (
     <CardFooter className="mt-auto flex-wrap justify-between gap-x-3 gap-y-1.5 py-3" data-kaki>
-      {tautan.map(([label, href]) => <Link key={href} href={href.startsWith("/") ? href : "/central-kitchen/" + href + "/"}
-        className={"text-sm font-medium hover:underline " + (href.startsWith("/") ? "text-action-primary" : teksMerah)}>
-        {label} <span aria-hidden>→</span>
-      </Link>)}
+      {tautan.map(([label, href]) => {
+        const jalurPenuh = href.startsWith("/");
+        return <Link key={href} href={jalurPenuh ? href : "/central-kitchen/" + href + "/"}
+          className={"text-sm font-medium hover:underline " + (jalurPenuh ? "text-action-primary" : teksMerah)}>
+          {label} <span aria-hidden={jalurPenuh || undefined}>→</span>
+        </Link>;
+      })}
       {jumlah !== undefined && <p className="text-xs text-muted-foreground">{typeof jumlah === "number" ? jumlah + " item" : jumlah}
         {bergulir && " · gulir untuk melihat semua"}
       </p>}

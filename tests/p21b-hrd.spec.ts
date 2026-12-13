@@ -1,3 +1,4 @@
+import { formatNamaOrang } from "../packages/domain/src/hrd/nama";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -32,7 +33,7 @@ async function ambilGambarP21k(page: Page, bagian: Locator, nama: string) {
 test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }, info) => {
   const kode = randomUUID().slice(0, 8);
   const id = "P21B-" + kode;
-  const nama = "Karyawan Contoh " + kode;
+  const nama = formatNamaOrang("Karyawan Contoh " + kode);
   const akun = "qa-p21b-akun-" + kode;
   const kontak = alamatUji(akun);
   const pemilik = await sesiUji("qa-p21b-owner-" + kode, "owner", true);
@@ -161,8 +162,8 @@ test("P21b · HRD membandingkan Gmail dan membuka KTP pengajuan", async ({ brows
   for (const akun of pihak) await sesiUji(akun, "inventory", true);
   const [pemohon, pengirim] = pihak.map(alamatUji);
   const id = "P21B-AP-" + kode;
-  const nama = "Contoh Hubung " + kode;
-  const namaFoto = "Contoh Foto " + kode;
+  const nama = formatNamaOrang("Contoh Hubung " + kode);
+  const namaFoto = formatNamaOrang("Contoh Foto " + kode);
   sql(`insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,email)
     values('${id}','03','${nama}','Staff',true,'${alamatUji("qa-p21b-lama-" + kode)}');
     insert into hrd.pengajuan_data(pengaju_id,karyawan_id,outlet_id,jenis,data)
@@ -196,7 +197,7 @@ test("P21b · HRD membandingkan Gmail dan membuka KTP pengajuan", async ({ brows
 test("BUG-12 · Aktifkan kembali memulihkan label akun Manager lama", async ({ browser }, info) => {
   const kode = randomUUID().slice(0, 8);
   const id = "BUG12-" + kode;
-  const nama = "Karyawan Contoh " + kode;
+  const nama = formatNamaOrang("Karyawan Contoh " + kode);
   const akun = "qa-bug12-manager-" + kode;
   const kontak = alamatUji(akun);
   const owner = await sesiUji("qa-bug12-owner-" + kode, "owner", true);

@@ -79,3 +79,9 @@ Arahan PM untuk BUG-41 mengikuti P88. `origin/main` di `9985ea03` masuk lewat `6
 Tes pagination Seblak Berkah P88 mengikuti pemilih bulan P89 dengan mencari tombol bulan. Pemeriksaan ambang dan peran tetap sama. Tes batas tahun Rekap menunggu data terlihat sebelum membuka pemilih bulan pada navigasi kedua. Tes popup P89 kini membuka Setujui dan Tolak sebagai Owner dan memeriksa status, alasan wajib serta letak kaki dialog.
 
 Bukti tes dan batas verifikasi ada di [QA-P89.md](QA-P89.md).
+
+## Perbaikan CI 49169663886
+
+Gabungan P88 `410bcf27` memperbaiki jarak tabel pendek pada Pengaturan jadwal dan menyelaraskan tes P8e3 dengan lima kontrol pagination. Gabungan masuk lewat `22a31663` tanpa konflik.
+
+BUG-46 memperbarui data sintetis tes pendaftaran, Data Karyawan, Kompensasi dan Freelance serta nama yang dicari tes Jadwal. BUG-47 menyesuaikan tes P90 dengan tombol kalender CheckPoint. BUG-50 mempertahankan nama tautan kaki Beranda CK termasuk panah dan memperbarui tes tautan Perizinan HRD yang kini memuat jumlah pengajuan. BUG-51 menyelaraskan tes P12h dan P8a dengan token merah utama sambil mempertahankan pemeriksaan aturan ikon dan aksi.
