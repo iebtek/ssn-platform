@@ -1,0 +1,76 @@
+import { db } from "@ssn/db";
+import { muatPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
+import type { NilaiStatusWallet } from "../../_finance/status-wallet";
+
+export type JenisTagihan = "tf1" | "tf2" | "seblak_berkah";
+export type Rekening = { bank: string | null; akhir: string | null; lengkap: boolean; akun: string | null };
+type Penerima = { karyawan_id: string; nama: string; jabatan: string; outlet_id: string; outlet: string };
+type Voucher = Rekening & Penerima & { id: number; voucher: number; nominal: number; dibayar_pada: string | null };
+export type Pembayaran = {
+  id: string; karyawan_id: string; jenis: JenisTagihan; voucher_id: number | null; nominal: number; tanggal: string;
+  biaya_admin: number; batal: boolean; nomor: string; wallet_bayar: string; akun: string | null; akun_id: string | null;
+  kategori_id: string | null; status_wallet: NilaiStatusWallet; pesan_wallet: string | null; bukti: string | null;
+};
+export type BarisTransfer = Rekening & Penerima & {
+  id: string; jenis: JenisTagihan; nominal: number | null; voucher?: number; voucher_id?: number;
+  resmi: boolean; pembayaran?: Pembayaran; pemulihan: Pembayaran[];
+};
+type Bacaan = { rekening: (Rekening & { id: string })[]; voucher: Voucher[]; transfer: Pembayaran[] };
+
+export async function rpcTransfer<T>(nama: string, data: object) {
+  const client = db();
+  const rpc = client.rpc as unknown as (nama: string, arg: { data: object }) =>
+    PromiseLike<{ data: T; error: { code: string; message: string } | null }>;
+  const hasil = await rpc.call(client, nama, { data });
+  if (hasil.error) throw new Error(hasil.error.code === "P0001" ? hasil.error.message
+    : hasil.error.code === "42501" ? "Akses ditolak." : "Transfer karyawan belum bisa diproses.");
+  return hasil.data;
+}
+
+const rekeningKosong: Rekening = { bank: null, akhir: null, lengkap: false, akun: null };
+
+function susunDaftar(bacaan: Bacaan, gaji?: PeriodeGajiTersaji) {
+  const berdasarkanTagihan = new Map<string, Pembayaran[]>();
+  for (const pembayaran of bacaan.transfer) {
+    const kunci = pembayaran.voucher_id === null ? pembayaran.jenis + "." + pembayaran.karyawan_id
+      : "voucher." + pembayaran.voucher_id;
+    const ada = berdasarkanTagihan.get(kunci);
+    if (ada) ada.push(pembayaran);
+    else berdasarkanTagihan.set(kunci, [pembayaran]);
+  }
+  function riwayat(id: string) {
+    const daftar = berdasarkanTagihan.get(id) ?? [];
+    return { pembayaran: daftar.find((p) => !p.batal), pemulihan: daftar.filter((p) => p.batal) };
+  }
+
+  const rekening = new Map(bacaan.rekening.map((r) => [r.id, r]));
+  const resmi = new Set(gaji?.bayar.filter((b) => b.status === "dibayar").map((b) => "tf" + b.tahap + "." + b.karyawan_id));
+  const daftar: BarisTransfer[] = [];
+  for (const o of gaji?.orang ?? []) {
+    for (const jenis of ["tf1", "tf2"] as const) {
+      const id = jenis + "." + o.id;
+      const bayar = riwayat(id);
+      const sudah = resmi.has(id) || !!bayar.pembayaran;
+      const nominal = bayar.pembayaran?.nominal ?? o.nominal?.[jenis] ?? null;
+      if (!sudah && !bayar.pemulihan.length && (o.riwayatTransfer || nominal === null || nominal <= 0)) continue;
+      const tujuan = rekening.get(o.id) ?? rekeningKosong;
+      daftar.push({ id, jenis, nominal, karyawan_id: o.id, nama: o.nama, jabatan: o.jabatan,
+        outlet_id: o.outlet_id, outlet: o.outlet, bank: tujuan.bank, akhir: tujuan.akhir,
+        lengkap: tujuan.lengkap, akun: tujuan.akun, resmi: sudah, ...bayar });
+    }
+  }
+  for (const v of bacaan.voucher) {
+    const id = "voucher." + v.id;
+    daftar.push({ ...v, id, jenis: "seblak_berkah", voucher_id: v.id, resmi: !!v.dibayar_pada, ...riwayat(id) });
+  }
+  return daftar;
+}
+
+export async function muatTransfer(bulan: string) {
+  const [bacaan, gaji] = await Promise.all([
+    rpcTransfer<Bacaan>("hrd_p57_baca", { bulan }),
+    muatPeriode(bulan).then((data) => ({ data, galat: "" }))
+      .catch(() => ({ data: undefined, galat: "Tagihan gaji belum bisa dimuat." })),
+  ]);
+  return { daftar: susunDaftar(bacaan, gaji.data), galatGaji: gaji.galat };
+}
