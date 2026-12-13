@@ -1,4 +1,4 @@
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import type { DataBerkah, Hasil, OutletBerkah } from "./data";
@@ -19,8 +19,8 @@ export function PilihanBulan({ data, bulan, pilih, disabled }: {
   data: DataBerkah; bulan: string; pilih: (bulan: string) => void; disabled?: boolean;
 }) {
   const opsi = [...new Set([geserBulan(data.aktif, 1), data.aktif, geserBulan(data.aktif, -1), ...data.bulan_tersedia, bulan])]
-    .sort().reverse().map((value) => ({ value, label: namaBulan(value) }));
-  return <Pilihan label="Bulan Seblak Berkah" className="w-fit" value={bulan} opsi={opsi} ubah={pilih} disabled={disabled} />;
+    .sort();
+  return <PilihBulan label="Bulan Seblak Berkah" nilai={bulan} opsi={opsi} ubah={pilih} disabled={disabled} />;
 }
 
 const sebab = {

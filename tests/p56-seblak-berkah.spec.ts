@@ -98,8 +98,14 @@ async function pasangData(page: Page) {
 }
 
 async function pilihBulan(page: Page, nama: string) {
-  await page.getByRole("combobox", { name: "Bulan Seblak Berkah" }).click();
-  await page.getByRole("option", { name: nama, exact: true }).click();
+  await page.getByRole("button", { name: "Bulan Seblak Berkah" }).click();
+  const target = page.getByRole("button", { name: nama, exact: true });
+  if (!await target.isVisible()) {
+    const tahun = Number(nama.split(" ").at(-1));
+    const aktif = Number((await page.getByRole("group", { name: /^Bulan \d{4}$/ }).getAttribute("aria-label"))?.slice(-4));
+    await page.getByRole("button", { name: tahun < aktif ? "Tahun sebelumnya" : "Tahun berikutnya" }).click();
+  }
+  await target.click();
 }
 
 async function bukti(page: Page, info: TestInfo, nama: string) {

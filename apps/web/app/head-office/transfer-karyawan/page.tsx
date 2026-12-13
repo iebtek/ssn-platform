@@ -20,7 +20,7 @@ import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { LampiranWhatsApp, type DokumenWA } from "../../central-kitchen/_bersama/kirim-wa";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan, opsiBulanKalender } from "../../central-kitchen/_bersama/pilih-bulan";
 import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
@@ -98,7 +98,6 @@ function LayarTransfer() {
     && (tab !== "seblak_berkah" || b.jenis !== tab || !voucher.length || voucher.includes(nomorVoucher(b))));
   const tampil = baris.filter((b) => b.jenis === tab);
   const totalAdmin = tampil.reduce((total, b) => total + (b.pembayaran?.biaya_admin ?? 0), 0);
-  const tahun = bulan.slice(0, 4);
 
   function pindah(tujuanBulan: string, tujuanTab: string) {
     setHalaman(1);
@@ -207,13 +206,8 @@ function LayarTransfer() {
       </Button>}
     </div>
     <div className="flex flex-wrap gap-2">
-      <Pilihan label="Bulan periode" className="w-auto" value={bulan} ubah={(nilai) => pindah(nilai, tab)}
-        opsi={Array.from({ length: 12 }, (_, i) => tahun + "-" + String(i + 1).padStart(2, "0"))
-          .filter((b) => b <= kini).reverse().map((b) => ({ value: b, label: labelBulan(b) }))} />
-      <Pilihan label="Tahun periode" className="w-auto" value={tahun}
-        ubah={(nilai) => pindah(nilai === kini.slice(0, 4) ? kini : nilai + bulan.slice(4), tab)}
-        opsi={Array.from({ length: Number(kini.slice(0, 4)) - 1899 }, (_, i) => String(Number(kini.slice(0, 4)) - i))
-          .map((nilai) => ({ value: nilai, label: nilai }))} />
+      <PilihBulan label="Bulan periode" nilai={bulan + "-01"} opsi={opsiBulanKalender("1900-01", kini)}
+        ubah={(nilai) => pindah(nilai.slice(0, 7), tab)} />
     </div>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
     {siapWA.galat && <GalatMuat galat={siapWA.galat} coba={siapWA.muat} ulangGalatBiasa />}

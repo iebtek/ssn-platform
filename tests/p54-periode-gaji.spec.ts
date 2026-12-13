@@ -83,11 +83,9 @@ test.describe("P54 · alur Owner", () => {
       await page.getByRole("table", { name: "Temuan periode" }).scrollIntoViewIfNeeded();
       await gambar(page, info, "periode-temuan");
     }
-    await page.getByRole("button", { name: "Periode lain" }).click();
-    await expect(page.getByRole("combobox", { name: "Bulan periode" })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Tahun periode" })).toBeVisible();
-    await page.getByRole("combobox", { name: "Bulan periode" }).click();
-    await page.getByRole("option", { name: "Oktober 2026", exact: true }).click();
+    await page.getByRole("button", { name: "Bulan periode", exact: true }).click();
+    await expect(page.getByRole("group", { name: "Bulan 2026" }).getByRole("button")).toHaveCount(12);
+    await page.getByRole("button", { name: "Oktober 2026", exact: true }).click();
     await expect(page).toHaveURL(/bulan=2026-10/);
     await page.goto(awal);
     await page.getByRole("link", { name: "Buka Rekap gaji" }).click();

@@ -9,7 +9,7 @@ import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { AksiKartuRingkas, KartuRingkasBertab, TabelKartuRingkas, tanggalRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { KartuRingkasHariIni, type SegmenHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -110,7 +110,7 @@ export default function LayarLaporanCheckPoint() {
       cari={<Input type="search" aria-label="Cari outlet" placeholder="Cari outlet…" value={cari}
         onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       toolbar={<>
-        <Pilihan label="Bulan" value={data?.bulan ?? ""} opsi={(data?.bulan_tersedia ?? []).map((b) => ({value:b,label:bulanLabel(b)}))}
+        <PilihBulan label="Bulan" nilai={data?.bulan ?? ""} opsi={data?.bulan_tersedia ?? []}
           disabled={!data} ubah={(v) => { setBulan(v); setPage(1); setIds([]); }} />
         <ProductFilter label="Jenis" values={["Berangkat","Tiba"]} selected={jenis}
           onChange={(v) => { setJenis(v); setPage(1); }} />

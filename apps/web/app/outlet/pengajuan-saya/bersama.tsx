@@ -7,7 +7,7 @@ import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { Input } from "../../gaya/b/_ui/input";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -183,9 +183,8 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal }: {
           onChange={(v) => { setStatus(v); setPage(1); }} />
         {finance && <ProductFilter label="Status Wallet" values={Object.values(labelStatusWallet)} selected={wallet}
           onChange={(v) => { setWallet(v); setPage(1); }} />}
-        <Pilihan label="Bulan" value={bulan} ubah={(v) => { setBulan(v); setPage(1); }} className="w-auto"
-          opsi={[{ value: "", label: "Semua bulan" }, ...bulanAda.map((value) => ({ value, label: new Intl.DateTimeFormat("id-ID",
-            { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(value + "-01T00:00:00Z")) }))]} />
+        <PilihBulan label="Bulan" semuaBulan nilai={bulan ? bulan + "-01" : ""}
+          ubah={(v) => { setBulan(v.slice(0, 7)); setPage(1); }} opsi={bulanAda.map((b) => b + "-01")} />
       </>}
       rows={rows.map((a) => {
         const tindakan = aksiPerBaris.get(a.id) ?? [];

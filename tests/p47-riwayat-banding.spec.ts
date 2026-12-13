@@ -65,7 +65,7 @@ test("P76 · Riwayat absen kembali ke periode terbaru saat periode pilihan koson
     await page.goto("/outlet/riwayat-absen/?bulan=2026-11");
     const tabel = page.getByRole("table", { name: "Riwayat absen" });
     await tabel.getByRole("button", { name: "Hapus pencarian dan filter" }).click();
-    await expect(page.getByRole("combobox", { name: "Periode", exact: true })).toContainText("Desember 2026");
+    await expect(page.getByRole("button", { name: "Periode", exact: true })).toContainText("Desember 2026");
     await expect(tabel.getByText("Pulang kosong", { exact: true })).toBeVisible();
   } finally {
     await konteks.close();
@@ -144,8 +144,8 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     await foto(page, "riwayat");
 
-    await page.getByRole("combobox", { name: "Periode" }).click();
-    await page.getByRole("option", { name: "November 2026" }).click();
+    await page.getByRole("button", { name: "Periode" }).click();
+    await page.getByRole("button", { name: "November 2026" }).click();
     await expect(tabel.getByText("Libur", { exact: true })).toBeVisible();
     await expect(tabel.getByLabel("Lewat batas banding")).toBeVisible();
     await expect(navigasi).toHaveCount(0);
@@ -156,8 +156,8 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(page.getByRole("region", { name: "Telat" })).toHaveText("Telat0 kali");
     await foto(page, "riwayat-lewat-batas");
 
-    await page.getByRole("combobox", { name: "Periode" }).click();
-    await page.getByRole("option", { name: "Desember 2026" }).click();
+    await page.getByRole("button", { name: "Periode" }).click();
+    await page.getByRole("button", { name: "Desember 2026" }).click();
     await tabel.getByRole("link", { name: /Banding.*28 Des/ }).click();
     await expect(page).toHaveURL(/banding\/\?tanggal=2026-12-28/);
     await expect(page.getByRole("heading", { name: "Banding absensi" })).toBeVisible();

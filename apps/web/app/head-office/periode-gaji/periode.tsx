@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { BadgeDollarSign, ChevronDown, ChevronRight, CircleAlert, Clock3, Users } from "lucide-react";
+import { BadgeDollarSign, ChevronRight, CircleAlert, Clock3, Users } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, formatRupiah } from "@ssn/domain";
 import { bolehTutupGaji, langkahGaji, periodeGaji } from "../../../../../packages/domain/src/hrd/periode-gaji";
@@ -9,11 +9,10 @@ import { peranTransfer } from "../../../../../packages/domain/src/hrd/transfer-k
 import { Stepper } from "../../_hrd/absensi/stepper";
 import { alamatTransfer, statusPerOrang, urlPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
 import { useAkses } from "../../masuk/sesi";
-import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { AksiKartuRingkas, TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { Status } from "../../central-kitchen/_bersama/status";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan, opsiBulanKalender } from "../../central-kitchen/_bersama/pilih-bulan";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
@@ -102,14 +101,12 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const router = useRouter();
   const akses = useAkses();
   const [bukaTutup, aturBukaTutup] = useState(false);
-  const [pilihPeriode, aturPilihPeriode] = useState(false);
   const riwayat = useSearchParams().get("ditutup");
   const peran = akses.status === "aktif" ? akses.peran : "";
   const aksesTransfer = peranTransfer(peran).baca;
   const aksesAbsen = peran !== "finance";
   const hari = hariIni();
   const bulanKini = hari.slice(0, 7);
-  const tahun = bulan.slice(0, 4);
   const periode = periodeGaji(bulan);
   const batasBanding = labelHari(periode.batasBanding.slice(0, 10)) + " · " + labelJamWIB(periode.batasBanding) + " WIB";
   const semuaDibayar = (tahap: 1 | 2) => !!data?.orang.length && data.orang.every((o) => {
@@ -135,7 +132,6 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const aktif = langkahIsi[langkah];
   const sedangTransfer = langkah === 1 || langkah === 2;
   function pindah(b: string) {
-    aturPilihPeriode(false);
     router.replace(urlPeriode(b + "-01"));
   }
   const aksi = <section aria-label="Langkah aktif" className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
@@ -174,18 +170,8 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
         <p className="text-sm text-muted-foreground">Absen {labelRentang(periode.bulan, periode.akhir)} · langkah gaji{" "}
           {labelRentang(periode.berikutnya, periode.tf2)}{data && " · " + formatNumber(data.orang.length) + " karyawan"}</p>
       </div>
-      <Popover open={pilihPeriode} onOpenChange={aturPilihPeriode}>
-        <PopoverTrigger render={<Button variant="outline">Periode lain <ChevronDown aria-hidden /></Button>} />
-        <PopoverContent align="end" aria-label="Pilih periode gaji">
-          <Pilihan label="Bulan periode" value={bulan.slice(0, 7)} ubah={pindah}
-            opsi={Array.from({ length: 12 }, (_, i) => tahun + "-" + String(i + 1).padStart(2, "0"))
-              .filter((b) => b <= bulanKini).reverse().map((b) => ({ value: b, label: labelBulan(b) }))} />
-          <Pilihan label="Tahun periode" value={tahun}
-            ubah={(t) => pindah(t === bulanKini.slice(0, 4) ? bulanKini : t + bulan.slice(4, 7))}
-            opsi={Array.from({ length: Number(bulanKini.slice(0, 4)) - 1899 }, (_, i) => String(Number(bulanKini.slice(0, 4)) - i))
-              .map((t) => ({ value: t, label: t }))} />
-        </PopoverContent>
-      </Popover>
+      <PilihBulan label="Bulan periode" nilai={bulan} opsi={opsiBulanKalender("1900-01", bulanKini)}
+        ubah={(nilai) => pindah(nilai.slice(0, 7))} align="end" />
     </header>
     {bulanValid(riwayat) && <p role="status" className="rounded-lg border p-3">
       Periode {labelBulan(riwayat)} ditutup. <Link href={urlPeriode(riwayat + "-01")} className="text-primary underline">Buka riwayat</Link>
