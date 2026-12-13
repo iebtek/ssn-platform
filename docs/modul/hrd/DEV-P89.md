@@ -1,29 +1,68 @@
 # DEV P89 · Revisi uji Alur 1 Putaran 1
 
+| Butir | Commit |
+|---|---|
+| BUG-45 | P89 BUG-45: sejajarkan input toleransi jam kerja |
+| BUG-46 | P89 BUG-46: rapikan nama karyawan dan freelance |
+| BUG-47 | P89 BUG-47: seragamkan pemilih bulan |
+| BUG-48 | P89 BUG-48: ringkas tampilan Periode gaji |
+| BUG-49 | P89 BUG-49: seragamkan popup keputusan |
+| BUG-50 | P89 BUG-50: samakan panel Beranda HRD dengan mockup |
+| BUG-51 | P89 BUG-51: gunakan merah utama untuk aksi berbahaya |
+
 ## BUG-45 · Jam kerja
 
-Perbaikan memakai pola grid formulir yang sudah dipakai pada editor Pengaturan jadwal. Empat label tetap dua kolom, dan setiap label mengisi tinggi baris dengan tiga bagian sehingga kotak input toleransi selalu berada pada garis bawah yang sama saat judul salah satunya membungkus.
+Dialog mempertahankan grid dua kolom dan pemilih tanggal dari Pengaturan jadwal. Baris label tumbuh bersama dan input tetap sejajar bawah. Acuan tata letak adalah form Ubah jam kerja dan susunan dua kolom di sesama dialog Pengaturan jadwal. Tanggal, isi alasan, dan tombol simpan mengikuti dialog aplikasi.
 
-- Berkas: `apps/web/app/head-office/pengaturan-jadwal/jam-kerja.tsx`
-- Tes: `tests/p89-bug45-jam-kerja.spec.ts`
-- Commit: dicatat setelah commit dibuat
+## BUG-46 · Nama orang
 
-## Inventaris BUG-46
+`formatNamaOrang` di domain merapikan spasi dan kapitalisasi. Panggil saat penyuntingan selesai dan saat membuat muatan simpan yang berisi perubahan nama. Form masih bisa dibuka dan ditinggalkan tanpa memicu perubahan nama lama.
 
-Audit awal pemakai nama karyawan dan freelance mencakup daftar/detail Data Karyawan, persetujuan, onboarding, jadwal, absensi, pengajuan, gaji, transfer, Beranda Team Outlet, serta daftar dan formulir Freelance. Pemakai akan dicatat lagi bersama jalur berkas setelah helper domain diterapkan.
+| Pemakai | Bagian yang menerima tampilan nama |
+|---|---|
+| Data Karyawan | Daftar, detail, riwayat, daftar baru, pengajuan perubahan, perbandingan persetujuan, calon pengganti dan ringkasan onboarding |
+| Team Outlet | Sapaan Beranda, Data diri, Hubungkan akun, hasil pengajuan pendaftar, Absen, Absenkan teman, ringkasan absen, Jadwal |
+| Freelance | Daftar dan pendaftaran dari Outlet, kamera, hasil absen, antrean, daftar dan putusan HRD |
+| Jadwal Head Office | Pola mingguan, tambah anggota, anggota hilang, riwayat dan snapshot versi |
+| Absensi Head Office | Periksa foto, tolakan foto, daftar dan rincian Rekap absen |
+| Pengajuan | Form dan pilihan karyawan, daftar, popup lihat/putusan, Kompensasi Finance |
+| Gaji dan Finance | Pengaturan per karyawan, Tunjangan/Penyesuaian, pembagian, Periode dan Rekap gaji, dialog Tutup, CSV Rekap gaji, slip layar dan PDF, Transfer karyawan dan dialognya, Seblak Berkah dan koreksi |
 
-## BUG-50 · Keputusan PM
+Pencarian dan pencocokan tetap memakai data asli. Ekspor PDF memakai komponen slip yang sama dengan layar. Dokumen SPK yang sudah ditandatangani memakai snapshot asli agar sidik dokumen tetap cocok. Nama pemilik rekening dan kolom identitas barang, pemasok, atau Outlet tetap mengikuti asalnya.
 
-Panel Rekap gaji akan menampilkan periode dan jumlah temuan per Outlet. Teks mockup yang memuat `16 Des, 16.00 WIB` diganti menjadi `Anjuran tutup` dengan tanggal dari `periodeGaji(bulan).anjuranTutup`. Tampilan tidak memberi status terlambat atau warna bahaya karena tanggal itu bukan tenggat wajib.
+## BUG-47 · Pemilih bulan
 
-Mockup P86 menampilkan tenggat pemeriksaan temuan gaji pada kepala panel dan setiap baris Outlet. P54 menyimpan tanggal anjuran tutup periode (tanggal 16), tanpa jam. Fungsi `periodeGaji` juga tidak punya tenggat pemeriksaan temuan. P89 meminta memakai aturan yang sudah ada dan menanyakan rincian mockup yang belum punya sumber.
+Sumber pola adalah Omzet Majoo dan Tanggal Merah, dengan 12 bulan dan panah tahun. Periode gaji, Tunjangan/Penyesuaian dan Transfer karyawan mulai Januari 1900 sampai bulan berjalan. Laporan CheckPoint, Seblak Berkah (tiga layar), Riwayat absen dan tiga daftar pengajuan memakai pilihan dari data masing-masing. Semua bulan hanya ada pada daftar pengajuan, termasuk Verifikasi dan Kompensasi Finance. Rekap absen mengikuti P88.
 
-- [Mockup P86](referensi-mockup/mockup-revisi-uji-alur2.html#dashboard)
-- [Brief P54](../../brief/P54-periode-rekap-gaji.md)
-- [Aturan periode gaji](../../../packages/domain/src/hrd/periode-gaji.ts)
+## BUG-48 · Periode gaji
 
-Pilihan A (rekomendasi) menampilkan bulan periode dan jumlah temuan per Outlet, tanpa tenggat. Pilihan B menunggu PM menetapkan sumber dan aturan tenggat resmi.
+Pola kartu angka mengikuti gradasi kartu ringkasan. Tahapan dibuat khusus untuk Periode gaji. Daftar Temuan memakai komponen tabel kartu ringkasan dengan kepala melekat dan pemicu rincian teks panjang. Sebutan status di HP mengikuti aturan tabel bersama. P54 tetap menentukan peran, aksi per tahap, status, angka dan penutupan. Ukuran dan selisih terhadap mockup tercatat di QA.
 
-## Status cabang
+## BUG-49 · Popup keputusan
 
-Cabang lokal `codex/p89` dimajukan ke `91e061d0` untuk memuat P88. Saat audit, referensi lokal `origin/main` masih di `c98a6828`. Implementasi, commit P89, QA, dan push menunggu keputusan PM.
+Verifikasi pengajuan memakai kepala, isi bergulir, dan kaki tetap seperti pola Laporan CheckPoint. Pengaju, nomor, tanggal, jenis, alasan dan catatan ditampilkan terpisah. Bukti dan informasi bersyarat mengikuti detail yang sama. Popup Setujui dan Tolak shift Freelance memakai pola ini setelah perbandingan sebelum. Popup penolakan Periksa foto dan Rekap absen memakai ruang fokus serta kaki yang sama. Bukti lama popup foto ada di `qa-screenshot/p48`.
+
+Audit lain: Wallet memakai konfirmasi singkat dan formulir pemulihan. Laporan CheckPoint memakai putusan massal dengan daftar kejadian yang sudah bisa digulir dan kaki tetap. Maintenance mencampur konfirmasi massal dengan formulir koreksi. Persetujuan data karyawan memakai peninjauan beda data dan pemilihan pengganti. Maintenance dan Persetujuan data karyawan perlu contoh khusus jika akan diseragamkan sebagai putusan massal atau peninjauan data. Form jam pulang manual Freelance tetap memakai pola formulir.
+
+## BUG-50 · Beranda HRD
+
+Acuan panel adalah `Daftar` dan `Kaki` Beranda CK. Tautan penuh bisa diterima pada kaki panel. Agregat baru menambah pengelompokan foto berkendala, pengganti, temuan gaji dan langkah onboarding per Outlet pada pembaca P86. Data yang dikirim hanya label Outlet, nomor langkah, jumlah dan batas banding reguler. Akses server melalui Owner, Manager dan HRD.
+
+Perbandingan dengan mockup
+
+| Bagian | Keputusan |
+|---|---|
+| Kepala dan kartu | Waktu pemutakhiran di kanan, empat kartu dan label memakai hitungan aplikasi dan mempertahankan peringatan jadwal kosong |
+| Verifikasi HRD | Periksa foto kuning sesuai keputusan Alur 3. Rincian perizinan dan kompensasi tetap bisa langsung dibuka. Banding menampilkan batas reguler dari server |
+| Jadwal dan pengganti | Acuan kebutuhan yang kosong ditandai belum tersedia. Rincian mencantumkan Outlet dan jumlah aktual |
+| Rekap gaji | PM menetapkan `Anjuran tutup` dan tanggal dari `periodeGaji(bulan).anjuranTutup` di kepala panel dan tiap baris. Tidak ada jam, status terlambat atau warna bahaya dari tanggal ini |
+| Onboarding | Judul tugas memakai nama langkah yang ada di aplikasi dan dikelompokkan per Outlet |
+| Tabel | TabelCK tetap menyediakan kolom, rincian absensi dan aksi lihat |
+
+## BUG-51 · Merah utama
+
+Tombol bahaya penuh dari packages/ui dan gaya/b memakai merah utama. Aksi teks, ikon, menu dan tautan Beranda HRD memakai token `action-primary`. Pada tema gelap, token mencampur 55% merah utama dengan putih. Warna yang terhitung di browser `#C8102E` di atas `#FFFFFF` (5,88), dan `#EE7C7C` di atas `#141414` (6,85). Pesan galat, status, dan peringatan tetap memakai token masing-masing.
+
+## Sisa untuk PM
+
+Acuan, bukti tes, dan batas verifikasi ada di [QA-P89.md](QA-P89.md).

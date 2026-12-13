@@ -128,7 +128,7 @@ function DashboardHRD() {
         {tempat ? namaOutlet(tempat) : celah.outlet} · Belum ada jadwal {celah.sampai
           ? tanggalSedang.format(tanggal(celah.mulai)) + "–" + tanggalSedang.format(tanggal(celah.sampai))
           : "mulai " + tanggalSedang.format(tanggal(celah.mulai))}.{" "}
-        <Link className="underline" href={jadwal + "?outlet=" + encodeURIComponent(celah.outlet) + "&riwayat=1"}>Lihat riwayat versi</Link>
+        <Link className="text-action-primary underline" href={jadwal + "?outlet=" + encodeURIComponent(celah.outlet) + "&riwayat=1"}>Lihat riwayat versi</Link>
       </PesanInduk>;
     })}
     <div className={gridAngka} data-kisi-angka>
@@ -158,8 +158,8 @@ function DashboardHRD() {
               nilai(data.foto.jumlah - fotoLokasi) + " foto rutin", ringkasOutlet(rincian?.foto ?? [], "kendala lokasi"),
             ].filter(Boolean).join(" · "), foto, nilai(data.foto.jumlah) + " foto", "Menunggu"),
           item("pengajuan", "Pengajuan", "PJ", <>
-            <Link className="hover:underline" href={verifikasi + "&jenis=izin"}>{nilai(data.pengajuan.izin ?? 0)} perizinan</Link>
-            {" · "}<Link className="hover:underline" href={verifikasi + "&jenis=kompensasi"}>{nilai(data.pengajuan.kompensasi ?? 0)} kompensasi</Link>
+            <Link className="text-action-primary hover:underline" href={verifikasi + "&jenis=izin"}>{nilai(data.pengajuan.izin ?? 0)} perizinan</Link>
+            {" · "}<Link className="text-action-primary hover:underline" href={verifikasi + "&jenis=kompensasi"}>{nilai(data.pengajuan.kompensasi ?? 0)} kompensasi</Link>
           </>, verifikasi, nilai(pengajuan) + " pengajuan", "Menunggu"),
           item("banding", "Banding", "BD", hariBanding
             ? "Batas pengajuan reguler " + tanggalSedang.format(hariBanding) + ", " + jamWIB.format(hariBanding) + " WIB"

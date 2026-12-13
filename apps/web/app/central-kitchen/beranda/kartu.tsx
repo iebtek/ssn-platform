@@ -59,7 +59,9 @@ export function Kaki({ tautan, jumlah, bergulir }: { tautan: Tautan[]; jumlah?: 
   return (
     <CardFooter className="mt-auto flex-wrap justify-between gap-x-3 gap-y-1.5 py-3" data-kaki>
       {tautan.map(([label, href]) => <Link key={href} href={href.startsWith("/") ? href : "/central-kitchen/" + href + "/"}
-        className={"text-sm font-medium hover:underline " + (href.startsWith("/") ? "text-primary dark:text-sidebar-accent-foreground" : teksMerah)}>{label} →</Link>)}
+        className={"text-sm font-medium hover:underline " + (href.startsWith("/") ? "text-action-primary" : teksMerah)}>
+        {label} <span aria-hidden>→</span>
+      </Link>)}
       {jumlah !== undefined && <p className="text-xs text-muted-foreground">{typeof jumlah === "number" ? jumlah + " item" : jumlah}
         {bergulir && " · gulir untuk melihat semua"}
       </p>}
@@ -131,7 +133,7 @@ export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan, jumlahTe
                         {b.inisial ?? b.nama.split(/\s+|-/).slice(0, 2).map((kata) => kata[0]).join("").toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1 space-y-1">
-                        {b.href ? <Link href={b.href} className="block truncate text-sm leading-tight font-medium hover:underline"
+                        {b.href ? <Link href={b.href} className="block truncate text-sm leading-tight font-medium text-action-primary hover:underline"
                           title={b.nama}>{b.nama}</Link> : <p className="truncate text-sm leading-none font-medium" title={b.nama}>{b.nama}</p>}
                         <p className="truncate text-xs text-muted-foreground"
                           title={typeof b.catatan === "string" ? b.catatan : undefined}>{b.catatan}</p>

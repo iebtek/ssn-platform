@@ -101,6 +101,32 @@ test.describe("P86 Beranda dan Jadwal", () => {
     await expect(page.getByRole("link", { name: "Periksa foto", exact: true }).locator("xpath=ancestor::li"))
       .toContainText("4 foto rutin · Outlet Contoh E · 1 kendala lokasi");
     await expect(page.getByRole("link", { name: "Tanda tangan SPK" })).toBeVisible();
+    const tautan = page.getByRole("link", { name: /Buka temuan gaji/ });
+    for (const gelap of [false, true]) {
+      const warna = await tautan.evaluate((el, mode) => {
+        document.documentElement.classList.toggle("dark", mode);
+        const kanvas = document.createElement("canvas").getContext("2d")!;
+        const rgb = (warna: string) => {
+          kanvas.clearRect(0, 0, 1, 1);
+          kanvas.fillStyle = warna;
+          kanvas.fillRect(0, 0, 1, 1);
+          return Array.from(kanvas.getImageData(0, 0, 1, 1).data).slice(0, 3);
+        };
+        const luminans = (nilai: number[]) => nilai.map((v) => {
+          const n = v / 255;
+          return n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4;
+        }).reduce((total, n, i) => total + n * [0.2126, 0.7152, 0.0722][i]!, 0);
+        const tema = getComputedStyle(document.documentElement);
+        const tinta = rgb(getComputedStyle(el).color);
+        const latar = rgb(tema.getPropertyValue("--card"));
+        const [terang, redup] = [luminans(tinta), luminans(latar)].sort((a, b) => b - a);
+        return { tinta, latar, utama: rgb(tema.getPropertyValue("--primary")), kontras: (terang! + 0.05) / (redup! + 0.05) };
+      }, gelap);
+      if (!gelap) expect(warna.tinta).toEqual(warna.utama);
+      expect(warna.kontras).toBeGreaterThanOrEqual(4.5);
+      console.log("P89 tautan Beranda", gelap ? "gelap" : "terang", warna);
+    }
+    await page.evaluate(() => document.documentElement.classList.remove("dark"));
     await expect(page.getByRole("heading", { name: "Onboarding" })).toBeVisible();
     await tangkap(page, "beranda");
     await page.getByRole("heading", { name: "Onboarding", exact: true }).scrollIntoViewIfNeeded();
@@ -275,6 +301,20 @@ test.describe("P86 Beranda dan Jadwal", () => {
       await expect(rencana).toContainText("Direncanakan");
       await rencana.getByRole("button", { name: /Batalkan rencana/ }).click();
       await alasan.fill("Rencana uji ditunda");
+      for (const gelap of [false, true]) {
+        await page.evaluate((mode) => document.documentElement.classList.toggle("dark", mode), gelap);
+        await expect.poll(() => konfirmasi.evaluate((el) => {
+          const contoh = document.createElement("span");
+          contoh.style.backgroundColor = "var(--primary)";
+          el.appendChild(contoh);
+          const ukuran = getComputedStyle(el);
+          const sama = ukuran.backgroundColor === getComputedStyle(contoh).backgroundColor;
+          contoh.remove();
+          return sama && ukuran.color === "rgb(255, 255, 255)";
+        })).toBe(true);
+      }
+      await page.evaluate(() => document.documentElement.classList.remove("dark"));
+      await tangkap(page, "batal-tombol-aktif");
       await konfirmasi.click();
       await expect(rencana).toContainText("Dibatalkan");
       await expect(page.getByRole("status").filter({ hasText: /Rencana versi .* dibatalkan/ })).toHaveCount(1);
