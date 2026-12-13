@@ -133,6 +133,10 @@ update public.undangan u set aktif=true from public.profil p
   where p.id=pg_temp.uid('crew') and u.id=p.undangan_id;
 set local role authenticated;
 select is(public.peran_saya(),'crew'::public.peran,'Akun aktif kembali punya peran sebelum resign');
+set local role hrd_p58_pembaca;
+select is((select array_agg(versi order by versi) from hrd.p54_slip_resmi
+  where (bulan,karyawan_id)=(pg_temp.bulan(),'P58-A')),array[2],
+  'RLS kembali membuka versi terbaru slip milik karyawan setelah undangan aktif');
 reset role;
 update hrd.karyawan set tanggal_keluar=(now() at time zone 'Asia/Jakarta')::date-1,
   jenis_resign='baik-baik' where id='P58-A';
