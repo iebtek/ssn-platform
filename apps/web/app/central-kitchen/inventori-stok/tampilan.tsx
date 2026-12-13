@@ -1,4 +1,6 @@
 "use client";
+
+import { wadahTabelDaftar } from "../_bersama/kelas-tabel";
 import { BilahAksi, type TindakanBilah } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useMuatDaftar } from "../_bersama/muat";
@@ -178,7 +180,7 @@ export function Tabel({
           pilihSemua && styles.picker,
           geser && styles.scrolled,
           rapat && "md:[&_tbody_td]:py-1.5 md:[&_tbody_td:last-child_button]:size-7",
-          "relative min-w-0 min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]",
+          wadahTabelDaftar,
         ]
           .filter(Boolean)
           .join(" ")}

@@ -12,12 +12,11 @@ import { bolehBayarSupplier } from "@ssn/domain/peran";
 import { AngkaBilah } from "../../central-kitchen/_bersama/angka-bilah";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
-import { BilahFilter } from "../../central-kitchen/_bersama/bilah-filter";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { formatRupiah, formatTanggal, formatNumber } from "../../central-kitchen/_bersama/isian";
-import { GalatMuat, KerangkaMuat } from "../../central-kitchen/_bersama/muat";
-import { Pagination } from "../../central-kitchen/_bersama/pagination";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../central-kitchen/_bersama/tabel-dasar";
+import { GalatMuat } from "../../central-kitchen/_bersama/muat";
+import { TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { LencanaTanpaNota } from "../../central-kitchen/faktur-pembelian/lencana-pembayaran";
 import { katalog, type Dok, type Katalog } from "../../central-kitchen/purchase-order/data";
@@ -37,7 +36,6 @@ export default function PembayaranSupplier() {
   const [supplierFilter, setSupplierFilter] = useState<string[]>([]);
   const [pilihan, setPilihan] = useState<string[]>([]);
   const [halaman, setHalaman] = useState(1);
-  const [ukuran, setUkuran] = useState(25);
   const [bayar, setBayar] = useState(false);
   const [pesan, setPesan] = useState("");
 
@@ -80,10 +78,8 @@ export default function PembayaranSupplier() {
   const nilaiCari = cari.trim().toLowerCase();
   const hasil = siap.filter((d) => (!supplierFilter.length || supplierFilter.includes(nama(d.supplier)))
     && [nama(d.supplier), d.nomor].some((s) => s.toLowerCase().includes(nilaiCari)));
-  const halamanMaks = Math.max(1, Math.ceil(hasil.length / ukuran));
-  const halamanKini = Math.min(halaman, halamanMaks);
   const grup = new Map<string, Dok[]>();
-  for (const d of hasil.slice((halamanKini - 1) * ukuran, halamanKini * ukuran)) {
+  for (const d of hasil) {
     const baris = grup.get(d.supplier) ?? [];
     baris.push(d);
     grup.set(d.supplier, baris);
@@ -107,7 +103,7 @@ export default function PembayaranSupplier() {
 
   if (!boleh) return null;
   const tautanWallet = wallet && !wallet.tersambung && akses.peran === "owner" && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline" href="/head-office/pengaturan-wallet/">Cara menyambungkan →</Link>;
-  return <section className={(terpilih.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-w-0"}>
+  return <section className={(terpilih.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-h-0 min-w-0"}>
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Pembayaran Supplier</h1>
       <p className="text-muted-foreground">Faktur yang harganya sudah dicek, siap dibayar</p>
@@ -123,67 +119,34 @@ export default function PembayaranSupplier() {
         {tautanWallet}
       </div>
     </Card>}
-    <BilahFilter kolom={null} label="Pencarian dan filter pembayaran" cari={<Input aria-label="Cari supplier atau nomor"
-      placeholder="Cari supplier atau nomor…" value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
-      filter={<ProductFilter label="Supplier" values={[...new Set(siap.map((d) => nama(d.supplier)))]}
-        selected={supplierFilter} onChange={(v) => { setSupplierFilter(v); setHalaman(1); }} />} />
-    {galat != null ? <GalatMuat galat={galat} coba={() => { setGalat(undefined); setMuat(muat + 1); }} /> : !data ?
-      <KerangkaMuat kolom={kolom} /> :
-      <div className="flex min-h-0 flex-1 flex-col">
-        <div className="grid gap-3 sm:hidden">
-          {!grup.size && <p className="text-sm text-muted-foreground">Belum ada Faktur Siap dibayar.</p>}
-          {[...grup].map(([supplier, faktur]) => <section key={supplier} className="grid gap-2 text-sm">
-            <div className="flex items-center gap-2 font-semibold">
-              {centangSupplier(supplier)}
-              <span className="min-w-0 flex-1">{nama(supplier)}</span>
-              <span>{formatRupiah(siap.filter((d) => d.supplier === supplier).reduce((sum, d) => sum + d.total, 0))}</span>
-            </div>
-            {faktur.map((d) => <Card className="gap-2 p-3" key={d.id}>
-              <div className="flex flex-wrap items-center gap-2">{centang(d, !!supplierAktif && supplierAktif !== supplier)}
-                <div className="min-w-0 flex-1">{tautan(d)}</div><strong>{formatRupiah(d.total)}</strong>
-              </div>
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>{formatTanggal(d.tanggal)}</span>{d.alasanTanpaNota && <LencanaTanpaNota />}
-              </div>
-            </Card>)}
-          </section>)}
-        </div>
-        <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border max-sm:hidden">
-        <div className="flex-1">
-          <Table>
-            <TableHeader><TableRow><TableHead><span className="sr-only">Pilih</span></TableHead>
-              <TableHead>Faktur</TableHead><TableHead className="max-sm:hidden">Tanggal</TableHead>
-              <TableHead angka>Total bayar (Rp)</TableHead></TableRow></TableHeader>
-            <TableBody>
-              {!grup.size && <TableRow><TableCell colSpan={4} className="text-muted-foreground">Belum ada Faktur Siap dibayar.</TableCell></TableRow>}
-              {[...grup].flatMap(([supplier, faktur]) => {
-                const semua = siap.filter((d) => d.supplier === supplier);
-                const nonaktif = !!supplierAktif && supplierAktif !== supplier;
-                return [
-                  <TableRow key={supplier} className="bg-muted font-semibold">
-                    <TableCell>{centangSupplier(supplier)}</TableCell>
-                    <TableCell className="whitespace-normal">{nama(supplier)}</TableCell>
-                    <TableCell className="max-sm:hidden" />
-                    <TableCell angka>{formatNumber(semua.reduce((sum, d) => sum + d.total, 0))}</TableCell>
-                  </TableRow>,
-                  ...faktur.map((d) => <TableRow key={d.id}>
-                    <TableCell>{centang(d, nonaktif)}</TableCell>
-                    <TableCell>
-                      {tautan(d)}
-                      {d.alasanTanpaNota && <LencanaTanpaNota />}
-                    </TableCell>
-                    <TableCell className="max-sm:hidden">{formatTanggal(d.tanggal)}</TableCell>
-                    <TableCell angka>{formatNumber(d.total)}</TableCell>
-                  </TableRow>),
-                ];
-              })}
-            </TableBody>
-          </Table>
-        </div>
-        </div>
-        <Pagination totalBaris={hasil.length} className="py-2" halaman={halamanKini} jumlah={halamanMaks} ukuran={ukuran} setHalaman={setHalaman}
-          setUkuran={(v) => { setUkuran(v); setHalaman(1); }} />
-      </div>}
+    <TabelCK judul="Pembayaran Supplier" kolom={kolom} kolomAngka={["Total bayar (Rp)"]}
+      page={halaman} setPage={setHalaman} memuat={!data && !galat}
+      pesan={galat != null && <GalatMuat galat={galat} coba={() => { setGalat(undefined); setMuat(muat + 1); }} />}
+      kosong={{ judul: "Belum ada Faktur Siap dibayar.",
+        reset: !!(cari || supplierFilter.length) && (() => { setCari(""); setSupplierFilter([]); setHalaman(1); }) }}
+      cari={<Input aria-label="Cari supplier atau nomor" placeholder="Cari supplier atau nomor…"
+        value={cari} onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
+      toolbar={<ProductFilter label="Supplier" values={[...new Set(siap.map((d) => nama(d.supplier)))]}
+        selected={supplierFilter} onChange={(v) => { setSupplierFilter(v); setHalaman(1); }} />}
+      rows={[...grup].flatMap(([supplier, faktur]) => {
+        const subtotal = siap.filter((d) => d.supplier === supplier).reduce((sum, d) => sum + d.total, 0);
+        const kelompok = {
+          id: supplier,
+          judul: <span className="inline-flex items-center gap-2">{centangSupplier(supplier)}
+            <TeksSel bukaSaatDiketuk>{nama(supplier)}</TeksSel>
+            <span>{formatRupiah(subtotal)}</span></span>,
+        };
+        const nonaktif = !!supplierAktif && supplierAktif !== supplier;
+        return faktur.map((d) => ({
+          id: d.id, kelompok,
+          sel: [
+            <div key="faktur" className="inline-flex items-center gap-2">{centang(d, nonaktif)}
+              {tautan(d)}{d.alasanTanpaNota && <LencanaTanpaNota />}</div>,
+            formatTanggal(d.tanggal),
+            formatNumber(d.total),
+          ],
+        }));
+      })} />
     {!!perluCek && <p className="rounded-lg bg-amber-100 p-3 text-sm text-amber-950 dark:bg-amber-950 dark:text-amber-100">
       <strong>{perluCek} Faktur lain</strong> belum muncul karena masih menunggu cek harga oleh Purchasing.
     </p>}
