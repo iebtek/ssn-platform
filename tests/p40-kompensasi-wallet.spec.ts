@@ -229,7 +229,7 @@ test("P40 · Finance mencoba lagi respons Wallet putus tanpa membuat catatan gan
   }
 });
 
-test("P57 · Wallet menahan pembayaran ulang M2 sampai catatan Kompensasi lama terhapus", async ({ browser }, info) => {
+test("P57 · Wallet menahan pembayaran ulang M2 lewat 24 jam sampai catatan Kompensasi lama terhapus", async ({ browser }, info) => {
   const fixture = await siapkanKompensasi(browser, info);
   const { id, akun, idFinance } = fixture;
   const mock = await buatWallet(akun);
@@ -261,8 +261,30 @@ test("P57 · Wallet menahan pembayaran ulang M2 sampai catatan Kompensasi lama t
     expect(mock.records.map((r) => r.id)).toEqual([idLama, idLain]);
     expect(mock.kiriman).toHaveLength(1);
 
-    sqlP40(`update fin.wallet_catatan set coba_pada=now() where bayar='${pembayaranLama}';`);
+    const pembayaranBaru = sqlP40(`select id from fin.wallet_bayar where kompensasi='${id}' and batal_pada is null;`);
+    expect(pembayaranBaru).toMatch(/^[a-f\d-]{36}$/);
+    sqlP40(`update fin.wallet_catatan set mulai=now()-interval '25 hours'
+      where bayar in ('${pembayaranLama}','${pembayaranBaru}');`);
+    await jalankanPekerja(fixture, mock, 0);
+    expect(sqlP40(`select status from fin.wallet_catatan where bayar='${pembayaranLama}';`)).toBe("gagal_hapus");
+    expect(sqlP40(`select status='menunggu' and mulai<now()-interval '24 hours' and upaya=0 and galat is null
+      from fin.wallet_catatan where bayar='${pembayaranBaru}';`)).toBe("t");
+    expect(mock.records.map((r) => r.id)).toEqual([idLama, idLain]);
+    expect(mock.kiriman).toHaveLength(1);
+
+    sqlP40(`begin;
+      select set_config('request.jwt.claim.sub',(
+        select p.id::text from public.profil p join public.undangan u on u.id=p.undangan_id
+        join auth.users a on a.id=p.id and lower(a.email)=u.alamat
+        where u.peran='owner' and u.aktif limit 1),true);
+      select fin_wallet_p44_tindakan(jsonb_build_object('jenis','kompensasi','aksi','ulang_hapus',
+        'id','${id}','wallet_bayar','${pembayaranLama}'));
+      commit;`);
     await jalankanPekerja(fixture, mock, 2);
+    expect(sqlP40(`select baru.status='tercatat' and lama.status='selesai'
+      and baru.mulai>=lama.mulai and baru.mulai>now()-interval '1 minute'
+      from fin.wallet_catatan baru cross join fin.wallet_catatan lama
+      where baru.bayar='${pembayaranBaru}' and lama.bayar='${pembayaranLama}';`)).toBe("t");
     expect(mock.jejak.filter(({ jalur }) => jalur === "records").map(({ metode }) => metode))
       .toEqual(["POST", "DELETE", "POST"]);
     expect(mock.records.map((r) => r.id)).toEqual([idLain, expect.any(String)]);
