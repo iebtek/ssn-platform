@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { useState } from "react";
 import Link from "next/link";
 import { Camera, LogIn, LogOut } from "lucide-react";
@@ -38,7 +39,7 @@ export function DaftarTemanAbsen({ data, antrean, kembali, pilih }: {
       id: teman.id,
       sel: [
         <div key="nama">
-          <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-24">{teman.nama}</TeksSel>
+          <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(teman.nama)}</TeksSel>
           <p className="text-xs text-muted-foreground">{teman.jabatan}</p>
         </div>,
         tertunda ? <Status key="status" nilai="Tertunda" varian="Menunggu" /> : <Status key="status"

@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
@@ -96,16 +97,16 @@ export default function DataKaryawan() {
     const onboarding = k.onboarding_jumlah == null ? "—"
       : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);
     return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan", peran: namaPeran(peranAkun),
-      sel: [<Nama key="nama" nama={k.nama_lengkap} />, <Status key="status" nilai={status} />,
+      sel: [<Nama key="nama" nama={formatNamaOrang(k.nama_lengkap)} />, <Status key="status" nilai={status} />,
         k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(peranAkun), <Status key="akun" nilai={k.akun} />, onboarding, waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)],
-      aksi: aksi("karyawan", k.id, k.nama_lengkap, bukaAkses) };
+      aksi: aksi("karyawan", k.id, formatNamaOrang(k.nama_lengkap), bukaAkses) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
     id: p.id, nama: p.nama_lengkap, outlet: lokasi(p.outlet_id), jabatan: p.jabatan ?? "—",
     status: "Menunggu persetujuan", akun: "—", jenis: "Pengajuan", peran: "—",
-    sel: [<Nama key="nama" nama={p.nama_lengkap} jenis={labelPengajuan[p.jenis]} />,
+    sel: [<Nama key="nama" nama={formatNamaOrang(p.nama_lengkap)} jenis={labelPengajuan[p.jenis]} />,
       <Status key="status" nilai="Menunggu" />, "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—", "—"],
-    aksi: aksi("pengajuan", p.id, p.nama_lengkap), berubah: true,
+    aksi: aksi("pengajuan", p.id, formatNamaOrang(p.nama_lengkap)), berubah: true,
   }));
   const pengelola = undanganPengelola.map((u) => {
     const status = u.aktif ? "Aktif" : "Nonaktif";

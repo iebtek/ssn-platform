@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { useEffect, useState, type ReactNode } from "react";
 import { Camera, CircleCheck } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -78,7 +79,7 @@ export function ShiftFreelance({ subjek, hari, sibuk, kembali, kirim, stepper }:
               {url && /* eslint-disable-next-line @next/next/no-img-element */
                 <img src={url} alt="Selfie freelance" className="size-20 shrink-0 rounded-lg object-cover lg:aspect-video lg:h-auto lg:max-h-64 lg:w-full lg:object-contain lg:bg-muted" />}
               <div className="min-w-0 space-y-2">
-                <p className="break-words font-medium">{subjek.nama}</p>
+                <p className="break-words font-medium">{formatNamaOrang(subjek.nama)}</p>
                 <Button size="sm" variant="outline" disabled={sibuk}
                   onClick={() => { ulangPosisi(); setTahap("kamera"); }}><Camera aria-hidden />Ambil ulang</Button>
               </div>
@@ -88,9 +89,9 @@ export function ShiftFreelance({ subjek, hari, sibuk, kembali, kirim, stepper }:
             <Card className={kartuIsian}>
               <h2 className="font-semibold">Ringkasan</h2>
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-base">
-                <dt className="text-muted-foreground">Untuk</dt><dd className="break-words font-medium">{subjek.nama}</dd>
+                <dt className="text-muted-foreground">Untuk</dt><dd className="break-words font-medium">{formatNamaOrang(subjek.nama)}</dd>
                 <dt className="text-muted-foreground">Outlet</dt><dd className="break-words font-medium">{namaOutletAbsen(hari)}</dd>
-                <dt className="text-muted-foreground">Oleh</dt><dd className="break-words font-medium">{hari.nama}</dd>
+                <dt className="text-muted-foreground">Oleh</dt><dd className="break-words font-medium">{formatNamaOrang(hari.nama)}</dd>
                 <dt className="text-muted-foreground">Lokasi</dt><dd>{lokasi
                   ? <Status nilai={labelLokasi[lokasi]} varian={lokasi === "dalam_radius" ? "Selesai" : "Menunggu"} />
                   : "Memeriksa lokasi…"}</dd>
@@ -106,7 +107,7 @@ export function ShiftFreelance({ subjek, hari, sibuk, kembali, kirim, stepper }:
         </Button>} />
       </>}
     </section>
-    {tahap === "kamera" && <KameraAbsen label={label + " · " + subjek.nama}
+    {tahap === "kamera" && <KameraAbsen label={label + " · " + formatNamaOrang(subjek.nama)}
       batal={batalKamera} gagal={() => setTahap("izin")} ambilUlang={ulangPosisi}
       pakai={(gambar) => { setFoto(gambar); setTahap("ringkasan"); }} />}
   </>;
@@ -121,7 +122,7 @@ export function FreelanceTercatat({ hasil, kembali }: { hasil: HasilFreelance; k
         <span className="rounded-full bg-success p-2 text-success-foreground"><CircleCheck aria-hidden /></span>
         <div className="min-w-0">
           <h2 className="text-lg font-semibold">Tercatat {jamTampil(hasil.waktu)}</h2>
-          <p className="break-words">{labelAbsen(hasil.jenis)} · {hasil.nama}</p>
+          <p className="break-words">{labelAbsen(hasil.jenis)} · {formatNamaOrang(hasil.nama)}</p>
         </div>
       </div>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-baseline gap-x-4 gap-y-2 text-base">

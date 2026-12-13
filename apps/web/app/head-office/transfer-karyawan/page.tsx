@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Copy, Settings } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
-import { formatNumber, formatRupiah } from "@ssn/domain";
+import { formatNamaOrang, formatNumber, formatRupiah } from "@ssn/domain";
 import { isiTemplatPayslip } from "../../../../../packages/domain/src/hrd/payslip";
 import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { DialogBukti } from "../../_finance/dialog-bukti";
@@ -129,7 +129,7 @@ function LayarTransfer() {
     try {
       const penerima = await penerimaPayslip(bulan + "-01", karyawan);
       const tautan = new URL("/outlet/payslip-saya/?bulan=" + bulan, window.location.origin).href;
-      setWA({ tanpaLampiran: true, judul: "Kirim payslip ke WA", namaPenerima: penerima.nama,
+      setWA({ tanpaLampiran: true, judul: "Kirim payslip ke WA", namaPenerima: formatNamaOrang(penerima.nama),
         telepon: penerima.telepon,
         pesan: isiTemplatPayslip(penerima.templat, { nama: penerima.panggilan, periode: labelBulan(bulan), tautan }) });
     } catch {
@@ -153,7 +153,7 @@ function LayarTransfer() {
       tindakan.push({ nama: "Unggah bukti", ikon: ikonAksi.import, jalankan: () => bukaUnggah(false) });
     }
     if (pembayaran?.bukti) {
-      tindakan.push({ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => setLihat({ pembayaran, nama: b.nama }) });
+      tindakan.push({ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => setLihat({ pembayaran, nama: formatNamaOrang(b.nama) }) });
       if (izin.catat) tindakan.push({ nama: "Ganti bukti", ikon: ikonAksi.ubah, jalankan: () => bukaUnggah(true) });
     }
     for (const p of [pembayaran, ...b.pemulihan]) {
@@ -162,7 +162,7 @@ function LayarTransfer() {
         const nama = aksi === "batal" ? "Batalkan transfer" : aksi === "ulang" ? "Coba lagi catat Wallet" : labelAksiWallet[aksi];
         const ikon = aksi === "batal" ? ikonAksi.batal : aksi === "ulang" || aksi === "ulang_hapus" ? ikonAksi.kirim : ikonAksi.setujui;
         tindakan.push({ nama: p.batal && (pembayaran || b.pemulihan.length > 1) ? nama + " · " + p.nomor : nama,
-          ikon, jalankan: () => { setPesan(""); setPemulihan({ pembayaran: p, nama: b.nama, aksi }); } });
+          ikon, jalankan: () => { setPesan(""); setPemulihan({ pembayaran: p, nama: formatNamaOrang(b.nama), aksi }); } });
       }
     }
     const id = b.karyawan_id;
@@ -255,7 +255,7 @@ function LayarTransfer() {
           const p = catatanWallet(b);
           return { id: b.id, sel: [
             <div key="nama" className="grid w-28 min-w-0 sm:w-44">
-              <TeksSel bukaSaatDiketuk className="min-w-0">{b.nama}</TeksSel>
+              <TeksSel bukaSaatDiketuk className="min-w-0">{formatNamaOrang(b.nama)}</TeksSel>
               <div className="flex min-w-0 gap-1 text-xs font-normal text-muted-foreground">
                 {b.nomor && <span className="shrink-0">{b.nomor}</span>}
                 <TeksSel className="min-w-0">{[b.jabatan, b.outlet,

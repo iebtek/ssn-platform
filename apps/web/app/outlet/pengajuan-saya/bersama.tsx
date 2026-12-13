@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { db } from "@ssn/db";
@@ -44,14 +45,14 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
     <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{judul}</DialogTitle>
-        <DialogDescription>{ajuan.nomor} · {ajuan.nama} · {formatTanggal(ajuan.tanggal)}</DialogDescription>
+        <DialogDescription>{ajuan.nomor} · {formatNamaOrang(ajuan.nama)} · {formatTanggal(ajuan.tanggal)}</DialogDescription>
       </DialogHeader>
       <div className="min-w-0 space-y-3 overflow-y-auto">
         <StatusPengajuan nilai={ajuan.status} />
         <p>{labelJenisPengajuan[ajuan.jenis]} · {namaRincian(ajuan)}</p>
         {ajuan.masuk && ajuan.pulang && <p>{ajuan.masuk.slice(0, 5)}–{ajuan.pulang.slice(0, 5)}</p>}
-        {ajuan.nama_absen && <p>Yang tidak masuk · {ajuan.nama_absen}</p>}
-        {ajuan.nama_penerima && <p>Penerima · {ajuan.nama_penerima}</p>}
+        {ajuan.nama_absen && <p>Yang tidak masuk · {formatNamaOrang(ajuan.nama_absen)}</p>}
+        {ajuan.nama_penerima && <p>Penerima · {formatNamaOrang(ajuan.nama_penerima)}</p>}
         {ajuan.nominal !== null && <p>Nominal · {formatRupiah(ajuan.nominal)}</p>}
         <p className="whitespace-pre-wrap break-words">{ajuan.alasan}</p>
         {ajuan.info && <p>{ajuan.info}</p>}
@@ -198,9 +199,9 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal }: {
         return { id: a.id, sel: [...dasar, ...(crew ? [tipe,tanggal,a.catatan ?? a.info ?? "—"] : finance
           ? [labelWallet ? <div key="wallet" className="grid gap-1"><StatusWallet status={labelWallet} />
             {a.wallet_galat && <span className="max-w-56 truncate text-xs text-muted-foreground" title={a.wallet_galat}>{a.wallet_galat}</span>}</div> : "—",
-            a.nama_penerima,a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
+            a.nama_penerima && formatNamaOrang(a.nama_penerima),a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
             a.status === "Ditransfer" ? formatRupiah(a.biaya_admin ?? 0) : "—"]
-          : [tipe,<div key="karyawan" className="grid"><strong>{a.nama}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
+          : [tipe,<div key="karyawan" className="grid"><strong>{formatNamaOrang(a.nama)}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
             tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={jumlahMaks} /> };
       })} />
     {!finance && <Suspense><BandingDariLonceng semua={semua} judul={judul} tindakan={(a) => aksi?.(a, data.segarkan) ?? []} /></Suspense>}

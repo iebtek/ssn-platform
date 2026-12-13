@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Users } from "lucide-react";
-import { formatNumber, formatRupiah } from "@ssn/domain";
+import { formatNamaOrang, formatNumber, formatRupiah } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
@@ -64,7 +64,7 @@ function DialogBagi({ awal, outletOpsi, orang, checkpoint, pembagian, terapkan }
   const tim = orang.flatMap((o) => {
     if (rewardMati || o.outlet_id !== outlet_id || o.ringkasanHadir === null) return [];
     if (jenis === "reward_checkpoint" && !berhakReward(o)) return [];
-    return [{ id: o.id, nama: o.nama, hari: o.ringkasanHadir, berhakReward: berhakReward(o) }];
+    return [{ id: o.id, nama: formatNamaOrang(o.nama), hari: o.ringkasanHadir, berhakReward: berhakReward(o) }];
   });
   const rencana = drafRencana[kunci] ?? pembagian[kunci] ?? rencanaKosong(pilihan);
   const bagian = bagianAktual(bagiPerOutlet(jenis, rencana.total ?? 0, tim), rencana.manual);

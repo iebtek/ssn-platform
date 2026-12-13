@@ -3,6 +3,7 @@
 import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
+import { formatNamaOrang } from "@ssn/domain";
 import { Card } from "../../gaya/b/_ui/card";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
@@ -73,7 +74,7 @@ export function FormulirFreelance({ kembali, selesai }: {
     setGalatIsian({});
     setSibuk(true);
     try {
-      const hasil = await daftarFreelance({ ...data, bank: penyedia, nomor_whatsapp: wa, nomor_rekening: rekening }, dompet);
+      const hasil = await daftarFreelance({ ...data, nama: formatNamaOrang(data.nama), bank: penyedia, nomor_whatsapp: wa, nomor_rekening: rekening }, dompet);
       if ("duplikat" in hasil) {
         tandai(Object.fromEntries(hasil.duplikat.map((k) => [k, "Nomor sudah terdaftar"])), hasil.duplikat[0]);
       } else {
@@ -90,7 +91,9 @@ export function FormulirFreelance({ kembali, selesai }: {
     return <IsianHrd nama={label} wajib galat={galatIsian[kolom]} anak={(id, akses) => (
       <Input {...akses} id={id} name={kolom} aria-required required disabled={sibuk}
         className={latarIsian} maxLength={maxLength} type={tipe} value={data[kolom]}
-        onChange={(e) => ubah(kolom, e.target.value)} />
+        onChange={(e) => ubah(kolom, e.target.value)}
+        onBlur={() => kolom === "nama" && ubah(kolom, formatNamaOrang(data[kolom]))}
+        onKeyDown={(e) => { if (e.key === "Enter" && kolom === "nama") ubah(kolom, formatNamaOrang(data[kolom])); }} />
     )} />;
   }
 

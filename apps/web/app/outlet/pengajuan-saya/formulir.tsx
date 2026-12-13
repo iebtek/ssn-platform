@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Input } from "@ssn/ui/components/input";
@@ -137,7 +138,7 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
             </ToggleGroup>
             {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
           </fieldset>}
-          {rujukan && <p className="text-sm">Pengaju · {data.nama}</p>}
+          {rujukan && <p className="text-sm">Pengaju · {formatNamaOrang(data.nama)}</p>}
           <Isian label="Tanggal"><PilihTanggal nilai={tanggal} disabled={!!rujukan} ubah={(nilai) => {
             setTanggal(nilai);
             if (banding) { setPilihanBanding(undefined); setGalat(""); }
@@ -152,8 +153,8 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
           </p>}
           {jenis === "kompensasi" && <>
             <Isian label="Yang tidak masuk"><Pilihan label="Yang tidak masuk" value={absen} ubah={setAbsen}
-              opsi={data.rekan.map((r) => ({ value:r.id,label:r.nama }))} placeholder="Pilih karyawan" /></Isian>
-            <p className="text-sm">Penerima · {data.nama}</p>
+              opsi={data.rekan.map((r) => ({ value:r.id,label:formatNamaOrang(r.nama) }))} placeholder="Pilih karyawan" /></Isian>
+            <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
           </>}
           <Isian label={izin ? "Keterangan" : "Alasan"}><Textarea className="bg-background" value={alasan} maxLength={izin ? 480 : 500}
             onChange={(e) => setAlasan(e.target.value)} /></Isian>

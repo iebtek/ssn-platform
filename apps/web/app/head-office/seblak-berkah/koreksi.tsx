@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { useState, type FormEvent } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -49,7 +50,7 @@ export function DialogAlpa({ bulan, hasil, data, tutup, selesai }: Properti & { 
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false}>
-      <DialogTitle>{cek ? "Periksa alpa" : "Batalkan alpa"} {hasil.nama}?</DialogTitle>
+      <DialogTitle>{cek ? "Periksa alpa" : "Batalkan alpa"} {formatNamaOrang(hasil.nama)}?</DialogTitle>
       <DialogDescription>Voucher terdampak {voucher.map((h) => String(h.voucher)).join(" dan ")}.</DialogDescription>
       <form className="grid min-w-0 gap-4" onSubmit={simpan}>
         {daftar.length > 1 ? <Isian label="Kejadian alpa">
@@ -97,7 +98,7 @@ export function DialogReview({ hasil, tutup, selesai }: Properti) {
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false}>
-      <DialogTitle>Catat review {hasil.nama}</DialogTitle>
+      <DialogTitle>Catat review {formatNamaOrang(hasil.nama)}</DialogTitle>
       <DialogDescription>Voucher {hasil.voucher} · Sudah dibayar</DialogDescription>
       <form className="grid gap-4" onSubmit={simpan}>
         <Isian label="Review voucher">

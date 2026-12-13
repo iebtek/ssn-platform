@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { ArrowUpRight } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { alamatLama } from "../gaya/workspaces";
@@ -41,7 +42,7 @@ function BerandaCrew({ nama }: { nama: string }) {
   const onboarding = useMuatDaftar(onboardingSaya);
   const data = hasil.data;
   return <>
-    <Beranda crew onboarding={onboarding.data} nama={data?.nama_panggilan || data?.nama_lengkap || onboarding.data?.nama || nama}
+    <Beranda crew onboarding={onboarding.data} nama={formatNamaOrang(data?.nama_panggilan || data?.nama_lengkap || onboarding.data?.nama || nama)}
       lokasi={data ? namaOutlet({ id: data.outlet_id, nama: data.outlet }) : undefined} />
     {hasil.galat && <GalatMuat galat="Data diri belum bisa dimuat." coba={hasil.segarkan} />}
   </>;

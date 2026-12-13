@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import {
   kolomNominal, penyesuaianKosong, penyesuaianTerisi, perluCatatan, type KolomNominal, type PenyesuaianGaji,
 } from "../../../../../packages/domain/src/hrd/penyesuaian-gaji";
@@ -180,7 +180,7 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
         const id = orang.id;
         const baris = nilai(orang);
         return { id, berubah: !!draf.nilai[id], sel: [
-          <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{orang.nama}</TeksSel>,
+          <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{formatNamaOrang(orang.nama)}</TeksSel>,
           orang.outlet, orang.ringkasanHadir === null ? "—" : formatNumber(orang.ringkasanHadir),
           ...kolomNominal.map((k) => bolehUbah && (k !== "reward_checkpoint" || rewardAktif(orang))
             ? <InputAngka key={k} aria-label={namaKolom[k] + " " + orang.nama}

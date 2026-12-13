@@ -1,5 +1,5 @@
 import { CalendarClock, FileText } from "lucide-react";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { Card, CardContent, CardHeader, CardTitle } from "@ssn/ui/components/card";
 import { labelHari } from "../../head-office/periksa-foto/data";
 import { labelBulan } from "../../head-office/rekap-absen/data";
@@ -50,7 +50,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
     </CardHeader>
     <CardContent className="grid min-w-0 gap-4">
       <dl className="grid gap-1.5 text-base">
-        <NilaiGaji label="Nama" nilai={orang.nama} />
+        <NilaiGaji label="Nama" nilai={formatNamaOrang(orang.nama)} />
         <NilaiGaji label="ID" nilai={orang.id} />
         <NilaiGaji label="Outlet" nilai={orang.outlet} />
         <NilaiGaji label="Jabatan" nilai={orang.jabatan} />

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import type { TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -43,7 +43,7 @@ export function usePutusanHari(segarkan: () => void, selesai: () => void) {
       <TombolAksi aksi="setujui" utama disabled={sibuk || disabled} onClick={() => void sah(rows)}>Sah terpilih</TombolAksi>
     </>,
     dialog: tolak.length > 0 && <DialogTolakAbsen
-      judul={tolak.length === 1 ? "Tolak absen " + tolak[0].nama + "?" : "Tolak " + formatNumber(tolak.length) + " absen terpilih?"}
+      judul={tolak.length === 1 ? "Tolak absen " + formatNamaOrang(tolak[0].nama) + "?" : "Tolak " + formatNumber(tolak.length) + " absen terpilih?"}
       deskripsi={(tolak.length === 1 ? labelHari(tolak[0].tanggal) + " · " + labelSebab(tolak[0].sebab) + ". " : "") +
         "Hari yang ditolak tidak dihitung. Crew menerima alasan melalui lonceng dan dapat membuka Riwayat absen untuk Banding."}
       tutup={() => setTolak([])} simpan={(alasan) => simpan(tolak,"tolak",alasan)} />,

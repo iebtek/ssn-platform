@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { RotateCcw } from "lucide-react";
@@ -142,7 +143,7 @@ function LayarAbsen() {
       waktu={jam} online={antre.online} sibuk={antre.sibuk} galat={galat.pesan} kode={galat.kode}
       kembali={() => tinggalkanForm(untukTeman ? "teman" : "depan")} bukaKamera={ulangFoto} kirim={kirim}
       stepper={untukTeman && <LangkahTeman aktif={2} />} />}
-    {tahap === "kamera" && subjek && <KameraAbsen label={labelAbsen(subjek.jenis) + (untukTeman ? " · " + subjek.nama : "")}
+    {tahap === "kamera" && subjek && <KameraAbsen label={labelAbsen(subjek.jenis) + (untukTeman ? " · " + formatNamaOrang(subjek.nama) : "")}
       batal={batalKamera} gagal={() => setTahap("izin")} ambilUlang={bacaUlangGpsJikaGagal} pakai={(gambar) => { setFoto(gambar); setTahap("ringkasan"); }} />}
   </>;
   if (tahap === "izin") return <IzinKameraAbsen kembali={batalKamera} coba={() => setTahap("kamera")} />;

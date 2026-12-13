@@ -3,7 +3,7 @@
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
-import { formatRupiah } from "@ssn/domain";
+import { formatNamaOrang, formatRupiah } from "@ssn/domain";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -75,7 +75,7 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false}>
       <DialogTitle>{manual ? "Isi jam pulang manual" : label + " shift freelance"}</DialogTitle>
-      <DialogDescription>{putusan.shift.nama} · {putusan.shift.outlet}
+      <DialogDescription>{formatNamaOrang(putusan.shift.nama)} · {putusan.shift.outlet}
         {manual && (" · Masuk " + formatTanggal(tanggalWibAbsen.format(new Date(putusan.shift.masuk))) + " " + jamTampil(putusan.shift.masuk) + " WIB")}
       </DialogDescription>
       <form className="grid gap-4" onSubmit={simpan}>
@@ -117,7 +117,7 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
     id: shift.id,
     sel: [
       <div key="nama">
-        <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-24">{shift.nama}</TeksSel>
+        <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(shift.nama)}</TeksSel>
         {shift.pulang_manual_pada && <p className="text-xs text-muted-foreground sm:hidden">Pulang manual</p>}
       </div>,
       <LabelShiftFreelance key="status" status={shift.status} />,

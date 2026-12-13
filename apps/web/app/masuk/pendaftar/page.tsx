@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 
 import Image from "next/image";
@@ -89,7 +90,7 @@ function Hubungkan({ outlet, daftar, selesai }: { outlet: Outlet[]; daftar: () =
       </header>
       <IsianHrd nama="Outlet" nilai={lokasi} ubah={(v) => { setNama(""); setLokasi(v); }}
         pilihan={outlet.map((l) => ({ label: namaOutlet(l), value: l.id }))} />
-      <IsianHrd nama="Nama" nilai={nama} ubah={setNama} pilihan={(hasil.data ?? []).map((k) => ({ label: k.nama, value: k.id }))} />
+      <IsianHrd nama="Nama" nilai={nama} ubah={setNama} pilihan={(hasil.data ?? []).map((k) => ({ label: formatNamaOrang(k.nama), value: k.id }))} />
       <p className="text-xs text-muted-foreground">Pilih namamu sendiri. HRD akan mencocokkan.</p>
       {lokasi && hasil.data?.length === 0 && <p className="text-xs text-muted-foreground">Bila namamu belum ada, pilih Saya karyawan baru.</p>}
       {hasil.galat && <GalatMuat galat="Daftar nama belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
@@ -131,7 +132,7 @@ export default function Pendaftar() {
       <header className="space-y-1">
         <h1 className="text-2xl font-semibold tracking-tight">Daftar karyawan baru</h1>
         {ditolak.nama_lengkap && <p className="text-sm text-muted-foreground">
-          {[ditolak.nama_lengkap, ditolak.jabatan].filter(Boolean).join(" · ")}
+          {[formatNamaOrang(ditolak.nama_lengkap), ditolak.jabatan].filter(Boolean).join(" · ")}
         </p>}
       </header>
       <PesanInduk gagal><div>

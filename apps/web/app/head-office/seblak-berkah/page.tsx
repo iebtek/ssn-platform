@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Settings } from "lucide-react";
-import { formatRupiah } from "@ssn/domain";
+import { formatNamaOrang, formatRupiah } from "@ssn/domain";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
@@ -70,7 +70,7 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bo
       rows={baris.map((h) => ({
         id: h.karyawan_id,
         sel: [
-          <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{h.nama}</TeksSel>,
+          <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(h.nama)}</TeksSel>,
           <LabelBerkah key="status" hasil={h} />,
           nama.get(h.outlet_id) ?? h.outlet_id,
           h.kejadian.filter((a) => a.jendela === "ini" && a.status === "alpa").length,

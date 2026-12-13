@@ -5,7 +5,7 @@ import { Ban, Copy, Info, X } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@ssn/ui/components/alert-dialog";
 import { db } from "@ssn/db";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -44,15 +44,15 @@ export async function ambilRiwayatJadwal<T>(outlet: string, versi?: number) {
   return hasil.data as T;
 }
 
-function rincian(perubahan: Riwayat["perubahan"][number]) {
+function rincian(perubahan: Riwayat["perubahan"][number], formatNama = formatNamaOrang) {
   const { sebelum, sesudah } = perubahan;
   const masuk = (keadaan: NonNullable<Keadaan>) => HARI_JADWAL.filter((_, i) => keadaan.pola[i] === "1").join(", ") || "Libur semua";
   if (sebelum && sesudah && sebelum.nama !== sesudah.nama) {
-    return (sebelum.nama || "ID belum dikenali") + " diganti " + (sesudah.nama || "ID belum dikenali") + " · " + masuk(sesudah);
+    return (formatNama(sebelum.nama) || "ID belum dikenali") + " diganti " + (formatNama(sesudah.nama) || "ID belum dikenali") + " · " + masuk(sesudah);
   }
-  if (sebelum && sesudah) return (sesudah.nama || "ID belum dikenali") + " · " + masuk(sebelum) + " → " + masuk(sesudah);
-  if (sesudah) return "Tambah " + (sesudah.nama || "ID belum dikenali") + " · " + masuk(sesudah);
-  return "Keluarkan " + (sebelum?.nama || "ID belum dikenali");
+  if (sebelum && sesudah) return (formatNama(sesudah.nama) || "ID belum dikenali") + " · " + masuk(sebelum) + " → " + masuk(sesudah);
+  if (sesudah) return "Tambah " + (formatNama(sesudah.nama) || "ID belum dikenali") + " · " + masuk(sesudah);
+  return "Keluarkan " + (formatNama(sebelum?.nama ?? "") || "ID belum dikenali");
 }
 
 function VersiJadwalBaca({ outlet, versi }: { outlet: string; versi: Riwayat }) {
@@ -65,7 +65,7 @@ function VersiJadwalBaca({ outlet, versi }: { outlet: string; versi: Riwayat }) 
       memuat={hasil.menyegarkan} page={halaman} setPage={aturHalaman} toolbar={null}
       kosong={{ judul: "Tidak ada anggota di versi ini", catatan: "Versi tersimpan dengan daftar anggota kosong." }}
       rows={(hasil.data?.anggota ?? []).map((orang, i) => ({ id: String(i), sel: [
-        orang.nama || orang.id,
+        formatNamaOrang(orang.nama || "") || orang.id,
         ...[...orang.pola].map((nilai, h) => <TandaHari key={h} nilai={nilai} />),
         formatNumber(jumlahHariMasuk(orang.pola)),
       ] }))} />
@@ -149,7 +149,7 @@ export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, 
       aksi memuat={hasil.menyegarkan} toolbar={null} page={halaman} setPage={aturHalaman}
       cari={<Input type="search" aria-label="Cari perubahan" placeholder="Cari perubahan" value={cari}
         onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
-      rows={daftar.filter((baris) => [baris.alasan, baris.alasan_pembatalan ?? "", String(baris.id), baris.status, peran[baris.peran_penyimpan], ...baris.perubahan.map(rincian)]
+      rows={daftar.filter((baris) => [baris.alasan, baris.alasan_pembatalan ?? "", String(baris.id), baris.status, peran[baris.peran_penyimpan], ...baris.perubahan.map((p) => rincian(p, (nama) => nama))]
         .some((teks) => teks?.toLowerCase().includes(cari.trim().toLowerCase())))
         .map((baris) => {
           const label = tanggalJadwal(baris.berlaku_mulai);
@@ -168,7 +168,7 @@ export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, 
             nama: status === "Aktif" ? "Buat revisi" : "Salin sebagai versi baru",
             ikon: status === "Aktif" ? ikonAksi.ubah : Copy, jalankan: () => buatDraf(baris),
           });
-          const perubahan = baris.perubahan.map(rincian).join(" · ") || "Pola sama";
+          const perubahan = baris.perubahan.map((p) => rincian(p)).join(" · ") || "Pola sama";
           return { id: String(baris.id), sel: [
             <div key="tanggal">{label}<span className="block text-xs text-muted-foreground">Versi #{baris.id}</span></div>,
             <Status key="status" nilai={status} varian={status === "Dibatalkan" ? "Void" : undefined} />,
