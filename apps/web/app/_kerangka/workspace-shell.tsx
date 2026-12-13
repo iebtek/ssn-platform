@@ -75,14 +75,14 @@ function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "
         <SidebarMenuItem>
           <DropdownMenu modal={isMobile}>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size="lg" tooltip={akses.nama + " · " + (labelPeran[akses.peran] ?? "Team Outlet")}>
+              <SidebarMenuButton size="lg" tooltip={akses.nama + " · " + (labelPeran[akses.peran] ?? "Crew")}>
                 <span className="sr-only">Menu akun </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
                   {inisial}
                 </span>
                 <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
                   <span className="truncate font-medium">{akses.nama}</span>
-                  <span className="text-xs">{(labelPeran[akses.peran] ?? "Team Outlet")}</span>
+                  <span className="text-xs">{(labelPeran[akses.peran] ?? "Crew")}</span>
                 </span>
                 <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
               </SidebarMenuButton>
@@ -97,7 +97,7 @@ function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "
                 </span>
                 <span className="grid min-w-0 gap-0.5">
                   <span className="truncate">{akses.nama}</span>
-                  <span className="whitespace-normal text-xs font-normal text-muted-foreground">{(labelPeran[akses.peran] ?? "Team Outlet")} · {ruang}</span>
+                  <span className="whitespace-normal text-xs font-normal text-muted-foreground">{(labelPeran[akses.peran] ?? "Crew")} · {ruang}</span>
                 </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
@@ -163,9 +163,10 @@ export function WorkspaceShell({
   const detail = jejakDetail?.path === pathname ? jejakDetail : null;
   const item = menuItems(space).find((item) => item.path === pathname);
   const screen = pathname === "/outlet/spk/" ? "Tanda tangan SPK" : item?.name ?? (pathname.startsWith("/outlet/pengumuman") ? "Pengumuman" : space.home);
-  const group = item?.group.children?.length ? item.group : undefined;
+  const group = item?.group.children || item?.group.subgroups ? item.group : undefined;
   const menuGrup = group?.children;
-  const menuPertama = menuGrup?.[0];
+  const menuPertama = menuGrup?.[0] ?? group?.subgroups?.[0]?.children[0];
+  const subgroup = item?.subgroup;
   const ck = space.slug === centralKitchen.slug;
   const gayaTautan = "truncate hover:underline focus-visible:underline underline-offset-4";
   const beranda = menuPath(space, space.home);
@@ -249,6 +250,16 @@ export function WorkspaceShell({
                           {group.name}
                         </BreadcrumbLink>
                       )}
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                  </>
+                )}
+                {subgroup && (
+                  <>
+                    <BreadcrumbItem className="min-w-0">
+                      <BreadcrumbLink className={gayaTautan} render={<Link href={menuPath(space, subgroup.children[0]!)} />}>
+                        {subgroup.name}
+                      </BreadcrumbLink>
                     </BreadcrumbItem>
                     <BreadcrumbSeparator />
                   </>

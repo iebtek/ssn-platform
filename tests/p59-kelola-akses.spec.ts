@@ -67,7 +67,7 @@ for (const peran of ["owner", "hrd"] as const) {
       const row = tabel.getByRole("row").filter({ hasText: crew.nama_lengkap });
       const pengelola = tabel.getByRole("row").filter({ hasText: "Akun pengelola" });
       await expect(pengelola).toHaveCount(owner ? 2 : 0);
-      await expect(row).toContainText("Team Outlet");
+      await expect(row).toContainText("Crew");
       await expect(row).toContainText(/11 Des 2026.*09\.00 WIB/);
       await expect(page.getByRole("textbox", { name: "Cari nama atau ID" })).toBeVisible();
       const tanpaAkun = tabel.getByRole("row").filter({ hasText: "Inventory Uji" });
@@ -78,7 +78,7 @@ for (const peran of ["owner", "hrd"] as const) {
       await bukti(page, info, "daftar-" + peran);
 
       await page.getByRole("button", { name: "Filter Peran", exact: true }).click();
-      await page.getByRole("option", { name: "Team Outlet", exact: true }).click();
+      await page.getByRole("option", { name: "Crew", exact: true }).click();
       await page.keyboard.press("Escape");
       await expect(row).toBeVisible();
       await expect(tabel.getByText("Inventory Uji")).toHaveCount(0);
@@ -92,7 +92,7 @@ for (const peran of ["owner", "hrd"] as const) {
       const dialog = page.getByRole("dialog", { name: "Akses akun" });
       const riwayat = dialog.getByRole("table", { name: "Riwayat akses" });
       await expect(dialog.getByText(samar, { exact: true })).toBeVisible();
-      await expect(riwayat.locator("tbody tr td:first-child")).toHaveText(["Aktif kembali", "Masuk terakhir", "Diundang sebagai Team Outlet"]);
+      await expect(riwayat.locator("tbody tr td:first-child")).toHaveText(["Aktif kembali", "Masuk terakhir", "Diundang sebagai Crew"]);
       await expect(dialog.getByRole("button", { name: "Cabut akses" })).toHaveCount(0);
       await expect(dialog.getByRole("combobox", { name: "Peran" })).toHaveCount(owner ? 1 : 0);
       await bukti(page, info, "akses-crew-" + peran);
@@ -139,7 +139,7 @@ for (const peran of ["owner", "hrd"] as const) {
       const dialog = page.getByRole("dialog", { name: "Akses akun" });
       await expect(dialog.getByText(alamatPengelola, { exact: true })).toBeVisible();
       await expect(dialog.getByText(alamatPengelolaLain, { exact: true })).toHaveCount(0);
-      await expect(dialog.getByText("Team Outlet, Central Kitchen, Head Office", { exact: true })).toBeVisible();
+      await expect(dialog.getByText("Crew, Central Kitchen, Head Office", { exact: true })).toBeVisible();
       await expect(dialog.getByText("Inventory → Manager")).toBeVisible();
       await bukti(page, info, "akses-pengelola-owner");
       await dialog.getByRole("button", { name: "Cabut akses", exact: true }).click();

@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useEffect, useId, useState, useSyncExternalStore, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber } from "@ssn/domain";
@@ -63,9 +63,6 @@ function KerangkaIsi() {
   </div>;
 }
 
-const tanpaLangganan = () => () => {};
-const bawaanTertutup = () => false;
-
 export function buatSimpananKartu<T>() {
   // Kartu bisa dilepas saat formulir dibuka. Objek akses baru tidak mewarisi isi dari sesi sebelumnya.
   return new WeakMap<Akses, T>();
@@ -88,29 +85,16 @@ export function KartuRingkasHariIni({
   kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, catatanKosong, children, diam, selaluTerbuka, kepalaSeragamHP, acuanKeteranganHP, keteranganBolehTurun, memuat, aksiKhususLaptop,
 }: KartuRingkasHariIniProps) {
   const acuan = useContext(AcuanKepalaKartu);
-  const [pilihan, setPilihan] = useState<{ simpan: string; buka: boolean }>();
+  const [pilihan, setPilihan] = useState({ kunci, buka: false });
+  if (pilihan.kunci !== kunci) setPilihan({ kunci, buka: false });
+  const buka = pilihan.kunci === kunci && pilihan.buka;
   const id = useId();
-  const simpan = "ssn:kartu-ringkas:" + kunci;
   const bisaLipat = !diam && !selaluTerbuka && (!!children || !!memuat);
   // Kondisi JSX false berarti tempat panah tersedia, meski rincian sedang kosong.
   const adaTempatLipat = !selaluTerbuka && (bisaLipat || children != null);
   const catatanKepala = !bisaLipat && catatanKosong;
-  const tersimpan = useSyncExternalStore(tanpaLangganan, () => {
-    try {
-      return localStorage.getItem(simpan) === "1";
-    } catch {
-      return false;
-    }
-  }, bawaanTertutup);
-  const buka = pilihan?.simpan === simpan ? pilihan.buka : tersimpan;
   function lipat() {
-    const berikut = !buka;
-    setPilihan({ simpan, buka: berikut });
-    try {
-      localStorage.setItem(simpan, berikut ? "1" : "0");
-    } catch {
-      // Pilihan masih berlaku selama kartu terbuka di halaman ini.
-    }
+    setPilihan({ kunci, buka: !buka });
   }
   const segmenTerisi = segmen.filter((s) => s.jumlah > 0);
   const ekspansi = { "aria-expanded": buka, "aria-controls": id };

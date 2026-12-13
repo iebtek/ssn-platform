@@ -66,8 +66,17 @@ test.describe("P52 · Owner", () => {
     await expect(tabel(page).getByText("Tidak berlaku", { exact: true })).toHaveCount(4);
     await expect(page.getByRole("toolbar", { name: "Pencarian dan filter Tarif umum" })).toBeHidden();
     await expect(pagination(page)).toBeHidden();
-    const tarifCK = isian(page, "Tarif per jam CK");
+    const tarifCK = isian(page, "Tarif per jam Crew CK");
     await expect(tarifCK).toHaveValue("Rp5.100");
+    const lemburCK = isian(page, "Lembur Crew CK");
+    const tarifOutlet = isian(page, "Tarif per jam Crew Outlet");
+    const lemburOutlet = isian(page, "Lembur Crew Outlet");
+    for (const [tarif, lembur] of [[tarifCK, lemburCK], [tarifOutlet, lemburOutlet]]) {
+      const posisiTarif = await tarif.evaluate((el) => el.getBoundingClientRect().left);
+      const posisiLembur = await lembur.evaluate((el) => el.getBoundingClientRect().left);
+      expect(Math.abs(posisiTarif - posisiLembur)).toBeLessThanOrEqual(1);
+    }
+    await expect(tabel(page).getByText("Crew CK: per menit, ditambah nominal harian bila lembur disetujui")).toBeAttached();
     await gambar("gaji-atur");
     await tarifCK.fill("5300");
     await simpan(page).click();
@@ -192,7 +201,7 @@ test.describe("P52 · Owner", () => {
       });
 
       await page.goto(alamat);
-      const tarif = isian(page, "Tarif per jam CK");
+      const tarif = isian(page, "Tarif per jam Crew CK");
       await tarif.fill("5300");
       await simpan(page).click();
       const galat = page.getByRole("alert").filter({ hasText: skenario.pesan });
@@ -250,7 +259,7 @@ test.describe("P52 · Manager", () => {
   test("kedua tab bisa dibaca tanpa isian atau aksi simpan", async ({ page }) => {
     await page.goto(alamat);
     await expect(tabel(page)).toHaveAccessibleName("Tarif umum");
-    await expect(isian(page, "Tarif per jam CK")).toHaveCount(0);
+    await expect(isian(page, "Tarif per jam Crew CK")).toHaveCount(0);
     await expect(simpan(page)).toHaveCount(0);
     await perKaryawan(page).click();
     await expect(page.getByRole("searchbox", { name: "Cari nama" })).toBeVisible();

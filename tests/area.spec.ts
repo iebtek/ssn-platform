@@ -6,10 +6,10 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = {
-  Owner: ["HRD", "Absensi HRD", "Gaji", "Maintenance", "Logistik", "Finance"],
-  Manager: ["HRD", "Absensi HRD", "Gaji", "Maintenance", "Logistik", "Finance"],
+  Owner: ["HRD", "Maintenance", "Logistik", "Finance"],
+  Manager: ["HRD", "Maintenance", "Logistik", "Finance"],
   Inventory: [],
-  HRD: ["HRD", "Absensi HRD", "Gaji", "Finance"],
+  HRD: ["HRD", "Finance"],
   Logistik: ["Maintenance", "Logistik"],
 };
 const menuFinance = {
@@ -40,6 +40,8 @@ test("kebijakan privasi publik", async ({ page }, info) => {
     await page.getByRole("link", { name: "Kebijakan Privasi" }).click();
     await expect(page).toHaveURL(/\/privasi\/$/);
     await expect(page.getByRole("heading", { name: "Kebijakan Privasi SN System" })).toBeVisible();
+    await expect(page.getByText(/memproses permintaan akun Crew/)).toBeVisible();
+    await expect(page.getByRole("link", { name: "Kembali ke Crew", exact: true })).toHaveAttribute("href", "/outlet/");
     await expect(page.getByText("Management mengelola undangan dan hak akses.", { exact: false })).toBeVisible();
     await expect(page.getByText("Hubungi Management perusahaan untuk meminta agar akses akun Anda dicabut atau data Anda dihapus.",
       { exact: true })).toBeVisible();
@@ -98,11 +100,11 @@ for (const [role, groups] of Object.entries(roles)) {
       await page.goto("/head-office/");
 
       await expect(page.locator("main [data-slot=card-title]")).toHaveText(groups);
-      if (groups.includes("Gaji")) {
-        const gaji = page.locator("main [data-slot=card]").filter({
-          has: page.locator("[data-slot=card-title]").filter({ hasText: /^Gaji$/ }),
+      if (groups.includes("HRD")) {
+        const hrd = page.locator("main [data-slot=card]").filter({
+          has: page.locator("[data-slot=card-title]").filter({ hasText: /^HRD$/ }),
         });
-        await expect(gaji.getByRole("link", { name: "Pengaturan gaji", exact: true }))
+        await expect(hrd.getByRole("link", { name: "Pengaturan gaji", exact: true }))
           .toHaveAttribute("href", "/head-office/pengaturan-gaji/");
       }
       if (role === "Owner" || role === "Manager" || role === "HRD") {

@@ -79,12 +79,15 @@ test("P14b · Inventory unggah nota, Purchasing mengoreksi harga dan hanya jumla
     await halaman.goto(daftar);
     const tab = halaman.getByRole("tab", { name: /Cek harga/i });
     await tab.click();
-    await tombol(halaman, "Buka atau tutup Perlu cek harga").click();
+    const lipatHarga = tombol(halaman, "Buka atau tutup Perlu cek harga");
+    await lipatHarga.click();
     const periksa = halaman.getByRole("link", { name: "Cek harga " + hasil.nomor });
     await expect(periksa).toBeVisible();
     await gambar(halaman, info, "kartu");
     await halaman.reload();
     await expect(tab).toHaveAttribute("aria-selected", "true");
+    await expect(lipatHarga).toHaveAttribute("aria-expanded", "false");
+    await lipatHarga.click();
     await periksa.click();
     await expect(halaman.getByRole("heading", { name: /Cek harga/ })).toBeVisible();
     await expect(halaman.getByText("Contoh", { exact: true })).toBeVisible();

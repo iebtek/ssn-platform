@@ -16,7 +16,7 @@ export default function Privasi() {
         <p>
           Saat Anda masuk dengan Google, SN System menerima nama dan alamat email akun Google Anda. Kata
           sandi tetap dikelola Google. Kami menggunakan data akun untuk mencocokkan undangan, menentukan
-          peran, mencatat siapa yang menyimpan data, dan memproses permintaan akun Team Outlet.
+          peran, mencatat siapa yang menyimpan data, dan memproses permintaan akun Crew.
         </p>
       </section>
       <section className="space-y-2">
@@ -36,7 +36,7 @@ export default function Privasi() {
         <p>Hubungi Management perusahaan untuk meminta agar akses akun Anda dicabut atau data Anda dihapus.</p>
       </section>
       <Link href="/outlet/" className="inline-block text-sm underline">
-        Kembali ke Team Outlet
+        Kembali ke Crew
       </Link>
     </main>
   );

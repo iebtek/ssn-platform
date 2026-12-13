@@ -30,7 +30,7 @@ export type LayarTab = {
 export type PesanJadwal = { teks: string; gagal?: boolean };
 
 export function TabelJadwal({
-  layar, tabel, pesan, sibuk, edit, children, tinggiSesuaiIsi,
+  layar, tabel, pesan, sibuk, edit, children, tinggiSesuaiIsi, bungkusIsi, kunciHalaman = "",
 }: {
   layar: LayarTab;
   tabel: Omit<ComponentProps<typeof TabelCK>, "page" | "setPage" | "tab" | "menyegarkan">;
@@ -39,8 +39,12 @@ export function TabelJadwal({
   edit?: { berubah: boolean; buang: () => void; simpan: () => void };
   children?: ReactNode;
   tinggiSesuaiIsi?: boolean;
+  bungkusIsi?: (isi: ReactNode) => ReactNode;
+  kunciHalaman?: string;
 }) {
-  const [halaman, setHalaman] = useState(1);
+  const [paging, aturPaging] = useState({ kunci: kunciHalaman, halaman: 1 });
+  const halaman = paging.kunci === kunciHalaman ? paging.halaman : 1;
+  const setHalaman = (nilai: number) => aturPaging({ kunci: kunciHalaman, halaman: nilai });
   const navigasi = useRef<HTMLDivElement>(null);
   const { batal, dialog } = useBatalUbah();
   const blokir = sibuk || layar.menyegarkan;
@@ -57,13 +61,13 @@ export function TabelJadwal({
 
   return <>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Tabs value={layar.tab} activationMode="manual" className={"min-h-0 min-w-0 " + (tinggiSesuaiIsi ? "mb-4" : "flex-1")}
+    <Tabs value={layar.tab} activationMode="manual" className={"min-h-0 min-w-0 gap-4 " + (tinggiSesuaiIsi ? "" : "flex-1")}
       onValueChange={(nilai) => {
         if (!blokir) batal(edit?.berubah ?? false, () => layar.pilihTab(nilai as TabJadwal));
       }}>
       <TabelCK {...tabel} kosong={reset ? { ...tabel.kosong, reset: () => { reset(); setHalaman(1); } } : tabel.kosong}
         page={halaman} setPage={setHalaman} menyegarkan={layar.menyegarkan}
-        tab={{ aktif: layar.tab, navigasi: <div ref={navigasi} className="overflow-x-auto border-b">
+        tab={{ aktif: layar.tab, bungkusIsi, navigasi: <div ref={navigasi} className="overflow-x-auto border-b">
           <TabsList variant="line" aria-label="Pengaturan jadwal">
             {TAB.map(([id, label]) => <TabsTrigger key={id} value={id} disabled={blokir}>{label}</TabsTrigger>)}
           </TabsList>

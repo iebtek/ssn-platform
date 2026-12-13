@@ -9,7 +9,7 @@ const umum: TarifUmumGaji = {
 
 describe("tarif gaji yang berlaku", () => {
   it.each([["SPV", 252000], ["Wakil SPV", 152000], ["Staff", 0]])(
-    "memakai nominal standar jabatan %s untuk Team Outlet", (jabatan, nominal) => {
+    "memakai nominal standar jabatan %s untuk Crew Outlet", (jabatan, nominal) => {
       const tarif = tarifGajiBerlaku(umum, tarifKaryawanKosong, { outlet_id: "01", jabatan });
       expect(tarif).toMatchObject({
         tarif_jam: 4100, transport_harian: 4200, uang_makan_harian: 10200,

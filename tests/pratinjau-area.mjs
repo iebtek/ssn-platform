@@ -23,7 +23,7 @@ try {
   }
   const page = await context.newPage();
   await page.goto(tamu);
-  await page.getByRole("heading", { name: "Beranda Team Outlet/CK" }).waitFor();
+  await page.getByRole("heading", { name: "Selamat datang" }).waitFor();
   await page.bringToFront();
   console.log("Siap. Tab pengunjung dan lima tab peran lokal sudah terbuka.");
   await new Promise((resolve) => browser.once("disconnected", resolve));

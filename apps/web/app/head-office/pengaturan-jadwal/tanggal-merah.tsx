@@ -9,7 +9,7 @@ import { DialogHapus } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { GalatMuat } from "../../central-kitchen/_bersama/muat";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { labelBulanJadwal, useBulanJadwal } from "./bulan";
@@ -21,8 +21,7 @@ function opsiBulan(hari: string) {
   return Array.from({ length: 25 }, (_, indeks) => {
     const tanggal = new Date(awal);
     tanggal.setUTCMonth(awal.getUTCMonth() + indeks - 12);
-    const value = tanggal.toISOString().slice(0, 10);
-    return { value, label: labelBulanJadwal(value) };
+    return tanggal.toISOString().slice(0, 10);
   });
 }
 
@@ -69,7 +68,7 @@ export function TanggalMerahJadwal(layar: LayarTab) {
       kosong: { judul: "Belum ada tanggal merah", catatan: "Tanggal libur akan muncul setelah disinkronkan atau ditambahkan.",
         reset: bulan !== bulanIni && (() => { pilihBulan(bulanIni); setPesan(undefined); }) },
       toolbar: <>
-        <Pilihan label="Bulan tanggal merah" value={bulan} opsi={opsiBulan(layar.data.hari_ini)} className="w-auto"
+        <PilihBulan label="Bulan tanggal merah" nilai={bulan} opsi={opsiBulan(layar.data.hari_ini)}
           ubah={(nilai) => { pilihBulan(nilai); setPesan(undefined); }} disabled={sibuk} />
         {bolehUbah && <TombolAksi aksi="tambah" disabled={sibuk || hasil.menyegarkan || penuh} onClick={() => {
           setTanggal(bulan);

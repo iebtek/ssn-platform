@@ -11,7 +11,7 @@ type Properti = { kepala: ReactNode; ringkasan: ReactNode } & (
 export function DuaKolom(props: Properti) {
   const acuan = props.jenis === "acuan";
   return (
-    <section className={styles.wadah + " flex min-w-0 flex-1 flex-col gap-4" + (acuan ? "" : " -mb-4 w-full")}
+    <section className={styles.wadah + " flex min-w-0 flex-1 flex-col gap-4" + (acuan ? "" : " w-full has-[[data-bilah-aksi]]:-mb-4")}
       data-tata-letak={props.jenis}>
       {props.kepala}
       <div className={styles.isi}>

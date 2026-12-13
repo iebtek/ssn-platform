@@ -21,7 +21,7 @@ export const tanggalOnboarding = new Intl.DateTimeFormat("id-ID", {
 });
 
 export const labelKelompok = {
-  team_outlet: "Team Outlet",
+  team_outlet: "Crew Outlet",
   central_kitchen: "Central Kitchen",
   head_office: "Head Office",
 };

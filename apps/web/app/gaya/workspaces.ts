@@ -1,6 +1,7 @@
 import type { Peran } from "@ssn/domain/peran";
 
-export type MenuGroup = { name: string; children?: string[]; legacy?: boolean };
+type Submenu = { name: string; children: string[] };
+export type MenuGroup = { name: string; children?: string[]; subgroups?: Submenu[]; legacy?: boolean };
 export type Workspace = { slug: string; name: string; subtitle: string; home: string; groups: MenuGroup[] };
 
 export const centralKitchen: Workspace = {
@@ -18,9 +19,9 @@ export const centralKitchen: Workspace = {
 };
 export const outlet: Workspace = {
   slug: "outlet",
-  name: "Team Outlet",
+  name: "Crew",
   subtitle: "Absen & data diri",
-  home: "Beranda Team Outlet",
+  home: "Beranda Crew",
   groups: [
     { name: "Absensi", children: ["Absen", "Riwayat absen", "Jadwal"] },
     { name: "Panduan" },
@@ -42,10 +43,15 @@ export const headOffice: Workspace = {
   subtitle: "HRD & Logistik",
   home: "Dashboard Head Office",
   groups: [
-    { name: "HRD", children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal"] },
+    {
+      name: "HRD",
+      children: ["Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal"],
+      subgroups: [
+        { name: "Absensi", children: ["Dashboard HRD", "Rekap absen", "Periksa foto"] },
+        { name: "Gaji", children: ["Periode gaji", menuPenyesuaian, "Pengaturan gaji"] },
+      ],
+    },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
-    { name: "Absensi HRD", children: ["Dashboard HRD", "Rekap absen", "Periksa foto"] },
-    { name: "Gaji", children: ["Periode gaji", menuPenyesuaian, "Pengaturan gaji"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
@@ -64,11 +70,21 @@ export function menuPath(space: Workspace, name: string) {
   if (space.slug === headOffice.slug && name === menuPenyesuaian) return "/head-office/tunjangan-penyesuaian/";
   return "/" + space.slug + "/" + slug(name) + "/";
 }
+export function namaMenuGrup(group: MenuGroup): string[] {
+  return [
+    ...(group.children ?? (group.subgroups ? [] : [group.name])),
+    ...(group.subgroups?.flatMap(({ children }) => children) ?? []),
+  ];
+}
+
+type MenuItem = { name: string; group: MenuGroup; subgroup?: Submenu; path: string };
+
 export function menuItems(space: Workspace, sertakanAcuan = true) {
-  const items = space.groups.flatMap((group) =>
-    (group.children ?? [group.name]).map((name) => ({
+  const items: MenuItem[] = space.groups.flatMap((group) =>
+    namaMenuGrup(group).map((name) => ({
       name,
       group,
+      subgroup: group.subgroups?.find(({ children }) => children.includes(name)),
       path: menuPath(space, name),
     })),
   );
@@ -120,14 +136,20 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   if (!peran || crew) return [team];
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string[]>> = {
-    hrd: ["HRD", "Absensi HRD", "Gaji"], logistik: ["Maintenance", "Logistik"],
-    finance: ["Gaji", "Finance"],
+    hrd: ["HRD"], logistik: ["Maintenance", "Logistik"],
+    finance: ["HRD", "Finance"],
   };
   const groups = headOffice.groups
     .filter((g) => semua || grup[peran]?.includes(g.name))
     .map((g) => {
-      if (g.name === "Gaji" && peran === "finance") return { ...g, children: ["Periode gaji"] };
-      if (g.name === "Gaji" && peran === "manager") return { ...g, children: g.children?.filter((nama) => nama !== menuPenyesuaian) };
+      if (g.name === "HRD" && peran === "finance") {
+        return { ...g, children: [], subgroups: [{ name: "Gaji", children: ["Periode gaji"] }] };
+      }
+      if (g.name === "HRD" && peran === "manager") {
+        return { ...g, subgroups: g.subgroups?.map((subgroup) => ({
+          ...subgroup, children: subgroup.children.filter((nama) => nama !== menuPenyesuaian),
+        })) };
+      }
       if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
       if (g.name === "Logistik" && !semua) return { ...g, children: ["CheckPoint", "Ambil barang"] };
       if (g.name === "Finance")

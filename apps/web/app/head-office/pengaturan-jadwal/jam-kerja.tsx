@@ -1,13 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Input } from "@ssn/ui/components/input";
-import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
-import { formatRupiah, formatTanggal } from "../../central-kitchen/_bersama/isian";
+import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -18,8 +19,8 @@ import { angkaLokal, bacaAngka } from "./data";
 import { bacaJamKerja, simpanJamKerja, type JamKerjaOutlet, type ModeLembur, type VersiJamKerja } from "./jam-kerja-data";
 import { TabelJadwal, type LayarTab, type PesanJadwal } from "./tabel-jadwal";
 
-const NOMINAL = { per_hari: "Nominal lembur per hari", per_jam: "Nominal lembur per jam" };
-const SATUAN = { per_hari: "hari", per_jam: "jam" };
+const alamatGaji = "/head-office/pengaturan-gaji/";
+const modeLembur = (outlet: string): ModeLembur => outlet === "00" ? "per_jam" : "per_hari";
 const BATAS_ANGKA = [
   ["toleransi_telat_menit", "Toleransi telat (menit)"],
   ["batas_pulang_cepat_menit", "Batas pulang cepat (menit)"],
@@ -33,14 +34,14 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
   baris: Baris; hariIni: string; tutup: () => void; selesai: (tanggal: string) => void;
 }) {
   const { outlet, versi, mendatang } = baris;
+  const router = useRouter();
+  const perJam = modeLembur(outlet.id) === "per_jam";
   const [drafAwal] = useState(() => ({
     berlaku_mulai: mendatang && versi ? versi.berlaku_mulai : hariIni,
     jam_masuk: versi?.jam_masuk.slice(0, 5) ?? "",
     jam_pulang: versi?.jam_pulang.slice(0, 5) ?? "",
     toleransi_telat_menit: versi ? angkaLokal(versi.toleransi_telat_menit) : "",
     batas_pulang_cepat_menit: versi ? angkaLokal(versi.batas_pulang_cepat_menit) : "",
-    mode_lembur: versi?.mode_lembur ?? "per_hari" as ModeLembur,
-    nominal_lembur: versi ? angkaLokal(versi.nominal_lembur) : "",
     alasan: "",
   }));
   const [draf, aturDraf] = useState(drafAwal);
@@ -70,7 +71,8 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
         ...draf, outlet_id: outlet.id, revisi: target?.diubah_pada ?? null, alasan: draf.alasan.trim(),
         toleransi_telat_menit: bacaAngka(draf.toleransi_telat_menit, "toleransi telat", 0, 1439),
         batas_pulang_cepat_menit: bacaAngka(draf.batas_pulang_cepat_menit, "batas pulang cepat", 0, 1439),
-        nominal_lembur: bacaAngka(draf.nominal_lembur, "nominal lembur", 0, 2147483647),
+        mode_lembur: modeLembur(outlet.id),
+        nominal_lembur: target?.nominal_lembur ?? versi?.nominal_lembur ?? 0,
       });
       selesai(draf.berlaku_mulai);
     } catch (e) {
@@ -107,20 +109,13 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
               <InputAngka value={draf[kunci]} disabled={sibuk} desimal={0} ubah={(nilai) => ubah(kunci, nilai)} />
             </label>)}
           </div>
-          <div className="grid gap-2 text-sm">
-            <span className="font-medium">Lembur dihitung</span>
-            <ToggleGroup type="single" variant="outline" aria-label="Lembur dihitung" disabled={sibuk}
-              value={draf.mode_lembur} className="w-full" onValueChange={(nilai) => {
-                if (nilai === "per_jam" || nilai === "per_hari") ubah("mode_lembur", nilai);
-              }}>
-              <ToggleGroupItem value="per_hari" className="h-auto flex-1 whitespace-normal py-2">Per hari (nominal tetap)</ToggleGroupItem>
-              <ToggleGroupItem value="per_jam" className="h-auto flex-1 whitespace-normal py-2">Per jam (dihitung per menit)</ToggleGroupItem>
-            </ToggleGroup>
-          </div>
-          <label className="grid gap-1 text-sm">{NOMINAL[draf.mode_lembur]}
-            <InputAngka value={draf.nominal_lembur ? "Rp" + draf.nominal_lembur : ""} disabled={sibuk} uang desimal={0}
-              ubah={(nilai) => ubah("nominal_lembur", nilai)} />
-          </label>
+          <p className="rounded-lg border bg-muted p-3 text-sm">
+            Lembur dihitung {perJam ? "per jam (per menit)" : "per hari"}. Nominal diatur di{" "}
+            <Link href={alamatGaji} className="text-primary underline" onNavigate={(e) => {
+              e.preventDefault();
+              if (!sibuk) batal(JSON.stringify(draf) !== JSON.stringify(drafAwal), () => router.push(alamatGaji));
+            }}>Pengaturan gaji</Link>.
+          </p>
           <label className="grid gap-1 text-sm">Alasan perubahan
             <Textarea rows={2} maxLength={480} value={draf.alasan} disabled={sibuk}
               onChange={(e) => ubah("alasan", e.target.value)} />
@@ -152,7 +147,7 @@ export function JamKerja(layar: LayarTab) {
     <TabelJadwal layar={layar} pesan={pesan} tabel={{
       judul: "Jam kerja per Outlet",
       kolom: ["Outlet", "Status", "Berlaku mulai", "Jam masuk", "Jam pulang", "Toleransi telat", "Batas pulang cepat", "Lembur"],
-      kolomAngka: ["Toleransi telat", "Batas pulang cepat", "Lembur"],
+      kolomAngka: ["Toleransi telat", "Batas pulang cepat"],
       toolbar: null,
       aksi: data?.boleh_ubah,
       memuat: !data && hasil.menyegarkan,
@@ -171,7 +166,7 @@ export function JamKerja(layar: LayarTab) {
             versi ? jamTampil(versi.jam_pulang) : "—",
             versi ? angkaLokal(versi.toleransi_telat_menit) + " mnt" : "—",
             versi ? angkaLokal(versi.batas_pulang_cepat_menit) + " mnt" : "—",
-            versi ? formatRupiah(versi.nominal_lembur) + "/" + SATUAN[versi.mode_lembur] : "—",
+            modeLembur(outlet.id) === "per_jam" ? "Per jam" : "Per hari",
           ],
           aksi: <AksiBaris nama={labelOutlet(outlet) + (mendatang && versi ? " " + formatTanggal(versi.berlaku_mulai) : "")}
             jumlahMaks={2} disabled={hasil.menyegarkan} tindakan={[{

@@ -129,6 +129,8 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   await expect(page.getByText("Packing ke-2 tersimpan.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Kembali ke Log Produksi" }).click();
   await expect.poll(data.muat).toBeGreaterThan(muatSebelumSimpan);
+  await expect(lipat).toHaveAttribute("aria-expanded", "false");
+  await lipat.click();
   await kartu.getByRole("button", { name: "Tambah packing · Bakso Ayam", exact: true }).click();
   await expect(page.getByRole("heading", { name: /Packing ke-2 · Bakso Ayam/ })).toBeVisible();
   const lama = data.logs.find((l) => l.id === "log-bakso")!;

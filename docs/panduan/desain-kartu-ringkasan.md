@@ -10,7 +10,7 @@
 | CK › Faktur Pembelian | PO belum difakturkan + Perlu cek harga | tab |
 | CK › Faktur Pembelian (tanpa hak cek harga) | PO belum difakturkan | tanpa tab |
 | Head Office › Data Karyawan | Onboarding + Perlu pengganti | tab |
-| Team Outlet › Beranda | Progres onboarding | tanpa tab, langkah selalu terbuka |
+| Crew › Beranda | Progres onboarding | tanpa tab, langkah selalu terbuka |
 | CK › Log Produksi | Produksi hari ini | tanpa tab |
 | CK › Stok Opname | Opname hari ini | tanpa tab |
 | Head Office › Pembayaran Supplier | Jatuh tempo | tanpa tab |
@@ -27,7 +27,7 @@ Kartu angka Beranda CK dan ringkasan layar Log Produksi **tidak** termasuk.
 1. **Latar:** gradasi merah dari bawah (`bg-linear-to-t from-primary/7 to-card`) untuk seluruh kartu, dengan tab maupun tanpa tab. Panel di dalam tab transparan; tidak ada lapisan putih yang menutupinya.
 2. **Tab:** hanya bila satu menu punya 2 ringkasan atau lebih. Isi di bawah tab sama persis dengan kartu tanpa tab. Tab terakhir diingat.
 3. **Kepala:** ikon, judul, keterangan kecil, angka besar (boleh total + persen, atau Rupiah), bilah, legenda. Tombol utama kartu di kanan; di HP selebar kartu di bawah. Tombol Layar penuh di Log Produksi hanya tampil di laptop.
-4. **Buka/tutup:** awalnya tertutup dan pilihan diingat. Tanpa rincian atau kosong: tanpa panah. Khusus progres onboarding Team Outlet, daftar langkah selalu terbuka tanpa panah dan kartu hilang setelah tugas karyawan tuntas.
+4. **Buka/tutup:** selalu tertutup saat halaman dibuka. Pilihan buka/tutup hanya berlaku selama kartu ada di halaman tersebut. Tanpa rincian atau kosong: tanpa panah. Khusus progres onboarding di Beranda Crew, daftar langkah selalu terbuka tanpa panah dan kartu hilang setelah tugas karyawan tuntas.
 5. **Tabel:** putih (`bg-card`), judul kolom abu, tinggi baris 40 px, **kolom pertama tebal (semibold)**, tanpa pagination, bergulir bila panjang.
 6. **Status:** label bulat berwarna + ikon.
 7. **Aksi:** teks merah tanpa kotak; judul kolom **Aksi** selalu tampil (Owner 11 Des). Tabel tanpa aksi tidak punya kolomnya.

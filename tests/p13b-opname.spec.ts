@@ -43,7 +43,7 @@ function contoh(lengkap = false) {
   return { tanggal, baris, draf: null as null | { id: string; nomor: string } };
 }
 
-test("P13b · komponen lipat, proporsi, dan pilihan perangkat", async ({ page }) => {
+test("P13b · komponen lipat, proporsi, dan keadaan setelah muat ulang", async ({ page }) => {
   await page.route(rpcJadwal, (route) => route.fulfill({ json: contoh() }));
   await page.goto(opname);
   await expect(lipat(page)).toHaveAttribute("aria-expanded", "false");
@@ -71,10 +71,10 @@ test("P13b · komponen lipat, proporsi, dan pilihan perangkat", async ({ page })
   }
   await buktiKartu(page, kartu(page), "opname-buka");
   await page.reload();
-  await expect(lipat(page)).toHaveAttribute("aria-expanded", "true");
-  await lipat(page).click();
   await expect(lipat(page)).toHaveAttribute("aria-expanded", "false");
-  expect(await page.evaluate((key) => localStorage.getItem(key), kunci)).toBe("0");
+  await expect(kartu(page).getByRole("table")).toHaveCount(0);
+  await lipat(page).click();
+  await expect(lipat(page)).toHaveAttribute("aria-expanded", "true");
 });
 
 for (const tema of ["light", "dark"] as const) {

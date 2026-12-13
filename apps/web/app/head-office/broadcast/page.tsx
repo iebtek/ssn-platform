@@ -24,11 +24,12 @@ import { AksesKomunikasi, StatusKonfirmasi } from "../../_hrd/komunikasi-ui";
 import { bacaSasaran, komunikasi, daftarBroadcast, jabatan, sasaranAwal, teksGalat, waktu, type Outlet, type Target } from "../../_hrd/komunikasi-data";
 import { statusBroadcast } from "../../../../../packages/domain/src/hrd/komunikasi";
 
-const labelSasaran = (x: Target) => x.target === "semua" ? "Semua Team Outlet" : x.sasaran.join(" · ");
+const labelSemuaCrew = "Semua Crew";
+const labelSasaran = (x: Target) => x.target === "semua" ? labelSemuaCrew : x.sasaran.join(" · ");
 const mimeLampiran = ["image/jpeg","image/png","image/webp","application/pdf"];
 const bacaAwal = () => bacaSasaran(sasaranAwal());
 
-const jenisPenerima = { semua: "Semua", outlet: "Outlet", jabatan: "Jabatan" };
+const jenisPenerima = { semua: labelSemuaCrew, outlet: "Outlet", jabatan: "Jabatan" };
 
 function PilihPenerima({ nilai, ubah, outlets, disabled }: {
   nilai: Target; ubah: (target: Target) => void; outlets: Outlet[]; disabled: boolean;

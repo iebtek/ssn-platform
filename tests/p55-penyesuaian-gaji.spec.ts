@@ -178,7 +178,9 @@ test.describe("P55 · HRD", () => {
     await page.getByRole("switch", { name: "Hanya yang terisi" }).click();
     await expect(tabel.getByRole("row")).toHaveCount(3);
     await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Buka Rekap gaji" })).toHaveAttribute("href", /bulan=2026-11&layar=rekap/);
+    await expect(page.getByRole("link", { name: "Buka Rekap gaji" })).toHaveCount(0);
+    await expect(page.getByText("Nilai tetap per karyawan", { exact: false })).toHaveCount(0);
+    await expect(page.getByText(/^Isi sebelum TF 2/)).toBeVisible();
     await page.reload();
     await page.getByRole("button", { name: "Bagi per Outlet" }).click();
     await dialog.getByRole("radio", { name: "Selisih stok (−)", exact: true }).click();
