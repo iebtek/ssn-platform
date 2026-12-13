@@ -14,12 +14,13 @@ function nomorWA(nomor: string) {
 
 export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup: () => void }) {
   const id = useId();
+  const tanpaLampiran = dokumen.tanpaLampiran === true;
   const [telepon, setTelepon] = useState(dokumen.telepon ?? "");
   const [pesan, setPesan] = useState(dokumen.pesan);
   const [alternatif, setAlternatif] = useState(false);
   const lampiran = alternatif ? dokumen.pilihanLampiran?.alternatif ?? dokumen : dokumen;
   const [hasilPdf, setPdf] = useState<{ berkas: File; halaman: number }>();
-  const pdf = hasilPdf?.berkas.name === lampiran.berkas ? hasilPdf : undefined;
+  const pdf = lampiran.berkas && hasilPdf?.berkas.name === lampiran.berkas ? hasilPdf : undefined;
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const [percobaan, ulang] = useState(0);
@@ -27,6 +28,7 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
   const buatPdf = "buatPdf" in lampiran ? lampiran.buatPdf : undefined;
   const format = "format" in lampiran ? lampiran.format : undefined;
   useEffect(() => {
+    if (!berkas) return;
     let aktif = true;
     const sumber = tampilanCetak && document.querySelector<HTMLElement>(tampilanCetak);
     const hasil = buatPdf ? buatPdf() : sumber ? buatPdfCetak(sumber, berkas) : Promise.reject(new Error("Tampilan cetak belum tersedia."));
@@ -46,11 +48,11 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
   }
 
   async function kirim() {
-    if (!pdf || sibuk) return;
+    if ((!pdf && !tanpaLampiran) || sibuk) return;
     setGalat("");
     const hp = window.matchMedia("(pointer: coarse)").matches;
-    const data = { files: [pdf.berkas], text: pesan };
-    if (hp && navigator.share && navigator.canShare?.({ files: data.files })) {
+    const data = pdf && { files: [pdf.berkas], text: pesan };
+    if (data && hp && navigator.share && navigator.canShare?.({ files: data.files })) {
       setSibuk(true);
       try {
         await navigator.share(data);
@@ -64,16 +66,18 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
     }
     const tujuan = telepon.trim();
     const nomor = nomorWA(tujuan);
-    if ((hp || tujuan) && (!/^[+\d().\s-]+$/.test(tujuan) || !/^62[1-9]\d{6,12}$/.test(nomor))) {
+    if ((tanpaLampiran || hp || tujuan) && (!/^[+\d().\s-]+$/.test(tujuan) || !/^62[1-9]\d{6,12}$/.test(nomor))) {
       setGalat("Isi nomor WhatsApp penerima yang valid.");
       return;
     }
-    const url = URL.createObjectURL(pdf.berkas);
-    const unduh = document.createElement("a");
-    unduh.href = url;
-    unduh.download = pdf.berkas.name;
-    unduh.click();
-    setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    if (pdf) {
+      const url = URL.createObjectURL(pdf.berkas);
+      const unduh = document.createElement("a");
+      unduh.href = url;
+      unduh.download = pdf.berkas.name;
+      unduh.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    }
     const query = new URLSearchParams({ text: pesan });
     if (!hp && nomor) query.set("phone", nomor);
     const alamat = hp ? "https://wa.me/" + nomor : "https://web.whatsapp.com/send";
@@ -86,7 +90,8 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
       className="max-h-[90dvh] overflow-y-auto max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:rounded-b-none max-sm:pb-[max(--spacing(4),env(safe-area-inset-bottom))] sm:max-w-[520px]">
       <div aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-border sm:hidden" />
       <DialogTitle>{dokumen.judul}</DialogTitle>
-      <DialogDescription className="sr-only">Kirim PDF dan pesan melalui WhatsApp.</DialogDescription>
+      <DialogDescription className="sr-only">{tanpaLampiran
+        ? "Buka WhatsApp dengan pesan pemberitahuan." : "Kirim PDF dan pesan melalui WhatsApp."}</DialogDescription>
       {dokumen.pilihanLampiran && <fieldset>
         <legend className="mb-1.5 text-sm font-medium">Lampiran</legend>
         <div className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1 text-sm">
@@ -106,7 +111,7 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
         Pesan
         <Textarea rows={5} className="max-sm:text-sm" value={pesan} onChange={(e) => setPesan(e.target.value)} />
       </label>
-      <div className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted px-3 py-2 text-sm">
+      {!tanpaLampiran && <><div className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted px-3 py-2 text-sm">
         <span className="rounded-md bg-destructive/10 px-2 py-1 font-semibold">PDF</span>
         <div className="min-w-0">
           <b className="block break-all">{lampiran.berkas}</b>
@@ -114,16 +119,16 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
             galat ? "PDF belum tersedia" : "Menyiapkan PDF…"}</span>
         </div>
       </div>
-      <p className="text-xs text-muted-foreground pointer-coarse:hidden">PDF akan terunduh. Lampirkan ke chat di WhatsApp Web.</p>
+      <p className="text-xs text-muted-foreground pointer-coarse:hidden">PDF akan terunduh. Lampirkan ke chat di WhatsApp Web.</p></>}
       {format && <p className="text-xs text-muted-foreground pointer-fine:hidden">
         Untuk mencetak dari HP, pilih aplikasi printer Xprinter di menu bagikan.
       </p>}
       {galat && <p role="alert" className="rounded-lg border border-destructive bg-destructive/10 p-2 text-sm">{galat}</p>}
       <div className="grid grid-cols-2 gap-2 sm:flex sm:justify-end">
         <Button variant="outline" className={dokumen.pilihanLampiran ? "max-sm:min-h-11" : undefined} onClick={tutup}>Batal</Button>
-        {!pdf && galat ? <Button onClick={() => { setGalat(""); ulang((n) => n + 1); }}>Coba lagi</Button> :
+        {!tanpaLampiran && !pdf && galat ? <Button onClick={() => { setGalat(""); ulang((n) => n + 1); }}>Coba lagi</Button> :
           <Button className={"bg-success-foreground text-background hover:bg-success-foreground/90" + (dokumen.pilihanLampiran ? " max-sm:min-h-11" : "")}
-            disabled={!pdf || sibuk} onClick={kirim}>Kirim ke WA</Button>}
+            disabled={(!tanpaLampiran && !pdf) || sibuk} onClick={kirim}>Kirim ke WA</Button>}
       </div>
     </DialogContent>
   </Dialog>;

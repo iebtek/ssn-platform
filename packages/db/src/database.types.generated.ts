@@ -770,6 +770,12 @@ isOneToOne: false
 "hrd_p58_sumber_revisi":
 { Args: { "p_bulan": string }; Returns: Json
                            },
+"hrd_p58_wa":
+{ Args: { "p_bulan": string; "p_karyawan": string }; Returns: Json
+                           },
+"hrd_p58_wa_tersedia":
+{ Args: { "p_bulan": string }; Returns: Json
+                           },
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },

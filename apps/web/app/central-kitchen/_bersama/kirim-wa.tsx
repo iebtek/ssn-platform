@@ -14,10 +14,11 @@ export type DokumenWA = {
   namaPenerima: string;
   telepon?: string | null;
   pesan: string;
-  berkas: string;
-  tampilanCetak: string;
-  pilihanLampiran?: { utama: string; label: string; alternatif: LampiranWA };
-};
+} & (
+  { tanpaLampiran?: false; berkas: string; tampilanCetak: string;
+    pilihanLampiran?: { utama: string; label: string; alternatif: LampiranWA } } |
+  { tanpaLampiran: true; berkas?: never; tampilanCetak?: never; pilihanLampiran?: never }
+);
 
 export function LampiranWhatsApp({ dokumen, tutup }: { dokumen: DokumenWA; tutup: () => void }) {
   return <Suspense fallback={null}>

@@ -17,6 +17,7 @@ import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
+import { LampiranWhatsApp, type DokumenWA } from "../../central-kitchen/_bersama/kirim-wa";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
@@ -29,7 +30,8 @@ import { useAkses } from "../../masuk/sesi";
 import { ringkasanWallet } from "../pembayaran-supplier/data";
 import { bulanValid, labelBulan } from "../rekap-absen/data";
 import { bucketBuktiKompensasi, bucketBuktiTransfer, DialogUnggah } from "./dialog-unggah";
-import { muatKompensasiAktif, muatTransfer, rpcTransfer, tanggalWIB, type BarisTransfer, type Pembayaran } from "./data";
+import { muatKirimPayslip, muatKompensasiAktif, muatTransfer, penerimaPayslip, rpcTransfer, tanggalWIB,
+  type BarisTransfer, type Pembayaran } from "./data";
 
 const semuaKolom = ["Nama", "Status bayar", "Status Wallet", "Nominal", "Rekening", "Biaya admin", "Tgl TF", "Akun Wallet"];
 const labelBayar = (b: BarisTransfer) => b.resmi ? "Sudah dibayar" : "Belum dibayar";
@@ -64,10 +66,16 @@ function LayarTransfer() {
   const [lihat, setLihat] = useState<{ pembayaran: Pembayaran; nama: string }>();
   const [pemulihan, setPemulihan] = useState<{ pembayaran: Pembayaran; nama: string; aksi: AksiWallet }>();
   const [pesan, setPesan] = useState("");
+  const [wa, setWA] = useState<DokumenWA>();
+  const [memuatWA, setMemuatWA] = useState(false);
   const [galatSalin, setGalatSalin] = useState(false);
   const ambil = useCallback(() => muatTransfer(bulan + "-01"), [bulan]);
   const hasil = useMuatDaftar(ambil);
   const sambungan = useMuatDaftar(ringkasanWallet);
+  const adaTf2 = hasil.data?.daftar.some((b) => b.jenis === "tf2" && b.resmi);
+  const ambilWA = useCallback(() => tab === "tf2" && izin.catat && adaTf2
+    ? muatKirimPayslip(bulan + "-01") : Promise.resolve([]), [bulan, tab, izin.catat, adaTf2]);
+  const siapWA = useMuatDaftar(ambilWA);
   const ambilUlang = useEffectEvent(() => {
     if (document.visibilityState !== "visible") return;
     hasil.segarkan();
@@ -114,6 +122,24 @@ function LayarTransfer() {
     }
   }
 
+  async function bukaWA(karyawan: string) {
+    setPesan("");
+    setMemuatWA(true);
+    try {
+      const penerima = await penerimaPayslip(bulan + "-01", karyawan);
+      const tautan = new URL("/outlet/payslip-saya/?bulan=" + bulan, window.location.origin).href;
+      setWA({ tanpaLampiran: true, judul: "Kirim payslip ke WA", namaPenerima: penerima.nama,
+        telepon: penerima.telepon,
+        pesan: "Halo, Kak " + penerima.panggilan + ". Pembayaran gaji periode " + labelBulan(bulan)
+          + " sudah tercatat. Cek Payslip saya di " + tautan });
+    } catch {
+      setGalatSalin(true);
+      setPesan("Penerima WA belum bisa dimuat. Coba lagi.");
+    } finally {
+      setMemuatWA(false);
+    }
+  }
+
   function aksiBaris(b: BarisTransfer) {
     const tindakan: TindakanBaris[] = [];
     const bukaUnggah = (ganti: boolean) => { setPesan(""); setUnggah({ baris: b, ganti }); };
@@ -138,6 +164,10 @@ function LayarTransfer() {
         tindakan.push({ nama: p.batal && (pembayaran || b.pemulihan.length > 1) ? nama + " · " + p.nomor : nama,
           ikon, jalankan: () => { setPesan(""); setPemulihan({ pembayaran: p, nama: b.nama, aksi }); } });
       }
+    }
+    const id = b.karyawan_id;
+    if (b.jenis === "tf2" && b.resmi && id && siapWA.data?.includes(id)) {
+      tindakan.push({ nama: "Kirim ke WA", ikon: ikonAksi.wa, disabled: memuatWA, jalankan: () => void bukaWA(id) });
     }
     return <AksiBaris nama={b.nomor ?? b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
   }
@@ -186,6 +216,7 @@ function LayarTransfer() {
           .map((nilai) => ({ value: nilai, label: nilai }))} />
     </div>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
+    {siapWA.galat && <GalatMuat galat={siapWA.galat} coba={siapWA.muat} ulangGalatBiasa />}
     {(tab === "tf1" || tab === "tf2") && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
     {terputus && <WalletTerputus sejak={terputus} menunggu={sambungan.data?.menunggu} />}
     {pesan && <PesanInduk gagal={galatSalin}>{pesan}</PesanInduk>}
@@ -246,13 +277,14 @@ function LayarTransfer() {
         })} />
     </Tabs>
     <p className="text-sm">Total biaya admin <strong>{formatRupiah(totalAdmin)}</strong></p>
+    {wa && <LampiranWhatsApp dokumen={wa} tutup={() => setWA(undefined)} />}
     {detail && <DetailPengajuan ajuan={detail} judul="Kompensasi" tutup={() => setDetail(undefined)} />}
     {unggah && <DialogUnggah key={unggah.ganti ? unggah.baris.pembayaran?.bukti : unggah.baris.id}
       {...unggah} bulan={bulan + "-01"} bukaGanti={() => bukaGantiTersimpan(unggah.baris)} tutup={() => setUnggah(undefined)}
-      selesai={() => { if (unggah.ganti) { setGalatSalin(false); setPesan("Bukti transfer diganti."); } setUnggah(undefined); hasil.segarkan(); sambungan.segarkan(); }} />}
+      selesai={() => { if (unggah.ganti) { setGalatSalin(false); setPesan("Bukti transfer diganti."); } setUnggah(undefined); hasil.segarkan(); sambungan.segarkan(); siapWA.segarkan(); }} />}
     {pemulihan && <DialogTindakanWallet jenis={pemulihan.pembayaran.jenis === "kompensasi" ? "kompensasi" : "karyawan"} aksi={pemulihan.aksi}
       sasaran={{ ...pemulihan.pembayaran, status_wallet: pemulihan.pembayaran.status_wallet ?? undefined, nama: pemulihan.nama, total: pemulihan.pembayaran.nominal }}
-      tutup={() => setPemulihan(undefined)} selesai={() => { setPemulihan(undefined); hasil.segarkan(); }} />}
+      tutup={() => setPemulihan(undefined)} selesai={() => { setPemulihan(undefined); hasil.segarkan(); siapWA.segarkan(); }} />}
     {lihat?.pembayaran.bukti && <DialogBukti bucket={lihat.pembayaran.jenis === "kompensasi" ? bucketBuktiKompensasi : bucketBuktiTransfer} tutup={() => setLihat(undefined)}
       pembayaran={{ bukti: lihat.pembayaran.bukti, nomor: lihat.pembayaran.nomor, supplier: lihat.nama, total: lihat.pembayaran.nominal }} />}
   </section>;
