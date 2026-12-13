@@ -46,6 +46,40 @@ test.beforeEach(async ({ page }) => { await page.emulateMedia({ colorScheme: "li
 test.describe("P58 · Rincian gaji", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
+  test("PDF dari tema gelap memakai warna periode dan total versi terang", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("ssn-theme", "dark");
+      const buatGambar = HTMLCanvasElement.prototype.toDataURL;
+      HTMLCanvasElement.prototype.toDataURL = function (this: HTMLCanvasElement, ...args: Parameters<typeof buatGambar>) {
+        const lembar = document.querySelector("[data-ekspor-pdf]");
+        const periode = lembar?.querySelector("p");
+        const total = [...(lembar?.querySelectorAll("dl") ?? [])]
+          .find((el) => el.querySelector("dt")?.textContent === "Total gaji diterima");
+        if (periode && total) {
+          document.documentElement.dataset.warnaPdf = JSON.stringify({
+            periode: getComputedStyle(periode).color,
+            teksTotal: getComputedStyle(total).color,
+            latarTotal: getComputedStyle(total).backgroundColor,
+          });
+        }
+        return buatGambar.apply(this, args);
+      };
+    });
+    await rekap(page, true);
+    await rpc(page, "hrd_p58_riwayat", [slip]);
+    await page.goto("/head-office/periode-gaji/?bulan=2026-11&karyawan=" + id);
+    await expect(page.locator("html")).toHaveClass(/dark/);
+    await expect(page.getByRole("region", { name: "Format gaji" }).getByText("Total gaji diterima"))
+      .toHaveCSS("color", "rgb(250, 250, 250)");
+    const unduh = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Unduh PDF" }).click();
+    const berkas = await unduh;
+    expect((await readFile((await berkas.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
+    expect(JSON.parse((await page.locator("html").getAttribute("data-warna-pdf"))!)).toEqual({
+      periode: "rgb(102, 102, 102)", teksTotal: "rgb(17, 17, 17)", latarTotal: "rgb(245, 245, 245)",
+    });
+  });
+
   test("format resmi dan PDF memuat angka versi yang dipilih, CK draf belum dapat diunduh", async ({ page }) => {
     await page.addInitScript(() => {
       const catat = window as typeof window & { teksPdf: string[] };
