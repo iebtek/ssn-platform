@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { ArrowLeft, CalendarCheck, CalendarMinus, CircleAlert, CircleCheck, Clock3, Stethoscope } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { formatNumber } from "@ssn/domain";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Button } from "@ssn/ui/components/button";
@@ -11,7 +11,7 @@ import { nilaiHariAbsen, ringkasBulanAbsen } from "../../../../../../packages/do
 import { useAkses } from "../../../masuk/sesi";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../../gaya/b/_ui/dialog";
 import { AksiBaris } from "../../../central-kitchen/_bersama/aksi-baris";
-import { KartuRingkasHariIni } from "../../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
+import { KartuRingkasKehadiran } from "../../../central-kitchen/_bersama/kartu-ringkas-kehadiran";
 import { GalatMuat, useMuatDaftar } from "../../../central-kitchen/_bersama/muat";
 import { RiwayatStatus } from "../../../central-kitchen/_bersama/status";
 import { TabelCK, judulHalaman } from "../../../central-kitchen/_bersama/tabel";
@@ -22,24 +22,6 @@ import { labelHari, labelMenit, labelOutlet } from "../../periksa-foto/data";
 import { bacaRekapAbsen, bulanValid, jamAbsen, labelBulan, labelSebab, menjadiTemuan, rekapPath, type BarisTemuan } from "../data";
 import { StatusHariAbsen } from "../status-hari";
 import { usePutusanHari } from "../tindakan";
-
-function RingkasanRinci({ total, memuat }: { total: ReturnType<typeof ringkasBulanAbsen>; memuat: boolean }) {
-  const metrik = [
-    { judul:"Hadir", ikon:CircleCheck, nilai:total.hadir, satuan:"hari", keterangan:formatNumber(total.hadir-total.telat) + " tepat waktu" },
-    { judul:"Telat", ikon:Clock3, nilai:total.telat, satuan:"kali", keterangan:formatNumber(total.menitTelat) + " mnt seluruhnya" },
-    { judul:"Alpa", ikon:CircleAlert, nilai:total.alpa, satuan:"hari", keterangan:"Belum ada absen" },
-    { judul:"Izin", ikon:CalendarCheck, nilai:total.izin, satuan:"hari", keterangan:"Izin disetujui" },
-    { judul:"Sakit", ikon:Stethoscope, nilai:total.sakit, satuan:"hari", keterangan:"Izin sakit disetujui" },
-    { judul:"Libur", ikon:CalendarMinus, nilai:total.libur, satuan:"hari", keterangan:"Sesuai jadwal" },
-    { judul:"Total jam", ikon:Clock3, nilai:total.menit, satuan:"", formatNilai:labelMenit,
-      keterangan:total.perluDicek ? formatNumber(total.perluDicek) + " hari menunggu pemeriksaan" : "Jam yang sudah dihitung" },
-  ];
-  return <div className="grid min-w-0 grid-cols-2 gap-3 lg:grid-cols-4 [&>*:last-child]:col-span-2" aria-label="Ringkasan rekap absen">
-    {metrik.map(({ judul, ikon:Ikon, keterangan, ...nilai }) => <KartuRingkasHariIni key={judul} kunci={"rekap-absen:" + judul}
-      judul={judul} ikon={<Ikon />} diam memuat={memuat} segmen={[]}
-      keteranganBolehTurun keterangan={nilai.nilai ? keterangan : undefined} {...nilai} />)}
-  </div>;
-}
 
 function DialogJejak({ row, tutup }: { row: BarisTemuan; tutup: () => void }) {
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
@@ -94,7 +76,7 @@ export default function Rincian() {
     </header>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
     {putus.pesan}
-    {(orang || karyawan && hasil.menyegarkan) && <RingkasanRinci total={total} memuat={!orang} />}
+    {(orang || karyawan && hasil.menyegarkan) && <KartuRingkasKehadiran total={total} memuat={!orang} />}
     <Tabs value={tab} onValueChange={(t) => { setTab(t); setPage(1); }} className="min-h-0 flex-1">
       <TabelCK judul="Rincian per hari" kolom={["Tanggal","Status","Masuk","Pulang","Total jam","Catatan"]}
         kolomAngka={["Total jam"]} page={page} setPage={setPage} aksi={bolehPutus || semua.some((r) => r.jejak.length > 0)}
