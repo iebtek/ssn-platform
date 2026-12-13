@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import sys
 
+from foto import Storage
+
 DIREKTORI = Path(__file__).resolve().parent
 spec = importlib.util.spec_from_file_location(
     "wallet_staging", DIREKTORI.parent / "finance/pasang-wallet-staging.py"
@@ -46,14 +48,67 @@ def transaksi(aksi, perintah):
     return f"{awal}\nSET LOCAL TIME ZONE 'Asia/Jakarta';\nSET LOCAL lock_timeout='5s';\n{perintah}\nCOMMIT;\n"
 
 
+def bentuk_sql(perintah):
+    return perintah.replace("/* RENCANA */", sql("rencana")).replace("/* REKAP */", sql("rekap"))
+
+
+def isi_sql(izin):
+    snapshot = "WITH /* RENCANA */, /* REKAP */ " + sql("kelayakan").replace("/* BATAS */", "batas")
+    sebelum = "CREATE TEMP TABLE p83_sebelum ON COMMIT DROP AS " + snapshot + ";"
+    sesudah = "CREATE TEMP TABLE p83_sesudah ON COMMIT DROP AS " + snapshot + ";"
+    akhir = sesudah + sql("dampak").replace("/* IZIN */", "true" if izin else "false")
+    return bentuk_sql(sql("isi").replace("/* SEBELUM */", sebelum).replace("/* SESUDAH */", akhir))
+
+
+FOTO_KURANG = """WITH /* RENCANA */
+SELECT json_build_object('periode_tutup',hrd.riwayat_periode_tertutup(date '2026-11-01')
+    OR hrd.riwayat_periode_tertutup(date '2026-12-01'),
+  'jalur',coalesce((SELECT json_agg(f.jalur ORDER BY f.jalur) FROM foto f WHERE NOT EXISTS (
+    SELECT FROM storage.objects o WHERE (o.bucket_id,o.name)=('hrd-absensi',f.jalur)
+  )),'[]'));"""
+
+FOTO_LEPAS = """SELECT coalesce(json_agg(o.name ORDER BY o.name),'[]')
+FROM storage.objects o WHERE o.bucket_id='hrd-absensi'
+  AND split_part(o.name,'/',1)=md5('P83:foto')::uuid::text
+  AND NOT EXISTS (SELECT FROM hrd.absen_kejadian a WHERE a.foto=o.name)
+  AND NOT EXISTS (SELECT FROM hrd.freelance_absen a WHERE a.foto=o.name);"""
+
+
+def jalankan(aksi, izin, db, storage=None):
+    def baca(perintah):
+        return db(transaksi("cek", bentuk_sql(perintah)))
+
+    if aksi == "cek":
+        return baca(sql("cek"))
+    if aksi == "isi":
+        [foto] = baca(FOTO_KURANG)
+        if foto["periode_tutup"]:
+            return [{"status": "periode ditutup"}]
+        storage.unggah(foto["jalur"])
+        return db(transaksi("isi", isi_sql(izin)))
+    hasil = db(transaksi("hapus", bentuk_sql(sql("hapus"))))
+    [jalur] = baca(FOTO_LEPAS)
+    storage.hapus(jalur)
+    return [*hasil, {"foto_dihapus": len(jalur)}]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("aksi", choices=("cek", "isi", "hapus"))
+    parser.add_argument("--izinkan-terdampak", action="store_true")
     args = parser.parse_args()
+    if args.izinkan_terdampak and args.aksi != "isi":
+        parser.error("Izin dampak hanya berlaku untuk isi.")
     try:
-        env, _ref = koneksi_staging(os.environ)
-        for status in jalankan_db(env, transaksi(args.aksi, sql(args.aksi))):
+        env, ref = koneksi_staging(os.environ)
+        storage = None if args.aksi == "cek" else Storage(
+            f"https://{ref}.supabase.co", os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "")
+        )
+        hasil = jalankan(args.aksi, args.izinkan_terdampak, lambda query: jalankan_db(env, query), storage)
+        for status in hasil:
             print(json.dumps(status, ensure_ascii=False))
+        if any(status.get("status") in {"dibatalkan", "periode ditutup"} for status in hasil):
+            sys.exit(1)
     except (ValueError, wallet.GalatTahap) as galat:
         sys.exit(str(galat))
     except Exception:
