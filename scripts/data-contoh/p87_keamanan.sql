@@ -24,5 +24,6 @@ SELECT e.*,
     OR EXISTS (SELECT FROM hrd.absen_kejadian a JOIN p87_rencana r ON r.karyawan_id IN (a.subjek_id, a.pelaku_id))
     OR EXISTS (SELECT FROM hrd.p54_transfer_resmi t JOIN p87_rencana r ON r.karyawan_id = t.karyawan_id)
     OR EXISTS (SELECT FROM hrd.p54_tf1_beku t JOIN p87_rencana r ON r.karyawan_id = t.karyawan_id)
+    OR (:p87_rujukan_fk)
   AS rujukan
 FROM p87_keadaan e

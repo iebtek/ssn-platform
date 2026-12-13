@@ -45,6 +45,11 @@ def status(isi):
     """
 
 
+def cek_dalam_transaksi():
+    # Jalankan isi kueri cek pada fixture yang masih berada dalam transaksi rollback.
+    return p87.kueri("cek").split(p87.INISIASI, 1)[1].removesuffix("COMMIT;\n")
+
+
 def snapshot(fase):
     return f"""
     SELECT jsonb_build_object('fase','{fase}','bulan',b::date,'target',DATE '2026-12-01',
@@ -156,7 +161,7 @@ def skenario(tutup=None):
           EXCEPTION WHEN insufficient_privilege THEN NULL; END;
         END $$;""", tolak_peran,
         masuk("owner"), putusan, masuk("owner"), beranda.replace("DELTA","0"), "RESET ROLE;",
-        snapshot("putus"), sql_tutup(tutup["putus"]) if tutup else "",
+        cek_dalam_transaksi(), snapshot("putus"), sql_tutup(tutup["putus"]) if tutup else "",
         p87.sql("isi"), status("sudah_lengkap"), p87.sql("hapus"), status("ada_putusan"),
         """
         DO $$ BEGIN
@@ -291,7 +296,10 @@ class Supabase(unittest.TestCase):
         awal = self.kosong()
         fixture = self.init() + self.fixture()
         query = self.dalam_jendela(fixture + skenario() + "\nROLLBACK;")
-        self.rekap(self.db(query))
+        hasil = self.db(query)
+        cek, = [baris for baris in hasil if baris.get("status") == "cek"]
+        self.assertEqual((cek["aman"], cek["cocok"], cek["menunggu"], cek["tertahan"]), (True, 4, 0, 0))
+        self.rekap(hasil)
         self.assertEqual(self.kosong(), awal)
         self.assertEqual(self.db("""
           SELECT to_json(hrd.batas_banding(DATE '2026-12-01') = TIMESTAMPTZ '2027-01-03 00:00+07');
@@ -328,7 +336,9 @@ class Supabase(unittest.TestCase):
 
     def test_prasyarat_dan_rujukan(self):
         isi, hapus = p87.sql("isi"), p87.sql("hapus")
-        query = [self.init(), self.fixture()]
+        tabel_uji = "CREATE TABLE hrd.p87_uji_rujukan(id text REFERENCES hrd.karyawan ON DELETE CASCADE);"
+        awal, sisa = self.init().split(p87.INISIASI, 1)
+        query = [awal + p87.INISIASI, tabel_uji, sisa, self.fixture()]
         for setup, alasan in (
             ("UPDATE hrd.outlet SET aktif = false WHERE id = '01';", "lokasi_tidak_tersedia"),
             ("""INSERT INTO hrd.p54_periode_tutup (bulan, ditutup_oleh, tanda_sumber, snapshot, sumber)
@@ -340,13 +350,66 @@ class Supabase(unittest.TestCase):
         query.extend([isi, status("terisi"), "SAVEPOINT contoh;",
             "UPDATE hrd.karyawan SET akun_id = pg_temp.p87_uid('finance') WHERE id = 'P87-01';",
             isi, status("akun_tertaut"), hapus, status("akun_tertaut"), "ROLLBACK TO contoh;",
-            """CREATE TABLE hrd.p87_uji_rujukan(id text REFERENCES hrd.karyawan ON DELETE CASCADE);
-            INSERT INTO hrd.p87_uji_rujukan VALUES ('P87-01');""",
+            "INSERT INTO hrd.p87_uji_rujukan VALUES ('P87-01');",
             isi, status("rujukan_asing"), hapus, status("rujukan_asing"), "ROLLBACK;"])
         self.db(self.dalam_jendela("\n".join(query)))
         for waktu in ("2026-12-06 23:59:59+07", "2027-01-01 00:00+07"):
             self.db(self.dalam_jendela(self.init() + isi + status("di_luar_jendela") + "ROLLBACK;", waktu))
         self.kosong()
+
+    def test_cek_rujukan_pasca_isi(self):
+        self.kosong()
+        awal, sisa = self.init().split(p87.INISIASI, 1)
+        buat = """
+          CREATE TABLE hrd.p87_uji_fk (
+            kiri text REFERENCES hrd.karyawan(id) ON DELETE CASCADE,
+            kanan text REFERENCES hrd.karyawan(id)
+          );
+        """
+        isi, hapus = p87.sql("isi"), p87.sql("hapus")
+        cek = cek_dalam_transaksi()
+        susun = [awal + p87.INISIASI, buat, sisa, isi, status("terisi"), cek]
+        for setup in (
+            "INSERT INTO hrd.karyawan_rahasia(karyawan_id) VALUES ('P87-01');",
+            """INSERT INTO hrd.gaji_tarif_karyawan(berlaku_mulai,karyawan_id)
+               VALUES (DATE '2026-12-01','P87-01');""",
+            "INSERT INTO hrd.p87_uji_fk(kiri) VALUES ('P87-01');",
+            "INSERT INTO hrd.p87_uji_fk(kanan) VALUES ('P87-02');",
+        ):
+            susun.extend(["SAVEPOINT fk;", setup, cek, "ROLLBACK TO fk;"])
+        susun.extend(["INSERT INTO hrd.p87_uji_fk(kiri) VALUES ('P87-01');", cek,
+                      isi, status("rujukan_asing"), hapus, status("rujukan_asing"), "ROLLBACK;"])
+        hasil = self.db(self.dalam_jendela("\n".join(susun)))
+        self.assertEqual(len(hasil), 6)
+        for i, baris in enumerate(hasil):
+            p87.hasil_aman(json.dumps(baris))
+            self.assertEqual((baris["cocok"], baris["menunggu"]), (4, 2))
+            self.assertEqual((baris["aman"], baris["tertahan"]), (i == 0, 0 if i == 0 else 4))
+        self.kosong()
+
+    def test_outlet_commit_sebelum_kunci(self):
+        awal = self.kosong()
+        self.assertTrue(awal["lokasi"])
+        query = self.dalam_jendela(p87.kueri("isi")).removesuffix("COMMIT;\n")
+        persiapan, kunci, sisa = query.partition("LOCK TABLE hrd.karyawan")
+        self.assertTrue(kunci)
+        with subprocess.Popen(self.psql, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                              stderr=subprocess.PIPE, text=True) as sesi:
+            try:
+                sesi.stdin.write(persiapan + "\n\\echo siap\n")
+                sesi.stdin.flush()
+                self.assertEqual(sesi.stdout.readline().strip(), "siap")
+                self.db("UPDATE hrd.outlet SET aktif = false WHERE id = '01';")
+                hasil, _ = sesi.communicate(kunci + sisa + "\nROLLBACK;\n", timeout=20)
+                self.assertEqual(sesi.returncode, 0, "Transaksi harus membaca outlet terbaru dan menolak isi.")
+                baca = p87.hasil_aman(hasil)
+                self.assertEqual((baca["status"], baca["lokasi"], baca["pengajuan"]),
+                                 ("lokasi_tidak_tersedia", False, 0))
+            finally:
+                if sesi.poll() is None:
+                    sesi.communicate("ROLLBACK;\n", timeout=15)
+                self.db("UPDATE hrd.outlet SET aktif = true WHERE id = '01';")
+        self.assertEqual(self.kosong(), awal)
 
     def test_rollback_tengah_dan_selisih(self):
         awal = self.kosong()
