@@ -4,7 +4,7 @@ import { rupiahValid, type PenyesuaianGaji } from "../../../../../packages/domai
 import { muatPeriode } from "../../_hrd/gaji/data";
 
 export type NilaiTersimpan = PenyesuaianGaji & { revisi: number };
-type Bacaan = { ditutup: boolean; nilai: Record<string, NilaiTersimpan> };
+type Bacaan = { ditutup: boolean; checkpoint: Record<string, boolean>; nilai: Record<string, NilaiTersimpan> };
 export const judul = "Tunjangan/Penyesuaian";
 export const alamat = "/head-office/tunjangan-penyesuaian/";
 export const isiRupiah = (nilai: number) => nilai ? formatNumber(nilai) : "";
