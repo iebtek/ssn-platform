@@ -1,5 +1,7 @@
 import { alamatWallet, kerjakanWallet, type Klaim } from "./kirim.ts";
 
+import { bayarGaji } from "./pembayaran.ts";
+
 const respons = (status: number, isi: object) => Response.json(isi, {
   status, headers: { "cache-control": "no-store" },
 });
@@ -13,6 +15,13 @@ async function periksaAkses(a: string, b: string) {
 
 Deno.serve(async (req) => {
   const diterima = req.headers.get("x-wallet-cron");
+  if (!diterima && (req.method === "OPTIONS" || req.headers.has("authorization"))) {
+    const url = Deno.env.get("SUPABASE_URL");
+    const anon = Deno.env.get("SUPABASE_ANON_KEY");
+    const server = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+    if (!url || !anon || !server) return respons(503, { pesan: "Server transfer belum siap." });
+    return bayarGaji(req, url, anon, server);
+  }
   const pembanding = Deno.env.get("WALLET_CRON_SECRET");
   if (req.method !== "POST") return respons(405, { pesan: "Gunakan POST." });
   if (!diterima || !pembanding || !await periksaAkses(diterima, pembanding)) {

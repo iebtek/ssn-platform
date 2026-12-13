@@ -8,6 +8,7 @@ import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 const tujuan = [
   ["verifikasi-pengajuan", "Verifikasi pengajuan", ["owner", "manager", "hrd"]],
   ["kompensasi", "Kompensasi", ["owner", "manager", "finance"]],
+  ["transfer-karyawan", "Transfer karyawan", ["owner", "manager", "finance"]],
   ["maintenance", "Maintenance", ["owner", "manager"]],
   ["tugas-maintenance", "Tugas maintenance", ["logistik"]],
   ["checkpoint", "CheckPoint", ["owner", "manager", "logistik"]],
@@ -96,8 +97,13 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
       for (const [jalur, label, izin] of tujuan) {
         const boleh = (izin as readonly string[]).includes(peran);
         await page.goto("/head-office/" + jalur + "/");
-        await expect(main.getByRole("heading", { name: boleh ? label : "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
+        const heading = jalur === "kompensasi" ? "Transfer karyawan" : label;
+        await expect(main.getByRole("heading", { name: boleh ? heading : "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
         if (!boleh) continue;
+        if (jalur === "kompensasi") {
+          await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
+          await expect(main.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");
+        }
         const logistikAktif = ["checkpoint", "ambil-barang", "laporan-checkpoint", "atur-rute"].includes(jalur);
         if (logistikAktif) await expect(main.getByText("Segera hadir", { exact: true })).toHaveCount(0);
         else await expect(main.getByRole("table", { name: label, exact: true })).toBeVisible();

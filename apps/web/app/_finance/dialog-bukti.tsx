@@ -13,7 +13,7 @@ const PdfBukti = lazy(() => import("./pdf-bukti"));
 
 export type BuktiPembayaran = { bukti: string; nomor: string; supplier: string; total: number };
 
-export function DialogBukti({ pembayaran, tutup }: { pembayaran: BuktiPembayaran; tutup: () => void }) {
+export function DialogBukti({ pembayaran, tutup, bucket = "fin-bukti-bayar" }: { pembayaran: BuktiPembayaran; tutup: () => void; bucket?: string }) {
   const [url, aturUrl] = useState<string>();
   const [versi, aturVersi] = useState(0);
   const [galat, aturGalat] = useState("");
@@ -22,14 +22,14 @@ export function DialogBukti({ pembayaran, tutup }: { pembayaran: BuktiPembayaran
 
   useEffect(() => {
     let aktif = true;
-    void db().storage.from("fin-bukti-bayar").createSignedUrl(jalur, 300).then(({ data, error }) => {
+    void db().storage.from(bucket).createSignedUrl(jalur, 300).then(({ data, error }) => {
       if (error || !data) throw error ?? new Error();
       if (aktif) aturUrl(data.signedUrl);
     }).catch((e: unknown) => {
       if (aktif) aturGalat(galatFinance("buka bukti", e, "Bukti pembayaran belum bisa dibuka."));
     });
     return () => { aktif = false; };
-  }, [jalur, versi]);
+  }, [bucket, jalur, versi]);
 
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
     <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">

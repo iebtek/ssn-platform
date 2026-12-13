@@ -48,7 +48,7 @@ export const headOffice: Workspace = {
     { name: "Gaji", children: ["Periode gaji", menuPenyesuaian, "Pengaturan gaji"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];

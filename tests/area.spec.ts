@@ -13,8 +13,8 @@ const roles = {
   Logistik: ["Maintenance", "Logistik"],
 };
 const menuFinance = {
-  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Pengaturan Wallet", "Kompensasi", "Seblak Berkah"],
-  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Kompensasi", "Seblak Berkah"],
+  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", "Seblak Berkah"],
+  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Kompensasi", "Seblak Berkah"],
   HRD: ["Seblak Berkah"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {

@@ -11,6 +11,8 @@ const kategoriInduk = "beban-karyawan";
 const halamanFinance = "/head-office/kompensasi/";
 type MockWallet = Awaited<ReturnType<typeof walletTiruan>>;
 
+test.describe.configure({ mode: "serial" });
+
 async function siapkanKompensasi(browser: Browser, info: TestInfo) {
   expect(sqlP40(`select not exists (select from vault.secrets
     where name in ('wallet_project_url','wallet_cron_secret'));`), "Gunakan DB tanpa pemicu Wallet eksternal").toBe("t");
@@ -35,6 +37,8 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,akun_id) values
       ('${idKaryawan}-spv','${outlet}','Penyelia Contoh','SPV',true,'${idCrew}'),
       ('${idKaryawan}-staf','${outlet}','${staf}','Staff',true,null);
+    insert into hrd.karyawan_rahasia(karyawan_id,nomor_rekening)
+      values ('${idKaryawan}-spv',repeat('7',8));
     commit;`);
 
   const konteks = await Promise.all([crew, hrd, finance].map((sesi) =>
@@ -66,24 +70,39 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     await kasir.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill(nomor);
     const baris = barisPengajuan(kasir, nomor);
     const menu = baris.getByRole("button", { name: "Aksi " + nomor, exact: true });
-    const transfer = baris.getByRole("button", { name: "Transfer " + nomor, exact: true });
-    await expect(menu.or(transfer)).toBeVisible();
-    if (await menu.isVisible()) {
-      await menu.click();
-      await kasir.getByRole("menuitem", { name: "Transfer", exact: true }).click();
-    } else {
-      await transfer.click();
-    }
-    const dialog = kasir.getByRole("dialog", { name: "Transfer kompensasi" });
+    await menu.click();
+    await kasir.getByRole("menuitem", { name: "Lihat detail pengajuan", exact: true }).click();
+    const detail = kasir.getByRole("dialog", { name: "Kompensasi", exact: true });
+    await expect(detail.getByText("Pengajuan uji P40 " + kode, { exact: true })).toBeVisible();
+    await expect(detail.getByText("Yang tidak masuk · " + staf, { exact: true })).toBeVisible();
+    await expect(detail.getByRole("button", { name: /^Lihat bukti/ })).toHaveCount(0);
+    await detail.getByRole("button", { name: "Tutup", exact: true }).click();
+    await menu.click();
+    await kasir.getByRole("menuitem", { name: "Unggah bukti", exact: true }).click();
+    const dialog = kasir.getByRole("dialog", { name: "Unggah bukti" });
     await dialog.locator('input[type="file"]').setInputFiles({ name: "bukti-uji.png", mimeType: "image/png", buffer: pngUji });
-    await dialog.getByRole("button", { name: "Tandai Sudah dibayar" }).click();
-    await expect(kasir.getByText("Transfer ditandai.", { exact: true })).toBeVisible();
-    await expect(barisPengajuan(kasir, nomor)).toContainText("Sudah dibayar");
+    const akunSebelum = sqlP40(`select coalesce(akun,'') from hrd.wallet_outlet where outlet_id='${outlet}'`);
+    const akunSQL = "'" + akunSebelum.replaceAll("'", "''") + "'";
+    sqlP40(`begin;
+      insert into fin.wallet_akun_diizinkan(id_akun,nama) values ('${akun}','Wallet Outlet P40');
+      insert into hrd.wallet_outlet(outlet_id,akun) values ('${outlet}','${akun}')
+        on conflict (outlet_id) do update set akun=excluded.akun;
+      commit;`);
+    try {
+      await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(barisPengajuan(kasir, nomor)).toContainText("Sudah dibayar");
+    } finally {
+      sqlP40(`begin;
+        ${akunSebelum ? `update hrd.wallet_outlet set akun=${akunSQL} where outlet_id='${outlet}';`
+          : `delete from hrd.wallet_outlet where outlet_id='${outlet}';`}
+        delete from fin.wallet_akun_diizinkan where id_akun='${akun}';
+        commit;`);
+    }
     await expect(barisPengajuan(kasir, nomor).getByRole("cell", { name: "Menunggu Wallet", exact: true })).toBeVisible();
     expect(statusAntrean(id)).toEqual({ status: "belum", wallet_id: null, perlu_cocok: false, galat: null });
     expect(sqlP40(`select (bukti_tf is not null) and ditransfer is not null
       from hrd.pengajuan_kompensasi where id='${id}';`)).toBe("t");
-    return { id, akun, nomor, kasir, tutup };
+    return { id, akun, nomor, kasir, tutup, idFinance };
   } catch (error) {
     await tutup();
     throw error;
@@ -91,7 +110,7 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
 }
 
 function barisPengajuan(page: Page, nomor: string) {
-  return page.getByRole("row").filter({ has: page.getByRole("cell", { name: nomor, exact: true }) });
+  return page.getByRole("row").filter({ has: page.getByText(nomor, { exact: true }) });
 }
 
 function statusAntrean(id: string) {
@@ -190,15 +209,10 @@ test("P40 · Finance mencoba lagi respons Wallet putus tanpa membuat catatan gan
     await kasir.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill(nomor);
     const baris = barisPengajuan(kasir, nomor);
     await expect(baris.getByText("Gagal", { exact: true })).toBeVisible();
-    await expect(baris.getByText(galat, { exact: true })).toBeVisible();
+    await expect(baris.getByText("Gagal", { exact: true }).locator("..")).toHaveAttribute("title", galat);
     await baris.getByRole("button", { name: "Aksi " + nomor }).click();
-    await kasir.getByRole("menuitem", { name: "Lihat", exact: true }).click();
-    const detail = kasir.getByRole("dialog", { name: "Kompensasi" });
-    await expect(detail.getByText(galat, { exact: true })).toBeVisible();
-    await kasir.keyboard.press("Escape");
-    await expect(detail).toBeHidden();
-    await baris.getByRole("button", { name: "Aksi " + nomor }).click();
-    await kasir.getByRole("menuitem", { name: "Coba lagi", exact: true }).click();
+    await kasir.getByRole("menuitem", { name: "Coba lagi catat Wallet", exact: true }).click();
+    await expect(kasir.getByRole("dialog").getByText(galat, { exact: true })).toBeVisible();
     await kasir.getByRole("dialog").getByRole("button", { name: "Kirim ulang" }).click();
     await expect(baris.getByRole("cell", { name: "Menunggu Wallet", exact: true })).toBeVisible();
     expect(statusAntrean(id)).toEqual({ status: "belum", wallet_id: null, perlu_cocok: true, galat: null });
@@ -210,6 +224,71 @@ test("P40 · Finance mencoba lagi respons Wallet putus tanpa membuat catatan gan
       .toEqual(["POST", "GET", "GET"]);
     expect(mock.kiriman).toHaveLength(1);
     expect(mock.records).toHaveLength(1);
+  } finally {
+    await Promise.all([mock.tutup(), fixture.tutup()]);
+  }
+});
+
+test("P57 · Wallet menahan pembayaran ulang M2 lewat 24 jam sampai catatan Kompensasi lama terhapus", async ({ browser }, info) => {
+  const fixture = await siapkanKompensasi(browser, info);
+  const { id, akun, idFinance } = fixture;
+  const mock = await buatWallet(akun);
+  try {
+    await jalankanPekerja(fixture, mock, 1);
+    const idLama = mock.records[0].id;
+    // Catatan independen juga memastikan tiruan yang memakai panjang daftar
+    // untuk ID tidak mendaur ulang ID catatan yang baru dihapus.
+    const idLain = "catatan-outlet-lain";
+    mock.records.push({ id: idLain, accountId: "akun-lain", note: "Uji catatan lain" });
+    const pembayaranLama = sqlP40(`select id from fin.wallet_bayar where kompensasi='${id}' and batal_pada is null;`);
+    expect(pembayaranLama).toMatch(/^[a-f\d-]{36}$/);
+    sqlP40(`begin;
+      select set_config('request.jwt.claim.sub',(
+        select p.id::text from public.profil p join public.undangan u on u.id=p.undangan_id
+        join auth.users a on a.id=p.id and lower(a.email)=u.alamat
+        where u.peran='owner' and u.aktif limit 1),true);
+      select fin_wallet_p44_tindakan(jsonb_build_object('jenis','kompensasi','aksi','batal',
+        'id','${id}','wallet_bayar','${pembayaranLama}','alasan','Uji riwayat Wallet P57'));
+      select set_config('request.jwt.claim.sub','${idFinance}',true);
+      select hrd_m2_transfer(jsonb_build_object('id','${id}','bukti',(
+        select bukti_transfer from fin.wallet_bayar where id='${pembayaranLama}')));
+      update fin.wallet_bayar set akun='${akun}' where kompensasi='${id}' and batal_pada is null;
+      update fin.wallet_catatan set coba_pada='infinity' where bayar='${pembayaranLama}';
+      commit;`);
+    expect(sqlP40(`select not exists(select from hrd.p57_kompensasi_bukti p
+      join fin.wallet_bayar b on b.id=p.wallet_bayar where b.kompensasi='${id}' and b.batal_pada is null);`)).toBe("t");
+    await jalankanPekerja(fixture, mock, 0);
+    expect(mock.records.map((r) => r.id)).toEqual([idLama, idLain]);
+    expect(mock.kiriman).toHaveLength(1);
+
+    const pembayaranBaru = sqlP40(`select id from fin.wallet_bayar where kompensasi='${id}' and batal_pada is null;`);
+    expect(pembayaranBaru).toMatch(/^[a-f\d-]{36}$/);
+    sqlP40(`update fin.wallet_catatan set mulai=now()-interval '25 hours'
+      where bayar in ('${pembayaranLama}','${pembayaranBaru}');`);
+    await jalankanPekerja(fixture, mock, 0);
+    expect(sqlP40(`select status from fin.wallet_catatan where bayar='${pembayaranLama}';`)).toBe("gagal_hapus");
+    expect(sqlP40(`select status='menunggu' and mulai<now()-interval '24 hours' and upaya=0 and galat is null
+      from fin.wallet_catatan where bayar='${pembayaranBaru}';`)).toBe("t");
+    expect(mock.records.map((r) => r.id)).toEqual([idLama, idLain]);
+    expect(mock.kiriman).toHaveLength(1);
+
+    sqlP40(`begin;
+      select set_config('request.jwt.claim.sub',(
+        select p.id::text from public.profil p join public.undangan u on u.id=p.undangan_id
+        join auth.users a on a.id=p.id and lower(a.email)=u.alamat
+        where u.peran='owner' and u.aktif limit 1),true);
+      select fin_wallet_p44_tindakan(jsonb_build_object('jenis','kompensasi','aksi','ulang_hapus',
+        'id','${id}','wallet_bayar','${pembayaranLama}'));
+      commit;`);
+    await jalankanPekerja(fixture, mock, 2);
+    expect(sqlP40(`select baru.status='tercatat' and lama.status='selesai'
+      and baru.mulai>=lama.mulai and baru.mulai>now()-interval '1 minute'
+      from fin.wallet_catatan baru cross join fin.wallet_catatan lama
+      where baru.bayar='${pembayaranBaru}' and lama.bayar='${pembayaranLama}';`)).toBe("t");
+    expect(mock.jejak.filter(({ jalur }) => jalur === "records").map(({ metode }) => metode))
+      .toEqual(["POST", "DELETE", "POST"]);
+    expect(mock.records.map((r) => r.id)).toEqual([idLain, expect.any(String)]);
+    expect(mock.records[1].id).not.toBe(idLama);
   } finally {
     await Promise.all([mock.tutup(), fixture.tutup()]);
   }

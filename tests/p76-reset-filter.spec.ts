@@ -70,15 +70,23 @@ for (const { judul, peran, alamat, filter, opsi, jenis, rincian } of [
     test("reset menghapus kata kunci dan filter khusus peran", async ({ page }, info) => {
       const nomor = jenis === "banding" ? "BD-20261210-001" : "KP-20261210-001";
       const id = "p76-" + jenis;
-      await rpc(page, "hrd_m2_daftar", [{ id, nomor, jenis, rincian, status: "Menunggu HRD", tanggal: "2026-12-10",
-        nama: "Crew Pengajuan Uji", nama_penerima: "Crew Penerima Uji", outlet: "Outlet Uji", nominal: 1000, bukti: [] }]);
-      await rpc(page, "hrd_m2_wallet_status", { [id]: { wallet_status: "tercatat" } });
+      if (jenis === "kompensasi") {
+        await rpc(page, "hrd_p57_baca", { rekening: [], voucher: [], freelance: [], transfer: [] });
+        await rpc(page, "hrd_p57_kompensasi", [{ id, nomor, nama: "Crew Penerima Uji", jabatan: "SPV",
+          outlet: "Outlet Uji", outlet_id: "01", nominal: 1000, mulai: "2026-12-10",
+          dibayar_pada: "2026-12-10T06:00:00Z", biaya_admin: 0, nomor_bayar: nomor,
+          status_wallet: "tercatat", lengkap: true, pemulihan: [] }]);
+      } else {
+        await rpc(page, "hrd_m2_daftar", [{ id, nomor, jenis, rincian, status: "Menunggu HRD", tanggal: "2026-12-10",
+          nama: "Crew Pengajuan Uji", nama_penerima: "Crew Penerima Uji", outlet: "Outlet Uji", nominal: 1000, bukti: [] }]);
+      }
       await page.goto(alamat);
       const tabel = page.getByRole("table", { name: judul, exact: true });
       await expect(tabel.getByText(nomor, { exact: true })).toBeVisible();
       await page.getByRole("button", { name: "Filter " + filter, exact: true }).click();
       await page.getByRole("option", { name: opsi, exact: true }).click();
       await page.keyboard.press("Escape");
+      await expect(tabel.getByText(nomor, { exact: true })).toHaveCount(0);
       const cari = page.getByRole("searchbox", { name: "Cari nama atau nomor" });
       await cari.fill("pencarian tanpa hasil");
       await expect(tabel.getByText("Tidak ada hasil yang cocok", { exact: true })).toBeVisible();

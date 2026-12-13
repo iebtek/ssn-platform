@@ -168,7 +168,17 @@ values(md5('p44-kp-lama')::uuid,'PJ-LAMA-P44','kompensasi','tidak_hadir','p44-sp
   gen_random_uuid(),'Transfer lama','Ditransfer');
 insert into hrd.pengajuan_kompensasi(id,absen,penerima,nominal,ditransfer,biaya_admin)
 values(md5('p44-kp-lama')::uuid,'p44-staff','p44-spv',40000,now()-interval '1 year',1500);
--- Pembayaran baru tetap bisa diklaim. Transfer lama tak menghasilkan klaim kedua.
+-- Kiriman ulang baru dapat diklaim setelah petugas mengonfirmasi penghapusan.
+insert into uji_p44(nama,id)
+select 'kompensasi_batal',id from fin.wallet_bayar where kompensasi=md5('p44-kp')::uuid and batal_pada is not null;
+set local role service_role;
+select is(fin_wallet_p44_ambil('{}'),null,'Pekerja menunggu penghapusan catatan Kompensasi lama');
+reset role;
+set local role authenticated;
+select set_config('request.jwt.claim.sub',md5('p44-aksi-owner')::uuid::text,true);
+select is(pg_temp.aksi_p44('hapus_manual','kompensasi',jsonb_build_object('jenis','kompensasi',
+  'wallet_bayar',(select id from uji_p44 where nama='kompensasi_batal'))),1,'Owner mengonfirmasi penghapusan catatan lama');
+reset role;
 set local role service_role;
 update uji_p44 set hasil=fin_wallet_p44_ambil('{}')-'token' where nama='klaim';
 select is(hasil->'bayar'->>'catatan','Kompensasi HRD · PJ-UJI-P44.2','Pekerja hanya mengambil Kompensasi yang punya antrean')
