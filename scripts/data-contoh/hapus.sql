@@ -72,7 +72,7 @@ BEGIN
       AND NOT EXISTS (SELECT FROM hrd.p48_putusan r WHERE r.sumber='crew' AND r.subjek=p.id)
       AND NOT EXISTS (SELECT FROM hrd.karyawan k WHERE k.menggantikan_id=p.id)
       AND NOT EXISTS (SELECT FROM hrd.pengajuan_data a WHERE a.karyawan_id=p.id)
-      AND NOT EXISTS (SELECT FROM hrd.tautan_foto_impor r WHERE r.karyawan_id=p.id)
+      AND NOT EXISTS (SELECT FROM hrd.impor_foto_lama r WHERE r.karyawan_id=p.id)
     THEN
       BEGIN
         DELETE FROM hrd.karyawan k WHERE k.id=p.id AND k.akun_id IS NULL;

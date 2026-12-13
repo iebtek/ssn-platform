@@ -79,7 +79,9 @@ def jalankan(aksi, izin, db, storage=None):
         return db(transaksi("cek", bentuk_sql(perintah)))
 
     if aksi == "cek":
-        return baca(sql("cek"))
+        pilih = sql("kelayakan")
+        return baca(sql("cek").replace("/* KELAYAKAN ASAL */", pilih.replace("/* BATAS */", "batas"))
+            .replace("/* KELAYAKAN KINI */", pilih.replace("/* BATAS */", "batas_baru")))
     if aksi == "isi":
         [foto] = baca(FOTO_KURANG)
         if foto["periode_tutup"]:
