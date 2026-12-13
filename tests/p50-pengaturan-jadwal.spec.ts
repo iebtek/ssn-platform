@@ -2,7 +2,7 @@ import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { DataBulan, PengaturanJadwal, SimpanJadwal, TanggalMerah } from "../apps/web/app/head-office/pengaturan-jadwal/data";
-import { TANGGA_AWAL } from "../packages/domain/src/hrd/kebutuhan-jadwal";
+import { bulanAcuanJadwal, TANGGA_AWAL } from "../packages/domain/src/hrd/kebutuhan-jadwal";
 import { contohPagination } from "./p21f-fixture-pagination";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -21,7 +21,8 @@ async function bukaTab(page: Page, nama: string) {
 async function gambar(page: Page, info: TestInfo, nama: string) {
   if (!process.env.P50_GAMBAR || !info.project.name.startsWith("chromium")) return;
   await page.emulateMedia({ colorScheme: "light" });
-  await page.screenshot({ path: process.env.P50_GAMBAR + "/" + nama + "-" + page.viewportSize()?.width + ".png" });
+  await page.screenshot({ path: process.env.P50_GAMBAR + "/" + nama + "-" + page.viewportSize()?.width + ".png",
+    animations: "disabled" });
 }
 
 async function fixture(page: Page) {
@@ -41,7 +42,16 @@ async function fixture(page: Page) {
   };
   const berkas: unknown[] = [];
   await page.route("**/rest/v1/rpc/hrd_baca_pengaturan_jadwal", (route) => route.fulfill({ json: data }));
-  await page.route("**/rest/v1/rpc/hrd_baca_bulan_jadwal", (route) => route.fulfill({ json: bulan }));
+  await page.route("**/rest/v1/rpc/hrd_baca_bulan_jadwal", (route) => {
+    const { p_bulan } = route.request().postDataJSON();
+    const periode = [bulanAcuanJadwal(p_bulan), p_bulan.slice(0, 7)];
+    const dalamPeriode = (tanggal: string) => periode.includes(tanggal.slice(0, 7));
+    return route.fulfill({ json: { bulan: p_bulan,
+      omzet: bulan.omzet.filter(({ tanggal }) => dalamPeriode(tanggal)),
+      abaikan: bulan.abaikan.filter(dalamPeriode),
+      tanggal_merah: bulan.tanggal_merah.filter(({ tanggal }) => dalamPeriode(tanggal)),
+    } });
+  });
   await page.route("**/rest/v1/rpc/hrd_simpan_pengaturan_jadwal", (route) => {
     const kiriman = route.request().postDataJSON().data as SimpanJadwal;
     if (kiriman.tab === "denda") data.denda.aturan = kiriman.aturan;
@@ -49,18 +59,18 @@ async function fixture(page: Page) {
     return route.fulfill({ status: 204 });
   });
   await page.route("**/rest/v1/rpc/hrd_impor_omzet_jadwal", (route) => {
-    const kiriman = route.request().postDataJSON().data as {
+    const kiriman = route.request().postDataJSON() as { data: {
       outlet_id: string; hari: { tanggal: string; omzet: number; transaksi: number }[];
-    }[];
+    }[] };
     berkas.push(kiriman);
-    for (const { outlet_id, hari } of kiriman) {
+    for (const { outlet_id, hari } of kiriman.data) {
       for (const r of hari) {
         bulan.omzet = bulan.omzet.filter((o) => o.tanggal !== r.tanggal || o.outlet_id !== outlet_id);
         bulan.omzet.push({ ...r, outlet_id, diubah_pada: "2026-12-05" });
       }
     }
-    data.bulan_omzet = ["2026-11-01"];
-    return route.fulfill({ json: bulan.omzet.length });
+    data.bulan_omzet = [...new Set(bulan.omzet.map(({ tanggal }) => tanggal.slice(0, 7) + "-01"))];
+    return route.fulfill({ json: kiriman.data.reduce((jumlah, { hari }) => jumlah + hari.length, 0) });
   });
   await page.route("**/rest/v1/rpc/hrd_abaikan_omzet_jadwal", (route) => {
     const { p_tanggal, p_abaikan } = route.request().postDataJSON();
@@ -78,14 +88,14 @@ async function fixture(page: Page) {
   return { data, bulan, berkas };
 }
 
-function fileMajoo(nama: string, omzet: number, totalFile = omzet) {
+function fileMajoo(nama: string, omzet: number, totalFile = omzet, tanggal = tanggalOmzet) {
   const excel = createRequire(process.cwd() + "/apps/web/package.json")("xlsx") as typeof import("../apps/web/node_modules/xlsx");
   const buku = excel.utils.book_new();
   excel.utils.book_append_sheet(buku, excel.utils.aoa_to_sheet([
     ["Total Transaksi", 1], ["Total Penjualan", totalFile],
     ["No Transaksi", "Waktu Bayar", "Outlet", "Total Penjualan (Rp)"],
-    ["uji-01", tanggalOmzet, nama, omzet],
-    ["uji-01", tanggalOmzet, nama, omzet],
+    ["uji-01", tanggal, nama, omzet],
+    ["uji-01", tanggal, nama, omzet],
   ]), "Detail Penjualan");
   return { name: "p50-" + nama.slice(-1) + ".xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
     buffer: excel.write(buku, { type: "buffer", bookType: "xlsx" }) as Buffer };
@@ -268,6 +278,36 @@ test.describe("HRD · Pengaturan jadwal", () => {
       expect(Math.abs((await kepala.boundingBox())!.x - awal)).toBeLessThan(2);
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
     }
+  });
+
+  test("P84 · Omzet memilih bulan dan Outlet dari tanggal impor terbaru", async ({ page }, info) => {
+    const { data, berkas } = await fixture(page);
+    data.bulan_omzet = ["2026-10-01"];
+    await page.goto(alamat);
+    await bukaTab(page, "Omzet Majoo");
+    const pemilih = page.getByRole("button", { name: "Periode omzet", exact: true });
+    await pemilih.click();
+    await page.getByRole("button", { name: "Oktober 2026", exact: true }).click();
+    await expect(pemilih).toContainText("Oktober 2026");
+    await expect(page.getByRole("tab", { name: "01 · Outlet Uji A" })).toHaveAttribute("aria-selected", "true");
+    await page.locator('input[type="file"][aria-label="Berkas Majoo"]').setInputFiles([
+      fileMajoo("Outlet Uji A", 2000000, 2000000, "2026-10-31"),
+      fileMajoo("Outlet Uji B", 3800000),
+    ]);
+    const dialog = page.getByRole("dialog", { name: "Konfirmasi impor omzet Majoo" });
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+    expect(berkas).toHaveLength(1);
+    await expect(pemilih).toContainText("November 2026");
+    await expect(page.getByRole("tab", { name: "02 · Outlet Uji B" })).toHaveAttribute("aria-selected", "true");
+    await expect(tabel(page).getByText("Rp3.800.000")).toBeVisible();
+    await expect(page.getByText("Impor omzet selesai. 2 baris harian diproses.", { exact: true })).toHaveCount(1);
+    await gambar(page, info, "omzet-periode-terbaru");
+
+    await pemilih.click();
+    await page.getByRole("button", { name: "Oktober 2026", exact: true }).click();
+    await page.getByRole("tab", { name: "01 · Outlet Uji A" }).click();
+    await expect(tabel(page).getByText("Rp2.000.000")).toBeVisible();
   });
 
   test("bulan hanya muncul di tab Tanggal merah dan HRD dapat menambah serta menghapus", async ({ page }, info) => {

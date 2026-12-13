@@ -86,11 +86,12 @@ export function Omzet(layar: LayarTab) {
       const data = semuaHasil.map((item) => item.impor);
       const hasil = await db().rpc("hrd_impor_omzet_jadwal", { data });
       periksaRPC(hasil.error);
-      const tanggalAkhir = data.map(({ hari }) => hari.at(-1)!.tanggal).sort().at(-1)!;
-      pilihBulan(tanggalAkhir.slice(0, 7) + "-01");
-      pilihOutlet(data[0]!.outlet_id);
+      const terbaru = data.map(({ outlet_id, hari }) => ({ outlet_id, tanggal: hari.at(-1)!.tanggal }))
+        .reduce((akhir, berkas) => berkas.tanggal > akhir.tanggal ? berkas : akhir);
+      pilihBulan(terbaru.tanggal.slice(0, 7) + "-01");
+      pilihOutlet(terbaru.outlet_id);
       tutupImpor();
-      setPesan({ teks: "Omzet tersimpan untuk " + angkaLokal(hasil.data ?? 0) + " hari per Outlet." });
+      setPesan({ teks: "Impor omzet selesai. " + angkaLokal(hasil.data ?? 0) + " baris harian diproses." });
       hasilBulan.segarkan();
       layar.segarkan();
     } catch (e) {
