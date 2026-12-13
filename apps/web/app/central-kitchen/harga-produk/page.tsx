@@ -59,7 +59,7 @@ export default function HargaProduk() {
   }
 
   return (
-    <section className={(perubahan.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-w-0 max-md:[&_[data-slot=table-container]]:max-h-[47dvh]"}>
+    <section className={(perubahan.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-h-0 min-w-0 max-md:[&_[data-slot=table-container]]:max-h-[47dvh]"}>
       <header>
         <h1 className={judulHalaman}>{judul}</h1>
         <p className="hidden text-muted-foreground md:block">Harga jual untuk semua pembeli. Menjadi harga awal di Penjualan dan masih bisa diubah per baris.</p>

@@ -163,8 +163,8 @@ export default function AcuanPacking() {
     nama: "", satuanId: "", aktif: true, baris: [],
   }, true)}>Tambah Acuan Packing</TombolAksi>;
 
-  return <div className="flex min-w-0 flex-1 flex-col gap-4">
-    {!item ? <section className="flex min-w-0 flex-1 flex-col gap-4">
+  return <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    {!item ? <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         {tombolBuat}

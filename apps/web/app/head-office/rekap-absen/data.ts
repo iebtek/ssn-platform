@@ -4,7 +4,7 @@ import { bulan as geserBulan, tanggal } from "../../central-kitchen/_bersama/tan
 
 export type JejakPutusan = {
   jenis: "hari" | "foto"; putusan: "ok" | "sah" | "tolak"; alasan: string | null;
-  dibuat: string; atribut: string[]; sebab: TemuanAbsen[];
+  dibuat: string; atribut: string[]; sebab: TemuanAbsen[]; peran_pelaku?: "owner" | "hrd";
 };
 export type HariAbsen = HariRekapAbsen & {
   outlet_id: string; outlet: string; revisi: string | null; sebab: TemuanAbsen[]; jejak: JejakPutusan[];
@@ -21,7 +21,7 @@ export const labelBulan = (b: string) => bulanID.format(tanggal(b + "-01"));
 export const bulanValid = (b: string | null): b is string => !!b && /^\d{4}-(0[1-9]|1[0-2])$/.test(b);
 const awalRekap = "2024-01";
 export function bulanRekap(tautan: string | null, sekarang: string) {
-  const nilai = tautan?.replace(/-01$/, "") ?? "";
+  const nilai = tautan?.length === 10 && tautan.endsWith("-01") ? tautan.slice(0, 7) : tautan;
   return bulanValid(nilai) && nilai >= awalRekap && nilai <= sekarang
     ? nilai : sekarang;
 }

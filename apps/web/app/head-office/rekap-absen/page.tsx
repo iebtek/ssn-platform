@@ -1,7 +1,7 @@
 "use client";
 
 import { Suspense, useCallback, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
@@ -26,27 +26,29 @@ import Rincian from "./rincian/layar";
 const judul = "Rekap absen";
 const kolomAngka = ["Hadir","Telat","Alpa","Izin","Sakit","Libur","Total jam","Perlu dicek"];
 
+function useRekapAbsen(bulan: string, outlet: string) {
+  const ambil = useCallback(() => bacaRekapAbsen(bulan, outlet), [bulan, outlet]);
+  return useMuatDaftar(ambil);
+}
+
 function Rekap() {
   const akses = useAkses();
   const query = useSearchParams();
-  const router = useRouter();
+  const alamatFilter = query.toString();
   const hari = hariIni();
   const sekarang = hari.slice(0, 7);
   const belum = query.get("belum") === hari;
-  const bulanUrl = bulanRekap(query.get("bulan"), sekarang);
-  const outletUrl = query.get("outlet") ?? "";
-  const [bulan, setBulan] = useState(bulanUrl);
-  const [outlet, setOutlet] = useState(outletUrl);
+  const bulan = bulanRekap(query.get("bulan"), sekarang);
+  const outlet = query.get("outlet") ?? "";
   const [tab, setTab] = useState(query.get("tab") === "perlu-dicek" ? "cek" : "orang");
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [ids, setIds] = useState<string[]>([]);
-  const ambil = useCallback(() => bacaRekapAbsen(bulan, outlet), [bulan, outlet]);
-  const hasil = useMuatDaftar(ambil);
+  const hasil = useRekapAbsen(bulan, outlet);
   const data = hasil.data;
   const [opsiOutlet, setOpsiOutlet] = useState<RekapAbsen["outlet"]>([]);
   if (data?.outlet && data.outlet !== opsiOutlet) setOpsiOutlet(data.outlet);
-  const bolehPutus = akses.status === "aktif" && akses.peran === "hrd" && !data?.tertutup;
+  const bolehPutus = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner") && !data?.tertutup;
   const putusan = usePutusanHari(hasil.segarkan, () => setIds([]));
   const cek = tab === "cek";
   const kata = cari.trim().toLocaleLowerCase("id");
@@ -56,17 +58,15 @@ function Rekap() {
     .sort((a,b) => b.tanggal.localeCompare(a.tanggal) || a.nama.localeCompare(b.nama,"id"));
   function reset() { setPage(1); setIds([]); }
   function ubahFilter(perubahan: Record<string, string>, simpanRiwayat = false) {
-    const params = new URLSearchParams(query);
+    const params = new URLSearchParams(alamatFilter);
     for (const [kunci, nilai] of Object.entries(perubahan)) {
       if (nilai) params.set(kunci, nilai);
       else params.delete(kunci);
     }
-    if (perubahan.bulan) setBulan(perubahan.bulan);
-    if ("outlet" in perubahan) setOutlet(perubahan.outlet);
     reset();
     const tujuan = rekapPath + (params.size ? "?" + params : "");
-    if (simpanRiwayat) router.push(tujuan, { scroll: false });
-    else router.replace(tujuan, { scroll: false });
+    if (simpanRiwayat) window.history.pushState(null, "", tujuan);
+    else window.history.replaceState(null, "", tujuan);
   }
   const url = new URLSearchParams({ bulan, ...(outlet ? { outlet } : {}) });
   const bukaRinci = (id: string) => rekapPath + "?" + new URLSearchParams({ ...Object.fromEntries(url), karyawan:id });
@@ -138,11 +138,6 @@ function HalamanRekap() {
   return useSearchParams().has("karyawan") ? <Rincian /> : <Rekap />;
 }
 
-function HalamanRekapBerubah() {
-  const query = useSearchParams();
-  return <HalamanRekap key={query.toString()} />;
-}
-
 export default function Page() {
-  return <AksesKomunikasi peran={["hrd","owner","manager"]}><Suspense><HalamanRekapBerubah /></Suspense></AksesKomunikasi>;
+  return <AksesKomunikasi peran={["hrd","owner","manager"]}><Suspense><HalamanRekap /></Suspense></AksesKomunikasi>;
 }

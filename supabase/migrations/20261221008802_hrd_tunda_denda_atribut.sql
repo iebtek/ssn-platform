@@ -173,8 +173,8 @@ begin
       raise exception 'Putusan foto sudah tersimpan. Muat ulang daftar.';
     end if;
     waktu_putusan:=clock_timestamp();
-    insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,alasan,atribut,bukti,akun,dibuat)
-    values('foto',sumber,subjek,tanggal,p_putusan,alasan,atribut,bukti,auth.uid(),waktu_putusan);
+    insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,alasan,atribut,bukti,akun,dibuat,peran_pelaku)
+    values('foto',sumber,subjek,tanggal,p_putusan,alasan,atribut,bukti,auth.uid(),waktu_putusan,public.peran_saya());
     if sumber='freelance' then
       update hrd.freelance_absen a set status_foto=case when p_putusan='ok' then 'ok' else 'ditolak' end,
         diperiksa_oleh=auth.uid(),diperiksa_pada=waktu_putusan,catatan_foto=alasan

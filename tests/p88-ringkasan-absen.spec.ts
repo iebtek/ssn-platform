@@ -30,6 +30,8 @@ test("P88 ringkasan hadir mencakup Telat dan Libur tetap di tabel", async ({ bro
     await expect(ringkasan).toContainText("1 tepat waktu");
     await expect(ringkasan).toContainText("Telat 1 kali · 10 mnt");
     await expect(ringkasan.getByRole("region", { name: "Total jam" })).toContainText("15 j 50 m");
+    await expect(ringkasan.locator("dt")).toHaveText(["Alpa", "Izin", "Sakit"]);
+    await expect(ringkasan.locator("dd")).toHaveText(["1", "1", "1"]);
     await expect(ringkasan.getByText("Libur")).toHaveCount(0);
     await expect(page.getByRole("table", { name: "Rincian per hari" }).getByText("Libur", { exact: true })).toBeVisible();
     await page.getByRole("tab", { name: /Perlu dicek/ }).click();

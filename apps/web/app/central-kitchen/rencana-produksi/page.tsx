@@ -70,7 +70,7 @@ export default function RencanaProduksi() {
         master.segarkan();
         setBuka({ tanggal });
       }}><ikonAksi.tambah aria-hidden="true" /> Buat Rencana</Button>;
-  return <section className={"relative flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
+  return <section className={"relative flex min-h-0 min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); logs.muat(); master.muat(); }} ulangGalatBiasa />}
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className="text-2xl font-bold tracking-tight">Rencana Produksi</h1>
