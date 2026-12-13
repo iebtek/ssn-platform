@@ -10,8 +10,10 @@ import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { IsiTabelKosong } from "../../central-kitchen/_bersama/tabel";
 import { TableFooter } from "../../gaya/b/_ui/table";
-import { jumlahHariMasuk, type AnggotaJadwal, type periksaJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { jumlahHariMasuk, statusPerbandinganJadwal, type AnggotaJadwal, type pekanDrafJadwal, type periksaJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 import { HARI_JADWAL } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
+
+const tanggalPendek = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
 
 export function labelPola(nilai: string) {
   return nilai === "1" ? "Masuk" : "Libur";
@@ -51,41 +53,38 @@ function CatatanOrang({ nama, catatan }: {
   </Popover>;
 }
 
-export function TabelPola({ anggota, cari, hapusCari, aksiKosong, jumlah, diLuarDraf, catatan, butuh, ubah, keluarkan, sibuk }: {
+export function TabelPola({ anggota, aksiKosong, jumlah, pekan, catatan, butuh, ubah, keluarkan, sibuk }: {
   anggota: AnggotaJadwal[];
-  cari: string;
-  hapusCari: () => void;
   aksiKosong?: ReactNode;
   jumlah: number[];
-  diLuarDraf: readonly (string | null)[];
+  pekan: ReturnType<typeof pekanDrafJadwal>;
   catatan: ReturnType<typeof periksaJadwal>["perOrang"];
   butuh?: readonly (number | null)[];
   ubah?: (index: number, hari: number) => void;
   keluarkan?: (index: number) => void;
   sibuk: boolean;
 }) {
-  const kata = cari.trim().toLowerCase();
-  const ditampilkan = anggota.map((orang, index) => ({ orang, index }))
-    .filter(({ orang }) => orang.nama.toLowerCase().includes(kata) || orang.id.toLowerCase().includes(kata));
   return <div className="@container min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
     <Table aria-label="Pola kerja mingguan" className="w-full">
       <TableHeader className="sticky top-0 z-10 bg-muted">
         <TableRow>
           <TableHead scope="col" className="sticky left-0 z-[1] bg-muted">Nama</TableHead>
           <TableHead scope="col">Peringatan</TableHead>
-          {HARI_JADWAL.map((hari) => <TableHead key={hari} scope="col" className="text-center">{hari}</TableHead>)}
+          {pekan.map(({ hari, tanggal }) => <TableHead key={hari} scope="col" className="text-center">
+            {hari}<span className="block text-xs font-normal text-muted-foreground">{tanggalPendek.format(new Date(tanggal + "T00:00:00Z"))}</span>
+          </TableHead>)}
           <TableHead scope="col" angka>Hari</TableHead>
           {keluarkan && <TableHead scope="col" className="sticky right-0 bg-muted">Aksi</TableHead>}
         </TableRow>
       </TableHeader>
       <TableBody>
-        {!ditampilkan.length && <TableRow>
+        {!anggota.length && <TableRow>
           <TableCell colSpan={10 + Number(!!keluarkan)} className="h-24 text-center">
             <IsiTabelKosong judul="Belum ada orang di jadwal" catatan="Tambah orang untuk mulai menyusun jadwal."
-              aksi={aksiKosong} reset={!!kata && hapusCari} />
+              aksi={aksiKosong} />
           </TableCell>
         </TableRow>}
-        {ditampilkan.map(({ orang, index }) => {
+        {anggota.map((orang, index) => {
           const nama = orang.nama || orang.id;
           return <TableRow key={orang.id + ":" + index} className="group">
             <TableCell className="sticky left-0 z-[1] bg-background group-hover:bg-muted">
@@ -115,17 +114,18 @@ export function TabelPola({ anggota, cari, hapusCari, aksiKosong, jumlah, diLuar
         <TableRow>
           <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Terjadwal</TableHead>
           <TableCell />
-          {HARI_JADWAL.map((hari, h) => <TableCell key={hari} className="text-center tabular-nums">{diLuarDraf[h] ? "-" : formatNumber(jumlah[h])}</TableCell>)}
+          {HARI_JADWAL.map((hari, h) => <TableCell key={hari} className="text-center tabular-nums">{formatNumber(jumlah[h])}</TableCell>)}
           <TableCell colSpan={keluarkan ? 2 : 1} />
         </TableRow>
         {butuh && <TableRow>
-          <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Butuh</TableHead>
+          <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Kebutuhan</TableHead>
           <TableCell />
           {HARI_JADWAL.map((hari, h) => {
-            const nilai = butuh[h];
-            return <TableCell key={hari} className={"text-center tabular-nums " + (nilai == null ? ""
-              : nilai > jumlah[h] ? "bg-destructive/10 text-destructive" : nilai < jumlah[h] ? "bg-warning text-warning-foreground" : "")}>
-              {diLuarDraf[h] ? "-" : nilai == null ? "—" : formatNumber(nilai)}
+            const nilai = butuh[h] ?? null;
+            const status = statusPerbandinganJadwal(jumlah[h], nilai);
+            return <TableCell key={hari} className={"text-center tabular-nums " + (status === "Kurang" ? "bg-destructive/10 text-destructive"
+              : status === "Lebih" ? "bg-warning text-warning-foreground" : "")}>
+              {nilai === null ? <abbr title="Acuan kebutuhan belum tersedia" className="no-underline">—</abbr> : formatNumber(nilai)}
             </TableCell>;
           })}
           <TableCell colSpan={keluarkan ? 2 : 1} />

@@ -82,7 +82,8 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
 
 test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async ({ page }, info) => {
   const uji = await fixtureProduksi();
-  const tanggal = await tanggalRencana(uji, info);
+  // Sisihkan rentang untuk alur ini karena tanggal baru dipakai setelah mengisi formulir.
+  const tanggal = await tanggalRencana(uji, info, 180);
   await page.goto(rencana);
   await tombol(page, "Buat Rencana").click();
   await pilihTanggalRencana(page, tanggal);
