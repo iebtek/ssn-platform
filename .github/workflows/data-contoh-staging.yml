@@ -1,0 +1,56 @@
+name: Data contoh ssn-staging
+on:
+  workflow_dispatch:
+    inputs:
+      aksi:
+        description: Tindakan data contoh Staging
+        required: true
+        type: choice
+        options: [cek, isi, hapus]
+        default: cek
+      izinkan_terdampak:
+        description: Lanjutkan isi dengan dampak setelah Owner menyetujui
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: migrasi-ssn-staging-refs/heads/main
+  cancel-in-progress: false
+jobs:
+  data-contoh:
+    if: github.ref == 'refs/heads/main'
+    timeout-minutes: 15
+    runs-on: ${{ fromJSON(vars.CI_RUNNER == 'github' && '["ubuntu-24.04"]' || '["self-hosted","macOS","ARM64","ssn"]') }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Kelola data contoh P83
+        env:
+          AKSI_P83: ${{ inputs.aksi }}
+          IZINKAN_TERDAMPAK: ${{ inputs.izinkan_terdampak }}
+          STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
+          STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
+          STAGING_DB_CA: ${{ secrets.STAGING_DB_CA }}
+        shell: bash
+        run: |
+          set +x
+          if [[ "${SUPABASE_SERVICE_ROLE_KEY:-}" != *[![:space:]]* ]]; then
+            echo "::error::SUPABASE_SERVICE_ROLE_KEY kosong. Konfigurasi Staging menunggu keputusan Owner."
+            exit 1
+          fi
+          if [[ "$STAGING_DB_CA" != *[![:space:]]* ]]; then
+            echo "::error::Sertifikat root Staging belum tersedia."
+            exit 1
+          fi
+          umask 077
+          ca_file=$(mktemp "${RUNNER_TEMP:?}/p83-staging-ca.XXXXXX")
+          trap 'rm -f -- "$ca_file"' EXIT
+          printf '%s\n' "$STAGING_DB_CA" > "$ca_file"
+          export STAGING_DB_CA="$ca_file"
+          args=("$AKSI_P83")
+          if [[ "$IZINKAN_TERDAMPAK" == true && "$AKSI_P83" == isi ]]; then
+            args+=(--izinkan-terdampak)
+          fi
+          python3 -B scripts/data-contoh/data_contoh.py "${args[@]}"
