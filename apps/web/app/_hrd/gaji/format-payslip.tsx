@@ -81,7 +81,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
         <dl className="rounded-lg border bg-muted p-3 font-semibold">
           <NilaiGaji label={terbit ? "Total gaji diterima" : "Total gaji"} nilai={rupiahGaji(nominal?.total)} />
         </dl>
-        {!!orang.terlambat.length && <section className="grid min-w-0 gap-2">
+        {!!orang.terlambat.length && <section data-payslip-keterlambatan className="grid min-w-0 gap-2">
           <h3 className="flex items-center gap-2 font-semibold"><CalendarClock className="size-4" aria-hidden />Rincian keterlambatan</h3>
           <TabelKartuRingkas judul="Rincian keterlambatan" kolom={["Tanggal", "Menit"]} kolomAngka={["Menit"]}
             rows={orang.terlambat.map((h) => ({ id: h.tanggal, nama: labelHari(h.tanggal), sel: [formatNumber(h.menit)] }))} />

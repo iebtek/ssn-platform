@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
+import { TooltipProvider } from "@ssn/ui/components/tooltip";
 import type { VersiPayslip } from "../../../../../packages/domain/src/hrd/payslip";
 import { FormatPayslip } from "./format-payslip";
 import "../../central-kitchen/_bersama/lembar-cetak.css";
@@ -22,7 +23,9 @@ export function useUnduhPayslip() {
     const akar = createRoot(wadah);
     try {
       flushSync(() => akar.render(
-        <FormatPayslip orang={slip.isi} bulan={bulan} terbit revisi={slip.versi} terbitPada={slip.terbit_pada} />,
+        <TooltipProvider>
+          <FormatPayslip orang={slip.isi} bulan={bulan} terbit revisi={slip.versi} terbitPada={slip.terbit_pada} />
+        </TooltipProvider>,
       ));
       const isi = wadah.firstElementChild;
       if (!(isi instanceof HTMLElement)) throw new Error("Isi slip kosong.");

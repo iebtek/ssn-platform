@@ -17,7 +17,8 @@ const komponen = {
 };
 const nominal = { tf1: 251000, tf2: 122000, total: 373000 };
 const orang = { id, nama: "Crew Uji P58", outlet_id: "01", outlet: "Outlet Uji", jabatan: "Staff",
-  hasil: { skema: "normal", komponen }, alasan: null, terlambat: [], nominal, nominalTercatat: nominal, bolehRinci: true };
+  hasil: { skema: "normal", komponen }, alasan: null, terlambat: [] as { tanggal: string; menit: number }[],
+  nominal, nominalTercatat: nominal, bolehRinci: true };
 const ck = { ...orang, outlet_id: "00", outlet: "Central Kitchen", mode: "CK",
   hasil: { skema: "normal", komponen: { ...komponen, makan: 0, dendaAtribut: 0 } } };
 const slip = { bulan, versi: 2, terbit_pada: "2026-12-13T08:00:00Z", isi: { ...orang, tanggalTf2: "2026-12-13" } };
@@ -26,10 +27,10 @@ const resmi = { karyawan_id: id, tahap: 2, status: "dibayar", pada: "2026-12-13T
 const rpc = (page: Page, nama: string, json: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (r) => r.fulfill({ json }));
 
-function rekap(page: Page, publikasi: boolean, modeCK = false) {
+function rekap(page: Page, publikasi: boolean, modeCK = false, slipTerbit = slip) {
   return page.route("**/functions/v1/periode-gaji", (r) => r.fulfill({ json: {
     bulan, orang: [modeCK ? ck : orang], bayar: publikasi ? [resmi] : [],
-    slip: publikasi ? { [id]: slip } : {}, tf1Beku: {}, seblak: null,
+    slip: publikasi ? { [id]: slipTerbit } : {}, tf1Beku: {}, seblak: null,
     temuan: { perluDicek: 0, fotoBelum: 0, absenKosong: 0, izinMenunggu: 0, bandingMenunggu: 0 },
   } }));
 }
@@ -78,6 +79,44 @@ test.describe("P58 · Rincian gaji", () => {
     expect(JSON.parse((await page.locator("html").getAttribute("data-warna-pdf"))!)).toEqual({
       periode: "rgb(102, 102, 102)", teksTotal: "rgb(17, 17, 17)", latarTotal: "rgb(245, 245, 245)",
     });
+  });
+
+  test("PDF yang diunduh memuat semua 10 baris keterlambatan", async ({ page }) => {
+    const terlambat = Array.from({ length: 10 }, (_, i) => ({
+      tanggal: "2026-11-" + String(i + 1).padStart(2, "0"), menit: 71 + i,
+    }));
+    const slipTerlambat = { ...slip, isi: { ...slip.isi, terlambat } };
+    await page.addInitScript(() => {
+      const catat = window as typeof window & { menitTercetak: Set<string> };
+      catat.menitTercetak = new Set();
+      const gambar = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (teks, x, y, lebar) {
+        if (/^(7[1-9]|80)$/.test(teks) && document.querySelector("[data-ekspor-pdf] [data-payslip-keterlambatan]")) {
+          const m = this.getTransform();
+          const kiri = m.a * x + m.c * y + m.e;
+          const atas = m.b * x + m.d * y + m.f;
+          if (kiri >= 0 && kiri < this.canvas.width && atas >= 0 && atas < this.canvas.height) {
+            catat.menitTercetak.add(teks);
+          }
+        }
+        return gambar.call(this, teks, x, y, lebar);
+      };
+    });
+    await rekap(page, true, false, slipTerlambat);
+    await rpc(page, "hrd_p58_riwayat", [slipTerlambat]);
+    await page.goto("/head-office/periode-gaji/?bulan=2026-11&karyawan=" + id);
+    await expect(page.getByRole("region", { name: "Rincian keterlambatan", exact: true }))
+      .toHaveCSS("max-height", "238px");
+    const tombol = page.getByRole("button", { name: "Unduh PDF" });
+    const unduh = page.waitForEvent("download", { timeout: 12_000 });
+    void unduh.catch(() => undefined);
+    await tombol.click();
+    await expect(tombol).toBeEnabled();
+    await expect(page.getByText("PDF belum bisa dibuat. Coba lagi.")).toHaveCount(0);
+    const berkas = await unduh;
+    expect((await readFile((await berkas.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
+    const tercetak = await page.evaluate(() => [...(window as typeof window & { menitTercetak: Set<string> }).menitTercetak].sort());
+    expect(tercetak).toEqual(terlambat.map(({ menit }) => String(menit)));
   });
 
   test("format resmi dan PDF memuat angka versi yang dipilih, CK draf belum dapat diunduh", async ({ page }) => {

@@ -9,3 +9,12 @@
   --muted-foreground: #666;
   --border: #e5e5e5;
 }
+
+.lembar[data-ekspor-pdf] [data-payslip-keterlambatan] [role="region"] {
+  max-height: none;
+  overflow: visible;
+}
+
+.lembar[data-ekspor-pdf] [data-payslip-keterlambatan] :is(thead, th, td) {
+  position: static;
+}
