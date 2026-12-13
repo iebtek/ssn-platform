@@ -24,3 +24,7 @@ Cabang Absensi dan Gaji memakai pola buka/tutup grup sidebar yang sudah ada, ter
 ## 3–4 · Header penyesuaian dan Tarif umum
 
 Header penyesuaian menyisakan tenggat TF 2. Tarif umum memakai isian Rupiah yang sama untuk setiap baris. Satuan dan keterangan pindah ke kolom Keterangan, persis seperti M6. Rumus `nominalLemburGaji` tetap menambahkan tarif harian untuk hari lembur yang disetujui dan tarif per jam sesuai jumlah menit lembur CK.
+
+## 5 · Jam kerja
+
+Modal mengikuti kartu informasi M4 dan tetap memakai dialog pengaturan jam yang sudah ada. Tautan Pengaturan gaji memakai konfirmasi Buang perubahan bila isian diedit. Saat simpan, `mode_lembur` diturunkan dari lokasi (00 CK per jam, Outlet per hari) dan `nominal_lembur` mengambil nominal versi pada tanggal tujuan, lalu versi yang sedang diedit, lalu 0 bila tidak ada versi. Ini mempertahankan nominal lama tanpa meminta pengguna mengisinya kembali. Rumus gaji tetap mengambil tarif dari Pengaturan gaji.
