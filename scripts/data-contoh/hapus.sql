@@ -28,6 +28,9 @@ SELECT 'pengajuan',a.id::text FROM hrd.pengajuan a JOIN p83_orang p ON p.id=a.pe
 WHERE a.tanggal BETWEEN '2026-11-01' AND '2026-12-12'
   AND a.id=md5('P83:pengajuan:'||a.pengaju||':'||a.tanggal||':'||a.rincian)::uuid
 UNION ALL
+SELECT 'p48_putusan',r.id::text FROM hrd.p48_putusan r JOIN p83_orang p ON p.id=r.subjek
+WHERE r.sumber='crew' AND r.tanggal BETWEEN '2026-11-01' AND '2026-12-12'
+UNION ALL
 SELECT 'jadwal',v.id::text FROM hrd.jadwal_outlet_versi v
 WHERE v.id BETWEEN -830005 AND -830000 AND v.alasan='[P83] Jadwal contoh' AND v.berlaku_mulai=date '2026-11-01'
 UNION ALL
@@ -48,12 +51,23 @@ FOR UPDATE OF h;
 DELETE FROM hrd.berkah_review r USING p83_berkah_hapus h WHERE r.hasil_id=h.id;
 DELETE FROM hrd.berkah_hasil r USING p83_berkah_hapus h WHERE r.id=h.id;
 
-DELETE FROM hrd.pengajuan a USING p83_hapus h
-WHERE h.jenis='pengajuan' AND h.id=a.id::text
-  AND NOT EXISTS (SELECT FROM p83_terkunci t WHERE (t.id,t.bulan)=(a.pengaju,hrd.p54_bulan(a.tanggal)))
-  AND NOT EXISTS (SELECT FROM hrd.pengajuan_riwayat r WHERE r.pengajuan_id=a.id)
+INSERT INTO p83_hapus(jenis,id)
+SELECT 'pengajuan_riwayat',r.id::text
+FROM hrd.pengajuan_riwayat r JOIN p83_hapus h ON h.jenis='pengajuan' AND h.id=r.pengajuan_id::text;
+
+CREATE TEMP TABLE p83_pengajuan_hapus ON COMMIT DROP AS
+SELECT a.id FROM hrd.pengajuan a JOIN p83_hapus h ON h.jenis='pengajuan' AND h.id=a.id::text
+WHERE NOT EXISTS (SELECT FROM p83_terkunci t WHERE (t.id,t.bulan)=(a.pengaju,hrd.p54_bulan(a.tanggal)))
   AND NOT EXISTS (SELECT FROM hrd.pengajuan_bukti r WHERE r.pengajuan_id=a.id)
-  AND NOT EXISTS (SELECT FROM hrd.pengajuan_kompensasi r WHERE r.id=a.id);
+  AND NOT EXISTS (SELECT FROM hrd.pengajuan_kompensasi r WHERE r.id=a.id)
+FOR UPDATE OF a;
+
+DELETE FROM hrd.pengajuan_riwayat r USING p83_pengajuan_hapus h WHERE r.pengajuan_id=h.id;
+DELETE FROM hrd.pengajuan a USING p83_pengajuan_hapus h WHERE a.id=h.id;
+
+DELETE FROM hrd.p48_putusan r USING p83_hapus h
+WHERE h.jenis='p48_putusan' AND h.id=r.id::text
+  AND NOT EXISTS (SELECT FROM p83_terkunci t WHERE (t.id,t.bulan)=(r.subjek,hrd.p54_bulan(r.tanggal)));
 
 DELETE FROM hrd.absen_kejadian a USING p83_hapus h
 WHERE h.jenis='absen' AND h.id=a.id::text
@@ -103,6 +117,8 @@ WITH sisa AS (
   SELECT h.jenis,CASE h.jenis
     WHEN 'absen' THEN EXISTS (SELECT FROM hrd.absen_kejadian a WHERE a.id=h.id::uuid)
     WHEN 'pengajuan' THEN EXISTS (SELECT FROM hrd.pengajuan a WHERE a.id=h.id::uuid)
+    WHEN 'pengajuan_riwayat' THEN EXISTS (SELECT FROM hrd.pengajuan_riwayat a WHERE a.id=h.id::bigint)
+    WHEN 'p48_putusan' THEN EXISTS (SELECT FROM hrd.p48_putusan a WHERE a.id=h.id::uuid)
     WHEN 'jadwal' THEN EXISTS (SELECT FROM hrd.jadwal_outlet_versi a WHERE a.id=h.id::bigint)
     WHEN 'berkah_hasil' THEN EXISTS (SELECT FROM hrd.berkah_hasil a WHERE a.id=h.id::bigint)
     WHEN 'berkah_review' THEN EXISTS (SELECT FROM hrd.berkah_review a WHERE a.id=h.id::bigint)
@@ -111,7 +127,8 @@ WITH sisa AS (
 ), jumlah AS (
   SELECT j.jenis,count(*) FILTER (WHERE s.terkunci) AS dipertahankan,
     count(*) FILTER (WHERE NOT s.terkunci) AS dihapus
-  FROM (VALUES ('absen'),('pengajuan'),('jadwal'),('karyawan'),('berkah_hasil'),('berkah_review')) j(jenis) LEFT JOIN sisa s USING (jenis)
+  FROM (VALUES ('absen'),('pengajuan'),('pengajuan_riwayat'),('p48_putusan'),
+    ('jadwal'),('karyawan'),('berkah_hasil'),('berkah_review')) j(jenis) LEFT JOIN sisa s USING (jenis)
   GROUP BY j.jenis
 )
 SELECT json_build_object('hapus',json_object_agg(jenis,json_build_object(
