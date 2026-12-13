@@ -285,7 +285,8 @@ def ambil_terkunci(args, effort=EFFORT_LAMA):
         sesi = buat_sesi(a, effort)
     peta[args.cabang] = sesi
     a.update(brief=args.brief, judul=args.judul, cabang=args.cabang, chat=args.chat,
-             awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta, effort=effort)
+             awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta, effort=effort,
+             penugasan=uuid.uuid4().hex)
     simpan_json(DAFTAR, data)
     return a
 
@@ -450,6 +451,18 @@ def siapkan_tugas(args):
         raise
 
 
+def baca_antrean_pesan():
+    return baca(ALAT / "antrean-pesan.json", [])
+
+
+def simpan_antrean_pesan(antrean):
+    simpan_json(ALAT / "antrean-pesan.json", antrean)
+
+
+def identitas_penugasan(a):
+    return {kolom: a.get(kolom) for kolom in ("agent", "cabang", "sesi", "chat", "penugasan")}
+
+
 def lanjut_tugas(args):
     if not args.pesan.strip():
         raise RuntimeError("Isi pesan lanjutan dari PM.")
@@ -459,8 +472,14 @@ def lanjut_tugas(args):
         if (a.get("judul") == "Siaga" or not a.get("chat")
                 or not CABANG.fullmatch(a.get("cabang") or "") or not a.get("sesi") or not a.get("awal")):
             raise RuntimeError(f"{args.agent} tidak memegang tugas dengan sesi yang tercatat.")
-        if berjalan(a, proses()):
-            raise RuntimeError(f"Sesi {a['cabang']} masih berjalan.")
+        antrean = baca_antrean_pesan()
+        tujuan = identitas_penugasan(a)
+        if berjalan(a, proses()) or any(item["tujuan"] == tujuan for item in antrean):
+            antrean.append(dict(id=uuid.uuid4().hex, tujuan=tujuan, sejak=time.time(),
+                                pesan=args.pesan, effort=args.effort))
+            simpan_antrean_pesan(antrean)
+            print(f"{a['agent']} {a['cabang']}: pesan diantrekan, belum terkirim.", flush=True)
+            return 0
         kepala(a)
         effort = args.effort if args.effort is not None else effort_agen(a)
         diteruskan = dict(a, mulai=time.time(), effort=effort)
@@ -585,7 +604,7 @@ def lepas(args):
         if a.get("judul") != "Siaga":
             hapus_tertahan(a)
         a.update(judul="Siaga", brief="", cabang="", sesi_cabang=sesi_per_cabang(a))
-        for kolom in ("chat", "awal", "mulai", "effort"):
+        for kolom in ("chat", "awal", "mulai", "effort", "penugasan"):
             a.pop(kolom, None)
         simpan_json(DAFTAR, data)
         print(f"{args.agent} Siaga.")
