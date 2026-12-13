@@ -24,6 +24,14 @@ Migrasi 20261221008800–20261221008803 berada setelah 20261221008601. Sinkronis
 
 ## BUG-39 · Atribut ditunda
 
+### Versi database dan Edge berbeda
+
+- Migrasi 8802 memasang penjagaan P58 dalam perubahan yang sama dengan pengosongan atribut aktif. Saat Edge lama memanggil cron atau revisi dari layar baca, slip beratribut menunggu payload dengan pembanding yang lengkap. Slip lain tetap mengikuti P58. Pekerja berikutnya membaca sumber terbaru saat Edge baru siap sehingga perubahan sah yang tertunda dapat terbit sekali.
+- Penutupan baru mengirim perhitungan snapshot dan calon revisi ke RPC P54. RPC memeriksa peran, kunci dan tanda sumber, lalu menyimpan versi P58 dan arsip dalam satu transaksi. Payload tutup lama ditahan sementara bila slip terbaru masih mencatat atribut. Periode lain tetap menerima kontrak P54 lama. Tutup ulang memakai arsip yang sudah tercatat. Kegagalan penutupan membatalkan calon revisi dalam transaksi tersebut.
+- Slip dengan TF 2 terbayar dan denda atribut pada skema yang mempengaruhi bagian pokok TF 2 tetap menunggu Owner jika ada perubahan yang memerlukan revisi. Penutupan kasus itu ditahan supaya revisi bisa diproses setelah ada keputusan. Rekap TF 2 terbuka tetap menghitung tanpa atribut, dengan koreksi Banding satu kali.
+- Format gaji memakai nominal TF 1 beku. Jika komponen terbaru tidak cocok dengan angka beku, rincian TF 1 menampilkan nominal tersimpan dan status beku. Sumber pembanding dan isi slip arsip tetap tersimpan. Butir backlog atribut disalin satu baris dari catatan Owner.
+
+
 - Periksa foto, Tarif umum, jejak di rincian Rekap absen, dan Riwayat absen Crew hanya menampilkan fitur yang aktif. Nilai historis yang tersimpan pada format gaji dan slip resmi tetap dapat dibaca.
 - RPC putusan foto mengabaikan atribut dari payload dan membawa nilai lama. RPC tarif mengabaikan nominal atribut yang dikirim serta membawa nilai terakhir. Penyimpanan tarif lain berjalan seperti biasa.
 - Sumber hitung server, rekap, rincian dan CSV periode terbuka memakai nilai nol untuk dampak atribut. Arsip memakai snapshot. Koreksi Banding TF 2 tetap memakai selisih dua hitungan tanpa atribut dan ditambahkan satu kali. Tidak ada transaksi kompensasi otomatis.
@@ -186,11 +194,17 @@ Jalur di bawah relatif ke `apps/web/app`. Inventaris mencakup pemakai langsung d
 
 - `central-kitchen/_bersama/dokumen.tsx` merender TabelCK untuk daftar dokumen pada Contoh komponen CK.
 - Tab dan kartu yang menerima daftar lewat properti `tab` atau `bungkusIsi` memakai kontrol TabelCK. Tabel bersarang pada Pembayaran Supplier memakai pengelompokan TabelCK.
-- Riwayat Akses dan Data Karyawan, jadwal tambah orang dan pratinjau pola, pratinjau pembagian tunjangan, detail Produk dan Opname, serta kartu Wallet tercakup dalam pemeriksaan pemakai statis. Detail dengan ukuran tunggal memakai tombol halaman tanpa pemilih ukuran.
+- Riwayat Akses dan Data Karyawan, jadwal tambah orang dan pratinjau pola, pratinjau pembagian tunjangan, detail Produk dan Opname, serta kartu Wallet tercakup dalam pemeriksaan pemakai statis. Riwayat Data Karyawan memakai ukuran tetap 5 dengan satu opsi pada pemilih ukuran.
 
 ## Tindak lanjut CI BUG-44
 
 Cadangan tinggi pada wadah TabelCK kini berlaku saat jumlah baris memerlukan pagination. Panel yang mengikuti isi, seperti Tangga Kebutuhan Orang pada Pengaturan Jadwal, mengikuti tinggi tabelnya jika tidak melewati ambang. Ambang awal TabelCK memakai nilai yang sama dengan pagination bersama. Hub desain dan tes P8e3 memakai pemilih ukuran beserta empat tombol navigasi P88 pada HP dan laptop.
+
+## Tinjauan lanjutan BUG-44
+
+- Pembayaran Supplier memakai GalatMuat yang sama pada keadaan awal dan saat faktur tersisa. Saat penyegaran berlangsung atau gagal, centang faktur, centang supplier, dan Bayar terkunci sampai daftar terbaru berhasil dimuat. Penghapusan faktur yang baru lunas, pengelompokan supplier dan subtotal memakai jalur yang sama.
+- Snapshot Jadwal memakai wadah dialog flex kolom seperti dialog tabel yang membatasi tinggi isi. Pengaturan Seblak Berkah mengelompokkan judul, tabel, dan catatan dalam bagian yang mengikuti isi, seperti susunan tabel di bagian Pengaturan Wallet. Beranda HRD menempatkan daftar bersama panel lain dalam grid yang mengikuti tinggi konten, seperti grid panel Beranda. Rincian Inventori menahan tinggi tabel saat pagination aktif dengan batas 65dvh dari wadah tabel bersama.
+- Hub menampilkan empat tombol navigasi, pemilih ukuran dan indikator nomor halaman pada HP dan laptop. Contoh kartu Kehadiran menautkan bukti ukuran dari Rekap absen.
 
 ## Sisa untuk PM
 

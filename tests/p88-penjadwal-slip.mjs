@@ -1,12 +1,13 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
+import { once } from "node:events";
 import { copyFileSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { portJalur } from "../scripts/lokal/port.mjs";
-import { siapkanRekapGaji, tampilkanRekap } from "../packages/domain/src/hrd/rekap-gaji.ts";
+import { bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap } from "../packages/domain/src/hrd/rekap-gaji.ts";
 import { bekukanPayslip } from "../packages/domain/src/hrd/payslip.ts";
 
 const jalur = portJalur();
@@ -19,13 +20,17 @@ const bulanTutup = "2025-06-01";
 const kode = randomUUID().slice(0, 8);
 const pegawai = ["P88-JADWAL-A-" + kode, "P88-JADWAL-B-" + kode];
 const akunUji = pegawai.map(() => randomUUID());
-const sesiUji = randomBytes(24).toString("hex");
+const kunciPenjadwal = randomBytes(24).toString("hex");
 const namaVault = ["p54_project_url", "p54_retensi_anon_jwt", "p54_retensi_scheduler"];
 const sqlLiteral = (teks) => "'" + teks.replaceAll("'", "''") + "'";
 const daftarSql = (nilai) => nilai.map(sqlLiteral).join(", ");
+const urlLokal = `http://127.0.0.1:${jalur.api}`;
+const endpoint = urlLokal + "/functions/v1/periode-gaji";
 let edge;
 let vaultUji = false;
 let dataUji = false;
+let hapusSesiHrd;
+let idHrd;
 
 function sql(input) {
   try {
@@ -39,9 +44,13 @@ function sql(input) {
   }
 }
 
-function isiLama(bulan) {
-  const sumber = JSON.parse(sql(`select jsonb_build_object(
+function sumberPeriode(bulan) {
+  return JSON.parse(sql(`select jsonb_build_object(
     'sumber',hrd.p54_masukan('${bulan}'),'overlay',hrd.p54_overlay('${bulan}'));`));
+}
+
+function isiLama(bulan) {
+  const sumber = sumberPeriode(bulan);
   const snapshot = siapkanRekapGaji(bulan, sumber.sumber, sumber.overlay, "pembanding-slip-lama");
   return tampilkanRekap(snapshot, sumber.overlay, null, null).orang.filter((orang) => pegawai.includes(orang.id))
     .map((orang) => {
@@ -107,24 +116,59 @@ try {
   }
   execFileSync(process.execPath, [resolve("scripts/supabase/siapkan-fungsi.mjs"), fungsi], { stdio: "ignore" });
   const envFile = join(folder, "fixture-penjadwal");
-  writeFileSync(envFile, "P54_RETENSI_SCHEDULER=" + sesiUji + "\n", { mode: 0o600 });
+  writeFileSync(envFile, "P54_RETENSI_SCHEDULER=" + kunciPenjadwal + "\n", { mode: 0o600 });
   const status = JSON.parse(execFileSync(cli, ["status", "-o", "json"], {
     cwd: folder, encoding: "utf8", stdio: ["ignore", keluar, "ignore"],
   }));
   assert.ok(status.ANON_KEY, "JWT anonim untuk Supabase lokal belum tersedia.");
-  edge = spawn(cli, ["functions", "serve", "periode-gaji", "--env-file", envFile],
-    { cwd: folder, stdio: ["ignore", "ignore", "ignore"] });
-  let siap = false;
-  for (let i = 0; i < 90 && edge.exitCode === null; i++) {
-    const respons = await fetch(`http://127.0.0.1:${jalur.api}/functions/v1/periode-gaji?aksi=revisi-payslip`, {
-      method: "POST", signal: AbortSignal.timeout(1000),
-      headers: { authorization: "Bearer " + status.ANON_KEY, "content-type": "application/json" },
-      body: JSON.stringify({ bulan: bulanBuka }),
-    }).catch(() => null);
-    if (respons?.status === 403) { siap = true; break; }
-    await setTimeout(500);
+  const akses = { apikey: status.ANON_KEY, "content-type": "application/json" };
+  async function mulaiEdge(versiLama) {
+    if (edge?.exitCode === null) {
+      const berhenti = once(edge, "exit");
+      edge.kill();
+      await berhenti;
+    }
+    const index = "supabase/functions/periode-gaji/index.ts";
+    const rekap = "packages/domain/src/hrd/rekap-gaji.ts";
+    const berkas = [[index, "index.ts"], [rekap, "domain/hrd/rekap-gaji.ts"]];
+    for (const [asal, tujuan] of berkas) {
+      const target = join(fungsi, "periode-gaji", tujuan);
+      if (versiLama) {
+        // P86 sudah ada di main dengan handler P58 sebelum P88.
+        writeFileSync(target, execFileSync("git", ["show", "a555d17d:" + asal]));
+      } else copyFileSync(asal, target);
+    }
+    edge = spawn(cli, ["functions", "serve", "periode-gaji", "--env-file", envFile],
+      { cwd: folder, stdio: ["ignore", "ignore", "ignore"] });
+    for (let i = 0; i < 90 && edge.exitCode === null; i++) {
+      const respons = await fetch(endpoint + "?aksi=revisi-payslip", {
+        method: "POST", signal: AbortSignal.timeout(1000),
+        headers: { ...akses, authorization: "Bearer " + status.ANON_KEY },
+        body: JSON.stringify({ bulan: bulanBuka }),
+      }).catch(() => null);
+      if (respons?.status === 403) return;
+      await setTimeout(500);
+    }
+    assert.fail("Edge Function lokal belum siap atau tidak menolak permintaan tanpa izin penjadwal.");
   }
-  assert.ok(siap, "Edge Function lokal belum siap atau tidak menolak permintaan tanpa izin penjadwal.");
+  process.env.NEXT_PUBLIC_SUPABASE_URL = urlLokal;
+  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY = status.ANON_KEY;
+  const { sesiUji, hapusAkunSkenario } = await import("./local-auth.mjs");
+  const aliasHrd = "qa-" + kode;
+  const sesiHrd = await sesiUji(aliasHrd, "hrd", true);
+  hapusSesiHrd = () => hapusAkunSkenario(aliasHrd);
+  idHrd = sesiHrd.user.id;
+  const aksesHrd = { ...akses, authorization: "Bearer " + sesiHrd.access_token };
+  function periode(aksi, bulan = bulanBuka, tanda) {
+    return fetch(endpoint, { method: "POST", signal: AbortSignal.timeout(15000), headers: aksesHrd,
+      body: JSON.stringify({ aksi, bulan, tanda, cekRevisi: true }) });
+  }
+  async function bacaPeriode(bulan = bulanBuka) {
+    const respons = await periode("baca", bulan);
+    assert.equal(respons.status, 200, "Pembacaan periode harus tetap berfungsi.");
+    return respons.json();
+  }
+  await mulaiEdge(true);
 
   // Semua identitas dan tujuan HTTP dibuat khusus untuk jalur sintetis ini.
   const identitas = pegawai.map((id, i) => `(${sqlLiteral(id)},'${akunUji[i]}',${sqlLiteral(id+"-uji")}||chr(64)||'example.test')`).join(",\n");
@@ -168,23 +212,37 @@ try {
     const values = isi.map((baris) => `('${bulan}',${sqlLiteral(baris.id)},1,statement_timestamp(),${sqlLiteral(JSON.stringify(baris))}::jsonb)`);
     sql(`insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi) values ${values.join(",")};`);
   }
+  const arsip = sumberPeriode(bulanTutup);
+  const snapshotArsip = bekukanRekapGaji(
+    siapkanRekapGaji(bulanTutup, arsip.sumber, arsip.overlay, "pembanding-slip-lama"), arsip.overlay.tf1Beku);
   sql(`insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
-    values ('${bulanTutup}','${akunUji[0]}','fixture-p88','{}','{}');`);
+    values ('${bulanTutup}','${akunUji[0]}','fixture-p88',
+      ${sqlLiteral(JSON.stringify(snapshotArsip))},${sqlLiteral(JSON.stringify(arsip.sumber))});`);
   const awal = bacaSlip();
   const loncengAwal = bacaLonceng();
   const alamat = "http://supabase_kong_" + jalur.id + ":8000";
   sql(`begin;
     select vault.create_secret(${sqlLiteral(alamat)},'${namaVault[0]}');
     select vault.create_secret(${sqlLiteral(status.ANON_KEY)},'${namaVault[1]}');
-    select vault.create_secret(${sqlLiteral(sesiUji)},'${namaVault[2]}');
+    select vault.create_secret(${sqlLiteral(kunciPenjadwal)},'${namaVault[2]}');
     commit;`);
   vaultUji = true;
 
   await siklus();
-  assert.deepEqual(bacaSlip(), awal, "Penonaktifan atribut saja mempertahankan slip.");
+  const bacaLama = await bacaPeriode();
+  assert.equal(bacaLama.orang.find((o) => o.id === pegawai[0]).hasil.komponen.dendaAtribut, 0);
+  assert.equal((await periode("tutup", bulanBuka, bacaLama.tanda)).status, 409);
+  assert.equal(sql(`select count(*) from hrd.p54_periode_tutup where bulan='${bulanBuka}';`), "0");
+  assert.deepEqual(bacaSlip(), awal, "Penjadwal, baca, dan tutup dari Edge lama mempertahankan slip.");
   assert.equal(bacaLonceng(), loncengAwal, "Penonaktifan atribut saja tidak memicu lonceng.");
   sql(`insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus,catatan)
     values ('${bulanBuka}',${sqlLiteral(pegawai[1])},1500,'Penyesuaian fixture penjadwal');`);
+  await siklus();
+  await bacaPeriode();
+  assert.deepEqual(bacaSlip(), awal, "Perubahan sah menunggu pemanggil yang dapat menghitung pembanding.");
+  assert.equal(bacaLonceng(), loncengAwal);
+
+  await mulaiEdge(false);
   await siklus();
   const akhir = bacaSlip();
   assert.deepEqual(akhir.filter(({ versi }) => versi === 1), awal);
@@ -195,17 +253,44 @@ try {
   assert.equal(revisi[0].isi.hasil.komponen.bonus, 1500);
   assert.equal(revisi[0].isi.hasil.komponen.dendaAtribut, 0);
   assert.equal(revisi[0].isi.nominalTercatat.tf1, 29000);
+  assert.equal(revisi[0].isi.tf1Dibekukan, true);
   assert.equal(bacaLonceng(), loncengAwal + 1);
   await siklus();
   assert.deepEqual(bacaSlip(), akhir, "Siklus ulang tidak menambah revisi.");
   assert.equal(bacaLonceng(), loncengAwal + 1);
-  console.log("Penjadwal P88 lulus: HTTP, arsip tertutup, TF 1 beku, versi dan lonceng.");
+  const denganRevisi = await bacaPeriode();
+  assert.equal(denganRevisi.slip[pegawai[1]].versi, 2);
+  sql(`insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus,catatan)
+    values ('${bulanBuka}',${sqlLiteral(pegawai[0])},2000,'Penyesuaian fixture baca');`);
+  for (let i = 0; i < 2; i++) {
+    const melaluiBaca = await bacaPeriode();
+    const slip = melaluiBaca.slip[pegawai[0]];
+    assert.equal(slip.versi, 2);
+    assert.equal(slip.isi.hasil.komponen.bonus, 2000);
+    assert.equal(bacaLonceng(), loncengAwal + 2);
+  }
+  sql(`update hrd.p54_penyesuaian set bonus=2500 where bulan='${bulanBuka}' and karyawan_id=${sqlLiteral(pegawai[1])};`);
+  const tandaTutup = sql(`select hrd.p57_tanda_gaji('${bulanBuka}');`);
+  const responsTutup = await periode("tutup", bulanBuka, tandaTutup);
+  assert.equal(responsTutup.status, 200, "Edge baru menyimpan perubahan sah sebelum mengarsipkan.");
+  const tertutup = await responsTutup.json();
+  assert.ok(tertutup.ditutup);
+  assert.equal(tertutup.slip[pegawai[1]].versi, 3);
+  assert.equal(tertutup.slip[pegawai[1]].isi.hasil.komponen.bonus, 2500);
+  assert.equal(bacaLonceng(), loncengAwal + 3);
+  const slipTertutup = bacaSlip();
+  assert.equal((await periode("tutup", bulanBuka, tandaTutup)).status, 200);
+  assert.equal((await bacaPeriode(bulanTutup)).slip[pegawai[0]].versi, 1);
+  assert.deepEqual(bacaSlip(), slipTertutup);
+  assert.equal(bacaLonceng(), loncengAwal + 3);
+  console.log("Penjadwal P88 lulus: Edge lama lalu baru, cron, baca, tutup, arsip, TF 1 beku, versi dan lonceng.");
 } finally {
   if (edge?.exitCode === null) edge.kill();
   if (vaultUji) sql(`delete from vault.secrets where name in (${daftarSql(namaVault)});`);
   if (dataUji) sql(`
     begin;
-    delete from hrd.p54_periode_tutup where bulan='${bulanTutup}' and tanda_sumber='fixture-p88';
+    delete from hrd.p54_periode_tutup where (bulan='${bulanTutup}' and tanda_sumber='fixture-p88')
+      or (bulan='${bulanBuka}' and ditutup_oleh=${sqlLiteral(idHrd)});
     delete from hrd.p54_slip_resmi where karyawan_id in (${daftarSql(pegawai)});
     delete from hrd.p54_penyesuaian where karyawan_id in (${daftarSql(pegawai)});
     delete from hrd.p54_tf1_beku where karyawan_id in (${daftarSql(pegawai)});
@@ -217,5 +302,6 @@ try {
     delete from public.undangan where alamat in (${pegawai.map((id) => sqlLiteral(id+"-uji")+"||chr(64)||'example.test'").join(",")});
     delete from hrd.gaji_tarif_umum where berlaku_mulai='2025-04-01';
     commit;`);
+  hapusSesiHrd?.();
   rmSync(folder, { recursive: true, force: true });
 }

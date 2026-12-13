@@ -76,12 +76,20 @@ language sql stable set search_path='' set jit=off as $$
   ) from batas
 $$;
 
+create function hrd.p58_slip_beratribut(p_isi jsonb) returns boolean
+language sql immutable set search_path='' as $$
+  select coalesce((p_isi#>>'{hasil,komponen,kejadianAtribut}')::integer,0)>0
+    or coalesce((p_isi#>>'{hasil,komponen,dendaAtribut}')::numeric,0)<>0
+$$;
+revoke all on function hrd.p58_slip_beratribut(jsonb) from public,anon,authenticated;
+
 create or replace function hrd.p58_terbit(p_bulan date,p_id text,p_isi jsonb,p_revisi boolean) returns void
 language plpgsql set search_path='' as $$
 declare
   lama hrd.p54_slip_resmi;
   isi_baru jsonb;
   pembanding jsonb:=p_isi->'pembandingAtributLama';
+  slip_beratribut boolean;
   tf1 date;
   tf2 date;
 begin
@@ -98,7 +106,13 @@ begin
     where (bulan,karyawan_id)=(p_bulan,p_id) and status='dibayar';
   if not p_revisi and tf2 is null then return; end if;
 
-  isi_baru:=(p_isi - array['nominal','ringkasanHadir','bolehRinci','pembandingAtributLama']) || jsonb_build_object(
+  slip_beratribut := p_revisi and hrd.p58_slip_beratribut(lama.isi);
+  -- Edge lama tetap bisa membaca rekap. Biarkan slip ini diperiksa ulang
+  -- ketika Edge yang dapat membandingkan aturan atribut lama sudah aktif.
+  if slip_beratribut and (pembanding->>'id' is distinct from p_id
+    or jsonb_typeof(pembanding#>'{hasil,komponen}') is distinct from 'object') then return; end if;
+
+  isi_baru:=(p_isi - array['nominal','ringkasanHadir','bolehRinci','pembandingAtributLama','tutupPeriode']) || jsonb_build_object(
     'mode',case when p_isi->>'outlet_id'='00' then 'CK' else 'Outlet' end,
     'tanggalTf1',coalesce(tf1,(lama.isi->>'tanggalTf1')::date),
     'tanggalTf2',coalesce(tf2,(lama.isi->>'tanggalTf2')::date));
@@ -107,8 +121,7 @@ begin
       (isi_baru->'hasil'->'komponen',isi_baru->'nominalTercatat',coalesce(isi_baru->'koreksiTf2','0'))
         is not distinct from
       (lama.isi->'hasil'->'komponen',lama.isi->'nominalTercatat',coalesce(lama.isi->'koreksiTf2','0'))
-      or (jsonb_typeof(pembanding)='object'
-        and coalesce((lama.isi#>>'{hasil,komponen,kejadianAtribut}')::integer,0)>0
+      or (slip_beratribut
         and (pembanding->'hasil'->'komponen',pembanding->'nominalTercatat',coalesce(pembanding->'koreksiTf2','0'))
           is not distinct from
         (lama.isi->'hasil'->'komponen',lama.isi->'nominalTercatat',coalesce(lama.isi->'koreksiTf2','0')))
@@ -116,9 +129,58 @@ begin
     return;
   end if;
 
+  -- Tahan hanya kasus yang menanti keputusan nominal TF 2 terbayar.
+  -- Pembayaran dan slip terakhir tetap tercatat; penutupan tidak boleh
+  -- menghilangkan kesempatan memproses revisi setelah keputusan tersedia.
+  if slip_beratribut and tf2 is not null
+    and coalesce((lama.isi#>>'{hasil,komponen,dendaAtribut}')::numeric,0)<>0
+    and lama.isi#>>'{hasil,skema}' in (
+      'probation','dikeluarkan','resign_mendadak_sampai_sebulan','resign_mendadak_lebih_sebulan'
+    ) then
+    if p_isi->'tutupPeriode'='true'::jsonb then
+      raise exception 'Revisi slip TF 2 terbayar masih menunggu keputusan Owner.';
+    end if;
+    return;
+  end if;
+
   insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
     values(p_bulan,p_id,coalesce(lama.versi,0)+1,clock_timestamp(),isi_baru);
 end $$;
+
+-- Periode yang sudah ditutup tetap idempoten. Pada periode terbuka, simpan
+-- revisi P58 dan snapshot dalam transaksi yang sama sebelum mengarsipkan.
+-- Payload penutupan lama tidak membawa hasil pemeriksaan revisi P88.
+alter function public.hrd_p54_tutup(date,uuid,text,jsonb) set schema hrd;
+alter function hrd.hrd_p54_tutup(date,uuid,text,jsonb) rename to p54_simpan_tutup;
+revoke all on function hrd.p54_simpan_tutup(date,uuid,text,jsonb) from service_role;
+
+create function public.hrd_p54_tutup(p_bulan date,p_aktor uuid,p_tanda text,p_snapshot jsonb) returns timestamptz
+language plpgsql security definer set search_path='' as $$
+declare
+  sekarang timestamptz;
+  isi_revisi jsonb;
+begin
+  perform hrd.p54_periksa_aktor(p_aktor,array['owner','manager','hrd']::public.peran[]);
+  perform hrd.p54_periksa_bulan(p_bulan);
+  perform hrd.p48_kunci_periode(p_bulan);
+  select ditutup_pada into sekarang from hrd.p54_periode_tutup where bulan=p_bulan;
+  if found then return sekarang; end if;
+  if jsonb_typeof(p_snapshot->'revisiSlip') is distinct from 'object' then
+    if exists (select from jsonb_each(hrd.p54_overlay(p_bulan)->'slip') v
+      where hrd.p58_slip_beratribut(v.value->'isi')) then
+      raise exception 'Penutupan menunggu pembaruan layanan gaji. Coba lagi.';
+    end if;
+    return hrd.p54_simpan_tutup(p_bulan,p_aktor,p_tanda,p_snapshot);
+  end if;
+  select coalesce(jsonb_object_agg(id,isi||'{"tutupPeriode":true}'::jsonb),'{}') into isi_revisi
+    from jsonb_each(p_snapshot->'revisiSlip') as revisi(id,isi);
+  if public.hrd_p58_revisi(p_bulan,p_tanda,isi_revisi) is null then
+    raise exception 'Sumber periode berubah. Buka ulang peringatan sebelum menutup.';
+  end if;
+  return hrd.p54_simpan_tutup(p_bulan,p_aktor,p_tanda,p_snapshot-'revisiSlip');
+end $$;
+revoke all on function public.hrd_p54_tutup(date,uuid,text,jsonb) from public,anon,authenticated;
+grant execute on function public.hrd_p54_tutup(date,uuid,text,jsonb) to service_role;
 
 create or replace function public.hrd_p48_putus_foto(p_items jsonb,p_putusan text,p_alasan text default null)
 returns integer language plpgsql security definer set search_path='' as $$

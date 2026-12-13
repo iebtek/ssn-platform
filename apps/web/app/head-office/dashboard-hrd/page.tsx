@@ -114,7 +114,7 @@ function DashboardHRD() {
   const fotoLokasi = rincian?.foto.reduce((n, outlet) => n + outlet.jumlah, 0);
   const jumlahTugas = rincian?.onboarding.reduce((n, tugas) => n + tugas.jumlah, 0);
   const jadwalCatatan = (daftar: OutletHari[]) => daftar.map(namaOutlet).join(" · ") || "—";
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section className="grid min-w-0 shrink-0 gap-4 pb-4">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className={judulHalaman}>Beranda HRD</h1>
       {data && <p className="text-sm text-muted-foreground">{tanggalLengkap.format(tanggal(data.hari))}

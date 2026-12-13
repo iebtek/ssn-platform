@@ -29,8 +29,7 @@ export default function PembayaranSupplier() {
   const akses = useAkses();
   const boleh = akses.status === "aktif" && bolehBayarSupplier(akses.peran);
   const [wallet, setWallet] = useState<Awaited<ReturnType<typeof ringkasanWallet>>>();
-  const [data, setData] = useState<Katalog>();
-  const [galat, setGalat] = useState<string>();
+  const [hasilMuat, setHasilMuat] = useState<{ indeks: number; data?: Katalog; galat?: string }>();
   const [muat, setMuat] = useState(0);
   const [cari, setCari] = useState("");
   const [supplierFilter, setSupplierFilter] = useState<string[]>([]);
@@ -44,12 +43,15 @@ export default function PembayaranSupplier() {
     let hidup = true;
     void katalog("faktur").then((hasil) => {
       if (!hidup) return;
-      setData(hasil);
+      setHasilMuat({ indeks: muat, data: hasil });
       try {
         const tersimpan: unknown = JSON.parse(sessionStorage.getItem(kunciPilihan) ?? "[]");
         if (Array.isArray(tersimpan)) setPilihan(tersimpan.filter((id): id is string => typeof id === "string"));
       } catch { /* Pilihan sementara boleh hilang saat storage tidak tersedia. */ }
-    }, (e: unknown) => { if (hidup) setGalat(e instanceof Error ? e.message : "Gagal memuat Faktur."); });
+    }, (e: unknown) => {
+      if (hidup) setHasilMuat((lama) => ({ indeks: muat, data: lama?.data,
+        galat: e instanceof Error ? e.message : "Gagal memuat Faktur." }));
+    });
     return () => { hidup = false; };
   }, [boleh, muat]);
 
@@ -69,6 +71,11 @@ export default function PembayaranSupplier() {
     setPilihan(ids);
     try { sessionStorage.setItem(kunciPilihan, JSON.stringify(ids)); } catch { /* Centangan tetap dapat diubah. */ }
   }
+  const data = hasilMuat?.data;
+  const sedangMuat = hasilMuat?.indeks !== muat;
+  const galat = sedangMuat ? undefined : hasilMuat?.galat;
+  const aksiTerkunci = sedangMuat || galat !== undefined;
+  const muatUlang = () => setMuat((indeks) => indeks + 1);
   const siap = data?.daftar.filter((d) => d.status === "Diterima" && d.statusBayar === "siap_bayar") ?? [];
   const perluCek = data?.daftar.filter((d) => d.status === "Diterima" && d.statusBayar === "perlu_cek").length ?? 0;
   const terpilih = siap.filter((d) => pilihan.includes(d.id));
@@ -87,13 +94,13 @@ export default function PembayaranSupplier() {
 
   function centang(d: Dok, nonaktif: boolean) {
     return <input type="checkbox" className="size-4 shrink-0 accent-foreground" aria-label={"Pilih " + d.nomor}
-      disabled={nonaktif} checked={pilihan.includes(d.id)}
+      disabled={aksiTerkunci || nonaktif} checked={pilihan.includes(d.id)}
       onChange={(e) => pilih(e.target.checked ? [...pilihan, d.id] : pilihan.filter((id) => id !== d.id))} />;
   }
   function centangSupplier(supplier: string) {
     const ids = siap.filter((d) => d.supplier === supplier).map((d) => d.id);
     return <input type="checkbox" className="size-4 shrink-0 accent-foreground"
-      aria-label={"Pilih semua Faktur " + nama(supplier)} disabled={!!supplierAktif && supplierAktif !== supplier}
+      aria-label={"Pilih semua Faktur " + nama(supplier)} disabled={aksiTerkunci || (!!supplierAktif && supplierAktif !== supplier)}
       checked={ids.every((id) => pilihan.includes(id))} onChange={(e) => pilih(e.target.checked ? ids : [])} />;
   }
   function tautan(d: Dok) {
@@ -102,6 +109,7 @@ export default function PembayaranSupplier() {
   }
 
   if (!boleh) return null;
+  const galatMuat = galat !== undefined && <GalatMuat galat={galat} coba={muatUlang} ulangGalatBiasa />;
   const tautanWallet = wallet && !wallet.tersambung && akses.peran === "owner" && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline" href="/head-office/pengaturan-wallet/">Cara menyambungkan →</Link>;
   return <section className={(terpilih.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-h-0 min-w-0"}>
     <div>
@@ -119,9 +127,10 @@ export default function PembayaranSupplier() {
         {tautanWallet}
       </div>
     </Card>}
+    {!!grup.size && galatMuat}
     <TabelCK judul="Pembayaran Supplier" kolom={kolom} kolomAngka={["Total bayar (Rp)"]}
-      page={halaman} setPage={setHalaman} memuat={!data && !galat}
-      pesan={galat != null && <GalatMuat galat={galat} coba={() => { setGalat(undefined); setMuat(muat + 1); }} />}
+      page={halaman} setPage={setHalaman} memuat={!data && sedangMuat} menyegarkan={!!data && sedangMuat}
+      pesan={!grup.size && galatMuat}
       kosong={{ judul: "Belum ada Faktur Siap dibayar.",
         reset: !!(cari || supplierFilter.length) && (() => { setCari(""); setSupplierFilter([]); setHalaman(1); }) }}
       cari={<Input aria-label="Cari supplier atau nomor" placeholder="Cari supplier atau nomor…"
@@ -152,14 +161,16 @@ export default function PembayaranSupplier() {
     </p>}
     {!!terpilih.length && <BilahAksi ringkasan={<AngkaBilah label={nama(supplierAktif!) + " · " + terpilih.length + " Faktur · Total bayar"}
       nilai={formatRupiah(total)} />} sekunder={[{ aksi: "batal", label: "Batal pilih", jalankan: () => pilih([]) }]}
-      utama={<TombolAksi utama aksi="bayar" onClick={() => setBayar(true)}>Bayar</TombolAksi>} />}
-    {bayar && supplierAktif && <DialogBayar dokumen={terpilih} nama={nama(supplierAktif)} tutup={() => setBayar(false)}
+      utama={<TombolAksi utama aksi="bayar" disabled={aksiTerkunci} onClick={() => setBayar(true)}>Bayar</TombolAksi>} />}
+    {!aksiTerkunci && bayar && supplierAktif && <DialogBayar dokumen={terpilih} nama={nama(supplierAktif)} tutup={() => setBayar(false)}
       selesai={(info) => {
         setBayar(false);
         setPesan(info);
-        setData((lama) => lama && { ...lama, daftar: lama.daftar.filter((d) => !pilihan.includes(d.id)) });
+        setHasilMuat((lama) => lama?.data ? { ...lama,
+          data: { ...lama.data, daftar: lama.data.daftar.filter((d) => !pilihan.includes(d.id)) },
+        } : lama);
         pilih([]);
-        setMuat(muat + 1);
+        muatUlang();
       }} />}
   </section>;
 }

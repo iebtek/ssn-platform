@@ -87,7 +87,7 @@ select lives_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('manager'),
     hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('hrd'))->>'tanda',
     jsonb_build_object('bulan',pg_temp.bulan(),'orang','[{"id":"P54-uji","hasil":{"komponen":{"tf2":1250}},"nominalHitung":{"tf1":500,"tf2":1250,"total":1750}},{"id":"P54-transfer","hasil":null,"riwayatTransfer":true,"nominalHitung":{"tf1":12000,"tf2":null,"total":null}}]'::jsonb,
       'tidakTampil','["P54-idle","P54-uji"]'::jsonb,'temuan','{"perluDicek":1}'::jsonb))$$,
-  'Manager boleh menutup dengan absen dan transfer tertunda');
+  'Pemanggil lama tetap bisa menutup tanpa slip beratribut');
 select is(hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),'salah','{}'),
   (select ditutup_pada from hrd.p54_periode_tutup where bulan=pg_temp.bulan()),'Tutup ulang memakai waktu yang sama');
 select ok(hrd.riwayat_periode_tertutup(pg_temp.bulan()),'Banding dan P48 membaca periode terkunci');
