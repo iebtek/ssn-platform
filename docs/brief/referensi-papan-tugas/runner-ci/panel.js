@@ -164,6 +164,23 @@ function stageLine(states) {
   return line;
 }
 
+const hariWib = new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'full' });
+
+function agentNotice(agent, reference) {
+  const held = agent.held;
+  if (agent.status === 'done' && agent.stages?.main === 'pending' && held?.reason) {
+    const since = new Date(held.since);
+    if (Number.isFinite(since.getTime())) {
+      const date = hariWib.format(since) === hariWib.format(reference) ? '' : `${tanggal.format(since)} `;
+      return [`${held.reason} · sejak ${date}${jamWib.format(since).replace('.', ':')}`, ''];
+    }
+  }
+  const label = agentNotices[agent.notice];
+  if (!label) return null;
+  const tone = agent.notice === 'done' ? 'stage-pass' : agent.notice.endsWith('_failed') ? 'stage-fail' : '';
+  return [label, tone];
+}
+
 function agentCard(agent) {
   const card = element('article', agent.stale ? 'surface agent stale' : 'surface agent');
   const head = element('header', 'agent-head');
@@ -224,9 +241,11 @@ function agentCard(agent) {
   card.append(progress);
   if (agent.task) {
     card.append(stageLine(agent.stages), detail);
-    if (agentNotices[agent.notice]) {
-      const tone = agent.notice === 'done' ? ' stage-pass' : agent.notice.endsWith('_failed') ? ' stage-fail' : '';
-      detail.append(element('p', `agent-wait${tone}`, `▸ ${agentNotices[agent.notice]}`));
+    const reference = snapshot.example ? Date.parse(snapshot.asOf) : Date.now();
+    const notice = agentNotice(agent, reference);
+    if (notice) {
+      const [message, tone] = notice;
+      detail.append(element('p', ['agent-wait', tone].filter(Boolean).join(' '), `▸ ${message}`));
     }
   }
   if (agent.progress) {

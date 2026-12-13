@@ -156,6 +156,19 @@ def teks(nilai, cadangan=""):
     return " ".join(nilai.split())[:360] or cadangan
 
 
+def tertahan_kartu(nilai):
+    if not isinstance(nilai, dict):
+        return None
+    alasan, sejak = teks(nilai.get("alasan")), nilai.get("sejak")
+    if not alasan or not isinstance(sejak, str) or not re.fullmatch(r"\d{4}-\d{2}-\d{2} \d{2}:\d{2}", sejak):
+        return None
+    try:
+        jam = datetime.fromisoformat(sejak).replace(tzinfo=WIB)
+    except ValueError:
+        return None
+    return {"reason": alasan, "since": waktu_json(jam)}
+
+
 def cabang_aman(nilai):
     cabang = teks(nilai)
     return cabang if CABANG.fullmatch(cabang) else "–"
@@ -493,6 +506,10 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                          epic=epics.get(kode.lower(), ""), stages=tahap, notice=pesan)
             if tahap["agent"] == "pass" and status == "stopped":
                 agent["status"] = status = "done"
+            if status == "done" and tahap["main"] == "pending":
+                tahan = tertahan_kartu(item.get("tertahan"))
+                if tahan:
+                    agent["held"] = tahan
             p, dicatat = terminal.baca_progres(progres / f"C{n}.json", a.get("mulai"))
             if p is not None:
                 update = datetime.fromtimestamp(dicatat, timezone.utc)
