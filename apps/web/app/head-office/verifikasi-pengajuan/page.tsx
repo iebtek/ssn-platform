@@ -1,7 +1,8 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { formatNamaOrang } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -13,7 +14,7 @@ import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { DaftarM2, DetailPengajuan } from "../../outlet/pengajuan-saya/bersama";
 import { rpcPengajuan, type Pengajuan } from "../../outlet/pengajuan-saya/data";
 
-type Putusan = { ajuan: Pengajuan; tolak: boolean; segarkan: () => void };
+type Putusan = { ajuan: Pengajuan; tolak: boolean; segarkan: () => void; pemicu: HTMLElement | null };
 
 function DialogPutusan({ pilihan, tutup, selesai }: { pilihan: Putusan; tutup: () => void; selesai: (pesan: string) => void }) {
   const { ajuan, tolak, segarkan } = pilihan;
@@ -26,26 +27,33 @@ function DialogPutusan({ pilihan, tutup, selesai }: { pilihan: Putusan; tutup: (
   const [catatan,setCatatan] = useState("");
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
+  const mengirim = useRef(false);
   async function putuskan() {
+    if (mengirim.current || (tolak && !catatan.trim())) return;
+    mengirim.current = true;
     setSibuk(true); setGalat("");
     try {
       const putusan = tolak ? "Ditolak" : "Disetujui";
       await rpcPengajuan("hrd_m2_putuskan",{ id:ajuan.id,putusan,catatan,penerima });
       segarkan(); selesai("Pengajuan " + putusan.toLowerCase() + ".");
     } catch(e) { setGalat(e instanceof Error ? e.message : "Putusan belum tersimpan."); }
-    finally { setSibuk(false); }
+    finally { mengirim.current = false; setSibuk(false); }
   }
   return <DetailPengajuan ajuan={ajuan} judul={tolak ? "Tolak pengajuan" : "Setujui pengajuan"} tutup={() => { if (!sibuk) tutup(); }}
+    keputusan={{ pemicu: pilihan.pemicu }}
     kaki={<>
       <Button variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
       <TombolAksi aksi={tolak ? "batal" : "setujui"} utama disabled={sibuk || (tolak && !catatan.trim())}
         onClick={() => void putuskan()}>{tolak ? "Tolak" : "Setujui"}</TombolAksi>
     </>}>
-    {aturPenerima && <Isian label="Penerima transfer"><Pilihan label="Penerima transfer" value={penerima} ubah={setPenerima}
-      opsi={[{ value:"",label:ajuan.nama_penerima ?? "Pengaju" },...(rekan.data ?? []).filter((r) => r.nama !== ajuan.nama_penerima)
-        .map((r) => ({ value:r.id,label:r.nama }))]} /></Isian>}
+    {aturPenerima && <Isian label="Penerima transfer"><Pilihan label="Penerima transfer" value={penerima} ubah={setPenerima} disabled={sibuk}
+      opsi={[{ value:"",label:ajuan.nama_penerima ? formatNamaOrang(ajuan.nama_penerima) : "Pengaju" },
+        ...(rekan.data ?? []).filter((r) => r.nama !== ajuan.nama_penerima)
+          .map((r) => ({ value:r.id,label:formatNamaOrang(r.nama) }))]} /></Isian>}
     <Isian label={tolak ? "Catatan penolakan (wajib)" : "Catatan (opsional)"}>
-      <Textarea maxLength={500} value={catatan} onChange={(e) => setCatatan(e.target.value)} required={tolak} />
+      <Textarea aria-label={tolak ? "Catatan penolakan (wajib)" : "Catatan (opsional)"} rows={3} maxLength={500}
+        placeholder={tolak ? "Tulis alasan penolakan" : "Tulis catatan jika perlu"}
+        value={catatan} onChange={(e) => setCatatan(e.target.value)} required={tolak} disabled={sibuk} />
     </Isian>
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
   </DetailPengajuan>;
@@ -62,11 +70,18 @@ function Verifikasi() {
   };
   const [putusan,setPutusan] = useState<Putusan>();
   const [pesan,setPesan] = useState("");
+  function buka(ajuan: Pengajuan, segarkan: () => void, tolak: boolean) {
+    const aktif = document.activeElement;
+    const idPemicu = aktif?.closest("[role=menu]")?.getAttribute("aria-labelledby");
+    const pemicu = idPemicu ? document.getElementById(idPemicu) : aktif instanceof HTMLElement ? aktif : null;
+    setPesan("");
+    setPutusan({ ajuan, segarkan, tolak, pemicu });
+  }
   return <>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     <DaftarM2 key={JSON.stringify(filterAwal)} filterAwal={filterAwal} mode="verifikasi" judul="Verifikasi pengajuan" aksi={(ajuan,segarkan) => ajuan.status === "Menunggu HRD" ? [
-      { nama:"Tolak",ikon:ikonAksi.batal,jalankan:() => { setPesan(""); setPutusan({ ajuan,segarkan,tolak:true }); } },
-      { nama:"Setujui",ikon:ikonAksi.setujui,jalankan:() => { setPesan(""); setPutusan({ ajuan,segarkan,tolak:false }); } },
+      { nama:"Tolak",ikon:ikonAksi.batal,jalankan:() => buka(ajuan, segarkan, true) },
+      { nama:"Setujui",ikon:ikonAksi.setujui,jalankan:() => buka(ajuan, segarkan, false) },
     ] : []} />
     {putusan && <DialogPutusan pilihan={putusan} tutup={() => setPutusan(undefined)}
       selesai={(p) => { setPutusan(undefined); setPesan(p); }} />}

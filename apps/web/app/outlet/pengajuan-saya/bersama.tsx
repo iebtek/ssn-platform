@@ -17,6 +17,7 @@ import { formatTanggal, formatRupiah } from "../../central-kitchen/_bersama/isia
 import { StatusWallet, labelStatusWallet } from "../../_finance/status-wallet";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
 import { bucketPengajuan, daftarPengajuan, labelJenisPengajuan, namaRincian, rpcPengajuan, statusPengajuan, type Pengajuan } from "./data";
 
 const bulanWIB = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
@@ -26,8 +27,9 @@ export function StatusPengajuan({ nilai }: { nilai: Pengajuan["status"] }) {
   return <Status nilai={nilai} varian={varian[nilai]} />;
 }
 
-export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
+export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan }: {
   ajuan: Pengajuan; tutup: () => void; judul: string; children?: ReactNode; kaki?: ReactNode;
+  keputusan?: { pemicu: HTMLElement | null };
 }) {
   const [galatBukti, setGalatBukti] = useState("");
   const bukti = [...ajuan.bukti, ...(ajuan.bukti_tf ? [ajuan.bukti_tf] : [])];
@@ -41,20 +43,37 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
       setGalatBukti("Bukti belum bisa dibuka. Coba lagi.");
     } else tab.location.replace(data.signedUrl);
   }
+  const jenis = labelJenisPengajuan[ajuan.jenis] + " · " + namaRincian(ajuan);
+  const identitas = ajuan.nomor + " · " + formatNamaOrang(ajuan.nama) + " · " + formatTanggal(ajuan.tanggal);
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
-      <DialogHeader className="border-b pb-4 text-left">
+    <DialogContent showCloseButton={false}
+      onCloseAutoFocus={keputusan?.pemicu ? (event) => {
+        event.preventDefault();
+        keputusan.pemicu?.focus();
+      } : undefined}
+      className={keputusan
+        ? wadahKeputusan
+        : "max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden"}>
+      <DialogHeader className={keputusan ? kepalaKeputusan : "border-b pb-4 text-left"}>
         <DialogTitle>{judul}</DialogTitle>
-        <DialogDescription>{ajuan.nomor} · {formatNamaOrang(ajuan.nama)} · {formatTanggal(ajuan.tanggal)}</DialogDescription>
+        {keputusan && <StatusPengajuan nilai={ajuan.status} />}
+        <DialogDescription className={keputusan ? "sr-only" : undefined}>{identitas}</DialogDescription>
       </DialogHeader>
-      <div className="min-w-0 space-y-3 overflow-y-auto">
-        <StatusPengajuan nilai={ajuan.status} />
-        <p>{labelJenisPengajuan[ajuan.jenis]} · {namaRincian(ajuan)}</p>
+      <div className={keputusan ? isiKeputusan : "min-w-0 space-y-3 overflow-y-auto"}>
+        {keputusan ? <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+          <dt className="text-muted-foreground">Pengaju</dt><dd className="wrap-anywhere font-semibold">{formatNamaOrang(ajuan.nama)}</dd>
+          <dt className="text-muted-foreground">No. pengajuan</dt><dd className="wrap-anywhere">{ajuan.nomor}</dd>
+          <dt className="text-muted-foreground">Tanggal</dt><dd>{formatTanggal(ajuan.tanggal)}</dd>
+          <dt className="text-muted-foreground">Jenis</dt><dd className="wrap-anywhere">{jenis}</dd>
+        </dl> : <><StatusPengajuan nilai={ajuan.status} /><p>{jenis}</p></>}
         {ajuan.masuk && ajuan.pulang && <p>{ajuan.masuk.slice(0, 5)}–{ajuan.pulang.slice(0, 5)}</p>}
         {ajuan.nama_absen && <p>Yang tidak masuk · {formatNamaOrang(ajuan.nama_absen)}</p>}
         {ajuan.nama_penerima && <p>Penerima · {formatNamaOrang(ajuan.nama_penerima)}</p>}
         {ajuan.nominal !== null && <p>Nominal · {formatRupiah(ajuan.nominal)}</p>}
-        <p className="whitespace-pre-wrap break-words">{ajuan.alasan}</p>
+        {keputusan ? <div className="rounded-lg bg-muted p-3">
+          <p className="font-semibold">Alasan pengaju</p>
+          <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{ajuan.alasan}</p>
+        </div> : <p className="whitespace-pre-wrap break-words">{ajuan.alasan}</p>}
         {ajuan.info && <p>{ajuan.info}</p>}
         {ajuan.wallet_galat && <PesanInduk gagal>{ajuan.wallet_galat}</PesanInduk>}
         {ajuan.catatan && <p className="whitespace-pre-wrap break-words">Catatan · {ajuan.catatan}</p>}
@@ -64,7 +83,9 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki }: {
         {galatBukti && <PesanInduk gagal>{galatBukti}</PesanInduk>}
         {children}
       </div>
-      <DialogFooter className="border-t pt-4">{kaki ?? <Button variant="outline" onClick={tutup}>Tutup</Button>}</DialogFooter>
+      <DialogFooter className={keputusan ? kakiKeputusan : "border-t pt-4"}>
+        {kaki ?? <Button variant="outline" onClick={tutup}>Tutup</Button>}
+      </DialogFooter>
     </DialogContent>
   </Dialog>;
 }

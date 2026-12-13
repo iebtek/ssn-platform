@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState, type FormEvent } from "react";
+import { Suspense, useId, useRef, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { formatNamaOrang, formatRupiah } from "@ssn/domain";
@@ -15,7 +15,8 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
+import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
 import { useAkses } from "../../masuk/sesi";
 import { jamTampil, tanggalWibAbsen } from "../../_hrd/absensi/data";
 import { LabelShiftFreelance, statusFreelance } from "../../outlet/freelance/status";
@@ -51,6 +52,8 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
   const [catatan, setCatatan] = useState("");
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const proses = useRef(false);
+  const idForm = useId();
   const [tanggal, setTanggal] = useState(tanggalWibAbsen.format(new Date(putusan.shift.masuk)));
   const [jam, setJam] = useState("");
   const { tindakan } = putusan;
@@ -59,7 +62,8 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
   const label = tindakan === "setuju" ? "Setujui" : tindakan === "tolak" ? "Tolak" : "Simpan";
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (sibuk) return;
+    if (proses.current || (alasanWajib && !catatan.trim()) || (manual && (!tanggal || !jam))) return;
+    proses.current = true;
     setSibuk(true);
     setGalat("");
     try {
@@ -69,30 +73,60 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Keputusan belum tersimpan.");
     } finally {
+      proses.current = false;
       setSibuk(false);
     }
   }
+  if (!manual) return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
+    <DialogContent showCloseButton={false} className={wadahKeputusan}>
+      <DialogHeader className={kepalaKeputusan}>
+        <DialogTitle>{label} shift freelance</DialogTitle>
+        <LabelShiftFreelance status={putusan.shift.status} />
+        <DialogDescription className="sr-only">Keputusan atas shift freelance.</DialogDescription>
+      </DialogHeader>
+      <form id={idForm} className={isiKeputusan} onSubmit={simpan}>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2">
+          <dt className="text-muted-foreground">Freelance</dt><dd className="wrap-anywhere font-semibold">{formatNamaOrang(putusan.shift.nama)}</dd>
+          <dt className="text-muted-foreground">Outlet</dt><dd className="wrap-anywhere">{putusan.shift.outlet}</dd>
+          <dt className="text-muted-foreground">Tanggal</dt><dd>{formatTanggal(tanggal)}</dd>
+          <dt className="text-muted-foreground">Jam masuk</dt><dd>{jamTampil(putusan.shift.masuk)} WIB</dd>
+          <dt className="text-muted-foreground">Jam pulang</dt><dd>{putusan.shift.pulang ? jamTampil(putusan.shift.pulang) + " WIB" : "—"}</dd>
+        </dl>
+        <p className="rounded-lg bg-muted p-3 wrap-anywhere">{temuanShift(putusan.shift)}</p>
+        <label className="grid gap-1 text-sm">{alasanWajib ? "Alasan penolakan" : "Catatan (opsional)"}
+          <Textarea rows={3} maxLength={500} required={alasanWajib} value={catatan}
+            disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
+        </label>
+        {galat && <PesanInduk gagal>{galat}</PesanInduk>}
+      </form>
+      <DialogFooter className={kakiKeputusan}>
+        <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
+        <TombolAksi aksi={alasanWajib ? "batal" : "setujui"} utama type="submit" form={idForm}
+          disabled={sibuk || (alasanWajib && !catatan.trim())}>{label}</TombolAksi>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>;
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false}>
-      <DialogTitle>{manual ? "Isi jam pulang manual" : label + " shift freelance"}</DialogTitle>
+      <DialogTitle>Isi jam pulang manual</DialogTitle>
       <DialogDescription>{formatNamaOrang(putusan.shift.nama)} · {putusan.shift.outlet}
-        {manual && (" · Masuk " + formatTanggal(tanggalWibAbsen.format(new Date(putusan.shift.masuk))) + " " + jamTampil(putusan.shift.masuk) + " WIB")}
+        {" · Masuk " + formatTanggal(tanggalWibAbsen.format(new Date(putusan.shift.masuk))) + " " + jamTampil(putusan.shift.masuk) + " WIB"}
       </DialogDescription>
       <form className="grid gap-4" onSubmit={simpan}>
-        {manual && <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <Isian label="Tanggal pulang"><PilihTanggal nilai={tanggal} ubah={setTanggal} disabled={sibuk} /></Isian>
           <Isian label="Jam pulang (WIB)"><Input type="time" value={jam} required
             onChange={(e) => setJam(e.target.value)} disabled={sibuk} /></Isian>
-        </div>}
-        <Isian label={manual ? "Alasan pulang manual" : alasanWajib ? "Alasan penolakan" : "Catatan"}>
-          <Textarea maxLength={500} required={alasanWajib} value={catatan}
+        </div>
+        <Isian label="Alasan pulang manual">
+          <Textarea maxLength={500} required value={catatan}
             disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
         </Isian>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
         <DialogFooter>
           <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
-          <TombolAksi aksi={manual ? "simpan" : alasanWajib ? "batal" : "setujui"} utama type="submit"
-            disabled={sibuk || (alasanWajib && !catatan.trim()) || (manual && (!tanggal || !jam))}>{label}</TombolAksi>
+          <TombolAksi aksi="simpan" utama type="submit"
+            disabled={sibuk || !catatan.trim() || !tanggal || !jam}>Simpan</TombolAksi>
         </DialogFooter>
       </form>
     </DialogContent>
