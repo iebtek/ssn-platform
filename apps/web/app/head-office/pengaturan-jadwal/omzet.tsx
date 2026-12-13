@@ -9,10 +9,10 @@ import { bulanAcuanJadwal } from "../../../../../packages/domain/src/hrd/kebutuh
 import { formatRupiah } from "../../central-kitchen/_bersama/format-rupiah";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat } from "../../central-kitchen/_bersama/muat";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { Status } from "../../central-kitchen/_bersama/tabel";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { labelBulanJadwal, useBulanJadwal } from "./bulan";
+import { useBulanJadwal } from "./bulan";
 import { angkaLokal, periksaRPC } from "./data";
 import type { bacaBerkasMajoo } from "./baca-majoo";
 import { TabelJadwal, type LayarTab, type PesanJadwal } from "./tabel-jadwal";
@@ -126,9 +126,7 @@ export function Omzet(layar: LayarTab) {
       ],
     };
   });
-  const opsi = [...new Set([acuan, bulan, ...bulan_omzet])].sort().reverse().map((value) => ({
-    value, label: labelBulanJadwal(value),
-  }));
+  const opsi = [...new Set([acuan, bulan, ...bulan_omzet])];
 
   return <TabelJadwal layar={layar} sibuk={sibuk} pesan={pesan} edit={sedangPratinjau && bolehSimpan ? {
     berubah: true, buang: () => setDaftar([]), simpan: () => void simpan(),
@@ -156,7 +154,7 @@ export function Omzet(layar: LayarTab) {
         onClick={(e) => bukaPanduan(e.currentTarget)}>Pilih berkas Majoo</TombolAksi>,
     } : undefined,
     toolbar: <>
-      {!sedangPratinjau && <Pilihan label="Periode omzet" value={bulan} ubah={pilihBulan} opsi={opsi} className="w-auto" />}
+      {!sedangPratinjau && <PilihBulan label="Periode omzet" nilai={bulan} ubah={pilihBulan} opsi={opsi} />}
       {boleh_ubah && <TombolAksi aksi="import" disabled={sibuk} onClick={(e) => bukaPanduan(e.currentTarget)}>Pilih berkas Majoo</TombolAksi>}
       {sedangPratinjau && !bolehSimpan && <TombolAksi aksi="batal" disabled={sibuk}
         onClick={() => setDaftar([])}>Batal</TombolAksi>}

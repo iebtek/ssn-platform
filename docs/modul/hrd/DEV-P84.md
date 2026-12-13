@@ -28,3 +28,7 @@ Header penyesuaian menyisakan tenggat TF 2. Tarif umum memakai isian Rupiah yang
 ## 5 · Jam kerja
 
 Modal mengikuti kartu informasi M4 dan tetap memakai dialog pengaturan jam yang sudah ada. Tautan Pengaturan gaji memakai konfirmasi Buang perubahan bila isian diedit. Saat simpan, `mode_lembur` diturunkan dari lokasi (00 CK per jam, Outlet per hari) dan `nominal_lembur` mengambil nominal versi pada tanggal tujuan, lalu versi yang sedang diedit, lalu 0 bila tidak ada versi. Ini mempertahankan nominal lama tanpa meminta pengguna mengisinya kembali. Rumus gaji tetap mengambil tarif dari Pengaturan gaji.
+
+## 6 · Pemilih bulan
+
+Omzet Majoo dan Tanggal merah memakai popup M3 bersama, dengan pemicu dan panah seperti pemilih tanggal di daftar CK. Tanggal merah tetap menawarkan 12 bulan sebelum dan sesudah bulan ini. Omzet tetap menawarkan bulan acuan, bulan hasil impor, dan bulan dengan data tersimpan. Pemilih Gaji mempertahankan dua pemilih Bulan dan Tahun sesuai mockup Periode gaji, dengan rentang historis berbeda.
