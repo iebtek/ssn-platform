@@ -24,7 +24,7 @@ $$;
 with akun_uji as (
   insert into public.undangan(alamat,peran)
   select 'qa-p48-'||kode||chr(64)||'example.test',peran::public.peran
-  from (values ('crew','crew'),('lain','crew'),('hrd','hrd'),('manager','manager'),('finance','finance')) a(kode,peran)
+  from (values ('crew','crew'),('lain','crew'),('hrd','hrd'),('manager','manager'),('finance','finance'),('owner','owner')) a(kode,peran)
   returning alamat
 )
 insert into auth.users(id,email,raw_app_meta_data)
@@ -94,8 +94,17 @@ select is(hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"atri
 select throws_ok($$select hrd_p48_putus_foto(jsonb_build_array(pg_temp.foto('P48-crew')||'{"revisi":null}'),'ok')$$,
   'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Putusan foto menolak revisi basi');
 select ok(hrd_p48_rekap(date_trunc('month',pg_temp.hari()::timestamp)::date) ? 'orang','Rekap bulanan tersedia');
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select set_config('p88.bukti_awal',jsonb_build_array(pg_temp.foto('P48-lain'),pg_temp.foto('P48-lembur'))::text,true);
+select is(hrd_p48_putus_foto(current_setting('p88.bukti_awal')::jsonb,'ok'),2,
+  'Owner bisa memutus foto beberapa baris memakai akunnya sendiri');
+select throws_ok($$select hrd_p48_putus_foto(current_setting('p88.bukti_awal')::jsonb,'ok')$$,
+  'P0001','Bukti sudah berubah atau terkunci. Muat ulang daftar.','Pengiriman ganda tidak membuat putusan kedua');
+
 
 reset role;
+select is((select count(*) from hrd.p48_putusan where jenis='foto' and akun=pg_temp.uid('owner')),2::bigint,
+  'Jejak batch menyimpan satu putusan per baris dan akun Owner sebenarnya');
 select is((select status from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),'foto_ditolak','Penolakan foto muncul di kontrak Riwayat');
 select is((select atribut from hrd.riwayat_periksa('P48-crew',pg_temp.hari())),array['Topi'],'Riwayat menerima atribut');
 select ok((select akun=pg_temp.uid('hrd') and alasan='Alasan foto uji' from hrd.p48_putusan

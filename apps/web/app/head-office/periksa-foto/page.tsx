@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
@@ -32,7 +32,7 @@ function FotoKecil({ row, jenis, buka }: { row: FotoAbsen; jenis: BuktiAbsen["je
 
 function DaftarFoto() {
   const akses = useAkses();
-  const bolehPutus = akses.status === "aktif" && akses.peran === "hrd";
+  const bolehPutus = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner");
   const query = useSearchParams();
   const hari = hariIni();
   const awalBulan = bulan(hari, 0);
@@ -52,6 +52,7 @@ function DaftarFoto() {
   const [lihat, setLihat] = useState<{ row: FotoAbsen; jenis: BuktiAbsen["jenis"] }>();
   const [tolak, setTolak] = useState<FotoAbsen[]>([]);
   const [sibuk, setSibuk] = useState(false);
+  const sedangSimpan = useRef(false);
   const [umpanBalik, setUmpanBalik] = useState<{ teks: string; gagal: boolean }>();
   const semua = hasil.data ?? [];
   const namaTempat = (row: FotoAbsen) => labelOutlet(row.outlet_id,row.outlet);
@@ -60,19 +61,25 @@ function DaftarFoto() {
   const masih = baris.filter((r) => r.status === "belum" && !r.terkunci);
   function bersihkan() { setPage(1); setCentang([]); }
   async function simpan(rows: readonly FotoAbsen[], putusan: "ok" | "tolak", alasan?: string) {
+    if (sedangSimpan.current || !bolehPutus || !rows.length) return;
+    sedangSimpan.current = true;
+    setSibuk(true);
     setUmpanBalik(undefined);
-    const jumlah = await putusFotoAbsen(rows,putusan,alasan);
-    setLihat(undefined);
-    setTolak([]);
-    setCentang([]);
-    hasil.segarkan();
-    setUmpanBalik({ teks: formatNumber(jumlah) + " pemeriksaan foto tersimpan.", gagal: false });
+    try {
+      const jumlah = await putusFotoAbsen(rows,putusan,alasan);
+      setLihat(undefined);
+      setTolak([]);
+      setCentang([]);
+      setUmpanBalik({ teks: formatNumber(jumlah) + " pemeriksaan foto tersimpan.", gagal: false });
+    } finally {
+      hasil.segarkan();
+      sedangSimpan.current = false;
+      setSibuk(false);
+    }
   }
   async function ok(rows: FotoAbsen[]) {
-    setSibuk(true);
     try { await simpan(rows,"ok"); }
     catch (e) { setUmpanBalik({ teks: e instanceof Error ? e.message : "Putusan foto belum bisa disimpan.", gagal: true }); }
-    finally { setSibuk(false); }
   }
   const buka = (row: FotoAbsen, jenis: BuktiAbsen["jenis"]) => setLihat({ row,jenis });
   const mintaTolak = (rows: FotoAbsen[]) => { setUmpanBalik(undefined); setTolak(rows); };
@@ -105,8 +112,8 @@ function DaftarFoto() {
         const terlaluBanyak = rows.reduce((n,r) => n + r.bukti.length, 0) > batasFoto;
         return <>
           {terlaluBanyak && <span role="status" className="text-sm text-warning-foreground">Maksimal 60 foto sekali simpan.</span>}
-          <TombolAksi aksi="batal" disabled={sibuk || terlaluBanyak} onClick={() => mintaTolak(rows)}>Tolak terpilih</TombolAksi>
-          <TombolAksi aksi="setujui" utama disabled={sibuk || terlaluBanyak} onClick={() => void ok(rows)}>OK terpilih</TombolAksi>
+          <TombolAksi aksi="batal" disabled={sibuk || hasil.menyegarkan || terlaluBanyak || !rows.length} onClick={() => mintaTolak(rows)}>Tolak terpilih</TombolAksi>
+          <TombolAksi aksi="setujui" utama disabled={sibuk || hasil.menyegarkan || terlaluBanyak || !rows.length} onClick={() => void ok(rows)}>OK terpilih</TombolAksi>
         </>;
       } } : undefined}
       rows={baris.map((r) => {
