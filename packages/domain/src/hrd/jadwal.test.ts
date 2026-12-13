@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hitungJadwal, periksaJadwal, pekanDrafJadwal, statusPerbandinganJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
+import { cakupanPekanDraf, hitungJadwal, periksaJadwal, pekanDrafJadwal, statusPerbandinganJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
 
 const anggota: AnggotaJadwal = {
   id: "UJI-01", nama: "Karyawan Uji", jabatan: "Staff", outlet_asal: "01",
@@ -11,6 +11,11 @@ it.each([[0, 0, "Pas"], [0, null, null], [2, 3, "Kurang"], [4, 3, "Lebih"]] as c
     expect(statusPerbandinganJadwal(terjadwal, kebutuhan)).toBe(status);
   },
 );
+
+it("menyatakan rentang berlaku terpisah dari tujuh hari simulasi lintas bulan", () => {
+  expect(cakupanPekanDraf("2026-12-28", "2027-01-01")).toEqual({ akhir: "2027-01-03", sampai: "2026-12-31" });
+  expect(cakupanPekanDraf("2026-12-14", null)).toEqual({ akhir: "2026-12-20", sampai: null });
+});
 
 describe("jadwal Outlet P49", () => {
   it("memilih tanggal terdekat, lalu revisi terbaru pada tanggal sama", () => {

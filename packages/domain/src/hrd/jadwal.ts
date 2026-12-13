@@ -40,6 +40,12 @@ export function pekanDrafJadwal(mulai: string, versiBerikutnya: string | null) {
   });
 }
 
+export function cakupanPekanDraf(mulai: string, berikut: string | null) {
+  const geser = (tanggal: string, hari: number) =>
+    new Date(Date.parse(tanggal + "T00:00:00Z") + hari * 86_400_000).toISOString().slice(0, 10);
+  return { akhir: geser(mulai, 6), sampai: berikut ? geser(berikut, -1) : null };
+}
+
 export function jumlahHariMasuk(pola: string) {
   return [...pola].filter((hari) => hari === "1").length;
 }

@@ -51,10 +51,8 @@ function CatatanOrang({ nama, catatan }: {
   </Popover>;
 }
 
-export function TabelPola({ anggota, cari, hapusCari, aksiKosong, jumlah, diLuarDraf, catatan, butuh, ubah, keluarkan, sibuk }: {
+export function TabelPola({ anggota, aksiKosong, jumlah, diLuarDraf, catatan, butuh, ubah, keluarkan, sibuk }: {
   anggota: AnggotaJadwal[];
-  cari: string;
-  hapusCari: () => void;
   aksiKosong?: ReactNode;
   jumlah: number[];
   diLuarDraf: readonly (string | null)[];
@@ -64,9 +62,6 @@ export function TabelPola({ anggota, cari, hapusCari, aksiKosong, jumlah, diLuar
   keluarkan?: (index: number) => void;
   sibuk: boolean;
 }) {
-  const kata = cari.trim().toLowerCase();
-  const ditampilkan = anggota.map((orang, index) => ({ orang, index }))
-    .filter(({ orang }) => orang.nama.toLowerCase().includes(kata) || orang.id.toLowerCase().includes(kata));
   return <div className="@container min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]">
     <Table aria-label="Pola kerja mingguan" className="w-full">
       <TableHeader className="sticky top-0 z-10 bg-muted">
@@ -79,13 +74,13 @@ export function TabelPola({ anggota, cari, hapusCari, aksiKosong, jumlah, diLuar
         </TableRow>
       </TableHeader>
       <TableBody>
-        {!ditampilkan.length && <TableRow>
+        {!anggota.length && <TableRow>
           <TableCell colSpan={10 + Number(!!keluarkan)} className="h-24 text-center">
             <IsiTabelKosong judul="Belum ada orang di jadwal" catatan="Tambah orang untuk mulai menyusun jadwal."
-              aksi={aksiKosong} reset={!!kata && hapusCari} />
+              aksi={aksiKosong} />
           </TableCell>
         </TableRow>}
-        {ditampilkan.map(({ orang, index }) => {
+        {anggota.map((orang, index) => {
           const nama = orang.nama || orang.id;
           return <TableRow key={orang.id + ":" + index} className="group">
             <TableCell className="sticky left-0 z-[1] bg-background group-hover:bg-muted">
