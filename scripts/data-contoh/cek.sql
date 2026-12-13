@@ -41,6 +41,8 @@ pasangan AS (
     ) THEN 'kosong' ELSE 'terisi' END,
     'terdampak',coalesce(d.jumlah,0)
   ) AS status FROM bulan b LEFT JOIN dampak d USING (bulan)
+), berkah_diatur AS (
+  SELECT b.bulan FROM hrd.berkah_bulan b WHERE hrd.berkah_outlet_diatur(b.bulan)
 ), status_lokasi AS (
   SELECT l.id,json_build_object(
     'aktif',l.aktif,
@@ -67,6 +69,12 @@ SELECT json_build_object(
     AND split_part(o.name,'/',1)=md5('P83:foto')::uuid::text),
   'foto_kurang',(SELECT count(*) FROM foto f WHERE NOT EXISTS (
     SELECT FROM storage.objects o WHERE (o.bucket_id,o.name)=('hrd-absensi',f.jalur))),
+  'seblak_berkah',json_build_object(
+    'bulan_diatur',(SELECT count(*) FROM berkah_diatur),
+    'voucher_belum_dikunci',(SELECT count(*) FROM berkah_diatur b
+      CROSS JOIN LATERAL hrd.berkah_jendela(b.bulan) j WHERE NOT EXISTS (
+        SELECT FROM hrd.berkah_voucher v WHERE (v.bulan,v.voucher)=(b.bulan,j.voucher)
+      ))),
   'lokasi',(SELECT json_object_agg(id,status ORDER BY id) FROM status_lokasi),
   'bulan',(SELECT json_object_agg(to_char(bulan,'YYYY-MM'),status ORDER BY bulan) FROM pengaturan)
 );

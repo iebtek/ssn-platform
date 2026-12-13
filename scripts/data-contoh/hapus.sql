@@ -1,5 +1,6 @@
 DO $$
 BEGIN
+  PERFORM pg_advisory_xact_lock(152612150056); -- Kunci yang dipakai hrd.berkah_kunci().
   PERFORM hrd.p48_kunci_periode(date '2026-11-01');
   PERFORM hrd.p48_kunci_periode(date '2026-12-01');
   PERFORM pg_advisory_xact_lock(4900,hashtext(o.id))
@@ -30,7 +31,22 @@ UNION ALL
 SELECT 'jadwal',v.id::text FROM hrd.jadwal_outlet_versi v
 WHERE v.id BETWEEN -830005 AND -830000 AND v.alasan='[P83] Jadwal contoh' AND v.berlaku_mulai=date '2026-11-01'
 UNION ALL
-SELECT 'karyawan',id FROM p83_orang;
+SELECT 'karyawan',id FROM p83_orang
+UNION ALL
+SELECT 'berkah_hasil',h.id::text FROM hrd.berkah_hasil h JOIN p83_orang p ON p.id=h.karyawan_id
+UNION ALL
+SELECT 'berkah_review',r.id::text FROM hrd.berkah_review r
+JOIN hrd.berkah_hasil h ON h.id=r.hasil_id JOIN p83_orang p ON p.id=h.karyawan_id;
+
+CREATE TEMP TABLE p83_berkah_hapus ON COMMIT DROP AS
+SELECT h.id FROM hrd.berkah_hasil h JOIN p83_orang p ON p.id=h.karyawan_id
+WHERE h.dibayar_pada IS NULL
+  AND NOT EXISTS (SELECT FROM hrd.p57_transfer t WHERE t.voucher_id=h.id)
+  AND NOT EXISTS (SELECT FROM hrd.p57_salin_rekening t WHERE t.voucher_id=h.id)
+FOR UPDATE OF h;
+
+DELETE FROM hrd.berkah_review r USING p83_berkah_hapus h WHERE r.hasil_id=h.id;
+DELETE FROM hrd.berkah_hasil r USING p83_berkah_hapus h WHERE r.id=h.id;
 
 DELETE FROM hrd.pengajuan a USING p83_hapus h
 WHERE h.jenis='pengajuan' AND h.id=a.id::text
@@ -88,12 +104,14 @@ WITH sisa AS (
     WHEN 'absen' THEN EXISTS (SELECT FROM hrd.absen_kejadian a WHERE a.id=h.id::uuid)
     WHEN 'pengajuan' THEN EXISTS (SELECT FROM hrd.pengajuan a WHERE a.id=h.id::uuid)
     WHEN 'jadwal' THEN EXISTS (SELECT FROM hrd.jadwal_outlet_versi a WHERE a.id=h.id::bigint)
+    WHEN 'berkah_hasil' THEN EXISTS (SELECT FROM hrd.berkah_hasil a WHERE a.id=h.id::bigint)
+    WHEN 'berkah_review' THEN EXISTS (SELECT FROM hrd.berkah_review a WHERE a.id=h.id::bigint)
     ELSE EXISTS (SELECT FROM hrd.karyawan a WHERE a.id=h.id) END AS terkunci
   FROM p83_hapus h
 ), jumlah AS (
   SELECT j.jenis,count(*) FILTER (WHERE s.terkunci) AS dipertahankan,
     count(*) FILTER (WHERE NOT s.terkunci) AS dihapus
-  FROM (VALUES ('absen'),('pengajuan'),('jadwal'),('karyawan')) j(jenis) LEFT JOIN sisa s USING (jenis)
+  FROM (VALUES ('absen'),('pengajuan'),('jadwal'),('karyawan'),('berkah_hasil'),('berkah_review')) j(jenis) LEFT JOIN sisa s USING (jenis)
   GROUP BY j.jenis
 )
 SELECT json_build_object('hapus',json_object_agg(jenis,json_build_object(
