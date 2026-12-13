@@ -124,7 +124,7 @@ function DaftarFoto() {
           sel: [
             <div key="nama" className="min-w-0"><TeksSel bukaSaatDiketuk className="max-w-24 sm:max-w-52">{r.nama}</TeksSel>
               <TeksSel className="block max-w-24 text-xs text-muted-foreground sm:max-w-52">{namaTempat(r)}</TeksSel></div>,
-            <Status key="status" nilai={labelStatusFoto[r.status]} varian={{ belum: "Menunggu", ok: "Selesai", ditolak: "Void" }[r.status] as "Menunggu" | "Selesai" | "Void"} />,
+            <Status key="status" nilai={labelStatusFoto[r.status]} />,
             labelHari(r.tanggal),
             <FotoKecil key="masuk" row={r} jenis="masuk" buka={() => buka(r,"masuk")} />,
             <FotoKecil key="pulang" row={r} jenis="pulang" buka={() => buka(r,"pulang")} />,

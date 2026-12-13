@@ -28,6 +28,8 @@ const status = {
   Dipacking: [Package, kuning],
   "Menunggu packing": [Package, kuning],
   Selesai: [CircleCheck, hijau],
+  "Selesai · OK": [CircleCheck, hijau],
+  Ditolak: [Ban, merah],
   Gagal: [TriangleAlert, merah],
   "Belum diisi": [CircleMinus, netral],
   Terkirim: [Send, netral],
