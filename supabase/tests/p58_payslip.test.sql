@@ -144,5 +144,57 @@ select is((select count(*) from hrd.p54_slip_resmi where karyawan_id='P58-A'),0:
   'RLS menutup jalur milik sendiri setelah resign');
 reset role;
 
+
+-- Tanggal resmi berubah melalui operasi P57 biasa, termasuk setelah tutup.
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat,bank)
+values ('P58-TANGGAL','01','Crew Uji Tanggal P58','Staff',true,true,pg_temp.bulan()-40,'Bank Contoh');
+insert into hrd.karyawan_rahasia(karyawan_id,nomor_rekening) values('P58-TANGGAL',repeat('7',8));
+insert into storage.objects(bucket_id,name)
+select 'hrd-bukti-transfer',pg_temp.uid('finance')||'/'||nama
+from unnest(array['tanggal-awal.pdf','tanggal-bukti.pdf','tanggal-ganti.pdf','tanggal-ulang.pdf']) nama;
+
+create function pg_temp.bayar_tanggal(kode text,tanggal date,bukti text) returns jsonb language sql stable as $$
+  select pg_temp.bayar()||jsonb_build_object('id',pg_temp.uid(kode),'karyawan_id','P58-TANGGAL',
+    'tanggal',tanggal,'bukti',pg_temp.uid('finance')||'/'||bukti)
+$$;
+create function pg_temp.slip_tanggal() returns hrd.p54_slip_resmi language sql stable as $$
+  select s from hrd.p54_slip_resmi s where (s.bulan,s.karyawan_id)=(pg_temp.bulan(),'P58-TANGGAL')
+  order by s.versi desc limit 1
+$$;
+select is(hrd_p58_bayar_tf2(pg_temp.bayar_tanggal('tanggal-awal',pg_temp.bulan(),'tanggal-awal.pdf'),
+  pg_temp.isi('P58-TANGGAL',40000)),pg_temp.uid('tanggal-awal'),'TF 2 awal menerbitkan slip untuk uji koreksi tanggal');
+
+-- Simulasikan slip lama yang terbit sebelum penjagaan tanggal dipasang.
+update hrd.p54_slip_resmi set isi=jsonb_set(isi,'{tanggalTf2}',to_jsonb(pg_temp.bulan()-1))
+where karyawan_id='P58-TANGGAL';
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('P58-TANGGAL',pg_temp.isi('P58-TANGGAL',40000)))#>>'{P58-TANGGAL,versi}')::int,
+  2,'Perbandingan slip menerbitkan revisi saat hanya tanggal TF 2 yang berubah');
+select is((pg_temp.slip_tanggal()).isi->>'tanggalTf2',pg_temp.bulan()::text,'Revisi mencatat tanggal TF 2 resmi');
+
+insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
+values(pg_temp.bulan(),pg_temp.uid('owner'),'uji','{"orang":[]}','{}');
+select pg_temp.sebagai('finance');
+select lives_ok($$select hrd_p57_ganti_bukti(jsonb_build_object('id',pg_temp.uid('tanggal-awal'),
+  'tanggal',pg_temp.bulan(),'biaya_admin',2500,'versi_bukti',pg_temp.uid('finance')||'/tanggal-awal.pdf',
+  'bukti',pg_temp.uid('finance')||'/tanggal-bukti.pdf'))$$,'Ganti berkas bukti saja tetap berhasil');
+select is((pg_temp.slip_tanggal()).versi,2,'Ganti berkas dengan tanggal yang sama tidak menambah versi');
+select lives_ok($$select hrd_p57_ganti_bukti(jsonb_build_object('id',pg_temp.uid('tanggal-awal'),
+  'tanggal',pg_temp.bulan()+1,'biaya_admin',2500,'versi_bukti',pg_temp.uid('finance')||'/tanggal-bukti.pdf',
+  'bukti',pg_temp.uid('finance')||'/tanggal-ganti.pdf'))$$,'Ganti tanggal TF 2 tetap berhasil setelah tutup');
+select is((pg_temp.slip_tanggal()).versi,3,'Ganti tanggal dengan nominal sama menambah versi');
+select is((pg_temp.slip_tanggal()).isi->>'tanggalTf2',(pg_temp.bulan()+1)::text,'Tanggal terbaru tampil di versi ketiga');
+select pg_temp.sebagai('owner');
+select is(fin_wallet_p44_tindakan(jsonb_build_object('jenis','karyawan','id',pg_temp.uid('tanggal-awal'),
+  'aksi','batal','alasan','Uji bayar ulang P58')),1,'Pembatalan lewat jalur P57 tetap berhasil');
+select is((pg_temp.slip_tanggal()).versi,3,'Pembatalan mempertahankan versi dan tanggal sebelumnya');
+select is(hrd_p58_bayar_tf2(pg_temp.bayar_tanggal('tanggal-ulang',pg_temp.bulan()+2,'tanggal-ulang.pdf'),
+  pg_temp.isi('P58-TANGGAL',40000)),pg_temp.uid('tanggal-ulang'),'Pembayaran ulang TF 2 dengan nominal sama berhasil');
+select is((pg_temp.slip_tanggal()).versi,4,'Pembayaran ulang dengan tanggal baru menambah satu versi');
+select is((pg_temp.slip_tanggal()).isi->>'tanggalTf2',(pg_temp.bulan()+2)::text,'Slip memuat tanggal pembayaran ulang');
+select is((pg_temp.slip_tanggal()).isi-'tanggalTf2',(select isi-'tanggalTf2'
+  from hrd.p54_slip_resmi where karyawan_id='P58-TANGGAL' and versi=3),
+  'Revisi tanggal mempertahankan seluruh isi slip sebelumnya');
+
 select * from finish();
 rollback;

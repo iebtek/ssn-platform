@@ -14,6 +14,7 @@
 - Rincian dan Payslip saya memakai FormatPayslip P54. PDF membuat salinan tampilan yang sama dengan pencetak A4 CK. Payslip saya memakai judul, tabel, status, aksi ikon dan pagination dari pola Riwayat absen/Supplier.
 - Aksi Gaji TF 2 memakai menu P57 dan ikon WA dari CK. Server memeriksa ulang status bayar dan keberadaan nomor saat popup dibuka. Dialog tanpa lampiran mengikuti dialog PO dan muncul dari bawah pada HP.
 - Templat awal disimpan di pengaturan database. Isian dinamisnya adalah nama panggilan, periode, dan tautan Payslip saya. Finance dapat menyunting pesan di popup untuk penerima itu. WhatsApp dibuka dengan isian siap diperiksa oleh Finance.
+- Perbaikan peninjauan memakai migrasi 20261220005806 hingga 20261220005808. Akun harus masih punya peran aktif untuk membaca slip sendiri. WA hanya tersedia jika slip sudah terbit. Perubahan tanggal resmi TF 2 menerbitkan versi yang membawa tanggal terbaru dan mempertahankan isi slip sebelumnya, termasuk setelah periode ditutup.
 - Catatan K12 diperbarui sesuai keputusan 72 A dan persetujuan Orchestrator. Migrasi P58 memakai nomor 20261220005800 hingga 20261220005805, di atas 20261220005712 yang ditemukan di main dan semua kepala cabang Codex di GitHub saat penamaan.
 
 ## Cara uji Owner di HP

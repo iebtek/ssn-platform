@@ -94,18 +94,26 @@ async function periksaRevisi(req: Request) {
   if (req.method !== "POST" || !otorisasi || req.headers.get("x-p54-retensi") !== otorisasi) {
     return new Response(null, { status: 403 });
   }
+  let tahap = "baca permintaan";
   try {
     const { bulan } = await req.json();
     if (typeof bulan !== "string" || !/^\d{4}-(0[1-9]|1[0-2])-01$/.test(bulan)) {
       return new Response(null, { status: 400 });
     }
+    tahap = "muat sumber";
     const data: DataPeriode | null = await rpc("hrd_p58_sumber_revisi", { p_bulan: bulan });
     if (data?.sumber) {
+      tahap = "hitung dan simpan revisi";
       const snapshot = siapkanRekapGaji(bulan, data.sumber, data.overlay);
       await revisiPayslip(tampilkanRekap(snapshot, data.overlay, null, data.tanda));
     }
     return new Response(null, { status: 204 });
-  } catch {
+  } catch (error) {
+    console.error("[P58] Penjadwal revisi gagal", {
+      tahap,
+      jenis: error instanceof Error ? error.name : "Galat tidak dikenal",
+      status: error instanceof GalatPeriode ? error.status : undefined,
+    });
     return new Response(null, { status: 502 });
   }
 }
