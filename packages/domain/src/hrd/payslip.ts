@@ -1,0 +1,16 @@
+import type { HasilPegawai, PegawaiTersaji } from "#domain/hrd/rekap-gaji";
+
+export type IsiPayslip = HasilPegawai & {
+  mode?: "Outlet" | "CK";
+  tanggalTf1?: string | null;
+  tanggalTf2?: string | null;
+};
+
+export type VersiPayslip = { versi: number; terbit_pada: string; isi: IsiPayslip };
+
+export function bekukanPayslip(orang: PegawaiTersaji): IsiPayslip | null {
+  const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, nominal } = orang;
+  if (!orang.bolehRinci || orang.riwayatTransfer || !hasil || !nominal) return null;
+  return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2,
+    nominalTercatat: nominal, mode: outlet_id === "00" ? "CK" : "Outlet" };
+}

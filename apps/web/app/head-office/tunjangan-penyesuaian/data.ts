@@ -25,7 +25,7 @@ export const editRupiah = (teks: string, ubah: (nominal: number) => void) => {
 
 export async function muatPenyesuaian(bulan: string) {
   const [periode, { data, error }] = await Promise.all([
-    muatPeriode(bulan), db().rpc("hrd_p55_baca", { p_bulan: bulan }),
+    muatPeriode(bulan, undefined, true), db().rpc("hrd_p55_baca", { p_bulan: bulan }),
   ]);
   if (error) throw new Error(error.message);
   return { periode, penyesuaian: data as Bacaan };

@@ -16,7 +16,7 @@ function LayarGaji() {
   const sekarang = hariIni().slice(0, 7);
   const pilih = query.get("bulan");
   const bulan = (bulanValid(pilih) && pilih >= "1900-01" && pilih <= sekarang ? pilih : sekarang) + "-01";
-  const ambil = useCallback(() => muatPeriode(bulan), [bulan]);
+  const ambil = useCallback(() => muatPeriode(bulan, undefined, true), [bulan]);
   const hasil = useMuatDaftar(ambil);
   const karyawan = query.get("karyawan");
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">

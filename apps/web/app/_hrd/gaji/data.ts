@@ -11,9 +11,9 @@ export const urlPeriode = (bulan: string, layar?: "rekap", karyawan?: string) =>
   new URLSearchParams({ bulan: bulan.slice(0, 7), ...(layar ? { layar } : {}), ...(karyawan ? { karyawan } : {}) });
 export const rupiahGaji = (nilai?: number | null) => nilai == null ? "—" : formatRupiah(nilai);
 
-export async function muatPeriode(bulan: string, tanda?: string): Promise<PeriodeGajiTersaji> {
+export async function muatPeriode(bulan: string, tanda?: string, cekRevisi = false): Promise<PeriodeGajiTersaji> {
   const { data, error } = await db().functions.invoke("periode-gaji", {
-    body: { bulan, aksi: tanda ? "tutup" : "baca", tanda },
+    body: { bulan, aksi: tanda ? "tutup" : "baca", tanda, cekRevisi },
   });
   if (error) {
     const konteks = "context" in error && error.context instanceof Response ? error.context : null;
