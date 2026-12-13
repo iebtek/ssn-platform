@@ -19,6 +19,12 @@
 
 Chromium 360 dan 1280 gagal karena penjaga bilah menunggu tombol Buat dokumen di layar P55. Setelah skenario membuka periode contoh sebagai HRD dan layar memakai tata letak formulir Pengaturan gaji, kedua pemeriksaan bilah lulus dengan jarak ke dasar kartu maksimal 1 px. Sembilan skenario P55 lulus ulang di Chromium 360/1280 dan WebKit 360. Penjaga bilah P55 dilewati di WebKit sesuai cakupannya. Typecheck, lint, tes repo, dan build lulus ulang. Empat tangkapan tetap sama setelah diambil ulang.
 
+## CI 49058157765 percobaan 1
+
+WebKit shard 3/3 berhenti saat AWS ECR menjawab `Rate exceeded` pada dua percobaan unduhan image Edge Runtime. Playwright belum mulai, sehingga langkah unggah tidak menemukan `webkit-3.zip`. Bukti kegagalan berada di persiapan runner. Pengujian P55 tetap masuk cakupan pada CI ulang cabang.
+
+Jalur 2 menjalankan shard WebKit 3/3 dengan Edge Runtime lokal yang sudah tersedia. Hasilnya 194 lulus, 6 dilewati, dan 1 gagal di tes P8e3 Penjualan Central Kitchen karena pemilih menemukan dua tombol Buat dokumen saat daftar kosong. Kelima skenario P55 lulus dan arsip `webkit-3.zip` lulus pemeriksaan `unzip -tq`. Typecheck, lint, tes repo, build, dan 13 tes skrip persiapan juga lulus. Akses unduhan ECR dari runner dengan cache kosong masih menunggu CI ulang.
+
 ## Tangkapan tema terang
 
 | Layar | HP 360 px | Laptop 1280 px |
