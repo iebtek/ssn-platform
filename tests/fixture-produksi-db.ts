@@ -71,12 +71,13 @@ export async function fixtureProduksi(standar = 100, awalan = "Saus", isiKemasan
 export async function tanggalRencana(
   api: Pick<ReturnType<typeof aksesProduksi>, "rpc">,
   info: Pick<TestInfo, "parallelIndex" | "config">,
+  jarakAwal = 90,
 ) {
   const terpakai = new Set((await api.rpc<{ tanggal: string }[]>("ck_rencana", {})).map((r) => r.tanggal));
   const tanggal = new Date(hariProduksi + "T00:00:00Z");
   // P11o mulai pada H+14, P8b pada H+30. Mulai kelompok ini pada H+90.
   // Langkah sebesar jumlah pekerja menjaga setiap pekerja di slotnya saat repeat atau retry.
-  tanggal.setUTCDate(tanggal.getUTCDate() + 90 + info.parallelIndex);
+  tanggal.setUTCDate(tanggal.getUTCDate() + jarakAwal + info.parallelIndex);
   const iso = () => tanggal.toISOString().slice(0, 10);
   while (terpakai.has(iso())) tanggal.setUTCDate(tanggal.getUTCDate() + info.config.workers);
   return iso();

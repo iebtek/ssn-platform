@@ -56,6 +56,7 @@ export function PemilihKalender({
   min,
   id,
   disabled,
+  classNamePemicu,
 }: {
   nilai: Periode;
   ubah: (mulai: string, sampai: string) => void;
@@ -65,6 +66,7 @@ export function PemilihKalender({
   min?: string;
   id?: string;
   disabled?: boolean;
+  classNamePemicu?: string;
 }) {
   const hp = useSyncExternalStore(pantauLayar, layarHp, layarAwal);
   const [terbuka, aturTerbuka] = useState(false);
@@ -88,7 +90,8 @@ export function PemilihKalender({
   const teksTombol = hp && !satuTanggal && nilai[0] && nilai[1] ? ringkasHP(nilai) : teks;
   const trigger = (
     <TombolFilter id={id} type="button" variant="outline" disabled={disabled}
-      className={satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background disabled:bg-input/50 dark:disabled:bg-input/80" : "whitespace-nowrap border-dashed"}
+      className={(satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background disabled:bg-input/50 dark:disabled:bg-input/80" : "whitespace-nowrap border-dashed")
+        + (classNamePemicu ? " " + classNamePemicu : "")}
       aria-label={satuTanggal ? undefined : "Filter Tanggal" + (teksTombol === "Tanggal" ? "" : " · " + teksTombol)}>
       <CalendarDays />
       {teksTombol}

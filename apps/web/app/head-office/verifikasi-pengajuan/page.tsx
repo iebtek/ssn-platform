@@ -56,7 +56,7 @@ function Verifikasi() {
   const jenis = query.get("jenis");
   const bulan = query.get("bulan") ?? "";
   const filterAwal = {
-    jenis: jenis === "banding" ? ["Banding"] : jenis === "izin" ? ["Perizinan"] : [],
+    jenis: jenis === "banding" ? ["Banding"] : jenis === "izin" ? ["Perizinan"] : jenis === "kompensasi" ? ["Kompensasi"] : [],
     status: query.get("status") === "menunggu" ? ["Menunggu HRD"] : [],
     bulan: /^\d{4}-(0[1-9]|1[0-2])$/.test(bulan) ? bulan : "",
   };

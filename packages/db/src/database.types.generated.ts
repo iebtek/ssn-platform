@@ -779,6 +779,12 @@ isOneToOne: false
 "hrd_panduan":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_p86_jadwal_batal":
+{ Args: { "p_alasan": string; "p_outlet": string; "p_revisi": number; "p_versi": number }; Returns: undefined
+                           },
+"hrd_p86_beranda":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "hrd_p48_dashboard":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

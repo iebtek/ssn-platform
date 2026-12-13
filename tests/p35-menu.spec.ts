@@ -9,7 +9,7 @@ const menuHrd = [
   ["data-karyawan", "Data Karyawan", ["owner", "manager", "hrd"]],
   ["freelance", "Freelance", ["owner", "manager", "hrd"]],
   ["jadwal", "Jadwal", ["owner", "manager", "hrd"]],
-  ["dashboard-hrd", "Dashboard HRD", ["owner", "manager", "hrd"]],
+  ["dashboard-hrd", "Beranda HRD", ["owner", "manager", "hrd"]],
   ["rekap-absen", "Rekap absen", ["owner", "manager", "hrd"]],
   ["periksa-foto", "Periksa foto", ["owner", "manager", "hrd"]],
   ["periode-gaji", "Periode gaji", ["owner", "manager", "hrd", "finance"]],
@@ -131,7 +131,7 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
           await expect(jejak.getByRole("link")).toHaveText(["Head Office", "HRD", "Gaji"]);
           await expect(jejak.getByRole("link", { name: "Gaji" })).toHaveAttribute("href", "/head-office/periode-gaji/");
           await expect(jejak.getByRole("link", { name: "HRD" })).toHaveAttribute("href",
-            peran === "finance" ? "/head-office/periode-gaji/" : "/head-office/data-karyawan/");
+            peran === "finance" ? "/head-office/periode-gaji/" : "/head-office/dashboard-hrd/");
         }
       }
       if (peran === "logistik") {

@@ -4,6 +4,7 @@ import { dirname, resolve } from "node:path";
 import ts from "typescript";
 import { expect, test, type Page } from "@playwright/test";
 import type { PeriodeGajiTersaji } from "../packages/domain/src/hrd/rekap-gaji";
+import type { DataJadwal } from "../apps/web/app/head-office/jadwal/data";
 import type { DataBerkah } from "../apps/web/app/head-office/seblak-berkah/data";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { aksesProduksi } from "./fixture-produksi-db";
@@ -34,7 +35,6 @@ const pintu: Record<string, string> = {
   "/central-kitchen/log-produksi/": "Di luar rencana",
   "/central-kitchen/rencana-produksi/": "Buat Rencana",
   "/central-kitchen/supplier/": "Buat supplier",
-  "/head-office/broadcast/": "Buat broadcast",
 };
 const kode = "00000000-0000-4000-8000-000000000114";
 const tanggal = "2026-12-05T00:00:00+07:00";
@@ -164,9 +164,9 @@ async function buka(page: Page, path: string) {
   if (path === "/head-office/jadwal/") {
     const outlet = { id: "00", nama: "Central Kitchen" };
     await rpc(page, "hrd_jadwal_pengelola", {
-      hari_ini: "2026-12-05", boleh_ubah: true, outlet_id: outlet.id, outlet: [outlet],
-      versi: null, revisi: null, jam: null, anggota: [], calon: [],
-    });
+      hari_ini: "2026-12-05", paling_cepat: "2026-12-05", boleh_ubah: true, outlet_id: outlet.id, outlet: [outlet],
+      versi: null, versi_berikutnya: null, versi_berikutnya_id: null, revisi: null, jam: null, anggota: [], calon: [],
+    } satisfies DataJadwal);
     await rpc(page, "hrd_baca_pengaturan_jadwal", { kebutuhan: { aturan: { libur_berurutan: false } } });
     await rpc(page, "hrd_jadwal_lintas", []);
     await page.goto(path);
@@ -227,6 +227,10 @@ async function buka(page: Page, path: string) {
   }
   await page.goto(path);
   if (path === "/gaya/" || path === "/gaya/b/faktur/" || path === "/central-kitchen/inventori-stok/") return;
+  if (path === "/head-office/broadcast/") {
+    await page.getByRole("main").locator("header").getByRole("button", { name: "Buat broadcast", exact: true }).click();
+    return;
+  }
   await tombol(page, pintu[path] ?? "Buat dokumen").click();
 }
 

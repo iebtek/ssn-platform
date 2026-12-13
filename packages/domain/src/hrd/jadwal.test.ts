@@ -1,10 +1,21 @@
 import { describe, expect, it } from "vitest";
-import { hitungJadwal, periksaJadwal, pekanDrafJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
+import { cakupanPekanDraf, hitungJadwal, periksaJadwal, pekanDrafJadwal, statusPerbandinganJadwal, versiJadwalPada, type AnggotaJadwal } from "./jadwal";
 
 const anggota: AnggotaJadwal = {
   id: "UJI-01", nama: "Karyawan Uji", jabatan: "Staff", outlet_asal: "01",
   jenis_kelamin: "Perempuan", tampil: true, pola: "1111001",
 };
+
+it.each([[0, 0, "Pas"], [0, null, null], [2, 3, "Kurang"], [4, 3, "Lebih"]] as const)(
+  "membandingkan %s terjadwal dengan kebutuhan %s", (terjadwal, kebutuhan, status) => {
+    expect(statusPerbandinganJadwal(terjadwal, kebutuhan)).toBe(status);
+  },
+);
+
+it("menyatakan rentang berlaku terpisah dari tujuh hari simulasi lintas bulan", () => {
+  expect(cakupanPekanDraf("2026-12-28", "2027-01-01")).toEqual({ akhir: "2027-01-03", sampai: "2026-12-31" });
+  expect(cakupanPekanDraf("2026-12-14", null)).toEqual({ akhir: "2026-12-20", sampai: null });
+});
 
 describe("jadwal Outlet P49", () => {
   it("memilih tanggal terdekat, lalu revisi terbaru pada tanggal sama", () => {
@@ -53,8 +64,7 @@ describe("jadwal Outlet P49", () => {
       { peringatan: ["Masuk juga di Outlet 03 pada 2026-12-21", "Masuk juga di Outlet 04 pada 2027-01-04"], info: [] },
       { peringatan: ["SPV/Wakil SPV perlu masuk Jumat–Minggu"], info: ["Tidak tampil", "Jenis kelamin belum diisi", "Outlet asal 05", "6 hari/minggu"] },
     ]);
-    expect(hasil.perOutlet).toContain("Jumat tanpa karyawan perempuan");
-    expect(hasil.perOutlet).toContain("Kurang orang: Jum");
+    expect(hasil.perOutlet.hari).toContainEqual({ indeks: 4, tanpaPimpinan: true, jumatTanpaPerempuan: true, kurang: 2 });
   });
 
   it("menampilkan kode dan nama Outlet asal bila nama tersedia", () => {
@@ -76,6 +86,6 @@ describe("jadwal Outlet P49", () => {
     expect(periksa([{ ...anggota, pola: "0101111" }]).perOrang[0].peringatan).toEqual(["Dua hari libur tidak berurutan"]);
     expect(periksa([anggota, { ...anggota, nama: "", pola: "1111111" }]).perOrang[1].peringatan)
       .toEqual(["ID tidak ditemukan di Data Karyawan", "ID ganda di jadwal Outlet", "Lebih dari 6 hari/minggu"]);
-    expect(periksa([anggota]).perOutlet).toEqual([]);
+    expect(periksa([anggota]).perOutlet).toEqual({ pimpinanBelumLengkap: false, hari: [] });
   });
 });
