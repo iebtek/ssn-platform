@@ -47,3 +47,7 @@ Dialog mengikuti M1 dan memakai pola kepala, isi gulir, dan kaki dialog yang sud
 - Periode lain membuka pemilih Bulan dan Tahun yang sudah dipakai layar ini. Contoh v4 hanya menggambar pemicunya. Empat kartu angka memakai komponen ringkasan yang sudah ada, dengan ikon, nilai, dan keterangan dari data nyata.
 - Total TF 1 dan statistik transfer tetap menampilkan tanda pisah ketika data yang mendasarinya belum tersedia. Temuan Banding dan Izin tetap dihitung terpisah. Pembayaran menunggu mencakup semua sebab yang dilaporkan, bukan hanya rekening kosong. Angka contoh v4 tidak dijadikan data aplikasi.
 - Tabel Temuan tampil langsung. Tautan ke sumber mengikuti izin lama. Judul aksi mengikuti komponen tabel ringkasan, dengan tujuan tautan pada laptop dan ikon pada HP. Stepper tetap memakai komponen bersama yang juga dipakai Absenkan teman.
+
+## 10 · Kartu ringkasan
+
+Buka/tutup rincian hanya berlaku selama kartu ada di layar. Kartu mengabaikan pilihan lama yang tersimpan dan tetap memberi ruang untuk panah selama memuat. Pemilihan tab terakhir tetap mengikuti aturan tab pada panduan. Pemakai komponen bersama yang tercakup: Faktur Pembelian (PO belum difakturkan dan Perlu cek harga), Log Produksi, Stok Opname, Data Karyawan, laporan CheckPoint, Maintenance, Tugas maintenance, dan Analisa kebutuhan tim di Jadwal. Kartu angka tanpa rincian tidak punya tombol lipat. Sesuai keputusan PM, daftar langkah Progres onboarding tetap terbuka sampai Owner memutuskan lain, dan panel Temuan Periode gaji selalu terlihat.

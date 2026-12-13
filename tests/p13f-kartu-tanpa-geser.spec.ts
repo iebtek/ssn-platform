@@ -98,7 +98,7 @@ async function banding(page: Page, awal: Buffer, akhir: Buffer, nama: string) {
 
 for (const layar of halaman) {
   for (const terbuka of [false, true]) {
-    test(layar.judul + (terbuka ? " · terbuka" : " · tertutup") + " tidak menggeser tabel", async ({ page, browserName }) => {
+    test(layar.judul + (terbuka ? " · pilihan lama terbuka" : " · pilihan lama tertutup") + " mulai tertutup tanpa menggeser tabel", async ({ page, browserName }) => {
       await page.addInitScript(({ kunci, terbuka }) => {
         localStorage.setItem("ssn:kartu-ringkas:" + kunci, terbuka ? "1" : "0");
         localStorage.setItem("ssn-theme", "light");
@@ -125,7 +125,7 @@ for (const layar of halaman) {
         const tabel = page.getByRole("table", { name: layar.tabel, exact: true });
         await expect(kartu).toHaveAttribute("aria-busy", "true");
         await expect(kartu.getByText(layar.judul, { exact: true })).toBeVisible();
-        await expect(kartu.locator("button[aria-expanded]")).toHaveAttribute("aria-expanded", String(terbuka));
+        await expect(kartu.locator("button[aria-expanded]")).toHaveAttribute("aria-expanded", "false");
         lepasDaftar?.();
         await expect(tabel).toBeVisible();
         await expect(kartu).toHaveAttribute("aria-busy", "true");
@@ -137,14 +137,18 @@ for (const layar of halaman) {
         await expect(kartu).not.toHaveAttribute("aria-busy", "true");
         await expect(kartu.getByRole("img")).toBeVisible();
         if (jumlahBacaKatalog) expect(jumlahBacaKatalog()).toBe(1);
-        if (terbuka) {
-          const isi = kartu.getByRole("table").locator("tbody tr");
-          await expect(isi).toHaveCount(contoh.length);
-        }
         const setelah = await atas(tabel);
         expect(Math.abs(setelah - sebelum), JSON.stringify({ sebelum, setelah })).toBeLessThanOrEqual(2);
         if (awal) await banding(page, awal, await kartu.screenshot({ animations: "disabled" }),
           layar.rute + "-" + page.viewportSize()!.width);
+        if (terbuka) {
+          const lipat = kartu.getByRole("button", { name: "Buka atau tutup " + layar.judul });
+          await lipat.click();
+          await expect(kartu.getByRole("table").locator("tbody tr")).toHaveCount(contoh.length);
+          await page.reload();
+          await expect(lipat).toHaveAttribute("aria-expanded", "false");
+          await expect(kartu.getByRole("table")).toHaveCount(0);
+        }
         if (!terbuka) {
           const audit = await new AxeBuilder({ page }).include('[aria-label="' + layar.judul + '"][role="region"]').withRules(["color-contrast"]).analyze();
           expect(audit.violations).toEqual([]);

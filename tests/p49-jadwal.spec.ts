@@ -98,6 +98,21 @@ async function dataP49(page: Page, tanggalHariIni = hariIni) {
 test.describe("P49 Jadwal Head Office", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("hrd")) });
 
+  test("P84 · Analisa tertutup lagi setelah kembali ke Jadwal", async ({ page }) => {
+    await dataP49(page);
+    await page.goto(alamat);
+    const analisa = page.getByRole("region", { name: "Analisa kebutuhan tim" });
+    const tombol = analisa.getByRole("button", { name: "Analisa kebutuhan tim", exact: true });
+    const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
+    await expect(tombol).toHaveAttribute("aria-expanded", "false");
+    await tombol.click();
+    await expect(rincian).toBeVisible();
+    await page.getByRole("link", { name: "Pengaturan jadwal", exact: true }).last().click();
+    await page.getByRole("link", { name: "Kembali ke Jadwal", exact: true }).click();
+    await expect(tombol).toHaveAttribute("aria-expanded", "false");
+    await expect(rincian).toHaveCount(0);
+  });
+
   test("HRD melihat analisa, menerapkan pola, mengonfirmasi lintas Outlet dan membuka versi lama", async ({ page }) => {
     const data = await dataP49(page);
     await page.emulateMedia({ colorScheme: "light" });
