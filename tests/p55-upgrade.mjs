@@ -12,6 +12,7 @@ const migrasi = [
   "20261219005500_hrd_penyesuaian_gaji.sql",
   "20261219005501_hrd_status_reward_checkpoint.sql",
   "20261219005502_hrd_pembagian_penyesuaian.sql",
+  "20261219005503_hrd_reward_rekap_gaji.sql",
 ].map((file) => readFileSync(new URL(file, direktori), "utf8")).join("\n");
 
 const sql = `
@@ -26,6 +27,8 @@ drop function hrd.p55_simpan_pembagian(date,jsonb,jsonb);
 drop function public.hrd_p55_baca(date);
 drop trigger p55_reward_checkpoint on hrd.p54_penyesuaian;
 drop function hrd.p55_jaga_reward_checkpoint();
+drop function hrd.p55_rekap_berhak_reward(jsonb,date);
+drop function hrd.p55_ada_hari_sah(jsonb);
 drop function hrd.p55_skema_berhak_reward(jsonb,date);
 drop function hrd.p55_nominal(jsonb,bigint);
 drop function hrd.p55_nilai(hrd.p54_penyesuaian);

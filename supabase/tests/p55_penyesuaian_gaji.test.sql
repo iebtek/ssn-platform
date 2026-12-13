@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(40);
+select plan(48);
 
 create function pg_temp.uid(p text) returns uuid language sql immutable as $$
   select md5('p55-'||p||chr(64)||'example.test')::uuid
@@ -134,6 +134,55 @@ select is(hrd_p55_simpan(pg_temp.bulan(),'{"P55-B":{"revisi":1,"reward_checkpoin
 reset role;
 select is((select nominal from hrd.p54_tf1_beku where bulan=pg_temp.bulan() and karyawan_id='P55-A'),12000::bigint,
   'TF 1 beku tetap utuh setelah perubahan kelayakan');
+-- Baris transfer resmi dan TF 1 beku masuk sumber P54 meski P53 bisa
+-- menyingkirkannya dari rekap normal. Gunakan alur absensi dan banding asli.
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
+select id,'01','Crew Uji Rekap '||id,'Staff',tampil,true,pg_temp.bulan()-120
+from (values ('P55-TRANSFER',false),('P55-BEKU',true),('P55-TUNDA',true),
+  ('P55-MALAM',true),('P55-BANDING',false)) c(id,tampil);
+
+insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
+select pg_temp.bulan(),id,2,'dibayar',statement_timestamp(),1000
+from unnest(array['P55-TRANSFER','P55-TUNDA','P55-MALAM']) a(id);
+insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal)
+select pg_temp.bulan(),id,12000 from unnest(array['P55-BEKU','P55-MALAM']) a(id);
+insert into hrd.p54_penyesuaian(bulan,karyawan_id,reward_checkpoint)
+values(pg_temp.bulan(),'P55-BEKU',800);
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,perlu_dicek,foto)
+select gen_random_uuid(),jenis,id,id,'01',pg_temp.bulan()+3,
+  ((pg_temp.bulan()+3+hari)+pukul) at time zone 'Asia/Jakarta',now(),false,'dalam_radius',false,
+  pg_temp.uid('hrd')||'/'||gen_random_uuid()||'.jpg'
+from unnest(array['P55-TUNDA','P55-MALAM']) c(id)
+cross join (values ('masuk',0,time '20:00'),('pulang',1,time '06:00')) a(jenis,hari,pukul);
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,akun)
+values ('hari','crew','P55-MALAM',pg_temp.bulan()+3,'sah',pg_temp.uid('hrd'));
+insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status)
+values ('P55-UJI-BANDING','banding','lupa_absen','P55-BANDING','01',pg_temp.bulan()+4,gen_random_uuid(),'Banding uji','Disetujui');
+
+select ok(hrd.p55_ada_hari_sah('[{"jam":{"mode_lembur":"per_hari"},"masuk":"20:00","pulang":"06:00","durasi":960}]')
+  and not hrd.p55_ada_hari_sah('[{"jam":{"mode_lembur":"per_hari"},"masuk":"20:00","pulang":"06:00","durasi":961}]')
+  and not hrd.p55_ada_hari_sah('[{"jam":{"mode_lembur":"per_jam"},"masuk":"20:00","pulang":"06:00","durasi":600}]'),
+  'Hari lintas tengah malam mengikuti mode jam dan batas 960 menit P53');
+set local role authenticated;
+select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),'{"P55-TRANSFER":{"revisi":0,"reward_checkpoint":10}}')$$,
+  'P0001','Karyawan belum berhak mendapat Reward Checkpoint pada periode ini.',
+  'Transfer resmi saja tidak membuat karyawan tersembunyi masuk rekap');
+select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),'{"P55-BEKU":{"revisi":1,"reward_checkpoint":20}}')$$,
+  'P0001','Karyawan belum berhak mendapat Reward Checkpoint pada periode ini.',
+  'Wajib absen tanpa hari sah hanya masuk karena TF 1 beku bila periode sudah punya absen sah');
+select is(hrd_p55_simpan(pg_temp.bulan(),'{"P55-BEKU":{"revisi":1,"selisih_stok":50}}')#>'{nilai,P55-BEKU}',
+  '{"reward_checkpoint":800,"selisih_stok":50,"bonus":0,"potongan_lain":0,"catatan":"","revisi":2}'::jsonb,
+  'Simpan kolom lain tetap sah dan Reward lama bertahan');
+select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),'{"P55-TUNDA":{"revisi":0,"reward_checkpoint":10}}')$$,
+  'P0001','Karyawan belum berhak mendapat Reward Checkpoint pada periode ini.',
+  'Pasangan absen tetapi masih perlu dicek tidak dihitung hadir');
+select is(hrd_p55_simpan(pg_temp.bulan(),'{"P55-MALAM":{"revisi":0,"reward_checkpoint":30}}')#>>'{nilai,P55-MALAM,reward_checkpoint}',
+  '30','Penerima riwayat transfer sekaligus peserta rekap dengan hari sah tetap berhak');
+select is(hrd_p55_simpan(pg_temp.bulan(),'{"P55-BANDING":{"revisi":0,"reward_checkpoint":40}}')#>>'{nilai,P55-BANDING,reward_checkpoint}',
+  '40','Banding lupa absen disetujui membawa Crew yang tidak tampil ke rekap');
+select is(hrd_p55_simpan(pg_temp.bulan(),'{"P55-B":{"revisi":2,"reward_checkpoint":11}}')#>>'{nilai,P55-B,reward_checkpoint}',
+  '11','Karyawan tampil nonwajib tanpa absen tetap termasuk rekap');
+reset role;
 insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
   values(pg_temp.bulan(),pg_temp.uid('owner'),'uji','{}','{}');
 set local role authenticated;
