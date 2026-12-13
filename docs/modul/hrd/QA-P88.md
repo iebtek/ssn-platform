@@ -80,6 +80,14 @@ Pengukuran dapat diulang dengan `SSN_JALUR=1 pnpm jalur test tests/p88-paginatio
 | 1280×720 | [Terang](qa-screenshot/p88/rekap-panjang-1280-terang.png) · [Gelap](qa-screenshot/p88/rekap-panjang-1280-gelap.png) | [Terang](qa-screenshot/p88/rincian-bulan-penuh-1280-terang.png) · [Gelap](qa-screenshot/p88/rincian-bulan-penuh-1280-gelap.png) |
 | 360×800 | [Terang](qa-screenshot/p88/rekap-panjang-360-terang.png) · [Gelap](qa-screenshot/p88/rekap-panjang-360-gelap.png) | [Terang](qa-screenshot/p88/rincian-bulan-penuh-360-terang.png) · [Gelap](qa-screenshot/p88/rincian-bulan-penuh-360-gelap.png) |
 
+## Tindak lanjut CI 49168222819
+
+Percobaan 1 mencatat dua kegagalan. Pada tes P76, jarak dari tabel Tangga Kebutuhan Orang ke Pengali tanggal merah mencapai 54–54,5 px, melebihi batas 32 px. Di P8e3, tes HP masih mengharapkan tiga kontrol. Lima kontrol yang tampil sesuai P88. Keduanya direproduksi lokal. Pada enam tes fokus sebelum perbaikan, lima gagal dan satu lulus.
+
+Tes P76 tetap mengukur batas 32 px. Tes P8e3 memeriksa satu baris, lebar yang muat, dan kelima kontrol tampil pada tiap layar. Paket regresi juga memeriksa ambang pagination, daftar Rekap, peran, tab dan dialog P88.
+
+Uji cepat Chromium 360 lulus 17/17. Dari 390 kasus pada Chromium 360, Chromium 1280 dan WebKit 360, 386 langsung lulus dan satu cek keseragaman dilewati di WebKit sesuai cakupan P9n. Tiga kasus reset Kompensasi tersendat saat fungsi lokal belum dijalankan (dua lulus pada retry dan satu gagal). Ketiganya lulus saat diulang dengan fungsi lokal aktif dalam mode contoh yang dipakai CI. Total 389 kasus lulus dan satu dilewati. CI setelah push dipantau PM.
+
 ## Belum terbukti
 
 ### Sisa pengukuran pagination

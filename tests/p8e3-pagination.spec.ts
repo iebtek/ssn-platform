@@ -20,10 +20,11 @@ for (const slug of menu) {
     if (slug === "log-produksi") await tungguDaftarLog(page);
     const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
     const pilih = pagination.getByRole("combobox", { name: "Baris per halaman" });
-    const berikut = pagination.getByRole("button", { name: "Halaman berikutnya" });
     const tabel = page.getByRole("main").getByRole("table");
     await expect(pilih.locator("[data-slot=select-value]")).toHaveText("25");
-    await expect(berikut).toBeVisible();
+    for (const arah of ["pertama", "sebelumnya", "berikutnya", "terakhir"]) {
+      await expect(pagination.getByRole("button", { name: "Halaman " + arah, exact: true })).toBeVisible();
+    }
     await expect(tabel).toBeVisible();
     await expect(tabel).not.toHaveAttribute("aria-busy", "true");
     const lebar = page.viewportSize()!.width;
@@ -41,7 +42,7 @@ for (const slug of menu) {
       };
     });
     expect(ukuran.lebarMuat).toBe(true);
-    expect(ukuran.tombol).toHaveLength(lebar >= 1024 ? 5 : 3);
+    expect(ukuran.tombol).toHaveLength(5);
     for (const tombol of ukuran.tombol) {
       expect(Math.abs(ukuran.tinggi - tombol.height)).toBeLessThanOrEqual(1);
       expect(Math.abs(ukuran.atas - tombol.top)).toBeLessThanOrEqual(1);

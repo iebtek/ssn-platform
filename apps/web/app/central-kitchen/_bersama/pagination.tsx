@@ -6,7 +6,9 @@ import { formatNumber } from "@ssn/domain";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { Pilihan } from "./pilihan";
 
-export function Pagination({ totalBaris, halaman, jumlah, ukuran, setHalaman, setUkuran, className, pilihanUkuran = [25, 50, 75, 100] }: {
+export const ukuranHalamanAwal = 25;
+
+export function Pagination({ totalBaris, halaman, jumlah, ukuran, setHalaman, setUkuran, className, pilihanUkuran = [ukuranHalamanAwal, 50, 75, 100] }: {
   totalBaris: number;
   halaman: number;
   jumlah: number;
