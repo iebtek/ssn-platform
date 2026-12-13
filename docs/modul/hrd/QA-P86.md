@@ -46,6 +46,14 @@ Pada 360 px, [Analisa lokal](qa-screenshot/p86/jadwal-analisa-terbuka-360-terang
 - Tes Void seluruh produk sempat gagal di Chromium 360 dan lulus pada retry CI. Artefak browser menunjukkan pesan tanggal rencana sudah dipakai sebelum aplikasi mengirim permintaan simpan. Tes itu memakai rentang tanggal tersendiri dan tetap menguji simpan serta Void lewat layar.
 - Uji ulang penjaga bilah, Void produksi, dan P86 lulus 45 skenario pada Chromium 360 dan 45 skenario pada Chromium 1280. Empat pengulangan tes produksi dan dialog dengan tiga worker lulus 44 skenario.
 
+## Tindak lanjut review · Izin lintas Outlet
+
+Tes [p86_izin_beranda_per_outlet.test.sql](../../../supabase/tests/p86_izin_beranda_per_outlet.test.sql) membuktikan lima kegagalan pada SQL awal. Izin Tidak masuk dari Outlet lama menyembunyikan Belum masuk setelah pindah. Izin Masuk sebagian dari Outlet lain meniadakan Telat dan lembur dari Outlet lain mengesahkan absen saat libur pada kedua arah A/B.
+
+Tes yang sama memeriksa izin yang benar di masing-masing Outlet, termasuk dua pengajuan sejenis pada tanggal sama dengan urutan persetujuan berbeda. Uji P48 mencakup Di luar jadwal, temuan lokasi, putusan Tolak, hasil pembaca dua argumen yang dipakai gaji, dan penolakan akses klien ke pembaca per Outlet. Rekaman lokal sebelum perbaikan ada di `/tmp/ssn-pantau/p86-izin-merah.log`.
+
+Setelah migrasi dari database kosong, 3.404 pemeriksaan pgTAP di 89 berkas lulus, termasuk 23 pemeriksaan izin per Outlet. Playwright P48/P86 lulus enam skenario pada Chromium 360 dan enam pada Chromium 1280. Typecheck, lint, unit, dan build lulus. Rekaman lokal ada di `/tmp/ssn-pantau/p86-izin-suite-final.log` dan `/tmp/ssn-pantau/p86-izin-browser*.log`.
+
 ## Yang belum bisa dibuktikan
 
 - CI GitHub untuk commit perbaikan masih menunggu pemantau PM.

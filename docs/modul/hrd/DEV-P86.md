@@ -48,6 +48,14 @@ Migrasi baru hanya menambah pembaca agregat Beranda, metadata pembatalan, view v
 - `tests/p86-beranda-jadwal.spec.ts`
 - `supabase/tests/p86_jadwal_beranda.test.sql`
 
+## Tindak lanjut review · Izin per Outlet
+
+RPC `hrd_m2_ajukan` menyimpan Outlet pengaju saat pengajuan dibuat. Uji pgTAP mengirim izin Tidak masuk lewat RPC dari Outlet B, memindahkan Crew ke A, lalu membuktikan izin tetap tercatat di B. Keputusan 134 mengaitkan status absen lintas Outlet dengan Outlet kejadian. PRD M2 mencatat Outlet sebagai bagian dari pengajuan dan tidak menetapkan pengecualian global untuk ringkasan per Outlet.
+
+Agregat Beranda memilih izin disetujui terbaru per Crew, Outlet, dan jenis pada hari WIB yang sama. Izin Tidak masuk hanya mengecualikan Belum masuk di Outlet roster tersebut. Masuk sebagian hanya mengubah patokan Telat di Outlet absen. Lembur hanya mengecualikan Di luar jadwal di Outlet absen masuk. Bila jam pulang tercatat di Outlet lain, pasangan absen tetap dinilai bersama sesuai pemeriksaan harian.
+
+Beranda memakai `hrd.p48_hari(text,date,text)` untuk menerapkan cakupan Outlet pada temuan Di luar jadwal. Temuan lokasi, jam tidak wajar, putusan HRD, dan banding tetap mengikuti pembaca P48 lama. Pembaca baru hanya dipakai internal. `hrd.p48_hari(text,date)`, pembaca P48 lain, dan hasil yang dipakai penggajian tetap mengikuti aturan sebelumnya. Tidak ada perubahan pada hak akses atau aturan gaji.
+
 ## Catatan untuk PM
 
 `origin/main` maju dengan brief P87 setelah cabang P86 dimulai. Saya melakukan merge biasa ke cabang P86 sesuai aturan. Tidak ada berkas atau workflow P87 yang diubah oleh P86.

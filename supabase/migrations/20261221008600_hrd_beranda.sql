@@ -1,3 +1,26 @@
+-- Untuk Beranda, pengecualian lembur mengikuti Outlet absen masuk (keputusan 134).
+-- Pakai putusan dan temuan lain dari pemeriksaan harian yang sama. Pembaca dua argumen tetap dipakai konsumen lama.
+create function hrd.p48_hari(p_karyawan text,p_tanggal date,p_outlet text)
+returns table(sebab text[],perlu_dicek boolean,status text,ditolak_pada timestamptz,atribut text[],revisi uuid)
+language sql stable set search_path='' as $$
+  with periksa as (
+    select h.*,array_remove(h.sebab,'di_luar_jadwal') ||
+      case when hrd.jadwal_efektif_karyawan(p_karyawan,p_outlet,p_tanggal)='libur'
+        and (select count(*)=2 from hrd.absen_kejadian a
+          where a.subjek_id=p_karyawan and a.tanggal=p_tanggal and (a.jenis='pulang' or a.outlet_id=p_outlet))
+        and not exists (
+          select from hrd.pengajuan p where p.pengaju=p_karyawan and p.tanggal=p_tanggal and p.outlet_id=p_outlet
+            and p.jenis='izin' and p.rincian='lembur' and p.status='Disetujui'
+        ) then array['di_luar_jadwal'] else '{}'::text[] end sebab_outlet
+    from hrd.p48_hari(p_karyawan,p_tanggal) h
+  )
+  select p.sebab_outlet,cardinality(p.sebab_outlet)>0 and p.revisi is null,
+    coalesce(nullif(p.status,'perlu_dicek'),case when cardinality(p.sebab_outlet)>0 then 'perlu_dicek' end),
+    p.ditolak_pada,p.atribut,p.revisi
+  from periksa p
+$$;
+revoke all on function hrd.p48_hari(text,date,text) from public,anon,authenticated;
+
 create function public.hrd_p86_beranda() returns jsonb
 language plpgsql stable security definer set search_path='' set jit=off as $$
 declare
@@ -26,19 +49,19 @@ begin
     from hrd.absen_kejadian a where a.tanggal=hari
     group by a.subjek_id,a.outlet_id
   ), izin as materialized (
-    select distinct on (a.pengaju,a.rincian) a.pengaju,a.rincian,a.masuk
+    select distinct on (a.pengaju,a.outlet_id,a.rincian) a.pengaju,a.outlet_id,a.rincian,a.masuk
     from hrd.pengajuan a where a.tanggal=hari and a.jenis='izin' and a.status='Disetujui'
       and a.rincian in ('tidak_masuk','masuk_sebagian','lembur')
-    order by a.pengaju,a.rincian,a.diperiksa desc nulls last,a.dibuat desc,a.id
+    order by a.pengaju,a.outlet_id,a.rincian,a.diperiksa desc nulls last,a.dibuat desc,a.id
   ), sah as materialized (
     select a.*,a.waktu is not null and
       (not a.lokasi or h.status='sah') and h.status is distinct from 'perlu_dicek' and
       h.status is distinct from 'foto_ditolak' and h.status is distinct from 'ditolak_hrd' and
       (m.masuk is distinct from false or h.status='sah' or exists (
-        select from izin i where i.pengaju=a.subjek_id and i.rincian='lembur'
+        select from izin i where i.pengaju=a.subjek_id and i.outlet_id=a.outlet_id and i.rincian='lembur'
       )) as masuk_sah
     from kejadian a
-    cross join lateral hrd.p48_hari(a.subjek_id,hari) h
+    cross join lateral hrd.p48_hari(a.subjek_id,hari,a.outlet_id) h
     left join anggota m on m.outlet_id=a.outlet_id and m.karyawan_id=a.subjek_id
   ), absen as (
     select a.outlet_id,
@@ -48,13 +71,13 @@ begin
       ))/60)>t.toleransi_telat_menit) telat,
       count(*) filter(where a.lokasi) lokasi
     from sah a join tempat t on t.id=a.outlet_id
-    left join izin i on i.pengaju=a.subjek_id and i.rincian='masuk_sebagian'
+    left join izin i on i.pengaju=a.subjek_id and i.outlet_id=a.outlet_id and i.rincian='masuk_sebagian'
     group by a.outlet_id
   ), roster as (
     select m.outlet_id,count(*) anggota_jadwal,count(*) filter(where m.masuk) terjadwal,
       count(*) filter(where m.masuk and a.waktu is null and i.pengaju is null) belum
     from anggota m left join sah a on a.subjek_id=m.karyawan_id and a.outlet_id=m.outlet_id
-    left join izin i on i.pengaju=m.karyawan_id and i.rincian='tidak_masuk'
+    left join izin i on i.pengaju=m.karyawan_id and i.outlet_id=m.outlet_id and i.rincian='tidak_masuk'
     group by m.outlet_id
   ), ringkasan as (
     select r.id,r.nama,r.versi,r.berikutnya,r.jam_masuk,r.jam_pulang,
