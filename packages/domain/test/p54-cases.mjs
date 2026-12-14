@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bolehTutupGaji, kelayakanGaji, langkahGaji, periodeGaji, skemaGajiPeriode, statusGaji } from "../src/hrd/periode-gaji.ts";
-import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap } from "../src/hrd/rekap-gaji.ts";
+import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap, tarifAtributDariSlip } from "../src/hrd/rekap-gaji.ts";
 import { jamOutlet, masukanCK, masukanOutlet } from "./p53-fixture.mjs";
 
 const bulan = "2026-11-01";
@@ -117,6 +117,32 @@ test("P54: hanya koreksi banding TF 2 menambah selisih TF 1 yang sudah beku", ()
   assert.equal(data.orang[0].koreksiTf2, 48000);
   assert.equal(data.orang[0].nominal.tf2, snapshot.orang[0].hasil.komponen.tf2 + 48000);
   assert.equal(data.orang[0].nominal.total, data.orang[0].nominal.tf2 + 100);
+});
+
+test("P88: pembanding Banding memakai tarif resmi lama dan ambang ganda", () => {
+  const outlet = { ...calon, hari: ["17", "18", "19"].map((tanggal, i) => efektif("2026-11-" + tanggal, {
+    masuk: "09:45", pulang: "21:45", atribut_lama: ["Topi", "Apron"], koreksi_tf2: i === 2,
+  })) };
+  const susun = (tarif, mode, lama, orang = outlet) => siapkanRekapGaji(bulan, {
+    ...sumber, orang: [orang], tarif: { ...sumber.tarif, umum: { ...sumber.tarif.umum,
+      outlet: { ...sumber.tarif.umum.outlet, denda_atribut: tarif } } },
+  }, undefined, mode, lama).orang[0];
+  const tersimpan = susun(5000, "pembanding-slip-lama");
+  const aktif = susun(7000, "aktif");
+  const tarifLama = tarifAtributDariSlip({ isi: tersimpan });
+  assert.equal(tersimpan.hasil.komponen.dendaAtribut, 60000);
+  assert.equal(aktif.koreksiTf2, 48000);
+  assert.equal(tersimpan.koreksiTf2, 8000);
+  assert.equal(susun(7000, "pembanding-slip-lama").koreksiTf2, -8000);
+  const tarifHistoris = new Map([[outlet.id, tarifLama]]);
+  assert.equal(susun(7000, "pembanding-slip-lama", tarifHistoris).koreksiTf2, 8000);
+  const hariTambahan = { ...outlet, hari: [...outlet.hari, efektif("2026-11-20", { masuk: "09:45", pulang: "21:45" })] };
+  const pembandingHariBaru = susun(7000, "pembanding-slip-lama", tarifHistoris, hariTambahan);
+  assert.equal(pembandingHariBaru.koreksiTf2, tersimpan.koreksiTf2);
+  assert.equal(pembandingHariBaru.hasil.komponen.dendaAtribut, tersimpan.hasil.komponen.dendaAtribut);
+  assert.equal(pembandingHariBaru.hasil.komponen.hadir, tersimpan.hasil.komponen.hadir + 1);
+  assert.equal(pembandingHariBaru.hasil.komponen.gajiBruto - tersimpan.hasil.komponen.gajiBruto, 48000);
+  assert.equal(tarifAtributDariSlip({ isi: { hasil: { komponen: { kejadianAtribut: 6, dendaAtribut: 60001 } } } }), undefined);
 });
 
 test("P54: shift Outlet 20.00–06.00 yang disahkan masuk rekap dan atribut terhitung", () => {

@@ -57,6 +57,15 @@ const parameterP53: MasukanGajiBulanan["parameter"] = {
   fraksiTf1Probation: 0.7, fraksiDikeluarkan: 0.5, fraksiMendadakSampaiSebulan: 0.5, fraksiMendadakLebihSebulan: 0.75,
 };
 
+export function tarifAtributDariSlip(slip: VersiPayslip): number | undefined {
+  const { kejadianAtribut, dendaAtribut } = slip.isi.hasil?.komponen ?? {};
+  if (typeof kejadianAtribut !== "number" || !Number.isSafeInteger(kejadianAtribut) || kejadianAtribut <= 0
+    || typeof dendaAtribut !== "number" || !Number.isSafeInteger(dendaAtribut) || dendaAtribut < 0) return;
+  const pengali = kejadianAtribut > parameterP53.ambangGandaAtribut ? 2 : 1;
+  const tarif = dendaAtribut / (kejadianAtribut * pengali);
+  if (Number.isSafeInteger(tarif)) return tarif;
+}
+
 function hariHitung(baris: HariSumber): HariGaji {
   const setuju = new Set(baris.banding.filter((item) => item.status === "Disetujui").map((item) => item.rincian));
   return {
@@ -70,7 +79,8 @@ function hariHitung(baris: HariSumber): HariGaji {
 
 export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
   overlay: Pick<OverlayGaji, "bayar" | "tf1Beku"> = { bayar: [], tf1Beku: {} },
-  mode: "aktif" | "pembanding-slip-lama" = "aktif"): SnapshotGaji {
+  mode: "aktif" | "pembanding-slip-lama" = "aktif",
+  tarifAtributHistoris?: ReadonlyMap<string, number>): SnapshotGaji {
   const penerima = new Set([...Object.keys(overlay.tf1Beku), ...overlay.bayar.map((t) => t.karyawan_id)]);
   const periode = periodeGaji(bulan);
   const perOrang = sumber.orang.map((k) => {
@@ -102,8 +112,13 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
     else if (!sumber.tarif.umum || !sumber.denda || hari.some(({ baris }) => !baris.jam)) {
       data.alasan = "Tarif atau pengaturan jam belum tersedia";
     } else {
+      const tarifLama = tarifAtributHistoris?.get(k.id);
+      const tarif = mode === "pembanding-slip-lama" && tarifLama !== undefined
+        ? { ...sumber.tarif, umum: { ...sumber.tarif.umum,
+          outlet: { ...sumber.tarif.umum.outlet, denda_atribut: tarifLama } } }
+        : sumber.tarif;
       const masukan: MasukanGajiBulanan = {
-        bulan, tarif: sumber.tarif, parameter: parameterP53, dendaTelat: sumber.denda,
+        bulan, tarif, parameter: parameterP53, dendaTelat: sumber.denda,
         karyawan: { id: k.id, outlet_id: k.outlet_id, jabatan: k.jabatan, tanggalKeluar: k.tanggal_keluar, skema },
         jamKerja: hari.flatMap(({ baris }) => baris.jam ? [{ ...baris.jam, berlaku_mulai: baris.tanggal }] : []),
         hari: hari.map(({ masukan }) => masukan),

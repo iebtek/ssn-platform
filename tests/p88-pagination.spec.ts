@@ -112,7 +112,8 @@ async function pindahHalaman(page: Page, nav: Locator, info: TestInfo, nama: str
       await bukti(nav, info, nama + tahap + "-sebelum-gulir", false);
       await gulirSampaiBawah(nav);
     }
-    await bukti(nav, info, nama + tahap);
+    const hasil = await bukti(nav, info, nama + tahap);
+    if (halamanPanjang) expect(hasil.jarak).toBeGreaterThanOrEqual(15.5);
   }
 
   await nav.getByRole("combobox", { name: "Baris per halaman" }).click();
@@ -180,7 +181,18 @@ for (const peran of ["manager", "owner", "hrd"] as const)
       expect((await bukti(nav, info, "Rincian-bulan-penuh-bawah")).jarak).toBeGreaterThanOrEqual(15.5);
       await nav.getByRole("button", { name: "Halaman terakhir" }).click();
       await expect(page.getByRole("table", { name: "Rincian per hari" }).getByRole("row")).toHaveCount(6);
-      await nav.getByRole("button", { name: "Halaman pertama" }).click();
+      await gulirSampaiBawah(nav);
+      expect((await bukti(nav, info, "Rincian-bulan-penuh-akhir")).jarak).toBeGreaterThanOrEqual(15.5);
+      await nav.getByRole("combobox", { name: "Baris per halaman" }).click();
+      await page.getByRole("option", { name: "50", exact: true }).click();
+      await expect(nav.getByText("1 dari 1", { exact: true })).toHaveCount(1);
+      await expect(page.getByRole("table", { name: "Rincian per hari" }).getByRole("row")).toHaveCount(31);
+      await gulirSampaiBawah(nav);
+      expect((await bukti(nav, info, "Rincian-bulan-penuh-ukuran-50")).jarak).toBeGreaterThanOrEqual(15.5);
+      await page.reload();
+      await expect(nav).toHaveCount(1);
+      await gulirSampaiBawah(nav);
+      expect((await bukti(nav, info, "Rincian-bulan-penuh-kembali")).jarak).toBeGreaterThanOrEqual(15.5);
       await expect(page.getByRole("table", { name: "Rincian per hari" }).getByRole("row")).toHaveCount(26);
     } finally {
       await konteks.close();
@@ -540,6 +552,70 @@ const rpcUkur = (page: Page, nama: string, isi: unknown) =>
 const barisUji = <T,>(jumlah: number, buat: (i: number) => T) => Array.from({ length: jumlah }, (_, i) => buat(i + 1));
 const tanggalUnik = (i: number) => new Date(Date.UTC(2026, 10, i)).toISOString().slice(0, 10);
 const tempatUji = { id: "01", nama: "Outlet Uji" };
+for (const [rute, nama] of [["stok-opname", "Stok Opname"], ["stok-terbuang", "Stok Terbuang"]] as const) {
+  test("P88 dialog Atur Barang " + nama + " menjaga tombol dan pagination · inventory", async ({ browser }, info) => {
+    const konteks = await browser.newContext({ ...info.project.use, storageState: await storagePeran("inventory") });
+    try {
+      const page = await konteks.newPage();
+      page.setDefaultTimeout(8000);
+      await contohPagination(page, rute, 0);
+      const bahan = barisUji(117, (i) => ({
+        id: "P88-opname-" + i, nama: "Bahan Uji " + String(i).padStart(2, "0"), sku: "OP-" + i,
+        status: "aktif", monitor: false, min_stok: null, kategori_id: "p88",
+      }));
+      let jumlah = 10;
+      await page.route(/\/rest\/v1\/(?:rpc\/)?ck_(bahan|bahan_satuan|produk|kategori|daftar_stok|rekap_stok|stok_saldo)\b/, (route) => {
+        const data: Record<string, unknown> = {
+          ck_bahan: bahan.slice(0, jumlah), ck_produk: [], ck_kategori: [{ id: "p88", nama: "Kategori Uji" }],
+          ck_bahan_satuan: bahan.map(({ id }) => ({ bahan_id: id, satuan: "g", urutan: 1, konversi_ke_dasar: 1, status: "aktif" })),
+        };
+        return route.fulfill({ json: data[new URL(route.request().url()).pathname.split("/").at(-1)!] ?? [] });
+      });
+      const atur = page.getByRole("button", { name: "Atur Barang", exact: true });
+      const dialog = page.getByRole("dialog");
+      const tabel = dialog.getByRole("table", { name: "Pilihan barang" });
+      const nav = dialog.getByRole("navigation", { name: judulNav });
+      const terapkan = dialog.getByRole("button", { name: "Terapkan", exact: true });
+      for (const kasus of [{ jumlah: 10, akhir: false }, { jumlah: 11, akhir: true }, { jumlah: 117, akhir: true }]) {
+        jumlah = kasus.jumlah;
+        await page.goto("/central-kitchen/" + rute + "/");
+        await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
+        await atur.click();
+        await expect(tabel.getByRole("row")).toHaveCount(11);
+        if (kasus.akhir) {
+          await bukti(nav, info, "Atur-Barang-" + jumlah + "-awal");
+          await nav.getByRole("button", { name: "Halaman terakhir" }).click();
+          await expect(tabel.getByRole("row")).toHaveCount(jumlah % 10 + 1);
+          await bukti(nav, info, "Atur-Barang-" + jumlah + "-akhir");
+        } else {
+          await expect(nav).toHaveCount(0);
+        }
+        const pilih = tabel.locator("tbody").getByRole("checkbox").first();
+        if (await pilih.isChecked()) await pilih.uncheck();
+        await pilih.check();
+        const posisi = await terapkan.evaluate((tombol) => {
+          const popup = tombol.closest("[role=dialog]")!;
+          const wadah = popup.querySelector("[data-slot=table-container]")!;
+          const b = tombol.getBoundingClientRect();
+          const d = popup.getBoundingClientRect();
+          const w = wadah.getBoundingClientRect();
+          const diTengah = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+          return { viewport: [innerWidth, innerHeight], tombol: b.toJSON(), dialog: d.toJSON(),
+            tabel: w.toJSON(), lapisan: diTengah?.closest("[data-slot]")?.getAttribute("data-slot"),
+            kena: tombol.contains(diTengah) };
+        });
+        await info.attach("Kotak-Atur-Barang-" + jumlah, {
+          body: JSON.stringify(posisi), contentType: "application/json",
+        });
+        expect.soft(posisi.kena, "Titik tengah Terapkan harus mengenai tombol").toBe(true);
+        expect.soft(posisi.tabel.bottom).toBeLessThanOrEqual(posisi.tombol.top);
+        await terapkan.click({ timeout: 3000 });
+        await expect(dialog).toHaveCount(0);
+      }
+    } finally { await konteks.close(); }
+  });
+}
+
 const laporanMaintenance = (i: number) => ({
   id: "P88-M-" + i, nomor: "M-P88-" + i, outlet_id: "01", outlet: "Outlet Uji", lokasi: "Dapur",
   aset: "Kompor Uji " + i, dibuat: waktuUji, status: "Belum dikerjakan", revisi: 1, tingkat: "Ringan",
@@ -548,12 +624,19 @@ const laporanMaintenance = (i: number) => ({
 });
 type PeranUkur = "owner" | "manager" | "hrd" | "logistik" | "finance" | "inventory" | "purchasing" | "crew";
 type DaftarTambahan = {
+  tataLetak?: "panjang";
   rute: string; judul: string; peran: readonly PeranUkur[]; area?: "outlet"; panjang?: number;
   respons: (jumlah: number, peran: PeranUkur) => Record<string, unknown>;
   buka?: (page: Page) => Promise<void>;
 };
 
+const pengajuanUji = (jumlah: number) => ({ hrd_m2_daftar: barisUji(jumlah, (i) => ({
+  id: String(i), nomor: "BD-P88-" + i, jenis: "banding", rincian: "lupa_absen",
+  status: "Menunggu HRD", tanggal: tanggalUnik(1 + i % 29), nama: "Crew Uji P88", outlet: "Outlet Uji", bukti: [],
+})) });
+
 const daftarTambahan: DaftarTambahan[] = [
+  { rute: "verifikasi-pengajuan/", judul: "Verifikasi pengajuan", peran: pengelolaHrd, respons: pengajuanUji },
   {
     rute: "broadcast/", judul: "Broadcast", peran: pengelolaHrd,
     respons: (jumlah) => ({ hrd_daftar_broadcast: barisUji(jumlah, (i) => ({
@@ -571,7 +654,7 @@ const daftarTambahan: DaftarTambahan[] = [
     } }),
   },
   {
-    rute: "dokumen/?kelola=kategori", judul: "Kategori dokumen", peran: pengelolaHrd,
+    rute: "dokumen/?kelola=kategori", judul: "Kategori dokumen", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_sumber_dokumen: barisUji(jumlah, (i) => ({
       id: String(i), nama: "Kategori Uji " + i, target: "semua", aktif: true, wajib: false,
       drive_id: null, sync_pada: null, jumlah_dokumen: 0,
@@ -589,7 +672,7 @@ const daftarTambahan: DaftarTambahan[] = [
     } }),
   },
   {
-    rute: "atur-rute/", judul: "Pengecualian rute", peran: pengelolaOperasional,
+    rute: "atur-rute/", judul: "Pengecualian rute", peran: pengelolaOperasional, tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_atur_rute: {
       lokasi: [tempatUji],
       rutin: barisUji(7, (hari) => ({ hari, outlet: [tempatUji.id], berangkat: "09:00", tiba: ["10:00"] })),
@@ -619,7 +702,9 @@ const daftarTambahan: DaftarTambahan[] = [
     { rute: "tugas-maintenance/", judul: "Tugas maintenance", peran: ["logistik"] as const },
   ].map((item): DaftarTambahan => ({
     ...item, respons: (jumlah) => ({ hrd_daftar_maintenance: {
-      sekarang: waktuUji, outlet: "01", aturan: null, bulan: [], laporan: barisUji(jumlah, laporanMaintenance),
+      sekarang: waktuUji, outlet: "01", aturan: null, bulan: [], laporan: barisUji(jumlah, (i) => ({
+        ...laporanMaintenance(i), status: item.judul === "Maintenance" ? "Perlu verifikasi" : "Belum dikerjakan",
+      })),
     } }),
   })),
   {
@@ -631,7 +716,7 @@ const daftarTambahan: DaftarTambahan[] = [
     }, hrd_outlet: [tempatUji], hrd_terakhir_masuk: [] }),
   },
   {
-    rute: "seblak-berkah/", judul: "Status Outlet", peran: [...pengelolaHrd, "finance"],
+    rute: "seblak-berkah/", judul: "Status Outlet", peran: [...pengelolaHrd, "finance"], tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_berkah_baca: {
       aktif: "2026-12-01", hari: "2026-12-20", bulan_tersedia: ["2026-12-01", bulan + "-01"], outlet_diatur: true, audit: [],
       pengaturan: { bulan: bulan + "-01", nominal: 20000, jumlah_voucher: 1, salin_dari: null, revisi: 1 },
@@ -646,7 +731,7 @@ const daftarTambahan: DaftarTambahan[] = [
     },
   },
   {
-    rute: "seblak-berkah/", judul: "Pengaturan per Outlet", peran: [...pengelolaHrd, "finance"],
+    rute: "seblak-berkah/", judul: "Pengaturan per Outlet", peran: [...pengelolaHrd, "finance"], tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_berkah_baca: {
       aktif: bulan + "-01", hari: tglUji, bulan_tersedia: [bulan + "-01"], outlet_diatur: true, audit: [],
       pengaturan: { bulan: bulan + "-01", nominal: 20000, jumlah_voucher: 1, salin_dari: null, revisi: 1 },
@@ -659,7 +744,7 @@ const daftarTambahan: DaftarTambahan[] = [
     },
   },
   {
-    rute: "dashboard-hrd/", judul: "Absensi hari ini per Outlet", peran: pengelolaHrd,
+    rute: "dashboard-hrd/", judul: "Absensi hari ini per Outlet", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah) => ({
       hrd_p86_beranda: {
         hari: tglUji, dimuat: waktuUji, foto: { jumlah: 0, sejak: null }, pengajuan: {}, freelance: 0,
@@ -676,7 +761,7 @@ const daftarTambahan: DaftarTambahan[] = [
     }),
   },
   {
-    rute: "pengaturan-gaji/", judul: "Per karyawan", peran: pengelolaHrd,
+    rute: "pengaturan-gaji/", judul: "Per karyawan", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah, peran) => ({ hrd_baca_tarif_gaji: {
       periode: bulan + "-01", boleh_ubah: peran !== "manager", umum: null, per_karyawan: {},
       karyawan: barisUji(jumlah, (i) => ({
@@ -693,7 +778,10 @@ const daftarTambahan: DaftarTambahan[] = [
 ];
 
 async function gambarTinjauan(page: Page, info: TestInfo, nama: string) {
-  if (!process.env.P88_GAMBAR_TINJAUAN || !info.project.name.startsWith("chromium") || !info.title.endsWith(" · owner")) return;
+  const ambil = process.env.P88_GAMBAR_TINJAUAN;
+  if (!ambil || (ambil !== "1" && !ambil.split(",").includes(nama))
+    || !info.project.name.startsWith("chromium")
+    || (!info.title.endsWith(" · owner") && !info.title.endsWith(" · logistik") && !info.title.endsWith(" · crew"))) return;
   const folder = "docs/modul/hrd/qa-screenshot/p88";
   await mkdir(folder, { recursive: true });
   const awal = await page.locator("html").evaluate((el) => el.classList.contains("dark"));
@@ -710,7 +798,8 @@ async function gambarTinjauan(page: Page, info: TestInfo, nama: string) {
   }
 }
 
-async function ukurDaftarTambahan(page: Page, lingkup: Page | Locator, judul: string, jumlah: number, info: TestInfo) {
+async function ukurDaftarTambahan(page: Page, lingkup: Page | Locator, judul: string, jumlah: number,
+  info: TestInfo, tataLetak?: DaftarTambahan["tataLetak"]) {
   const tabel = lingkup.getByRole("table", { name: judul, exact: true });
   const baris = tabel.locator("tbody tr:has(td:not([colspan]))");
   await expect(tabel).not.toHaveAttribute("aria-busy", "true");
@@ -722,26 +811,29 @@ async function ukurDaftarTambahan(page: Page, lingkup: Page | Locator, judul: st
     return;
   }
   await expect(nav.getByText("1 dari " + Math.ceil(jumlah / 25), { exact: true })).toHaveCount(1);
-  await bukti(nav, info, judul + "-" + jumlah + "-awal", false);
+  await bukti(nav, info, judul + "-" + jumlah + "-awal", tataLetak !== "panjang");
   await gulirSampaiBawah(nav);
   const bawah = await bukti(nav, info, judul + "-" + jumlah + "-bawah");
-  if (judul === "Absensi hari ini per Outlet") expect(bawah.jarak).toBeGreaterThanOrEqual(15.5);
+  expect(bawah.jarak).toBeGreaterThanOrEqual(15.5);
   const layarGambar: Record<string, string> = {
     "Absensi hari ini per Outlet": "beranda-hrd-pagination",
     "Snapshot versi jadwal": "snapshot-jadwal-pagination",
+    "Pilih teman": "pilih-teman-pagination",
+    "Verifikasi pengajuan": "verifikasi-pengajuan-pagination",
+    "Pengajuan saya": "pengajuan-saya-pagination",
     "Pengaturan per Outlet": "pengaturan-seblak-pagination",
   };
   if (jumlah === 117 && layarGambar[judul]) await gambarTinjauan(page, info, layarGambar[judul]);
-  if (jumlah === 117) await pindahHalaman(page, nav, info, judul, true);
+  if (jumlah === 117) await pindahHalaman(page, nav, info, judul, tataLetak === "panjang");
   else {
     await nav.getByRole("button", { name: "Halaman terakhir" }).click();
     await expect(baris).toHaveCount(jumlah - 25);
     await gulirSampaiBawah(nav);
-    await bukti(nav, info, judul + "-" + jumlah + "-akhir");
+    expect((await bukti(nav, info, judul + "-" + jumlah + "-akhir")).jarak).toBeGreaterThanOrEqual(15.5);
     await nav.getByRole("button", { name: "Halaman pertama" }).click();
     await expect(baris).toHaveCount(25);
     await gulirSampaiBawah(nav);
-    await bukti(nav, info, judul + "-" + jumlah + "-kembali");
+    expect((await bukti(nav, info, judul + "-" + jumlah + "-kembali")).jarak).toBeGreaterThanOrEqual(15.5);
   }
 }
 
@@ -813,6 +905,16 @@ for (const { tab, judul, panjang } of [
 
 const daftarOutlet: DaftarTambahan[] = [
   {
+    area: "outlet", rute: "absen/", judul: "Pilih teman", peran: ["crew"], tataLetak: "panjang",
+    respons: (jumlah) => ({ hrd_absen_hari: {
+      sekarang: waktuUji, tanggal: tglUji, id: "P88", nama: "Crew Uji", outlet: "Outlet Uji", outlet_id: "01",
+      jam_kerja: { jam_masuk: "10:00", jam_pulang: "22:00", batas_pulang_cepat_menit: 10 },
+      titik: null, pengumuman: 0, masuk: null, pulang: null,
+      teman: barisUji(jumlah, (i) => ({ id: "Teman-" + i, nama: "Teman Uji " + i, jabatan: "Staff", jenis: "masuk" })),
+    } }),
+    buka: async (page) => { await page.getByRole("button", { name: "Absenkan teman", exact: true }).click(); },
+  },
+  {
     area: "outlet", rute: "jadwal/", judul: "Jadwal Outlet", peran: ["crew"],
     respons: (jumlah) => ({ hrd_jadwal_crew: {
       outlet_id: "01", outlet: "Outlet Uji", berlaku_mulai: tglUji, jam: null,
@@ -820,14 +922,14 @@ const daftarOutlet: DaftarTambahan[] = [
     } }),
   },
   {
-    area: "outlet", rute: "freelance/", judul: "Freelance", peran: ["crew"],
+    area: "outlet", rute: "freelance/", judul: "Freelance", peran: ["crew"], tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_cari_freelance: barisUji(jumlah, (i) => ({
       id: "P88-FL-" + i, nama: "Freelance Uji " + i, outlet_daftar_id: "01", outlet_daftar: "Outlet Uji",
       tanggal_daftar: tglUji, shift_id: null, status: null, masuk: null, pulang: null, aksi: null,
     })) }),
   },
   {
-    area: "outlet", rute: "lapor-kerusakan/", judul: "Laporan outlet ini", peran: ["crew"],
+    area: "outlet", rute: "lapor-kerusakan/", judul: "Laporan outlet ini", peran: ["crew"], tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_daftar_maintenance: {
       sekarang: waktuUji, outlet: "01", aturan: null, bulan: [], laporan: barisUji(jumlah, laporanMaintenance),
     } }),
@@ -841,10 +943,7 @@ const daftarOutlet: DaftarTambahan[] = [
   },
   {
     area: "outlet", rute: "pengajuan-saya/", judul: "Pengajuan saya", peran: ["crew"],
-    respons: (jumlah) => ({ hrd_m2_daftar: barisUji(jumlah, (i) => ({
-      id: String(i), nomor: "BD-P88-" + i, jenis: "banding", rincian: "lupa_absen",
-      status: "Menunggu HRD", tanggal: tanggalUnik(1 + i % 29), nama: "Crew Uji P88", outlet: "Outlet Uji", bukti: [],
-    })) }),
+    respons: pengajuanUji,
   },
   {
     area: "outlet", rute: "pengumuman/", judul: "Pengumuman", peran: [...pengelolaHrd, "crew"],
@@ -861,7 +960,7 @@ const daftarOutlet: DaftarTambahan[] = [
     })) }),
   },
   {
-    area: "outlet", rute: "riwayat-absen/", judul: "Riwayat absen", peran: ["crew"], panjang: 30,
+    area: "outlet", rute: "riwayat-absen/", judul: "Riwayat absen", peran: ["crew"], tataLetak: "panjang", panjang: 30,
     respons: (jumlah) => ({ hrd_riwayat_absen: {
       bulan, hari_ini: "2026-12-01", pilihan_bulan: [bulan],
       baris: barisUji(jumlah, (i) => ({ ...hariDasar, tanggal: tanggalUnik(i), fase_banding: "lewat" })),
@@ -886,7 +985,23 @@ for (const daftar of [...daftarTambahan, ...daftarOutlet])
           for (const [rpc, isi] of Object.entries(daftar.respons(jumlah, peran))) await rpcUkur(page, rpc, isi);
           await page.goto("/" + (daftar.area ?? "head-office") + "/" + daftar.rute);
           await daftar.buka?.(page);
-          await ukurDaftarTambahan(page, page, daftar.judul, jumlah, info);
+          await ukurDaftarTambahan(page, page, daftar.judul, jumlah, info, daftar.tataLetak);
+          if (jumlah === 117 && ["Maintenance", "Tugas maintenance"].includes(daftar.judul)) {
+            const maintenance = daftar.judul === "Maintenance";
+            const judulKartu = maintenance ? "Perlu verifikasi" : "Perlu dikerjakan";
+            const kartu = page.getByRole("region", { name: judulKartu, exact: true });
+            await kartu.getByRole("button", { name: judulKartu, exact: true }).first().click();
+            const rincian = kartu.getByRole("table", { name: maintenance ? "Perlu verifikasi Maintenance" : "Tugas perlu dikerjakan" });
+            const terlihat = rincian.filter({ visible: true });
+            await expect(terlihat.locator("tbody tr")).toHaveCount(117);
+            await expect(kartu.getByRole("navigation", { name: judulNav })).toHaveCount(0);
+            await terlihat.locator("tbody tr").last().scrollIntoViewIfNeeded();
+            await bukti(page.getByRole("navigation", { name: judulNav }), info, daftar.judul + "-kartu-terbuka-awal", false);
+            const nav = page.getByRole("navigation", { name: judulNav });
+            await gulirSampaiBawah(nav);
+            expect((await bukti(nav, info, daftar.judul + "-kartu-terbuka-bawah")).jarak).toBeGreaterThanOrEqual(15.5);
+            await gambarTinjauan(page, info, maintenance ? "maintenance-kartu-terbuka" : "tugas-maintenance-kartu-terbuka");
+          }
         }
       } finally { await konteks.close(); crew?.hapus(); }
     });
@@ -928,7 +1043,7 @@ for (const peran of pengelolaHrd) {
         await page.goto("/head-office/jadwal/?outlet=01");
         await page.getByRole("button", { name: "Tambah orang", exact: true }).first().click();
         const tambah = page.getByRole("dialog", { name: "Tambah orang", exact: true });
-        await ukurDaftarTambahan(page, tambah, "Karyawan aktif", jumlah, info);
+        await ukurDaftarTambahan(page, tambah, "Karyawan aktif", jumlah, info, "panjang");
         await page.keyboard.press("Escape");
         await expect(tambah).toHaveCount(0);
         if (jumlah === 25) {
@@ -943,7 +1058,7 @@ for (const peran of pengelolaHrd) {
         const riwayat = page.getByRole("table", { name: "Riwayat versi", exact: true });
         await riwayat.getByRole("button", { name: /Lihat versi/ }).first().click();
         const snapshot = page.getByRole("dialog", { name: /Versi #1/ });
-        await ukurDaftarTambahan(page, snapshot, "Snapshot versi jadwal", jumlah, info);
+        await ukurDaftarTambahan(page, snapshot, "Snapshot versi jadwal", jumlah, info, "panjang");
       }
     } finally { await konteks.close(); }
   });
@@ -1162,7 +1277,7 @@ for (const peran of pengelolaHrd)
           await menu.click();
           await page.getByRole("menuitem", { name: "Akses akun", exact: true }).click();
           const dialog = page.getByRole("dialog", { name: "Akses akun", exact: true });
-          await ukurDaftarTambahan(page, dialog, "Riwayat akses", jumlah, info);
+          await ukurDaftarTambahan(page, dialog, "Riwayat akses", jumlah, info, "panjang");
         }
       }
     } finally { await konteks.close(); }

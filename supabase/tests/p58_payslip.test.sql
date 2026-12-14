@@ -269,6 +269,34 @@ select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),hrd
   'P0001','Penutupan menunggu pembaruan layanan gaji. Coba lagi.',
   'Tutup dengan calon revisi tanpa pembanding tidak boleh kehilangan perubahan sah');
 select is((pg_temp.slip_tanggal()).versi,5,'Tutup dengan pembanding belum lengkap tidak menambah versi');
+-- Slip pra-P88: Banding mengenai hari beratribut dan tarif pembanding telah berubah.
+update hrd.p54_slip_resmi set isi=pg_temp.isi_probation(0,10000)||jsonb_build_object(
+  'koreksiTf2',6900,'nominalTercatat',jsonb_build_object('tf1',199501,'tf2',132400,'total',331901))
+where karyawan_id='P58-TANGGAL' and versi=5;
+create function pg_temp.revisi_banding(p_bonus integer, p_koreksi_historis integer) returns jsonb language sql stable as $$
+  select jsonb_build_object('P58-TANGGAL',pg_temp.isi_probation(p_bonus,0)||jsonb_build_object(
+    'koreksiTf2',14000,'nominalTercatat',jsonb_build_object('tf1',199501,'tf2',142500+p_bonus,'total',342001+p_bonus),
+    'pembandingAtributLama',pg_temp.isi_probation(p_bonus,18000)||jsonb_build_object('koreksiTf2',4200),
+    'pembandingKoreksiHistorisTf2',p_koreksi_historis))
+$$;
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),pg_temp.revisi_banding(0,6900))
+  #>>'{P58-TANGGAL,versi}')::int,5,'Tarif atribut berubah tanpa melepas bagian historis pada koreksi Banding');
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),pg_temp.revisi_banding(1500,6900))
+  #>>'{P58-TANGGAL,isi,nominalTercatat,tf2}')::bigint,133900::bigint,'Bonus sah menambah hanya nominal bonus pada TF 2 yang memuat koreksi Banding');
+
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),pg_temp.revisi_banding(2000,19000))
+  #>>'{P58-TANGGAL,isi,nominalTercatat,tf2}')::bigint,134400::bigint,
+  'Setelah dasar tersimpan perubahan sah berikutnya mempertahankan selisih Banding historis');
+update hrd.p54_slip_resmi set isi=pg_temp.isi_probation(2000,10000)||jsonb_build_object(
+  'koreksiTf2',6900,'nominalTercatat',jsonb_build_object('tf1',199501,'tf2',134400,'total',333901))
+where karyawan_id='P58-TANGGAL' and versi=7;
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),pg_temp.revisi_banding(3000,null))
+  #>>'{P58-TANGGAL,versi}')::int,7,'Slip lama yang dasar Banding-nya belum dapat dibuktikan tetap utuh');
+select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),hrd.p57_tanda_gaji(pg_temp.bulan()),
+  jsonb_build_object('revisiSlip',pg_temp.revisi_banding(3000,null)))$$,
+  'P0001','Koreksi Banding TF 2 pada slip historis belum bisa diverifikasi.',
+  'Tutup menunggu verifikasi bila dasar Banding historis tidak lengkap');
+
 delete from hrd.p54_slip_resmi where karyawan_id='P58-TANGGAL' and versi>2;
 update hrd.p54_slip_resmi set isi=(select isi from pg_temp.slip_tanggal_asal)
 where karyawan_id='P58-TANGGAL' and versi=2;
@@ -278,6 +306,50 @@ select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),hrd
   'P0001','Hitungan gaji belum lengkap.','Gagal menutup setelah menyiapkan revisi membatalkan transaksi');
 select is((select max(versi) from hrd.p54_slip_resmi where karyawan_id='P58-A'),3,
   'Penutupan gagal tidak menyimpan revisi di luar transaksi');
+
+insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat,bank)
+values ('P58-GANTI','01','Crew Uji Pengganti','Staff',true,true,pg_temp.bulan()-40,'Bank Contoh');
+insert into hrd.karyawan_rahasia(karyawan_id,nomor_rekening) values('P58-GANTI',repeat('7',8));
+insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal) values(pg_temp.bulan(),'P58-GANTI',199501);
+insert into storage.objects(bucket_id,name)
+select 'hrd-bukti-transfer',pg_temp.uid('finance')||'/'||nama
+from unnest(array['ganti-awal.pdf','ganti-sama.pdf','ganti-beda.pdf']) nama;
+create function pg_temp.bayar_ganti(kode text,tanggal date,bukti text,nominal bigint,denda integer) returns uuid
+language sql as $$
+  select hrd_p58_bayar_tf2(pg_temp.bayar_tanggal(kode,tanggal,bukti)||jsonb_build_object(
+    'karyawan_id','P58-GANTI','nominal_tampil',nominal,'nominal',nominal),
+    pg_temp.isi_probation(0,denda)||jsonb_build_object('id','P58-GANTI'))
+$$;
+create function pg_temp.slip_ganti() returns hrd.p54_slip_resmi language sql stable as $$
+  select s from hrd.p54_slip_resmi s where (s.bulan,s.karyawan_id)=(pg_temp.bulan(),'P58-GANTI')
+  order by s.versi desc limit 1
+$$;
+select pg_temp.sebagai('finance');
+select is(pg_temp.bayar_ganti('ganti-a',pg_temp.bulan(),'ganti-awal.pdf',125500,10000),pg_temp.uid('ganti-a'),'Slip awal atribut terbit');
+select pg_temp.sebagai('owner');
+select is(fin_wallet_p44_tindakan(jsonb_build_object('jenis','karyawan','id',pg_temp.uid('ganti-a'),
+  'aksi','batal','alasan','Uji pengganti P58')),1,'Pembayaran lama dibatalkan');
+select pg_temp.sebagai('finance');
+select is(pg_temp.bayar_ganti('ganti-b',pg_temp.bulan(),'ganti-sama.pdf',128500,0),pg_temp.uid('ganti-b'),'Pembayaran pengganti pada tanggal yang sama');
+select is((pg_temp.slip_ganti()).versi,2,'Tanggal sama menerbitkan tepat satu versi pengganti');
+select is((pg_temp.slip_ganti()).isi#>>'{nominalTercatat,tf2}','128500','Slip pengganti bersumber dari hitungan baru');
+select is((pg_temp.slip_ganti()).isi#>>'{hasil,komponen,dendaAtribut}','0','TF 2 pengganti tanpa atribut');
+select is((pg_temp.slip_ganti()).isi#>>'{rincianTf1Beku,dendaAtribut}','10000','Rincian TF 1 beku membawa denda lama');
+select is(pg_temp.bayar_ganti('ganti-b',pg_temp.bulan(),'ganti-sama.pdf',128500,0),pg_temp.uid('ganti-b'),'Percobaan ulang RPC tetap idempoten');
+select is((pg_temp.slip_ganti()).versi,2,'Percobaan ulang pembayaran tidak menambah versi');
+select pg_temp.sebagai('owner');
+select is(fin_wallet_p44_tindakan(jsonb_build_object('jenis','karyawan','id',pg_temp.uid('ganti-b'),
+  'aksi','batal','alasan','Uji pengganti kedua')),1,'Pembayaran kedua dibatalkan');
+select pg_temp.sebagai('finance');
+select is(pg_temp.bayar_ganti('ganti-c',pg_temp.bulan()+1,'ganti-beda.pdf',128500,0),pg_temp.uid('ganti-c'),'Pembayaran pengganti pada tanggal berbeda');
+select is((pg_temp.slip_ganti()).versi,3,'Tanggal berbeda menyimpan tepat satu versi dari pembayaran pengganti');
+select is((pg_temp.slip_ganti()).isi->>'tanggalTf2',(pg_temp.bulan()+1)::text,'Pengganti membawa tanggal resmi baru');
+select is((select isi#>>'{hasil,komponen,dendaAtribut}' from hrd.p54_slip_resmi
+  where karyawan_id='P58-GANTI' and versi=1),'10000','Versi awal yang dibatalkan tetap tersedia');
+
+select is((hrd_p58_revisi(pg_temp.bulan(),hrd.p57_tanda_gaji(pg_temp.bulan()),jsonb_build_object(
+  'P58-GANTI',pg_temp.isi_probation(0,0)||jsonb_build_object('id','P58-GANTI')))
+  #>>'{P58-GANTI,versi}')::int,3,'Pekerja berikutnya mempertahankan slip pengganti');
 
 insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
 values(pg_temp.bulan(),pg_temp.uid('owner'),'uji','{"orang":[]}','{}');

@@ -50,7 +50,10 @@ begin
   -- selisih akibat menonaktifkan atribut tidak menjadi pengembalian baru.
   if dasar_koreksi is not null then
     selisih_koreksi:=koreksi_lama-dasar_koreksi;
-  elsif coalesce((p_pembanding->>'koreksiTf2')::numeric,0)=koreksi_lama then
+  elsif koreksi_lama<>0 or koreksi<>0 or coalesce((p_pembanding->>'koreksiTf2')::numeric,0)<>0 then
+    -- Slip lama tidak menyimpan koreksi tanpa atribut. Pembanding dengan
+    -- tarif terkini saja tidak cukup untuk memisahkan bagian historisnya.
+    if (p_baru->>'pembandingKoreksiHistorisTf2')::numeric is distinct from koreksi_lama then return null; end if;
     selisih_koreksi:=koreksi_lama-koreksi;
   end if;
   tf1:=(baru->>'tf1')::numeric-denda_tf1;
@@ -88,7 +91,7 @@ declare
   tf2 date;
 begin
   select * into lama from hrd.p54_slip_resmi where (bulan,karyawan_id)=(p_bulan,p_id) order by versi desc limit 1;
-  if (lama.versi is not null) <> p_revisi then return; end if;
+  if p_revisi and lama.versi is null then return; end if;
   if p_isi->>'id' is distinct from p_id
     or jsonb_typeof(p_isi->'hasil'->'komponen') is distinct from 'object' then
     raise exception 'Isi payslip belum tersedia.';
@@ -117,11 +120,11 @@ begin
     'tanggalTf1',coalesce(tf1,(lama.isi->>'tanggalTf1')::date),
     'tanggalTf2',coalesce(tf2,(lama.isi->>'tanggalTf2')::date));
 
-  if p_revisi then
+  if lama.versi is not null then
     select nominal into nominal_tf1_beku from hrd.p54_tf1_beku
       where (bulan,karyawan_id)=(p_bulan,p_id);
     komponen_tf1_beku:=coalesce(lama.isi->'rincianTf1Beku',lama.isi#>'{hasil,komponen}');
-    if nominal_tf1_beku is not null and (slip_beratribut or lama.isi ? 'rincianTf1Beku')
+    if nominal_tf1_beku is not null and (hrd.p58_slip_beratribut(lama.isi) or lama.isi ? 'rincianTf1Beku')
       and (komponen_tf1_beku->>'tf1')::bigint=nominal_tf1_beku then
       isi_baru:=isi_baru || jsonb_build_object('tf1Dibekukan',true,'rincianTf1Beku',jsonb_build_object(
         'gajiBruto',komponen_tf1_beku->'gajiBruto','dendaTelat',komponen_tf1_beku->'dendaTelat',
@@ -130,10 +133,18 @@ begin
     end if;
     if slip_beratribut then
       isi_beratribut:=hrd.p58_pertahankan_atribut(isi_baru,lama.isi,pembanding,nominal_tf1_beku);
-      if tf2 is not null then isi_baru:=isi_beratribut; end if;
+      if tf2 is not null then
+        if isi_beratribut is null then
+          if p_isi->'tutupPeriode'='true'::jsonb then
+            raise exception 'Koreksi Banding TF 2 pada slip historis belum bisa diverifikasi.';
+          end if;
+          return;
+        end if;
+        isi_baru:=isi_beratribut;
+      end if;
     end if;
   end if;
-  if p_revisi and (tf2 is null or tf2 is not distinct from (lama.isi->>'tanggalTf2')::date)
+  if lama.versi is not null and (tf2 is null or tf2 is not distinct from (lama.isi->>'tanggalTf2')::date)
     and (
       (isi_baru->'hasil'->'komponen',isi_baru->'nominalTercatat',coalesce(isi_baru->'koreksiTf2','0'))
         is not distinct from
@@ -151,5 +162,44 @@ begin
   end if;
 
   insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
-    values(p_bulan,p_id,coalesce(lama.versi,0)+1,clock_timestamp(),isi_baru);
+    values(p_bulan,p_id,coalesce(lama.versi,0)+1,clock_timestamp(),isi_baru-'pembandingKoreksiHistorisTf2');
+end $$;
+
+-- P57 menulis status resmi sebelum P58 menyimpan slip. Hanya perubahan
+-- tanggal pembayaran yang masih sah menyalin isi slip lewat trigger.
+create or replace function hrd.p58_revisi_tanggal_tf2() returns trigger
+language plpgsql set search_path='' as $$
+declare
+  lama hrd.p54_slip_resmi;
+  tanggal_tf2 date:=(new.pada at time zone 'Asia/Jakarta')::date;
+begin
+  if tg_op<>'UPDATE' or old.status<>'dibayar' then return new; end if;
+  select * into lama from hrd.p54_slip_resmi
+    where (bulan,karyawan_id)=(new.bulan,new.karyawan_id) order by versi desc limit 1;
+  if not found or tanggal_tf2 is not distinct from (lama.isi->>'tanggalTf2')::date then return new; end if;
+  insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
+    values(new.bulan,new.karyawan_id,lama.versi+1,clock_timestamp(),
+      jsonb_set(lama.isi,'{tanggalTf2}',to_jsonb(tanggal_tf2)));
+  return new;
+end $$;
+
+create or replace function public.hrd_p58_bayar_tf2(data jsonb,p_isi jsonb) returns uuid
+language plpgsql security definer set search_path='' as $$
+declare
+  hasil uuid;
+  sudah_ada boolean;
+begin
+  if data->>'jenis' is distinct from 'tf2' then raise exception 'Tahap transfer tidak valid.'; end if;
+  perform hrd.p54_periksa_aktor((data->>'aktor')::uuid,array['owner','finance']::public.peran[]);
+  -- Urutan kunci sama dengan P57: Wallet, lalu periode. Cek ID sebelum
+  -- P57 menyimpan supaya kiriman ulang tidak memakai hitungan baru.
+  perform 1 from fin.pengaturan_wallet where tunggal for update;
+  select exists(select from hrd.p57_transfer where id=(data->>'id')::uuid) into sudah_ada;
+  hasil:=public.hrd_p57_bayar_gaji(data);
+  if sudah_ada then return hasil; end if;
+  if (p_isi#>>'{nominalTercatat,tf2}')::bigint is distinct from (data->>'nominal')::bigint then
+    raise exception 'Nominal slip TF 2 berbeda dari nominal pembayaran. Muat ulang.';
+  end if;
+  perform hrd.p58_terbit((data->>'bulan')::date,data->>'karyawan_id',p_isi,false);
+  return hasil;
 end $$;

@@ -1,4 +1,4 @@
-import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap, type OverlayGaji, type SnapshotGaji, type SumberGaji } from "#domain/hrd/rekap-gaji";
+import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap, tarifAtributDariSlip, type OverlayGaji, type SnapshotGaji, type SumberGaji } from "#domain/hrd/rekap-gaji";
 import { GalatPeriode, handlerPeriode } from "./handler.ts";
 import { bekukanPayslip } from "#domain/hrd/payslip";
 
@@ -26,18 +26,24 @@ type DataPeriode = {
 function siapkanRevisiPayslip(periode: ReturnType<typeof tampilkanRekap>, sumber: SumberGaji, overlay: OverlayGaji) {
   const slipBeratribut = Object.entries(periode.slip)
     .filter(([, slip]) => (slip.isi.hasil?.komponen.kejadianAtribut ?? 0) > 0
-      || (slip.isi.hasil?.komponen.dendaAtribut ?? 0) !== 0)
-    .map(([id]) => id);
+      || (slip.isi.hasil?.komponen.dendaAtribut ?? 0) !== 0);
+  const subjek = new Set(slipBeratribut.map(([id]) => id));
+  const tarifHistoris = new Map(slipBeratribut.flatMap(([id, slip]) => {
+    const tarif = tarifAtributDariSlip(slip);
+    return tarif === undefined ? [] : [[id, tarif] as const];
+  }));
   const pembanding = new Map<string, ReturnType<typeof bekukanPayslip>>();
   if (slipBeratribut.length) {
-    const lama = siapkanRekapGaji(periode.bulan, sumber, overlay, "pembanding-slip-lama");
+    const lama = siapkanRekapGaji(periode.bulan, sumber, overlay, "pembanding-slip-lama", tarifHistoris);
     for (const orang of tampilkanRekap(lama, overlay, null, periode.tanda).orang) {
-      if (slipBeratribut.includes(orang.id)) pembanding.set(orang.id, bekukanPayslip(orang));
+      if (subjek.has(orang.id)) pembanding.set(orang.id, bekukanPayslip(orang));
     }
   }
   return Object.fromEntries(periode.orang.flatMap((o) => {
     const slip = periode.slip[o.id] && bekukanPayslip(o);
-    return slip ? [[o.id, { ...slip, pembandingAtributLama: pembanding.get(o.id) }]] : [];
+    const lama = pembanding.get(o.id);
+    return slip ? [[o.id, { ...slip, pembandingAtributLama: lama,
+      pembandingKoreksiHistorisTf2: tarifHistoris.has(o.id) && lama ? lama.koreksiTf2 ?? 0 : undefined }]] : [];
   }));
 }
 
