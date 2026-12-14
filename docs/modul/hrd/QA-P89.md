@@ -160,3 +160,33 @@ Kedua versi menampilkan 360 temuan pada fixture benchmark. Optimasi mengurangi k
 pgTAP lulus 3.510 pemeriksaan di 90 berkas. Regresi arsip menguji peringatan tersimpan 7 dan hasil Rekap 1. Respons berubah pada angka itu. Pembayaran dan slip resmi terbaru masuk melalui overlay, sedangkan semua bidang lain pada respons serta seluruh baris arsip tersimpan tetap identik. Cek sumber terbuka memeriksa hari HO dan di luar masa kerja, nominal, tanda sumber asli serta slip. Reset menerapkan P88 `09001` sebelum P89 `09002`. Seed CK lama masih ditolak aturan Purchasing.
 
 Regresi akhir lulus 124 kasus di Chromium 360 dan 1280 serta WebKit 360. Dua varian hover dilewati pada profil sentuh. Cakupannya termasuk Periode gaji dengan Edge lokal, slip, Beranda HRD, Aksi kartu CK/Data Karyawan, Stok Opname, Log Produksi, dan Faktur. Penjadwal slip P88 lulus pada Edge lama dan baru. Uji tutup bersamaan menolak tanda usang tanpa menghalangi Crew pulang. Cek tipe, lint, unit dan build lulus. Lint mencatat tiga peringatan dokumentasi lama. CI, perangkat fisik dan layanan produksi belum diuji.
+
+## Tindak lanjut teknis atas bee6b272
+
+### Lebar Periode gaji sebelum navigasi
+
+Tes `p89-gaji.spec.ts` kini mengukur selisih `scrollWidth - clientWidth` pada elemen utama setelah tabel Periode gaji dimuat. Di HP, tes mengulang pengukuran setelah gulir saat URL masih Periode gaji, sebelum mengetuk Aksi Banding. Batasnya 1 px. Tes tetap memeriksa geometri kolom, ketukan untuk membuka teks, URL Verifikasi pengajuan yang sudah difilter, dan lebar elemen utama setelah navigasi. Lulus 3 dari 3 profil. Temuan terlihat utuh 3 baris di Chromium dan WebKit 360×800 dan 5 baris di Chromium 1280×720.
+
+### Pengukuran terpisah baca dan tutup Periode gaji
+
+Pengukuran berikut memakai kode dan migrasi `bee6b272` di proyek Supabase Docker sekali pakai dengan port loopback tersendiri. Fixture satu bulan berisi 60 Crew, enam Outlet, 31 hari, 3.720 kejadian, dan 360 temuan. Setiap Crew memiliki 25 hari sah. Jam dan tarif contoh menyediakan data untuk menghitung snapshot 60 orang. Fixture awal tidak memuat slip atau transfer resmi. Arsip yang dibuat oleh akun sintetis untuk bulan uji dibersihkan di proyek ini antarpercobaan. Jalur dan layanan C#3 tidak dipakai.
+
+Jalur SQL mengukur satu pernyataan pada satu waktu melalui `psql`, dengan JIT dimatikan seperti pengukuran sebelumnya. Jalur HTTP memanggil Edge lokal tanpa perubahan. Permintaan **tutup** mencakup baca sumber awal, hitung snapshot, RPC tutup, dan baca ulang yang dikembalikan Edge. Permintaan **baca ulang tertutup** setelahnya berdiri sendiri. Jumlah ujung ke ujung menjumlahkan tiga durasi permintaan per putaran. Satu putaran pemanasan per jalur dikeluarkan dari median dan maksimum. Batas 15 detik berlaku pada tiap panggilan RPC dari Edge. Total beberapa panggilan tidak tunduk pada satu batas 15 detik.
+
+| Operasi | Median (ms) | Maksimum (ms) | Sampel | Gagal |
+|---|---:|---:|---:|---:|
+| SQL · `hrd_p54_sumber` terbuka | 5.336,9 | 6.049,8 | 7 | 0 |
+| SQL · `hrd_p54_tutup` | 9.963,7 | 11.249,1 | 7 | 0 |
+| SQL · baca ulang tertutup | 906,3 | 1.063,9 | 7 | 0 |
+| SQL · jumlah baca terbuka + tutup | 15.226,9 | 16.398,6 | 7 | 0 |
+| Edge HTTP · baca terbuka | 4.684,3 | 5.661,2 | 7 | 0 |
+| Edge HTTP · tutup, termasuk baca ulang internal | 12.483,8 | 13.198,7 | 7 | 7 |
+| Edge HTTP · baca ulang arsip fixture yang ditutup lewat SQL | 896,9 | 993,4 | 7 | 0 |
+| Edge HTTP · seluruh alur berhasil | — | — | 0 | 0 |
+| Edge HTTP · jumlah baca terbuka + tutup yang gagal | 17.779,4 | 18.298,2 | 7 | 7 |
+
+**Timeout terverifikasi pada HTTP tutup.** Ketujuh sampel dan satu pemanasan mendapat HTTP 502. Log PostgreSQL mencatat delapan pembatalan `statement timeout` pada pernyataan PostgREST `hrd_p54_tutup`. Pengaturan lokal bawaan `authenticator` adalah 8 detik. Statistik PostgreSQL memperlihatkan satu baca sumber awal selesai pada permintaan tutup, dengan median 4.443,8 ms dan maksimum 5.133,4 ms. RPC tutup dibatalkan sebelum bisa menyimpan arsip. Batas 15 detik per RPC di Edge tidak tercapai pada percobaan ini. Median dan maksimum HTTP tutup pada tabel adalah waktu hingga 502. Seluruh alur HTTP tidak selesai karena langkah tutup gagal. Ukuran baca HTTP tertutup berasal dari uji terpisah pada arsip fixture yang berhasil dibuat lewat SQL. Klien pengukuran menunggu hingga 65 detik per permintaan untuk mengamati respons. Aplikasi, batas waktunya, migrasi, dan akses memakai konfigurasi semula.
+
+Dibanding acuan `86538e62` pada tabel sebelumnya, median SQL buka 5.336,9 ms dibanding 5.468,2 ms, baca tertutup 906,3 ms dibanding 1.212,9 ms, dan jumlah baca-tutup 15.226,9 ms dibanding 13.820,4 ms. Acuan mengukur gabungan baca-tutup dengan payload arsip kecil. Pengukuran ini menutup dengan snapshot hitung 60 orang dan menjumlahkan dua pengukuran pernyataan yang terpisah, sehingga perbandingan gabungan bersifat indikatif. Acuan belum mengukur tutup tersendiri atau Edge HTTP.
+
+[CSV sampel sintetis](qa-screenshot/p89/p54-waktu-lokal-bee6b272.csv) memuat waktu tiap panggilan, status HTTP, dan statistik RPC yang selesai. Sampel 0 adalah pemanasan. Tidak ada pengukuran pada Staging atau Production.
