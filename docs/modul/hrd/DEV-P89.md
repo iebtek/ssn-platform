@@ -65,7 +65,7 @@ Tombol bahaya penuh dari packages/ui dan gaya/b memakai merah utama. Aksi teks, 
 
 ## Gabungan P88 dan main
 
-Arahan PM untuk BUG-41 mengikuti P88. `origin/main` di `9985ea03` masuk lewat `6b911d96` tanpa konflik. `origin/codex/p88` di `79b4cb4f` masuk lewat `2e88a139`. Aturan akses Owner untuk putusan hari Rekap, putusan dan isi pulang Freelance, serta simpan Tunjangan/Penyesuaian berasal dari P88. Migrasi P89 dijadwalkan setelah migrasi P88 `20261221009001_hrd_pertahankan_atribut_slip.sql`. Urutan juga menempatkan `20261221008803_hrd_aksi_owner_p88.sql` sebelum `20261221009002_hrd_rincian_beranda.sql`. Seluruh migrasi P88 sama dengan versi di cabang P88.
+Arahan PM untuk BUG-41 mengikuti P88. `origin/main` di `9985ea03` masuk lewat `6b911d96` tanpa konflik. `origin/codex/p88` di `79b4cb4f` masuk lewat `2e88a139`. Aturan akses Owner untuk putusan hari Rekap, putusan dan isi pulang Freelance, serta simpan Tunjangan/Penyesuaian berasal dari P88. P88 terbaru `4289a3c0` masuk lewat `1d1e1260` tanpa konflik. Reset lokal menerapkan `20261221008803_hrd_aksi_owner_p88.sql`, lalu `20261221009001_hrd_pertahankan_atribut_slip.sql`, lalu `20261221009002_hrd_rincian_beranda.sql`. Migrasi Beranda P89 dipindah dari `09000` ke `09002` sebelum masuk main. Seluruh migrasi P88 cocok dengan versi di cabang P88.
 
 | Berkas yang konflik | Penyelesaian |
 |---|---|
