@@ -23,7 +23,7 @@ Tangkapan layar [QA P89](qa-screenshot/p89/) memuat tampilan terang dan gelap. H
 ## Hasil pemeriksaan
 
 - Typecheck, lint, tes unit dan build lulus. Tes unit mencatat 834 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama pada contoh dokumentasi.
-- Migrasi dari basis data kosong berhasil. Migrasi akses Owner P88 `20261221008803` berjalan sebelum agregat Beranda P89 `20261221009000`. pgTAP lulus 3.446 pemeriksaan dalam 90 berkas, termasuk 11 pemeriksaan agregat dan akses P89. Seed CK lama ditolak oleh pemeriksa Purchasing lokal. Tes P89 memakai data sendiri dan lulus tanpa seed itu.
+- Migrasi dari basis data kosong berhasil. Migrasi akses Owner P88 `20261221008803` berjalan sebelum agregat Beranda P89 pada pengujian awal, sewaktu nomor migrasinya masih `20261221009000`. pgTAP lulus 3.446 pemeriksaan dalam 90 berkas, termasuk 11 pemeriksaan agregat dan akses P89. Seed CK lama ditolak oleh pemeriksa Purchasing lokal. Tes P89 memakai data sendiri dan lulus tanpa seed itu.
 - Playwright lulus 438 skenario unik di tiga konfigurasi browser, 3 dilewati. Putaran gabungan pertama mencatat 422 lulus dan 13 gagal. Dua belas kasus Seblak Berkah mencari pemilih bulan lama, dan satu kasus Rekap di WebKit sempat gagal membuka pemilih setelah pindah halaman. Penyesuaian pada kedua tes lulus dalam 18 uji terarah, termasuk tiga skenario simpan Freelance Owner.
 - Owner membuka **Setujui** dan **Tolak** di popup P89. Tes P51 menyimpan jam pulang manual dan menolak shift terbuka lewat layar sebagai Owner. Tes SQL P51 juga membuktikan persetujuan dan pencatatan pelaku Owner. Putusan Rekap dan simpan Tunjangan/Penyesuaian lolos regresi P88/P55.
 - Delapan skenario penerimaan yang mencakup ketujuh BUG gagal pada build awal, pada pemeriksaan yang dituju. Ukuran sebelum/sesudah dan tangkapan popup disimpan. Navigasi keyboard penuh di WebKit macOS memakai Option+Tab.
@@ -39,3 +39,5 @@ Seluruh 87 kasus yang tercatat gagal pada percobaan pertama atau ulang masing-ma
 ## Uji ulang CI 49173037553
 
 Klik saklar Pengaturan Seblak Berkah gagal sebelum perbaikan di Chromium dan WebKit 360. Sesudah perbaikan, klik biasa pada 360×640 dan 1280 mematikan saklar, mengunci bonus, dan menyimpan pengaturan. Alur pemilih bulan dan salinan bulan depan juga lulus. Sebanyak 27 tes P56 dan 12 kasus pagination P88 Seblak Berkah lulus di tiga profil browser. Bukti data sintetis tema terang ada pada [360 px](qa-screenshot/p89/seblak-berkah-pengaturan-360-terang.png) dan [1280 px](qa-screenshot/p89/seblak-berkah-pengaturan-1280-terang.png).
+
+Migrasi Beranda HRD dipindah ke `20261221009002` untuk memberi urutan setelah migrasi P88 `20261221009001`. Reset lokal dengan P88 `b17b6327` berhasil dan 3.455 pemeriksaan SQL lulus. Seed CK lama masih ditolak oleh pemeriksa Purchasing lokal. Skenario saklar dan salin bulan lulus 25 kali di Chromium dan WebKit pada profil CI dan HP 360×640. Lima pengulangan varian HP dilewati di profil laptop.

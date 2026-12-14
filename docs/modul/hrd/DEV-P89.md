@@ -65,7 +65,7 @@ Tombol bahaya penuh dari packages/ui dan gaya/b memakai merah utama. Aksi teks, 
 
 ## Gabungan P88 dan main
 
-Arahan PM untuk BUG-41 mengikuti P88. `origin/main` di `9985ea03` masuk lewat `6b911d96` tanpa konflik. `origin/codex/p88` di `79b4cb4f` masuk lewat `2e88a139`. Aturan akses Owner untuk putusan hari Rekap, putusan dan isi pulang Freelance, serta simpan Tunjangan/Penyesuaian berasal dari P88. Reset lokal menerapkan `20261221008803_hrd_aksi_owner_p88.sql` sebelum `20261221009000_hrd_rincian_beranda.sql`. Seluruh migrasi P88 sama dengan versi di cabang P88.
+Arahan PM untuk BUG-41 mengikuti P88. `origin/main` di `9985ea03` masuk lewat `6b911d96` tanpa konflik. `origin/codex/p88` di `79b4cb4f` masuk lewat `2e88a139`. Aturan akses Owner untuk putusan hari Rekap, putusan dan isi pulang Freelance, serta simpan Tunjangan/Penyesuaian berasal dari P88. Migrasi P89 dijadwalkan setelah migrasi P88 `20261221009001_hrd_pertahankan_atribut_slip.sql`. Urutan juga menempatkan `20261221008803_hrd_aksi_owner_p88.sql` sebelum `20261221009002_hrd_rincian_beranda.sql`. Seluruh migrasi P88 sama dengan versi di cabang P88.
 
 | Berkas yang konflik | Penyelesaian |
 |---|---|
@@ -88,4 +88,4 @@ BUG-46 memperbarui data sintetis tes pendaftaran, Data Karyawan, Kompensasi dan 
 
 ## Perbaikan CI 49173037553
 
-Dua job gagal pada klik saklar Pengaturan Seblak Berkah. Wadah form dapat menyusut sampai area tabel tertutup konten di sekitarnya. Form pengaturan kini memakai `formHalaman` dengan `min-w-0` seperti rincian Maintenance. Tinggi form mengikuti isi dan halaman bisa digulir sampai saklar. Daftar Seblak Berkah tetap memakai tata letak daftarnya.
+Dua job gagal pada klik saklar Pengaturan Seblak Berkah. Wadah form dapat menyusut sampai area tabel tertutup konten di sekitarnya. P88 `b17b6327` memberi ruang pada tabel dengan membungkus bagian Per Outlet sebagai grid. P89 menguji klik biasa pada ukuran profil CI dan pada HP 360×640. Penggabungan `9a68ea40` menyelesaikan satu konflik di `apps/web/app/head-office/dashboard-hrd/page.tsx` dengan memakai wadah Beranda P88 serta kepala dan isi panel P89. Tes pagination Status Outlet tambahan memakai pemilih bulan yang sama dengan layar P89.

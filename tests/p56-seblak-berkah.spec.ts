@@ -159,49 +159,53 @@ test.describe("HRD", () => {
     await expect(page.getByText("Review voucher tersimpan.", { exact: true })).toHaveCount(1);
   });
 
-  test("pengaturan memakai saklar, salinan bulan depan dan perubahan tersimpan", async ({ page }, info) => {
-    if (page.viewportSize()?.width === 360) await page.setViewportSize({ width: 360, height: 640 });
-    const { simpan } = await pasangData(page);
-    await page.goto(alamat);
-    await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Pengaturan Seblak Berkah" })).toBeVisible();
-    await expect(page.getByText("Jumat ke-2 dan ke-4", { exact: true })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: /Jumat Voucher/ })).toHaveCount(0);
-    const dapat = page.getByRole("switch", { name: "Dapat Seblak Berkah 01-Outlet Uji" });
-    const bonus = page.getByRole("switch", { name: "Bonus checkpoint 01-Outlet Uji" });
-    await expect(dapat).toBeChecked();
-    await expect(bonus).toBeChecked();
-    await dapat.click();
-    await expect(dapat).not.toBeChecked();
-    await expect(bonus).not.toBeChecked();
-    await expect(bonus).toBeDisabled();
-    await expect(page.getByRole("combobox", { name: "Aplikasi 01-Outlet Uji" })).toHaveCount(0);
-    await bukti(page, info, "berkah-atur");
-    await page.getByRole("button", { name: "Simpan", exact: true }).click();
-    await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
-    expect(simpan[0].p_outlet.find((o) => o.id === "01")).toMatchObject({ dapat: false, bonus: false });
+  for (const layarPendek of [false, true]) {
+    const judul = "pengaturan memakai saklar, salinan bulan depan dan perubahan tersimpan";
+    test(judul + (layarPendek ? " · HP 360×640" : ""), async ({ page }, info) => {
+      test.skip(layarPendek && page.viewportSize()?.width !== 360, "Ukuran HP diuji di profil 360 px");
+      if (layarPendek) await page.setViewportSize({ width: 360, height: 640 });
+      const { simpan } = await pasangData(page);
+      await page.goto(alamat);
+      await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+      await expect(page.getByRole("heading", { name: "Pengaturan Seblak Berkah" })).toBeVisible();
+      await expect(page.getByText("Jumat ke-2 dan ke-4", { exact: true })).toBeVisible();
+      await expect(page.getByRole("combobox", { name: /Jumat Voucher/ })).toHaveCount(0);
+      const dapat = page.getByRole("switch", { name: "Dapat Seblak Berkah 01-Outlet Uji" });
+      const bonus = page.getByRole("switch", { name: "Bonus checkpoint 01-Outlet Uji" });
+      await expect(dapat).toBeChecked();
+      await expect(bonus).toBeChecked();
+      await dapat.click();
+      await expect(dapat).not.toBeChecked();
+      await expect(bonus).not.toBeChecked();
+      await expect(bonus).toBeDisabled();
+      await expect(page.getByRole("combobox", { name: "Aplikasi 01-Outlet Uji" })).toHaveCount(0);
+      await bukti(page, info, "berkah-atur");
+      await page.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
+      expect(simpan[0].p_outlet.find((o) => o.id === "01")).toMatchObject({ dapat: false, bonus: false });
 
-    await pilihBulan(page, "Januari 2027");
-    await expect(page.getByText(/Disalin dari Desember 2026/)).toBeVisible();
-    const nominal = page.getByRole("textbox", { name: "Nominal per voucher" });
-    const satuVoucher = page.getByRole("radio", { name: "1 voucher", exact: true });
-    await satuVoucher.click();
-    await expect(satuVoucher).toBeChecked();
-    await expect(page.getByText("Jumat ke-2", { exact: true })).toBeVisible();
-    await expect(page.getByText("Jumat ke-2 dan ke-4", { exact: true })).toHaveCount(0);
-    await bukti(page, info, "berkah-atur-depan");
-    await nominal.fill("25000");
-    await page.getByRole("button", { name: "Simpan", exact: true }).click();
-    await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
-    expect(simpan[1]).toMatchObject({ p_bulan: depan, p_nominal: 25_000, p_jumlah_voucher: 1 });
-    expect(simpan[1]).not.toHaveProperty("p_jumat1");
-    expect(simpan[1]).not.toHaveProperty("p_jumat2");
-    await pilihBulan(page, "Desember 2026");
-    await expect(nominal).toHaveValue("Rp20.000");
-    await pilihBulan(page, "Januari 2027");
-    await expect(nominal).toHaveValue("Rp25.000");
-    await expect(page.getByText("Jumat ke-2", { exact: true })).toBeVisible();
-  });
+      await pilihBulan(page, "Januari 2027");
+      await expect(page.getByText(/Disalin dari Desember 2026/)).toBeVisible();
+      const nominal = page.getByRole("textbox", { name: "Nominal per voucher" });
+      const satuVoucher = page.getByRole("radio", { name: "1 voucher", exact: true });
+      await satuVoucher.click();
+      await expect(satuVoucher).toBeChecked();
+      await expect(page.getByText("Jumat ke-2", { exact: true })).toBeVisible();
+      await expect(page.getByText("Jumat ke-2 dan ke-4", { exact: true })).toHaveCount(0);
+      await bukti(page, info, "berkah-atur-depan");
+      await nominal.fill("25000");
+      await page.getByRole("button", { name: "Simpan", exact: true }).click();
+      await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toHaveCount(1);
+      expect(simpan[1]).toMatchObject({ p_bulan: depan, p_nominal: 25_000, p_jumlah_voucher: 1 });
+      expect(simpan[1]).not.toHaveProperty("p_jumat1");
+      expect(simpan[1]).not.toHaveProperty("p_jumat2");
+      await pilihBulan(page, "Desember 2026");
+      await expect(nominal).toHaveValue("Rp20.000");
+      await pilihBulan(page, "Januari 2027");
+      await expect(nominal).toHaveValue("Rp25.000");
+      await expect(page.getByText("Jumat ke-2", { exact: true })).toBeVisible();
+    });
+  }
 
   test("bulan pertama menunggu pengaturan Outlet meski dua tanggal voucher lewat", async ({ page }, info) => {
     const { aktif } = contoh();
