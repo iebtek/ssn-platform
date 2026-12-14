@@ -189,7 +189,7 @@ export function StockTable() {
                     <TableHead
                       key={col.label}
                       scope="col"
-                      className={!col.detail ? "border-l font-semibold" : undefined}
+                      className={!col.detail ? "font-semibold" : undefined}
                     >
                       {header(col)}
                     </TableHead>

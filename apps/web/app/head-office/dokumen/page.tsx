@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { RefreshCw, TriangleAlert } from "lucide-react";
+import { RefreshCw, Settings2, TriangleAlert } from "lucide-react";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { BerlakuUntukDokumen, SaklarDokumen, labelTargetDokumen as berlakuUntuk } from "../../_hrd/pengaturan-dokumen";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -161,7 +161,7 @@ function Daftar({ catatPercobaan }: { catatPercobaan: (galat: PercobaanSinkron) 
         <p className="text-muted-foreground">Folder Google Drive · {terakhir ? "sinkron terakhir " + waktu(terakhir) : "belum disinkronkan"} · Senin 06.00 WIB</p>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button asChild variant="outline"><Link href={alamatKelolaKategori}>Kelola kategori</Link></Button>
+        <Button asChild variant="outline"><Link href={alamatKelolaKategori}><Settings2 aria-hidden />Kelola kategori</Link></Button>
         <Button disabled={sibukSinkron || !kategori.data} onClick={() => void sinkron()}>
           <RefreshCw aria-hidden />Sinkron sekarang
         </Button>
