@@ -104,3 +104,7 @@ Supabase dan tes memakai jalur C#3 setelah C#2 selesai mengukur Tutup periode. P
 ## Tindak lanjut rute offline dan nama tujuan
 
 1. Migrasi 09115 memberi prioritas pada jam yang tercantum untuk outlet Tambah rute pada tanggal kunjungan. Jika outlet juga ada di Reguler, satu baris tetap tampil di posisi Reguler dengan jam Khusus. Data lama tanpa jam per outlet tetap memakai jam Reguler atau batas terakhir sesuai isi jadwal. Kalkulator domain mengikuti aturan yang sama. Sinkron memakai tanggal kunjungan WIB dan tetap menandai kiriman offline untuk pemeriksaan. Data Checkpoint yang sudah tersimpan tidak diperbarui oleh migrasi.
+
+2. Checkpoint memakai pola `TeksKetuk` dari sel tabel untuk membuka nama lengkap sambil menjalankan aksi pilih. Tombol memakai batas lebar nama biasa pada HP dan laptop. Ketuk ulang membuka nama tanpa mengosongkan formulir aktif. Tooltip melewatkan ketukan agar baris di bawahnya tetap bisa dipilih. Aksi membuka rincian memakai nama lengkap pada judul dialog. Penggunaan aksi nama di tabel kartu saat ini ada di Checkpoint Logistik. Hub mencatat kedua aksi tersebut.
+
+Perbaikan rute ada di `4098a0a5`. Perbaikan nama ada di commit sesudahnya.

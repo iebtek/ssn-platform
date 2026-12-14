@@ -74,7 +74,7 @@ function RuteHariIni({ data, antrean, kelola, aktif, pilih, lihat, sibuk }: {
         const status = catat?.status ?? (menunggu ? "Dalam antrean" : "Belum dicatat");
         const waktu = catat?.waktu ?? (menunggu ? new Date(menunggu.waktuHP).toISOString() : undefined);
         const dapatDipilih = !catat && !menunggu && !!pilih && !!lokasi;
-        return { id, nama, aksiNama: { aktif: dapatDipilih && aktif === id, disabled: dapatDipilih && sibuk,
+        return { id, nama, aksiNama: { aktif: dapatDipilih && aktif === id, disabled: dapatDipilih && sibuk, tampilkanNama: dapatDipilih,
           jalankan: () => dapatDipilih ? pilih(id) : lihat({ nama, batas, status, waktu, idCatatan: catat?.id, antrean: menunggu }) },
           sel: [<StatusCheckpoint key="status" nilai={status} />, batas ? pendek(batas) : "Di luar jadwal", catat ? jamWib.format(new Date(catat.waktu)) : "—"] };
       })} />

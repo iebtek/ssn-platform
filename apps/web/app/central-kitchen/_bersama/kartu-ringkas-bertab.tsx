@@ -8,7 +8,7 @@ import { formatNumber } from "@ssn/domain";
 import { AcuanKepalaKartu, gradasiKartuRingkas } from "./kartu-ringkas-hari-ini";
 import { ikonAksi, type JenisTombolAksi } from "./tombol-aksi";
 import styles from "./muat.module.css";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksKetuk, TeksSel } from "./tabel-dasar";
 
 const tanpaLangganan = () => () => {};
 type TabRingkas = { id: string; label: string; singkat: string; jumlah?: number; isi: ReactNode };
@@ -105,16 +105,23 @@ export function CatatanKartuRingkas({ children, href, aksi }: { children: ReactN
 
 type Baris = {
   id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; aksi?: ReactNode;
-  aksiNama?: { jalankan: () => void; aktif?: boolean; disabled?: boolean };
+  aksiNama?: { jalankan: () => void; aktif?: boolean; disabled?: boolean; tampilkanNama?: boolean };
 };
 
 function NamaBaris({ baris, hp }: { baris: Baris; hp?: boolean }) {
   const aksi = baris.aksiNama;
-  if (aksi) return <button type="button" aria-current={aksi.aktif || undefined} onClick={aksi.jalankan}
-    disabled={aksi.disabled} className={"text-left font-semibold underline-offset-4 hover:underline disabled:opacity-50 " +
-      (aksi.aktif ? "text-primary underline" : "text-foreground") + (hp ? " block max-w-32 truncate" : "")}>
-    {baris.nama}
-  </button>;
+  if (aksi) {
+    const atribut = {
+      "aria-current": aksi.aktif || undefined,
+      onClick: aksi.jalankan,
+      disabled: aksi.disabled,
+      className: "text-left font-semibold underline-offset-4 hover:underline disabled:opacity-50 " +
+        (aksi.aktif ? "text-primary underline" : "text-foreground") +
+        " inline-block truncate align-middle " + (hp ? "max-w-32" : "max-w-44"),
+    };
+    return aksi.tampilkanNama ? <TeksKetuk {...atribut} teks={baris.nama} />
+      : <button {...atribut} type="button">{baris.nama}</button>;
+  }
   return <TeksSel className={hp ? "max-w-32" : undefined} bukaSaatDiketuk={hp}>{baris.nama}</TeksSel>;
 }
 
