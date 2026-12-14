@@ -109,3 +109,11 @@ Dua job gagal pada klik saklar Pengaturan Seblak Berkah. Wadah form dapat menyus
 | Rekap gaji | Angka per Outlet memakai tempat kejadian. Kepala panel dan tiap baris menampilkan Anjuran tutup sesuai keputusan PM, dengan tanggal tanpa jam dan tanpa penanda terlambat. |
 | Onboarding | Kartu Karyawan membedakan jumlah Crew baru dan tugas belum selesai. Panel memakai nama langkah yang benar dari aplikasi, Outlet, dan jumlah tugas. Mockup memakai dua contoh label tugas dan pil Belum. |
 | Bentuk dan navigasi | Panel panjang bergulir di kartu. Isi lengkap membungkus supaya dapat dibaca di HP. Aplikasi membuka daftar lewat tautan, sedangkan mockup juga memakai popup contoh. |
+
+## Publikasi revisi 14 Des
+
+Lima revisi lokal masuk di `ade31435`. Gabungan `860c6102` memuat P88 `c7c980c4` tanpa konflik. Gabungan mempertahankan skenario isi pulang dan penolakan Freelance untuk HRD dan Owner dari P88, format nama fixture P89, serta pemilih bulan P89 pada tes Seblak Berkah. Migrasi `20261221009001` sama dengan P88 dan berjalan sebelum `20261221009002` milik P89. Akses aplikasi mengikuti P88.
+
+Audit memeriksa sumber fixture, isi tambahan pada teks dan data ukur, metadata PNG, serta pengenalan teks lokal pada 58 tangkapan baru P89 dan 20 tangkapan baru P88. Dua nominal yang diperiksa manual berasal dari penjumlahan 25 baris fixture Periode gaji. Penulis dan pembuat pada commit baru diperiksa terhadap identitas publik yang diminta. Nilai identitas tidak dicantumkan di laporan audit.
+
+Cakupan gabungan mengikuti P88 sampai `c7c980c4`. Pembaruan slip berikutnya menunggu kabar Orchestrator.

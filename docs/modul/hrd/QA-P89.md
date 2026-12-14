@@ -96,3 +96,12 @@ Paket terarah mencatat 272 lulus, 4 dilewati dan nol gagal. P56 mencakup klik sa
 ### Data dan batas
 
 Reset lokal menerapkan P88 `20261221009001` sebelum P89 `20261221009002`. pgTAP lulus 3.475 pemeriksaan dalam 90 berkas sesudah reset, termasuk 20 pemeriksaan P89. Pengulangan sebelum reset lulus di P89, tetapi dua berkas lama terganggu data yang tersisa dari tes browser. Reset mengembalikan basis uji bersih. Seed CK lama masih ditolak oleh pemeriksa Purchasing. Tes menggunakan fixture sintetis terpisah. Pengiriman WA dan transfer nyata, perangkat fisik, login Google, Staging dan Production tidak diuji. Stok Opname HP tetap ditangani C#1 di P88.
+
+## Gabungan untuk publikasi 14 Des
+
+- P88 `c7c980c4` masuk tanpa konflik. Reset Supabase jalur 2 menjalankan `20261221009001` sebelum `20261221009002`. pgTAP lulus 3.499 pemeriksaan di 90 berkas. Seed CK lama masih ditolak oleh aturan Purchasing. Tes CK memakai fixture masing-masing.
+- Uji penjadwal P88 memakai Edge lokal lama dan baru. Cron, baca, tutup, arsip, denda historis TF 2, TF 1 beku, dan Penyesuaian tercatat sekali lulus.
+- Paket browser P88 lulus 133 kasus dan melewati 2 uji matriks isian angka khusus Chromium pada WebKit. Pada tiga profil, Stok Opname lulus saat isi, kosong dan selesai. Dialog Atur Barang lulus pada Stok Opname dan Stok Terbuang. HRD dan Owner lulus menyimpan pulang dan menolak shift lain. Rekap, status foto, Maintenance, Tugas maintenance, pengajuan serta Seblak Berkah ikut diuji. Pembuka Rencana Produksi dan format angka lulus pada Chromium 360 dan 1280.
+- Cek tipe, lint, unit dan build lulus. Lint mencatat tiga peringatan lama di dokumentasi. Pengujian menggunakan jalur 2 dan data contoh. Bukti publikasi diaudit di DEV.
+- Paket browser gabungan P89 lulus 299 kasus dan melewati 4 varian sesuai profil. Kelima revisi, 105 kombinasi matriks bulan, P56 termasuk HP pendek, HP 360×520 pada popup penerima, dan Periode gaji dengan Edge lokal lulus. Bukti Temuan tetap 3 baris utuh di HP dan 5 baris di laptop.
+- Total paket gabungan mencatat 432 lulus dan 6 dilewati. CI sesudah publikasi, perangkat fisik, dan layanan sungguhan berada di luar verifikasi lokal.
