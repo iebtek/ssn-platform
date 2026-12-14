@@ -1,6 +1,8 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
+import { bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap, type OverlayGaji, type SumberGaji } from "../packages/domain/src/hrd/rekap-gaji";
+import { masukanOutlet } from "../packages/domain/test/p53-fixture.mjs";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { hapusAkunSkenario, sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { gambarP89 } from "./p89-bukti";
@@ -58,6 +60,60 @@ test("Rekap gaji membuka baris kejadian di Outlet lama", async ({ page }) => {
       delete from hrd.karyawan where id='${kode}';
       delete from hrd.outlet where id in ('${kode}-A','${kode}-B');`);
   }
+});
+
+test("peringatan menyaring hari tanpa mengubah hitungan gaji dan slip", async () => {
+  const sesi = await sesiUji("qa-p3a-owner", "owner", true);
+  const bulan = "2025-05-01";
+  const { tarif, dendaTelat } = masukanOutlet();
+  const payload = JSON.parse(sql(`begin;
+    insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,tanggal_tercatat,tanggal_keluar,skema_manual)
+    values ('P89-GAJI-HO','HO','Crew Uji HO','Staff',true,'2025-01-01',null,'Normal'),
+      ('P89-GAJI-AWAL','01','Crew Uji Awal','Staff',true,'2025-05-10',null,'Normal'),
+      ('P89-GAJI-AKHIR','01','Crew Uji Akhir','Staff',true,'2025-01-01','2025-05-15','Normal');
+    insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+    select gen_random_uuid(),e.jenis,k.id,k.id,k.outlet_id,h.tanggal,
+      (h.tanggal+e.pukul) at time zone 'Asia/Jakarta',statement_timestamp(),false,
+      case when h.temuan and e.jenis='masuk' then 'gps_gagal' else 'dalam_radius' end,
+      'p89/'||k.id||'/'||h.tanggal||'/'||e.jenis||'.jpg',h.temuan and e.jenis='masuk'
+    from (values ('P89-GAJI-HO',date '2025-05-05',true),
+      ('P89-GAJI-AWAL',date '2025-05-05',true),('P89-GAJI-AWAL',date '2025-05-12',false),
+      ('P89-GAJI-AKHIR',date '2025-05-10',false),('P89-GAJI-AKHIR',date '2025-05-20',true)) h(id,tanggal,temuan)
+    join hrd.karyawan k on k.id=h.id cross join (values ('masuk',time '10:00'),('pulang',time '18:00')) e(jenis,pukul);
+    insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,akun)
+    values ('hari','crew','P89-GAJI-AWAL','2025-05-12','sah','${sesi.user.id}'),
+      ('hari','crew','P89-GAJI-AKHIR','2025-05-10','sah','${sesi.user.id}');
+    insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal)
+    values ('${bulan}','P89-GAJI-HO',10000);
+    insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
+    values ('${bulan}','P89-GAJI-HO',1,statement_timestamp(),'{"id":"P89-GAJI-HO"}');
+    select jsonb_build_object('asli',hrd.p54_masukan('${bulan}'),
+      'layar',hrd_p54_sumber('${bulan}','${sesi.user.id}'));
+    rollback;`)) as { asli: SumberGaji; layar: { sumber: SumberGaji; overlay: OverlayGaji; tanda: string } };
+
+  expect(payload.asli.temuan.perluDicek - payload.layar.sumber.temuan.perluDicek).toBe(3);
+  expect(payload.layar.sumber.orang).toEqual(payload.asli.orang);
+  const { overlay, tanda } = payload.layar;
+  const hitung = (data: SumberGaji) => {
+    const sumber = { ...data, tarif: { ...tarif, periode: bulan }, denda: dendaTelat,
+      orang: data.orang.filter((k) => k.id.startsWith("P89-GAJI-")) };
+    return bekukanRekapGaji(siapkanRekapGaji(bulan, sumber, overlay), overlay.tf1Beku);
+  };
+  const sebelum = hitung(payload.asli);
+  const sesudah = hitung(payload.layar.sumber);
+  expect(sesudah.orang).toEqual(sebelum.orang);
+  expect(sesudah.tidakTampil).toEqual(sebelum.tidakTampil);
+  expect(sesudah.temuan.absenKosong).toBe(sebelum.temuan.absenKosong);
+
+  const data = tampilkanRekap(sesudah, overlay, null, tanda);
+  for (const id of ["P89-GAJI-AWAL", "P89-GAJI-AKHIR"]) {
+    const orang = data.orang.find((o) => o.id === id);
+    expect(orang?.hasil?.komponen.hadir).toBe(1);
+    expect(orang?.nominal?.total).toBeGreaterThan(0);
+  }
+  const ho = data.orang.find((o) => o.id === "P89-GAJI-HO");
+  expect(ho).toMatchObject({ hasil: null, riwayatTransfer: true, nominal: { tf1: 10000, tf2: null } });
+  expect(data.slip["P89-GAJI-HO"]).toMatchObject({ versi: 1, isi: { id: "P89-GAJI-HO" } });
 });
 
 test("verifikasi mempertahankan penerima dan mengirim ID opsi nama kembar", async ({ page, hasTouch }) => {

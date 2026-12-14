@@ -126,3 +126,7 @@ Aturan Owner 11 Des berlaku pada semua tabel, termasuk kartu ringkasan. Kartu PO
 ## Tinjauan kedua · Temuan HP, hover, dan popup foto
 
 Label Temuan di HP menyesuaikan lebar nama lengkap, mengikuti mockup gaji-360. Tombol bahaya memakai latar merah utama saat diam dan 90% saat hover, mengikuti tombol utama. Popup Tolak absen pada Periksa foto memakai kepala keputusan seperti Freelance dengan label dan ikon status yang sama dengan tabel foto.
+
+## Tinjauan kedua · Lingkup peringatan gaji
+
+Putusan Orchestrator A menyamakan hitungan Beranda, Absen perlu dicek dan peringatan tutup dengan baris Rekap absen. Satu orang dan tanggal dihitung pada Outlet hari kejadian. Rekap menyaring penempatan HO dan hari di luar masa tercatat sampai keluar. Peringatan dibentuk pada pembacaan sumber Periode, setelah tanda sumber asli dihitung. Sumber hitung, hari asal, pembayaran historis, arsip tersimpan, overlay slip dan validasi tutup memakai data semula. Saat membuka arsip, hanya angka peringatan pada respons layar yang diproyeksikan ulang.

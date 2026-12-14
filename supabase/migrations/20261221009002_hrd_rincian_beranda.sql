@@ -1,3 +1,46 @@
+-- Satu temuan per orang dan hari yang terlihat pada tab Perlu dicek.
+-- Pembaca peringatan ini tidak menyaring sumber penghitungan gaji.
+create function hrd.p89_temuan_rekap(p_bulan date,p_sampai date)
+returns table(karyawan text,tanggal date,outlet_id text)
+language sql stable set search_path='' as $$
+  select t.karyawan,t.tanggal,b.isi->>'outlet_id'
+  from hrd.p48_temuan_periode(p_bulan,p_sampai) t
+  join hrd.karyawan k on k.id=t.karyawan
+  cross join lateral hrd.p48_kalender_hari(k.id,k.outlet_id,t.tanggal,statement_timestamp()) b
+  where t.perlu_dicek and k.outlet_id<>'HO'
+    and t.tanggal>=greatest(p_bulan,k.tanggal_tercatat)
+    and (k.tanggal_keluar is null or t.tanggal<=k.tanggal_keluar)
+    and b.isi->>'masuk' is not null and b.isi->>'pulang' is not null
+$$;
+revoke all on function hrd.p89_temuan_rekap(date,date) from public,anon,authenticated;
+
+create or replace function public.hrd_p54_sumber(p_bulan date,p_aktor uuid) returns jsonb
+language plpgsql stable security definer set search_path='' set jit=off as $$
+declare
+  arsip hrd.p54_periode_tutup;
+  sumber jsonb;
+  tanda text;
+  perlu_dicek bigint;
+begin
+  perform hrd.p54_periksa_aktor(p_aktor,array['owner','manager','hrd','finance']::public.peran[]);
+  perform hrd.p54_periksa_bulan(p_bulan);
+  select * into arsip from hrd.p54_periode_tutup where bulan=p_bulan;
+  select count(*) into perlu_dicek from hrd.p89_temuan_rekap(p_bulan,
+    (statement_timestamp() at time zone 'Asia/Jakarta')::date);
+
+  if arsip.bulan is null then
+    sumber:=hrd.p54_masukan(p_bulan);
+    -- Pagar tutup dan revisi slip tetap memakai tanda dari sumber hitung asli.
+    tanda:=hrd.p54_tanda(p_bulan,sumber);
+    sumber:=jsonb_set(sumber,'{temuan,perluDicek}',to_jsonb(perlu_dicek));
+  else
+    -- Ubah hanya peringatan yang dibaca oleh layar. Snapshot tersimpan tetap utuh.
+    arsip.snapshot:=jsonb_set(arsip.snapshot,'{temuan,perluDicek}',to_jsonb(perlu_dicek));
+  end if;
+  return jsonb_build_object('ditutup',arsip.ditutup_pada,'snapshot',arsip.snapshot,'sumber',sumber,
+    'tanda',tanda,'overlay',hrd.p54_overlay(p_bulan));
+end $$;
+
 alter function public.hrd_p86_beranda() rename to hrd_p89_beranda_dasar;
 revoke all on function public.hrd_p89_beranda_dasar() from public,anon,authenticated;
 
@@ -25,14 +68,8 @@ begin
       select p.outlet_id,p.outlet_nama nama,count(*) jumlah
       from hrd.perlu_pengganti(null) p group by p.outlet_id,p.outlet_nama
     ), temuan as (
-      -- Satu baris per orang dan tanggal. Kalender memberi Outlet yang dipakai Rekap absen.
       select o.id outlet_id,o.nama,count(*) jumlah
-      from hrd.p48_temuan_periode(periode,hari) t
-      join hrd.karyawan k on k.id=t.karyawan
-      cross join lateral hrd.p48_kalender_hari(k.id,k.outlet_id,t.tanggal,statement_timestamp()) b
-      join hrd.outlet o on o.id=b.isi->>'outlet_id'
-      where t.perlu_dicek and k.outlet_id<>'HO'
-        and t.tanggal>=greatest(periode,k.tanggal_tercatat) and (k.tanggal_keluar is null or t.tanggal<=k.tanggal_keluar)
+      from hrd.p89_temuan_rekap(periode,hari) t join hrd.outlet o on o.id=t.outlet_id
       group by o.id,o.nama
     ), onboarding as (
       select k.outlet_id,o.nama,(l->>'langkah')::integer langkah,count(*) jumlah

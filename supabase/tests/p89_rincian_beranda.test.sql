@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(20);
+select plan(26);
 
 create function pg_temp.akun(kode text) returns text language sql immutable as $$
   select 'uji-p89-'||kode||chr(64)||'example.test'
@@ -33,6 +33,23 @@ values (gen_random_uuid(),'masuk','P89-aktif','P89-aktif','P89-A',pg_temp.hari()
   (pg_temp.hari()+time '17:00') at time zone 'Asia/Jakarta',statement_timestamp(),false,'dalam_radius','p89/pulang-uji.jpg',false);
 update hrd.karyawan set outlet_id='P89-B' where id='P89-aktif';
 
+-- Hari yang tidak dapat dibuka di Rekap walau punya pasangan kejadian.
+insert into hrd.karyawan(id,nama_lengkap,outlet_id,jabatan,tampil_di_web,tanggal_tercatat,tanggal_keluar)
+values ('P89-HO','Crew Uji HO','HO','Staff',true,null,null),
+  ('P89-belum','Crew Uji Belum','P89-A','Staff',true,pg_temp.hari()+1,null),
+  ('P89-lewat','Crew Uji Lewat','P89-B','Staff',true,null,pg_temp.hari()-1);
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+select gen_random_uuid(),b.jenis,k.id,k.id,k.outlet_id,pg_temp.hari(),
+  (pg_temp.hari()+b.pukul) at time zone 'Asia/Jakarta',statement_timestamp(),false,b.lokasi,'p89/'||k.id||'/'||b.jenis||'.jpg',b.jenis='masuk'
+from hrd.karyawan k cross join (values ('masuk',time '09:00','gps_gagal'),
+  ('pulang',time '17:00','dalam_radius')) b(jenis,pukul,lokasi)
+where k.id in ('P89-HO','P89-belum','P89-lewat');
+insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal)
+values (date_trunc('month',pg_temp.hari()::timestamp)::date,'P89-HO',10000);
+insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
+values (date_trunc('month',pg_temp.hari()::timestamp)::date,'P89-HO',1,statement_timestamp(),'{"id":"P89-HO"}');
+
+
 create function pg_temp.kompensasi() returns jsonb language sql immutable as $$
   select jsonb_build_object('id','89500000-0000-4000-8000-000000000001')
 $$;
@@ -52,7 +69,7 @@ select ok(not has_function_privilege('anon','public.hrd_p86_beranda()','execute'
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
-select ok(hrd_p86_beranda()#>'{rincian,foto}' @> '[{"outlet_id":"P89-A","jumlah":1}]'::jsonb,
+select ok(hrd_p86_beranda()#>'{rincian,foto}' @> '[{"outlet_id":"P89-A","jumlah":2}]'::jsonb,
   'Kendala foto dikelompokkan menurut Outlet');
 select ok(hrd_p86_beranda()#>'{rincian,gaji}' @> '[{"outlet_id":"P89-A","jumlah":1}]'::jsonb,
   'Temuan satu orang dan tanggal tercatat sekali di Outlet kejadian');
@@ -99,5 +116,27 @@ select throws_ok($$select hrd_p86_beranda()$$,'42501','AKSES_DITOLAK','Finance d
 select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
 select throws_ok($$select hrd_p86_beranda()$$,'42501','AKSES_DITOLAK','Crew ditolak');
 reset role;
+
+create temporary table peringatan_p89 as
+select bulan,hrd.p54_masukan(bulan) asli,hrd_p54_sumber(bulan,pg_temp.uid('owner')) baca,
+  hrd_p86_beranda() beranda,hrd_p48_rekap(bulan)->'orang' rekap
+from (select date_trunc('month',pg_temp.hari()::timestamp)::date bulan) b;
+select is((baca#>>'{sumber,temuan,perluDicek}')::bigint,
+  (select count(*) from jsonb_array_elements(rekap) o cross join lateral jsonb_array_elements(o->'hari') h
+    where (h->>'perlu_dicek')::boolean),'Peringatan Periode sama dengan baris yang bisa dibuka di Rekap') from peringatan_p89;
+select is((beranda#>>'{gaji,temuan}')::bigint,(baca#>>'{sumber,temuan,perluDicek}')::bigint,
+  'Beranda dan tujuan Periode gaji menampilkan angka yang sama') from peringatan_p89;
+select is((asli#>>'{temuan,perluDicek}')::bigint-(baca#>>'{sumber,temuan,perluDicek}')::bigint,3::bigint,
+  'HO, sebelum tercatat, dan sesudah keluar tidak masuk angka peringatan') from peringatan_p89;
+select is((baca->'sumber') #- '{temuan,perluDicek}',asli #- '{temuan,perluDicek}',
+  'Sumber nominal, orang, hari dan peringatan lain sama persis') from peringatan_p89;
+select is(baca->>'tanda',hrd.p54_tanda(bulan,asli),
+  'Tanda pagar tutup tetap berdasarkan sumber asli') from peringatan_p89;
+select ok(baca#>'{overlay,slip,P89-HO,isi}' @> '{"id":"P89-HO"}' and
+  baca#>'{overlay,tf1Beku}' @> '{"P89-HO":10000}' and
+  exists (select from jsonb_array_elements(baca#>'{sumber,orang}') o
+    cross join lateral jsonb_array_elements(o->'hari') h where o->>'id'='P89-belum' and h->>'perlu_dicek'='true'),
+  'Slip, TF 1 beku dan tanggal asal tetap dibaca') from peringatan_p89;
+
 select * from finish();
 rollback;
