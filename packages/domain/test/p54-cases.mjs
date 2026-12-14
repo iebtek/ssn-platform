@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bolehTutupGaji, kelayakanGaji, langkahGaji, periodeGaji, skemaGajiPeriode, statusGaji } from "../src/hrd/periode-gaji.ts";
-import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap } from "../src/hrd/rekap-gaji.ts";
+import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap, tarifAtributDariSlip } from "../src/hrd/rekap-gaji.ts";
 import { jamOutlet, masukanCK, masukanOutlet } from "./p53-fixture.mjs";
 
 const bulan = "2026-11-01";
@@ -84,7 +84,7 @@ test("P54: absen perlu dicek tidak dibayar, 137 dan 138 memakai P53", () => {
   assert.deepEqual(snapshot.tidakTampil, ["P54-idle"]);
   const [hasilOutlet, hasilCK] = snapshot.orang.map((o) => o.hasil.komponen);
   assert.equal(hasilOutlet.hadir, 1);
-  assert.equal(hasilOutlet.kejadianAtribut, 2);
+  assert.equal(hasilOutlet.kejadianAtribut, 0);
   assert.equal(hasilCK.jamReguler, 8);
   assert.equal(hasilCK.menitLemburCK, 30);
 
@@ -119,6 +119,32 @@ test("P54: hanya koreksi banding TF 2 menambah selisih TF 1 yang sudah beku", ()
   assert.equal(data.orang[0].nominal.total, data.orang[0].nominal.tf2 + 100);
 });
 
+test("P88: pembanding Banding memakai tarif resmi lama dan ambang ganda", () => {
+  const outlet = { ...calon, hari: ["17", "18", "19"].map((tanggal, i) => efektif("2026-11-" + tanggal, {
+    masuk: "09:45", pulang: "21:45", atribut_lama: ["Topi", "Apron"], koreksi_tf2: i === 2,
+  })) };
+  const susun = (tarif, mode, lama, orang = outlet) => siapkanRekapGaji(bulan, {
+    ...sumber, orang: [orang], tarif: { ...sumber.tarif, umum: { ...sumber.tarif.umum,
+      outlet: { ...sumber.tarif.umum.outlet, denda_atribut: tarif } } },
+  }, undefined, mode, lama).orang[0];
+  const tersimpan = susun(5000, "pembanding-slip-lama");
+  const aktif = susun(7000, "aktif");
+  const tarifLama = tarifAtributDariSlip({ isi: tersimpan });
+  assert.equal(tersimpan.hasil.komponen.dendaAtribut, 60000);
+  assert.equal(aktif.koreksiTf2, 48000);
+  assert.equal(tersimpan.koreksiTf2, 8000);
+  assert.equal(susun(7000, "pembanding-slip-lama").koreksiTf2, -8000);
+  const tarifHistoris = new Map([[outlet.id, tarifLama]]);
+  assert.equal(susun(7000, "pembanding-slip-lama", tarifHistoris).koreksiTf2, 8000);
+  const hariTambahan = { ...outlet, hari: [...outlet.hari, efektif("2026-11-20", { masuk: "09:45", pulang: "21:45" })] };
+  const pembandingHariBaru = susun(7000, "pembanding-slip-lama", tarifHistoris, hariTambahan);
+  assert.equal(pembandingHariBaru.koreksiTf2, tersimpan.koreksiTf2);
+  assert.equal(pembandingHariBaru.hasil.komponen.dendaAtribut, tersimpan.hasil.komponen.dendaAtribut);
+  assert.equal(pembandingHariBaru.hasil.komponen.hadir, tersimpan.hasil.komponen.hadir + 1);
+  assert.equal(pembandingHariBaru.hasil.komponen.gajiBruto - tersimpan.hasil.komponen.gajiBruto, 48000);
+  assert.equal(tarifAtributDariSlip({ isi: { hasil: { komponen: { kejadianAtribut: 6, dendaAtribut: 60001 } } } }), undefined);
+});
+
 test("P54: shift Outlet 20.00–06.00 yang disahkan masuk rekap dan atribut terhitung", () => {
   const malam = { ...calon, hari: [efektif(tanggal42, {
     masuk: "20:00", pulang: "06:00", durasi: 600, atribut: ["Topi"],
@@ -130,7 +156,7 @@ test("P54: shift Outlet 20.00–06.00 yang disahkan masuk rekap dan atribut terh
   const komponen = hasil.orang.find((o) => o.id === malam.id).hasil.komponen;
   assert.equal(komponen.hadir, 1);
   assert.equal(komponen.jamReguler, 10);
-  assert.equal(komponen.kejadianAtribut, 1);
+  assert.equal(komponen.kejadianAtribut, 0);
   assert.equal(komponen.kejadianTelat, 0);
 });
 
@@ -210,6 +236,7 @@ test("P54: nominal resmi berbeda dari hitungan aktif dan arsip, serta slip terbi
       const sajian = batasiRincian(data, peran);
       assert.deepEqual(sajian.orang[0].nominal, hitung);
       assert.deepEqual(sajian.orang[0].nominalTercatat, hitung);
+      assert.equal(sajian.orang[0].tf1Dibekukan, true);
       assert.deepEqual(sajian.bayar.map((t) => t.status), resmi.map((t) => t.status));
       if (peran === "manager") {
         assert.equal(sajian.orang[0].hasil, null);
@@ -232,4 +259,29 @@ test("P54: arsip lama membaca komponen tersimpan ketika angka rekap lama mungkin
   const arsip = tampilkanRekap(snapshot, overlay, "ditutup", null);
   assert.deepEqual(arsip.orang[0].nominal, { tf1, tf2, total: tf1 + tf2 });
   assert.doesNotMatch(JSON.stringify(arsip.orang), /123456|234567|345678/);
+});
+
+test("P88: atribut lama dan ambang ganda tidak masuk TF 2 terbuka, Banding dipulihkan sekali", () => {
+  const atribut = ["Topi", "Apron", "Sepatu"];
+  const orang = { ...calon, skema_manual: "Normal", hari: [
+    efektif("2026-11-17", { atribut_lama: atribut }),
+    efektif("2026-11-18", { atribut_lama: atribut }),
+    efektif("2026-11-22", { masuk: "09:45", pulang: "21:45", koreksi_tf2: true }),
+  ] };
+  const data = { ...sumber, orang: [orang] };
+  const overlay = { tf1Beku: { [calon.id]: 50000 }, bayar: [], slip: {}, seblak: null };
+  const lama = siapkanRekapGaji(bulan, data, overlay, "pembanding-slip-lama");
+  const aktif = siapkanRekapGaji(bulan, data, overlay);
+  const pembanding = tampilkanRekap(lama, overlay, null, "uji").orang[0];
+  const baru = tampilkanRekap(aktif, overlay, null, "uji").orang[0];
+  assert.equal(pembanding.hasil.komponen.dendaAtribut, 60000);
+  assert.equal(baru.hasil.komponen.dendaAtribut, 0);
+  assert.ok(baru.hasil.komponen.dendaTelat > 0);
+  assert.equal(baru.hasil.komponen.dendaTelat, pembanding.hasil.komponen.dendaTelat);
+  assert.equal(baru.nominal.tf1, 50000);
+  assert.equal(baru.koreksiTf2, pembanding.koreksiTf2);
+  assert.equal(baru.nominal.tf2, baru.hasil.komponen.tf2 + baru.koreksiTf2);
+  assert.equal(baru.nominal.tf2, pembanding.nominal.tf2);
+  const snapshot = bekukanRekapGaji(lama, overlay.tf1Beku);
+  assert.deepEqual(tampilkanRekap(snapshot, overlay, "ditutup", null).orang[0].hasil, pembanding.hasil);
 });

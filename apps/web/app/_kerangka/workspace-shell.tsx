@@ -303,7 +303,7 @@ export function WorkspaceShell({
           </header>
           {logoutError && <p role="alert">Gagal keluar. Coba lagi.</p>}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
-            <div className="flex min-w-0 flex-1 flex-col gap-4 p-4 md:px-6">
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 p-4 md:px-6">
               <AturJejakDetail.Provider value={aturJejak}>{children}</AturJejakDetail.Provider>
             </div>
           </div>

@@ -134,7 +134,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await besar.getByRole("tab",{ name:/Pulang/ }).click();
     const pulang = besar.getByRole("img",{ name:"Foto Pulang" });
     await expect.poll(() => pulang.evaluate((el) => (el as HTMLImageElement).naturalWidth).catch(() => 0)).toBeGreaterThan(0);
-    await besar.getByRole("checkbox",{ name:"Apron" }).check();
+    await expect(besar.getByRole("checkbox",{ name:"Apron" })).toHaveCount(0);
     await tangkap(page,info,"foto-besar");
     await besar.getByRole("button",{ name:"OK",exact:true }).click();
     await expect(tabelFoto.getByRole("row").filter({ hasText:nama.foto })).toHaveCount(0);

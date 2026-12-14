@@ -87,3 +87,16 @@ Pemeriksaan cabang terakhir mencakup typecheck, lint, unit, build dan 51 regresi
 4. **Verifikasi Maintenance.** Dialog Sesuai dipakai pada satu laporan dari detail, daftar, atau kartu ringkasan. Teks kini menyebut hasil kerja yang sedang dibuka.
 
 Commit tinjauan kedua berurutan dari butir 1 sampai 4, mulai a903caf8, f0fbe0d1, 450684d3, lalu commit Rapikan teks verifikasi satu laporan Maintenance. Pengujian berat dimulai setelah C#1 menyelesaikan tujuh sampel pengukuran P88. Semua tes memakai jalur C#3.
+
+## Integrasi main P88
+
+Merge biasa dari `origin/main` pada `3bed22e0` ke `codex/p91` pada `0b1c02b7`. Empat konflik diselesaikan sebagai berikut.
+
+- **Daftar Maintenance.** Pakai ruang tabel P88 yang dapat menyusut, penanda pagination Alur 4, dan kolom Pelaksana P91. Kartu yang dibuka mempertahankan ruang daftar seperti Tugas maintenance di P88.
+- **Detail Maintenance.** Aksi verifikasi tetap mengirim satu ID dengan revisinya. Alur pemeriksa Owner/Manager dan pelaksana Owner/Logistik tetap mengikuti P91. Hak Owner yang ditambahkan P88 untuk Foto dan Rekap ikut dari main.
+- **Design System Hub.** Pertahankan ruang gulir dan lima kontrol P88 serta aturan Alur 4 P91 untuk nama tujuan, pemilih jam, garis tabel, dan status Maintenance.
+- **Isian angka.** Pemilih tombol Buat Rencana memakai judul dari kepala daftar di dalam konten utama. Asersi format dan penolakan masukan tetap sama.
+
+Tes pagination P91 mengukur pemilih ukuran dan keempat tombol pada kedua ukuran. Tes P88 tetap menjalankan pengukuran yang sama setelah fixture Ambil barang mengikuti pengalihan lama ke Checkpoint dan label rute mengikuti Jadwal Reguler/Jadwal Khusus.
+
+Supabase dan tes memakai jalur C#3 setelah C#2 selesai mengukur Tutup periode. P89 menunggu masuk main.

@@ -72,7 +72,7 @@ export default function LogProduksi() {
     (!periode[0] || r.tanggal >= periode[0] && r.tanggal <= periode[1]));
   const baris = dasar.filter((r) => !status.length || status.includes(r.status))
     .sort((a, b) => b.tanggal.localeCompare(a.tanggal) || a.nomor.localeCompare(b.nomor));
-  return <section className={"relative flex min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
+  return <section className={"relative flex min-h-0 min-w-0 flex-1 flex-col gap-4 " + tabelLatar}>
     {galat && <GalatMuat galat={galat} coba={() => { daftar.muat(); rencana.muat(); master.muat(); }} ulangGalatBiasa />}
     <header className="flex flex-wrap items-center justify-between gap-3">
       <div><KepalaDetail judul="Log Produksi" /><p className="text-sm text-muted-foreground">Catatan masak dan packing</p></div>

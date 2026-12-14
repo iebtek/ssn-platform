@@ -112,7 +112,7 @@ try {
   // Ambil tanda sebelum transaksi Crew mencatat masuk bulan baru.
   const tanda = () => "hrd_p54_sumber(" + sql(lama) + "," + sql(idHr) + ")->>'tanda'";
   const sebelum = await setup.jalan("select " + tanda());
-  const snapshot = json({ bulan: lama, orang: [], tidakTampil: [crewBaru], temuan: {} });
+  const snapshot = json({ bulan: lama, orang: [], tidakTampil: [crewBaru], temuan: {}, revisiSlip: {} });
   const tutup = (t) => "select hrd_p54_tutup(" + sql(lama) + "," + sql(idHr) + "," + t + "," + snapshot + ")";
   const namaTutup = "p54-tutup-" + kode;
   await a.jalan(awalan("p54-masuk-" + kode, idCrew) + "; " + catat(idBaru, "masuk", crewBaru));

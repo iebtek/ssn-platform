@@ -49,8 +49,12 @@ function contoh() {
   return { aktif, riwayat };
 }
 
-async function pasangData(page: Page) {
+async function pasangData(page: Page, perluDicek = false) {
   const { aktif, riwayat } = contoh();
+  if (perluDicek) {
+    aktif.hasil[0].status = "perlu_dicek";
+    aktif.hasil[0].kejadian[0].status = "perlu_dicek";
+  }
   let salinan: DataBerkah | undefined;
   const simpan: { p_bulan: string; p_nominal: number; p_jumlah_voucher: 1 | 2; p_outlet: OutletBerkah[] }[] = [];
   const koreksi: { p_bulan: string; p_tanggal: string; p_tindakan: string; p_alasan: string }[] = [];
@@ -84,8 +88,12 @@ async function pasangData(page: Page) {
     return route.fulfill({ status: 204 });
   });
   await page.route("**/rest/v1/rpc/hrd_berkah_putus_alpa", (route) => {
-    koreksi.push(route.request().postDataJSON());
-    aktif.hasil[0] = { ...aktif.hasil[0], status: "layak", kejadian: [] };
+    const isi: typeof koreksi[number] = route.request().postDataJSON();
+    koreksi.push(isi);
+    const awal = aktif.hasil[0];
+    aktif.hasil[0] = isi.p_tindakan === "konfirmasi"
+      ? { ...awal, status: "alpa", kejadian: awal.kejadian.map((a) => ({ ...a, status: "alpa" })) }
+      : { ...awal, status: "layak", kejadian: [] };
     return route.fulfill({ status: 204 });
   });
   await page.route("**/rest/v1/rpc/hrd_berkah_catat_review", (route) => {
@@ -238,6 +246,36 @@ test.describe("HRD", () => {
   });
 });
 
+test.describe("P88 Owner", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+  test("mengonfirmasi dan membatalkan alpa dengan alasan", async ({ page }) => {
+    const { koreksi } = await pasangData(page, true);
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Periksa alpa Karyawan Uji A", exact: true }).click();
+    const dialog = page.getByRole("dialog");
+    await dialog.getByRole("combobox", { name: "Keputusan alpa" }).click();
+    await page.getByRole("option", { name: "Konfirmasi alpa", exact: true }).click();
+    const konfirmasi = dialog.getByRole("button", { name: "Konfirmasi alpa", exact: true });
+    await expect(konfirmasi).toBeDisabled();
+    await dialog.getByRole("textbox", { name: "Alasan (wajib)" }).fill("Absen uji sudah diperiksa");
+    await konfirmasi.click();
+    await expect(page.getByText("Alpa dikonfirmasi.", { exact: true })).toHaveCount(1);
+    await page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A", exact: true }).click();
+    await expect(dialog.getByRole("combobox", { name: "Keputusan alpa" })).toHaveCount(0);
+    const batalkan = dialog.getByRole("button", { name: "Batalkan alpa", exact: true });
+    await expect(batalkan).toBeDisabled();
+    await dialog.getByRole("textbox", { name: "Alasan (wajib)" }).fill("Izin uji sudah diperiksa");
+    await batalkan.click();
+    await expect(page.getByText("Alpa dibatalkan.", { exact: true })).toHaveCount(1);
+
+    const data = { p_bulan: bulan, p_karyawan: "P56-UJI-A", p_tanggal: "2026-11-29" };
+    expect(koreksi).toEqual([
+      { ...data, p_tindakan: "konfirmasi", p_alasan: "Absen uji sudah diperiksa" },
+      { ...data, p_tindakan: "batalkan", p_alasan: "Izin uji sudah diperiksa" },
+    ]);
+  });
+});
+
 for (const peran of ["owner", "manager", "finance"] as const) {
   test.describe(peran, () => {
     test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran === "finance" ? "manager" : peran)) });
@@ -255,7 +293,9 @@ for (const peran of ["owner", "manager", "finance"] as const) {
       if (page.viewportSize()!.width < 768) await page.keyboard.press("Escape");
       else if (await toggle.getAttribute("aria-expanded") === "true") await toggle.click();
 
-      await expect(page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A" })).toHaveCount(0);
+      const koreksiAlpa = page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A" });
+      if (peran === "owner") await expect(koreksiAlpa).toBeVisible();
+      else await expect(koreksiAlpa).toHaveCount(0);
       if (peran === "finance") await bukti(page, info, "berkah-finance");
       await page.getByRole("button", { name: "Catat review Karyawan Uji C" }).click();
       const dialog = page.getByRole("dialog");

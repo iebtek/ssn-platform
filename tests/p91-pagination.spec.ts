@@ -91,7 +91,9 @@ async function periksaPosisi(page: Page, nav: Locator, info: TestInfo, tahap: st
     const contoh = judul.endsWith(" · owner") && (tahap === "26-awal" || tahap === "117-akhir-mentok");
     if (contoh) await page.screenshot({ path: folder + "/" + layar + "-" + info.project.name + "-" + tahap + ".png", animations: "disabled" });
   }
-  expect.soft(kontrol).toHaveLength(page.viewportSize()!.width < 1024 ? 3 : 5);
+  expect.soft(kontrol.map(({ nama }) => nama)).toEqual([
+    "Baris per halaman", "Halaman pertama", "Halaman sebelumnya", "Halaman berikutnya", "Halaman terakhir",
+  ]);
   expect.soft(terpotong, tahap + " · tombol atau pemilih terpotong").toEqual([]);
   if (mentok) {
     expect.soft(wadahGulir).toBe(true);

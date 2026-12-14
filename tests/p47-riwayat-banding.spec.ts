@@ -127,17 +127,14 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(tabel.getByText("Perlu dicek", { exact: true })).toHaveClass(/bg-violet/);
     await expect(tabel.getByText("Belum dicatat").first()).toBeVisible();
     await expect(tabel.getByText("Alpa", { exact: true })).toHaveCount(0);
-    await expect(tabel.getByText("Apron")).toBeVisible();
+    await expect(tabel.getByText("Apron")).toHaveCount(0);
     await expect(navigasi).toBeVisible();
     const hadir = page.getByRole("region", { name: "Hadir" });
     const lembur = page.getByRole("region", { name: "Lembur" });
-    const atribut = page.getByRole("region", { name: "Pelanggaran atribut" });
     await expect(hadir.getByText("periode 1–29 Des", { exact: true })).toBeVisible();
     await expect(hadir).toContainText("2 hari");
     await expect(lembur.getByText("Jum, 25 Des", { exact: true })).toBeVisible();
     await expect(lembur).not.toContainText("mnt CK");
-    await expect(atribut.getByText("Sab, 26 Des · Apron", { exact: true })).toBeVisible();
-    await expect(atribut).not.toContainText("Topi");
     await expect(page.getByRole("region", { name: "Total jam" })).toContainText("24 j 0 m");
     const ukuran = await tabel.locator("..").evaluate((el) => ({ luar: el.clientWidth, isi: el.scrollWidth }));
     if (page.viewportSize()!.width === 360) expect(ukuran.isi).toBeGreaterThan(ukuran.luar);
@@ -152,7 +149,6 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(tabel.getByRole("link", { name: /Banding/ })).toHaveCount(0);
     await expect(hadir.getByText("periode 1–30 Nov", { exact: true })).toBeVisible();
     await expect(lembur.getByText("Sab, 28 Nov · 40 mnt CK", { exact: true })).toBeVisible();
-    await expect(atribut).toHaveText("Pelanggaran atribut0 kali");
     await expect(page.getByRole("region", { name: "Telat" })).toHaveText("Telat0 kali");
     await foto(page, "riwayat-lewat-batas");
 
@@ -207,11 +203,8 @@ test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, inf
     await expect(riwayat.getByRole("region", { name: "Hadir" })).toHaveText("Hadir0 hari");
     await expect(riwayat.getByRole("region", { name: "Lembur" })).toHaveText("Lembur0 hari");
     await expect(riwayat.getByRole("region", { name: "Total jam" })).not.toContainText("yang sudah dihitung");
-    const atribut = riwayat.getByRole("region", { name: "Pelanggaran atribut" });
-    const keterangan = atribut.getByText("Min, 27 Des · Topi, Apron, Sarung tangan, Sepatu", { exact: true });
-    await expect(keterangan).toBeVisible();
-    const [kotakKeterangan, kartu] = await Promise.all([keterangan.boundingBox(), atribut.boundingBox()]);
-    expect(kotakKeterangan!.x + kotakKeterangan!.width).toBeLessThan(kartu!.x + kartu!.width);
+    await expect(riwayat.getByRole("region", { name: "Pelanggaran atribut" })).toHaveCount(0);
+    await expect(riwayat.getByRole("columnheader", { name: "Atribut" })).toHaveCount(0);
     const [layarRiwayat, layarSupplier] = await Promise.all([posisi(riwayat, "Riwayat absen"), posisi(supplier, "Supplier")]);
     expect(Math.abs(layarRiwayat.tabel - layarSupplier.tabel)).toBeLessThanOrEqual(2);
     expect(Math.abs(layarRiwayat.filter - layarSupplier.filter)).toBeLessThanOrEqual(2);

@@ -69,7 +69,7 @@ function VersiJadwalBaca({ outlet, versi }: { outlet: string; versi: Riwayat }) 
         ...[...orang.pola].map((nilai, h) => <TandaHari key={h} nilai={nilai} />),
         formatNumber(jumlahHariMasuk(orang.pola)),
       ] }))} />
-    {versi.perubahan.length > 0 && <ul className="list-disc space-y-1 pl-4 text-sm">
+    {versi.perubahan.length > 0 && <ul className="max-h-32 shrink-0 list-disc space-y-1 overflow-y-auto pl-4 text-sm">
       {versi.perubahan.map((perubahan, i) => <li key={i}>{rincian(perubahan)}</li>)}
     </ul>}
   </>;
@@ -179,7 +179,7 @@ export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, 
           ], aksi: <AksiBaris nama={label + " versi #" + baris.id} jumlahMaks={2} tindakan={tindakan} /> };
         })} />
     {versi && <Dialog open onOpenChange={(buka) => { if (!buka) lihat(undefined); }}>
-      <DialogContent className="max-h-[85dvh] min-w-0 overflow-y-auto sm:max-w-4xl">
+      <DialogContent className="flex max-h-[85dvh] min-w-0 flex-col overflow-y-auto sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle>Versi #{versi.id} · {tanggalJadwal(versi.berlaku_mulai)}</DialogTitle>
           <DialogDescription>{versi.alasan}</DialogDescription>

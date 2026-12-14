@@ -28,7 +28,7 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, tampilPe
     && (!pelaksana.length || pelaksana.includes(r.pelaksana ?? "—"))
     && [r.nomor, r.aset, r.outlet].some((t) => t?.toLowerCase().includes(dicari)));
   const kolom = ["Nomor", "Status", "Outlet", "Nama aset", "Tingkat", ...(tampilPelaksana ? ["Pelaksana"] : []), "Tunjangan", "Jatuh tempo SLA"];
-  return <Card data-pagination-dalam-viewport className="flex min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
+  return <Card data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
     <TabelCK judul={judul} kolom={kolom} kolomAngka={["Tunjangan"]} memuat={memuat}
       kosong={{ judul: "Belum ada laporan maintenance", catatan: "Laporan kerusakan yang masuk akan muncul di sini.",
         reset: !!(cari.trim() || statuses.length || outlets.length || tingkat.length || pelaksana.length) && (() => {

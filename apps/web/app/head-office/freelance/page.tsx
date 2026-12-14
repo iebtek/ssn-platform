@@ -161,5 +161,5 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
 export default function FreelanceHrd() {
   const akses = useAkses();
   if (akses.status !== "aktif" || !["owner","manager","hrd"].includes(akses.peran)) return null;
-  return <Suspense><DaftarShiftHrd bolehPutus={akses.peran === "hrd"} /></Suspense>;
+  return <Suspense><DaftarShiftHrd bolehPutus={akses.peran === "hrd" || akses.peran === "owner"} /></Suspense>;
 }

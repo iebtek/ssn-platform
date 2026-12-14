@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useState } from "react";
+import { Suspense, useCallback, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
@@ -32,7 +32,7 @@ function FotoKecil({ row, jenis, buka }: { row: FotoAbsen; jenis: BuktiAbsen["je
 
 function DaftarFoto() {
   const akses = useAkses();
-  const bolehPutus = akses.status === "aktif" && akses.peran === "hrd";
+  const bolehPutus = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner");
   const query = useSearchParams();
   const hari = hariIni();
   const awalBulan = bulan(hari, 0);
@@ -52,6 +52,7 @@ function DaftarFoto() {
   const [lihat, setLihat] = useState<{ row: FotoAbsen; jenis: BuktiAbsen["jenis"] }>();
   const [tolak, setTolak] = useState<FotoAbsen[]>([]);
   const [sibuk, setSibuk] = useState(false);
+  const sedangSimpan = useRef(false);
   const [umpanBalik, setUmpanBalik] = useState<{ teks: string; gagal: boolean }>();
   const semua = hasil.data ?? [];
   const namaTempat = (row: FotoAbsen) => labelOutlet(row.outlet_id,row.outlet);
@@ -60,19 +61,25 @@ function DaftarFoto() {
   const masih = baris.filter((r) => r.status === "belum" && !r.terkunci);
   function bersihkan() { setPage(1); setCentang([]); }
   async function simpan(rows: readonly FotoAbsen[], putusan: "ok" | "tolak", alasan?: string) {
+    if (sedangSimpan.current || !bolehPutus || !rows.length) return;
+    sedangSimpan.current = true;
+    setSibuk(true);
     setUmpanBalik(undefined);
-    const jumlah = await putusFotoAbsen(rows,putusan,alasan);
-    setLihat(undefined);
-    setTolak([]);
-    setCentang([]);
-    hasil.segarkan();
-    setUmpanBalik({ teks: formatNumber(jumlah) + " pemeriksaan foto tersimpan.", gagal: false });
+    try {
+      const jumlah = await putusFotoAbsen(rows,putusan,alasan);
+      setLihat(undefined);
+      setTolak([]);
+      setCentang([]);
+      setUmpanBalik({ teks: formatNumber(jumlah) + " pemeriksaan foto tersimpan.", gagal: false });
+    } finally {
+      hasil.segarkan();
+      sedangSimpan.current = false;
+      setSibuk(false);
+    }
   }
   async function ok(rows: FotoAbsen[]) {
-    setSibuk(true);
     try { await simpan(rows,"ok"); }
     catch (e) { setUmpanBalik({ teks: e instanceof Error ? e.message : "Putusan foto belum bisa disimpan.", gagal: true }); }
-    finally { setSibuk(false); }
   }
   const buka = (row: FotoAbsen, jenis: BuktiAbsen["jenis"]) => setLihat({ row,jenis });
   const mintaTolak = (rows: FotoAbsen[]) => { setUmpanBalik(undefined); setTolak(rows); };
@@ -81,7 +88,7 @@ function DaftarFoto() {
     <h1 className={judulHalaman}>{judul}</h1>
     {baris.length > 0 && galatMuat}
     {umpanBalik && <PesanInduk gagal={umpanBalik.gagal}>{umpanBalik.teks}</PesanInduk>}
-    <TabelCK judul={judul} kolom={["Nama","Status","Tanggal","Masuk","Pulang","Total jam","Penanda","Atribut tidak dipakai","Catatan"]}
+    <TabelCK judul={judul} kolom={["Nama","Status","Tanggal","Masuk","Pulang","Total jam","Penanda","Catatan"]}
       kolomAngka={["Total jam"]} page={page} setPage={setPage} aksi={bolehPutus}
       kosong={{ judul: "Belum ada foto absen", catatan: "Foto absen pada periode ini akan muncul di sini.",
         reset: !!(cari.trim() || (semua.length && status.length) || outlet.length || awal !== awalBulan || akhir !== hari) && (() => {
@@ -105,8 +112,8 @@ function DaftarFoto() {
         const terlaluBanyak = rows.reduce((n,r) => n + r.bukti.length, 0) > batasFoto;
         return <>
           {terlaluBanyak && <span role="status" className="text-sm text-warning-foreground">Maksimal 60 foto sekali simpan.</span>}
-          <TombolAksi aksi="batal" disabled={sibuk || terlaluBanyak} onClick={() => mintaTolak(rows)}>Tolak terpilih</TombolAksi>
-          <TombolAksi aksi="setujui" utama disabled={sibuk || terlaluBanyak} onClick={() => void ok(rows)}>OK terpilih</TombolAksi>
+          <TombolAksi aksi="batal" disabled={sibuk || hasil.menyegarkan || terlaluBanyak || !rows.length} onClick={() => mintaTolak(rows)}>Tolak terpilih</TombolAksi>
+          <TombolAksi aksi="setujui" utama disabled={sibuk || hasil.menyegarkan || terlaluBanyak || !rows.length} onClick={() => void ok(rows)}>OK terpilih</TombolAksi>
         </>;
       } } : undefined}
       rows={baris.map((r) => {
@@ -117,13 +124,12 @@ function DaftarFoto() {
           sel: [
             <div key="nama" className="min-w-0"><TeksSel bukaSaatDiketuk className="max-w-24 sm:max-w-52">{r.nama}</TeksSel>
               <TeksSel className="block max-w-24 text-xs text-muted-foreground sm:max-w-52">{namaTempat(r)}</TeksSel></div>,
-            <Status key="status" nilai={labelStatusFoto[r.status]} varian={{ belum: "Menunggu", ok: "Selesai", ditolak: "Void" }[r.status] as "Menunggu" | "Selesai" | "Void"} />,
+            <Status key="status" nilai={labelStatusFoto[r.status]} />,
             labelHari(r.tanggal),
             <FotoKecil key="masuk" row={r} jenis="masuk" buka={() => buka(r,"masuk")} />,
             <FotoKecil key="pulang" row={r} jenis="pulang" buka={() => buka(r,"pulang")} />,
             lama === null || lama < 0 ? "—" : labelMenit(lama),
             <TeksSel key="penanda" bukaSaatDiketuk className="max-w-44">{penandaFoto(r) || "—"}</TeksSel>,
-            <TeksSel key="atribut" bukaSaatDiketuk className="max-w-36">{r.atribut.join(", ") || "Lengkap"}</TeksSel>,
             <TeksSel key="alasan" bukaSaatDiketuk className="max-w-48">{r.alasan || "—"}</TeksSel>,
           ],
           aksi: bolehPutus && !r.terkunci && <AksiBaris nama={r.nama} jumlahMaks={2} disabled={sibuk || hasil.menyegarkan}

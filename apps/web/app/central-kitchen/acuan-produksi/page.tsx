@@ -256,7 +256,7 @@ export default function AcuanProduksi() {
   const galatMuat = produkData.galat || katalogData.galat || packingData.galat || satuanData.galat || kategoriData.galat || rincianData.galat;
   const umpan = galatMuat ? <GalatMuat galat={galatMuat} coba={segarkan} />
     : <UmpanAcuan galat={galat} pesan={pesan} />;
-  return <div className="flex min-w-0 flex-1 flex-col gap-4">
+  return <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     {detail ? <DetailResep key={detail.produk.id + ":" + detail.versi.nomor + ":" + detail.edit} {...detail} semua={produk} bahanMaster={bahan} namaVarian={namaVarian} satuanKemasan={satuan} packing={packing} kategori={kategori} segarkan={segarkan} umpan={umpan}
       kembali={() => buka()} bukaVersi={(versi) => buka(detail.produk, versi)}
       simpanJadwal={bolehAktifkan && detail.produk.kode ? (jadwal) => ubahJadwal(detail.produk.id, jadwal) : undefined}
@@ -283,7 +283,7 @@ export default function AcuanProduksi() {
           : <TombolAksi aksi="draf" utama disabled={sibuk || !katalogData.data} onClick={() => void simpan(false)}>Simpan Draf</TombolAksi>
           : !finance && detail.versi.status !== "Diganti" ? <TombolAksi aksi="ubah" utama onClick={() => masukEdit(detail.produk)}>Ubah</TombolAksi>
           : !!detail.produk.kode && <TombolAksi aksi="cetak" utama onClick={() => setCetak(true)}>Cetak</TombolAksi>,
-      }} /> : <section className="flex min-w-0 flex-1 flex-col gap-4">
+      }} /> : <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="grid gap-1"><h1 className={judulHalaman}>{judul}</h1></div>
         <div className="flex gap-2">

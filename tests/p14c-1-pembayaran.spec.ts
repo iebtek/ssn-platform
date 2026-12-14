@@ -116,10 +116,35 @@ test("Finance memilih satu supplier, kembali dari detail dan membayar gabungan",
       await mkdir(folder, { recursive: true });
       await ringkasan.screenshot({ path: `${folder}/catatan-${page.viewportSize()!.width}.png`, animations: "disabled", scale: "css" });
     }
+    let muatGagal = true;
+    const { promise: tundaMuat, resolve: teruskanMuat } = Promise.withResolvers<void>();
+    await page.route("**/rest/v1/ck_faktur?*", async (route) => {
+      if (muatGagal) {
+        muatGagal = false;
+        await route.fulfill({ status: 503, json: { message: "Data uji belum tersedia" } });
+        return;
+      }
+      await tundaMuat;
+      await route.fallback();
+    });
     await bayar(page, info, 9);
     await expect(page.getByRole("status").filter({ hasText: "2 Faktur Lunas" })).toBeVisible();
     await expect(page.getByRole("link", { name: a.nomor, exact: true })).toHaveCount(0);
-    await expect(page.getByRole("checkbox", { name: "Pilih " + lain.nomor, exact: true })).toBeEnabled();
+    const centangLain = page.getByRole("checkbox", { name: "Pilih " + lain.nomor, exact: true });
+    await expect(centangLain).toBeVisible();
+    const galatMuat = page.getByRole("main").getByRole("alert").filter({ hasText: "Coba lagi" });
+    await expect(galatMuat).toBeVisible();
+    await expect(centangLain).toBeDisabled();
+    await expect(page.getByRole("checkbox", { name: "Pilih semua Faktur Pemasok Lain " + uji.kode })).toBeDisabled();
+    await expect(tombol(page, "Bayar")).toHaveCount(0);
+    try {
+      await galatMuat.getByRole("button", { name: "Coba lagi", exact: true }).click();
+      await expect(galatMuat).toHaveCount(0);
+      await expect(centangLain).toBeDisabled();
+    } finally { teruskanMuat(); }
+    await expect(centangLain).toBeEnabled();
+    await centangLain.check();
+    await expect(page.getByRole("region", { name: "Ringkasan", exact: true }).locator("output")).toHaveText("Rp3.000");
   } finally { await konteks.close(); }
 });
 

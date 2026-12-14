@@ -1,10 +1,10 @@
 import { db } from "@ssn/db";
 import { labelTemuanAbsen, type HariRekapAbsen, type TemuanAbsen } from "../../../../../packages/domain/src/hrd/rekap-absen";
-import { tanggal } from "../../central-kitchen/_bersama/tanggal-ck";
+import { bulan as geserBulan, tanggal } from "../../central-kitchen/_bersama/tanggal-ck";
 
 export type JejakPutusan = {
   jenis: "hari" | "foto"; putusan: "ok" | "sah" | "tolak"; alasan: string | null;
-  dibuat: string; atribut: string[]; sebab: TemuanAbsen[];
+  dibuat: string; atribut: string[]; sebab: TemuanAbsen[]; peran_pelaku?: "owner" | "hrd";
 };
 export type HariAbsen = HariRekapAbsen & {
   outlet_id: string; outlet: string; revisi: string | null; sebab: TemuanAbsen[]; jejak: JejakPutusan[];
@@ -19,6 +19,18 @@ export const rekapPath = "/head-office/rekap-absen/";
 const bulanID = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 export const labelBulan = (b: string) => bulanID.format(tanggal(b + "-01"));
 export const bulanValid = (b: string | null): b is string => !!b && /^\d{4}-(0[1-9]|1[0-2])$/.test(b);
+const awalRekap = "2024-01";
+export function bulanRekap(tautan: string | null, sekarang: string) {
+  const nilai = tautan?.length === 10 && tautan.endsWith("-01") ? tautan.slice(0, 7) : tautan;
+  return bulanValid(nilai) && nilai >= awalRekap && nilai <= sekarang
+    ? nilai : sekarang;
+}
+
+export function opsiBulanRekap(sekarang: string) {
+  const opsi: string[] = [];
+  for (let bulan = awalRekap + "-01"; bulan.slice(0, 7) <= sekarang; bulan = geserBulan(bulan, 1)) opsi.push(bulan);
+  return opsi;
+}
 export const labelSebab = (sebab: readonly TemuanAbsen[]) => sebab.map((s) => labelTemuanAbsen[s]).join(" · ");
 export const jamAbsen = (waktu: string | null) => waktu?.slice(0, 5).replace(":", ".") || "—";
 export const menjadiTemuan = (o: OrangAbsen, b: HariAbsen): BarisTemuan =>

@@ -95,7 +95,7 @@ function LayarTugas() {
       })} />
   </KartuRingkasHariIni>;
 
-  return <div className="flex min-w-0 flex-1 flex-col gap-4">
+  return <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 [&>section]:shrink-0 has-[>section_[aria-expanded=true]]:min-h-max">
     <h1 className="text-2xl font-bold tracking-tight">Tugas maintenance</h1>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {daftar.galat && <GalatMuat galat={daftar.galat} coba={daftar.muat} />}

@@ -7,6 +7,7 @@ Format kolom: Judul | Modul | Jenis (ide/bug) | Tanggal | Catatan.
 
 | Judul | Modul | Jenis | Tanggal | Catatan |
 |---|---|---|---|---|
+| Kebijakan pemeriksaan atribut dan denda | HRD | ide | 2026-12-13 | Owner Alur 3: pembahasan aturan atribut, bukti, dan dampak ke gaji ditunda. Permintaan sekarang: sembunyikan fitur lintas modul, tanpa menghapus riwayat. Jangan aktifkan kembali tanpa keputusan Owner. |
 | Audit & rekam kinerja tim | Semua | ide | 2026-11-29 | Riwayat perubahan, catatan tidak bisa dihapus, kinerja tim Inventory/HO. Ditunda Owner 30 Nov. |
 | Riwayat Harga Jual | CK | ide | 2026-11-30 | DEV-P11e, ikut bahasan audit. |
 | Tulisan login Google "to continue to …supabase.co" | Platform | ide | 2026-11-29 | Owner 2 C: biarkan dulu. Opsi verifikasi merek Google atau domain kustom. |
