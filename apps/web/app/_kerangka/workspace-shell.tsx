@@ -2,6 +2,7 @@
 "use client";
 import { createContext, useContext, useEffect, useState, useSyncExternalStore } from "react";
 import { ChevronDown, ChevronsUpDown, LogOut, PanelLeft } from "lucide-react";
+import { formatNamaOrang } from "@ssn/domain";
 import { labelPeran } from "@ssn/domain/peran";
 import { useAkses, keluar, type Akses } from "../masuk/sesi";
 import {
@@ -62,8 +63,8 @@ export function useJejakDetail(label: string | undefined, kembali: () => void, a
 function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "aktif" }>; ruang: string; onError: () => void }) {
   const { isMobile, state } = useSidebar();
   const kecil = !isMobile && state === "collapsed";
-  const inisial = akses.nama
-    .trim()
+  const nama = formatNamaOrang(akses.nama);
+  const inisial = nama
     .split(/\s+/)
     .slice(0, 2)
     .map((n) => n[0])
@@ -75,13 +76,13 @@ function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "
         <SidebarMenuItem>
           <DropdownMenu modal={isMobile}>
             <DropdownMenuTrigger asChild>
-              <SidebarMenuButton size="lg" tooltip={akses.nama + " · " + (labelPeran[akses.peran] ?? "Crew")}>
+              <SidebarMenuButton size="lg" tooltip={nama + " · " + (labelPeran[akses.peran] ?? "Crew")}>
                 <span className="sr-only">Menu akun </span>
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
                   {inisial}
                 </span>
                 <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
-                  <span className="truncate font-medium">{akses.nama}</span>
+                  <span className="truncate font-medium">{nama}</span>
                   <span className="text-xs">{(labelPeran[akses.peran] ?? "Crew")}</span>
                 </span>
                 <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
@@ -96,7 +97,7 @@ function MenuAkun({ akses, ruang, onError }: { akses: Extract<Akses, { status: "
                   {inisial}
                 </span>
                 <span className="grid min-w-0 gap-0.5">
-                  <span className="truncate">{akses.nama}</span>
+                  <span className="truncate">{nama}</span>
                   <span className="whitespace-normal text-xs font-normal text-muted-foreground">{(labelPeran[akses.peran] ?? "Crew")} · {ruang}</span>
                 </span>
               </DropdownMenuLabel>

@@ -26,6 +26,7 @@ Dialog mempertahankan grid dua kolom dan pemilih tanggal dari Pengaturan jadwal.
 | Jadwal Head Office | Pola mingguan, tambah anggota, anggota hilang, riwayat dan snapshot versi |
 | Absensi Head Office | Periksa foto, tolakan foto, daftar dan rincian Rekap absen |
 | Pengajuan | Form dan pilihan karyawan, daftar, popup lihat/putusan, Kompensasi Finance |
+| Bilah samping | Nama akun, inisial, tooltip saat diciutkan, dan kepala menu akun memakai nama tampilan yang sama di `_kerangka/workspace-shell.tsx` |
 | Gaji dan Finance | Pengaturan per karyawan, Tunjangan/Penyesuaian, pembagian, Periode dan Rekap gaji, dialog Tutup, CSV Rekap gaji, slip layar dan PDF, Transfer karyawan dan dialognya, Seblak Berkah dan koreksi |
 
 Pencarian dan pencocokan tetap memakai data asli. Ekspor PDF memakai komponen slip yang sama dengan layar. Dokumen SPK yang sudah ditandatangani memakai snapshot asli agar sidik dokumen tetap cocok. Nama pemilik rekening dan kolom identitas barang, pemasok, atau Outlet tetap mengikuti asalnya.

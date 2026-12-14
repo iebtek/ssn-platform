@@ -36,3 +36,25 @@ test("nama lama rapi di daftar dan rincian, edit dikirim dalam format yang sama"
   await expect.poll(() => perubahan.length).toBe(1);
   expect(JSON.stringify(perubahan[0])).toContain("Uji-Ma'ruf Contoh");
 });
+
+test("nama akun rapi pada bilah samping dan kepala menu akun", async ({ browser }, info) => {
+  const storage = await storagePeran("hrd");
+  const sesi = storage.origins[0].localStorage[0];
+  const data = JSON.parse(sesi.value);
+  data.user.user_metadata.full_name = "  M. CREW   CONTOH ";
+  sesi.value = JSON.stringify(data);
+  const context = await browser.newContext({ ...info.project.use, storageState: storage });
+  try {
+    const page = await context.newPage();
+    await page.goto("/head-office/dashboard-hrd/");
+    const pemicu = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
+    if (await pemicu.getAttribute("aria-expanded") !== "true") await pemicu.click();
+    const akun = page.getByRole("button", { name: /Menu akun/ });
+    await expect(akun.getByText("M. Crew Contoh", { exact: true })).toBeVisible();
+    await akun.click();
+    await expect(page.getByRole("menu").getByText("M. Crew Contoh", { exact: true })).toBeVisible();
+    await gambarP89(page, "nama-menu-akun");
+  } finally {
+    await context.close();
+  }
+});
