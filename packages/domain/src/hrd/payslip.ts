@@ -1,9 +1,11 @@
+import type { HasilGajiBulanan } from "#domain/hrd/rumus-gaji";
 import type { HasilPegawai, PegawaiTersaji } from "#domain/hrd/rekap-gaji";
 
 export type IsiPayslip = HasilPegawai & {
   mode?: "Outlet" | "CK";
   tanggalTf1?: string | null;
   tanggalTf2?: string | null;
+  rincianTf1Beku?: Pick<HasilGajiBulanan["komponen"], "gajiBruto" | "dendaTelat" | "dendaAtribut" | "gajiPokokBersih" | "tf1">;
 };
 
 export type VersiPayslip = { versi: number; terbit_pada: string; isi: IsiPayslip };

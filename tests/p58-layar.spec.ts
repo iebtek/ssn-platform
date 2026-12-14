@@ -63,6 +63,50 @@ test.describe("P58 · Rincian gaji", () => {
     await expect(format).toContainText("Rp343.000");
   });
 
+  test("tampilan dan PDF revisi membawa rincian TF 1 beku dan bagian denda lama di TF 2", async ({ page }) => {
+    const rincianTf1Beku = { gajiBruto: 300001, dendaTelat: 5000, dendaAtribut: 10000, gajiPokokBersih: 285001, tf1: 199501 };
+    const isi = { ...slip.isi, rincianTf1Beku, tf1Dibekukan: true,
+      nominalTercatat: { tf1: 199501, tf2: 149500, total: 349001 },
+      hasil: { skema: "probation", komponen: { ...komponen, gajiBruto: 305001,
+        dendaAtribut: 10000, gajiPokokBersih: 290001, tf1: 203001,
+        sisaGajiPokok: 87000, transport: 61000, makan: 0, tunjanganLembur: 0, bonus: 1500, tf2: 149500 } } };
+    const revisi = { ...slip, isi };
+    await page.addInitScript(() => {
+      const catat = window as typeof window & { teksPdf: Set<string> };
+      catat.teksPdf = new Set();
+      const gambar = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (teks, x, y, lebar) {
+        const m = this.getTransform();
+        const kiri = m.a * x + m.c * y + m.e;
+        const atas = m.b * x + m.d * y + m.f;
+        if (kiri >= 0 && kiri < this.canvas.width && atas >= 0 && atas < this.canvas.height) catat.teksPdf.add(teks);
+        return gambar.call(this, teks, x, y, lebar);
+      };
+    });
+    await rekap(page, true, false, revisi);
+    await rpc(page, "hrd_p58_riwayat", [revisi]);
+    await page.goto("/head-office/periode-gaji/?bulan=2026-11&karyawan=" + id);
+    const format = page.getByRole("region", { name: "Format gaji" });
+    const tf1 = format.locator("section").filter({ has: page.getByRole("heading", { name: "Transfer 1", exact: true }) });
+    const tf2 = format.locator("section").filter({ has: page.getByRole("heading", { name: "Transfer 2", exact: true }) });
+    await expect(tf1).toContainText("Rp300.001");
+    await expect(tf1).toContainText("Rp285.001");
+    await expect(tf1).toContainText("Rp199.501");
+    await expect(tf1).not.toContainText("Rp305.001");
+    await expect(format.getByText("Denda atribut", { exact: true })).toHaveCount(1);
+    await expect(tf2).toContainText("Rp87.000");
+    await expect(tf2).toContainText("Rp1.500");
+    await expect(tf2).toContainText("Rp149.500");
+    await expect(format).toContainText("Rp349.001");
+
+    const unduh = page.waitForEvent("download");
+    await page.getByRole("button", { name: "Unduh PDF" }).click();
+    const berkas = await unduh;
+    expect((await readFile((await berkas.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
+    expect(await page.evaluate(() => [...(window as typeof window & { teksPdf: Set<string> }).teksPdf]))
+      .toEqual(expect.arrayContaining(["Denda atribut", "−Rp10.000", "Rp199.501", "Rp87.000", "Rp1.500", "Rp149.500", "Rp349.001"]));
+  });
+
   test("PDF dari tema gelap memakai warna periode dan total versi terang", async ({ page }) => {
     await page.addInitScript(() => {
       localStorage.setItem("ssn-theme", "dark");

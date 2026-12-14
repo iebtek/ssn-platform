@@ -24,12 +24,17 @@ Migrasi 20261221008800–20261221008803 berada setelah 20261221008601. Sinkronis
 
 ## BUG-39 · Atribut ditunda
 
+Owner memilih **1 A** pada keputusan lanjutan 14 Desember. Revisi P58 untuk TF 2 terbayar membawa dampak denda atribut dari slip historis, termasuk bagian yang mengurangi TF 2. Pengembalian dicatat lewat Penyesuaian. Keputusan awal tentang TF 1 beku dan TF 2 belum dibayar tetap berlaku.
+
+Commit lanjutan `P88 BUG-39 Pertahankan potongan historis di slip revisi`.
+
 ### Versi database dan Edge berbeda
 
 - Migrasi 8802 memasang penjagaan P58 dalam perubahan yang sama dengan pengosongan atribut aktif. Saat Edge lama memanggil cron atau revisi dari layar baca, slip beratribut menunggu payload dengan pembanding yang lengkap. Slip lain tetap mengikuti P58. Pekerja berikutnya membaca sumber terbaru saat Edge baru siap sehingga perubahan sah yang tertunda dapat terbit sekali.
 - Penutupan baru mengirim perhitungan snapshot dan calon revisi ke RPC P54. RPC memeriksa peran, kunci dan tanda sumber, lalu menyimpan versi P58 dan arsip dalam satu transaksi. Payload tutup lama ditahan sementara bila slip terbaru masih mencatat atribut. Periode lain tetap menerima kontrak P54 lama. Tutup ulang memakai arsip yang sudah tercatat. Kegagalan penutupan membatalkan calon revisi dalam transaksi tersebut.
-- Slip dengan TF 2 terbayar dan denda atribut pada skema yang mempengaruhi bagian pokok TF 2 tetap menunggu Owner jika ada perubahan yang memerlukan revisi. Penutupan kasus itu ditahan supaya revisi bisa diproses setelah ada keputusan. Rekap TF 2 terbuka tetap menghitung tanpa atribut, dengan koreksi Banding satu kali.
-- Format gaji memakai nominal TF 1 beku. Jika komponen terbaru tidak cocok dengan angka beku, rincian TF 1 menampilkan nominal tersimpan dan status beku. Sumber pembanding dan isi slip arsip tetap tersimpan. Butir backlog atribut disalin satu baris dari catatan Owner.
+- Migrasi `20261221009001` mengakhiri penahanan sementara ketika pembanding lengkap. Server memakai denda, skema, pecahan, dan hasil pembulatan dari slip resmi untuk memulihkan porsi historis pada masing-masing tahap. Versi berikut membawa porsi tersebut. Cron, baca, dan tutup memakai aturan yang sama. Hanya revisi slip baru yang membawa data itu. Nominal di transaksi pembayaran dan versi lama tetap tersimpan.
+- Backlog: Kebijakan pemeriksaan atribut dan denda | HRD | ide | 2026-12-13 | Owner Alur 3: pembahasan aturan atribut, bukti, dan dampak ke gaji ditunda. Permintaan sekarang: sembunyikan fitur lintas modul, tanpa menghapus riwayat. Jangan aktifkan kembali tanpa keputusan Owner.
+- Tampilan Rincian gaji, Payslip saya dan PDF memakai `FormatPayslip` yang sama. Bila rincian lama jumlahnya cocok dengan nominal TF 1 beku, format menampilkan rincian tersebut. Jika rincian yang cocok belum tersedia, format menampilkan nominal dan keterangan beku. Bagian historis TF 2 sudah tercakup di Sisa gaji pokok. Butir backlog atribut disalin satu baris dari catatan Owner.
 
 
 - Periksa foto, Tarif umum, jejak di rincian Rekap absen, dan Riwayat absen Crew hanya menampilkan fitur yang aktif. Nilai historis yang tersimpan pada format gaji dan slip resmi tetap dapat dibaca.
