@@ -1,9 +1,10 @@
+import { buktiVisualP91 } from "./p91-bukti-visual";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
-test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar jadwal secara eksplisit", async ({ page }) => {
+test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar jadwal secara eksplisit", async ({ page }, info) => {
   const lokasi = [
     { id: "01", nama: "Outlet Uji Satu", lintang: 0, bujur: 0, radius_meter: 100 },
     { id: "02", nama: "Outlet Uji Dua", lintang: 0, bujur: 0, radius_meter: 100 },
@@ -30,11 +31,13 @@ test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar ja
   lengkap = true;
   await page.reload();
   await expect(page.getByRole("heading", { name: "Semua outlet sudah dicatat" })).toBeVisible();
+  await buktiVisualP91(page, info, "checkpoint-semua-tercatat");
   await expect(page.getByRole("combobox", { name: "Outlet tujuan" })).toHaveCount(0);
   await tujuan.click();
   const rincian = page.getByRole("dialog", { name: nama, exact: true });
   await expect(rincian.getByText("Bukti sintetis")).toBeVisible();
   await expect(rincian.getByRole("button", { name: "Siapkan foto bukti" })).toBeVisible();
+  await buktiVisualP91(page, info, "checkpoint-rincian", rincian);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
   await expect(page.getByRole("combobox", { name: "Outlet tujuan" })).toContainText("03-Outlet Uji Tambahan");
@@ -43,7 +46,7 @@ test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar ja
   await expect(rincian).toBeVisible();
 });
 
-test("tujuan dalam antrean tetap tertunda dan hanya menampilkan bukti perangkat", async ({ page }) => {
+test("tujuan dalam antrean tetap tertunda dan hanya menampilkan bukti perangkat", async ({ page }, info) => {
   const akun = await storagePeran("owner");
   const sesi = JSON.parse(akun.origins[0].localStorage[0].value);
   const waktu = "2026-12-15T01:00:00.000Z";
@@ -76,6 +79,7 @@ test("tujuan dalam antrean tetap tertunda dan hanya menampilkan bukti perangkat"
   await page.getByRole("table", { name: "Rute hari ini" }).getByRole("button", { name: "01-Outlet Uji Satu" }).click();
   const detail = page.getByRole("dialog", { name: "01-Outlet Uji Satu" });
   await expect(detail.getByText("Dalam antrean", { exact: true })).toBeVisible();
+  await buktiVisualP91(page, info, "checkpoint-rincian-antrean", detail);
   await detail.getByRole("button", { name: "Siapkan foto bukti" }).click();
   await expect(detail.getByRole("link", { name: "Buka foto bukti" })).toHaveAttribute("href", /^blob:/);
 });

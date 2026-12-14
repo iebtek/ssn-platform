@@ -1,3 +1,4 @@
+import { buktiVisualP91 } from "./p91-bukti-visual";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
@@ -9,6 +10,7 @@ const checkpoint = "/head-office/checkpoint/";
 const rute = "/head-office/atur-rute/";
 
 async function gambar(page: Page, info: TestInfo, nama: string) {
+  await buktiVisualP91(page, info, "alur4-" + nama);
   if (process.env.P91_GAMBAR !== "1" || !info.project.name.startsWith("chromium")) return;
   const folder = "docs/modul/hrd/qa-screenshot/p91";
   await mkdir(folder, { recursive: true });
@@ -181,6 +183,14 @@ test("Owner mencatat tiba dan mengirim bukti serta alasan GPS ke Supabase lokal"
         where o.bucket_id='hrd-logistik' and o.name=c.foto and split_part(o.name,'/',1)=c.pelaku::text))
       from hrd.log_checkpoint c, fixture where c.outlet_id=d->>'id'`, outlet));
     expect(data).toEqual({ pelaku: akun.user.id, status: "Perlu dicek", alasan: "Izin lokasi ditolak pada uji", foto_tersimpan: true });
+    const namaTujuan = outlet.id + "-" + outlet.nama;
+    await page.getByRole("table", { name: "Rute hari ini", exact: true })
+      .getByRole("button", { name: namaTujuan, exact: true }).click();
+    const rincian = page.getByRole("dialog", { name: namaTujuan, exact: true });
+    await expect(rincian.getByText("Izin lokasi ditolak pada uji", { exact: true })).toBeVisible();
+    await rincian.getByRole("button", { name: "Siapkan foto bukti" }).click();
+    const tautan = await rincian.getByRole("link", { name: "Buka foto bukti", exact: true }).getAttribute("href");
+    expect(Boolean(tautan) && (await page.request.get(tautan!)).ok()).toBe(true);
   } finally {
     // Akun dan catatan uji tinggal di jalur lokal. Keluarkan titik sintetis dari daftar aktif.
     sqlP91("update hrd.outlet set aktif=false from fixture where id=d->>'id'", outlet);

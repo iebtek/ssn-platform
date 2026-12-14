@@ -14,7 +14,7 @@ Cabang **codex/p91**. Dasar terakhir yang diambil dari origin/main **b6da5ad9**.
 | 8 | f41c2817 | Pemilih jam bersama di semua isian jam yang aktif. |
 | 9 | 75720cb1 | Ikon Kelola kategori dan hilangkan pemisah vertikal tabel umum. Kelompok Inventori Stok tetap bergaris. |
 
-Pengujian browser tambahan ada di f8b2d198. Penyesuaian skenario Maintenance P90 ada di 91f2cb26. P91 memakai migrasi 20261221009100–09107.
+Pengujian browser tambahan ada di f8b2d198. Penyesuaian skenario Maintenance P90 ada di 91f2cb26. Implementasi awal memakai migrasi 20261221009100–09107.
 
 ## Pola yang dipakai
 
@@ -22,7 +22,7 @@ Pengujian browser tambahan ada di f8b2d198. Penyesuaian skenario Maintenance P90
 - Checkpoint memakai Tabs garis bawah dari Atur rute, kartu dan tabel ringkasan bersama seperti Maintenance, serta pola dialog alasan lokasi yang sudah dipakai untuk memeriksa bukti. Daftar Ambil barang tetap memakai TabelCK. Daftar Reguler memakai ruang kolom tujuan yang tersedia agar pasangan outlet dan jam muat di laptop, dengan teks lengkap tetap bisa dibuka di HP.
 - Detail Maintenance mengikuti tata letak dua kolom Data Karyawan dan menggunakan BilahAksi yang sudah ada. Kelola kategori mengikuti tombol Pengaturan jadwal.
 - Panel rencana PO memakai Switch, pemilih tanggal, dan pilihan tujuan dari panel pengambilan yang lama. Tugas ditulis dari RPC simpan PO dalam transaksi yang sama. Batas unik pada PO membuat tugas tidak ganda. Simpan Faktur tetap memakai transaksi Faktur yang sebelumnya.
-- Aturan tanggal dan pengambilan memakai waktu Asia/Jakarta. Lama 72 jam, koreksi, dan rujukan tugas Faktur lama tetap tersedia. GPS saat pengambilan hanya direkam. GPS gagal meminta alasan dan tampil dengan tanda Perlu dicek, sesuai arahan PM. Foto wajib untuk Sudah diambil.
+- Aturan tanggal dan pengambilan memakai waktu Asia/Jakarta. Lama 72 jam, koreksi, dan rujukan tugas Faktur lama tetap tersedia. GPS saat pengambilan hanya direkam. Pada tugas PO, GPS gagal meminta alasan dan tampil dengan tanda Perlu dicek, sesuai arahan PM. Foto wajib untuk Sudah diambil.
 
 ## Penghapusan Berangkat
 
@@ -35,3 +35,29 @@ Bobot KPI 15 menunggu modul KPI. Kode SN-Sistem dan perhitungan KPI tidak diubah
 ## Sisa untuk PM
 
 Ambil lagi origin/main setelah P88 dan P89 tergabung, selesaikan bila ada konflik pada komponen bersama dan jalankan ulang QA. Perangkat fisik dan login Google sungguhan belum diuji.
+
+## Tinjauan Locked P91
+
+Migrasi revisi 20261221009108–09113 dipasang setelah 09107. Pelaksanaan QA memakai Supabase lokal C#3 dengan data sintetis.
+
+| Butir tinjauan | Commit | Keputusan implementasi |
+|---|---|---|
+| 1 | a11946da | Rincian PO dan Faktur memakai hak bukti sumber tugas yang sama dengan foto privat. Peran pembaca dokumen menerima ringkasan, termasuk penanda Perlu dicek. Tautan bukti menuju Pantau untuk Owner/Manager. Faktur terkait menunjuk PO untuk pembaca dokumen lain. |
+| 2 | 78cadb79 | Reguler dan semua Tambah rute pada hari yang sama diperiksa dua arah dalam kunci transaksi yang sama. Pesan menunjuk baris outlet atau jam yang bentrok. Domain memakai pasangan jam Khusus, dengan fallback jam terakhir untuk data lama. |
+| 3 | 5ffc2c49 | Owner bisa membuka Maintenance dan Tugas maintenance. Pengerjaan mencatat identitas Owner dari sesi, sementara pemeriksaan tetap memakai aturan status dan periode Final. |
+| 4 | e3f36a31 | Penyegaran panel detail dipicu setelah simpan dan Void. Kontrol lama segera hilang saat data baru dimuat. |
+| 5 | 9765f71b | Keputusan dan atur ulang menyimpan audit beserta waktu server, akun sesi, pilihan atau tanggal awal/akhir. Perubahan dan audit memakai satu transaksi. Keputusan lama menyimpan nilai asalnya tanpa audit rekaan. |
+| 6 | cba94bbe | Faktur lama memerlukan foto dan GPS untuk berhasil serta minimal satu bukti dan alasan untuk gagal. Pada PO, GPS gagal meminta alasan dan hasil bertanda Perlu dicek. |
+| 7 | ffc6dd61 | Cakupan PO dan Faktur lama memakai tanggal deterministik, lonceng, bukti privat, aturan 72 jam, penjadwalan ulang, dan total. Owner mengirim Tiba melalui layar sampai tersimpan. |
+| 8 | 833ff143 | Pagination pada TabelCK mengikuti pola bilah lengket BilahAksi, dengan jarak 16 px dari dasar area yang tersedia. Pada Lapor kerusakan, area tersedia berakhir di atas bilah Simpan. |
+| 9 | 75e46a6b | Aksi nama di tabel kartu membuka pilihan atau rincian. Rincian memakai pola dialog Laporan CheckPoint dan hak foto yang sama. Status dalam antrean dilihat sebagai catatan perangkat. |
+
+P88 dan P89 menunggu kabar PM sebelum integrasi. Design hub mencatat aturan pagination dan aksi nama di tabel kartu bersama.
+
+## Tindak lanjut CI 49242503652
+
+- 7a6d25fd menempatkan bilah Maintenance langsung di bawah grid isi dan riwayat, mengikuti pola BilahAksi pada Tugas maintenance. Pemeriksaan bilah pada Penjualan dan Rencana Produksi memilih tombol di kepala halaman, juga saat tabel kosong (700eed02).
+- 0eb3b78 memperbarui uji akses berdasarkan nama dan peran P91. Alamat lama Checkpoint mengikuti pengalihan statis Ambil barang menuju Checkpoint Logistik.
+- c139eb08 memberi umpan muat yang khusus untuk pengambilan dan menempatkan panel baca Faktur setelah kartu barang saat mengisi Faktur. Pengujian posisi dan pemuatan Faktur tetap memakai asersi P9t yang sama.
+
+Uji tambahan 699401fb menjaga agar pembuat Faktur lama tetap bisa membaca tugas di Draf, dengan konfirmasi tetap dikunci sampai Diterima.

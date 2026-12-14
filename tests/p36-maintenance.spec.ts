@@ -1,3 +1,4 @@
+import { buktiVisualP91 } from "./p91-bukti-visual";
 import { buktiP45 } from "./p45-bukti";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -57,6 +58,8 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await rute.fulfill({ response, json: { ...data, laporan: data.laporan.filter((r: { aset: string }) => r.aset === aset) } });
   });
   async function gambar(page: Page, nama: string) {
+    if (["mtKartuValidasi","mtDet1","mtTugas","mtDet3","mtKartuTutup","mtDet4","mtDet2"].includes(nama))
+      await buktiVisualP91(page, info, nama);
     const folder = process.env.P36_GAMBAR;
     if (!folder || !info.project.name.startsWith("chromium")) return;
     await mkdir(folder, { recursive: true });

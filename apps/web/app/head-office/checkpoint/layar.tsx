@@ -14,7 +14,7 @@ import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringka
 import { TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { useAkses } from "../../masuk/sesi";
 import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
-import { formHalaman, judulHalaman, Status } from "../../central-kitchen/_bersama/tabel";
+import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -26,7 +26,7 @@ import {
 import { bacaAntrean, hapusAntrean, simpanAntrean, type CatatanAntrean } from "./antrean";
 import { bacaLokasiLogistik, BuktiLogistik, unggahBuktiLogistik } from "./bukti";
 import { pesanLogistik, rpcLogistik } from "./rpc";
-import { DialogTujuan, type RingkasanTujuan } from "./detail";
+import { DialogTujuan, StatusCheckpoint, type RingkasanTujuan } from "./detail";
 
 type Lokasi = TitikLogistik & { id: string; nama: string; radius_meter: number };
 type Catatan = { id: string; jenis: "Tiba"; outlet_id: string; waktu: string; urutan: number | null;
@@ -48,15 +48,6 @@ const muat = async () => {
   const hasil = await rpcLogistik<Omit<CheckPoint,"selisihJam">>("hrd_checkpoint_hari");
   return { ...hasil, selisihJam: Date.parse(hasil.sekarang)-Date.now() };
 };
-
-function labelStatus(nilai: string) {
-  switch (nilai) {
-    case "Tepat": return <Status nilai="Tepat" varian="Selesai" />;
-    case "Telat": return <Status nilai="Telat" varian="Gagal" />;
-    case "Perlu dicek": return <Status nilai="Perlu dicek" varian="Menunggu" />;
-    default: return <Status nilai={nilai} />;
-  }
-}
 
 function RuteHariIni({ data, antrean, kelola, aktif, pilih, lihat, sibuk }: {
   data: CheckPoint; antrean: CatatanAntrean[]; kelola: boolean; aktif: string;
@@ -85,7 +76,7 @@ function RuteHariIni({ data, antrean, kelola, aktif, pilih, lihat, sibuk }: {
         const dapatDipilih = !catat && !menunggu && !!pilih && !!lokasi;
         return { id, nama, aksiNama: { aktif: dapatDipilih && aktif === id, disabled: dapatDipilih && sibuk,
           jalankan: () => dapatDipilih ? pilih(id) : lihat({ nama, batas, status, waktu, idCatatan: catat?.id, antrean: menunggu }) },
-          sel: [labelStatus(status), batas ? pendek(batas) : "Di luar jadwal", catat ? jamWib.format(new Date(catat.waktu)) : "—"] };
+          sel: [<StatusCheckpoint key="status" nilai={status} />, batas ? pendek(batas) : "Di luar jadwal", catat ? jamWib.format(new Date(catat.waktu)) : "—"] };
       })} />
   </KartuRingkasHariIni>;
 }

@@ -9,14 +9,14 @@ Uji peningkatan memakai tugas Faktur dari sebelum P91 dan catatan Berangkat dari
 | 1. Akses Owner | Lulus pada SQL dan browser. SQL membuktikan akses awal Owner ditolak di tiga jalur, lalu 16 pemeriksaan lulus setelah perubahan. Cakupannya meliputi unggah privat, pencatatan Tiba dengan akun asli, konfirmasi, penjadwalan ulang, dan penolakan Manager. Browser menguji Owner memilih outlet, mengunggah foto, lalu melihat laporan pada outlet itu. Alur Crew, Manager dan Logistik diuji di P36. |
 | 2. Checkpoint Logistik | Lulus untuk tab, jam per outlet di domain, jam yang tersimpan di server, hari tanpa jadwal dan jadwal berikutnya, alasan GPS, serta antrean yang ditolak, diedit, lalu terkirim. Checkpoint hanya menawarkan Tiba. Antrean Berangkat dari sebelum migrasi terkirim dalam batas 72 jam. Server menolak Berangkat baru. Browser mengirim ulang dua bentuk antrean Berangkat lama, tanpa penanda offline dan dari kiriman online yang tertunda. Laporan dan ringkasannya hanya menampilkan Tiba. |
 | 3. Atur rute | Lulus untuk tab Reguler/Khusus, penambahan jadwal khusus, outlet ganda, jam tiba wajib, urutan ketat dan perpindahan pasangan outlet/jam. Form dan daftar memakai jam tiba. Jadwal lama tetap memberi batas tiba. |
-| 4. Ambil barang dan PO | Lulus untuk Draf tanpa tugas, Final satu tugas dengan jumlah dari PO, Void, larangan jadwal baru di Faktur, Faktur dari PO baca saja, laporan GPS gagal dengan alasan, lonceng ke PO, konfirmasi Owner, penolakan Purchasing lain, dan Faktur lama. Uji browser memakai RPC untuk laporan bila tanggal rute berikutnya belum hari ini. |
+| 4. Ambil barang dan PO | Lulus untuk Draf tanpa tugas, Final satu tugas dengan jumlah dari PO, Void, larangan jadwal baru di Faktur, Faktur dari PO baca saja, laporan GPS gagal dengan alasan, lonceng ke PO, konfirmasi Owner, penolakan Purchasing lain, dan Faktur lama. Bukti uji dari layar pada tanggal deterministik ada di bagian revisi. |
 | 5. Detail Maintenance dan Tugas | Lulus untuk buka foto, validasi, aksi pelaksana dan pemeriksa, serta riwayat. Foto tidak menyediakan kartu kosong. Skenario browser mencakup Logistik mengirim draf dan hasil, Manager memeriksa, lalu hasil muncul di rincian tunjangan. |
 | 6. Status Maintenance | Lulus untuk label status dan verifikasi satu per satu. Browser memastikan tabel tanpa centang. SQL menolak kiriman berisi dua laporan. |
 | 7. Jatuh tempo | Lulus untuk validasi memakai tanggal saja, akhir tanggal WIB, dan hitungan tunjangan yang terlambat. Jam kejadian tetap tampil pada laporan dan riwayat. |
 | 8. Pemilih jam | Lulus untuk ketik menit 37, pilihan menit per 5, dan Escape hanya menutup pemilih. Skenario jam kerja HRD dan Manager lulus. Pemeriksaan sumber aplikasi menemukan nol input jam bawaan. |
 | 9. Perapian | Lulus. Browser memeriksa tombol Kelola kategori bergaris dengan ikon Settings2. Pemeriksaan sumber dan build memastikan pemisah vertikal hanya tersisa pada kelompok Inventori Stok. |
 
-## Hasil otomatis
+## Hasil otomatis sebelum tinjauan
 
 - Typecheck lulus untuk empat paket. Lint lulus dengan tiga peringatan lama. Unit lulus, termasuk 432 tes Vitest dan 386 tes cakupan domain. Masing-masing pelari domain melewatkan dua fixture sesuai konfigurasi awal. Build ekspor statis lulus.
 - pgTAP setelah keputusan 1 C lulus 3.410 pemeriksaan pada 89 berkas.
@@ -50,4 +50,65 @@ Tangkapan terang tersedia di [qa-screenshot/p91](qa-screenshot/p91/). Pembanding
 
 ## Belum diuji
 
-GPS/kamera fisik, login Google sungguhan, seluruh matriks tema gelap, dan hasil CI setelah push. P88 dan P89 belum di origin/main saat pekerjaan ini diuji. Setelah keduanya masuk, perlu pengujian ulang komponen bersama dan penggabungan oleh PM.
+GPS/kamera fisik, login Google sungguhan, dan hasil CI setelah push. P88 dan P89 belum di origin/main saat pekerjaan ini diuji. Setelah keduanya masuk, perlu pengujian ulang komponen bersama dan penggabungan oleh PM.
+
+## Bukti revisi atas tinjauan 3de3ba78
+
+| Butir | Baseline | Sesudah |
+|---|---|---|
+| 1. Hak bukti | 6 dari 24 tes SQL gagal, termasuk bukti PO melalui Faktur yang pembuatnya berbeda. | 24/24 lulus. Tambahan regresi Draf Faktur lama gagal 1 sebelum perbaikan lanjutan, lalu 27/27 lulus. Cakupan meliputi kedua RPC, hak foto RLS, ringkasan, pembuat yang berbeda, dan akses per peran. |
+| 2. Rute | 4 dari 29 tes SQL dan 1 dari 9 tes domain gagal. Browser tidak menampilkan galat baris, dan kedua transaksi bisa menyimpan benturan dalam urutan Khusus lalu Reguler. | SQL 29/29, domain 9/9, 4 browser lulus termasuk dua arah transaksi sungguhan. Dua duplikasi transaksi dilewati di proyek lain. Rute lama tetap memberi jam terakhir. |
+| 3. Tugas Owner | 8 dari 77 tes SQL gagal dan tautan langsung gagal di Chromium 360. | SQL 77/77 dan browser 3/3. Draf, selesai, foto berhasil dibuka, pelaku nyata, serta status dan Final diperiksa. |
+| 4. Panel dokumen | 2 tes browser gagal. Final belum punya tautan tugas, Void belum memperbarui status. | 6/6 lulus di tiga proyek. Status, tautan dan kontrol Atur ulang mengikuti hasil server dalam detail yang sama. |
+| 5. Audit | 11 dari 20 tes SQL gagal, termasuk audit kosong dan pelaku keputusan. | 20/20 lulus. Audit keputusan dan jadwal memakai akun sesi, waktu server, dan akses bukti. |
+| 6. Bukti Faktur lama | 3 dari 27 tes SQL gagal. Alasan GPS dapat menggantikan bukti wajib. | 27/27 lulus. Foto saja tetap dapat dipakai untuk laporan gagal Faktur lama. Alasan GPS PO diuji terpisah. |
+| 7. Regresi pengambilan dan Checkpoint Owner | Sebelumnya tes bisa melapor melalui RPC saat jadwal berikutnya masih di masa depan. Skenario browser Faktur lama menolak regresi pengecualian GPS yang salah. | SQL 35/35. Browser menjalankan laporan, atur ulang, lonceng, foto, dan keputusan PO/Faktur lama tanpa mengganti aksi dengan RPC. Uji Owner mengirim alasan GPS dan bukti serta memastikan akun dan status tersimpan. |
+| 8. Pagination nyata | 14/14 gagal pada pengukuran awal tanpa gulir otomatis. | 32/32 untuk tujuh layar di semua peran terkait pada 360×720 dan 1280×720. Dua pembanding Supplier juga lulus. |
+| 9. Aksi tujuan | 9 dari 10 tes SQL gagal dan browser tidak menandai outlet aktif. | SQL 10/10. Browser menguji rincian sesuai izin, semua tercatat, pilihan luar jadwal eksplisit dan rincian antrean lokal. |
+
+Pengujian upgrade 09107 → 09113 mempertahankan keputusan dan total Faktur lama, fallback rute lama, dan baris Berangkat lama. Pemasangan migrasi dari database kosong berhasil, dan pgTAP final lulus 3.509 pemeriksaan pada 92 berkas. Pemuatan contoh lokal P3a setelah reset gagal karena fixture memakai Inventory untuk membuat PO, yang sejak aturan akses Purchasing tidak diizinkan. Uji database dan browser menggunakan fixture sintetis per tes.
+
+## Regresi CI 49242503652
+
+Tiga jenis kegagalan browser tercatat pada CI baseline. Sembilan kejadian direproduksi di build lokal 3de3ba78. Pilihan proyek mengikuti daftar CI dan juga meliputi Chromium 360.
+
+| Pemeriksaan | Temuan baseline | Hasil setelah revisi |
+|---|---|---|
+| P14z Maintenance | Cacat layar. Bilah validasi 79 px di atas dasar wadah pada Chromium 1280. | Lulus ambang ≤1 px pada Chromium 360 dan 1280. Pengerjaan Tugas maintenance juga lulus. |
+| P35 Owner, Manager, Logistik | Ekspektasi menu lama masih meminta Ambil barang dan judul CheckPoint. | Tiga peran lulus di ketiga proyek. Cakupan mencakup sidebar, tautan langsung, pengalihan kedua alamat lama, serta Catat dan Pantau. Empat peran Head Office lain dan tiga jabatan Crew juga diuji. |
+| P9t Faktur dari PO | Cacat layar. Pemuatan panel pengambilan tampil sebagai pemuatan dokumen penuh ketika mengganti PO. | Lulus di ketiga proyek dengan pemeriksaan posisi serta tinggi kartu, barang lama selama pemuatan, dan pilihan PO yang dipakai ulang. |
+
+Log CI turunan hanya memuat ketiga kelompok browser tersebut. Job `check` Linux gagal dengan HTTP 403 saat pemasangan dependensi. Pemeriksaan lokal memakai dependensi sesuai lockfile. Dua kasus tambahan di database kosong, Penjualan dan Rencana Produksi, semula berhenti karena pemilih tombol ambigu. Uji ulang di dua ukuran lulus 4/4. Dari tiga berkas CI lengkap, 120 skenario lulus setelah uji ulang dan 36 dilewati sesuai cakupan proyek.
+
+## Pembandingan V3 pada dua tema
+
+Ukuran 360 px dan 1280 px pada Chromium. Cek Hub untuk kartu gradasi bersama, tombol dasar/outline, status berikon, dan tabel gulir. WebKit 360 dipakai untuk regresi interaksi. V3 menjadi acuan bagian dan perilaku. Warna tema gelap diambil dari token aplikasi aktif.
+
+| V3 | Bukti revisi | Beda yang dicatat |
+|---|---|---|
+| 01 Catat | alur4-cp, checkpoint-semua-tercatat, checkpoint-rincian | Tata letak HP menaruh formulir di atas. Daftar tujuan tampil sebagai tabel kartu bersama. Nama yang diketuk mengisi pilihan atau membuka rincian. State akhir menyediakan aksi luar jadwal bila masih ada pilihan. |
+| 02 Pantau | pantau, cpLaporan-terbuka, cpLaporan-tertutup | Ringkasan dan tabel bersama, dengan filter serta ikon aksi. Bukti antrean perangkat dibuka terpisah dari catatan server. |
+| 03 Hari tanpa jadwal | alur4-checkpoint-tanpa-jadwal | Tanggal dan jumlah jadwal berikutnya dari server. Daftar pengambilan tetap mengikuti tugas yang tersedia. |
+| 04 Alasan lokasi | alur4-checkpoint-alasan-lokasi, konfirmasi-po | Dialog bersama dengan Batal/Kirim. Ambil barang dari PO hanya merekam GPS, sesuai keputusan PM. |
+| 05 Reguler dan 06 form rute | alur4-rute-reguler, aturRute, alur4-rute-form | Tabel bersama menggantikan peraga V3. Galat muncul pada baris penyebab, termasuk konflik Khusus dan Reguler. |
+| 07 Pemilih jam | alur4-pilih-jam | Pilihan per 5 menit lewat tombol dan menit bebas lewat ketikan. Escape hanya menutup popup. |
+| 08 Maintenance | mtKartuTutup, mtKartuValidasi, status-maintenance | Kartu mengikuti Hub. Empat status tampil dengan ikon masing-masing. |
+| 09 Validasi dan 10 Verifikasi | mtDet1, mtDet2 | Informasi dan hasil/validasi berdampingan di laptop. Riwayat berada di bawah. Bilah aksi selalu berada di dasar area halaman. |
+| 11 Tugas | mtTugas, mtDet3, mtDet4 | Owner dan Logistik memakai bilah pelaksana. Hasil yang menunggu verifikasi tampil baca saja. |
+| 12 PO dan 13 Faktur | po, faktur, konfirmasi-po | Panel Faktur dari PO baca saja. Pemuatan panel mendapat pesan khusus dan posisi kartu barang tetap. |
+| 14 Lapor kerusakan | alur4-lapor-owner | Owner memilih outlet, Crew memakai outlet akunnya. Pagination memberi ruang di atas bilah Simpan. |
+| 15 Komponen | alur4-pilih-jam, alur4-rute-form, status-maintenance, kelola-kategori | Hub memuat pemilih, status, aksi tujuan, dan pagination. Kelola kategori memakai outline dengan Settings2. |
+
+Sebanyak 108 tangkapan V3 berpasangan dengan warna terhitung untuk teks, latar, dan garis tepi pada judul, tombol, tautan, status, dan kartu. Ikon dicatat dari SVG. Tangkapan dialog dan beberapa detail pada HP mengikuti posisi gulir saat aksi diuji. Uji warna menonaktifkan transisi CSS agar pembacaan dilakukan setelah tema berubah. [Tangkapan V3 dan warna terhitung](qa-screenshot/p91/revisi/v3/)
+
+### Angka pagination revisi
+
+Ukur semua tombol yang tampil dan pemilih ukuran sebelum interaksi otomatis, setelah pengguna menggulir mentok, setelah ukuran berubah, dan pada halaman terakhir. Setiap kontrol dibandingkan dengan viewport dan setiap wadah yang dapat memotongnya. Dasar diukur langsung dari bingkai area gulir, dengan bilah Simpan sebagai tepi area yang tersedia di Lapor kerusakan.
+
+Pada baseline Ambil barang 26 baris, tepi bawah kontrol mencapai y=1.035 px di HP dan y=1.034 px pada 1280, melewati viewport 720 px. Setelah perbaikan, tidak ada kontrol terpotong di 384 pengukuran. Pada posisi mentok, jarak ke dasar area terukur 16,00–16,44 px. [Data ukuran dan tangkapan pagination](qa-screenshot/p91/revisi/pagination/)
+
+## Hasil browser dan build revisi
+
+Tes terkait P91 lulus 94 skenario setelah uji ulang pengukuran warna. Dua duplikasi transaksi dilewati. Putaran terakhir pada tiga proyek lulus 27/27, termasuk pembukaan foto Checkpoint asli dari dialog rincian lewat tautan bertanda tangan. Pagination lulus 34/34, termasuk 2 pembanding seluruh daftar CK terhadap Supplier. Typecheck, lint, unit, dan build lulus. Lint mencatat tiga peringatan lama.
+
+CI cabang setelah push, perangkat fisik, dan login Google sungguhan masih perlu diverifikasi. Integrasi P88 dan P89 menunggu kabar PM.

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { db } from "@ssn/db";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { Status } from "../../central-kitchen/_bersama/status";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { bucketFotoLogistik } from "./bukti";
 import { rpcLogistik } from "./rpc";
@@ -19,6 +20,15 @@ export type RingkasanTujuan = {
 };
 type Rincian = { foto?: string | null; alasan_lokasi?: string; penyebab_telat?: string; keterangan?: string; offline?: boolean };
 const jam = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+export function StatusCheckpoint({ nilai }: { nilai: string }) {
+  switch (nilai) {
+    case "Tepat": return <Status nilai={nilai} varian="Selesai" />;
+    case "Telat": return <Status nilai={nilai} varian="Gagal" />;
+    case "Perlu dicek": return <Status nilai={nilai} varian="Menunggu" />;
+    default: return <Status nilai={nilai} />;
+  }
+}
 
 export function DialogTujuan({ tujuan, tutup }: { tujuan: RingkasanTujuan; tutup: () => void }) {
   const [ambil] = useState(() => () => tujuan.idCatatan
@@ -40,7 +50,7 @@ export function DialogTujuan({ tujuan, tutup }: { tujuan: RingkasanTujuan; tutup
         <dt>Batas tiba</dt><dd>{tujuan.batas ? tujuan.batas.slice(0, 5).replace(":", ".") + " WIB" : "Di luar jadwal"}</dd>
         <dt>{tujuan.antrean ? "Disimpan di perangkat" : "Dicatat"}</dt>
         <dd>{tujuan.waktu ? jam.format(new Date(tujuan.waktu)) + " WIB" : "—"}</dd>
-        <dt>Status</dt><dd>{tujuan.status}{rincian.data?.offline && " · Offline"}</dd>
+        <dt>Status</dt><dd><StatusCheckpoint nilai={tujuan.status} />{rincian.data?.offline && " · Offline"}</dd>
         {data?.alasan_lokasi && <><dt>Alasan lokasi</dt><dd className="wrap-anywhere">{data.alasan_lokasi}</dd></>}
         {data?.penyebab_telat && <><dt>Penyebab telat</dt><dd>{data.penyebab_telat}</dd></>}
         {data?.keterangan && <><dt>Keterangan</dt><dd className="wrap-anywhere">{data.keterangan}</dd></>}

@@ -1,3 +1,4 @@
+import { buktiVisualP91 } from "./p91-bukti-visual";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
@@ -70,6 +71,7 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
   const ownerPage = await browser.newPage({ ...info.project.use, storageState: storageUji(owner) });
   const daftar = async () => (await petugas.rpc<Daftar>("hrd_daftar_ambil", {})).daftar.filter((item) => item.id === draf.id);
   async function gambar(halaman: Page, nama: string) {
+    await buktiVisualP91(halaman, info, nama);
     if (process.env.P91_GAMBAR !== "1" || !info.project.name.startsWith("chromium")) return;
     const folder = "docs/modul/hrd/qa-screenshot/p91";
     await mkdir(folder, { recursive: true });
@@ -144,6 +146,8 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(page).toHaveURL((url) => url.pathname === PO && url.searchParams.get("id") === draf.id);
     await page.getByRole("button", { name: "Konfirmasi Tidak bisa diambil" }).click();
     const keputusan = page.getByRole("dialog", { name: "Konfirmasi · " + draf.nomor });
+    await expect(keputusan).toBeVisible();
+    await buktiVisualP91(page, info, "konfirmasi-po", keputusan);
     await keputusan.getByRole("button", { name: "Siapkan foto bukti" }).click();
     const bukti = await keputusan.getByRole("link", { name: "Buka foto bukti" }).getAttribute("href");
     expect(Boolean(bukti) && (await page.request.get(bukti!)).ok()).toBe(true);

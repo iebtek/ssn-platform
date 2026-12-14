@@ -1,3 +1,4 @@
+import { buktiVisualP91 } from "./p91-bukti-visual";
 import { buktiP45 } from "./p45-bukti";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -27,6 +28,8 @@ function sql(query: string, data: object) {
 }
 
 async function gambar(layar: Page | Locator, info: TestInfo, nama: string) {
+  if (["aturRute","cpLaporan-tertutup","cpLaporan-terbuka","cpOffline"].includes(nama))
+    await buktiVisualP91("page" in layar ? layar.page() : layar, info, nama, layar);
   if (process.env.P38_GAMBAR !== "1" || !info.project.name.startsWith("chromium")) return;
   const folder = "docs/modul/hrd/qa-screenshot/p91";
   await mkdir(folder,{recursive:true});
