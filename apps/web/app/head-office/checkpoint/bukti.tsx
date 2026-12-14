@@ -1,14 +1,12 @@
 "use client";
 
-import { Camera, MapPin } from "lucide-react";
+import { Camera } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@ssn/ui/components/button";
 import { db } from "@ssn/db";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 import { pesanLogistik } from "./rpc";
 
 export type PosisiLogistik = { lintang: number; bujur: number; akurasi: number };
-export type GPSLogistik = PosisiLogistik | "gagal" | null;
 export const bucketFotoLogistik = "hrd-logistik";
 
 export function bacaLokasiLogistik(): Promise<PosisiLogistik | null> {
@@ -29,9 +27,9 @@ export async function unggahBuktiLogistik(akun: string, id: string, foto: Blob) 
   }
 }
 
-export function BuktiLogistik({ label, foto, aturFoto, gps, aturGps, galat, sibuk, otomatis = false }: {
-  label: string; foto: Blob | null; aturFoto: (nilai: Blob | null) => void; gps: GPSLogistik;
-  aturGps: (nilai: GPSLogistik) => void; galat: (nilai: string) => void; sibuk: boolean; otomatis?: boolean;
+export function BuktiLogistik({ label, foto, aturFoto, galat, sibuk }: {
+  label: string; foto: Blob | null; aturFoto: (nilai: Blob | null) => void;
+  galat: (nilai: string) => void; sibuk: boolean;
 }) {
   const pilihanFoto = useRef(0);
   const [pratinjau, setPratinjau] = useState("");
@@ -61,14 +59,5 @@ export function BuktiLogistik({ label, foto, aturFoto, gps, aturGps, galat, sibu
           } catch (masalah) { if (pilihan === pilihanFoto.current) galat(pesanLogistik(masalah)); }
         }} />
     </label>
-    {!otomatis && <div className="flex flex-wrap items-center gap-2">
-      <Button variant="outline" type="button" disabled={sibuk} onClick={() => {
-        if (!navigator.geolocation) { aturGps("gagal"); return; }
-        navigator.geolocation.getCurrentPosition(({coords}) => {
-          aturGps({lintang:coords.latitude,bujur:coords.longitude,akurasi:coords.accuracy});
-        }, () => aturGps("gagal"), { enableHighAccuracy:true, timeout:10_000, maximumAge:0 });
-      }}><MapPin aria-hidden />Ambil lokasi</Button>
-      <span className="text-sm text-muted-foreground">{gps === "gagal" ? "GPS bermasalah" : gps ? "Lokasi terbaca" : "Lokasi belum diambil"}</span>
-    </div>}
   </>;
 }

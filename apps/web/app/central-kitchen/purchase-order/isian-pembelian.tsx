@@ -91,7 +91,7 @@ import { FotoNota } from "../faktur-pembelian/foto-nota";
 import { DialogBayar } from "../../head-office/pembayaran-supplier/dialog-bayar";
 import { KartuLunas } from "../../head-office/pembayaran-supplier/kartu-lunas";
 import { LencanaPembayaran, LencanaTanpaNota } from "../faktur-pembelian/lencana-pembayaran";
-import { PanelPengambilanFaktur } from "../faktur-pembelian/pengambilan";
+import { PanelPengambilan } from "../faktur-pembelian/pengambilan";
 import type { IsianPembelianProps } from "./pembelian";
 
 export default function IsianPembelian({
@@ -304,11 +304,8 @@ export default function IsianPembelian({
               </>}
               {dok.alasan && <p>Alasan Void · {dok.alasan}</p>}
             </Card>
-            {faktur && <>
-              <PanelPengambilanFaktur pengambilan={pengambilan} sibuk={sibuk} bolehKonfirmasi={dok.status === "Diterima"}
-                sukses={setPesan} />
-              {pengambilan.dialogBatal}
-            </>}
+            <PanelPengambilan pengambilan={pengambilan} sibuk={sibuk} sukses={setPesan} />
+            {pengambilan.dialogBatal}
             <Card className="p4-kartu-isian min-w-0 bg-sidebar p-4 md:p-6">
               <div className={"flex flex-wrap items-center justify-between gap-2" + (faktur && !baca ? " min-h-8" : "")}>
                 <h2 className="text-base font-semibold">{faktur ? "Barang Diterima" : "Barang Dipesan"}</h2>

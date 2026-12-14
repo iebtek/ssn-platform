@@ -3,114 +3,79 @@ create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select no_plan();
 
+create function pg_temp.uid(n text) returns uuid language sql immutable as $$ select md5('p91-po-'||n)::uuid $$;
+create function pg_temp.alamat(n text) returns text language sql immutable as $$ select 'p91-po-'||n||chr(64)||'example.test' $$;
+create function pg_temp.sebagai(n text) returns void language sql as $$ select set_config('request.jwt.claim.sub',pg_temp.uid(n)::text,true) $$;
 insert into public.undangan(alamat,peran)
-select 'qa-p38-ambil-'||r||chr(64)||'example.test',case when r='purchasing-lain' then 'purchasing' else r end::public.peran
-from unnest(array['purchasing','purchasing-lain','owner','inventory','logistik']) r;
+select pg_temp.alamat(n),p::public.peran from (values
+  ('pembuat','purchasing'),('lain','purchasing'),('owner','owner'),('manager','manager'),('logistik','logistik')) r(n,p);
 insert into auth.users(id,email,raw_app_meta_data)
-select md5(split_part(alamat,chr(64),1))::uuid,alamat,'{"provider":"google"}'
-from public.undangan where alamat like 'qa-p38-ambil-%';
-
-create temp table data_ambil (supplier uuid, barang uuid, faktur uuid, ditunda uuid);
-grant select,insert,update on data_ambil to authenticated;
-create function pg_temp.pilih_peran(r text) returns void language sql as $$
-  select set_config('request.jwt.claim.sub',md5('qa-p38-ambil-'||r)::uuid::text,true)
+select pg_temp.uid(n),pg_temp.alamat(n),'{"provider":"google"}' from unnest(array['pembuat','lain','owner','manager','logistik']) n;
+create temp table fixture (supplier uuid, bahan uuid, po uuid, po2 uuid);
+grant select,insert,update on fixture to authenticated;
+create function pg_temp.simpan_po(isian jsonb, draf boolean, id uuid default null) returns jsonb language sql as $$
+  select ck_simpan_po(jsonb_build_object('id',id,'draf',draf,'tanggal',current_date,'supplier_id',supplier,
+    'baris',jsonb_build_array(jsonb_build_object('bahan_id',bahan,'satuan','kg','qty',2,'harga_satuan',3000)))||isian) from fixture
 $$;
-
-insert into hrd.rute_pengecualian(tanggal,jenis) values('2030-12-06','Diganti');
+create function pg_temp.hari() returns date language sql stable as $$
+  select (statement_timestamp() at time zone 'Asia/Jakarta')::date
+$$;
 insert into hrd.rute_pengecualian(tanggal,jenis,outlet,berangkat,tiba)
-values ('2000-01-01','Tambah rute',array['01'],'09:00',array['09:30']::time[]);
+values (pg_temp.hari(),'Tambah rute',array['01'],'09:00',array['10:00']::time[]),
+  (pg_temp.hari()+1,'Tidak jalan','{}',null,'{}')
+on conflict(tanggal) do update set jenis=excluded.jenis,outlet=excluded.outlet,berangkat=excluded.berangkat,tiba=excluded.tiba;
+
 set local role authenticated;
-select pg_temp.pilih_peran('owner');
-insert into data_ambil(supplier,barang)
-select ck_simpan_supplier('{"nama":"Pemasok Uji P38","telepon":"uji"}')::uuid,
-  ck_simpan_bahan('{"nama":"Bahan Jemput Uji","sku":"P38-UJI","satuan":[{"satuan":"kg","konversi_ke_dasar":1}]}')::uuid;
-create function pg_temp.simpan_ambil(j jsonb, draf boolean default true, id uuid default null) returns jsonb
-language sql as $$
-  select ck_simpan_faktur(jsonb_build_object('id',id,'draf',draf,'tanggal','2030-12-03','supplier_id',supplier,
-    'baris',jsonb_build_array(jsonb_build_object('bahan_id',barang,'satuan','kg','qty',2,'harga_satuan',3000)))||j)
-  from data_ambil
-$$;
-select pg_temp.pilih_peran('inventory');
-select lives_ok($$select pg_temp.simpan_ambil('{}')$$,'Simpan Faktur biasa tetap tersedia untuk Inventory');
-select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-03","tujuan":"00"}}')$$,
-  '42501','AKSES_DITOLAK','Inventory tidak dapat meminta pengambilan');
-select pg_temp.pilih_peran('purchasing');
-select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2000-01-01","tujuan":"00"}}')$$,
-  'P0001','Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.','Hari rute lampau ditolak');
-select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-06","tujuan":"00"}}')$$,
-  'P0001','Pilih tanggal hari rute Logistik.','Hari Diganti ditolak');
-select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-04","tujuan":"00"}}')$$,
-  'P0001','Pilih tanggal hari rute Logistik.','Hari kosong ditolak');
-select throws_ok($$select pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-03","tujuan":"lain","alamat":" "}}')$$,
-  'P0001','Isi alamat tujuan pengambilan.','Alamat lain harus diisi');
-select is((select count(*) from ck_faktur where supplier_id=(select supplier from data_ambil)),1::bigint,
-  'Pengambilan tidak valid tidak meninggalkan Faktur');
-update data_ambil set faktur=(pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-03","tujuan":"lain","alamat":"Gudang Uji","catatan":"Bawa nota"}}')->>'id')::uuid;
-select is(hrd_pengambilan_faktur(jsonb_build_object('id',faktur))#>>'{pengambilan,alamat}','Gudang Uji',
-  'Alamat lain tersimpan bersama draf') from data_ambil;
-select lives_ok($$select pg_temp.simpan_ambil('{}',true,faktur) from data_ambil$$,'Simpan lama tetap bisa membuka dan menyimpan draf');
-select is(hrd_pengambilan_faktur(jsonb_build_object('id',faktur))#>>'{pengambilan,catatan}','Bawa nota',
-  'Payload lama mempertahankan pengambilan') from data_ambil;
-select pg_temp.pilih_peran('purchasing-lain');
-select is(hrd_pengambilan_faktur(jsonb_build_object('id',faktur))#>>'{pengambilan,alamat}',null::text,
-  'Purchasing lain tidak dapat membuka data pengambilan Faktur itu') from data_ambil;
-select is((hrd_pengambilan_faktur(jsonb_build_object('id',faktur))->>'boleh_atur')::boolean,false,
-  'Purchasing lain tidak boleh mengatur pengambilan') from data_ambil;
-select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',faktur,'keputusan','Terima')) from data_ambil$$,
+select pg_temp.sebagai('owner');
+insert into fixture(supplier,bahan) select
+  ck_simpan_supplier('{"nama":"Pemasok Uji P91","telepon":"uji"}')::uuid,
+  ck_simpan_bahan('{"nama":"Bahan Jemput Uji P91","sku":"P91-UJI","satuan":[{"satuan":"kg","konversi_ke_dasar":1}]}')::uuid;
+select pg_temp.sebagai('pembuat');
+select throws_ok($$select ck_simpan_faktur('{"pengambilan":null}')$$,
+  'P0001','Atur pengambilan di Purchase Order.','Faktur tidak menjadwalkan pengambilan baru');
+select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
+  jsonb_build_object('tanggal',pg_temp.hari()+1,'tujuan','00')),true)$$,
+  'P0001','Pilih tanggal hari rute Logistik.','Hari tanpa jadwal ditolak');
+update fixture set po=(pg_temp.simpan_po(jsonb_build_object('pengambilan',
+  jsonb_build_object('tanggal',pg_temp.hari(),'tujuan','lain','alamat','Gudang Uji','catatan','Catatan uji')),true)->>'id')::uuid;
+select is(hrd_pengambilan_po(jsonb_build_object('id',po))#>>'{pengambilan,alamat}','Gudang Uji','Rencana tersimpan di Draf') from fixture;
+reset role;
+select is((select count(*) from hrd.ambil_barang where po_id=(select po from fixture)),0::bigint,'Draf belum membuat tugas');
+set local role authenticated;
+select lives_ok($$select pg_temp.simpan_po('{}',false,po) from fixture$$,'Final memakai rencana Draf');
+select pg_temp.sebagai('logistik');
+select is((select count(*) from jsonb_array_elements(hrd_daftar_ambil()->'daftar') t
+  where t->>'id'=(select po::text from fixture)),1::bigint,'Satu tugas muncul sebelum Faktur');
+select is((select t#>>'{barang,0,jumlah}' from jsonb_array_elements(hrd_daftar_ambil()->'daftar') t
+  where t->>'id'=(select po::text from fixture))::numeric,2::numeric,'Jumlah memakai PO');
+select throws_ok($$select hrd_lapor_ambil(jsonb_build_object('id',po,'dari_po',true,'hasil','Tidak bisa diambil',
+  'alasan','Supplier tutup')) from fixture$$,'P0001','Isi alasan saat GPS tidak terbaca.','GPS gagal perlu alasan');
+select is(hrd_lapor_ambil(jsonb_build_object('id',po,'dari_po',true,'hasil','Tidak bisa diambil',
+  'alasan','Supplier tutup','alasan_lokasi','GPS ditolak')),'Menunggu konfirmasi','Laporan GPS gagal tetap masuk') from fixture;
+select pg_temp.sebagai('lain');
+select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',po,'dari_po',true,'keputusan','Terima')) from fixture$$,
   '42501','AKSES_DITOLAK','Purchasing lain tidak dapat mengonfirmasi');
-reset role;
+select pg_temp.sebagai('pembuat');
+select is((select item->>'alamat' from jsonb_array_elements(hrd_pemberitahuan()->'pesan') item
+  where item->>'judul'='Tidak bisa diambil' limit 1),'/central-kitchen/purchase-order/?id='||po::text,'Lonceng mengarah ke PO') from fixture;
+select is(hrd_pengambilan_po(jsonb_build_object('id',po))#>>'{pengambilan,alasan_lokasi}','GPS ditolak','Alasan lokasi terbaca pada PO') from fixture;
+select pg_temp.sebagai('owner');
+select is(hrd_konfirmasi_ambil(jsonb_build_object('id',po,'dari_po',true,'keputusan','Terima')),
+  'Dikecualikan','Owner dapat mengonfirmasi') from fixture;
+select lives_ok($$select ck_void_po(jsonb_build_object('id',po,'alasan_void','Batalkan PO uji')) from fixture$$,'Owner membatalkan PO');
+select is(hrd_pengambilan_po(jsonb_build_object('id',po))#>>'{pengambilan,status}','Dibatalkan','Void membatalkan tugas') from fixture;
 
-insert into storage.objects(bucket_id,name)
-values ('ck-nota',md5('qa-p38-ambil-purchasing')::uuid::text||'/'||gen_random_uuid()::text||'.jpg');
-set local role authenticated;
-select pg_temp.pilih_peran('purchasing');
-select lives_ok($$select pg_temp.simpan_ambil(jsonb_build_object('foto_nota',array[(
-  select name from storage.objects where bucket_id='ck-nota' and name like auth.uid()::text||'/%' limit 1
-)]),false,faktur) from data_ambil$$,'Faktur dan pengambilan dapat diterbitkan');
+-- Bentuk data sebelum P91: entri dengan faktur_id dan tanpa po_id.
 reset role;
-update hrd.ambil_barang a set status='Menunggu konfirmasi',dilaporkan_pada=statement_timestamp()
-where a.faktur_id=(select faktur from data_ambil);
+insert into ck.faktur(id,nomor,tanggal,status,sumber,dibuat_oleh,supplier_id)
+select pg_temp.uid('faktur'),'P91-FP-LAMA',pg_temp.hari(),'Diterima','Tanpa PO',pg_temp.uid('pembuat'),supplier from fixture;
+insert into hrd.ambil_barang(faktur_id,tanggal,outlet_id) values(pg_temp.uid('faktur'),pg_temp.hari(),'00');
 set local role authenticated;
-select pg_temp.pilih_peran('purchasing');
-select is(hrd_konfirmasi_ambil(jsonb_build_object('id',faktur,'keputusan','Tolak')),'Tidak terambil',
-  'Pembuat Faktur bisa menolak laporan') from data_ambil;
-reset role;
-
-update hrd.ambil_barang a set status='Menunggu konfirmasi',dilaporkan_pada=statement_timestamp()-interval '72 hours'
-where a.faktur_id=(select faktur from data_ambil);
-set local role authenticated;
-select is(hrd_pengambilan_faktur(jsonb_build_object('id',faktur))#>>'{pengambilan,status}','Dikecualikan',
-  'Laporan diterima otomatis setelah 72 jam') from data_ambil;
-select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',faktur,'keputusan','Tolak')) from data_ambil$$,
-  'P0001','Laporan sudah tidak menunggu konfirmasi.','Laporan yang diterima otomatis tidak dapat ditolak');
-update data_ambil set ditunda=(pg_temp.simpan_ambil('{"pengambilan":{"tanggal":"2030-12-10","tujuan":"01"}}')->>'id')::uuid;
-reset role;
-insert into hrd.rute_pengecualian(tanggal,jenis) values ('2030-12-10','Tidak jalan');
-insert into storage.objects(bucket_id,name)
-values ('ck-nota',md5('qa-p38-ambil-inventory')::uuid::text||'/'||gen_random_uuid()::text||'.jpg');
-
-set local role authenticated;
-select pg_temp.pilih_peran('inventory');
-select is(pg_temp.simpan_ambil(jsonb_build_object('foto_nota',array[(
-  select name from storage.objects where bucket_id='ck-nota' and name like auth.uid()::text||'/%' limit 1
-)]),false,ditunda)->>'status','Diterima','Inventory tetap bisa Final ketika rute dibatalkan') from data_ambil;
-select is((select total::numeric from ck_faktur where id=ditunda),6000::numeric,'Total final mengikuti hitungan Faktur') from data_ambil;
-select throws_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',ditunda,'tanggal','2030-12-13')) from data_ambil$$,
-  '42501','AKSES_DITOLAK','Inventory tidak menjadwalkan ulang');
-select pg_temp.pilih_peran('logistik');
-select throws_ok($$select hrd_lapor_ambil(jsonb_build_object('id',ditunda,'hasil','Sudah diambil','konfirmasi_tanggal',true)) from data_ambil$$,
-  'P0001','Pengambilan sudah berubah. Muat ulang daftar.','Logistik tidak dapat mencatat hasil sebelum penjadwalan ulang');
-select pg_temp.pilih_peran('purchasing-lain');
-select throws_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',ditunda,'tanggal','2030-12-13')) from data_ambil$$,
-  '42501','AKSES_DITOLAK','Purchasing lain tidak menjadwalkan ulang');
-select pg_temp.pilih_peran('purchasing');
-select is(hrd_pengambilan_faktur(jsonb_build_object('id',ditunda))#>>'{pengambilan,status}','Perlu atur ulang',
-  'Pembuat Faktur melihat jadwal perlu diatur ulang') from data_ambil;
-select lives_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',ditunda,'tanggal','2030-12-13')) from data_ambil$$,
-  'Purchasing pembuat bisa menjadwalkan ulang Faktur final');
-select is(hrd_pengambilan_faktur(jsonb_build_object('id',ditunda))#>>'{pengambilan,status}','Menunggu',
-  'Jadwal hari rute aktif tersedia untuk Logistik') from data_ambil;
-select is((select total::numeric from ck_faktur where id=ditunda),6000::numeric,'Penjadwalan ulang mempertahankan total Faktur') from data_ambil;
-reset role;
+select pg_temp.sebagai('logistik');
+select is(hrd_lapor_ambil(jsonb_build_object('id',pg_temp.uid('faktur'),'hasil','Tidak bisa diambil',
+  'alasan','Barang belum siap','lintang',0,'bujur',0)),'Menunggu konfirmasi','Tugas Faktur lama masih bisa dilaporkan');
+select pg_temp.sebagai('pembuat');
+select is(hrd_konfirmasi_ambil(jsonb_build_object('id',pg_temp.uid('faktur'),'keputusan','Tolak')),
+  'Tidak terambil','Tugas Faktur lama masih bisa diputuskan');
 select * from finish();
 rollback;

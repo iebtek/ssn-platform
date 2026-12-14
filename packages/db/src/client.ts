@@ -105,7 +105,8 @@ type InputSimpan = {
     frekuensi_opname?: Database["public"]["Functions"]["ck_simpan_bahan"]["Args"]["data"];
   };
   ck_simpan_supplier: Induk & { alamat?: string; kota?: string; telepon?: string; keterangan?: string };
-  ck_simpan_po: Dokumen<Barang> & { supplier_id: string };
+  ck_simpan_po: Dokumen<Barang> & { supplier_id: string;
+    pengambilan?: { tanggal: string; tujuan: string; alamat: string | null; catatan: string } | null };
   ck_simpan_faktur: Dokumen<
     Omit<Barang, "qty"> & { qty?: number; qty_diterima?: number; po_baris_id?: string; nominal?: number }
   > & { supplier_id: string; po_id?: string };

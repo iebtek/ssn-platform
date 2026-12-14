@@ -22,7 +22,7 @@ import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, da
 
 import { alamatCekHarga, bacaNota, storageNota } from "../faktur-pembelian/data-nota";
 import { unggahNota } from "../faktur-pembelian/foto-nota";
-import { usePengambilanFaktur } from "../faktur-pembelian/pengambilan";
+import { usePengambilan } from "../faktur-pembelian/pengambilan";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
 
@@ -146,9 +146,9 @@ function usePembelian({
   const [dok, setDok] = useState<Dok>(kosong);
   const [barisMentah, setRows] = useState<Baris[]>([]);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
-  const pengambilan = usePengambilanFaktur(
-    faktur && layar !== "daftar" && akses.status === "aktif" &&
-      (akses.peran === "purchasing" || (akses.peran === "owner" && layar === "detail")), dok.id, layar !== "form",
+  const pengambilan = usePengambilan(
+    faktur, layar !== "daftar" && (!faktur || !!dok.id || !!dok.po) && akses.status === "aktif" &&
+      ["owner", "manager", "inventory", "purchasing"].includes(akses.peran), dok.id, faktur || layar !== "form", faktur ? dok.po || undefined : undefined,
   );
   const rows = faktur && (layar === "form" || dok.status === "Draf") ? barisMentah.map((b) => {
     const faktor = master?.satuan.find((u) => u.bahan_id === b.bahan && u.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
@@ -751,11 +751,10 @@ function usePembelian({
           isi_sebenarnya: faktur ? angka(b.isiSebenarnya ?? "") : undefined,
         })),
       };
-      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [], alasan_tanpa_nota: d.alasanTanpaNota ?? null,
-        pengambilan: calon ? undefined : pengambilan.perubahan };
+      const payloadFaktur = { ...payload, po_id: d.po || undefined, nomor_supplier: d.nomorSupplier, foto_nota: d.fotoNota ?? [], alasan_tanpa_nota: d.alasanTanpaNota ?? null };
       const hasil = faktur
         ? await jalankanCK("ck_simpan_faktur", payloadFaktur)
-        : await jalankanCK("ck_simpan_po", payload);
+        : await jalankanCK("ck_simpan_po", { ...payload, pengambilan: calon ? undefined : pengambilan.perubahan });
       const pembayaranTanpaNota = faktur && !draf && d.alasanTanpaNota != null && hasil.id
         ? (await statusNotaFaktur([hasil.id]).catch(() => undefined))?.get(hasil.id) : undefined;
       const baru = {

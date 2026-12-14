@@ -6,6 +6,8 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { DaftarAmbilBarang } from "../ambil-barang/layar";
 import { CalendarOff, Truck } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Button } from "@ssn/ui/components/button";
@@ -41,6 +43,7 @@ function galatAturan(e: unknown) {
 }
 const jamWib = new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const pendek = (j: string | null) => j?.slice(0,5).replace(":",".") ?? "—";
+const tanggalWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" });
 const namaLokasi = (l: Lokasi) => l.id === "00" ? l.nama : l.id + "-" + l.nama;
 const muat = async () => {
   const hasil = await rpcLogistik<Omit<CheckPoint,"selisihJam">>("hrd_checkpoint_hari");
@@ -71,7 +74,7 @@ function RuteHariIni({ data, antrean, kelola }: { data: CheckPoint; antrean: Cat
       rows={daftar.map((id) => {
         const lokasi = data.lokasi.find((l) => l.id === id);
         const catat = data.catatan.find((c) => c.outlet_id === id);
-        const menunggu = !catat && antrean.some((item) => item.outlet_id === id);
+        const menunggu = !catat && antrean.some((item) => item.outlet_id === id && tanggalWib.format(item.waktuHP) === data.tanggal);
         const batas = catat ? catat.batas : batasCheckPoint(data.rute, id === "00" ? "Berangkat" : "Tiba", id);
         return { id, nama: id === "00" ? "Berangkat dari CK" : lokasi ? namaLokasi(lokasi) : id,
           sel: [labelStatus(catat?.status ?? (menunggu ? "Dalam antrean" : "Belum dicatat")),
@@ -84,7 +87,11 @@ export default function LayarCheckPoint() {
   const hasil = useMuatDaftar(muat);
   const akses = useAkses();
   const kelola = akses.status === "aktif" && ["owner", "manager"].includes(akses.peran);
-  const [tab, setTab] = useState("catat");
+  const tautan = useSearchParams();
+  const tabAwal = tautan.get("tab") === "pantau" ? "pantau" : "catat";
+  const [tab, setTab] = useState(tabAwal);
+  const [kueriTab, setKueriTab] = useState(tabAwal);
+  if (kueriTab !== tabAwal) { setKueriTab(tabAwal); setTab(tabAwal); }
   const [catatLuar, setCatatLuar] = useState(false);
   const data = hasil.data;
   const [akun,setAkun] = useState("");
@@ -200,7 +207,8 @@ export default function LayarCheckPoint() {
   const adaJadwal = data.rute.outlet.length > 0;
   const mode = jenis ?? "Tiba";
   const belumTiba = data.lokasi.filter((l) => l.id !== "00" && !data.catatan.some((c) => c.outlet_id === l.id)
-    && !antrean.some((c) => c.outlet_id === l.id));
+    && !antrean.some((c) => c.outlet_id === l.id &&
+      tanggalWib.format(c.waktuHP) === data.tanggal));
   const pilihan = mode === "Berangkat" ? "00" : (belumTiba.some((l) => l.id === tujuan) ? tujuan : "") ||
     data.rute.outlet.find((id) => belumTiba.some((l) => l.id === id)) || belumTiba[0]?.id || "";
   const tempat = data.lokasi.find((l) => l.id === pilihan);
@@ -209,7 +217,7 @@ export default function LayarCheckPoint() {
   const waktu = statusWaktuLogistik(jamSekarang.replace(".",":"),batas);
   const luarJadwal = batas === null;
   const duplikat = data.catatan.some((c) => c.jenis === mode && c.outlet_id === pilihan) ||
-    antrean.some((c) => c.jenis === mode && c.outlet_id === pilihan);
+    antrean.some((c) => c.jenis === mode && c.outlet_id === pilihan && tanggalWib.format(c.waktuHP) === data.tanggal);
   const kendala = duplikat ? "Checkpoint untuk lokasi ini sudah dicatat atau ada di antrean." :
     !tempat ? "Pilih outlet tujuan." : !akun ? "Tunggu akun siap." :
       !foto ? "Ambil foto bukti terlebih dahulu." :
@@ -358,7 +366,7 @@ export default function LayarCheckPoint() {
             <p className="text-sm text-muted-foreground">{luarJadwal ? "Di luar jadwal · Perlu dicek" :
               (mode === "Tiba" ? "Batas tiba " : "Batas berangkat ") + pendek(batas) + " WIB"}</p>
             <BuktiLogistik label={mode === "Tiba" ? "Foto tiba" : "Foto berangkat"} foto={foto} aturFoto={setFoto}
-              gps={null} aturGps={() => {}} galat={setGalat} sibuk={sibuk} otomatis />
+              galat={setGalat} sibuk={sibuk} />
             {(waktu === "Telat" || !terhubung) && <Pilihan label="Penyebab keterlambatan" value={sebab} ubah={setSebab}
               disabled={sibuk} placeholder="Pilih penyebab" opsi={pilihanSebab.map((label) => ({ label,value:label }))} />}
             <label className="grid gap-1 text-sm">{luarJadwal && mode === "Tiba" ? "Keterangan (wajib)" : "Keterangan (tidak wajib)"}
@@ -371,6 +379,7 @@ export default function LayarCheckPoint() {
         </section>}
       </div>
     </section>
+    <DaftarAmbilBarang key={tab} catat={tab === "catat"} fokus={tautan.get("ambil") ?? undefined} />
     {buktiTertahan && <Dialog open onOpenChange={(buka) => { if (!buka) { setAlasan(""); setBuktiTertahan(undefined); } }}>
       <DialogContent showCloseButton={false}>
         <DialogHeader><DialogTitle>{buktiTertahan.judul}</DialogTitle>

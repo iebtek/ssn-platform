@@ -53,7 +53,7 @@ export const headOffice: Workspace = {
     },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
-    { name: "Logistik", children: ["Checkpoint Logistik", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
+    { name: "Logistik", children: ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
   ],
 };
@@ -124,6 +124,7 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
 
 export const alamatCheckPointLama = "/head-office/checkpoint-logistik/";
 export const alamatCheckPoint = "/head-office/checkpoint/";
+export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
@@ -154,7 +155,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
         })) };
       }
       if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
-      if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik", "Ambil barang"] };
+      if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik"] };
       if (g.name === "Finance")
         return { ...g, children: g.children?.filter((nama) => {
           if (nama === menuSeblakBerkah) return bolehKelolaSeblakBerkah(peran);
