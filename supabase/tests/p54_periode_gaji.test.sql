@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(30);
+select plan(32);
 
 create function pg_temp.uid(p text) returns uuid language sql immutable as $$
   select md5('p54-'||p||chr(64)||'example.test')::uuid
@@ -77,9 +77,28 @@ select throws_ok($$select hrd_p54_tutup(pg_temp.bulan(),pg_temp.uid('owner'),'sa
   'P0001','Sumber periode berubah. Buka ulang peringatan sebelum menutup.','Sumber berubah menolak penutupan');
 select is((hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('hrd'))#>>'{sumber,temuan,perluDicek}')::integer,1,
   'P48 melaporkan absen tertunda');
-select ok(not has_function_privilege('authenticated','public.hrd_p54_tutup(date,uuid,text,jsonb)','EXECUTE')
+select ok(has_function_privilege('service_role','public.hrd_p54_tutup(date,uuid,text,jsonb)','EXECUTE')
+  and not has_function_privilege('anon','public.hrd_p54_tutup(date,uuid,text,jsonb)','EXECUTE')
+  and not has_function_privilege('authenticated','public.hrd_p54_tutup(date,uuid,text,jsonb)','EXECUTE')
   and not has_function_privilege('authenticated','public.hrd_p54_sumber(date,uuid)','EXECUTE')
   and not has_table_privilege('authenticated','hrd.p54_periode_tutup','SELECT'),'Jalur langsung tertutup bagi pengguna');
+
+-- Pengukuran berbasis jumlah panggilan stabil pada runner dengan kecepatan berbeda.
+set local track_functions='all';
+create function pg_temp.jumlah_baca_sumber() returns bigint language sql as $$
+  select coalesce((select calls from pg_stat_xact_user_functions
+    where schemaname='hrd' and funcname='p54_masukan'),0)
+$$;
+select hrd.p57_tanda_gaji(date '2014-01-01') as tanda_kosong \gset
+select pg_temp.jumlah_baca_sumber() as baca_awal \gset
+select lives_ok(format(
+  'select hrd_p54_tutup(date %L,pg_temp.uid(%L),%L,%L::jsonb)',
+  '2014-01-01','owner',:'tanda_kosong',
+  '{"bulan":"2014-01-01","orang":[],"tidakTampil":[],"temuan":{},"revisiSlip":{}}'),
+  'Edge P88 dapat menutup periode tanpa slip');
+select is(pg_temp.jumlah_baca_sumber()-:baca_awal,1::bigint,
+  'Penutupan dengan payload revisi kosong menghitung sumber sekali');
+reset track_functions;
 
 insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,sebab)
 values (pg_temp.bulan(),'P54-uji',2,'menunggu','Perlu diperiksa');

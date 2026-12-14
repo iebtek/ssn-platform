@@ -244,3 +244,11 @@ Rekonstruksi P58 memakai outlet dan jabatan pada slip resmi bersama hari histori
 
 ### BUG-39 · Penjaga rekonstruksi di CI
 Job `check` menjalankan skrip P88 pada Supabase lokal sebelum fixture lain, untuk lintas versi, Banding baru, perubahan hari koreksi dan pindah Outlet/CK. Skrip memakai image Edge yang sesuai CLI dan membersihkan fixture tiap skenario. pgTAP membandingkan isi hari yang dipakai kalkulator dengan masukan P54 saat data tetap, serta memeriksa hak eksekusi kedua fungsi rekonstruksi untuk anon dan authenticated.
+
+### BUG-39 · Waktu Tutup periode
+
+P88 awal memanggil `hrd_p58_revisi` dari `hrd_p54_tutup`. RPC revisi memanggil `p57_tanda_gaji`, yang membangun sumber gaji sekalipun objek revisi kosong. `p54_simpan_tutup` kemudian membangun sumber lagi untuk memeriksa tanda dan menyimpan arsip.
+
+Migrasi P88 `08802` mengganti langsung fungsi Tutup P54. Urutannya memeriksa akun dan kunci periode, menjaga kompatibilitas payload Edge lama, lalu mengambil kunci Crew sebelum menghitung sumber dan memeriksa tanda. Sumber yang lolos pemeriksaan disimpan sebagai arsip. Revisi tetap memakai `p58_terbit` sebelum arsip masuk, dalam transaksi Tutup yang sama. RPC revisi tersendiri tetap dipakai penjadwal dan jalur baca. Perbaikan memakai nomor migrasi P88 yang belum dirilis agar `09001` tetap mendahului `09002` P89.
+
+Dialog memanggil `functions.invoke` melalui `muatPeriode` dan menunggu hasil sebelum navigasi. Pembatas 15 detik pada pembungkus fetch klien dipakai Auth dan RPC baca CK tertentu. Rute Edge Periode gaji lewat fetch biasa. Edge tetap punya batas 15 detik per RPC dan PostgREST lokal tetap 8 detik per pernyataan.
