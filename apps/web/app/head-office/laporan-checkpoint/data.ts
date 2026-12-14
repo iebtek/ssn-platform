@@ -1,7 +1,7 @@
 import { rpcLogistik } from "../checkpoint/rpc";
 
 export type CheckPointLaporan = {
-  id: string; tanggal: string; jenis: "Berangkat" | "Tiba"; outlet_id: string; outlet: string;
+  id: string; tanggal: string; jenis: "Tiba"; outlet_id: string; outlet: string;
   waktu: string; batas: string | null; jam_server: string; jam_hp: string | null;
   offline: boolean; selisih_jam_detik: number | null;
   foto: string | null; lintang: number | null; bujur: number | null; akurasi: number | null;
@@ -21,7 +21,7 @@ export const jam = new Intl.DateTimeFormat("id-ID", { timeZone:"Asia/Jakarta", h
 const namaBulan = new Intl.DateTimeFormat("id-ID", { timeZone:"UTC", month:"long", year:"numeric" });
 export const bulanLabel = (tanggal: string) => namaBulan.format(new Date(tanggal+"T00:00:00Z"));
 export const jamBatas = (c: CheckPointLaporan) => c.batas?.slice(0,5).replace(":",".") ?? "—";
-export const lokasi = (c: CheckPointLaporan) => c.outlet_id === "00" ? c.outlet : c.outlet_id + "-" + c.outlet;
+export const lokasi = (c: CheckPointLaporan) => c.outlet_id + "-" + c.outlet;
 export const jarak = (c: CheckPointLaporan) => c.jarak_meter === null ? "GPS bermasalah" : Math.round(c.jarak_meter) + " m";
 export function catatanWaktu(c: CheckPointLaporan) {
   const detik = c.selisih_jam_detik ?? 0;

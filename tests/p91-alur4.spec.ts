@@ -49,6 +49,13 @@ test.describe("Owner · rute dan Checkpoint", () => {
   test("baris rute menolak outlet ganda, jam harus naik, dan Escape hanya menutup pemilih jam", async ({ page }, info) => {
     await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
     await page.goto(rute);
+    const reguler = page.getByRole("table", { name: "Jadwal Reguler", exact: true });
+    await expect(reguler.getByText("Selasa", { exact: true })).toBeVisible();
+    if (page.viewportSize()!.width >= 1280) {
+      const batas = reguler.getByRole("row", { name: /Selasa/ }).getByRole("button", { name: /Loceret.*Pare/ });
+      expect(await batas.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    }
+    await gambar(page, info, "rute-reguler");
     await page.getByRole("button", { name: "Tambah jadwal reguler", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Tambah jadwal reguler", exact: true });
     const pilih = async (label: string, opsi: RegExp) => {
@@ -56,7 +63,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
       await page.getByRole("option", { name: opsi }).click();
     };
     await pilih("Hari", /Senin/);
-    await dialog.getByLabel("Batas berangkat", { exact: true }).fill("08:00");
+    await expect(dialog.getByLabel("Batas berangkat", { exact: true })).toHaveCount(0);
     await pilih("Outlet 1", /^01/);
     await dialog.getByRole("textbox", { name: "Jam tiba 1", exact: true }).fill("09:37");
     await dialog.getByRole("button", { name: "Tambah tujuan", exact: true }).click();
@@ -80,6 +87,31 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await expect(dialog.getByRole("textbox", { name: "Jam tiba 2", exact: true })).toHaveValue("09:37");
   });
 
+  test("outlet kedua tetap memakai jamnya bila dipilih pertama", async ({ page }, info) => {
+    await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+    await page.route("**/rpc/hrd_checkpoint_hari", (route) => route.fulfill({ json: {
+      sekarang: "2026-12-15T01:00:00.000Z", tanggal: "2026-12-15", boleh_catat: true,
+      rute: { outlet: ["01", "02"], tiba: ["09:30", "12:30"] },
+      lokasi: [
+        { id: "01", nama: "Outlet Uji Satu", lintang: 0, bujur: 0, radius_meter: 100 },
+        { id: "02", nama: "Outlet Uji Dua", lintang: 0, bujur: 0, radius_meter: 100 },
+      ],
+      catatan: [],
+    } }));
+    await page.goto(checkpoint);
+    await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toBeVisible();
+    await expect(page.getByText(/berangkat/i)).toHaveCount(0);
+    await page.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
+    await page.getByRole("option", { name: "02-Outlet Uji Dua", exact: true }).click();
+    await expect(page.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();
+    const tujuan = page.getByRole("table", { name: "Rute hari ini", exact: true });
+    await expect(tujuan.getByRole("row", { name: /02-Outlet Uji Dua/ })).toContainText("12.30");
+    await gambar(page, info, "cp");
+    await page.getByRole("tab", { name: "Pantau", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Antar ke outlet hari ini", exact: true })).toBeVisible();
+  });
+
   test("hari kosong menampilkan jadwal berikutnya dan meminta alasan GPS sebelum kirim", async ({ page }, info) => {
     await page.addInitScript(() => {
       localStorage.setItem("ssn-theme", "light");
@@ -90,7 +122,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
     const sekarang = new Date();
     await page.route("**/rpc/hrd_checkpoint_hari", (route) => route.fulfill({ json: {
       sekarang: sekarang.toISOString(), tanggal: "2026-12-14", boleh_catat: true,
-      rute: { outlet: [], tiba: [], berangkat: null, pengecualian: "Tidak jalan" },
+      rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" },
       lokasi: [{ id: "01", nama: "Outlet uji", lintang: 0, bujur: 0, radius_meter: 100 }],
       catatan: [], alasan_jadwal: "Kendaraan diperiksa", jadwal_berikutnya: { tanggal: "2026-12-15", jumlah: 2 },
     } }));

@@ -61,14 +61,14 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
   const idOutlet = profilOutlet[info.project.name] ?? "03";
   const hariFixture = Number(idOutlet) + (Number(hariProduksi.slice(8)) <= 3 ? 3 : 0);
   const tanggal = hariProduksi.slice(0,8) + "0"+hariFixture;
-  const ids = [randomUUID(),randomUUID(),randomUUID()];
+  const ids = Array.from({ length: 4 }, () => randomUUID());
   const tanggalLabel = new Intl.DateTimeFormat("id-ID", {
     day:"2-digit",month:"2-digit",year:"numeric",timeZone:"UTC",
   }).format(new Date(tanggal+"T00:00:00Z"));
   const tanggalBaru = new Date(hariProduksi+"T00:00:00Z");
   tanggalBaru.setUTCDate(tanggalBaru.getUTCDate()+10+Number(idOutlet));
   const pengecualian = tanggalBaru.toISOString().slice(0,10);
-  const kepemilikan = {ids,pelaku:logistik.user.id,tanggal};
+  const kepemilikan = {ids,pelaku:logistik.user.id,tanggal,outletTelat:idOutlet === "03" ? "02" : "03"};
   const log = await browser.newPage({ ...info.project.use,storageState:storageUji(logistik) });
   const page = await browser.newPage({ ...info.project.use,storageState:storageUji(owner) });
   let perluBersihkanRute = false;
@@ -79,38 +79,16 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       select id::uuid,(d->>'pelaku')::uuid,(d->>'tanggal')::date,case when outlet='00' then 'Berangkat' else 'Tiba' end,outlet,
         (d->>'tanggal')::date+'11:00'::time,(d->>'tanggal')::date+'11:00'::time,'10:30',waktu,false,jarak,150,'Uji lokasi'
       from fixture cross join lateral (values(d#>>'{ids,0}','04','Telat',900),(d#>>'{ids,1}','05','Telat',900),
-        (d#>>'{ids,2}','00','Telat',20)) f(id,outlet,waktu,jarak)`,kepemilikan);
+        (d#>>'{ids,2}','00','Telat',20),(d#>>'{ids,3}',d->>'outletTelat','Telat',20)) f(id,outlet,waktu,jarak)`,kepemilikan);
     for (const p of [log,page]) {
       p.setDefaultTimeout(12_000);
       await p.addInitScript(() => localStorage.setItem("ssn-theme","light"));
     }
-    const ruteHariIni = log.waitForResponse("**/rpc/hrd_checkpoint_hari");
     await log.goto("/head-office/checkpoint/");
-    const { lokasi } = await (await ruteHariIni).json() as {
-      rute: { outlet: string[] };
-      lokasi: { id: string; lintang: number; bujur: number }[];
-    };
-    await expect(log.getByRole("table",{name:"Rute hari ini",exact:true})).toBeVisible();
+    await expect(log.getByRole("heading", { name: "Checkpoint Logistik", exact: true })).toBeVisible();
+    await expect(log.getByText(/Berangkat/i)).toHaveCount(0);
     await gambar(log,info,"cp");
-    if (info.project.name === "chromium-360") {
-      const titikCK = lokasi.find((titik) => titik.id === "00");
-      if (!titikCK) throw new Error("Titik CK belum tersedia di respons CheckPoint.");
-      await aturGPS(log, titikCK.lintang, titikCK.bujur);
-      await log.getByRole("radio",{name:"Berangkat",exact:true}).click();
-      await log.getByLabel("Foto berangkat",{exact:true}).setInputFiles(foto);
-      const sebab = log.getByRole("combobox",{name:"Penyebab keterlambatan"});
-      if (await sebab.isVisible()) {
-        await sebab.click();
-        await log.getByRole("option",{name:"Lalu lintas",exact:true}).click();
-      }
-      const [berangkat] = await Promise.all([log.waitForResponse("**/rpc/hrd_catat_checkpoint"),
-        log.getByRole("button",{name:"Catat berangkat",exact:true}).click()]);
-      expect(berangkat.ok()).toBe(true);
-      expect(await berangkat.json()).toMatchObject({jenis:"Berangkat",offline:false,jam_hp:expect.any(String)});
-      await expect(log.getByText("CheckPoint tersimpan.",{exact:true})).toBeVisible();
-    }
     await aturGPS(log, 0, 0);
-    await log.getByRole("radio",{name:"Tiba",exact:true}).click();
     const luar = log.getByRole("button",{name:"Catat di luar jadwal",exact:true});
     if (await luar.isVisible()) await luar.click();
     const outlet = log.getByRole("combobox",{name:"Outlet tujuan",exact:true});
@@ -171,6 +149,9 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const tabel = page.getByRole("table",{name:"Laporan CheckPoint",exact:true});
     const tiba = tabel.getByRole("row").filter({hasText:nama});
     await expect(tiba.getByRole("cell",{name:"Perlu dicek",exact:true})).toBeVisible();
+    await expect(tabel.getByRole("columnheader", { name: "Jenis", exact: true })).toHaveCount(0);
+    await expect(tabel.getByText("Berangkat", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Filter Jenis" })).toHaveCount(0);
     await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
     await expect(tabel.getByRole("columnheader").nth(2)).toHaveText("Offline");
     if (info.project.use.viewport?.width === 360) {
@@ -269,6 +250,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const rute = page.getByRole("table",{name:"Jadwal Reguler",exact:true});
     await expect(rute.getByText("Selasa",{exact:true})).toBeVisible();
     await expect(rute.getByText("Jumat",{exact:true})).toBeVisible();
+    await expect(rute.getByRole("columnheader", { name: /berangkat/i })).toHaveCount(0);
     const rutin = page.getByRole("tab",{name:"Jadwal Reguler",exact:true});
     const tabPengecualian = page.getByRole("tab",{name:"Jadwal Khusus",exact:true});
     const daftarRute = page.getByRole("table",{name:"Jadwal Khusus",exact:true});

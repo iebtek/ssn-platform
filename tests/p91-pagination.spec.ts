@@ -29,7 +29,7 @@ function dataUji(tes: typeof layar[number], jumlah: number) {
       barang: [{ nama: "Barang uji", jumlah: 2, satuan: "kg" }], boleh_lapor: true, boleh_koreksi: true,
     })) };
     case "hrd_atur_rute": return { rutin: [], lokasi: [], pengecualian: baris.map((_, i) => ({
-      tanggal: tanggal(i), jenis: "Tidak jalan", keterangan: "Keterangan uji", outlet: [], tiba: [], berangkat: null,
+      tanggal: tanggal(i), jenis: "Tidak jalan", keterangan: "Keterangan uji", outlet: [], tiba: [],
     })) };
     case "hrd_laporan_checkpoint": return { bulan, bulan_ini: bulan, bulan_tersedia: [bulan], boleh_sampling: true,
       baris: baris.map((r) => ({ ...r, tanggal: hari, jenis: "Tiba", status: "Tepat", waktu,
@@ -61,7 +61,7 @@ for (const tes of layar) {
       await page.route("**/rest/v1/rpc/" + tes.rpc, (r) => r.fulfill({ json: dataUji(tes, jumlah) }));
       if (tes.rpc === "hrd_daftar_ambil") await page.route("**/rpc/hrd_checkpoint_hari", (r) => r.fulfill({ json: {
         sekarang: waktu, tanggal: hari, boleh_catat: true,
-        rute: { outlet: [], tiba: [], berangkat: null, pengecualian: "Tidak jalan" }, catatan: [], lokasi: [],
+        rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [],
       } }));
       const nav = page.getByRole("navigation", { name: "Pagination tabel", exact: true });
       for (jumlah of [25, 26, 117]) {

@@ -19,9 +19,9 @@ $$;
 insert into hrd.log_checkpoint(id,pelaku,tanggal,jenis,outlet_id,jam_server,waktu,batas,status_waktu,jadwal_dikecualikan,
   lintang,bujur,jarak_meter,radius_meter,alasan_lokasi)
 select md5('p38-laporan-'||n)::uuid,pg_temp.p38_akun('logistik'),tgl,
-  case when n=3 then 'Berangkat' else 'Tiba' end,case when n=3 then '00' else '01' end,
+  case when n>=3 then 'Berangkat' else 'Tiba' end,case when n>=3 then '00' else '01' end,
   tgl+'10:00'::time,tgl+'10:00'::time,'09:30','Telat',false,0,0,1500,150,'GPS di luar radius'
-from (values(1,'2040-01-04'::date),(2,'2040-02-04'::date),(3,'2040-01-04'::date)) d(n,tgl);
+from (values(1,'2040-01-04'::date),(2,'2040-02-04'::date),(3,'2040-01-04'::date),(4,'2040-03-04'::date)) d(n,tgl);
 
 set local role authenticated;
 select pg_temp.p38_peran('logistik');
@@ -30,7 +30,11 @@ select throws_ok($$select pg_temp.p38_koreksi(1,'{"koreksi":"Tepat","alasan":"Uj
   '42501','AKSES_DITOLAK','Logistik tidak mengoreksi');
 select pg_temp.p38_peran('manager');
 select is((select count(*) from jsonb_array_elements(hrd_laporan_checkpoint('{"bulan":"2040-01-01"}')->'baris') b
-  where b->>'tanggal' like '2040-01-%'),2::bigint,'Laporan memuat dua kejadian Januari selain ringkasan bulan kini');
+  where b->>'tanggal' like '2040-01-%'),1::bigint,'Laporan hanya menampilkan kejadian tiba bulan Januari');
+select ok(not exists(select from jsonb_array_elements(hrd_laporan_checkpoint('{"bulan":"2040-01-01"}')->'baris') b
+  where b->>'jenis'='Berangkat'),'Laporan tidak memuat Berangkat lama');
+select ok(not (hrd_laporan_checkpoint()->'bulan_tersedia' ? '2040-03-01'),
+  'Bulan yang hanya berisi Berangkat tidak ditampilkan sebagai pilihan');
 select is((select b->>'alasan_lokasi' from jsonb_array_elements(hrd_laporan_checkpoint('{"bulan":"2040-02-01"}')->'baris') b
   where b->>'id'=md5('p38-laporan-2')::uuid::text),'GPS di luar radius','Detail memuat alasan GPS');
 select throws_ok($$select pg_temp.p38_koreksi(1,'{"barang_lengkap":true}')$$,'42501','AKSES_DITOLAK','Sampling hanya Owner');
@@ -53,5 +57,6 @@ select is((select barang_lengkap from hrd.log_checkpoint where id=md5('p38-lapor
 select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where id=md5('p38-laporan-1')::uuid),'Tepat','Koreksi mengganti status');
 select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where id=md5('p38-laporan-2')::uuid),'Tidak dihitung','Tolak tidak dihitung');
 select is((select alasan_koreksi from hrd.log_checkpoint where id=md5('p38-laporan-1')::uuid),'Foto sesuai','Sampling mempertahankan audit koreksi');
+select is((select jenis from hrd.log_checkpoint where id=md5('p38-laporan-3')::uuid),'Berangkat','Baris lama tetap tersimpan');
 select * from finish();
 rollback;

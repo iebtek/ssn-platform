@@ -5,7 +5,7 @@ import {
   ruteUntukHari, statusAkhirAmbil, statusCheckPoint, statusWaktuLogistik,
 } from "../src/logistik.ts";
 
-const rutin = { outlet: ["01", "02"], berangkat: "09:00", tiba: ["09:30", "12:30"] };
+const rutin = { outlet: ["01", "02"], tiba: ["09:30", "12:30"] };
 
 describe("P38 · rute dan CheckPoint", () => {
   it("Tidak jalan dan Diganti meniadakan rute pada tanggal tersebut", () => {
@@ -31,12 +31,10 @@ describe("P38 · rute dan CheckPoint", () => {
   });
 
   it("batas melekat pada outlet dan jadwal lama dapat memakai batas terakhir", () => {
-    assert.equal(batasCheckPoint(rutin, "Berangkat", "00"), "09:00");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "02"), "12:30");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "01"), "09:30");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "03"), null);
-    assert.equal(batasCheckPoint({ ...rutin, tiba: ["09:30"] }, "Tiba", "02"), "09:30");
-    assert.equal(batasCheckPoint(null, "Berangkat", "00"), null);
+    assert.equal(batasCheckPoint(rutin,  "02"), "12:30");
+    assert.equal(batasCheckPoint(rutin,  "01"), "09:30");
+    assert.equal(batasCheckPoint(rutin,  "03"), null);
+    assert.equal(batasCheckPoint({ ...rutin, tiba: ["09:30"] },  "02"), "09:30");
     assert.equal(jamKeMenit("25:00"), null);
     assert.equal(statusWaktuLogistik("09:30", "09:30"), "Tepat");
     assert.equal(statusWaktuLogistik("09:31", "09:30"), "Telat");

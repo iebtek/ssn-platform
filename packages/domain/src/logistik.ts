@@ -2,7 +2,6 @@ export const hariTahanLogistik = 3 * 24 * 60 * 60 * 1_000;
 
 export type RuteLogistik = {
   outlet: readonly string[];
-  berangkat: string | null;
   tiba: readonly string[];
 };
 export type JenisPengecualianRute = "Tidak jalan" | "Diganti" | "Tambah rute";
@@ -20,7 +19,7 @@ export function jamKeMenit(jam: string) {
 
 export type TujuanRute = { outlet: string; tiba: string };
 
-export function galatTujuanRute(tujuan: readonly TujuanRute[], reguler: readonly TujuanRute[] = [], berangkat = "") {
+export function galatTujuanRute(tujuan: readonly TujuanRute[], reguler: readonly TujuanRute[] = []) {
   const outletTerpakai = new Set(reguler.map((baris) => baris.outlet));
   const jamReguler = new Set(reguler.map((baris) => baris.tiba));
   return tujuan.map(({ outlet, tiba }, i) => {
@@ -30,7 +29,6 @@ export function galatTujuanRute(tujuan: readonly TujuanRute[], reguler: readonly
     if (ganda) return "Outlet ini sudah dipilih.";
     if (!tiba) return "Isi jam tiba.";
     if (jamKeMenit(tiba) === null) return "Isi jam dalam format HH:MM.";
-    if (berangkat && tiba < berangkat) return "Jam tiba tidak boleh sebelum batas berangkat.";
     if (jamReguler.has(tiba)) return "Jam sudah dipakai oleh jadwal reguler.";
     const sebelumnya = tujuan[i - 1]?.tiba;
     return sebelumnya && jamKeMenit(sebelumnya) !== null && tiba <= sebelumnya
@@ -45,9 +43,8 @@ export function ruteUntukHari(rutin: RuteLogistik | null, pengecualian?: Pengecu
   return { ...rutin, outlet: [...new Set([...rutin.outlet, ...pengecualian.outlet])] };
 }
 
-export function batasCheckPoint(rute: RuteLogistik | null, jenis: "Berangkat" | "Tiba", outlet: string) {
+export function batasCheckPoint(rute: RuteLogistik | null, outlet: string) {
   if (!rute) return null;
-  if (jenis === "Berangkat") return rute.berangkat;
   const indeks = rute.outlet.indexOf(outlet);
   return indeks < 0 ? null : rute.tiba[indeks] ?? rute.tiba.at(-1) ?? null;
 }
