@@ -8,7 +8,7 @@ const tujuanLama: Record<string, string> = {
   "pengajuan-saya": "Pengajuan", perizinan: "Perizinan", banding: "Banding",
   kompensasi: "Kompensasi", "lapor-kerusakan": "Lapor kerusakan",
   "verifikasi-pengajuan": "Verifikasi pengajuan", maintenance: "Maintenance",
-  "tugas-maintenance": "Maintenance", checkpoint: "CheckPoint logistik",
+  "tugas-maintenance": "Maintenance", "checkpoint-logistik": "CheckPoint logistik",
   "ambil-barang": "Ambil barang", "laporan-checkpoint": "CheckPoint logistik", "atur-rute": "CheckPoint logistik",
 };
 
@@ -17,7 +17,7 @@ export function generateStaticParams() {
     menuItems(space)
       .filter((item) => item.path.startsWith("/" + space.slug + "/"))
       .filter((item) => space.slug !== "central-kitchen" || item.group.name === "Produksi" || item.name === "Penjualan ke Outlet")
-      .map((item) => ({ workspace: space.slug, menu: slug(item.name) })),
+      .map((item) => ({ workspace: space.slug, menu: item.path.split("/").filter(Boolean).at(-1) ?? slug(item.name) })),
   );
   const [, workspace, menu] = alamatCheckPointLama.split("/");
   return [...params, { workspace, menu }];

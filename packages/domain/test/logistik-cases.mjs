@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  batasCheckPoint, hariTahanLogistik, jamKeMenit, jarakMeterLogistik, masihBisaKirimOffline,
+  batasCheckPoint, galatTujuanRute, hariTahanLogistik, jamKeMenit, jarakMeterLogistik, masihBisaKirimOffline,
   ruteUntukHari, statusAkhirAmbil, statusCheckPoint, statusWaktuLogistik,
 } from "../src/logistik.ts";
 
@@ -22,13 +22,21 @@ describe("P38 · rute dan CheckPoint", () => {
     assert.equal(ruteUntukHari(null, { jenis: "Tambah rute", outlet: ["03"] }), null);
   });
 
-  it("urutan kedatangan menentukan batas, dan urutan tambahan memakai batas terakhir", () => {
-    assert.equal(batasCheckPoint(rutin, "Berangkat", "00", 0), "09:00");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "02", 1), "09:30");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "01", 3), "12:30");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "03", 2), null);
-    assert.equal(batasCheckPoint(rutin, "Tiba", "02", 0), null);
-    assert.equal(batasCheckPoint(null, "Berangkat", "00", 0), null);
+  it("menandai jam yang tidak naik dan outlet ganda pada baris yang salah", () => {
+    const pertama = { outlet: "01", tiba: "09:31" };
+    assert.deepEqual(galatTujuanRute([pertama, { outlet: "02", tiba: "09:30" }, pertama]),
+      ["", "Jam tiba harus setelah 09.31.", "Outlet ini sudah dipilih."]);
+    assert.deepEqual(galatTujuanRute([pertama], [{ outlet: "02", tiba: "09:31" }]),
+      ["Jam sudah dipakai oleh jadwal reguler."]);
+  });
+
+  it("batas melekat pada outlet dan jadwal lama dapat memakai batas terakhir", () => {
+    assert.equal(batasCheckPoint(rutin, "Berangkat", "00"), "09:00");
+    assert.equal(batasCheckPoint(rutin, "Tiba", "02"), "12:30");
+    assert.equal(batasCheckPoint(rutin, "Tiba", "01"), "09:30");
+    assert.equal(batasCheckPoint(rutin, "Tiba", "03"), null);
+    assert.equal(batasCheckPoint({ ...rutin, tiba: ["09:30"] }, "Tiba", "02"), "09:30");
+    assert.equal(batasCheckPoint(null, "Berangkat", "00"), null);
     assert.equal(jamKeMenit("25:00"), null);
     assert.equal(statusWaktuLogistik("09:30", "09:30"), "Tepat");
     assert.equal(statusWaktuLogistik("09:31", "09:30"), "Telat");

@@ -111,9 +111,9 @@ select ok(public.hrd_boleh_baca_foto_logistik(md5('p38-cp-logistik')::uuid::text
   'Manager bisa meminta foto CheckPoint yang tercatat');
 reset role;
 
-select is((select urutan from hrd.log_checkpoint c where c.id=md5('p38-cp-3')::uuid),2,'Kedatangan offline menggeser urutan');
+select is((select urutan from hrd.log_checkpoint c where c.id=md5('p38-cp-3')::uuid),1,'Kedatangan offline tidak menulis ulang catatan sebelumnya');
 select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where c.id=md5('p38-cp-3')::uuid),
-  'Tepat','Persetujuan lokasi memakai batas urutan kedatangan yang sudah diperbarui');
+  'Tepat','Persetujuan lokasi memakai batas outlet yang tersimpan');
 select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where c.id=md5('p38-cp-5')::uuid),
   'Tepat','Persetujuan pemberhentian luar jadwal dihitung tepat');
 select ok((select jam_server>jam_hp from hrd.log_checkpoint c where c.id=md5('p38-cp-4')::uuid),

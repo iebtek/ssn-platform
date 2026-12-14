@@ -45,11 +45,11 @@ export function ruteUntukHari(rutin: RuteLogistik | null, pengecualian?: Pengecu
   return { ...rutin, outlet: [...new Set([...rutin.outlet, ...pengecualian.outlet])] };
 }
 
-export function batasCheckPoint(rute: RuteLogistik | null, jenis: "Berangkat" | "Tiba", outlet: string, urutan: number) {
+export function batasCheckPoint(rute: RuteLogistik | null, jenis: "Berangkat" | "Tiba", outlet: string) {
   if (!rute) return null;
   if (jenis === "Berangkat") return rute.berangkat;
-  if (!rute.outlet.includes(outlet) || !Number.isInteger(urutan) || urutan < 1) return null;
-  return rute.tiba[Math.min(urutan, rute.tiba.length) - 1] ?? null;
+  const indeks = rute.outlet.indexOf(outlet);
+  return indeks < 0 ? null : rute.tiba[indeks] ?? rute.tiba.at(-1) ?? null;
 }
 
 export function statusWaktuLogistik(jam: string, batas: string | null) {

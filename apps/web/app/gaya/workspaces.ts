@@ -53,7 +53,7 @@ export const headOffice: Workspace = {
     },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
-    { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
+    { name: "Logistik", children: ["Checkpoint Logistik", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
   ],
 };
@@ -69,6 +69,7 @@ export function menuPath(space: Workspace, name: string) {
   }
   if (space.slug === headOffice.slug && name === "Beranda HRD") return "/head-office/dashboard-hrd/";
   if (space.slug === headOffice.slug && name === menuPenyesuaian) return "/head-office/tunjangan-penyesuaian/";
+  if (space.slug === headOffice.slug && name === "Checkpoint Logistik") return alamatCheckPoint;
   return "/" + space.slug + "/" + slug(name) + "/";
 }
 export function namaMenuGrup(group: MenuGroup): string[] {
@@ -153,7 +154,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
         })) };
       }
       if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
-      if (g.name === "Logistik" && !semua) return { ...g, children: ["CheckPoint", "Ambil barang"] };
+      if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik", "Ambil barang"] };
       if (g.name === "Finance")
         return { ...g, children: g.children?.filter((nama) => {
           if (nama === menuSeblakBerkah) return bolehKelolaSeblakBerkah(peran);
