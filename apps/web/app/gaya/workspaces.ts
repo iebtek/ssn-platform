@@ -154,7 +154,9 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
           ...subgroup, children: subgroup.children.filter((nama) => nama !== menuPenyesuaian),
         })) };
       }
-      if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
+      if (g.name === "Maintenance" && peran !== "owner") {
+        return { ...g, children: [peran === "manager" ? "Maintenance" : "Tugas maintenance"] };
+      }
       if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik"] };
       if (g.name === "Finance")
         return { ...g, children: g.children?.filter((nama) => {

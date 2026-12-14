@@ -138,5 +138,38 @@ select lives_ok($$select pg_temp.ubah(jsonb_build_object('aksi','selesai','catat
 select pg_temp.sebagai('manager');
 select throws_ok($$select pg_temp.verif('Sesuai')$$,'P0001','Bulan 2026-03 sudah dikunci.','verifikasi setelah Final ditolak');
 select is(pg_temp.detail()->>'status','Perlu verifikasi','penolakan verifikasi mempertahankan laporan');
+-- Owner dapat bekerja dengan akun aslinya pada bulan yang sudah Final.
+reset role;
+insert into hrd.kerusakan(id,nomor,outlet_id,pelapor,lokasi,aset,deskripsi,
+  validasi,tingkat,pelaksana,jatuh_tempo,nominal)
+values(pg_temp.uid('tugas-owner'),'KR-9999-06','03','P36-A','Outlet','Tugas uji Owner',
+  'Uji dua peran','Valid','Ringan','Sendiri','2026-03-03T12:00:00Z',25000);
+set local role authenticated;
+select set_config('uji.p36.id',pg_temp.uid('tugas-owner')::text,true);
+select pg_temp.sebagai('manager');
+select throws_ok($$select pg_temp.ubah('{"aksi":"draf","catatan":"Pengerjaan Manager"}')$$,
+  '42501','AKSES_DITOLAK','Manager tetap hanya pemeriksa');
+select throws_ok($$insert into storage.objects(bucket_id,name) values('hrd-maintenance',pg_temp.foto('manager'))$$,
+  '42501',null,'Manager tidak mendapat hak unggah foto pengerjaan');
+select pg_temp.sebagai('owner');
+select lives_ok($$insert into storage.objects(bucket_id,name) values('hrd-maintenance',pg_temp.foto('owner'))$$,
+  'Owner bisa unggah foto ke jalur sendiri');
+select throws_ok($$select pg_temp.ubah(jsonb_build_object('aksi','draf','catatan','Foto akun lain','foto',array[pg_temp.foto('logistik')]))$$,
+  'P0001','Foto tidak tersedia.','Owner tidak dapat memakai foto akun lain sebagai foto diri');
+select lives_ok($$select pg_temp.ubah(jsonb_build_object('aksi','draf','catatan','Pengerjaan Owner','foto',array[pg_temp.foto('owner')]))$$,
+  'Owner menyimpan draf sebagai Owner');
+select is(pg_temp.detail()->>'status','Ditangani','Draf Owner berstatus Ditangani');
+select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Selesai oleh Owner"}')$$,
+  'Owner menyelesaikan tugas memakai foto draf');
+select is(pg_temp.detail()->>'status','Perlu verifikasi','Hasil Owner tetap menunggu verifikasi');
+select ok(hrd_boleh_baca_foto_maintenance(pg_temp.foto('owner')),'Foto hasil Owner dapat dibuka');
+select throws_ok($$select pg_temp.ubah('{"aksi":"draf","catatan":"Draf terlambat"}')$$,
+  'P0001','Pengerjaan tidak tersedia.','Owner tidak dapat kembali ke draf setelah Selesai');
+select throws_ok($$select pg_temp.verif('Sesuai')$$,
+  'P0001','Bulan 2026-03 sudah dikunci.','Owner tetap tunduk pada periode Final saat memeriksa');
+select is(public.hrd_final_maintenance('2026-03-01')->>'selesai','0','Snapshot Final tidak berubah');
+reset role;
+select is((select count(*) from hrd.kerusakan_riwayat where laporan=pg_temp.uid('tugas-owner')
+  and pelaku=pg_temp.uid('owner') and aksi in ('Simpan draf','Selesai')),2::bigint,'Audit mencatat akun Owner untuk kedua aksi');
 select * from finish();
 rollback;
