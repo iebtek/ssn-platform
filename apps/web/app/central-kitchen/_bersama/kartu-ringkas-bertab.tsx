@@ -105,7 +105,16 @@ export function CatatanKartuRingkas({ children, href, aksi }: { children: ReactN
 
 type Baris = {
   id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; aksi?: ReactNode;
+  aksiNama?: { jalankan: () => void; aktif?: boolean; disabled?: boolean };
 };
+
+function NamaBaris({ baris, hp }: { baris: Baris; hp?: boolean }) {
+  const aksi = baris.aksiNama;
+  if (aksi) return <button type="button" aria-current={aksi.aktif || undefined} onClick={aksi.jalankan}
+    disabled={aksi.disabled} className={"text-left font-semibold underline-offset-4 hover:underline disabled:opacity-50 " +
+      (aksi.aktif ? "text-primary underline" : "text-foreground")}>{baris.nama}</button>;
+  return <TeksSel className={hp ? "max-w-32" : undefined} bukaSaatDiketuk={hp}>{baris.nama}</TeksSel>;
+}
 
 export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP }: {
   judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string;
@@ -124,7 +133,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
           {adaAksi && <TableHead scope="col" className="h-9 text-muted-foreground"><span className="sr-only">Aksi</span></TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="h-10 bg-card">
-          <TableCell className="font-semibold"><TeksSel>{row.nama}</TeksSel>{row.tambahanNama}</TableCell>
+          <TableCell className="font-semibold"><NamaBaris baris={row} />{row.tambahanNama}</TableCell>
           {row.sel.map((sel, i) => <TableCell key={kolom[i + 1]} angka={kolomAngka?.includes(kolom[i + 1])}>{sel}</TableCell>)}
           {adaAksi && <TableCell className="text-right">{row.aksi}</TableCell>}
         </TableRow>)}</TableBody>
@@ -144,7 +153,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">
           <TableCell className="sticky left-0 z-[2] bg-card font-semibold group-hover:bg-muted">
-            <TeksSel className="max-w-32" bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
+            <NamaBaris baris={row} hp />{row.tambahanNama}
           </TableCell>
           {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}>
             {row.sel[i - 1]}
