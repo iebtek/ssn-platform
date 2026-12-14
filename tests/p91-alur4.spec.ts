@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
+import { fotoP91, sqlP91 } from "./p91-lokal";
 
 const laporan = "/outlet/lapor-kerusakan/";
 const checkpoint = "/head-office/checkpoint/";
@@ -142,4 +143,47 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await expect(alasan.getByRole("button", { name: "Kirim", exact: true })).toBeEnabled();
     await gambar(page, info, "checkpoint-alasan-lokasi");
   });
+});
+
+test("Owner mencatat tiba dan mengirim bukti serta alasan GPS ke Supabase lokal", async ({ browser }, info) => {
+  const kode = randomUUID().slice(0, 8);
+  const akun = await sesiUji("qa-p91-tiba-" + kode, "owner", true);
+  const outlet = { id: "P91-" + kode, nama: "Outlet uji " + kode };
+  sqlP91("insert into hrd.outlet(id,nama) select d->>'id',d->>'nama' from fixture", outlet);
+  sqlP91("insert into hrd.titik_logistik(outlet_id,lintang,bujur,radius_meter) select d->>'id',0,0,100 from fixture", outlet);
+  const page = await browser.newPage({ ...info.project.use, storageState: storageUji(akun) });
+  try {
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (_sukses, gagal) => gagal?.({
+        code: 1, message: "GPS uji", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3,
+      });
+    });
+    await page.goto(checkpoint);
+    await expect(page.getByRole("heading", { name: "Checkpoint Logistik" })).toBeVisible();
+    const luarRute = page.getByRole("button", { name: "Catat di luar jadwal", exact: true });
+    await expect(page.getByRole("combobox", { name: "Outlet tujuan" }).or(luarRute).first()).toBeVisible();
+    if (await luarRute.isVisible()) await luarRute.click();
+    await page.getByRole("combobox", { name: "Outlet tujuan" }).click();
+    await page.getByRole("option", { name: outlet.id + "-" + outlet.nama, exact: true }).click();
+    await page.getByLabel("Foto tiba", { exact: true }).setInputFiles(fotoP91);
+    await page.getByLabel("Keterangan (wajib)").fill("Pengantaran di luar jadwal untuk uji");
+    await page.getByRole("button", { name: "Catat tiba", exact: true }).click();
+    const alasan = page.getByRole("dialog", { name: "Lokasi tidak terbaca" });
+    const kirim = alasan.getByRole("button", { name: "Kirim", exact: true });
+    await expect(kirim).toBeDisabled();
+    await alasan.getByLabel("Alasan lokasi").fill("Izin lokasi ditolak pada uji");
+    const [respons] = await Promise.all([page.waitForResponse("**/rpc/hrd_catat_checkpoint"), kirim.click()]);
+    expect(respons.ok()).toBe(true);
+    await expect(page.getByRole("table", { name: "Rute hari ini", exact: true })
+      .getByRole("row").filter({ hasText: outlet.nama })).toContainText("Perlu dicek");
+    const data = JSON.parse(sqlP91(`select json_build_object('pelaku',c.pelaku,'status',hrd.status_checkpoint(c),
+      'alasan',c.alasan_lokasi,'foto_tersimpan',exists(select from storage.objects o
+        where o.bucket_id='hrd-logistik' and o.name=c.foto and split_part(o.name,'/',1)=c.pelaku::text))
+      from hrd.log_checkpoint c, fixture where c.outlet_id=d->>'id'`, outlet));
+    expect(data).toEqual({ pelaku: akun.user.id, status: "Perlu dicek", alasan: "Izin lokasi ditolak pada uji", foto_tersimpan: true });
+  } finally {
+    // Akun dan catatan uji tinggal di jalur lokal. Keluarkan titik sintetis dari daftar aktif.
+    sqlP91("update hrd.outlet set aktif=false from fixture where id=d->>'id'", outlet);
+    await page.context().close();
+  }
 });
