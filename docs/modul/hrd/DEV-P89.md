@@ -118,3 +118,7 @@ Lima revisi lokal masuk di `ade31435`. Gabungan `860c6102` memuat P88 `c7c980c4`
 Audit memeriksa sumber fixture, isi tambahan pada teks dan data ukur, metadata PNG, serta pengenalan teks lokal pada 58 tangkapan baru P89 dan 20 tangkapan baru P88. Dua nominal yang diperiksa manual berasal dari penjumlahan 25 baris fixture Periode gaji. Penulis dan pembuat pada commit baru diperiksa terhadap identitas publik yang diminta. Nilai identitas tidak dicantumkan di laporan audit.
 
 Cakupan gabungan mengikuti P88 sampai `c7c980c4`. Pembaruan slip berikutnya menunggu kabar Orchestrator.
+
+## Tinjauan kedua · Aturan Judul Aksi
+
+Aturan Owner 11 Des berlaku pada semua tabel, termasuk kartu ringkasan. Kartu PO belum difakturkan di CK dan Onboarding berjalan di Data Karyawan masih menyembunyikan judul Aksi secara visual. Kedua layar ini tercatat sebagai penyimpangan yang dipertahankan di luar lingkup revisi P89.
