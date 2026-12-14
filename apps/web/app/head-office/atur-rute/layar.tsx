@@ -32,6 +32,7 @@ const ambil = () => rpcLogistik<Data>("hrd_atur_rute");
 const barisRute = (rute?: JamRute): TujuanRute[] => (rute?.outlet ?? []).map((outlet, i) => ({
   outlet, tiba: (rute?.tiba[i] ?? rute?.tiba.at(-1) ?? "").slice(0, 5),
 }));
+const hariWib = (tanggal: string) => new Date(tanggal + "T00:00:00Z").getUTCDay() || 7;
 const judulJadwal = (rutin: boolean) => rutin ? "Jadwal Reguler" : "Jadwal Khusus";
 
 function EditRute({ edit, data, tutup, selesai }: {
@@ -47,12 +48,13 @@ function EditRute({ edit, data, tutup, selesai }: {
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
   const perluOutlet = edit.mode === "rutin" || tipe === "Tambah rute";
-  const hariTanggal = tanggal ? (new Date(tanggal + "T00:00:00Z").getUTCDay() || 7) : 0;
-  const reguler = edit.mode === "pengecualian" ? data.rutin.find((r) => r.hari === hariTanggal) : undefined;
-  const barisReguler = barisRute(reguler);
-  const galatBaris = galatTujuanRute(tujuan, barisReguler);
-  const opsiOutlet = data.lokasi.filter((l) => !barisReguler.some((r) => r.outlet === l.id))
-    .map(({ id, nama }) => ({ value: id, label: id + " · " + nama }));
+  const rutin = edit.mode === "rutin";
+  const reguler = !rutin && tanggal ? data.rutin.find((r) => r.hari === hariWib(tanggal)) : undefined;
+  const jadwalLain = rutin
+    ? data.pengecualian.filter((r) => r.jenis === "Tambah rute" && hariWib(r.tanggal) === Number(hariDipilih)).flatMap(barisRute)
+    : barisRute(reguler);
+  const galatBaris = galatTujuanRute(tujuan, jadwalLain, rutin ? "khusus" : "reguler");
+  const opsiOutlet = data.lokasi.map(({ id, nama }) => ({ value: id, label: id + " · " + nama }));
   const judul = (edit.asal ? "Ubah " : "Tambah ") + judulJadwal(edit.mode === "rutin").toLowerCase();
   const ubah = (i: number, perubahan: Partial<TujuanRute>) =>
     setTujuan((lama) => lama.map((baris, urut) => urut === i ? { ...baris, ...perubahan } : baris));

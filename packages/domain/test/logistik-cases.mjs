@@ -15,10 +15,15 @@ describe("P38 · rute dan CheckPoint", () => {
   });
 
   it("Tambah rute mempertahankan jam rutin, menambah outlet unik, dan bisa menjadi rute mandiri", () => {
-    const opsi = { jenis: "Tambah rute", outlet: ["02", "03"], rute: rutin };
+    const khusus = { outlet: ["02", "03", "04"], tiba: ["15:00", "16:00"] };
+    const opsi = { jenis: "Tambah rute", outlet: khusus.outlet, rute: khusus };
     assert.equal(ruteUntukHari(rutin), rutin);
-    assert.deepEqual(ruteUntukHari(rutin, opsi), { ...rutin, outlet: ["01", "02", "03"] });
-    assert.equal(ruteUntukHari(null, opsi), rutin);
+    const gabung = ruteUntukHari(rutin, opsi);
+    assert.deepEqual(gabung, { outlet: ["01", "02", "03", "04"], tiba: ["09:30", "12:30", "16:00", "16:00"] });
+    assert.equal(batasCheckPoint(gabung, "03"), "16:00");
+    assert.deepEqual(ruteUntukHari(rutin, { jenis: "Tambah rute", outlet: ["03"] }),
+      { outlet: ["01", "02", "03"], tiba: ["09:30", "12:30", "12:30"] });
+    assert.equal(ruteUntukHari(null, opsi), khusus);
     assert.equal(ruteUntukHari(null, { jenis: "Tambah rute", outlet: ["03"] }), null);
   });
 

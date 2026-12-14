@@ -42,6 +42,18 @@ select throws_ok($$select hrd_simpan_rute('{"mode":"rutin","hari":1,"outlet":["0
   'P0001','Pilih outlet yang valid.','Outlet yang sama ditolak di server');
 select throws_ok($$select hrd_simpan_rute('{"mode":"rutin","hari":1,"outlet":["01","02"],"tiba":["09:31"]}')$$,
   'P0001','Isi jam tiba untuk setiap outlet dalam urutan naik ketat.','Jam wajib untuk setiap outlet');
+select lives_ok($$select hrd_simpan_rute('{"mode":"pengecualian","tanggal":"2026-12-27","jenis":"Tambah rute","outlet":["03"],"tiba":["15:00"]}')$$,
+  'Khusus dapat dibuat dahulu');
+select lives_ok($$select hrd_simpan_rute('{"mode":"pengecualian","tanggal":"2027-01-03","jenis":"Tambah rute","outlet":["05"],"tiba":["16:00"]}')$$,
+  'Tambahan tanggal lain pada hari yang sama diterima');
+select throws_ok($$select hrd_simpan_rute('{"mode":"rutin","hari":7,"outlet":["03"],"tiba":["09:00"]}')$$,
+  'P0001','Outlet sudah ada dalam jadwal khusus.','Reguler ditolak jika outlet sudah punya jam Khusus');
+select throws_ok($$select hrd_simpan_rute('{"mode":"rutin","hari":7,"outlet":["04"],"tiba":["16:00"]}')$$,
+  'P0001','Jam sudah dipakai oleh jadwal khusus.','Reguler memeriksa tanggal Khusus lain pada hari yang sama');
+select throws_ok($$select hrd_simpan_rute('{"mode":"pengecualian","tanggal":"2026-12-28","jenis":"Tambah rute","outlet":["03"],"tiba":["15:00"]}')$$,
+  'P0001','Outlet sudah ada dalam jadwal reguler.','Khusus ditolak jika outlet sudah punya jam Reguler');
+select throws_ok($$select hrd_simpan_rute('{"mode":"pengecualian","tanggal":"2026-12-28","jenis":"Tambah rute","outlet":["01"],"tiba":["07:31"]}')$$,
+  'P0001','Jam sudah dipakai oleh jadwal reguler.','Khusus ditolak jika jam sama dengan Reguler');
 select set_config('request.jwt.claim.sub',md5('p38-owner')::uuid::text,true);
 select is(jsonb_array_length(hrd_atur_rute('{}')->'rutin'),3,'Owner memperoleh tiga hari rutin');
 select ok(not exists(select from jsonb_array_elements(hrd_atur_rute('{}')->'rutin') r where r ? 'berangkat'),
@@ -51,6 +63,8 @@ reset role;
 select is((select outlet from hrd.rute_logistik('2026-12-15')),array['01','02','03','04','05'],'Urutan rutin tetap dan outlet tambahan unik');
 select is((select tiba[5] from hrd.rute_logistik('2026-12-15')),'18:10'::time,'Jam tambahan melekat pada outlet tambahan');
 select is((select tiba[5] from hrd.rute_logistik('2026-12-22')),'17:30'::time,'Jadwal khusus lama masih memperoleh batas terakhir');
+select is((select tiba[array_position(outlet,'03')] from hrd.rute_logistik('2026-12-27')),'15:00'::time,
+  'Tiba pukul 14.00 tetap sebelum batas 15.00 pada rute Khusus');
 select is((select tiba[1] from hrd.rute_logistik('2026-12-20')),'09:00'::time,'Jam tiba rute tambahan mandiri dipakai');
 select is((select berangkat from hrd.rute_param where hari=2),'09:00'::time,'Jam berangkat jadwal lama tetap tersimpan');
 select is((select cardinality(outlet) from hrd.rute_logistik('2026-12-18')),0,'Rute Diganti tidak punya tujuan');
