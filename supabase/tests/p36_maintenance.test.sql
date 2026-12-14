@@ -80,7 +80,7 @@ select lives_ok($$select pg_temp.ubah('{"aksi":"selesai","catatan":"Diperbaiki k
 select pg_temp.sebagai('manager');
 select throws_ok($$select public.hrd_verifikasi_maintenance(jsonb_build_object(
   'verifikasi','Sesuai','ids',array[current_setting('uji.p36.id'),'00000000-0000-4000-8000-000000000369']))$$,
- 'P0001','Pilihan berisi laporan yang tidak perlu verifikasi.','hasil massal dibatalkan seluruhnya bila satu id tidak memenuhi syarat');
+ 'P0001','Verifikasi satu laporan setiap kali.','server menolak verifikasi beberapa laporan');
 select is(pg_temp.detail()->>'status','Perlu verifikasi','baris sah tidak ditandai oleh permintaan massal yang gagal');
 reset role;
 insert into hrd.kerusakan(id,nomor,outlet_id,pelapor,lokasi,aset,deskripsi,
@@ -88,9 +88,9 @@ insert into hrd.kerusakan(id,nomor,outlet_id,pelapor,lokasi,aset,deskripsi,
 values('00000000-0000-4000-8000-000000000368','KR-9999-08','03','P36-A','Outlet','Aset uji massal',
   'Laporan kedua','Valid','Ringan','Vendor','2026-02-15T12:00:00Z',10000,now(),now());
 set local role authenticated;
-select lives_ok($$select public.hrd_verifikasi_maintenance(jsonb_build_object(
-  'verifikasi','Sesuai','ids',array[current_setting('uji.p36.id'),'00000000-0000-4000-8000-000000000368']))$$,
- 'manager menerima dua laporan sekaligus');
+select lives_ok($$select pg_temp.verif('Sesuai')$$,'Manager menerima satu laporan');
+select lives_ok($$select public.hrd_verifikasi_maintenance(
+  '{"verifikasi":"Sesuai","ids":["00000000-0000-4000-8000-000000000368"]}')$$,'Manager menerima laporan kedua secara terpisah');
 select is(pg_temp.detail()->>'status','Terverifikasi','selesai diverifikasi');
 select is(public.hrd_detail_maintenance('00000000-0000-4000-8000-000000000368')->>'status','Terverifikasi',
  'laporan kedua ikut terverifikasi');

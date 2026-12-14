@@ -10,13 +10,12 @@ import { bukaFotoMaintenance, type FotoMaintenance } from "./data";
 import type { StatusMaintenance } from "@ssn/domain";
 
 const varian = {
-  "Perlu validasi": "Menunggu", "Belum dikerjakan": "Belum dicatat", Ditangani: "Diproses",
-  "Perlu verifikasi": "Menunggu", "Belum sesuai": "Lewat 5 hari", Terverifikasi: "Selesai",
+  "Belum dikerjakan": "Belum dicatat", Ditangani: "Diproses",
   Selesai: "Selesai", "Belum selesai": "Menunggu", Dikecualikan: "Void",
 } as const;
 
 export function StatusLaporan({ status }: { status: StatusMaintenance }) {
-  return <Status nilai={status} varian={varian[status]} />;
+  return <Status nilai={status} varian={status in varian ? varian[status as keyof typeof varian] : undefined} />;
 }
 
 function PratinjauFoto({ file }: { file: File }) {

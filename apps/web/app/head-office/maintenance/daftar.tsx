@@ -10,11 +10,10 @@ import { formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
 import { tanggalMaintenance, type Laporan } from "./data";
 import { StatusLaporan } from "./tampilan";
 import { Status } from "../../central-kitchen/_bersama/status";
-import type { PilihanBanyakTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
 
-export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, pilihan }: {
+export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, tampilPelaksana }: {
   judul: string; laporan: Laporan[]; memuat?: boolean; sekarang?: string;
-  aksi: (r: Laporan) => ReactNode; pilihan?: PilihanBanyakTabel;
+  aksi: (r: Laporan) => ReactNode; tampilPelaksana?: boolean;
 }) {
   const [page, setPage] = useState(1);
   const [cari, setCari] = useState("");
@@ -28,20 +27,20 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, pilihan 
     && (!tingkat.length || tingkat.includes(r.tingkat ?? "—"))
     && (!pelaksana.length || pelaksana.includes(r.pelaksana ?? "—"))
     && [r.nomor, r.aset, r.outlet].some((t) => t?.toLowerCase().includes(dicari)));
-  const kolom = ["Nomor", "Status", "Outlet", "Nama aset", "Tingkat", ...(pilihan ? ["Pelaksana"] : []), "Tunjangan", "Jatuh tempo SLA"];
+  const kolom = ["Nomor", "Status", "Outlet", "Nama aset", "Tingkat", ...(tampilPelaksana ? ["Pelaksana"] : []), "Tunjangan", "Jatuh tempo SLA"];
   return <Card className="flex min-w-0 flex-1 flex-col p-4 md:p-6">
     <TabelCK judul={judul} kolom={kolom} kolomAngka={["Tunjangan"]} memuat={memuat}
       kosong={{ judul: "Belum ada laporan maintenance", catatan: "Laporan kerusakan yang masuk akan muncul di sini.",
         reset: !!(cari.trim() || statuses.length || outlets.length || tingkat.length || pelaksana.length) && (() => {
           setCari(""); setStatuses([]); setOutlets([]); setTingkat([]); setPelaksana([]); setPage(1);
         }) }}
-      page={page} setPage={setPage} aksi pilihan={pilihan}
+      page={page} setPage={setPage} aksi
       cari={<Input type="search" aria-label="Cari laporan" placeholder="Cari nomor, aset, atau outlet"
         value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         <ProductFilter label="Outlet" values={[...new Set(laporan.map((r) => r.outlet ?? r.outlet_id))]}
           selected={outlets} onChange={(v) => { setOutlets(v); setPage(1); }} />
-        {pilihan && <>
+        {tampilPelaksana && <>
           <ProductFilter label="Tingkat" values={[...new Set(laporan.map((r) => r.tingkat ?? "—"))]}
             selected={tingkat} onChange={(v) => { setTingkat(v); setPage(1); }} />
           <ProductFilter label="Pelaksana" values={[...new Set(laporan.map((r) => r.pelaksana ?? "—"))]}
@@ -54,10 +53,10 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, pilihan 
         id: r.id, sel: [
           <TeksSel key="nomor" className="max-md:max-w-26" bukaSaatDiketuk>{r.nomor}</TeksSel>,
           <StatusLaporan key="status" status={r.status} />, r.outlet ?? r.outlet_id, r.aset,
-          r.tingkat ?? "—", ...(pilihan ? [r.pelaksana ?? "—"] : []), r.nominal === null ? "—" : formatRupiah(r.nominal),
+          r.tingkat ?? "—", ...(tampilPelaksana ? [r.pelaksana ?? "—"] : []), r.nominal === null ? "—" : formatRupiah(r.nominal),
           <span key="sla" className="inline-flex items-center gap-2">{tanggalMaintenance(r.jatuh_tempo)}
             {lewatSlaMaintenance(r, Date.parse(sekarang ?? "")) && <Status nilai="Lewat SLA" varian="Lewat 5 hari" />}</span>,
-        ], aksi: aksi(r), pilihan: { label: r.nomor, alasan: r.status === "Perlu verifikasi" ? undefined : "Hanya laporan Perlu verifikasi yang bisa dipilih." },
+        ], aksi: aksi(r),
       }))} />
   </Card>;
 }
