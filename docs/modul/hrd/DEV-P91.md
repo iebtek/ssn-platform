@@ -100,3 +100,7 @@ Merge biasa dari `origin/main` pada `3bed22e0` ke `codex/p91` pada `0b1c02b7`. E
 Tes pagination P91 mengukur pemilih ukuran dan keempat tombol pada kedua ukuran. Tes P88 tetap menjalankan pengukuran yang sama setelah fixture Ambil barang mengikuti pengalihan lama ke Checkpoint dan label rute mengikuti Jadwal Reguler/Jadwal Khusus.
 
 Supabase dan tes memakai jalur C#3 setelah C#2 selesai mengukur Tutup periode. P89 menunggu masuk main.
+
+## Tindak lanjut rute offline dan nama tujuan
+
+1. Migrasi 09115 memberi prioritas pada jam yang tercantum untuk outlet Tambah rute pada tanggal kunjungan. Jika outlet juga ada di Reguler, satu baris tetap tampil di posisi Reguler dengan jam Khusus. Data lama tanpa jam per outlet tetap memakai jam Reguler atau batas terakhir sesuai isi jadwal. Kalkulator domain mengikuti aturan yang sama. Sinkron memakai tanggal kunjungan WIB dan tetap menandai kiriman offline untuk pemeriksaan. Data Checkpoint yang sudah tersimpan tidak diperbarui oleh migrasi.

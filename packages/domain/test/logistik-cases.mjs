@@ -19,7 +19,9 @@ describe("P38 · rute dan CheckPoint", () => {
     const opsi = { jenis: "Tambah rute", outlet: khusus.outlet, rute: khusus };
     assert.equal(ruteUntukHari(rutin), rutin);
     const gabung = ruteUntukHari(rutin, opsi);
-    assert.deepEqual(gabung, { outlet: ["01", "02", "03", "04"], tiba: ["09:30", "12:30", "16:00", "16:00"] });
+    assert.deepEqual(gabung, { outlet: ["01", "02", "03", "04"], tiba: ["09:30", "15:00", "16:00", "16:00"] });
+    assert.deepEqual(ruteUntukHari(rutin, { jenis: "Tambah rute", outlet: ["01", "03"] }),
+      { outlet: ["01", "02", "03"], tiba: ["09:30", "12:30", "12:30"] });
     assert.equal(batasCheckPoint(gabung, "03"), "16:00");
     assert.deepEqual(ruteUntukHari(rutin, { jenis: "Tambah rute", outlet: ["03"] }),
       { outlet: ["01", "02", "03"], tiba: ["09:30", "12:30", "12:30"] });

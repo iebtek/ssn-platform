@@ -50,8 +50,9 @@ export function ruteUntukHari(rutin: RuteLogistik | null, pengecualian?: Pengecu
   const jamPerOutlet = new Map(rutin.outlet.map((outlet, i) => [outlet, rutin.tiba[i] ?? rutin.tiba.at(-1) ?? ""]));
   const jamKhusus = pengecualian.rute?.tiba;
   pengecualian.outlet.forEach((outlet, i) => {
-    if (!jamPerOutlet.has(outlet)) {
-      jamPerOutlet.set(outlet, jamKhusus?.[i] ?? jamKhusus?.at(-1) ?? rutin.tiba.at(-1) ?? "");
+    const eksplisit = jamKhusus?.[i];
+    if (eksplisit != null || !jamPerOutlet.has(outlet)) {
+      jamPerOutlet.set(outlet, eksplisit ?? jamKhusus?.at(-1) ?? rutin.tiba.at(-1) ?? "");
     }
   });
   return { outlet: [...jamPerOutlet.keys()], tiba: [...jamPerOutlet.values()] };
