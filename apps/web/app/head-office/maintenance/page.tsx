@@ -124,7 +124,7 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
   const tindakan = pilihan.jenis === "Koreksi" ? "Simpan" : pilihan.jenis;
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent>
-      <DialogHeader><DialogTitle>{pilihan.jenis} · laporan</DialogTitle>
+      <DialogHeader><DialogTitle>{pilihan.jenis} · 1 laporan</DialogTitle>
         <DialogDescription>{pilihan.jenis === "Koreksi" ? "Pilih status akhir dan isi alasan."
           : pilihan.jenis === "Belum sesuai" ? "Isi alasan hasil pengerjaan perlu diperbaiki."
             : "Tandai hasil kerja pada laporan terpilih sebagai terverifikasi."}</DialogDescription>

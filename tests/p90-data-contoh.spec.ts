@@ -52,8 +52,9 @@ async function ujiMaintenance(page: Page, info: TestInfo) {
   for (const n of [1, 2]) {
     await baris(n).getByRole("button", { name: "Aksi " + nomor(n), exact: true }).click();
     await page.getByRole("menuitem", { name: "Validasi", exact: true }).click();
-    await expect(page.getByRole("heading", { name: nomor(n) + " · CONTOH P90 0" + n })).toBeVisible();
-    await expect(page.getByText("Tidak ada foto yang tersedia.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Maintenance", exact: true })).toBeVisible();
+    await expect(page.getByText("CONTOH P90 0" + n + " ·", { exact: false })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Foto laporan", exact: true })).toHaveCount(0);
     if (n === 1) {
       await pilih(page, "Tingkat", "Ringan");
       await page.getByRole("radio", { name: "Sendiri", exact: true }).check();
@@ -61,7 +62,7 @@ async function ujiMaintenance(page: Page, info: TestInfo) {
       await page.locator("#tanggal-maintenance").click();
       const kalender = page.getByRole("region", { name: bulan, exact: true });
       await kalender.getByRole("button", { name: /20 .*2026$/ }).click();
-      await page.getByLabel("Jam jatuh tempo").fill("16:00");
+      await expect(page.getByLabel("Jam jatuh tempo")).toHaveCount(0);
       await page.getByLabel("Nominal manual (Rp)").fill("0");
       await page.getByLabel("Catatan validasi").fill("Data contoh");
       await gambar(page, info, "maintenance-validasi");
@@ -77,8 +78,9 @@ async function ujiMaintenance(page: Page, info: TestInfo) {
   for (const [n, putusan] of [[3, "Sesuai"], [4, "Belum sesuai"]] as const) {
     await baris(n).getByRole("button", { name: "Aksi " + nomor(n), exact: true }).click();
     await page.getByRole("menuitem", { name: "Lihat", exact: true }).click();
-    await expect(page.getByRole("heading", { name: nomor(n) + " · CONTOH P90 0" + n })).toBeVisible();
-    await expect(page.getByText("Tidak ada foto yang tersedia.", { exact: true })).toHaveCount(2);
+    await expect(page.getByRole("heading", { name: "Maintenance", exact: true })).toBeVisible();
+    await expect(page.getByText("CONTOH P90 0" + n + " ·", { exact: false })).toBeVisible();
+    await expect(page.getByRole("region", { name: /Foto (laporan|pengerjaan)/ })).toHaveCount(0);
     await expect(page.getByText("Catatan pengerjaan", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: putusan, exact: true }).click();
     const dialog = page.getByRole("dialog", { name: putusan + " · 1 laporan" });
