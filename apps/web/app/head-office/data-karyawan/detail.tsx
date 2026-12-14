@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
-import { jenisResign, pratinjauResign, type JenisResign } from "@ssn/domain";
+import { formatNamaOrang, jenisResign, pratinjauResign, type JenisResign } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -63,7 +63,7 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
             r.peran ? namaPeran(r.peran as Karyawan["peran"]) : undefined].filter(Boolean).join(" · ")}</p>}
           {pelakuPemulihan && <p>Oleh {namaPeran(pelakuPemulihan as Karyawan["peran"])}</p>}
           {r.sesudah?.peran_baru && <p>Peran: {namaPeran(r.sesudah.peran_baru as Karyawan["peran"])}</p>}
-          {perubahan.map((k) => <p key={k}>{bidang[k as Kunci]}: {tampilkan(r.sebelum?.[k])} → {tampilkan(r.sesudah?.[k])}</p>)}
+          {perubahan.map((k) => <p key={k}>{bidang[k as Kunci]}: {tampilkan(r.sebelum?.[k], k as Kunci)} → {tampilkan(r.sesudah?.[k], k as Kunci)}</p>)}
           {!onboarding && !pelakuPemulihan && !r.sesudah?.peran_baru && !perubahan.length && "—"}
         </div>,
         <p key="catatan" className="max-w-56 whitespace-normal wrap-break-word">{r.sesudah?.alasan || "—"}</p>,
@@ -131,7 +131,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
   const ambilOnboarding = useCallback(() => detailOnboarding(id), [id]);
   const onboarding = useMuatDaftar(ambilOnboarding);
   const data = hasil.data;
-  useJejakDetail(data?.nama_lengkap, kembali);
+  useJejakDetail(data?.nama_lengkap ? formatNamaOrang(data.nama_lengkap) : data?.nama_lengkap, kembali);
   const [edit, setEdit] = useState<Isi>({});
   const batalUbah = useBatalUbah();
   const [dialog, setDialog] = useState<"resign" | "banding" | "aktifkan_kembali" | "peran">();
@@ -160,7 +160,11 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
     setSibuk(true);
     try {
       if (aksi === "simpan") {
-        await hrd("hrd_ubah_karyawan", { id, ...edit });
+        const isi = { ...edit };
+        for (const kunci of ["nama_lengkap", "nama_panggilan"] as const) {
+          if (typeof isi[kunci] === "string") isi[kunci] = formatNamaOrang(isi[kunci]);
+        }
+        await hrd("hrd_ubah_karyawan", { id, ...isi });
         setEdit({});
       } else if (aksi === "rahasia") setRahasia(await hrd("hrd_buka_rahasia", { id }) ?? undefined);
       else if (aksi === "foto_ktp") setKtp(await hrd("hrd_buka_foto_ktp", { id }) ?? undefined);
@@ -175,14 +179,14 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
     finally { setSibuk(false); }
   }
   const langkah = onboarding.data && <LangkahOnboarding id={id} data={onboarding.data}
-    nama={k.nama_lengkap} outlet={namaOutlet({ id: k.outlet_id, nama: k.outlet })}
+    nama={formatNamaOrang(k.nama_lengkap)} outlet={namaOutlet({ id: k.outlet_id, nama: k.outlet })}
     segarkan={() => { onboarding.segarkan(); hasil.segarkan(); }} />;
   return <section className="flex flex-1 flex-col gap-4">
     <header className="space-y-1">
       <Link href="/head-office/data-karyawan/" onClick={(e) => { e.preventDefault(); kembali(); }}
         className="inline-flex items-center gap-1.5 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden />Kembali ke Data Karyawan</Link>
       <div className="flex flex-wrap items-center gap-2">
-        <h1 className="text-2xl font-semibold tracking-tight">{k.nama_lengkap}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{formatNamaOrang(k.nama_lengkap)}</h1>
         <Status nilai={status} />
         {k.tanggal_keluar && <span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium">Resign · {formatTanggal(k.tanggal_keluar)}</span>}
       </div>
@@ -255,7 +259,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
       onOpenChange={(buka) => { if (!buka && !sibuk) { setDialog(undefined); setGalat(""); } }}>
       <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogTitle className="text-lg font-semibold">{dialog === "banding" ? "Bandingkan jenis resign"
-          : dialog === "aktifkan_kembali" ? "Aktifkan kembali" : "Resign"}{dialog !== "banding" && " · " + k.nama_lengkap}</DialogTitle>
+          : dialog === "aktifkan_kembali" ? "Aktifkan kembali" : "Resign"}{dialog !== "banding" && " · " + formatNamaOrang(k.nama_lengkap)}</DialogTitle>
         {dialog === "banding" ? <>
           <DialogDescription className="sr-only">Ketentuan pembayaran setiap jenis resign.</DialogDescription>
           <BandingResign />

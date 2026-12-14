@@ -103,7 +103,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
         <DialogFooter className="max-sm:grid max-sm:grid-cols-2">
           <Button variant="outline" disabled={sibuk} onClick={() => aturKonfirmasi(undefined)}>Batal</Button>
           <Button variant={konfirmasi.tuntas ? "outline" : "default"}
-            className={konfirmasi.tuntas ? "border-destructive/40 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]" : undefined}
+            className={konfirmasi.tuntas ? "border-primary/40 text-action-primary" : undefined}
             disabled={sibuk} onClick={async () => {
             aturSibuk(true);
             try {

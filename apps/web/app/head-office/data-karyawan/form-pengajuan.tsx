@@ -11,6 +11,7 @@ import { PratinjauFoto } from "../../_hrd/pratinjau-foto";
 import { hrd, unggahFotoKaryawan, type Isi, type Outlet, type Pengajuan } from "./data";
 import { Bagian, bidang, IsianBidang, IsianHrd, type Kunci } from "./isian";
 import { cekPengajuanKaryawan, diriPengajuan, kerjaPengajuan, rekeningPengajuan } from "../../../../../packages/domain/src/karyawan-pengajuan";
+import { formatNamaOrang } from "@ssn/domain";
 
 const langkah = ["Data kerja", "Data diri", "Rekening", "Foto"];
 
@@ -54,6 +55,9 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
     if (!daftar && Object.hasOwn(isi, "jenis_rekening")) {
       isi.bank = nilai.bank ?? "";
       isi.nama_pemilik_rekening = nilai.nama_pemilik_rekening ?? "";
+    }
+    for (const kunci of ["nama_lengkap", "nama_panggilan"] as const) {
+      if (typeof isi[kunci] === "string") isi[kunci] = formatNamaOrang(isi[kunci]);
     }
     if (typeof isi.telepon === "string") isi.telepon = normalisasiHp(isi.telepon);
     const diperiksa = {

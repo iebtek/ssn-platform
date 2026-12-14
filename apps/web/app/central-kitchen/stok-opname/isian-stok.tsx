@@ -209,7 +209,7 @@ export default function IsianStok({
                           setRows((rs) => rs.filter((x) => x.id !== r.id))
                         }
                       >
-                        <Trash2 className="text-destructive" />
+                        <Trash2 className="text-action-primary" />
                       </Button>,
                     ],
                   };
@@ -228,7 +228,7 @@ export default function IsianStok({
                       setRows((rs) => rs.filter((x) => x.id !== r.id))
                     }
                   >
-                    <Trash2 className="text-destructive" />
+                    <Trash2 className="text-action-primary" />
                   </Button>
                 );
                 const namaSel = namaBarang(namaPilihan(b), galatBaris[r.id]);

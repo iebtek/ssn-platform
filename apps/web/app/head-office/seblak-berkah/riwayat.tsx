@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
-import { formatRupiah } from "@ssn/domain";
+import { formatNamaOrang, formatRupiah } from "@ssn/domain";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -53,7 +53,7 @@ export function RiwayatBerkah({ data, bulan, pilihBulan, menyegarkan }: {
     return {
       id,
       sel: [
-        <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{pertama.nama}</TeksSel>,
+        <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(pertama.nama)}</TeksSel>,
         ...data.voucher.map((v) => {
           const h = hasil.find((h) => h.voucher === v.voucher);
           return h ? <LabelBerkah key={v.voucher} hasil={h} riwayat /> : "—";

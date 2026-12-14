@@ -1,7 +1,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@ssn/ui/components/button";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { labelTahap, muatPeriode, rupiahGaji, statusPerOrang, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
@@ -34,7 +34,7 @@ export function TutupPeriode({ data, buka, ubah, segarkan, selesai }: {
       <h3 className="font-semibold">{judul}</h3>
       <TabelKartuRingkas judul={judul} kolom={["Nama", "Status TF 1", "Status TF 2", "TF 1", "TF 2"]}
       kolomAngka={["TF 1", "TF 2"]}
-      rows={items.map(({ orang, tf1, tf2 }) => ({ id: orang.id, nama: orang.nama,
+      rows={items.map(({ orang, tf1, tf2 }) => ({ id: orang.id, nama: formatNamaOrang(orang.nama),
         sel: [
           ...[tf1, tf2].map((t, i) => <Status key={i} nilai={labelTahap(t)} rincian={t?.sebab}
             varian={!t ? "Belum diisi" : t.status === "dibayar" ? "Selesai" : "Menunggu"} />),

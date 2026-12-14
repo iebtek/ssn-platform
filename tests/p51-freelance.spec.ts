@@ -1,3 +1,4 @@
+import { formatNamaOrang } from "../packages/domain/src/hrd/nama";
 import { randomBytes, randomInt, randomUUID } from "node:crypto";
 import { execFileSync, spawn } from "node:child_process";
 import { mkdir } from "node:fs/promises";
@@ -61,7 +62,7 @@ type RegistriUji = {
 const test = dasar.extend<{ registri: RegistriUji }>({
   registri: async ({}, pakai) => {
     const kode = randomUUID().slice(0, 8);
-    const huruf = kode.replace(/[0-9]/g, (digit) => String.fromCharCode(71 + Number(digit)));
+    const huruf = formatNamaOrang(kode.replace(/[0-9]/g, (digit) => String.fromCharCode(71 + Number(digit))));
     const emailUji = alamatUji("qa-p51-" + kode);
     const crew = "P51-" + kode;
     const pelakuLain = crew + "-li";

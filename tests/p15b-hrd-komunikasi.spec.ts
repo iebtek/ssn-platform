@@ -1,3 +1,4 @@
+import { formatNamaOrang } from "../packages/domain/src/hrd/nama";
 import { buktiP45 } from "./p45-bukti";
 import { randomBytes, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -27,7 +28,7 @@ function sql(query: string) {
 
 async function daftarCrew({ kode, outletId, jabatan, petugas }: { kode: string; outletId: string; jabatan: string; petugas: string }) {
   const id = randomUUID(), sesi = randomUUID(), token = randomBytes(6).toString("hex");
-  const nama = "Karyawan Uji " + kode;
+  const nama = formatNamaOrang("Karyawan Uji " + kode);
   const pengajuan = randomUUID();
   sql(`begin;
     insert into auth.users(id,email,instance_id,aud,role,email_confirmed_at,created_at,updated_at,raw_app_meta_data,raw_user_meta_data,

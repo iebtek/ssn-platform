@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { Camera, CircleCheck } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -67,7 +68,7 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
           {url && /* eslint-disable-next-line @next/next/no-img-element */
             <img src={url} alt="Selfie untuk absen" className="size-20 shrink-0 rounded-lg object-cover lg:aspect-video lg:h-auto lg:max-h-64 lg:w-full lg:object-contain lg:bg-muted" />}
           <div className="min-w-0 space-y-2">
-            <p className="break-words font-medium">{subjek.nama}</p>
+            <p className="break-words font-medium">{formatNamaOrang(subjek.nama)}</p>
             <Button size="sm" variant="outline" onClick={bukaKamera} disabled={sibuk}><Camera aria-hidden />Ambil ulang</Button>
           </div>
         </div>
@@ -76,8 +77,8 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
         <Card className={kartuIsian}>
           <h2 className="font-semibold">Ringkasan</h2>
           <RincianAbsen baris={[
-            [wakil ? "Untuk" : "Nama", subjek.nama], ["Outlet", namaOutletAbsen(data)], [online ? "Jam server" : "Jam HP", jam],
-            ...(wakil ? [["Jenis", labelAbsen(jenis)], ["Oleh", data.nama]] as [string, string][] : []),
+            [wakil ? "Untuk" : "Nama", formatNamaOrang(subjek.nama)], ["Outlet", namaOutletAbsen(data)], [online ? "Jam server" : "Jam HP", jam],
+            ...(wakil ? [["Jenis", labelAbsen(jenis)], ["Oleh", formatNamaOrang(data.nama)]] as [string, string][] : []),
             ["Lokasi", lokasi ? <Status nilai={labelLokasi[lokasi]} varian={lokasi === "dalam_radius" ? "Selesai" : "Menunggu"} /> : "Memeriksa lokasi…"],
           ]} />
         </Card>

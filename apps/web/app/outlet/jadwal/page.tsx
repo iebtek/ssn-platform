@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Clock3 } from "lucide-react";
 import { db } from "@ssn/db";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
@@ -46,7 +46,7 @@ export default function JadwalCrewPage() {
       </p>}
       rows={(data?.anggota ?? []).map((orang) => ({ id: String(orang.id), sel: [
         <div key="nama">
-          <TeksSel className="max-w-32 font-medium" bukaSaatDiketuk>{orang.nama || "ID belum dikenali"}</TeksSel>
+          <TeksSel className="max-w-32 font-medium" bukaSaatDiketuk>{formatNamaOrang(orang.nama || "") || "ID belum dikenali"}</TeksSel>
           <span className="block text-xs text-muted-foreground">{orang.jabatan}</span>
         </div>,
         ...[...orang.pola].map((hari, i) => <TandaHari key={HARI_JADWAL[i]} nilai={hari} />),

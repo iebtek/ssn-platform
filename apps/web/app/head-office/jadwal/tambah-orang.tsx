@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "../../gaya/b/_ui/dialog";
@@ -44,7 +45,7 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk, 
         {konfirmasi ? <>
           <DialogHeader>
             <DialogTitle>Tambah orang dari Outlet lain?</DialogTitle>
-            <DialogDescription>{konfirmasi.nama} terdaftar di {namaOutlet(konfirmasi.outlet_asal)}.
+            <DialogDescription>{formatNamaOrang(konfirmasi.nama)} terdaftar di {namaOutlet(konfirmasi.outlet_asal)}.
               Penugasan ini masuk ke draf Jadwal {namaOutlet(outlet)}.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
@@ -64,7 +65,7 @@ export function TambahOrangJadwal({ calon, outlet, outletDaftar, tambah, sibuk, 
             cari={<Input type="search" aria-label="Cari karyawan" placeholder="Cari karyawan" value={cari}
               onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
             rows={calon.filter((orang) => orang.nama.toLowerCase().includes(kata) || orang.id.toLowerCase().includes(kata))
-              .map((orang) => ({ id: orang.id, sel: [orang.nama, orang.jabatan, labelOutletJadwal(orang.outlet_asal, outletDaftar)],
+              .map((orang) => ({ id: orang.id, sel: [formatNamaOrang(orang.nama), orang.jabatan, labelOutletJadwal(orang.outlet_asal, outletDaftar)],
                 aksi: <AksiBaris nama={orang.nama} jumlahMaks={1} tindakan={[{
                   nama: "Tambah", ikon: ikonAksi.tambah,
                   jalankan: () => orang.outlet_asal === outlet ? masukkan(orang) : aturKonfirmasi(orang),

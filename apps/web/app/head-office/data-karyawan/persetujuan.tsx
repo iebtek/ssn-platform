@@ -14,6 +14,7 @@ import { perluPengganti } from "../../_hrd/onboarding-data";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { hrd, labelPengajuan, namaOutlet, unduhFotoKaryawan } from "./data";
 import { bidang, IsianHrd, tampilkan, type Kunci } from "./isian";
+import { formatNamaOrang } from "@ssn/domain";
 
 export function FotoHrd({ label, jalur, buka, sibuk }: { label: string; jalur?: string | null; buka?: () => void; sibuk?: boolean }) {
   const [foto, setFoto] = useState<{ jalur: string; url?: string }>();
@@ -65,6 +66,7 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
   const belumPilih = Boolean(outletPengajuan && (pengganti.data == null || (opsiPengganti.length &&
     menggantikan !== "bukan_pengganti" && !opsiPengganti.some((k) => k.id === menggantikan))));
   const kandidat = data?.kandidat[0];
+  const nama = formatNamaOrang(String(data?.baru.nama_lengkap ?? data?.lama?.nama_lengkap ?? ""));
   const lokasi = namaOutlet(outlet.find((o) => o.id === data?.outlet_id));
   const lama = { ...data?.lama, ...data?.lama?.rahasia };
   const kolom = Object.entries(data?.baru ?? {}).filter(([k, nilai]) => k in bidang && nilai !== lama[k] &&
@@ -88,23 +90,23 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
       showCloseButton={data?.jenis !== "daftar_baru"}>
       <DialogHeader>
         <DialogTitle>{data?.jenis === "daftar_baru" ? (menolak ? "Tolak · " : "Setujui · ") + labelPengajuan[data.jenis]
-          : data ? [labelPengajuan[data.jenis], data.baru.nama_lengkap ?? data.lama?.nama_lengkap].filter(Boolean).join(" · ")
+          : data ? [labelPengajuan[data.jenis], nama].filter(Boolean).join(" · ")
           : "Persetujuan data karyawan"}</DialogTitle>
         <DialogDescription>{data ? "Dikirim karyawan " + new Date(data.dibuat_pada).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "Memuat pengajuan…"}</DialogDescription>
       </DialogHeader>
       {data && <>
         {data.jenis === "daftar_baru" && <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-2 text-sm">
-          <dt className="text-muted-foreground">Nama</dt><dd className="text-right font-medium">{data.baru.nama_lengkap}</dd>
+          <dt className="text-muted-foreground">Nama</dt><dd className="text-right font-medium">{nama}</dd>
           <dt className="text-muted-foreground">Outlet · Jabatan</dt>
           <dd className="text-right font-medium">{lokasi} · {data.baru.jabatan}</dd>
         </dl>}
         {!menolak && !!opsiPengganti.length && <div className="grid gap-2">
           <IsianHrd nama="Menggantikan *" anak={(id) => <div aria-describedby={idBantuan} role="group"><Pilihan id={id}
             value={menggantikan} ubah={setMenggantikan} placeholder="Pilih karyawan yang digantikan" disabled={sibuk}
-            opsi={[...opsiPengganti.map(({ id, nama }) => ({ label: nama, value: id })),
+            opsi={[...opsiPengganti.map(({ id, nama }) => ({ label: formatNamaOrang(nama), value: id })),
               { label: "Bukan pengganti", value: "bukan_pengganti" }]} /></div>} />
           <p id={idBantuan} className="text-xs text-muted-foreground">
-            {lokasi === "—" ? opsiPengganti[0].outlet_nama : lokasi} masih punya {opsiPengganti.length} karyawan keluar yang belum ada penggantinya: {daftarNama.format(opsiPengganti.map((k) => k.nama))}. Pilih salah satu, atau pilih &quot;Bukan pengganti&quot; bila ini posisi tambahan.
+            {lokasi === "—" ? opsiPengganti[0].outlet_nama : lokasi} masih punya {opsiPengganti.length} karyawan keluar yang belum ada penggantinya: {daftarNama.format(opsiPengganti.map((k) => formatNamaOrang(k.nama)))}. Pilih salah satu, atau pilih &quot;Bukan pengganti&quot; bila ini posisi tambahan.
           </p>
         </div>}
         {!menolak && outletPengajuan && pengganti.galat && <div className="grid gap-2">
@@ -112,7 +114,7 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
           <Button variant="outline" onClick={pengganti.segarkan}>Coba lagi</Button>
         </div>}
         {data.jenis === "hubungkan_akun" && <div className="grid gap-2 text-sm">
-          <p>Karyawan pilihan pendaftar<strong className="block">{kandidat?.nama_lengkap ?? "Pilihan sudah tidak tersedia."}</strong></p>
+          <p>Karyawan pilihan pendaftar<strong className="block">{kandidat?.nama_lengkap ? formatNamaOrang(kandidat.nama_lengkap) : "Pilihan sudah tidak tersedia."}</strong></p>
           <dl className="grid gap-2 sm:grid-cols-2">
             <div><dt>Gmail lama</dt><dd className="wrap-anywhere">{foto.data?.gmail_lama ?? "—"}</dd></div>
             <div><dt>Gmail baru</dt><dd className="wrap-anywhere">{foto.data?.gmail_baru ?? "—"}</dd></div>
@@ -126,8 +128,8 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
           <TableHeader><TableRow>{["Kolom","Sebelum","Sesudah"].map((k) => <TableHead key={k}>{k}</TableHead>)}</TableRow></TableHeader>
           <TableBody>{kolom.map(([k, nilai]) => <TableRow key={k}>
             <TableCell>{bidang[k as Kunci]}</TableCell>
-            <TableCell className="max-w-44 whitespace-normal wrap-break-word">{k.startsWith("foto") && lama[k] ? "Tersedia" : tampilkan(lama[k])}</TableCell>
-            <TableCell className="max-w-44 whitespace-normal wrap-break-word">{k.startsWith("foto") && nilai ? "Tersedia" : tampilkan(nilai)}</TableCell>
+            <TableCell className="max-w-44 whitespace-normal wrap-break-word">{k.startsWith("foto") && lama[k] ? "Tersedia" : tampilkan(lama[k], k as Kunci)}</TableCell>
+            <TableCell className="max-w-44 whitespace-normal wrap-break-word">{k.startsWith("foto") && nilai ? "Tersedia" : tampilkan(nilai, k as Kunci)}</TableCell>
           </TableRow>)}</TableBody>
         </Table>}
         {menolak ? <IsianHrd nama="Alasan penolakan *" anak={(id) => <>

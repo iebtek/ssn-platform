@@ -195,7 +195,7 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
                               <span id={awalanDeskripsi + k.id} hidden>{alasanHapus(k)}</span>
                             </>
                           ) : (
-                            <Button type="button" variant="ghost" size="icon-sm" className="text-destructive hover:text-destructive"
+                            <Button type="button" variant="ghost" size="icon-sm" className="text-action-primary hover:text-action-primary"
                               aria-label={"Hapus " + k.nama} title="Hapus" disabled={sibuk} onClick={() => {
                                 setCalonHapus(k);
                                 setKeteranganId(undefined);

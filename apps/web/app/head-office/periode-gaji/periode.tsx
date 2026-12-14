@@ -1,19 +1,17 @@
-import { useState, type ReactNode } from "react";
+import { useId, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
-import { BadgeDollarSign, ChevronDown, ChevronRight, CircleAlert, Clock3, Users } from "lucide-react";
+import { BadgeDollarSign, Check, ChevronDown, ChevronRight, CircleAlert, Clock3, Users } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { formatNumber, formatRupiah } from "@ssn/domain";
 import { bolehTutupGaji, langkahGaji, periodeGaji } from "../../../../../packages/domain/src/hrd/periode-gaji";
 import { peranTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
-import { Stepper } from "../../_hrd/absensi/stepper";
 import { alamatTransfer, statusPerOrang, urlPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
 import { useAkses } from "../../masuk/sesi";
-import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
-import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
+import { gradasiKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { AksiKartuRingkas, TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { Status } from "../../central-kitchen/_bersama/status";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan, opsiBulanKalender } from "../../central-kitchen/_bersama/pilih-bulan";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
@@ -26,9 +24,9 @@ const labelRentang = (awal: string, akhir: string) =>
   rentangHari.formatRange(new Date(awal + "T00:00:00Z"), new Date(akhir + "T00:00:00Z"));
 
 type RingkasanProps = {
-  data: PeriodeGajiTersaji; aksesAbsen: boolean; aksesTransfer: boolean; batasBanding: string; children: ReactNode;
+  data: PeriodeGajiTersaji; aksesAbsen: boolean; aksesTransfer: boolean; batasBanding: string;
 };
-function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding, children }: RingkasanProps) {
+function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: RingkasanProps) {
   const bayar = data.orang.map((k) => statusPerOrang(data, k.id));
   const { perluDicek, absenKosong, fotoBelum, bandingMenunggu, izinMenunggu } = data.temuan;
   const b = data.bulan.slice(0, 7);
@@ -67,27 +65,31 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding, child
       ikon: CircleAlert, catatan: "Tidak menahan langkah" },
   ];
   return <>
-    <div className="grid min-w-0 grid-cols-2 gap-3 xl:grid-cols-4
-      [&_[role=img]]:hidden [&_p.tabular-nums]:flex-wrap [&_p.tabular-nums]:whitespace-normal
-      [&_p.tabular-nums]:wrap-anywhere max-sm:[&_p.tabular-nums]:text-lg">
-      {kartu.map(({ judul, nilai, format, satuan, ikon: Ikon, catatan }) => <KartuRingkasHariIni
-        key={judul} kunci={"periode-gaji:" + judul} nilai={nilai} formatNilai={format} satuan={satuan}
-        judul={judul} ikon={<Ikon />} segmen={[]} diam selaluTerbuka>
-        <span className="block text-xs text-muted-foreground">{catatan}</span>
-      </KartuRingkasHariIni>)}
-    </div>
-    {children}
-    <section aria-labelledby="temuan-periode" className="grid min-w-0 gap-3 rounded-xl border bg-card p-4">
+    <section aria-label="Ringkasan periode" className={"rounded-xl border p-2 shadow-sm sm:p-3 " + gradasiKartuRingkas}>
+      <div className="grid min-w-0 grid-cols-2 gap-y-2 md:grid-cols-4">
+        {kartu.map(({ judul, nilai, format, satuan, ikon: Ikon, catatan }) => <section key={judul}
+          aria-label={judul} className="min-w-0 px-2 even:border-l md:border-l md:first:border-0 md:px-3">
+          <h2 className="flex items-start gap-1.5 text-xs font-semibold sm:text-sm">
+            <Ikon aria-hidden className="mt-0.5 size-4 shrink-0 text-primary" />{judul}
+          </h2>
+          <p className="break-words text-xl font-bold tabular-nums sm:text-2xl">
+            {format(nilai)}{satuan && <span className="ml-1 text-xs font-medium text-muted-foreground">{satuan}</span>}
+          </p>
+          <p className="text-xs text-muted-foreground">{catatan}</p>
+        </section>)}
+      </div>
+    </section>
+    <section aria-labelledby="temuan-periode" className="grid min-w-0 gap-2 rounded-xl border bg-card p-2 sm:p-3">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h2 id="temuan-periode" className="flex items-center gap-2 font-semibold">
           Temuan <span className="rounded-full bg-muted px-2 py-0.5 text-xs">{formatNumber(jenisTemuan)}</span>
         </h2>
-        <p className="text-sm text-muted-foreground">Peringatan, tidak menahan langkah · dihitung ulang tiap dibuka</p>
+        <p className="text-xs text-muted-foreground">Peringatan, tidak menahan langkah · dihitung ulang tiap dibuka</p>
       </header>
-      <TabelKartuRingkas judul="Temuan periode" kolom={["Temuan", "Jumlah"]} kolomAngka={["Jumlah"]}
+      <TabelKartuRingkas judul="Temuan periode" kolom={["Temuan", "Jumlah"]} kolomAngka={["Jumlah"]} kolomStatusHP="Jumlah" namaSebaris
         rows={temuan.map(({ nama, jumlah, href }, i) => {
           const { label, ket, satuan } = sumber[i]!;
-          return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-32 text-xs text-muted-foreground md:max-w-80" bukaSaatDiketuk>{ket}</TeksSel>,
+          return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-20 text-xs font-normal text-muted-foreground md:max-w-[min(34vw,32rem)]" bukaSaatDiketuk>{ket}</TeksSel>,
             sel: [jumlah === null ? "Belum tersedia"
               : <Status nilai={formatNumber(jumlah) + " " + satuan} varian={jumlah ? "Menunggu" : "Selesai"} />],
             aksi: href ? <AksiKartuRingkas href={href} label={"Buka sumber " + nama}>
@@ -102,14 +104,14 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const router = useRouter();
   const akses = useAkses();
   const [bukaTutup, aturBukaTutup] = useState(false);
-  const [pilihPeriode, aturPilihPeriode] = useState(false);
+  const [tahapanTerbuka, aturTahapan] = useState(false);
+  const idTahapan = useId();
   const riwayat = useSearchParams().get("ditutup");
   const peran = akses.status === "aktif" ? akses.peran : "";
   const aksesTransfer = peranTransfer(peran).baca;
   const aksesAbsen = peran !== "finance";
   const hari = hariIni();
   const bulanKini = hari.slice(0, 7);
-  const tahun = bulan.slice(0, 4);
   const periode = periodeGaji(bulan);
   const batasBanding = labelHari(periode.batasBanding.slice(0, 10)) + " · " + labelJamWIB(periode.batasBanding) + " WIB";
   const semuaDibayar = (tahap: 1 | 2) => !!data?.orang.length && data.orang.every((o) => {
@@ -124,7 +126,7 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const tujuan = alamatTransfer + "?bulan=" + bulan.slice(0, 7) + "&tahap=" + (langkah === 2 ? "2" : "1");
   const langkahIsi = [
     { judul: "Batas banding", keterangan: batasBanding,
-      penjelasan: "Banding absensi ditutup otomatis pada batas waktu periode ini." },
+      penjelasan: "Banding absensi ditutup otomatis " + batasBanding + "." },
     { judul: "TF 1", keterangan: "Dibayar " + labelHari(periode.tf1),
       penjelasan: "Finance mengunggah bukti per karyawan di Transfer karyawan. Setelah dibayar, TF 1 dibekukan. Selisih dikoreksi lewat Potongan lain di Tunjangan/Penyesuaian." },
     { judul: "TF 2", keterangan: "Dibayar " + labelHari(periode.tf2) + " · Payslip terbit per orang",
@@ -135,63 +137,76 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   const aktif = langkahIsi[langkah];
   const sedangTransfer = langkah === 1 || langkah === 2;
   function pindah(b: string) {
-    aturPilihPeriode(false);
     router.replace(urlPeriode(b + "-01"));
   }
-  const aksi = <section aria-label="Langkah aktif" className="flex min-w-0 flex-wrap items-center justify-between gap-4 rounded-xl border bg-card p-4">
-      <div className="grid min-w-0 flex-1 basis-72 gap-2">
-        {aktif && <p className="text-xs font-semibold uppercase text-primary">
-          Langkah {langkah + 1} dari {langkahIsi.length} · sekarang
-        </p>}
-        <div className="flex flex-wrap items-center gap-2">
-          <h2 className="font-semibold">{aktif?.judul ?? "Riwayat periode"}{sedangTransfer && " · dibayar " +
-            labelHari(langkah === 1 ? periode.tf1 : periode.tf2)}</h2>
-          {sedangTransfer && <Status nilai="Menunggu · Finance" varian="Menunggu" />}
-          {data?.ditutup && <Status nilai="Angka dikunci" varian="Final" />}
-        </div>
-        {aktif && <p className="text-sm text-muted-foreground">{aktif.penjelasan}</p>}
+  const aksi = <section aria-label="Langkah aktif" className="grid min-w-0 gap-2 rounded-xl border bg-card p-3">
+      <div className="flex items-center justify-between gap-2 sm:hidden">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-primary">
+          <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
+            {aktif ? langkah + 1 : <Check className="size-4" />}
+          </span>{aktif?.judul ?? "Ditutup"}
+        </span>
+        <button type="button" aria-controls={idTahapan} aria-expanded={tahapanTerbuka}
+          onClick={() => aturTahapan(!tahapanTerbuka)}
+          className="inline-flex min-h-8 shrink-0 items-center gap-1 text-sm font-medium text-primary">
+          4 tahap <ChevronDown aria-hidden className={tahapanTerbuka ? "size-4 rotate-180" : "size-4"} />
+        </button>
       </div>
-      <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
-        <Button variant={(sedangTransfer && aksesTransfer) || (langkah === 3 && bolehTutup) ? "outline" : "default"} asChild>
-          <Link href={urlPeriode(bulan, "rekap")}>Buka Rekap gaji</Link>
-        </Button>
-        {langkah > 0 && aksesTransfer && <Button variant={sedangTransfer ? "default" : "outline"} asChild>
-          <Link href={tujuan}>Buka Transfer karyawan</Link>
-        </Button>}
-        {langkah === 0 && aksesAbsen && <Button variant="outline" asChild>
-          <Link href={"/head-office/rekap-absen/?bulan=" + bulan.slice(0, 7) + "&tab=perlu-dicek"}>Buka Perlu dicek</Link>
-        </Button>}
-        {bolehTutup && <Button variant={langkah === 3 ? "default" : "outline"} onClick={() => aturBukaTutup(true)}>Tutup periode</Button>}
+      <ol id={idTahapan} aria-label="Tahapan periode gaji"
+        className={(tahapanTerbuka ? "grid " : "hidden ") + "gap-2 sm:grid sm:grid-cols-4 sm:gap-0 sm:divide-x"}>
+        {langkahIsi.map(({ judul, keterangan }, i) => <li key={judul} aria-current={i === langkah ? "step" : undefined}
+          className="flex min-w-0 items-center gap-2 sm:px-3 sm:first:ps-0 sm:last:pe-0">
+          <span className={"grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold " +
+            (i < langkah ? "bg-success/15 text-success" : i === langkah ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+            {i < langkah ? <Check aria-label="Selesai" className="size-4" /> : i + 1}
+          </span>
+          <span className="min-w-0 text-xs">
+            <strong className={i === langkah ? "text-primary" : undefined}>{judul}</strong>
+            <span className="block text-muted-foreground">{keterangan}</span>
+          </span>
+        </li>)}
+      </ol>
+      <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-t pt-2">
+        <div className="grid min-w-0 flex-1 basis-52 gap-1">
+          <h2 className="sr-only">{aktif?.judul ?? "Riwayat periode"}{sedangTransfer && " · dibayar " +
+            labelHari(langkah === 1 ? periode.tf1 : periode.tf2)}</h2>
+          {aktif && <p className="text-xs text-muted-foreground">
+            <strong className="text-foreground">Langkah {langkah + 1} dari {langkahIsi.length}</strong>
+            {" · "}{aktif.penjelasan}
+          </p>}
+          {sedangTransfer && <span><Status nilai="Menunggu · Finance" varian="Menunggu" /></span>}
+          {data?.ditutup && <span><Status nilai="Angka dikunci" varian="Final" /></span>}
+        </div>
+        <div className="flex flex-wrap gap-2 max-sm:w-full max-sm:[&>*]:flex-1">
+          <Button variant={(sedangTransfer && aksesTransfer) || (langkah === 3 && bolehTutup) ? "outline" : "default"} asChild>
+            <Link href={urlPeriode(bulan, "rekap")}>Buka Rekap gaji</Link>
+          </Button>
+          {langkah > 0 && aksesTransfer && <Button variant={sedangTransfer ? "default" : "outline"} asChild>
+            <Link href={tujuan}>Buka Transfer karyawan</Link>
+          </Button>}
+          {langkah === 0 && aksesAbsen && <Button variant="outline" asChild>
+            <Link href={"/head-office/rekap-absen/?bulan=" + bulan.slice(0, 7) + "&tab=perlu-dicek"}>Buka Perlu dicek</Link>
+          </Button>}
+          {bolehTutup && <Button variant={langkah === 3 ? "default" : "outline"} onClick={() => aturBukaTutup(true)}>Tutup periode</Button>}
+        </div>
       </div>
     </section>;
   return <>
-    <header className="flex flex-wrap items-start justify-between gap-3">
-      <div className="grid gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className={judulHalaman}>Periode {labelBulan(bulan.slice(0, 7))}</h1>
-          {data?.ditutup && <Status nilai="Ditutup" varian="Final" />}
-        </div>
-        <p className="text-sm text-muted-foreground">Absen {labelRentang(periode.bulan, periode.akhir)} · langkah gaji{" "}
-          {labelRentang(periode.berikutnya, periode.tf2)}{data && " · " + formatNumber(data.orang.length) + " karyawan"}</p>
+    <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1">
+      <div className="flex flex-wrap items-center gap-2">
+        <h1 className={judulHalaman}>Periode gaji</h1>
+        {data?.ditutup && <Status nilai="Ditutup" varian="Final" />}
       </div>
-      <Popover open={pilihPeriode} onOpenChange={aturPilihPeriode}>
-        <PopoverTrigger render={<Button variant="outline">Periode lain <ChevronDown aria-hidden /></Button>} />
-        <PopoverContent align="end" aria-label="Pilih periode gaji">
-          <Pilihan label="Bulan periode" value={bulan.slice(0, 7)} ubah={pindah}
-            opsi={Array.from({ length: 12 }, (_, i) => tahun + "-" + String(i + 1).padStart(2, "0"))
-              .filter((b) => b <= bulanKini).reverse().map((b) => ({ value: b, label: labelBulan(b) }))} />
-          <Pilihan label="Tahun periode" value={tahun}
-            ubah={(t) => pindah(t === bulanKini.slice(0, 4) ? bulanKini : t + bulan.slice(4, 7))}
-            opsi={Array.from({ length: Number(bulanKini.slice(0, 4)) - 1899 }, (_, i) => String(Number(bulanKini.slice(0, 4)) - i))
-              .map((t) => ({ value: t, label: t }))} />
-        </PopoverContent>
-      </Popover>
+      <PilihBulan label="Bulan periode" nilai={bulan} opsi={opsiBulanKalender("1900-01", bulanKini)}
+        ubah={(nilai) => pindah(nilai.slice(0, 7))} align="end" />
+      <p className="col-span-full text-xs text-muted-foreground sm:text-sm">Absen {labelRentang(periode.bulan, periode.akhir)} · langkah gaji{" "}
+        {labelRentang(periode.berikutnya, periode.tf2)}{data && " · " + formatNumber(data.orang.length) + " karyawan"}</p>
     </header>
     {bulanValid(riwayat) && <p role="status" className="rounded-lg border p-3">
       Periode {labelBulan(riwayat)} ditutup. <Link href={urlPeriode(riwayat + "-01")} className="text-primary underline">Buka riwayat</Link>
     </p>}
-    <Stepper langkah={langkahIsi} aktif={langkah} />
-    {data ? <RingkasanPeriode data={data} aksesAbsen={aksesAbsen} aksesTransfer={aksesTransfer} batasBanding={batasBanding}>{aksi}</RingkasanPeriode> : aksi}
+    {aksi}
+    {data && <RingkasanPeriode data={data} aksesAbsen={aksesAbsen} aksesTransfer={aksesTransfer} batasBanding={batasBanding} />}
     {data && bolehTutup && <TutupPeriode data={data} buka={bukaTutup} ubah={aturBukaTutup} segarkan={segarkan}
       selesai={() => {
         aturBukaTutup(false);
