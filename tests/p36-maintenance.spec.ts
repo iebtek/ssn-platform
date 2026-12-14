@@ -235,7 +235,10 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await expect(heading(man, "Maintenance")).toBeVisible();
     await gambar(man, "mtDet2");
     await man.getByRole("button", { name: "Sesuai", exact: true }).click();
-    await man.getByRole("dialog", { name: /^Sesuai/ }).getByRole("button", { name: "Sesuai", exact: true }).click();
+    const setuju = man.getByRole("dialog", { name: "Sesuai · 1 laporan" });
+    await expect(setuju.getByText("Tandai hasil kerja ini sebagai terverifikasi.", { exact: true })).toBeVisible();
+    await buktiVisualP91(man, info, "maintenance-satu-laporan", setuju);
+    await setuju.getByRole("button", { name: "Sesuai", exact: true }).click();
     await expect(man.getByText("Verifikasi tersimpan.")).toBeVisible();
     await expect(tabel.getByRole("row").filter({ hasText: aset })).toContainText("Terverifikasi");
     await teknisi.reload();

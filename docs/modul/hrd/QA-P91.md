@@ -158,3 +158,7 @@ Typecheck, lint, unit, dan build terakhir lulus. Lint mencatat tiga peringatan l
 2. **Aturan PO.** Lulus 41/41 pgTAP, termasuk penolakan Purchasing bukan pembuat, Inventory, tanggal lampau, alamat lain kosong, dan tujuan tak dikenal. Rencana Draf pembuat tetap utuh setelah dua penolakan akses. Lima penolakan baru di tes juga lulus pada skema sebelumnya karena aturan server sudah berlaku.
 
 3. **Nama outlet panjang.** Sebelum perubahan, tepi kanan status mencapai x=601,91 px pada HP 360. Setelah perubahan, nama tampil satu baris dengan elipsis pada lebar 128 px dan pil Status selesai di x=298,84, di dalam tepi area tabel x=326 tanpa gulir samping. Formulir berakhir di x=344. Chromium dan WebKit 360 lulus, begitu juga pemeriksaan batas formulir di Chromium 1280. Tabel laptop menyediakan gulir mendatar untuk melihat sisa kolom pada contoh nama panjang ini. [Ukuran](qa-screenshot/p91/tinjauan-kedua/ukuran-checkpoint.json) · [Tangkapan terang dan gelap](qa-screenshot/p91/tinjauan-kedua/)
+
+4. **Dialog Maintenance.** Chromium 360 gagal pada build lama yang masih mencantumkan “laporan terpilih”. Alur P36 lulus pada tiga profil setelah pembaruan, termasuk memastikan laporan berubah menjadi Terverifikasi. [Tangkapan dialog terang dan gelap](qa-screenshot/p91/tinjauan-kedua/)
+
+Putaran akhir lulus 3.519 pgTAP dalam 92 berkas dan 31 skenario browser. Dua pengulangan transaksi dilewati sesuai profil. Typecheck, lint, unit, dan build juga lulus. Lint mencatat tiga peringatan lama. CI setelah push, perangkat fisik, dan login Google belum diverifikasi.

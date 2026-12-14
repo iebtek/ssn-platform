@@ -83,3 +83,7 @@ Pemeriksaan cabang terakhir mencakup typecheck, lint, unit, build dan 51 regresi
 2. **Pengambilan PO.** Tes pgTAP memanggil `ck_simpan_po` dengan data PO valid untuk menguji dua penolakan peran dan tiga penolakan data. Tes juga membaca kembali rencana Draf milik pembuat setelah percobaan ditolak.
 
 3. **Nama pada kartu.** Tombol nama Checkpoint mengikuti batas lebar nama teks biasa pada kartu HP. Formulir Catat tiba memakai pola `min-w-0` dari kolom Rute hari ini di sebelahnya agar label pilihan yang panjang tetap muat. Checkpoint memakai aksi nama pada tabel kartu bersama. Hub mencatat aturan pemotongan ini.
+
+4. **Verifikasi Maintenance.** Dialog Sesuai dipakai pada satu laporan dari detail, daftar, atau kartu ringkasan. Teks kini menyebut hasil kerja yang sedang dibuka.
+
+Commit tinjauan kedua berurutan dari butir 1 sampai 4, mulai a903caf8, f0fbe0d1, 450684d3, lalu commit Rapikan teks verifikasi satu laporan Maintenance. Pengujian berat dimulai setelah C#1 menyelesaikan tujuh sampel pengukuran P88. Semua tes memakai jalur C#3.

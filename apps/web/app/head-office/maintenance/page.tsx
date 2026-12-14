@@ -127,7 +127,7 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
       <DialogHeader><DialogTitle>{pilihan.jenis} · 1 laporan</DialogTitle>
         <DialogDescription>{pilihan.jenis === "Koreksi" ? "Pilih status akhir dan isi alasan."
           : pilihan.jenis === "Belum sesuai" ? "Isi alasan hasil pengerjaan perlu diperbaiki."
-            : "Tandai hasil kerja pada laporan terpilih sebagai terverifikasi."}</DialogDescription>
+            : "Tandai hasil kerja ini sebagai terverifikasi."}</DialogDescription>
       </DialogHeader>
       {pilihan.jenis === "Koreksi" && <Pilihan label="Status akhir" value={koreksi} ubah={setKoreksi}
         placeholder="Pilih status akhir" disabled={sibuk}
