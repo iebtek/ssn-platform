@@ -17,6 +17,7 @@ const cli = resolve("node_modules/.bin/supabase");
 const keluar = "pipe";
 const bandingBaru = process.argv.includes("--banding-baru");
 const ubahHariKoreksi = process.argv.includes("--hari-koreksi-berubah");
+const pindahOutlet = process.argv.includes("--pindah-outlet");
 const bulanBuka = "2025-05-01";
 const bulanTutup = "2025-06-01";
 const kode = randomUUID().slice(0, 8);
@@ -31,6 +32,7 @@ const endpoint = urlLokal + "/functions/v1/periode-gaji";
 let edge;
 let vaultUji = false;
 let dataUji = false;
+let jamUji = false;
 let hapusSesiHrd;
 let idHrd;
 
@@ -57,8 +59,13 @@ function isiLama(bulan) {
   return tampilkanRekap(snapshot, sumber.overlay, null, null).orang.filter((orang) => pegawai.includes(orang.id))
     .map((orang) => {
       const isi = bekukanPayslip(orang);
-      assert.ok(isi?.hasil.komponen.dendaAtribut > 0, "Fixture harus memakai denda atribut lama nonnol.");
-      assert.ok(isi.hasil.komponen.dendaTelat > 0, "Fixture juga harus memiliki denda telat.");
+      assert.ok(isi);
+      if (pindahOutlet && orang.id === pegawai[0]) {
+        assert.equal(isi.hasil.komponen.dendaAtribut, 0, "Slip CK asli tanpa denda atribut.");
+      } else {
+        assert.ok(isi.hasil.komponen.dendaAtribut > 0, "Fixture harus memakai denda atribut lama nonnol.");
+        assert.ok(isi.hasil.komponen.dendaTelat > 0, "Fixture juga harus memiliki denda telat.");
+      }
       return isi;
     });
 }
@@ -192,13 +199,15 @@ try {
     with fixture(id,akun,alamat) as (values ${identitas})
     insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
       select id,akun::uuid,'01','Crew Uji Penjadwal','Staff',true,true,date '2025-01-01' from fixture;
-    update hrd.karyawan set skema_manual='probation' where id=${sqlLiteral(pegawai[1])};
+    update hrd.karyawan set skema_manual='probation',jabatan=${sqlLiteral(pindahOutlet ? "SPV" : "Staff")}
+      where id=${sqlLiteral(pegawai[1])};
+    ${pindahOutlet ? `update hrd.karyawan set outlet_id='00' where id=${sqlLiteral(pegawai[0])};` : ""}
     insert into hrd.gaji_tarif_umum(berlaku_mulai,outlet,ck)
     values (date '2025-04-01',
       '{"tarif_jam":4000,"transport_harian":4000,"uang_makan_harian":10000,"lembur_harian":10000,"tunjangan_spv":250000,"tunjangan_wakil_spv":150000,"denda_atribut":5000}',
       '{"tarif_jam":5000,"transport_harian":7500,"lembur_jam":6500}');
     insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
-      select gen_random_uuid(),jenis,k.id,k.id,'01',b+hari,((b+hari)+pukul) at time zone 'Asia/Jakarta',
+      select gen_random_uuid(),jenis,k.id,k.id,k.outlet_id,b+hari,((b+hari)+pukul) at time zone 'Asia/Jakarta',
         ((b+hari)+pukul) at time zone 'Asia/Jakarta',false,'dalam_radius',k.akun_id||'/foto-uji-'||b||'-'||hari||'-'||jenis||'.jpg',false
       from hrd.karyawan k cross join (values (date '${bulanBuka}'),(date '${bulanTutup}')) bulan(b)
       cross join generate_series(1,3) hari cross join (values ('masuk',time '10:05'),('pulang',time '21:45')) jam(jenis,pukul)
@@ -242,7 +251,7 @@ try {
       sql(`insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal) values ('${bulan}',${karyawan},${tf1}) on conflict do nothing;
         insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
           values ('${bulan}',${karyawan},1,'dibayar','${tanggalTf1} 12:00+07',${tf1});`);
-      if (baris.id === pegawai[1]) {
+      if (baris.id === pegawai[1] || pindahOutlet) {
         sql(`insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
           values ('${bulan}',${karyawan},2,'dibayar','${tanggalTf2} 12:00+07',${tf2});`);
       }
@@ -280,7 +289,59 @@ try {
     commit;`);
   vaultUji = true;
 
-  if (bandingBaru || ubahHariKoreksi) {
+  if (pindahOutlet) {
+    await mulaiEdge(false);
+    await bacaPeriode();
+    assert.deepEqual(bacaSlip(), awal);
+    const ckKeOutlet = sqlLiteral(pegawai[0]);
+    const outletKeCk = sqlLiteral(pegawai[1]);
+    sql(`update hrd.karyawan set outlet_id='02',jabatan='SPV' where id=${ckKeOutlet};
+      update hrd.karyawan set outlet_id='00',jabatan='Staff' where id=${outletKeCk};`);
+    // Buat jam historis tidak cocok hanya untuk slip Outlet lama. Jam CK
+    // aktif dan jam Outlet tujuan masih valid bagi kedua karyawan.
+    sql(`insert into hrd.jam_kerja_outlet(outlet_id,berlaku_mulai,jam_masuk,jam_pulang,
+      toleransi_telat_menit,batas_pulang_cepat_menit,mode_lembur,nominal_lembur)
+      select '01',date '${bulanBuka}',jam_masuk,jam_pulang,toleransi_telat_menit,
+        batas_pulang_cepat_menit,'per_jam',nominal_lembur
+      from hrd.jam_kerja_efektif('01',date '${bulanBuka}');`);
+    jamUji = true;
+    const hapusJam = () => sql(`delete from hrd.jam_kerja_outlet where (outlet_id,berlaku_mulai)=('01','${bulanBuka}');`);
+    assert.equal(await simpanPenyesuaian(pegawai[0], 0, 2000, "Bonus uji CK ke Outlet"), 1);
+    const bacaSaatGalat = await bacaPeriode();
+    assert.equal(bacaSaatGalat.slip[pegawai[0]].versi, 2);
+    assert.equal(bacaSaatGalat.slip[pegawai[0]].isi.outlet_id, "02");
+    assert.equal(bacaSaatGalat.slip[pegawai[0]].isi.hasil.komponen.bonus, 2000);
+    assert.equal(bacaSaatGalat.slip[pegawai[1]].versi, 1);
+    assert.equal(await simpanPenyesuaian(pegawai[0], 1, 3000, "Bonus uji cron"), 2);
+    await siklus();
+    const hasilCron = bacaSlip().filter(({ bulan, versi }) => bulan === bulanBuka && versi > 1);
+    assert.deepEqual(hasilCron.map(({ karyawan, versi }) => [karyawan, versi]), [[pegawai[0], 2], [pegawai[0], 3]]);
+    const saatGalat = await bacaPeriode();
+    assert.equal(saatGalat.slip[pegawai[0]].versi, 3);
+    assert.equal(saatGalat.slip[pegawai[0]].isi.hasil.komponen.bonus, 3000);
+    assert.equal(saatGalat.slip[pegawai[1]].versi, 1);
+    assert.equal(bacaLonceng(), loncengAwal + 2);
+    hapusJam();
+    jamUji = false;
+    const aktif = await bacaPeriode();
+    const slipPindah = aktif.slip[pegawai[1]];
+    assert.equal(slipPindah.versi, 2, "Slip Outlet lama harus bisa diverifikasi sesudah pindah ke CK.");
+    assert.equal(slipPindah.isi.outlet_id, "00");
+    assert.equal(slipPindah.isi.jabatan, "Staff");
+    assert.equal(slipPindah.isi.hasil.komponen.dendaAtribut, historis.dendaAtribut);
+    assert.equal(slipPindah.isi.dasarKoreksiTf2, aktif.orang.find(({ id }) => id === pegawai[1]).koreksiTf2);
+    assert.equal(slipPindah.isi.rincianTf1Beku.dendaAtribut, historis.dendaAtribut);
+    assert.equal(slipPindah.isi.nominalTercatat.tf1, awalBayar.nominalTercatat.tf1);
+    assert.equal(bacaLonceng(), loncengAwal + 3);
+    const setelahPindah = bacaSlip();
+    await siklus();
+    assert.deepEqual(bacaSlip(), setelahPindah);
+    assert.deepEqual(setelahPindah.filter(({ versi }) => versi === 1), awal);
+    assert.equal(bayar(), bayarAwal);
+    assert.equal((await periode("tutup", bulanBuka, aktif.tanda)).status, 200);
+    assert.deepEqual(bacaSlip(), setelahPindah);
+    console.log("P88 lulus: perpindahan CK ↔ Outlet, bukti historis dan isolasi galat pada baca serta cron.");
+  } else if (bandingBaru || ubahHariKoreksi) {
     await mulaiEdge(false);
     const sebelumBanding = await bacaPeriode();
     assert.deepEqual(bacaSlip(), awal);
@@ -437,6 +498,7 @@ try {
   }
 } finally {
   if (edge?.exitCode === null) edge.kill();
+  if (jamUji) sql(`delete from hrd.jam_kerja_outlet where (outlet_id,berlaku_mulai)=('01','${bulanBuka}');`);
   if (vaultUji) sql(`delete from vault.secrets where name in (${daftarSql(namaVault)});`);
   if (dataUji) sql(`
     begin;

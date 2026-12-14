@@ -48,24 +48,27 @@ async function siapkanRevisiPayslip(periode: ReturnType<typeof tampilkanRekap>, 
   type HariHistoris = SumberGaji["orang"][number]["hari"];
   const historis: Record<string, { versi: number; hari: HariHistoris }> = perluHistoris
     ? await rpc("hrd_p58_hari_historis", { p_bulan: periode.bulan }) : {};
-  const orangHistoris = sumber.orang.flatMap((o) => historis[o.id] && tarifHistoris.has(o.id)
-    ? [{ ...o, hari: historis[o.id].hari }] : []);
   const verifikasi = new Map<string, { versi: number; denganAtribut: number; tanpaAtribut: number }>();
-  if (orangHistoris.length) {
-    const sumberHistoris = { ...sumber, orang: orangHistoris };
-    const dengan = siapkanRekapGaji(periode.bulan, sumberHistoris, overlay, "pembanding-slip-lama", tarifHistoris);
-    const tanpa = siapkanRekapGaji(periode.bulan, sumberHistoris, overlay);
-    const komponenPokok = ["hadir", "jamReguler", "gajiBruto", "kejadianTelat", "dendaTelat",
-      "kejadianAtribut", "dendaAtribut", "gajiPokokBersih", "fraksiTf1", "tf1", "sisaGajiPokok"] as const;
-    for (const o of dengan.orang) {
-      const resmi = periode.slip[o.id];
-      const tanpaAtribut = tanpa.orang.find((a) => a.id === o.id);
-      const hitung = o.hasil;
-      const tersimpan = resmi?.isi.hasil;
-      if (!resmi || historis[o.id].versi !== resmi.versi || !hitung || !tersimpan || !tanpaAtribut?.hasil
-        || hitung.skema !== tersimpan.skema || (o.koreksiTf2 ?? 0) !== (resmi.isi.koreksiTf2 ?? 0)
+  const komponenPokok = ["hadir", "jamReguler", "gajiBruto", "kejadianTelat", "dendaTelat",
+    "kejadianAtribut", "dendaAtribut", "gajiPokokBersih", "fraksiTf1", "tf1", "sisaGajiPokok"] as const;
+  for (const orang of sumber.orang) {
+    const bukti = historis[orang.id];
+    const resmi = periode.slip[orang.id];
+    if (!bukti || !resmi || bukti.versi !== resmi.versi || !tarifHistoris.has(orang.id)) continue;
+    const { outlet_id, outlet, jabatan } = resmi.isi;
+    const sumberHistoris = { ...sumber, orang: [{ ...orang, outlet_id, outlet, jabatan, hari: bukti.hari }] };
+    try {
+      const [dengan] = siapkanRekapGaji(periode.bulan, sumberHistoris, overlay, "pembanding-slip-lama", tarifHistoris).orang;
+      const [tanpa] = siapkanRekapGaji(periode.bulan, sumberHistoris, overlay).orang;
+      const hitung = dengan?.hasil;
+      const tersimpan = resmi.isi.hasil;
+      if (!hitung || !tersimpan || !tanpa?.hasil
+        || hitung.skema !== tersimpan.skema || (dengan.koreksiTf2 ?? 0) !== (resmi.isi.koreksiTf2 ?? 0)
         || !komponenPokok.every((k) => hitung.komponen[k] === tersimpan.komponen[k])) continue;
-      verifikasi.set(o.id, { versi: resmi.versi, denganAtribut: o.koreksiTf2 ?? 0, tanpaAtribut: tanpaAtribut.koreksiTf2 ?? 0 });
+      verifikasi.set(orang.id, { versi: resmi.versi, denganAtribut: dengan.koreksiTf2 ?? 0, tanpaAtribut: tanpa.koreksiTf2 ?? 0 });
+    } catch {
+      // Bukti yang gagal dihitung tetap kosong. P58 menahan slip ini saja.
+      continue;
     }
   }
 

@@ -238,3 +238,6 @@ Cadangan tinggi pada wadah TabelCK kini berlaku saat jumlah baris memerlukan pag
 ### CI 49224637073 · Isian angka Rencana Produksi
 
 Tes angka kini menargetkan tombol **Buat Rencana** di kepala daftar. Saat daftar kosong, panel kosong juga menyediakan tombol dengan nama dan tindakan yang sama.
+
+### BUG-39 · Pindah Outlet dan CK
+Rekonstruksi P58 memakai outlet dan jabatan pada slip resmi bersama hari historis dari SQL. Hitungan aktif tetap memakai identitas karyawan saat ini. Kegagalan hitung historis satu karyawan membiarkan bukti slip itu kosong. P58 tetap memeriksa versi, skema, koreksi dan komponen yang tersimpan sebelum menerima bukti.

@@ -170,3 +170,6 @@ Sesudah perbaikan, dua tes pada daftar kosong lulus tiga kali di Chromium 1280. 
 
 ### Lingkungan
 - Belum ada uji kamera, GPS, iPhone, Google atau akun nyata. Tes lokal memakai data sintetis. Pratinjau cabang dan CI berada di luar putaran uji lokal.
+
+### BUG-39 · Pindah Outlet dan CK
+`tests/p88-penjadwal-slip.mjs --pindah-outlet` mereproduksi HTTP 500 pada baca periode dengan Edge awal. Setelah perbaikan, slip Outlet yang telah dibayar dengan denda atribut dan Banding terverifikasi saat karyawan pindah ke CK. Slip CK asli juga bisa direvisi saat pindah ke Outlet. Jam historis sintetis yang tidak cocok menahan slip satu karyawan, sementara baca dan cron menerbitkan bonus karyawan lain. Pengujian memeriksa TF 1 beku, denda historis, riwayat, nominal transfer, lonceng dan Tutup periode.
