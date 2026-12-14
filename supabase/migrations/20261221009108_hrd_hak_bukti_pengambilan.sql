@@ -62,7 +62,8 @@ begin
   end if;
   select hrd.isian_ambil_dokumen(a,d) into info from hrd.ambil_barang a
     join hrd.dokumen_ambil d on d.id=a.faktur_id and not d.dari_po
-    where a.faktur_id=f.id and d.status<>'Draf';
+    where a.faktur_id=f.id and (d.status<>'Draf' or public.peran_saya()='owner'
+      or (public.peran_saya()='purchasing' and d.dibuat_oleh=auth.uid()));
   hak:=info is not null and f.status='Diterima' and
     (public.peran_saya()='owner' or (public.peran_saya()='purchasing' and f.dibuat_oleh=auth.uid()));
   if info is null and id_po is not null then

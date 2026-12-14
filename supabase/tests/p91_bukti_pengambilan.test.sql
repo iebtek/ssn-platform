@@ -23,14 +23,16 @@ insert into ck.purchase_order(id,nomor,tanggal,status,dibuat_oleh)
 values(pg_temp.uid('po'),'P91-PO-BUKTI',current_date,'Menunggu',pg_temp.uid('pembuat-po'));
 insert into ck.faktur(id,nomor,tanggal,status,sumber,po_id,dibuat_oleh)
 values(pg_temp.uid('faktur'),'P91-FP-TERKAIT',current_date,'Diterima','PO',pg_temp.uid('po'),pg_temp.uid('pembuat-faktur')),
-  (pg_temp.uid('lama'),'P91-FP-BUKTI',current_date,'Diterima','Tanpa PO',null,pg_temp.uid('pembuat-faktur'));
+  (pg_temp.uid('lama'),'P91-FP-BUKTI',current_date,'Diterima','Tanpa PO',null,pg_temp.uid('pembuat-faktur')),
+  (pg_temp.uid('draf'),'P91-FP-DRAF',current_date,'Draf','Tanpa PO',null,pg_temp.uid('pembuat-faktur'));
 
 insert into storage.objects(bucket_id,name)
 values('hrd-logistik',pg_temp.foto('po')),('hrd-logistik',pg_temp.foto('lama'));
 insert into hrd.ambil_barang(po_id,faktur_id,tanggal,outlet_id,status,foto,lintang,bujur,keterangan,alasan_koreksi,alasan_lokasi)
 values
   (pg_temp.uid('po'),null,current_date,'00','Menunggu konfirmasi',pg_temp.foto('po'),1,2,'Bukti uji PO','Koreksi uji PO',null),
-  (null,pg_temp.uid('lama'),current_date,'00','Menunggu konfirmasi',pg_temp.foto('lama'),null,null,'Bukti uji Faktur','Koreksi uji Faktur','Alasan uji');
+  (null,pg_temp.uid('lama'),current_date,'00','Menunggu konfirmasi',pg_temp.foto('lama'),null,null,'Bukti uji Faktur','Koreksi uji Faktur','Alasan uji'),
+  (null,pg_temp.uid('draf'),current_date,'00','Menunggu',null,null,null,null,null,null);
 
 create function pg_temp.po() returns jsonb language sql as $$
   select hrd_pengambilan_po(jsonb_build_object('id',pg_temp.uid('po')))
@@ -55,7 +57,10 @@ select ok(pg_temp.tanpa_bukti(pg_temp.po()),'Purchasing lain hanya melihat ringk
 select ok(pg_temp.tanpa_bukti(pg_temp.faktur('faktur')),'Purchasing lain hanya melihat ringkasan Faktur dari PO');
 select ok(not hrd_boleh_baca_foto_logistik(pg_temp.foto('lama')),'Pembaca Faktur lain tidak berhak melihat foto lama');
 
+select is(pg_temp.faktur('draf')#>'{pengambilan}','null'::jsonb,'Purchasing lain tidak membuka tugas Draf Faktur lama');
 select pg_temp.sebagai('pembuat-faktur');
+select is(pg_temp.faktur('draf')#>>'{pengambilan,faktur_id}',pg_temp.uid('draf')::text,'Pembuat Faktur masih dapat membaca tugas Draf lama');
+select is(pg_temp.faktur('draf')->>'boleh_putus','false','Tugas Faktur lama belum bisa diputuskan selagi Draf');
 select ok(pg_temp.tanpa_bukti(pg_temp.faktur('faktur')),'Pembuat Faktur tidak mewarisi hak bukti pembuat PO');
 select is(pg_temp.faktur('faktur')->>'boleh_putus','false','Faktur dari PO hanya untuk dibaca');
 select ok(not hrd_boleh_baca_foto_logistik(pg_temp.foto('po')),'Pembuat Faktur tidak diberi foto PO');
