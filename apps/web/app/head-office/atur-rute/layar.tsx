@@ -1,7 +1,7 @@
 "use client";
 
+import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useState } from "react";
-import { Input } from "@ssn/ui/components/input";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -66,9 +66,9 @@ function EditRute({ edit, data, tutup, selesai }: {
           </label>)}
         </fieldset>}
         {perluJam && <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-1 text-sm">Batas berangkat<Input type="time" value={berangkat} onChange={(e) => setBerangkat(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">Batas berangkat<PilihJam value={berangkat} ubah={setBerangkat} /></label>
           {tiba.map((nilai,i) => <label key={i} className="grid gap-1 text-sm">Tiba {i+1}
-            <Input type="time" value={nilai} onChange={(e) => setTiba((lama) => lama.map((v,j) => j === i ? e.target.value : v))} />
+            <PilihJam value={nilai} ubah={(jam) => setTiba((lama) => lama.map((v,j) => j === i ? jam : v))} />
           </label>)}
         </div>}
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}

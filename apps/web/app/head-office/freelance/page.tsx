@@ -1,5 +1,6 @@
 "use client";
 
+import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { Suspense, useState, type FormEvent } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
@@ -81,8 +82,7 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
       <form className="grid gap-4" onSubmit={simpan}>
         {manual && <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <Isian label="Tanggal pulang"><PilihTanggal nilai={tanggal} ubah={setTanggal} disabled={sibuk} /></Isian>
-          <Isian label="Jam pulang (WIB)"><Input type="time" value={jam} required
-            onChange={(e) => setJam(e.target.value)} disabled={sibuk} /></Isian>
+          <Isian label="Jam pulang (WIB)"><PilihJam value={jam} required ubah={setJam} disabled={sibuk} /></Isian>
         </div>}
         <Isian label={manual ? "Alasan pulang manual" : alasanWajib ? "Alasan penolakan" : "Catatan"}>
           <Textarea maxLength={500} required={alasanWajib} value={catatan}

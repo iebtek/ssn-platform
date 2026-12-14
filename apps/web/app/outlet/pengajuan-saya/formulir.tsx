@@ -1,5 +1,6 @@
 "use client";
 
+import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
 import { Input } from "@ssn/ui/components/input";
@@ -144,8 +145,8 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
           }} /></Isian>
           {izin && <Isian label="Sampai"><PilihTanggal nilai={sampai || tanggal} ubah={setSampai} /></Isian>}
           {izin && rincian === "masuk_sebagian" && <>
-            <Isian label="Jam masuk"><Input type="time" value={masuk} onChange={(e) => setMasuk(e.target.value)} /></Isian>
-            <Isian label="Jam pulang"><Input type="time" value={pulang} onChange={(e) => setPulang(e.target.value)} /></Isian>
+            <Isian label="Jam masuk"><PilihJam value={masuk} ubah={setMasuk} /></Isian>
+            <Isian label="Jam pulang"><PilihJam value={pulang} ubah={setPulang} /></Isian>
           </>}
           {banding && rincianBanding === "lupa_absen" && <p className="text-sm">
             Yang kosong · {pilihanJam.find((j) => j.value === hariBanding?.bagian_kosong)?.label}

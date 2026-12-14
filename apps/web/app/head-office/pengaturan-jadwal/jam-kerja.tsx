@@ -1,9 +1,9 @@
 "use client";
 
+import { PilihJam, jamSah } from "../../central-kitchen/_bersama/pilih-jam";
 import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Input } from "@ssn/ui/components/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -65,7 +65,7 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
     setSibuk(true);
     setGalat("");
     try {
-      if (!draf.jam_masuk || !draf.jam_pulang) throw new Error("Isi jam masuk dan jam pulang.");
+      if (!jamSah(draf.jam_masuk) || !jamSah(draf.jam_pulang)) throw new Error("Isi jam masuk dan jam pulang.");
       if (draf.jam_pulang <= draf.jam_masuk) throw new Error("Jam pulang harus setelah jam masuk pada hari yang sama.");
       await simpanJamKerja({
         ...draf, outlet_id: outlet.id, revisi: target?.diubah_pada ?? null, alasan: draf.alasan.trim(),
@@ -100,10 +100,10 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <label className="grid gap-1 text-sm">Jam masuk
-              <Input type="time" value={draf.jam_masuk} disabled={sibuk} onChange={(e) => ubah("jam_masuk", e.target.value)} />
+              <PilihJam value={draf.jam_masuk} disabled={sibuk} ubah={(nilai) => ubah("jam_masuk", nilai)} />
             </label>
             <label className="grid gap-1 text-sm">Jam pulang
-              <Input type="time" value={draf.jam_pulang} disabled={sibuk} onChange={(e) => ubah("jam_pulang", e.target.value)} />
+              <PilihJam value={draf.jam_pulang} disabled={sibuk} ubah={(nilai) => ubah("jam_pulang", nilai)} />
             </label>
             {BATAS_ANGKA.map(([kunci, label]) => <label key={kunci} className="grid gap-1 text-sm">{label}
               <InputAngka value={draf[kunci]} disabled={sibuk} desimal={0} ubah={(nilai) => ubah(kunci, nilai)} />
