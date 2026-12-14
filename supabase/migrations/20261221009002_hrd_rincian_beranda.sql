@@ -3,14 +3,19 @@
 create function hrd.p89_temuan_rekap(p_bulan date,p_sampai date)
 returns table(karyawan text,tanggal date,outlet_id text)
 language sql stable set search_path='' as $$
-  select t.karyawan,t.tanggal,b.isi->>'outlet_id'
-  from hrd.p48_temuan_periode(p_bulan,p_sampai) t
-  join hrd.karyawan k on k.id=t.karyawan
-  cross join lateral hrd.p48_kalender_hari(k.id,k.outlet_id,t.tanggal,statement_timestamp()) b
-  where t.perlu_dicek and k.outlet_id<>'HO'
-    and t.tanggal>=greatest(p_bulan,k.tanggal_tercatat)
-    and (k.tanggal_keluar is null or t.tanggal<=k.tanggal_keluar)
-    and b.isi->>'masuk' is not null and b.isi->>'pulang' is not null
+  -- Rekap mengambil Outlet dari kejadian masuk dan hanya menilai pasangan lengkap.
+  with pasangan as (
+    select a.subjek_id,a.tanggal,max(a.outlet_id) filter (where a.jenis='masuk') outlet_id
+    from hrd.absen_kejadian a join hrd.karyawan k on k.id=a.subjek_id
+    where a.tanggal between greatest(p_bulan,k.tanggal_tercatat)
+      and least(p_sampai,(p_bulan+interval '1 month - 1 day')::date,k.tanggal_keluar)
+      and k.outlet_id<>'HO'
+    group by a.subjek_id,a.tanggal
+    having bool_or(a.jenis='masuk') and bool_or(a.jenis='pulang')
+  )
+  select t.subjek_id,t.tanggal,t.outlet_id
+  from pasangan t cross join lateral hrd.p48_hari(t.subjek_id,t.tanggal) h
+  where h.perlu_dicek
 $$;
 revoke all on function hrd.p89_temuan_rekap(date,date) from public,anon,authenticated;
 
@@ -25,16 +30,22 @@ begin
   perform hrd.p54_periksa_aktor(p_aktor,array['owner','manager','hrd','finance']::public.peran[]);
   perform hrd.p54_periksa_bulan(p_bulan);
   select * into arsip from hrd.p54_periode_tutup where bulan=p_bulan;
-  select count(*) into perlu_dicek from hrd.p89_temuan_rekap(p_bulan,
-    (statement_timestamp() at time zone 'Asia/Jakarta')::date);
-
   if arsip.bulan is null then
     sumber:=hrd.p54_masukan(p_bulan);
     -- Pagar tutup dan revisi slip tetap memakai tanda dari sumber hitung asli.
     tanda:=hrd.p54_tanda(p_bulan,sumber);
+    -- Sumber sudah memuat hasil pemeriksaan hari dan pasangan masuk-pulang.
+    select count(*) into perlu_dicek
+    from jsonb_to_recordset(sumber->'orang') o(outlet_id text,tanggal_tercatat date,tanggal_keluar date,hari jsonb)
+    cross join lateral jsonb_to_recordset(o.hari) d(tanggal date,masuk text,pulang text,perlu_dicek boolean)
+    where o.outlet_id<>'HO' and d.tanggal>=greatest(p_bulan,o.tanggal_tercatat)
+      and (o.tanggal_keluar is null or d.tanggal<=o.tanggal_keluar)
+      and d.perlu_dicek and d.masuk is not null and d.pulang is not null;
     sumber:=jsonb_set(sumber,'{temuan,perluDicek}',to_jsonb(perlu_dicek));
   else
-    -- Ubah hanya peringatan yang dibaca oleh layar. Snapshot tersimpan tetap utuh.
+    -- Sumber hitung tidak dimuat ulang untuk arsip. Hanya peringatan dibaca dari Rekap.
+    select count(*) into perlu_dicek from hrd.p89_temuan_rekap(p_bulan,
+      (statement_timestamp() at time zone 'Asia/Jakarta')::date);
     arsip.snapshot:=jsonb_set(arsip.snapshot,'{temuan,perluDicek}',to_jsonb(perlu_dicek));
   end if;
   return jsonb_build_object('ditutup',arsip.ditutup_pada,'snapshot',arsip.snapshot,'sumber',sumber,

@@ -144,3 +144,19 @@ Tes geometri pada build 86538e62 menemukan judul Status tertutup Aksi 85,9 px. S
 Uji di build awal gagal karena tombol Batalkan rencana tidak mendapat bayangan saat hover. Sesudah koreksi, uji kedua varian di Chromium 1280 membandingkan latar terhadap `--primary` dan teks terhadap putih saat diam dan hover di kedua tema. Bayangan hanya muncul saat hover. Uji Jadwal juga menekan tombol normal dan memastikan pembatalan tetap berhasil. Profil sentuh melewati uji khusus hover dan tetap menjalankan alur pembatalan.
 
 [Tombol laptop terang](qa-screenshot/p89/koreksi-status/batal-tombol-aktif-1280-terang.png) · [Gelap](qa-screenshot/p89/koreksi-status/batal-tombol-aktif-1280-gelap.png) · [Tombol HP terang](qa-screenshot/p89/koreksi-status/batal-tombol-aktif-360-terang.png) · [Gelap](qa-screenshot/p89/koreksi-status/batal-tombol-aktif-360-gelap.png). Kesepuluh tangkapan menggunakan data contoh.
+
+### 2 · Waktu Periode gaji dan arsip
+
+Benchmark PostgreSQL lokal memakai 60 Crew, 6 Outlet dan 3.720 kejadian sepanjang 31 hari, sebanding dengan benchmark Beranda. Kedua versi diuji dengan data dan skrip yang sama. Dua panggilan pemanasan diikuti tujuh sampel. Baca dan tutup mengukur pemanggilan `hrd_p54_sumber` dan `hrd_p54_tutup` berturut-turut, termasuk validasi tanda dan revisi slip pada jalur tutup. Tiap penutupan dijalankan dengan rollback agar sampel berikutnya dimulai dari periode terbuka. Fixture tutup memakai snapshot sintetis dan waktu ukur mencakup perjalanan psql lokal tanpa HTTP atau render browser.
+
+| Operasi | Median 86538e62 | Median koreksi | Perubahan |
+|---|---:|---:|---:|
+| Baca terbuka | 5.468,2 ms | 4.645,7 ms | −15,0% |
+| Baca tertutup | 1.212,9 ms | 867,8 ms | −28,5% |
+| Baca lalu tutup | 13.820,4 ms | 14.692,0 ms | +6,3% |
+
+Kedua versi menampilkan 360 temuan pada fixture benchmark. Optimasi mengurangi kerja baca. Alur baca lalu tutup lebih lambat pada sampel ini dan masih menjalankan pemeriksaan ulang sumber di jalur penutupan.
+
+pgTAP lulus 3.510 pemeriksaan di 90 berkas. Regresi arsip menguji peringatan tersimpan 7 dan hasil Rekap 1. Respons berubah pada angka itu. Pembayaran dan slip resmi terbaru masuk melalui overlay, sedangkan semua bidang lain pada respons serta seluruh baris arsip tersimpan tetap identik. Cek sumber terbuka memeriksa hari HO dan di luar masa kerja, nominal, tanda sumber asli serta slip. Reset menerapkan P88 `09001` sebelum P89 `09002`. Seed CK lama masih ditolak aturan Purchasing.
+
+Regresi akhir lulus 124 kasus di Chromium 360 dan 1280 serta WebKit 360. Dua varian hover dilewati pada profil sentuh. Cakupannya termasuk Periode gaji dengan Edge lokal, slip, Beranda HRD, Aksi kartu CK/Data Karyawan, Stok Opname, Log Produksi, dan Faktur. Penjadwal slip P88 lulus pada Edge lama dan baru. Uji tutup bersamaan menolak tanda usang tanpa menghalangi Crew pulang. Cek tipe, lint, unit dan build lulus. Lint mencatat tiga peringatan dokumentasi lama. CI, perangkat fisik dan layanan produksi belum diuji.

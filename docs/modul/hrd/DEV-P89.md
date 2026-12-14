@@ -152,3 +152,13 @@ Judul dan keterangan kembali dibatasi satu baris dan memakai pembuka teks dari t
 ### 3 · Hover tombol bahaya
 
 Kedua varian destructive memakai bayangan saat hover. Latar tetap merah utama dan teks tetap putih. Design Hub mencatat keadaan hover tersebut.
+
+### 2 · Pembacaan peringatan Periode gaji
+
+Periode terbuka menghitung peringatan dari hari yang sudah ada dalam respons `p54_masukan`. Tanda sumber tetap dihitung atas data asli sebelum peringatan ditimpa. Pembaca arsip menghitung peringatan lewat pasangan masuk-pulang yang memenuhi batas masa kerja, lalu memakai pemeriksaan hari yang sama dengan Rekap. Outlet dari kejadian masuk dipakai oleh Beranda. Payload arsip hanya diproyeksikan saat dibaca dan overlay resmi masih dibaca terpisah. Rumus, hak, slip dan transaksi tutup tetap memakai jalur semula. Seluruh perubahan SQL berada di migrasi P89 `09002`.
+
+| Koreksi | Commit |
+|---|---|
+| 1 · Ruang Status dan isi yang dapat diketuk | `138c1846` |
+| 2 · Pembacaan peringatan dan verifikasi arsip | P89 Koreksi 2 Pakai ulang hari sumber gaji untuk peringatan |
+| 3 · Warna tombol saat hover | `9afbac9d` |

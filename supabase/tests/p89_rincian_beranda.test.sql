@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(26);
+select plan(31);
 
 create function pg_temp.akun(kode text) returns text language sql immutable as $$
   select 'uji-p89-'||kode||chr(64)||'example.test'
@@ -138,6 +138,42 @@ select ok(baca#>'{overlay,slip,P89-HO,isi}' @> '{"id":"P89-HO"}' and
   exists (select from jsonb_array_elements(baca#>'{sumber,orang}') o
     cross join lateral jsonb_array_elements(o->'hari') h where o->>'id'='P89-belum' and h->>'perlu_dicek'='true'),
   'Slip, TF 1 beku dan tanggal asal tetap dibaca') from peringatan_p89;
+
+-- Arsip berisi hitungan dan peringatan lama. Overlay resmi boleh berubah setelah tutup.
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+select gen_random_uuid(),b.jenis,'P89-aktif','P89-aktif','P89-A',date '2025-05-10',
+  (date '2025-05-10'+b.pukul) at time zone 'Asia/Jakarta',statement_timestamp(),false,
+  b.lokasi,'p89/arsip/'||b.jenis||'.jpg',b.jenis='masuk'
+from (values ('masuk',time '09:00','gps_gagal'),('pulang',time '17:00','dalam_radius')) b(jenis,pukul,lokasi);
+insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
+values ('2025-05-01',pg_temp.uid('owner'),'sumber-contoh',
+  '{"bulan":"2025-05-01","orang":[{"id":"P89-aktif","nominalHitung":{"tf1":10000,"tf2":20000,"total":30000}}],
+    "temuan":{"perluDicek":7,"fotoBelum":8,"absenKosong":9,"bandingMenunggu":2,"izinMenunggu":3},"tidakTampil":[]}',
+  hrd.p54_masukan('2025-05-01'));
+create temporary table arsip_p89 as
+select to_jsonb(t) sebelum,hrd_p54_sumber(t.bulan,pg_temp.uid('owner')) baca
+from hrd.p54_periode_tutup t where t.bulan='2025-05-01';
+select is((baca#>>'{snapshot,temuan,perluDicek}')::int,1,
+  'Bacaan periode tertutup mengambil satu temuan Rekap, berbeda dari angka lama') from arsip_p89;
+select is((baca->'snapshot') #- '{temuan,perluDicek}',(sebelum->'snapshot') #- '{temuan,perluDicek}',
+  'Snapshot respons selain satu peringatan tetap sama') from arsip_p89;
+
+insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
+values ('2025-05-01','P89-aktif',2,'dibayar','2025-06-15 12:00:00+07',20000);
+insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
+values ('2025-05-01','P89-aktif',1,'2025-06-15 12:00:00+07','{"id":"P89-aktif","nominalTercatat":{"tf2":20000}}');
+create temporary table arsip_p89_ulang as
+select to_jsonb(t) tersimpan,hrd_p54_sumber(t.bulan,pg_temp.uid('owner')) baca
+from hrd.p54_periode_tutup t where t.bulan='2025-05-01';
+select is(ulang.baca-'overlay',awal.baca-'overlay',
+  'Pembayaran dan slip baru hanya mengubah overlay resmi')
+  from arsip_p89 awal cross join arsip_p89_ulang ulang;
+select ok(baca#>'{overlay,bayar}' @> '[{"karyawan_id":"P89-aktif","status":"dibayar","nominal":20000}]'
+  and baca#>'{overlay,slip,P89-aktif,isi}' @> '{"id":"P89-aktif"}'
+  and baca->'sumber'='null' and baca->'tanda'='null',
+  'Overlay membawa pembayaran dan slip resmi tanpa membaca ulang sumber hitung') from arsip_p89_ulang;
+select is(ulang.tersimpan,awal.sebelum,'Seluruh baris arsip tersimpan identik sesudah dibaca ulang')
+  from arsip_p89 awal cross join arsip_p89_ulang ulang;
 
 select * from finish();
 rollback;
