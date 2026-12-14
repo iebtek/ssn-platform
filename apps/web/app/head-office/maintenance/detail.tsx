@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { formatRupiah, nominalMaintenance, parseNonNegativeNumber, pelaksanaMaintenance, tingkatMaintenance,
@@ -53,7 +53,9 @@ export function IsiDetail({ r }: { r: Laporan }) {
   </Card>;
 }
 
-function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan; selesai: () => void; kembali: () => void }) {
+function Validasi({ r, aturan, selesai, kembali, riwayat }: {
+  r: Laporan; aturan: Aturan; selesai: () => void; kembali: () => void; riwayat: ReactNode;
+}) {
   const batal = useBatalUbah();
   const [validasi, setValidasi] = useState("Valid");
   const [tingkat, setTingkat] = useState<TingkatMaintenance | "">("");
@@ -70,54 +72,58 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
   const valid = validasi !== "Valid" || (nominal !== null && !!tanggal);
 
   return <>
-    <Card className={kartuIsian}>
-      <form id="validasi-maintenance" className="grid gap-4" onSubmit={async (e) => {
-        e.preventDefault();
-        if (!valid || sibuk) return;
-        setSibuk(true); setGalat("");
-        try {
-          await ubahMaintenance({ id: r.id, revisi: r.revisi, aksi: "validasi", validasi, tingkat, pelaksana,
-            tanggal_jatuh_tempo: validasi === "Valid" ? tanggal : null,
-            nominal_manual: nominalManual ?? null, catatan });
-          selesai();
-        } catch (error) { setGalat(error instanceof Error ? error.message : "Validasi belum disimpan."); }
-        finally { setSibuk(false); }
-      }}>
-        <h2 className="font-semibold">Validasi laporan</h2>
-        <div className="grid gap-2"><label htmlFor="hasil-validasi">Validasi</label>
-          <Pilihan id="hasil-validasi" label="Validasi" value={validasi} ubah={setValidasi} opsi={opsi(["Valid", "Tidak valid", "Dobel"])} disabled={sibuk} />
-        </div>
-        {validasi === "Valid" && <>
-          <div className="grid gap-4 md:grid-cols-2">
-            <div className="grid gap-2"><label htmlFor="tingkat-maintenance">Tingkat</label>
-              <Pilihan id="tingkat-maintenance" label="Tingkat" placeholder="Pilih tingkat" value={tingkat}
-                ubah={(v) => setTingkat(v as TingkatMaintenance)} opsi={opsi(tingkatMaintenance)} disabled={sibuk} />
-            </div>
-            <div className="grid gap-2"><span id="pelaksana-maintenance">Pelaksana</span>
-              <ToggleGroup type="single" variant="outline" aria-labelledby="pelaksana-maintenance" value={pelaksana}
-                onValueChange={(v) => { if (v) setPelaksana(v as PelaksanaMaintenance); }} disabled={sibuk}>
-                {pelaksanaMaintenance.map((v) => <ToggleGroupItem key={v} value={v}
-                  className="data-[state=on]:bg-foreground data-[state=on]:text-background">{v}</ToggleGroupItem>)}
-              </ToggleGroup>
-            </div>
-            <div className="grid gap-2"><label htmlFor="tanggal-maintenance">Jatuh tempo SLA</label>
-              <PilihTanggal id="tanggal-maintenance" nilai={tanggal} ubah={setTanggal} disabled={sibuk} />
-            </div>
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <IsiDetail r={r} />
+      <Card className={kartuIsian}>
+        <form id="validasi-maintenance" className="grid gap-4" onSubmit={async (e) => {
+          e.preventDefault();
+          if (!valid || sibuk) return;
+          setSibuk(true); setGalat("");
+          try {
+            await ubahMaintenance({ id: r.id, revisi: r.revisi, aksi: "validasi", validasi, tingkat, pelaksana,
+              tanggal_jatuh_tempo: validasi === "Valid" ? tanggal : null,
+              nominal_manual: nominalManual ?? null, catatan });
+            selesai();
+          } catch (error) { setGalat(error instanceof Error ? error.message : "Validasi belum disimpan."); }
+          finally { setSibuk(false); }
+        }}>
+          <h2 className="font-semibold">Validasi laporan</h2>
+          <div className="grid gap-2"><label htmlFor="hasil-validasi">Validasi</label>
+            <Pilihan id="hasil-validasi" label="Validasi" value={validasi} ubah={setValidasi} opsi={opsi(["Valid", "Tidak valid", "Dobel"])} disabled={sibuk} />
           </div>
-          <p className="text-sm text-muted-foreground">Nominal tunjangan {nominal === null ? "—" : formatRupiah(nominal)}</p>
-          <label className="grid gap-2">Nominal manual (Rp)
-            <InputAngka value={manual} ubah={setManual} uang desimal={0} className={latarIsian}
-              aria-invalid={nominalTidakValid || undefined} aria-describedby={nominalTidakValid ? "galat-nominal-maintenance" : undefined}
-              placeholder={tingkat === "Di luar kategori" ? "Wajib" : "Opsional"} disabled={sibuk} />
+          {validasi === "Valid" && <>
+            <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid gap-2"><label htmlFor="tingkat-maintenance">Tingkat</label>
+                <Pilihan id="tingkat-maintenance" label="Tingkat" placeholder="Pilih tingkat" value={tingkat}
+                  ubah={(v) => setTingkat(v as TingkatMaintenance)} opsi={opsi(tingkatMaintenance)} disabled={sibuk} />
+              </div>
+              <div className="grid gap-2"><span id="pelaksana-maintenance">Pelaksana</span>
+                <ToggleGroup type="single" variant="outline" aria-labelledby="pelaksana-maintenance" value={pelaksana}
+                  onValueChange={(v) => { if (v) setPelaksana(v as PelaksanaMaintenance); }} disabled={sibuk}>
+                  {pelaksanaMaintenance.map((v) => <ToggleGroupItem key={v} value={v}
+                    className="data-[state=on]:bg-foreground data-[state=on]:text-background">{v}</ToggleGroupItem>)}
+                </ToggleGroup>
+              </div>
+              <div className="grid gap-2"><label htmlFor="tanggal-maintenance">Jatuh tempo SLA</label>
+                <PilihTanggal id="tanggal-maintenance" nilai={tanggal} ubah={setTanggal} disabled={sibuk} />
+              </div>
+            </div>
+            <p className="text-sm text-muted-foreground">Nominal tunjangan {nominal === null ? "—" : formatRupiah(nominal)}</p>
+            <label className="grid gap-2">Nominal manual (Rp)
+              <InputAngka value={manual} ubah={setManual} uang desimal={0} className={latarIsian}
+                aria-invalid={nominalTidakValid || undefined} aria-describedby={nominalTidakValid ? "galat-nominal-maintenance" : undefined}
+                placeholder={tingkat === "Di luar kategori" ? "Wajib" : "Opsional"} disabled={sibuk} />
+            </label>
+            {nominalTidakValid && <p id="galat-nominal-maintenance" role="alert" className="text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">Nominal tidak valid.</p>}
+          </>}
+          <label className="grid gap-2">Catatan validasi
+            <Textarea className={latarIsian} value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
+              required={validasi === "Valid" && !!manual.trim()} disabled={sibuk} />
           </label>
-          {nominalTidakValid && <p id="galat-nominal-maintenance" role="alert" className="text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">Nominal tidak valid.</p>}
-        </>}
-        <label className="grid gap-2">Catatan validasi
-          <Textarea className={latarIsian} value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
-            required={validasi === "Valid" && !!manual.trim()} disabled={sibuk} />
-        </label>
-      </form>
-    </Card>
+        </form>
+      </Card>
+    </div>
+    {riwayat}
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <BilahAksi label="Aksi validasi" sekunder={[{ aksi: "batal", label: "Batal", disabled: sibuk,
       jalankan: () => batal.batal(validasi !== "Valid" || !!(tingkat || pelaksana || tanggal || manual || catatan), kembali) }]} utama={<TombolAksi aksi="simpan" utama type="submit" form="validasi-maintenance"
@@ -133,33 +139,32 @@ export function DetailMaintenance({ id, aturan, kembali, selesai, pilih }: {
   const [ambil] = useState(() => () => detailMaintenance(id));
   const detail = useMuatDaftar(ambil);
   const r = detail.data;
+  const riwayat = r?.riwayat?.length ? <Card className={kartuIsian}><RiwayatStatus baris={r.riwayat} /></Card> : null;
   return <div className={formHalaman + " min-w-0"}>
     <KembaliInduk judul="Maintenance" href="/head-office/maintenance/" kembali={kembali} />
     {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
     {r && <>
       <KepalaMaintenance r={r} judul="Maintenance" />
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
-        <IsiDetail r={r} />
-        <div className="grid min-w-0 gap-4">
-      {r.validasi === null && aturan ? <Validasi r={r} aturan={aturan} selesai={selesai} kembali={kembali} /> : <>
-        <Card className={kartuIsian}>
-          <h2 className="font-semibold">Hasil pengerjaan</h2>
-          <div><StatusLaporan status={r.status} /></div>
-          {r.status !== "Perlu verifikasi" && r.diverifikasi &&
-            <p className="text-sm text-muted-foreground">Diperiksa {jamMaintenance(r.diverifikasi)}</p>}
-          {r.status !== "Perlu verifikasi" && r.alasan_verifikasi && <p className="break-words">{r.alasan_verifikasi}</p>}
-          <FotoLaporan judul="Foto pengerjaan" foto={(r.foto ?? []).filter((f) => f.jenis === "pengerjaan")} />
-          {r.catatan_pengerjaan && <div><h2 className="font-semibold">Catatan pengerjaan</h2><p className="break-words">{r.catatan_pengerjaan}</p></div>}
-        </Card>
+      {r.validasi === null && aturan ? <Validasi r={r} aturan={aturan} selesai={selesai} kembali={kembali} riwayat={riwayat} /> : <>
+        <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+          <IsiDetail r={r} />
+          <Card className={kartuIsian}>
+            <h2 className="font-semibold">Hasil pengerjaan</h2>
+            <div><StatusLaporan status={r.status} /></div>
+            {r.status !== "Perlu verifikasi" && r.diverifikasi &&
+              <p className="text-sm text-muted-foreground">Diperiksa {jamMaintenance(r.diverifikasi)}</p>}
+            {r.status !== "Perlu verifikasi" && r.alasan_verifikasi && <p className="break-words">{r.alasan_verifikasi}</p>}
+            <FotoLaporan judul="Foto pengerjaan" foto={(r.foto ?? []).filter((f) => f.jenis === "pengerjaan")} />
+            {r.catatan_pengerjaan && <div><h2 className="font-semibold">Catatan pengerjaan</h2><p className="break-words">{r.catatan_pengerjaan}</p></div>}
+          </Card>
+        </div>
+        {riwayat}
         <BilahAksi label="Aksi maintenance"
           sekunder={r.status === "Perlu verifikasi"
             ? [{ aksi: "batal", label: "Belum sesuai", jalankan: () => pilih("Belum sesuai", r) }]
             : [{ aksi: "ubah", label: "Koreksi", jalankan: () => pilih("Koreksi", r) }]}
           utama={r.status === "Perlu verifikasi" ? <TombolAksi aksi="setujui" utama onClick={() => pilih("Sesuai", r)}>Sesuai</TombolAksi> : undefined} />
       </>}
-        </div>
-      </div>
-      {!!r.riwayat?.length && <Card className={kartuIsian}><RiwayatStatus baris={r.riwayat} /></Card>}
     </>}
   </div>;
 }
