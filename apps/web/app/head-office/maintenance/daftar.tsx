@@ -7,7 +7,7 @@ import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
-import { jamMaintenance, type Laporan } from "./data";
+import { tanggalMaintenance, type Laporan } from "./data";
 import { StatusLaporan } from "./tampilan";
 import { Status } from "../../central-kitchen/_bersama/status";
 import type { PilihanBanyakTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
@@ -55,7 +55,7 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, pilihan 
           <TeksSel key="nomor" className="max-md:max-w-26" bukaSaatDiketuk>{r.nomor}</TeksSel>,
           <StatusLaporan key="status" status={r.status} />, r.outlet ?? r.outlet_id, r.aset,
           r.tingkat ?? "—", ...(pilihan ? [r.pelaksana ?? "—"] : []), r.nominal === null ? "—" : formatRupiah(r.nominal),
-          <span key="sla" className="inline-flex items-center gap-2">{jamMaintenance(r.jatuh_tempo)}
+          <span key="sla" className="inline-flex items-center gap-2">{tanggalMaintenance(r.jatuh_tempo)}
             {lewatSlaMaintenance(r, Date.parse(sekarang ?? "")) && <Status nilai="Lewat SLA" varian="Lewat 5 hari" />}</span>,
         ], aksi: aksi(r), pilihan: { label: r.nomor, alasan: r.status === "Perlu verifikasi" ? undefined : "Hanya laporan Perlu verifikasi yang bisa dipilih." },
       }))} />

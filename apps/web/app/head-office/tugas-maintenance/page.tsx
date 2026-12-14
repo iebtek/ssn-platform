@@ -11,7 +11,7 @@ import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { DaftarLaporan } from "../maintenance/daftar";
-import { daftarMaintenance, jamMaintenance, type Laporan } from "../maintenance/data";
+import { daftarMaintenance, jamMaintenance, tanggalMaintenance, type Laporan } from "../maintenance/data";
 import { StatusLaporan } from "../maintenance/tampilan";
 import { RincianTugas } from "./rincian";
 
@@ -68,7 +68,7 @@ function LayarTugas() {
     <TabelKartuRingkas judul="Tugas perlu dikerjakan" kolomStatusHP="Status"
       kolom={["Nomor", "Outlet", "Aset", "Status", "Tunjangan", "Jatuh tempo"]} kolomAngka={["Tunjangan"]}
       rows={tugas.map((r) => ({ id: r.id, nama: r.nomor, sel: [
-        r.outlet ?? r.outlet_id, r.aset, <StatusLaporan key="status" status={r.status} />, formatRupiah(r.nominal ?? 0), jamMaintenance(r.jatuh_tempo),
+        r.outlet ?? r.outlet_id, r.aset, <StatusLaporan key="status" status={r.status} />, formatRupiah(r.nominal ?? 0), tanggalMaintenance(r.jatuh_tempo),
       ], aksi: <AksiKartuRingkas ikon="ubah" label={"Kerjakan " + r.nomor} jalankan={() => buka(r.id)}>Kerjakan</AksiKartuRingkas> }))} />
   </KartuRingkasHariIni>;
   const kartuTunjangan = <KartuRingkasHariIni kunci="tunjangan-maintenance" judul={bulan ? "Tunjangan " + namaBulan.format(sekarang) : "Tunjangan bulan ini"}

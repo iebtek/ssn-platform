@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { Input } from "@ssn/ui/components/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { formatRupiah, nominalMaintenance, parseNonNegativeNumber, pelaksanaMaintenance, tingkatMaintenance,
@@ -19,7 +18,7 @@ import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { RiwayatStatus } from "../../central-kitchen/_bersama/status";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { FotoLaporan, StatusLaporan } from "./tampilan";
-import { detailMaintenance, jamMaintenance, ubahMaintenance, type Aturan, type Laporan } from "./data";
+import { detailMaintenance, jamMaintenance, tanggalMaintenance, ubahMaintenance, type Aturan, type Laporan } from "./data";
 
 const opsi = (values: readonly string[]) => values.map((value) => ({ label: value, value }));
 
@@ -34,7 +33,7 @@ export function IsiDetail({ r }: { r: Laporan }) {
       <div><dt className="text-sm text-muted-foreground">Lokasi kerusakan</dt><dd>{r.lokasi}</dd></div>
       {r.tingkat && <div><dt className="text-sm text-muted-foreground">Tingkat</dt><dd>{r.tingkat}</dd></div>}
       {r.pelaksana && <div><dt className="text-sm text-muted-foreground">Pelaksana</dt><dd>{r.pelaksana}</dd></div>}
-      {r.jatuh_tempo && <div><dt className="text-sm text-muted-foreground">Jatuh tempo SLA</dt><dd>{jamMaintenance(r.jatuh_tempo)}</dd></div>}
+      {r.jatuh_tempo && <div><dt className="text-sm text-muted-foreground">Jatuh tempo SLA</dt><dd>{tanggalMaintenance(r.jatuh_tempo)}</dd></div>}
       {r.nominal !== null && <div><dt className="text-sm text-muted-foreground">Nominal tunjangan</dt><dd>{formatRupiah(r.nominal)}</dd></div>}
       {r.mulai && <div><dt className="text-sm text-muted-foreground">Mulai</dt><dd>{jamMaintenance(r.mulai)}</dd></div>}
       {r.selesai && <div><dt className="text-sm text-muted-foreground">Selesai</dt><dd>{jamMaintenance(r.selesai)}</dd></div>}
@@ -52,7 +51,6 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
   const [tingkat, setTingkat] = useState<TingkatMaintenance | "">("");
   const [pelaksana, setPelaksana] = useState<PelaksanaMaintenance | "">("");
   const [tanggal, setTanggal] = useState("");
-  const [jam, setJam] = useState("");
   const [manual, setManual] = useState("");
   const [catatan, setCatatan] = useState("");
   const [sibuk, setSibuk] = useState(false);
@@ -61,7 +59,7 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
   const nominalTidakValid = !!manual.trim() && (nominalManual === undefined || !Number.isInteger(nominalManual) || nominalManual > 2_147_483_647);
   const nominal = tingkat && pelaksana && !nominalTidakValid
     ? nominalMaintenance(tingkat, pelaksana, aturan.tarif, nominalManual ?? null, catatan) : null;
-  const valid = validasi !== "Valid" || (nominal !== null && !!tanggal && /^\d\d:\d\d$/.test(jam));
+  const valid = validasi !== "Valid" || (nominal !== null && !!tanggal);
 
   return <>
     <Card className={kartuIsian}>
@@ -71,7 +69,7 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
         setSibuk(true); setGalat("");
         try {
           await ubahMaintenance({ id: r.id, revisi: r.revisi, aksi: "validasi", validasi, tingkat, pelaksana,
-            jatuh_tempo: validasi === "Valid" ? tanggal + "T" + jam + ":00+07:00" : null,
+            tanggal_jatuh_tempo: validasi === "Valid" ? tanggal : null,
             nominal_manual: nominalManual ?? null, catatan });
           selesai();
         } catch (error) { setGalat(error instanceof Error ? error.message : "Validasi belum disimpan."); }
@@ -97,9 +95,6 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
             <div className="grid gap-2"><label htmlFor="tanggal-maintenance">Jatuh tempo SLA</label>
               <PilihTanggal id="tanggal-maintenance" nilai={tanggal} ubah={setTanggal} disabled={sibuk} />
             </div>
-            <label className="grid gap-2">Jam jatuh tempo
-              <Input type="time" className={latarIsian} value={jam} onChange={(e) => setJam(e.target.value)} required disabled={sibuk} />
-            </label>
           </div>
           <p className="text-sm text-muted-foreground">Nominal tunjangan {nominal === null ? "—" : formatRupiah(nominal)}</p>
           <label className="grid gap-2">Nominal manual (Rp)
@@ -117,7 +112,7 @@ function Validasi({ r, aturan, selesai, kembali }: { r: Laporan; aturan: Aturan;
     </Card>
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <BilahAksi label="Aksi validasi" sekunder={[{ aksi: "batal", label: "Batal", disabled: sibuk,
-      jalankan: () => batal.batal(validasi !== "Valid" || !!(tingkat || pelaksana || tanggal || jam || manual || catatan), kembali) }]} utama={<TombolAksi aksi="simpan" utama type="submit" form="validasi-maintenance"
+      jalankan: () => batal.batal(validasi !== "Valid" || !!(tingkat || pelaksana || tanggal || manual || catatan), kembali) }]} utama={<TombolAksi aksi="simpan" utama type="submit" form="validasi-maintenance"
       disabled={sibuk || !valid}>Simpan</TombolAksi>} />
     {batal.dialog}
   </>;
