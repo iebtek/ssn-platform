@@ -409,5 +409,50 @@ select lives_ok($$select pg_temp.tutup_banding(1)$$,'Tutup ulang aman');
 select is((select max(versi) from hrd.p54_slip_resmi
   where bulan=pg_temp.bulan_banding() and karyawan_id='P58-TANGGAL'),2,'Tutup ulang tidak menggandakan revisi');
 
+-- Data yang sudah lengkap saat slip terbit harus cocok dengan sumber P54.
+insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,perlu_dicek,foto)
+select gen_random_uuid(),jenis,'P58-B','P58-B','01',date '2014-10-02',
+  (date '2014-10-02'+pukul) at time zone 'Asia/Jakarta',timestamptz '2014-10-02 22:00+07',
+  false,'dalam_radius',false,pg_temp.uid('spv')||'/rekonstruksi-'||jenis||'.jpg'
+from (values ('masuk',time '10:05'),('pulang',time '21:45')) a(jenis,pukul);
+
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,atribut,bukti,akun,dibuat)
+select 'foto','crew','P58-B',date '2014-10-02','ok',array['Topi','Apron'],array_agg(id),
+  pg_temp.uid('hrd'),timestamptz '2014-10-02 22:10+07'
+from hrd.absen_kejadian where subjek_id='P58-B' and tanggal='2014-10-02';
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,alasan,akun,dibuat)
+values ('hari','crew','P58-B','2014-10-02','tolak','Uji verifikasi P58',pg_temp.uid('hrd'),'2014-10-02 22:20+07');
+
+insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal,dibekukan_pada)
+values ('2014-10-01','P58-B',200000,'2014-10-03 10:00+07');
+insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan,status,dibuat,diperiksa,banding_tf2,banding_ditolak_pada)
+values ('P58-VERIFIKASI','banding','penolakan_absen','P58-B','01','2014-10-02',gen_random_uuid(),
+  'Uji Banding TF 2','Disetujui','2014-10-03 11:00+07','2014-10-03 12:00+07',true,'2014-10-02 22:20+07'),
+  ('P58-VERIFIKASI-TELAT','banding','telat','P58-B','01','2014-10-02',gen_random_uuid(),
+  'Uji Banding telat','Disetujui','2014-10-03 11:00+07','2014-10-03 12:00+07',false,null);
+
+-- Proyeksikan nilai hari yang dipakai kalkulator, tanpa metadata tampilan.
+create function pg_temp.hari_gaji(p_hari jsonb) returns jsonb language sql immutable as $$
+  select jsonb_agg(jsonb_build_object(
+    'tanggal',h->'tanggal','masuk',(h->>'masuk')::time,'pulang',(h->>'pulang')::time,'durasi',h->'durasi',
+    'jam',(h->'jam')-array['nominal_lembur','diubah_oleh','diubah_pada'],
+    'perlu_dicek',h->'perlu_dicek','penolakan',h->'penolakan','atribut_lama',h->'atribut_lama',
+    'izin_sebagian',h->'izin_sebagian','lembur',h->'lembur','koreksi_tf2',h->'koreksi_tf2',
+    'banding',array(select distinct b->>'rincian' from jsonb_array_elements(h->'banding') b
+      where b->>'status'='Disetujui' and b->>'rincian' in ('lupa_absen','telat') order by 1)
+  ) order by h->>'tanggal') from jsonb_array_elements(p_hari) h
+$$;
+create function pg_temp.hari_p54() returns jsonb language sql stable as $$
+  select o->'hari' from jsonb_array_elements(hrd.p54_masukan('2014-10-01')->'orang') o where o->>'id'='P58-B'
+$$;
+select is(pg_temp.hari_p54()#>>'{0,koreksi_tf2}','true','Sumber P54 punya hari dalam koreksi Banding TF 2');
+select is(pg_temp.hari_gaji(hrd.p58_hari_saat_terbit('P58-B','01','2014-10-01','2014-10-04 12:00+07','2014-10-03 10:00+07')),
+  pg_temp.hari_gaji(pg_temp.hari_p54()),'Sumber historis sama dengan masukan hitung P54 bila data belum berubah');
+
+select ok(not has_function_privilege(peran, fungsi, 'EXECUTE'), format('%s ditolak pada %s', peran, fungsi))
+from (values ('anon'),('authenticated')) peran_uji(peran)
+cross join (values ('hrd.p58_hari_saat_terbit(text,text,date,timestamptz,timestamptz)'),
+  ('public.hrd_p58_hari_historis(date)')) fungsi_uji(fungsi);
+
 select * from finish();
 rollback;

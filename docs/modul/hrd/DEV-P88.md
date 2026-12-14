@@ -241,3 +241,6 @@ Tes angka kini menargetkan tombol **Buat Rencana** di kepala daftar. Saat daftar
 
 ### BUG-39 · Pindah Outlet dan CK
 Rekonstruksi P58 memakai outlet dan jabatan pada slip resmi bersama hari historis dari SQL. Hitungan aktif tetap memakai identitas karyawan saat ini. Kegagalan hitung historis satu karyawan membiarkan bukti slip itu kosong. P58 tetap memeriksa versi, skema, koreksi dan komponen yang tersimpan sebelum menerima bukti.
+
+### BUG-39 · Penjaga rekonstruksi di CI
+Job `check` menjalankan skrip P88 pada Supabase lokal sebelum fixture lain, untuk lintas versi, Banding baru, perubahan hari koreksi dan pindah Outlet/CK. Skrip memakai image Edge yang sesuai CLI dan membersihkan fixture tiap skenario. pgTAP membandingkan isi hari yang dipakai kalkulator dengan masukan P54 saat data tetap, serta memeriksa hak eksekusi kedua fungsi rekonstruksi untuk anon dan authenticated.

@@ -7,11 +7,12 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { setTimeout } from "node:timers/promises";
 import { portJalur } from "../scripts/lokal/port.mjs";
+import { siapkanImageEdge } from "../scripts/lokal/image-edge.mjs";
 import { bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap } from "../packages/domain/src/hrd/rekap-gaji.ts";
 import { bekukanPayslip } from "../packages/domain/src/hrd/payslip.ts";
 
 const jalur = portJalur();
-assert.match(jalur.id ?? "", /^ssn-ck-jalur-[1-6]$/, "Gunakan Supabase lokal jalur agent.");
+assert.ok(jalur.id, "Pilih jalur Supabase lokal agent atau runner CI.");
 const folder = mkdtempSync(join(tmpdir(), "p88-penjadwal-"));
 const cli = resolve("node_modules/.bin/supabase");
 const keluar = "pipe";
@@ -130,6 +131,7 @@ try {
     cwd: folder, encoding: "utf8", stdio: ["ignore", keluar, "ignore"],
   }));
   assert.ok(status.ANON_KEY, "JWT anonim untuk Supabase lokal belum tersedia.");
+  siapkanImageEdge(cli, folder);
   const akses = { apikey: status.ANON_KEY, "content-type": "application/json" };
   async function mulaiEdge(versiLama) {
     if (edge?.exitCode === null) {
@@ -497,7 +499,11 @@ try {
     console.log("Penjadwal P88 lulus: Edge lama dan baru, cron, baca, tutup, arsip, denda historis TF 2, TF 1 beku dan Penyesuaian sekali.");
   }
 } finally {
-  if (edge?.exitCode === null) edge.kill();
+  if (edge?.exitCode === null) {
+    const berhenti = once(edge, "exit");
+    edge.kill();
+    await berhenti;
+  }
   if (jamUji) sql(`delete from hrd.jam_kerja_outlet where (outlet_id,berlaku_mulai)=('01','${bulanBuka}');`);
   if (vaultUji) sql(`delete from vault.secrets where name in (${daftarSql(namaVault)});`);
   if (dataUji) sql(`

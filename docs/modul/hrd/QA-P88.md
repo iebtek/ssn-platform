@@ -173,3 +173,6 @@ Sesudah perbaikan, dua tes pada daftar kosong lulus tiga kali di Chromium 1280. 
 
 ### BUG-39 · Pindah Outlet dan CK
 `tests/p88-penjadwal-slip.mjs --pindah-outlet` mereproduksi HTTP 500 pada baca periode dengan Edge awal. Setelah perbaikan, slip Outlet yang telah dibayar dengan denda atribut dan Banding terverifikasi saat karyawan pindah ke CK. Slip CK asli juga bisa direvisi saat pindah ke Outlet. Jam historis sintetis yang tidak cocok menahan slip satu karyawan, sementara baca dan cron menerbitkan bonus karyawan lain. Pengujian memeriksa TF 1 beku, denda historis, riwayat, nominal transfer, lonceng dan Tutup periode.
+
+### BUG-39 · Jalur SQL, Edge dan CI
+Empat skenario skrip penjadwal lulus di jalur lokal. Tiga tes handler juga lulus. Instalasi bersih hingga migrasi 09001 dan pgTAP lulus, 3.491 pemeriksaan dalam 89 berkas, termasuk kesamaan masukan hari dengan Banding TF 2 dan empat kombinasi peran/fungsi yang harus ditolak. Typecheck, lint, unit, build dan Chromium 360 untuk `p58-layar.spec.ts` lulus (7 tes layar). YAML CI memuat keempat skenario. Eksekusi CI GitHub mengikuti push.
