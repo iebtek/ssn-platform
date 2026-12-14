@@ -69,3 +69,5 @@ Uji tambahan 699401fb menjaga agar pembuat Faktur lama tetap bisa membaca tugas 
 Perbaikan ini juga mengembalikan pengukuran kaki konten pada pembanding Supplier tanpa gulir otomatis. Tes pagination P91 tetap mengukur viewport dan wadah pemotong, termasuk Lapor kerusakan yang berbagi area dengan bilah Simpan.
 
 P88 dan P89 tetap menunggu arahan Orchestrator. Seluruh percobaan memakai jalur C#3.
+
+Tes isian angka Rencana Produksi mengikuti tombol di kepala daftar, sama dengan penjaga bilah P14z. Daftar kosong memiliki tombol kedua di tabel dengan label yang sama. Perubahan ini hanya memperjelas tombol yang diklik penguji.

@@ -140,3 +140,5 @@ Ketujuh menu P8e3 lain juga lulus pada kedua build. Hasil main 44 lulus dan 2 ga
 Setelah cakupan pagination diperbaiki, semua skenario tata letak di tabel pembanding lulus. Paket terpilih lulus 112, dengan 2 dilewati sesuai profil WebKit. P8e3 mencakup 13 menu pada ketiga proyek. Pemeriksaan judul, bilah cari, tabel, dan kaki daftar terhadap Supplier lulus pada kedua ukuran Chromium.
 
 Ketujuh daftar P91 tetap lulus dengan 25/26/117 baris untuk setiap peran yang tercakup. Pada 384 pengukuran Chromium, tidak ada tombol atau pemilih terpotong. Jarak bawah saat mentok 16,00–16,44 px. Tangkapan akhir 360×720 dan 1280×720 tetap memperlihatkan tabel bersama, kontrol yang bisa dijangkau, dan bilah Simpan terpisah pada Lapor kerusakan. [Angka dan tangkapan tujuh daftar](qa-screenshot/p91/ci-49254411227/)
+
+Isian angka Rencana Produksi lulus 4/4, meliputi Batch produk dan Jumlah kemasan pada kedua ukuran Chromium. Asersi format dan penolakan masukan tetap sama.
