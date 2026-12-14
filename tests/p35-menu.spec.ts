@@ -22,9 +22,8 @@ const tujuan = [
   ["kompensasi", "Kompensasi", ["owner", "manager", "finance"]],
   ["transfer-karyawan", "Transfer karyawan", ["owner", "manager", "finance"]],
   ["maintenance", "Maintenance", ["owner", "manager"]],
-  ["tugas-maintenance", "Tugas maintenance", ["logistik"]],
-  ["checkpoint", "CheckPoint", ["owner", "manager", "logistik"]],
-  ["ambil-barang", "Ambil barang", ["owner", "manager", "logistik"]],
+  ["tugas-maintenance", "Tugas maintenance", ["owner", "logistik"]],
+  ["checkpoint", "Checkpoint Logistik", ["owner", "manager", "logistik"]],
   ["laporan-checkpoint", "Laporan CheckPoint", ["owner", "manager"]],
   ["atur-rute", "Atur rute", ["owner", "manager"]],
 ] as const;
@@ -107,6 +106,7 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
       }
       await buktiMenu(page, info, sidebar, "menu-" + peran);
       await expect(sidebar.getByRole("link", { name: "Request jemput barang", exact: true })).toHaveCount(0);
+      await expect(sidebar.locator('a[href="/head-office/ambil-barang/"]')).toHaveCount(0);
       for (const [jalur, label, izin] of tujuan) {
         const boleh = (izin as readonly string[]).includes(peran);
         await page.goto("/head-office/" + jalur + "/");
@@ -117,9 +117,14 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
           await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
           await expect(main.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");
         }
-        const logistikAktif = ["checkpoint", "ambil-barang", "laporan-checkpoint", "atur-rute"].includes(jalur);
+        const logistikAktif = ["checkpoint", "laporan-checkpoint", "atur-rute"].includes(jalur);
         if (logistikAktif) await expect(main.getByText("Segera hadir", { exact: true })).toHaveCount(0);
-        else await expect(main.getByRole("table", { name: label, exact: true })).toBeVisible();
+        if (jalur === "checkpoint") {
+          await expect(main.getByRole("table", { name: "Ambil barang", exact: true })).toBeVisible();
+          await main.getByRole("tab", { name: "Pantau", exact: true }).click();
+          await expect(main.getByRole("table", { name: "Riwayat ambil barang", exact: true })).toBeVisible();
+        }
+        if (!logistikAktif) await expect(main.getByRole("table", { name: label, exact: true })).toBeVisible();
         if (peran === "owner" || jalur === "tugas-maintenance") await bukti(page, info, "ho-" + jalur);
       }
       for (const [jalur, label, izin] of menuHrd) {
@@ -134,9 +139,15 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
             peran === "finance" ? "/head-office/periode-gaji/" : "/head-office/dashboard-hrd/");
         }
       }
-      if (peran === "logistik") {
-        await page.goto("/head-office/checkpoint-logistik/");
-        await expect(main.getByRole("heading", { name: "CheckPoint", exact: true })).toBeVisible();
+      const bolehCheckpoint = ["owner", "manager", "logistik"].includes(peran);
+      for (const lama of ["checkpoint-logistik", "ambil-barang"]) {
+        await page.goto("/head-office/" + lama + "/");
+        if (bolehCheckpoint) {
+          await expect(page).toHaveURL((url) => url.pathname === "/head-office/checkpoint/");
+          await expect(main.getByRole("heading", { name: "Checkpoint Logistik", exact: true })).toBeVisible();
+        } else {
+          await expect(main.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+        }
       }
     } finally {
       await context.close();

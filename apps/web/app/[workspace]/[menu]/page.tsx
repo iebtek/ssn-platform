@@ -1,7 +1,8 @@
+import AlihkanCheckpoint from "../../head-office/ambil-barang/page";
 import { SegeraHadir } from "../../central-kitchen/_bersama/segera-hadir";
 import { FolderOpen } from "lucide-react";
 import { notFound } from "next/navigation";
-import { alamatCheckPoint, alamatCheckPointLama, alamatLama, menuItems, slug, workspaces } from "../../gaya/workspaces";
+import { alamatCheckPointLama, alamatLama, menuItems, slug, workspaces } from "../../gaya/workspaces";
 import { Empty, EmptyHeader, EmptyMedia, EmptyDescription } from "../../gaya/b/_ui/empty";
 
 const tujuanLama: Record<string, string> = {
@@ -26,8 +27,8 @@ export default async function Upcoming({ params }: { params: Promise<{ workspace
   const { workspace, menu } = await params;
   const space = workspaces.find((item) => item.slug === workspace);
   const path = "/" + workspace + "/" + menu + "/";
-  const alamat = path === alamatCheckPointLama ? alamatCheckPoint : path;
-  const item = space && menuItems(space).find((item) => item.path === alamat);
+  if (path === alamatCheckPointLama) return <AlihkanCheckpoint />;
+  const item = space && menuItems(space).find((item) => item.path === path);
   if (!item) notFound();
   const tujuan = tujuanLama[slug(item.name)];
   if (tujuan && workspace !== "central-kitchen") return <div className="space-y-2">
