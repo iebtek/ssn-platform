@@ -24,7 +24,7 @@ export type IsianAmbil = { tanggal: string; tujuan: string; alamat: string | nul
 export type BarangAmbil = { nama: string; jumlah: number; satuan: string };
 type DokumenAmbil = IsianAmbil & {
   id: string; faktur_id: string | null; po_id: string | null; nomor: string; supplier: string | null; barang: BarangAmbil[];
-  status: string; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string;
+  status: string; perlu_dicek: boolean; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string;
   foto: string | null; lintang: number | null; bujur: number | null;
 };
 export type OpsiAmbil = {
@@ -97,7 +97,7 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses }: {
   const laporan = hasil.data.pengambilan;
   const bolehKonfirmasi = hasil.data.boleh_putus && bacaSaja && !!laporan?.id;
   return <>
-    <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk}
+    <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk} faktur={pengambilan.faktur}
       konfirmasi={bolehKonfirmasi && laporan ? () => setKonfirmasi(laporan.id) : undefined}
       aturUlang={bolehKonfirmasi && bacaSaja && laporan?.status === "Perlu atur ulang" &&
         <JadwalkanUlang key={laporan.id} opsi={hasil.data} laporan={laporan} selesai={() => {
@@ -113,12 +113,13 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses }: {
   </>;
 }
 
-export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfirmasi, aturUlang }: {
+export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktur, konfirmasi, aturUlang }: {
   opsi: OpsiAmbil;
   nilai: IsianAmbil | null;
   ubah: (v: IsianAmbil | null) => void;
   bacaSaja?: boolean;
   disabled?: boolean;
+  faktur: boolean;
   konfirmasi?: () => void;
   aturUlang?: React.ReactNode;
 }) {
@@ -128,7 +129,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
   const bisaPantau = akses.status === "aktif" && ["owner","manager"].includes(akses.peran);
   const idTugas = opsi.pengambilan?.id;
   const tautanTugas = bisaPantau && idTugas ? "/head-office/checkpoint/?tab=pantau&ambil=" + idTugas :
-    opsi.pengambilan?.po_id ? "/central-kitchen/purchase-order/?id=" + opsi.pengambilan.po_id : undefined;
+    faktur && opsi.pengambilan?.po_id ? "/central-kitchen/purchase-order/?id=" + opsi.pengambilan.po_id : undefined;
   if (bacaSaja && !nilai) return null;
   const tujuan = opsi.tujuan.map((v) => ({ value:v.id,label:v.id === "00" ? v.nama : v.id + "-" + v.nama }));
   return <section className={kartuIsian} aria-label="Pengambilan barang">
@@ -177,7 +178,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, konfi
     {bacaSaja && opsi.pengambilan?.id && <div className="flex flex-wrap items-center gap-2">
       <Status nilai={opsi.pengambilan.status} varian={opsi.pengambilan.status === "Terambil" ? "Selesai" :
         opsi.pengambilan.status === "Dibatalkan" ? "Void" : "Menunggu"} />
-      {opsi.pengambilan.alasan_lokasi && <Status nilai="Perlu dicek" />}
+      {opsi.pengambilan.perlu_dicek && <Status nilai="Perlu dicek" />}
       {tautanTugas && <Link className="text-sm text-primary hover:underline" href={tautanTugas}>Lihat tugas</Link>}
     </div>}
     {bacaSaja && opsi.pengambilan?.status === "Menunggu konfirmasi" && konfirmasi &&
