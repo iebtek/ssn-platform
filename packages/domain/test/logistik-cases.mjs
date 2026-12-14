@@ -33,6 +33,13 @@ describe("P38 · rute dan CheckPoint", () => {
       ["", "Jam tiba harus setelah 09.31.", "Outlet ini sudah dipilih."]);
     assert.deepEqual(galatTujuanRute([pertama], [{ outlet: "02", tiba: "09:31" }]),
       ["Jam sudah dipakai oleh jadwal reguler."]);
+    assert.deepEqual(galatTujuanRute([pertama, { outlet: "03", tiba: "16:00" }], [
+      { outlet: "01", tiba: "15:00", tanggal: "04/01/2027" },
+      { outlet: "02", tiba: "16:00", tanggal: "11/01/2027" },
+    ], "khusus"), [
+      "Outlet sudah ada dalam jadwal khusus tanggal 04/01/2027.",
+      "Jam sudah dipakai oleh jadwal khusus tanggal 11/01/2027.",
+    ]);
   });
 
   it("batas melekat pada outlet dan jadwal lama dapat memakai batas terakhir", () => {

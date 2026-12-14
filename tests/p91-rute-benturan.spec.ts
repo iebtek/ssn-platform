@@ -61,15 +61,26 @@ test("dua urutan simpan bersamaan tetap menolak benturan outlet", async ({}, inf
   }
 });
 
-test("form Reguler menunjukkan benturan outlet dan jam pada baris masing-masing", async ({ page }) => {
+test("form Reguler melewati Khusus lampau dan menyebut tanggal benturan yang masih berlaku", async ({ page }) => {
+  const hariIni = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
+  const pukulWib = new Date(hariIni + "T00:15:00+07:00");
+  await page.clock.setFixedTime(pukulWib);
+  const patokan = new Date(hariIni + "T00:00:00Z");
+  const namaHari = new Intl.DateTimeFormat("id-ID", { weekday: "long", timeZone: "UTC" }).format(patokan);
+  const seminggu = 7 * 24 * 60 * 60 * 1_000;
+  const dariHariIni = (minggu: number) => new Date(+patokan + minggu * seminggu).toISOString().slice(0, 10);
+  const tampil = (tanggal: string) => tanggal.split("-").reverse().join("/");
+  const lalu = dariHariIni(-1);
+  const depan = dariHariIni(1);
   const akun = await storagePeran("owner");
   await page.addInitScript((nilai) => {
     for (const { name, value } of nilai) localStorage.setItem(name, value);
   }, akun.origins[0].localStorage);
   await page.route("**/rpc/hrd_atur_rute", (rute) => rute.fulfill({ json: {
     rutin: [], pengecualian: [
-      { tanggal: "2026-12-21", jenis: "Tambah rute", outlet: ["01"], tiba: ["15:00"] },
-      { tanggal: "2026-12-28", jenis: "Tambah rute", outlet: ["03"], tiba: ["16:00"] },
+      { tanggal: depan, jenis: "Tambah rute", outlet: ["03"], tiba: ["16:00"] },
+      { tanggal: hariIni, jenis: "Tambah rute", outlet: ["01"], tiba: ["15:00"] },
+      { tanggal: lalu, jenis: "Tambah rute", outlet: ["02"], tiba: ["09:00"] },
     ], lokasi: [{ id: "01", nama: "Outlet Uji Satu" }, { id: "02", nama: "Outlet Uji Dua" }],
   } }));
   await page.route("**/rpc/hrd_simpan_rute", (rute) => rute.fulfill({ status: 204 }));
@@ -77,15 +88,21 @@ test("form Reguler menunjukkan benturan outlet dan jam pada baris masing-masing"
   await page.getByRole("button", { name: "Tambah jadwal reguler" }).first().click();
   const dialog = page.getByRole("dialog", { name: "Tambah jadwal reguler" });
   await dialog.getByRole("combobox", { name: "Hari" }).click();
-  await page.getByRole("option", { name: "Senin", exact: true }).click();
+  await page.getByRole("option", { name: namaHari, exact: true }).click();
   const outlet = dialog.getByRole("combobox", { name: "Outlet 1" });
   await outlet.click();
   await page.getByRole("option", { name: /Outlet Uji Satu/ }).click();
   await dialog.getByRole("textbox", { name: "Jam tiba 1" }).fill("09:00");
   await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
-  await expect(dialog.getByRole("alert")).toHaveText("Outlet sudah ada dalam jadwal khusus.");
+  await expect(dialog.getByRole("alert")).toHaveText("Outlet sudah ada dalam jadwal khusus tanggal " + tampil(hariIni) + ".");
   await outlet.click();
   await page.getByRole("option", { name: /Outlet Uji Dua/ }).click();
   await dialog.getByRole("textbox", { name: "Jam tiba 1" }).fill("16:00");
-  await expect(dialog.getByRole("alert")).toHaveText("Jam sudah dipakai oleh jadwal khusus.");
+  await expect(dialog.getByRole("alert")).toHaveText("Jam sudah dipakai oleh jadwal khusus tanggal " + tampil(depan) + ".");
+  await dialog.getByRole("textbox", { name: "Jam tiba 1" }).fill("09:00");
+  await expect(dialog.getByRole("alert")).toHaveCount(0);
+  const simpan = page.waitForRequest("**/rpc/hrd_simpan_rute");
+  await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+  expect((await simpan).postDataJSON().data).toMatchObject({ outlet: ["02"], tiba: ["09:00"] });
+  await expect(page.getByText("Rute tersimpan.")).toBeVisible();
 });

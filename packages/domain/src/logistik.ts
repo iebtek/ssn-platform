@@ -20,20 +20,23 @@ export function jamKeMenit(jam: string) {
 export type TujuanRute = { outlet: string; tiba: string };
 
 export function galatTujuanRute(
-  tujuan: readonly TujuanRute[], jadwalLain: readonly TujuanRute[] = [], jenisLain: "reguler" | "khusus" = "reguler",
+  tujuan: readonly TujuanRute[],
+  jadwalLain: readonly (TujuanRute & { tanggal?: string })[] = [],
+  jenisLain: "reguler" | "khusus" = "reguler",
 ) {
-  const outletJadwalLain = new Set(jadwalLain.map((baris) => baris.outlet));
-  const jamJadwalLain = new Set(jadwalLain.map((baris) => baris.tiba));
+  const jadwal = (tanggal?: string) => jenisLain + (tanggal ? " tanggal " + tanggal : "") + ".";
   const outletTerpakai = new Set<string>();
   return tujuan.map(({ outlet, tiba }, i) => {
     const ganda = outletTerpakai.has(outlet);
     outletTerpakai.add(outlet);
     if (!outlet) return "Pilih outlet tujuan.";
     if (ganda) return "Outlet ini sudah dipilih.";
-    if (outletJadwalLain.has(outlet)) return "Outlet sudah ada dalam jadwal " + jenisLain + ".";
+    const outletBentrok = jadwalLain.find((baris) => baris.outlet === outlet);
+    if (outletBentrok) return "Outlet sudah ada dalam jadwal " + jadwal(outletBentrok.tanggal);
     if (!tiba) return "Isi jam tiba.";
     if (jamKeMenit(tiba) === null) return "Isi jam dalam format HH:MM.";
-    if (jamJadwalLain.has(tiba)) return "Jam sudah dipakai oleh jadwal " + jenisLain + ".";
+    const jamBentrok = jadwalLain.find((baris) => baris.tiba === tiba);
+    if (jamBentrok) return "Jam sudah dipakai oleh jadwal " + jadwal(jamBentrok.tanggal);
     const sebelumnya = tujuan[i - 1]?.tiba;
     return sebelumnya && jamKeMenit(sebelumnya) !== null && tiba <= sebelumnya
       ? "Jam tiba harus setelah " + sebelumnya.replace(":", ".") + "." : "";

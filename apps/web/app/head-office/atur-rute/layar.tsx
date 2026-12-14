@@ -4,6 +4,7 @@ import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { hariWib as hariIniWib } from "../../../../../packages/domain/src/karyawan-validasi";
 import { galatTujuanRute, type TujuanRute } from "../../../../../packages/domain/src/logistik";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
@@ -50,8 +51,12 @@ function EditRute({ edit, data, tutup, selesai }: {
   const perluOutlet = edit.mode === "rutin" || tipe === "Tambah rute";
   const rutin = edit.mode === "rutin";
   const reguler = !rutin && tanggal ? data.rutin.find((r) => r.hari === hariWib(tanggal)) : undefined;
+  const hariIni = hariIniWib();
   const jadwalLain = rutin
-    ? data.pengecualian.filter((r) => r.jenis === "Tambah rute" && hariWib(r.tanggal) === Number(hariDipilih)).flatMap(barisRute)
+    ? data.pengecualian
+      .filter((r) => r.jenis === "Tambah rute" && r.tanggal >= hariIni && hariWib(r.tanggal) === Number(hariDipilih))
+      .sort((a, b) => a.tanggal.localeCompare(b.tanggal))
+      .flatMap((r) => barisRute(r).map((baris) => ({ ...baris, tanggal: formatTanggal(r.tanggal) })))
     : barisRute(reguler);
   const galatBaris = galatTujuanRute(tujuan, jadwalLain, rutin ? "khusus" : "reguler");
   const opsiOutlet = data.lokasi.map(({ id, nama }) => ({ value: id, label: id + " · " + nama }));

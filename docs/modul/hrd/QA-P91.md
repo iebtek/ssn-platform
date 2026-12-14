@@ -150,3 +150,7 @@ Paket 112 tes pagination juga mencakup sepuluh kasus yang gagal di shard WebKit 
 Regresi V3 terakhir lulus 51/51, 17 di tiap profil. Cakupan meliputi dua tema, ikon dan warna terhitung, tujuan serta bukti Checkpoint, pemilih jam dan rute, panel Final/Void, pekerjaan Maintenance Owner, serta pengambilan PO dan Faktur lama. Tangkapan per bagian V3 dan data pagination tetap tersedia di bagian sebelumnya.
 
 Typecheck, lint, unit, dan build terakhir lulus. Lint mencatat tiga peringatan lama. CI setelah push, perangkat fisik dan login Google sungguhan belum diperiksa.
+
+## Tindak lanjut peninjau kedua
+
+1. **Tanggal benturan Reguler.** Skema lama gagal 5/33 pemeriksaan. Outlet dan jam Tambah rute lampau masih mengunci simpan, dan tiga penolakan hari ini atau mendatang belum menyebut tanggal. Skema baru lulus 33/33. Ketiga profil browser menerima simpan dengan outlet dan jam yang hanya dipakai Khusus lampau serta menampilkan tanggal benturan pada barisnya. Uji transaksi masih menolak benturan untuk kedua urutan penyimpanan. Instalasi bersih sampai 09114 berhasil dan peningkatan mempertahankan isi baris Jadwal Khusus.
