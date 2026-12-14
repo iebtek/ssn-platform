@@ -149,7 +149,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">
           <TableCell className="sticky left-0 z-[2] bg-card font-semibold group-hover:bg-muted">
-            <TeksSel className={namaSebaris ? "max-w-24" : "max-w-32"} bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
+            <TeksSel className={namaSebaris ? "max-w-none" : "max-w-32"} bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
           </TableCell>
           {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}>
             {row.sel[i - 1]}

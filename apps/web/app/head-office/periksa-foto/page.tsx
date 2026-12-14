@@ -141,7 +141,7 @@ function DaftarFoto() {
       })} />
     {lihat && !tolak.length && <DialogFotoAbsen row={lihat.row} jenisAwal={lihat.jenis} bolehPutus={bolehPutus}
       tutup={() => setLihat(undefined)} simpan={(r) => simpan([r],"ok")} mintaTolak={(r) => mintaTolak([r])} />}
-    {tolak.length > 0 && <DialogTolakAbsen
+    {tolak.length > 0 && <DialogTolakAbsen status={tolak[0].status}
       judul={tolak.length === 1 ? "Tolak absen " + formatNamaOrang(tolak[0].nama) + "?" : "Tolak " + formatNumber(tolak.length) + " absen terpilih?"}
       deskripsi="Foto ditandai ditolak. Crew yang terkait bisa melihat alasan melalui lonceng dan membuka Riwayat absen."
       panjangAwal={tolak.length === 1 ? tolak[0].alasan ?? "" : ""} tutup={() => setTolak([])}

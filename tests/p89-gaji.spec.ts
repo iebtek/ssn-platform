@@ -35,5 +35,13 @@ test("tahapan dan angka ringkas memberi ruang untuk Temuan", async ({ page }) =>
     await expect(tampilkan).toHaveAttribute("aria-expanded", "true");
     await expect(langkah.getByText("TF 1", { exact: true })).toBeVisible();
   }
+  if (lebar === 360) {
+    for (const nama of ["Absen perlu dicek", "Pembayaran menunggu", "Karyawan tanpa absen"]) {
+      const label = tabel.getByText(nama, { exact: true });
+      await label.scrollIntoViewIfNeeded();
+      await expect(label).toBeInViewport({ ratio: 0.99 });
+      expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+  }
   expect(await page.getByRole("main").evaluate((main) => main.scrollWidth - main.clientWidth)).toBeLessThanOrEqual(1);
 });

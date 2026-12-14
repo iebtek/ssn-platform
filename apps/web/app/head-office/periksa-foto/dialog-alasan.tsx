@@ -6,10 +6,12 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { isiKeputusan, kakiKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
+import { Status } from "../../central-kitchen/_bersama/status";
+import { labelStatusFoto, type FotoAbsen } from "./data";
+import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
 
-export function DialogTolakAbsen({ judul, deskripsi, panjangAwal = "", tutup, simpan }: {
-  judul: string; deskripsi: string; panjangAwal?: string; tutup: () => void; simpan: (alasan: string) => Promise<void>;
+export function DialogTolakAbsen({ judul, deskripsi, status, panjangAwal = "", tutup, simpan }: {
+  judul: string; deskripsi: string; status?: FotoAbsen["status"]; panjangAwal?: string; tutup: () => void; simpan: (alasan: string) => Promise<void>;
 }) {
   const [alasan, setAlasan] = useState(panjangAwal);
   const [sibuk, setSibuk] = useState(false);
@@ -17,9 +19,10 @@ export function DialogTolakAbsen({ judul, deskripsi, panjangAwal = "", tutup, si
   const [galat, setGalat] = useState("");
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false} className={wadahKeputusan}>
-      <DialogHeader className="border-b pb-4 text-left">
+      <DialogHeader className={status ? kepalaKeputusan : "border-b pb-4 text-left"}>
         <DialogTitle>{judul}</DialogTitle>
-        <DialogDescription>{deskripsi}</DialogDescription>
+        {status && <Status nilai={labelStatusFoto[status]} />}
+        <DialogDescription className={status ? "basis-full" : undefined}>{deskripsi}</DialogDescription>
       </DialogHeader>
       <div className={isiKeputusan}>
         <label className="grid gap-2 text-sm font-medium">Alasan (wajib)

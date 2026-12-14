@@ -122,3 +122,7 @@ Cakupan gabungan mengikuti P88 sampai `c7c980c4`. Pembaruan slip berikutnya menu
 ## Tinjauan kedua · Aturan Judul Aksi
 
 Aturan Owner 11 Des berlaku pada semua tabel, termasuk kartu ringkasan. Kartu PO belum difakturkan di CK dan Onboarding berjalan di Data Karyawan masih menyembunyikan judul Aksi secara visual. Kedua layar ini tercatat sebagai penyimpangan yang dipertahankan di luar lingkup revisi P89.
+
+## Tinjauan kedua · Temuan HP, hover, dan popup foto
+
+Label Temuan di HP menyesuaikan lebar nama lengkap, mengikuti mockup gaji-360. Tombol bahaya memakai latar merah utama saat diam dan 90% saat hover, mengikuti tombol utama. Popup Tolak absen pada Periksa foto memakai kepala keputusan seperti Freelance dengan label dan ikon status yang sama dengan tabel foto.

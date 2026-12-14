@@ -302,6 +302,7 @@ test.describe("P86 Beranda dan Jadwal", () => {
       await rencana.getByRole("button", { name: /Batalkan rencana/ }).click();
       await alasan.fill("Rencana uji ditunda");
       for (const gelap of [false, true]) {
+        await page.mouse.move(0, 0);
         await page.evaluate((mode) => document.documentElement.classList.toggle("dark", mode), gelap);
         await expect.poll(() => konfirmasi.evaluate((el) => {
           const contoh = document.createElement("span");
@@ -312,6 +313,12 @@ test.describe("P86 Beranda dan Jadwal", () => {
           contoh.remove();
           return sama && ukuran.color === "rgb(255, 255, 255)";
         })).toBe(true);
+        if (page.viewportSize()!.width > 360) {
+          const warna = await konfirmasi.evaluate((el) => getComputedStyle(el).backgroundColor);
+          await konfirmasi.hover();
+          await expect.poll(() => konfirmasi.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(warna);
+          await expect(konfirmasi).toHaveCSS("color", "rgb(255, 255, 255)");
+        }
       }
       await page.evaluate(() => document.documentElement.classList.remove("dark"));
       await tangkap(page, "batal-tombol-aktif");
