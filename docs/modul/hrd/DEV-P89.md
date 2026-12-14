@@ -142,3 +142,9 @@ RPC Beranda memakai ulang hasil pembacaan foto, pengganti, onboarding dan hari p
 | 3. Nama akun | `92015b3a` |
 | 4. Aturan Aksi | `bdb40006` |
 | 5. Temuan HP, hover dan popup foto | `f2464c8e` |
+
+## Koreksi lanjutan atas 86538e62
+
+### 1 · Temuan HP
+
+Judul dan keterangan kembali dibatasi satu baris dan memakai pembuka teks dari tabel bersama saat diketuk. Khusus Temuan HP, jarak tepi dan padding Status memberi ruang untuk angka beserta satuannya di antara kolom beku. Temuan dan Aksi tetap beku. Pola desktop serta pemakai lain seperti kartu PO dan Onboarding tetap mengikuti tata letaknya.

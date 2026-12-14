@@ -89,7 +89,7 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
       <TabelKartuRingkas judul="Temuan periode" kolom={["Temuan", "Jumlah"]} kolomAngka={["Jumlah"]} kolomStatusHP="Jumlah" namaSebaris
         rows={temuan.map(({ nama, jumlah, href }, i) => {
           const { label, ket, satuan } = sumber[i]!;
-          return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-24 text-xs font-normal text-muted-foreground md:max-w-[min(34vw,32rem)]" bukaSaatDiketuk>{ket}</TeksSel>,
+          return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-20 text-xs font-normal text-muted-foreground md:max-w-[min(34vw,32rem)]" bukaSaatDiketuk>{ket}</TeksSel>,
             sel: [jumlah === null ? "Belum tersedia"
               : <Status nilai={formatNumber(jumlah) + " " + satuan} varian={jumlah ? "Menunggu" : "Selesai"} />],
             aksi: href ? <AksiKartuRingkas href={href} label={"Buka sumber " + nama}>

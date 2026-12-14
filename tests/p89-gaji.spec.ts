@@ -4,13 +4,13 @@ import { gambarP89 } from "./p89-bukti";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
-test("tahapan dan angka ringkas memberi ruang untuk Temuan", async ({ page }) => {
+test("tahapan dan angka ringkas memberi ruang untuk Temuan", async ({ page, hasTouch }) => {
   const lebar = page.viewportSize()!.width;
   await page.setViewportSize({ width: lebar, height: lebar === 360 ? 800 : 720 });
   await page.clock.setFixedTime(new Date("2026-12-14T04:00:00Z"));
   await page.route("**/functions/v1/periode-gaji", (route) => route.fulfill({ json: {
     bulan: "2026-12-01", ditutup: null, tanda: null, orang: [], tidakTampil: [], bayar: [],
-    temuan: { perluDicek: 0, absenKosong: 1, fotoBelum: 1, izinMenunggu: 0, bandingMenunggu: 0 },
+    temuan: { perluDicek: 0, absenKosong: 1, fotoBelum: 1, izinMenunggu: 0, bandingMenunggu: 1234567 },
     tf1Beku: {}, slip: {}, seblak: null,
   } }));
   await page.goto("/head-office/periode-gaji/?bulan=2026-12");
@@ -36,12 +36,57 @@ test("tahapan dan angka ringkas memberi ruang untuk Temuan", async ({ page }) =>
     await expect(langkah.getByText("TF 1", { exact: true })).toBeVisible();
   }
   if (lebar === 360) {
-    for (const nama of ["Absen perlu dicek", "Pembayaran menunggu", "Karyawan tanpa absen"]) {
-      const label = tabel.getByText(nama, { exact: true });
-      await label.scrollIntoViewIfNeeded();
-      await expect(label).toBeInViewport({ ratio: 0.99 });
-      expect(await label.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+    const region = page.getByRole("region", { name: "Temuan periode", exact: true });
+    const ukur = () => tabel.evaluate((el) => {
+      const ukurBaris = (baris: HTMLTableRowElement) => {
+        const [nama, status, aksi] = [...baris.cells];
+        const label = status.firstElementChild ?? status;
+        const area = document.createRange();
+        area.selectNodeContents(label);
+        const teks = area.getBoundingClientRect();
+        const kiri = teks.left - nama.getBoundingClientRect().right;
+        const kanan = aksi.getBoundingClientRect().left - teks.right;
+        return { kiri, kanan, teks: status.textContent };
+      };
+      return [...(el as HTMLTableElement).rows].map(ukurBaris);
+    });
+    for (const kolom of ["Temuan", "Aksi"]) {
+      await expect(tabel.getByRole("columnheader", { name: kolom, exact: true })).toHaveCSS("position", "sticky");
     }
+    const awal = await ukur();
+    for (const hasil of awal) {
+      expect(hasil.kiri, hasil.teks).toBeGreaterThanOrEqual(-1);
+      expect(hasil.kanan, hasil.teks).toBeGreaterThanOrEqual(-1);
+    }
+    const baca = tabel.getByRole("button", { name: "Pembayaran menunggu", exact: true });
+    const uraian = tabel.getByRole("button", { name: "Jam masuk atau pulang kosong tanpa banding aktif", exact: false });
+    for (const isi of [baca, uraian]) {
+      const ukuran = await isi.evaluate((el) => ({
+        potong: el.scrollWidth - el.clientWidth,
+        satuBaris: getComputedStyle(el).whiteSpace,
+      }));
+      expect(ukuran.potong).toBeGreaterThan(0);
+      expect(ukuran.satuBaris).toBe("nowrap");
+      if (hasTouch) await isi.tap();
+      else await isi.click();
+      await expect(page.getByRole("tooltip")).toHaveText((await isi.textContent())!);
+      await page.keyboard.press("Escape");
+    }
+    await region.evaluate((el) => { el.scrollLeft = el.scrollWidth; el.scrollTop = el.scrollHeight; });
+    await expect.poll(() => region.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+    const akhir = await ukur();
+    for (const hasil of akhir) {
+      expect(hasil.kiri, hasil.teks).toBeGreaterThanOrEqual(-1);
+      expect(hasil.kanan, hasil.teks).toBeGreaterThanOrEqual(-1);
+    }
+    await expect(region.getByText("1.234.567 pengajuan", { exact: true })).toBeInViewport({ ratio: 0.99 });
+    await expect(tabel.getByText("Karyawan tanpa absen", { exact: true })).toBeInViewport({ ratio: 0.99 });
+    await gambarP89(page, "periode-gaji-setelah-gulir");
+    console.log("P89 Temuan HP · jarak teks", JSON.stringify({ awal, akhir }));
+    const aksi = tabel.getByRole("link", { name: "Buka sumber Banding menunggu", exact: true });
+    if (hasTouch) await aksi.tap();
+    else await aksi.click();
+    await expect(page).toHaveURL(/verifikasi-pengajuan\/\?jenis=banding&status=menunggu&bulan=2026-12/);
   }
   expect(await page.getByRole("main").evaluate((main) => main.scrollWidth - main.clientWidth)).toBeLessThanOrEqual(1);
 });

@@ -130,3 +130,11 @@ Pada build awal, tes nama akun, judul Temuan HP, hover dan status popup foto gag
 Paket akhir pada Chromium 360 dan 1280 serta WebKit 360 mencatat 254 lulus dan satu dilewati sesuai profil. Cakupannya termasuk 105 kombinasi pemilih bulan, P56, keputusan foto dan Freelance, serta Periode gaji dengan Edge lokal. Cek tipe, lint, unit dan build lulus. Lint mencatat tiga peringatan dokumentasi lama. Uji penjadwal slip P88 lulus pada Edge lama dan baru, termasuk pembekuan TF 1 dan arsip. Uji P54 bersamaan membuktikan snapshot usang tetap ditolak saat absensi berubah dan Crew tetap bisa pulang tanpa deadlock.
 
 CI setelah push, perangkat fisik, dan layanan produksi berada di luar verifikasi lokal. P88 yang direvisi C#1 berada di luar gabungan ini.
+
+## Koreksi lanjutan atas 86538e62
+
+### 1 · Temuan HP
+
+Tes geometri pada build 86538e62 menemukan judul Status tertutup Aksi 85,9 px. Setelah koreksi, teks Status berjarak sekurang-kurangnya 6 px dari Temuan dan 15,5 px dari Aksi di Chromium dan WebKit 360×800, termasuk saat menggulir hingga baris terakhir. Fixture memuat hingga 1.234.567 pengajuan. Kedua kolom beku diperiksa, judul dan keterangan terpotong dapat diketuk untuk membaca isi, dan Aksi Banding membuka Verifikasi dengan filter periode dan jenis yang tepat. Ada 3 baris utuh pada HP dan 5 pada laptop. Kartu PO dan Onboarding ikut lulus regresi.
+
+[Tangkapan Temuan HP terang](qa-screenshot/p89/koreksi-status/periode-gaji-360x800-terang.png) · [Gelap](qa-screenshot/p89/koreksi-status/periode-gaji-360x800-gelap.png) · [Setelah gulir](qa-screenshot/p89/koreksi-status/periode-gaji-setelah-gulir-360x800-terang.png) · [Setelah gulir gelap](qa-screenshot/p89/koreksi-status/periode-gaji-setelah-gulir-360x800-gelap.png) · [Laptop terang](qa-screenshot/p89/koreksi-status/periode-gaji-1280x720-terang.png) · [Laptop gelap](qa-screenshot/p89/koreksi-status/periode-gaji-1280x720-gelap.png).

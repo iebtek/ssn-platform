@@ -137,9 +137,12 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
     </div>
     <div tabIndex={0} role="region" aria-label={labelRincian}
       className="max-h-[238px] min-w-0 overflow-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] md:hidden [&>[data-slot=table-container]]:overflow-visible">
-      <Table aria-label={judul} className="min-w-max bg-card whitespace-nowrap">
+      <Table aria-label={judul} className={"min-w-max bg-card whitespace-nowrap " + (namaSebaris
+        ? "[&>thead>tr:first-child>:first-child]:ps-3! [&>:is(tbody,tfoot)>tr>:first-child]:ps-3! " +
+          "[&>thead>tr:first-child>:last-child]:pe-1.5! [&>:is(tbody,tfoot)>tr>:last-child]:pe-1.5!"
+        : "")}>
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
-          {indeksHP.map((i) => <TableHead scope="col" key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}
+          {indeksHP.map((i) => <TableHead scope="col" key={kolom[i]} angka={!namaSebaris && kolomAngka?.includes(kolom[i])}
             className={"h-9 text-muted-foreground " + (i === 0 ? "sticky left-0 z-[2] bg-muted" : "")}>
             {i === indeksStatus ? "Status" : kolom[i]}
           </TableHead>)}
@@ -149,9 +152,9 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">
           <TableCell className="sticky left-0 z-[2] bg-card font-semibold group-hover:bg-muted">
-            <TeksSel className={namaSebaris ? "max-w-none" : "max-w-32"} bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
+            <TeksSel className={namaSebaris ? "max-w-20" : "max-w-32"} bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
           </TableCell>
-          {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}>
+          {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={!namaSebaris && kolomAngka?.includes(kolom[i])}>
             {row.sel[i - 1]}
           </TableCell>)}
           {adaAksi && <TableCell className="sticky right-0 z-[1] bg-card py-0 text-right group-hover:bg-muted">
