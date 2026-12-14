@@ -81,3 +81,5 @@ Pemeriksaan cabang terakhir mencakup typecheck, lint, unit, build dan 51 regresi
 1. **Simpan Reguler.** Migrasi 09114 memperbarui RPC dengan kunci transaksi rute yang sama dan memeriksa Tambah rute mulai hari ini WIB. Bila ada beberapa benturan sejenis, server dan editor menyebut tanggal terdekat. Bagian ini memakai formatter tanggal daftar Atur rute. Migrasi pengganti memungkinkan penerapan pada database yang sudah menjalankan 09109 dan mempertahankan baris Jadwal Khusus yang tersimpan.
 
 2. **Pengambilan PO.** Tes pgTAP memanggil `ck_simpan_po` dengan data PO valid untuk menguji dua penolakan peran dan tiga penolakan data. Tes juga membaca kembali rencana Draf milik pembuat setelah percobaan ditolak.
+
+3. **Nama pada kartu.** Tombol nama Checkpoint mengikuti batas lebar nama teks biasa pada kartu HP. Formulir Catat tiba memakai pola `min-w-0` dari kolom Rute hari ini di sebelahnya agar label pilihan yang panjang tetap muat. Checkpoint memakai aksi nama pada tabel kartu bersama. Hub mencatat aturan pemotongan ini.

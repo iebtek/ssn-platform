@@ -370,7 +370,7 @@ export default function LayarCheckPoint() {
             "Tujuan yang masih dalam antrean belum tercatat di server."}</p>
           {aksiLuar}
         </section>}
-        {tab === "catat" && data.boleh_catat && !!pilihan && <section className={kartuIsian + " max-lg:order-first"}>
+        {tab === "catat" && data.boleh_catat && !!pilihan && <section className={kartuIsian + " min-w-0 max-lg:order-first"}>
           <h3 className="font-semibold">{luarJadwal ? "Catat di luar jadwal" : "Catat tiba"}</h3>
           <Pilihan label="Outlet tujuan" value={pilihan} ubah={pilihTujuan} disabled={sibuk}
             opsi={opsiTujuan.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />

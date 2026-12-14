@@ -112,7 +112,9 @@ function NamaBaris({ baris, hp }: { baris: Baris; hp?: boolean }) {
   const aksi = baris.aksiNama;
   if (aksi) return <button type="button" aria-current={aksi.aktif || undefined} onClick={aksi.jalankan}
     disabled={aksi.disabled} className={"text-left font-semibold underline-offset-4 hover:underline disabled:opacity-50 " +
-      (aksi.aktif ? "text-primary underline" : "text-foreground")}>{baris.nama}</button>;
+      (aksi.aktif ? "text-primary underline" : "text-foreground") + (hp ? " block max-w-32 truncate" : "")}>
+    {baris.nama}
+  </button>;
   return <TeksSel className={hp ? "max-w-32" : undefined} bukaSaatDiketuk={hp}>{baris.nama}</TeksSel>;
 }
 
