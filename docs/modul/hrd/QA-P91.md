@@ -192,3 +192,40 @@ Regresi akhir lulus 43 browser, dengan 2 duplikasi uji transaksi dilewati. Tes n
 - Kalender bulan lulus 117 skenario, termasuk 105 kombinasi layar dan peran pada matriks P89. Owner dan Manager diuji saat memilih bulan Laporan Checkpoint pada ketiga profil. Paket pagination P88 terpilih lulus 75 skenario, termasuk kartu Maintenance terbuka, Beranda, Seblak Berkah, Pengajuan saya, dan halaman gaji.
 - Uji komponen bersama mencakup rincian Beranda HRD, kartu Temuan periode, nama di formulir dan menu akun, dialog keputusan, jam kerja, Freelance, serta Banding. Satu uji resize Jadwal sempat membaca kotak kontrol yang sudah berubah dan gagal. Pengukuran diperbaiki dengan ambang yang sama. Uji fokus akhir lulus 82 skenario dengan 8 pengulangan dilewati sesuai profil. Uji resize lulus 12 pengulangan tambahan.
 - Hasil akhir per tes dan profil adalah 452 lulus dan 13 dilewati. [Kalender Laporan Checkpoint terang/gelap pada HP dan laptop](qa-screenshot/p91/integrasi-p89/). CI hasil merge, perangkat fisik, dan login Google belum diverifikasi.
+
+## Tindak lanjut peninjau integrasi P89
+
+### Jam kerja
+
+Uji awal gagal di tiga profil karena dua input jam setinggi 36 px dan kedua isian toleransi 32 px. Setelah penyesuaian, keempat input berukuran 36 px. Tepi atas dan bawah sejajar di tiap baris, kedua kolom sejajar, dan seluruh isian serta tombol jam berada di dalam area yang terlihat. Uji lulus di Chromium 360×800, Chromium 1280×720, dan WebKit 360×800.
+
+Simulasi sementara menggeser isian Jam pulang 12 px ke bawah. Kedua Chromium gagal pada pemeriksaan keselarasan dan posisi tombol di dalam isian. [Data ukuran](qa-screenshot/p91/tinjauan-integrasi/ukuran-jam-kerja.json) · [Tangkapan HP dan laptop pada kedua tema](qa-screenshot/p91/tinjauan-integrasi/)
+
+### Pemetaan asersi P38 lama
+
+Pembandingnya `tests/p38-pengambilan-faktur.spec.ts` pada `42e43c86`. Nomor baris mengacu ke [brief P91](../../brief/P91-revisi-uji-alur4.md#L81).
+
+| Asersi atau langkah pembuktian lama | Cakupan sekarang |
+|---|---|
+| RPC baca PO sukses, judul PO terlihat, panel belum ada pada dokumen tanpa jadwal | Dipulihkan di P38, sebelum mengubah Draf PO. Panel kemudian muncul di form PO sesuai baris 84. |
+| Sakelar awal mati, tanggal lampau dan tanpa rute ditolak dengan pesan spesifik, tanggal hari rute diterima tanpa pesan | Dipulihkan pada PO di P38. Sakelar untuk membuat jadwal Faktur gugur sesuai baris 84 dan 88. P38 menguji Faktur dari PO tetap baca saja dan menautkan tugas. P38 pgTAP menolak pengiriman jadwal baru lewat RPC Faktur. |
+| Pilih Alamat lain, isi alamat serta catatan, halaman tetap selebar viewport, simpan tanpa alamat menampilkan satu peringatan | Dipulihkan pada PO di P38 sesuai baris 84 dan 116. |
+| Pengaturan rute sedang dimuat menahan Simpan Draf, pesan hanya sekali, alamat tetap ada sesudah pemuatan | Dipulihkan pada PO di P38. Respons RPC ditahan ketika halaman kembali terlihat, lalu alamat diperiksa setelah respons dilepas. |
+| Isi jumlah Diterima di tabel Faktur dari PO dan lampirkan nota sebelum menyimpan | Cakupan Faktur dari PO ada di `p14a-peran-purchasing.spec.ts` pada alur Inventory dan `p14b-nota-cek-harga.spec.ts` pada alur nota, jumlah diterima, dan stok. `p9t-konfirmasi-di-daftar.spec.ts` menjaga pemuatan tabel penerimaan. Perilaku ini tetap berlaku sesuai baris 90. |
+| Simpan Draf sukses, respons berstatus Draf, payload pengambilan berisi jenis tujuan dan alamat, alamat terlihat dalam detail, tugas belum ada | Dipulihkan di P38 pada PO, dengan pemeriksaan tambahan tanggal dan catatan. Siklus Draf mengikuti baris 84–85. |
+| Batal mengubah alamat memerlukan dialog Buang lalu menampilkan alamat tersimpan | Dipulihkan di P38 pada PO. |
+| Simpan Final sukses dengan ID dan nomor yang sama, payload tidak mengirim pengambilan ulang, detail alamat tetap terlihat | Dipulihkan di P38 pada PO, dengan status Menunggu dan satu tugas berisi jumlah PO sesuai baris 85–86. Status Diterima Faktur tetap teruji di skenario Faktur lama. Penyegaran tanpa navigasi dan Void diuji di `p91-panel-pengambilan.spec.ts`. |
+| Daftar Ambil barang menampilkan Status di kolom kedua, tujuan dan Menunggu terlihat, Status HP berada sebelum Aksi | Status dan tujuan diuji di P38 pada tab Catat setelah pengalihan alamat lama. Tugas lampau yang masih boleh dilaporkan tampil Tidak terambil sesuai cakupan baris 83. Menunggu diperiksa pada tugas baru sebelum tanggal fixture dimundurkan. Geometri Status dan Aksi mengikuti baris 116. |
+| Laporan alasan Barang belum siap, keterangan dan foto, konfirmasi di luar jadwal, tombol Kirim aktif, RPC laporan sukses, status Menunggu konfirmasi | P38 memeriksa Keterangan, foto, konfirmasi di luar jadwal, tombol, RPC dan status pada alur PO. Alasan Barang belum siap dan penolakan laporan tanpa bukti tetap diuji pada Faktur lama sesuai baris 89. |
+| Lonceng membuka dokumen sumber dan dialog memuat supplier, barang, alasan, keterangan serta tautan foto | Dipulihkan di P38 untuk PO dan Faktur lama. Tujuan lonceng mengikuti baris 87 dan 89. Kedua alur juga membuka tautan foto. Pembaca Faktur yang bukan pembuat tidak mendapat aksi konfirmasi. Pembatasan rincian bukti server diuji di `p91_bukti_pengambilan.test.sql`. |
+| Terima menampilkan satu pesan saat pemuatan ditahan, aksi konfirmasi hilang, alamat tetap terlihat, status tersimpan Dikecualikan | Dipulihkan di P38 pada PO. P38 browser memeriksa Tolak pada Faktur lama. `p38_pengambilan_faktur.test.sql` menguji kedua sumber, penutupan 72 jam, penolakan telat, dan total Faktur. |
+| Owner membuka dialog Koreksi lewat nomor dokumen | Dipulihkan di P38 dari tab Pantau menurut baris 83. Dampak simpan koreksi diuji di `p38_ambil_barang.test.sql`. |
+| Faktur lama tetap bisa disimpan Final oleh Inventory setelah rute dibatalkan. Pesan perlu atur ulang terlihat, RPC atur ulang sukses, satu pesan hasil, peringatan hilang, nomor tetap, pengecualian uji dibersihkan | Dipulihkan di P38 melalui fixture Draf Faktur lama sesuai baris 89. P38 juga menguji atur ulang PO serta penolakan tanggal lampau pada keduanya. `p38_pengambilan_faktur.test.sql` memeriksa hasil tersimpan dan penolakan lintas peran. |
+
+Tangkapan pemilih alamat di form Faktur gugur sesuai baris 84 dan 88. Bukti panel PO, Faktur baca saja, Pantau dan konfirmasi mengikuti skenario P38 serta [tangkapan V3](qa-screenshot/p91/revisi/v3/).
+
+Kedua alur P38 lulus di tiga profil. [Dialog Koreksi dari Pantau pada kedua ukuran dan tema](qa-screenshot/p91/tinjauan-integrasi/)
+
+### Freelance
+
+Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebKit 360. Label persis “Jam pulang (WIB)” menemukan satu isian yang dapat diisi. Tombol pemilih memiliki nama sendiri. Tes mengisi 07:50 lewat label dan memeriksa penolakan sebelum jam masuk, lalu menyimpan 16:00 dan memeriksa status Manual pada baris.

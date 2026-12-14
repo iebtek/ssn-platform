@@ -486,11 +486,15 @@ for (const peran of ["hrd", "owner"] as const) {
       await expect(dialog.getByRole("heading", { name: "Isi jam pulang manual" })).toBeVisible();
       const simpan = dialog.getByRole("button", { name: "Simpan", exact: true });
       await expect(simpan).toBeDisabled();
-      await dialog.getByLabel("Jam pulang (WIB)").fill("07:50");
+      const jamPulang = dialog.getByLabel("Jam pulang (WIB)", { exact: true });
+      await expect(jamPulang).toHaveCount(1);
+      await expect(jamPulang).toBeEditable();
+      await expect(dialog.getByRole("button", { name: "Pilih jam pulang (wib)", exact: true })).toBeVisible();
+      await jamPulang.fill("07:50");
       await dialog.getByRole("textbox", { name: "Alasan pulang manual" }).fill("Crew lupa absen pulang");
       await simpan.click();
       await expect(dialog.getByRole("alert")).toContainText("Jam pulang harus setelah jam masuk");
-      await dialog.getByLabel("Jam pulang (WIB)").fill("16:00");
+      await jamPulang.fill("16:00");
       await simpan.click();
       await expect(dialog).toHaveCount(0);
       await expect(barisManual).toContainText("16.00 · Manual");

@@ -106,7 +106,7 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
               <PilihJam value={draf.jam_pulang} disabled={sibuk} ubah={(nilai) => ubah("jam_pulang", nilai)} />
             </label>
             {BATAS_ANGKA.map(([kunci, label]) => <label key={kunci} className="grid min-w-0 grid-rows-[1fr_auto] gap-1 text-sm">{label}
-              <InputAngka value={draf[kunci]} disabled={sibuk} desimal={0} ubah={(nilai) => ubah(kunci, nilai)} />
+              <InputAngka className="h-9" value={draf[kunci]} disabled={sibuk} desimal={0} ubah={(nilai) => ubah(kunci, nilai)} />
             </label>)}
           </div>
           <p className="rounded-lg border bg-muted p-3 text-sm">

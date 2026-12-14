@@ -121,3 +121,11 @@ Merge biasa dari main `40285b30` ke P91 `5c864740`. Penyelesaian konflik mempert
 Laporan Checkpoint memakai kalender bulan P89 dengan penyaringan P91. Migrasi main tetap identik. Lima belas migrasi P91 dari 09100 hingga 09115 diterapkan setelah 09002, dengan 09104 tetap kosong.
 
 Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah resize. Pengukuran diulang dalam batas lima detik bila kontrol masih dirender atau belum sejajar. Semua ambang posisi dan ukuran dari P89 dipertahankan.
+
+## Tindak lanjut peninjau integrasi P89
+
+**Jam kerja.** Isian toleransi memakai ukuran tinggi yang sama dengan dua pemilih jam dalam dialog ini. Tata letak dua kolom mengikuti grid Jam kerja P89 yang sudah ada. Tes mengukur pasangan input, tinggi keempatnya, pembungkus yang dapat memotong, dan letak kedua tombol jam.
+
+**Pengambilan PO dan Faktur lama.** P38 menguji kembali penjaga tanggal, alamat dan pemuatan rute pada form PO. Tes menahan respons rute untuk memeriksa penolakan simpan dan menahan pemuatan hasil konfirmasi untuk memeriksa status serta hilangnya aksi lama. Tugas Faktur sintetis memakai bentuk sebelum P91, lalu melalui pembatalan rute, Final oleh Inventory, atur ulang, laporan dan konfirmasi. Pemetaan asersi lama ada di QA-P91.
+
+**Freelance.** Dialog pulang manual memberi isian nama persis “Jam pulang (WIB)” dan tombol ikon nama “Pilih jam pulang (wib)”. P51 mengisi input lewat label tersebut pada akun HRD dan Owner.
