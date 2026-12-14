@@ -1,4 +1,7 @@
 "use client";
+
+import { cn } from "@ssn/ui/utils";
+import { wadahTabelDaftar } from "../_bersama/kelas-tabel";
 import { BilahAksi, type TindakanBilah } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useMuatDaftar } from "../_bersama/muat";
@@ -7,7 +10,7 @@ import { useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
 import { ArrowLeft, CornerDownRight } from "lucide-react";
-import { usePagingDetail } from "../_bersama/paging-detail";
+import { ukuranAwalDetail, usePagingDetail } from "../_bersama/paging-detail";
 import { potongKelompok } from "../_bersama/paging-kelompok";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { ikonAksi, type JenisTombolAksi } from "../_bersama/tombol-aksi";
@@ -173,15 +176,14 @@ export function Tabel({
         onScrollCapture={(e) =>
           setGeser((e.target as HTMLElement).scrollLeft > 0)
         }
-        className={[
+        className={cn(
           styles.wrap,
           pilihSemua && styles.picker,
           geser && styles.scrolled,
           rapat && "md:[&_tbody_td]:py-1.5 md:[&_tbody_td:last-child_button]:size-7",
-          "relative min-w-0 min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]",
-        ]
-          .filter(Boolean)
-          .join(" ")}
+          wadahTabelDaftar,
+          pilihSemua ? "min-h-0" : !pagerAktif && baris.length > ukuranAwalDetail && "h-[65dvh] flex-none",
+        )}
       >
         <Table
           tabIndex={0}

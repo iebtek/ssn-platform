@@ -1,3 +1,4 @@
+import { wadahTabelDaftar } from "../_bersama/kelas-tabel";
 import { BarisKerangka, GarisMemuat } from "../_bersama/muat";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { Pagination } from "../_bersama/pagination";
@@ -208,7 +209,7 @@ export function Daftar({
         />
         <div
           onScrollCapture={gulirTabel}
-          className="p4-beku relative min-h-0 flex-1 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[65dvh]"
+          className={wadahTabelDaftar + " p4-beku"}
         >
           <Table aria-busy={memuat || undefined} aria-label={judul} className="w-full">
             <TableHeader className="sticky top-0 z-10 bg-muted">

@@ -5,7 +5,7 @@ import type { VersiPayslip } from "#domain/hrd/payslip";
 import type { HariRekapAbsen } from "#domain/hrd/rekap-absen";
 
 type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut">;
-type HariSumber = HariRekapAbsen & { durasi: number | null; atribut: string[]; koreksi_tf2?: boolean };
+type HariSumber = HariRekapAbsen & { durasi: number | null; atribut?: string[]; atribut_lama?: string[]; koreksi_tf2?: boolean };
 type KaryawanSumber = {
   id: string; nama: string; outlet_id: string; outlet: string; jabatan: string;
   tanggal_tercatat: string | null; tanggal_keluar: string | null; tampil_di_web: boolean;
@@ -27,6 +27,7 @@ export type HasilPegawai = IdentitasGaji & {
   koreksiTf2?: number;
   riwayatTransfer?: boolean;
   nominalTercatat?: NominalGaji;
+  tf1Dibekukan?: boolean;
 };
 type BarisSnapshotGaji = Omit<HasilPegawai, "nominalTercatat"> & { nominalHitung?: NominalGaji | null };
 export type SnapshotGaji = {
@@ -56,6 +57,15 @@ const parameterP53: MasukanGajiBulanan["parameter"] = {
   fraksiTf1Probation: 0.7, fraksiDikeluarkan: 0.5, fraksiMendadakSampaiSebulan: 0.5, fraksiMendadakLebihSebulan: 0.75,
 };
 
+export function tarifAtributDariSlip(slip: VersiPayslip): number | undefined {
+  const { kejadianAtribut, dendaAtribut } = slip.isi.hasil?.komponen ?? {};
+  if (typeof kejadianAtribut !== "number" || !Number.isSafeInteger(kejadianAtribut) || kejadianAtribut <= 0
+    || typeof dendaAtribut !== "number" || !Number.isSafeInteger(dendaAtribut) || dendaAtribut < 0) return;
+  const pengali = kejadianAtribut > parameterP53.ambangGandaAtribut ? 2 : 1;
+  const tarif = dendaAtribut / (kejadianAtribut * pengali);
+  if (Number.isSafeInteger(tarif)) return tarif;
+}
+
 function hariHitung(baris: HariSumber): HariGaji {
   const setuju = new Set(baris.banding.filter((item) => item.status === "Disetujui").map((item) => item.rincian));
   return {
@@ -68,7 +78,9 @@ function hariHitung(baris: HariSumber): HariGaji {
 }
 
 export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
-  overlay: Pick<OverlayGaji, "bayar" | "tf1Beku"> = { bayar: [], tf1Beku: {} }): SnapshotGaji {
+  overlay: Pick<OverlayGaji, "bayar" | "tf1Beku"> = { bayar: [], tf1Beku: {} },
+  mode: "aktif" | "pembanding-slip-lama" = "aktif",
+  tarifAtributHistoris?: ReadonlyMap<string, number>): SnapshotGaji {
   const penerima = new Set([...Object.keys(overlay.tf1Beku), ...overlay.bayar.map((t) => t.karyawan_id)]);
   const periode = periodeGaji(bulan);
   const perOrang = sumber.orang.map((k) => {
@@ -100,13 +112,20 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
     else if (!sumber.tarif.umum || !sumber.denda || hari.some(({ baris }) => !baris.jam)) {
       data.alasan = "Tarif atau pengaturan jam belum tersedia";
     } else {
+      const tarifLama = tarifAtributHistoris?.get(k.id);
+      const tarif = mode === "pembanding-slip-lama" && tarifLama !== undefined
+        ? { ...sumber.tarif, umum: { ...sumber.tarif.umum,
+          outlet: { ...sumber.tarif.umum.outlet, denda_atribut: tarifLama } } }
+        : sumber.tarif;
       const masukan: MasukanGajiBulanan = {
-        bulan, tarif: sumber.tarif, parameter: parameterP53, dendaTelat: sumber.denda,
+        bulan, tarif, parameter: parameterP53, dendaTelat: sumber.denda,
         karyawan: { id: k.id, outlet_id: k.outlet_id, jabatan: k.jabatan, tanggalKeluar: k.tanggal_keluar, skema },
         jamKerja: hari.flatMap(({ baris }) => baris.jam ? [{ ...baris.jam, berlaku_mulai: baris.tanggal }] : []),
         hari: hari.map(({ masukan }) => masukan),
-        penyesuaian: { ...k.penyesuaian, tanggalAtribut: hari.flatMap(({ baris, nilai }) =>
-          nilai?.hadir ? baris.atribut.map(() => baris.tanggal) : []) },
+        penyesuaian: { ...k.penyesuaian, tanggalAtribut: mode === "pembanding-slip-lama"
+          ? hari.flatMap(({ baris, nilai }) => nilai?.hadir
+            ? (baris.atribut_lama ?? baris.atribut ?? []).map(() => baris.tanggal) : [])
+          : [] },
       };
       data.hasil = hitungGajiUntukRekap(masukan);
       const koreksi = new Set(hari.filter(({ baris }) => baris.koreksi_tf2).map(({ baris }) => baris.tanggal));
@@ -139,6 +158,7 @@ function hitungNominalRekap(orang: BarisSnapshotGaji, tf1Beku?: number): Nominal
 export function bekukanRekapGaji(snapshot: SnapshotGaji, tf1Beku: OverlayGaji["tf1Beku"]): SnapshotGaji {
   return { ...snapshot, orang: snapshot.orang.map((orang) => ({
     ...orang, nominalHitung: hitungNominalRekap(orang, tf1Beku[orang.id]),
+    tf1Dibekukan: Object.hasOwn(tf1Beku, orang.id) || undefined,
   })) };
 }
 
@@ -150,6 +170,7 @@ export function tampilkanRekap(snapshot: SnapshotGaji, overlay: OverlayGaji, dit
       : hitungNominalRekap(o, ditutup ? undefined : overlay.tf1Beku[o.id]);
     const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer } = o;
     return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer,
+      tf1Dibekukan: (ditutup ? o.tf1Dibekukan : Object.hasOwn(overlay.tf1Beku, id)) || undefined,
       nominalTercatat: nominal ?? undefined, nominal, ringkasanHadir: hasil?.komponen.hadir ?? null, bolehRinci: true };
   });
   return { ...snapshot, ...overlay, ditutup, tanda, orang };

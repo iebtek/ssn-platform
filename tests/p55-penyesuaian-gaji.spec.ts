@@ -273,12 +273,38 @@ test.describe("P55 · HRD", () => {
 test.describe("P55 · Owner", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
+  test("P88 Owner menyimpan perubahan dua karyawan dan memenuhi catatan wajib", async ({ page }, info) => {
+    const { kiriman } = await contoh(page);
+    await page.goto(url);
+    const simpan = page.getByRole("button", { name: "Simpan", exact: true });
+    await page.getByRole("textbox", { name: "Bonus (+) Crew Uji 01", exact: true }).fill("500");
+    await page.getByRole("textbox", { name: "Selisih stok (−) Crew Uji 02", exact: true }).fill("1000");
+    await expect(simpan).toBeDisabled();
+    await page.getByRole("textbox", { name: "Catatan Crew Uji 01", exact: true }).fill("Bonus uji Owner");
+    await gambar(page, info, "owner-penyesuaian-terang");
+    await simpan.click();
+    await expect(page.getByText("Penyesuaian tersimpan.")).toHaveCount(1);
+    expect(kiriman).toHaveLength(1);
+    expect(kiriman[0].perubahan).toMatchObject({
+      "P55-01": { bonus: 500, catatan: "Bonus uji Owner", revisi: 0 },
+      "P55-02": { selisih_stok: 1000, revisi: 0 },
+    });
+  });
+
+  test("P88 Owner tidak mengubah periode tertutup", async ({ page }) => {
+    await contoh(page, true);
+    await page.goto(url);
+    await expect(page.getByRole("table", { name: judul }).getByText("Crew Uji 01")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Simpan", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("textbox", { name: "Bonus (+) Crew Uji 01", exact: true })).toHaveCount(0);
+  });
+
   test("membaca P55 dengan posisi tabel dan pagination yang mengikuti Supplier", async ({ page, context }) => {
     await contoh(page);
     await page.goto(url);
     const p55 = page.getByRole("table", { name: judul });
     await expect(p55.getByRole("row")).toHaveCount(26);
-    await expect(page.getByRole("button", { name: "Simpan", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
     const supplier = await context.newPage();
     const lepas = await contohPagination(supplier, "supplier");
     try {

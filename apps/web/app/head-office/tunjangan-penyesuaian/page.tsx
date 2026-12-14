@@ -63,7 +63,7 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
   const daftar = hasil.data?.periode.orang.filter((orang) => !orang.riwayatTransfer) ?? [];
   const penyimpanan = hasilSimpan ?? hasil.data?.penyesuaian;
   const terkunci = !!(penyimpanan?.ditutup || hasil.data?.periode.ditutup);
-  const bolehUbah = akses.status === "aktif" && akses.peran === "hrd" && !terkunci;
+  const bolehUbah = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner") && !terkunci;
   const tersimpan = penyimpanan?.nilai ?? {};
   const checkpoint = penyimpanan?.checkpoint ?? {};
   const outletOpsi = [...new Map(daftar.map((o) => [o.outlet_id, o.outlet]))]

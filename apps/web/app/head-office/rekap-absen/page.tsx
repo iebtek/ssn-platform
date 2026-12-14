@@ -11,13 +11,14 @@ import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { useAkses } from "../../masuk/sesi";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { labelHari, labelMenit, labelOutlet } from "../periksa-foto/data";
-import { bacaRekapAbsen, bulanValid, jamAbsen, labelBulan, labelSebab, menjadiTemuan, rekapPath, type BarisTemuan, type RekapAbsen } from "./data";
+import { bacaRekapAbsen, bulanRekap, jamAbsen, labelBulan, labelSebab, menjadiTemuan, opsiBulanRekap, rekapPath, type BarisTemuan, type RekapAbsen } from "./data";
 import { StatusHariAbsen } from "./status-hari";
 import { usePutusanHari } from "./tindakan";
 import Rincian from "./rincian/layar";
@@ -25,26 +26,29 @@ import Rincian from "./rincian/layar";
 const judul = "Rekap absen";
 const kolomAngka = ["Hadir","Telat","Alpa","Izin","Sakit","Libur","Total jam","Perlu dicek"];
 
+function useRekapAbsen(bulan: string, outlet: string) {
+  const ambil = useCallback(() => bacaRekapAbsen(bulan, outlet), [bulan, outlet]);
+  return useMuatDaftar(ambil);
+}
+
 function Rekap() {
   const akses = useAkses();
   const query = useSearchParams();
-  const sekarang = hariIni().slice(0,7);
-  const [belum, setBelum] = useState(() => query.get("belum") === hariIni());
-  const [bulan, setBulan] = useState(() => {
-    const dariTautan = query.get("bulan");
-    return bulanValid(dariTautan) && dariTautan<=sekarang ? dariTautan : sekarang;
-  });
-  const [outlet, setOutlet] = useState(query.get("outlet") ?? "");
+  const alamatFilter = query.toString();
+  const hari = hariIni();
+  const sekarang = hari.slice(0, 7);
+  const belum = query.get("belum") === hari;
+  const bulan = bulanRekap(query.get("bulan"), sekarang);
+  const outlet = query.get("outlet") ?? "";
   const [tab, setTab] = useState(query.get("tab") === "perlu-dicek" ? "cek" : "orang");
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [ids, setIds] = useState<string[]>([]);
-  const ambil = useCallback(() => bacaRekapAbsen(bulan, outlet), [bulan,outlet]);
-  const hasil = useMuatDaftar(ambil);
+  const hasil = useRekapAbsen(bulan, outlet);
   const data = hasil.data;
   const [opsiOutlet, setOpsiOutlet] = useState<RekapAbsen["outlet"]>([]);
   if (data?.outlet && data.outlet !== opsiOutlet) setOpsiOutlet(data.outlet);
-  const bolehPutus = akses.status === "aktif" && akses.peran === "hrd" && !data?.tertutup;
+  const bolehPutus = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner") && !data?.tertutup;
   const putusan = usePutusanHari(hasil.segarkan, () => setIds([]));
   const cek = tab === "cek";
   const kata = cari.trim().toLocaleLowerCase("id");
@@ -52,12 +56,18 @@ function Rekap() {
   const ringkasan = belum ? orang.filter((o) => o.hari.some((h) => h.tanggal === data?.sampai && h.belum_absen)) : orang;
   const temuan = orang.flatMap((o) => o.hari.filter((h) => h.perlu_dicek).map((h) => menjadiTemuan(o,h)))
     .sort((a,b) => b.tanggal.localeCompare(a.tanggal) || a.nama.localeCompare(b.nama,"id"));
-  const tahun = bulan.slice(0,4);
-  const opsiTahun = Array.from({ length: Number(sekarang.slice(0,4)) - 1899 }, (_, i) => String(Number(sekarang.slice(0,4)) - i));
-  const opsiBulan = Array.from({ length: 12 }, (_, i) => tahun + "-" + String(12-i).padStart(2,"0"))
-    .filter((value) => value<=sekarang).map((value) => ({ value, label: labelBulan(value) }));
   function reset() { setPage(1); setIds([]); }
-  function pindah(b: string) { setBulan(b); setBelum(false); reset(); }
+  function ubahFilter(perubahan: Record<string, string>, simpanRiwayat = false) {
+    const params = new URLSearchParams(alamatFilter);
+    for (const [kunci, nilai] of Object.entries(perubahan)) {
+      if (nilai) params.set(kunci, nilai);
+      else params.delete(kunci);
+    }
+    reset();
+    const tujuan = rekapPath + (params.size ? "?" + params : "");
+    if (simpanRiwayat) window.history.pushState(null, "", tujuan);
+    else window.history.replaceState(null, "", tujuan);
+  }
   const url = new URLSearchParams({ bulan, ...(outlet ? { outlet } : {}) });
   const bukaRinci = (id: string) => rekapPath + "?" + new URLSearchParams({ ...Object.fromEntries(url), karyawan:id });
   const barisTemuan = (r: BarisTemuan) => ({
@@ -89,7 +99,7 @@ function Rekap() {
           judul: cek ? "Tidak ada absen yang perlu dicek" : "Belum ada rekap absen",
           catatan: cek ? "Absen yang perlu diperiksa akan muncul di sini." : "Rekap absen pada bulan ini akan muncul di sini.",
           reset: !!(kata || outlet || bulan !== sekarang || (belum && !cek)) && (() => {
-            setCari(""); setOutlet(""); pindah(sekarang);
+            setCari(""); ubahFilter({ bulan: sekarang, outlet: "", belum: "" });
           }),
         }}
         pesan={galatMuat}
@@ -97,12 +107,11 @@ function Rekap() {
         cari={<Input aria-label="Cari nama" placeholder="Cari nama" value={cari}
           onChange={(e) => { setCari(e.target.value); reset(); }} />}
         toolbar={<>
-          <Pilihan label="Bulan" className="w-auto" value={bulan} opsi={opsiBulan} ubah={pindah} />
-          <Pilihan label="Tahun" className="w-auto" value={tahun} opsi={opsiTahun.map((value) => ({ value,label:value }))}
-            ubah={(t) => { const b = t + bulan.slice(4); pindah(b<=sekarang ? b : sekarang); }} />
-          <Pilihan label="Outlet" className="w-auto" value={outlet} ubah={(o) => { setOutlet(o); reset(); }}
+          <PilihBulan label="Bulan Rekap absen" nilai={bulan + "-01"} opsi={opsiBulanRekap(sekarang)}
+            ubah={(nilai) => ubahFilter({ bulan: nilai.slice(0, 7), belum: "" }, true)} />
+          <Pilihan label="Outlet" className="w-auto" value={outlet} ubah={(nilai) => ubahFilter({ outlet: nilai })}
             opsi={[{ value:"", label:"Semua Outlet" },...opsiOutlet.map((o) => ({ value:o.id, label:labelOutlet(o.id,o.nama) }))]} />
-          {belum && !cek && <Button type="button" size="sm" variant="outline" onClick={() => setBelum(false)}>Belum absen · Hapus filter</Button>}
+          {belum && !cek && <Button type="button" size="sm" variant="outline" onClick={() => ubahFilter({ belum: "" })}>Belum absen · Hapus filter</Button>}
         </>}
         tab={{ aktif:tab, navigasi:<div className="border-b">
           <TabsList variant="line" aria-label="Tampilan rekap absen">

@@ -45,8 +45,8 @@ export async function bacaFotoAbsen(awal: string, akhir: string) {
 
 export async function putusFotoAbsen(rows: readonly FotoAbsen[], putusan: "ok" | "tolak", alasan?: string) {
   const { data, error } = await db().rpc("hrd_p48_putus_foto", {
-    p_items: rows.map(({ sumber, subjek, tanggal, revisi, atribut, bukti }) => ({
-      sumber, subjek, tanggal, revisi, atribut, bukti: bukti.map(({ id }) => id),
+    p_items: rows.map(({ sumber, subjek, tanggal, revisi, bukti }) => ({
+      sumber, subjek, tanggal, revisi, bukti: bukti.map(({ id }) => id),
     })),
     p_putusan: putusan, p_alasan: alasan,
   });

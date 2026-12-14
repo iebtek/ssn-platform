@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=extensions,public,pg_catalog;
-select plan(94);
+select plan(99);
 
 create or replace function hrd.berkah_hari() returns date
 language sql stable set search_path='' as $$ select current_setting('p56.hari')::date $$;
@@ -13,7 +13,7 @@ set local p56.peran='hrd';
 
 -- Akun fiktif tanpa profil untuk membuktikan jejak pelaku di transaksi tes.
 set local session_replication_role=replica;
-insert into auth.users(id) values ('00000000-0000-4000-8000-000000000056');
+insert into auth.users(id) values ('00000000-0000-4000-8000-000000000056'),(md5('p88-owner-alpa')::uuid);
 set local session_replication_role=origin;
 set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000056';
 
@@ -81,13 +81,15 @@ select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',1,26000,2,'
 set local p56.peran='owner';
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Owner boleh membuka salinan');
 select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',2,27000,2,'[]')$$,'Owner boleh mengubah pengaturan');
-select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
-  '42501','AKSES_DITOLAK','Owner dilarang membatalkan alpa');
+select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','konfirmasi','Koreksi fiktif')$$,
+  'P0001','Kejadian alpa ini sudah berubah atau tidak dapat dikoreksi.','Owner tidak dapat mengonfirmasi alpa sah');
 set local p56.peran='manager';
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Manager boleh membuka salinan');
 select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',3,28000,2,'[]')$$,'Manager boleh mengubah pengaturan');
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','konfirmasi','Koreksi fiktif')$$,
   '42501','AKSES_DITOLAK','Manager dilarang mengonfirmasi alpa');
+select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,
+  '42501','AKSES_DITOLAK','Manager dilarang membatalkan alpa');
 select ok((select count(*)=3 and bool_and(c.relrowsecurity and not has_table_privilege('authenticated',c.oid,'INSERT,UPDATE,DELETE'))
   from pg_class c join pg_namespace n on n.oid=c.relnamespace
   where n.nspname='hrd' and c.relname in ('berkah_bulan','berkah_outlet','berkah_review')),
@@ -110,11 +112,19 @@ reset role;
 select is((select status from hrd.berkah_nilai('2027-01-01',2) where karyawan_id='P56-A'),'layak','Voucher kedua kembali Layak setelah koreksi');
 select is((select nominal from hrd.berkah_voucher where bulan='2027-01-01' and voucher=1),20000,'Nominal voucher terdahulu tetap');
 set local role authenticated;
+set local p56.peran='owner';
+select set_config('request.jwt.claim.sub',md5('p88-owner-alpa')::uuid::text,true);
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2027-01-04','batalkan',' ')$$,
   'P0001','Isi alasan paling banyak 500 karakter.','Alasan kosong ditolak oleh server');
 select lives_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2027-01-04','batalkan','Koreksi fiktif kedua')$$,
-  'HRD membatalkan alpa terakhir');
+  'Owner membatalkan alpa terakhir');
+select is((select a->>'peran' from jsonb_array_elements(hrd_berkah_baca('2027-01-01')->'audit') a
+  where a->>'tanggal'='2027-01-04' and a->>'karyawan_id'='P56-A'),'Owner','Riwayat menampilkan peran Owner');
 reset role;
+select is((select pelaku from hrd.berkah_keputusan_alpa where karyawan_id='P56-A' and tanggal='2027-01-04'),
+  md5('p88-owner-alpa')::uuid,'Audit pembatalan menyimpan akun Owner');
+set local p56.peran='hrd';
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000056';
 select is((select status from hrd.berkah_hasil where bulan='2027-01-01' and karyawan_id='P56-A' and voucher=1),
   'layak','Voucher yang jatuh tempo kembali Layak setelah alpa terakhir dibatalkan');
 select is((select count(*)::int from hrd.berkah_siap_bayar where karyawan_id='P56-A'),1,
@@ -166,6 +176,16 @@ select is((select status from hrd.berkah_hasil where bulan='2027-01-01' and vouc
 select is((select count(*)::int from hrd.berkah_siap_bayar where karyawan_id='P56-C'),0,
   'Voucher Perlu dicek tertahan walau tujuan pembayaran tersedia');
 set local role authenticated;
+set local p56.peran='owner';
+select set_config('request.jwt.claim.sub',md5('p88-owner-alpa')::uuid::text,true);
+select lives_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-C','2027-01-04','konfirmasi','Pengganti belum cukup')$$,
+  'Owner dapat mengonfirmasi kejadian Perlu dicek');
+reset role;
+select is((select pelaku from hrd.berkah_keputusan_alpa where karyawan_id='P56-C' and tindakan='konfirmasi'),
+  md5('p88-owner-alpa')::uuid,'Audit konfirmasi menyimpan akun Owner');
+set local role authenticated;
+set local p56.peran='hrd';
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000056';
 select lives_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-C','2027-01-04','batalkan','Pengganti sudah diperiksa')$$,
   'HRD bisa memutuskan kejadian Perlu dicek');
 reset role;

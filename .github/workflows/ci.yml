@@ -159,6 +159,13 @@ jobs:
           pnpm jalur start
       - run: pnpm jalur test-db
         if: steps.scope.outputs.db == 'true'
+      - name: Uji rekonstruksi slip dan penjadwal P58
+        if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
+        run: |
+          node tests/p88-penjadwal-slip.mjs
+          node tests/p88-penjadwal-slip.mjs --banding-baru
+          node tests/p88-penjadwal-slip.mjs --hari-koreksi-berubah
+          node tests/p88-penjadwal-slip.mjs --pindah-outlet
       - run: node scripts/ck/uji-fixture.mjs "supabase_db_$SUPABASE_CI_PROJECT"
         if: steps.scope.outputs.db == 'true'
       - run: node scripts/ck/uji-bersamaan.mjs "supabase_db_$SUPABASE_CI_PROJECT"

@@ -107,7 +107,7 @@ export default function SeblakBerkah() {
   const [bulan, pilihBulan] = useState<string>();
   const [atur, setAtur] = useState(false);
   const bolehUbah = akses.status === "aktif" && bolehKelolaSeblakBerkah(akses.peran);
-  const bolehKoreksi = akses.status === "aktif" && akses.peran === "hrd";
+  const bolehKoreksi = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner");
   const ambil = useCallback(async () => {
     if (!bolehUbah) return;
     const data = await bacaBerkah(bulan);

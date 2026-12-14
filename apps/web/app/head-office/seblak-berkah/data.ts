@@ -39,7 +39,7 @@ export type Audit = {
   waktu: string;
   tindakan: "batalkan" | "konfirmasi";
   alasan: string;
-  peran: "HRD";
+  peran: "HRD" | "Owner";
 };
 
 export type DataBerkah = {
