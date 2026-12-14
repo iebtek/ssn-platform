@@ -2,6 +2,9 @@
 
 import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useState } from "react";
+import { ArrowDown, ArrowUp, Trash2 } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
+import { galatTujuanRute, jamKeMenit, type TujuanRute } from "../../../../../packages/domain/src/logistik";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -11,6 +14,7 @@ import { DialogHapus } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
+import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
@@ -25,6 +29,10 @@ type Pengecualian = JamRute & { tanggal: string; jenis: string; keterangan: stri
 type Data = { rutin: HariRute[]; pengecualian: Pengecualian[]; lokasi: Lokasi[] };
 type Editor = { mode: "rutin"; asal?: HariRute } | { mode: "pengecualian"; asal?: Pengecualian };
 const ambil = () => rpcLogistik<Data>("hrd_atur_rute");
+const barisRute = (rute?: JamRute): TujuanRute[] => (rute?.outlet ?? []).map((outlet, i) => ({
+  outlet, tiba: (rute?.tiba[i] ?? rute?.tiba.at(-1) ?? "").slice(0, 5),
+}));
+const judulJadwal = (rutin: boolean) => rutin ? "Jadwal Reguler" : "Jadwal Khusus";
 
 function EditRute({ edit, data, tutup, selesai }: {
   edit: Editor; data: Data; tutup: () => void; selesai: () => void;
@@ -33,15 +41,31 @@ function EditRute({ edit, data, tutup, selesai }: {
   const [tanggal, setTanggal] = useState(edit.mode === "pengecualian" ? edit.asal?.tanggal ?? "" : "");
   const [tipe, setTipe] = useState(edit.mode === "pengecualian" ? edit.asal?.jenis ?? jenis[0] : "");
   const [catatan, setCatatan] = useState(edit.mode === "pengecualian" ? edit.asal?.keterangan ?? "" : "");
-  const [outlet, setOutlet] = useState(edit.asal?.outlet ?? []);
+  const [tujuan, setTujuan] = useState<TujuanRute[]>(() => edit.asal?.outlet.length
+    ? barisRute(edit.asal) : [{ outlet: "", tiba: "" }]);
+  const [sudahValidasi, setSudahValidasi] = useState(false);
   const [berangkat, setBerangkat] = useState(edit.asal?.berangkat?.slice(0,5) ?? "");
-  const [tiba, setTiba] = useState(Array.from({ length: 5 }, (_, i) => edit.asal?.tiba[i]?.slice(0,5) ?? ""));
   const [sibuk, setSibuk] = useState(false);
   const [galat, setGalat] = useState("");
   const perluOutlet = edit.mode === "rutin" || tipe === "Tambah rute";
   const hariTanggal = tanggal ? (new Date(tanggal + "T00:00:00Z").getUTCDay() || 7) : 0;
-  const perluJam = edit.mode === "rutin" || (tipe === "Tambah rute" && !data.rutin.some((r) => r.hari === hariTanggal));
-  const judul = (edit.asal ? "Ubah " : "Tambah ") + (edit.mode === "rutin" ? "hari rute" : "pengecualian");
+  const reguler = edit.mode === "pengecualian" ? data.rutin.find((r) => r.hari === hariTanggal) : undefined;
+  const perluBerangkat = perluOutlet && !reguler;
+  const barisReguler = barisRute(reguler);
+  const batasBerangkat = perluBerangkat ? berangkat : reguler?.berangkat?.slice(0, 5);
+  const galatBaris = galatTujuanRute(tujuan, barisReguler, batasBerangkat);
+  const opsiOutlet = data.lokasi.filter((l) => !barisReguler.some((r) => r.outlet === l.id))
+    .map(({ id, nama }) => ({ value: id, label: id + " · " + nama }));
+  const judul = (edit.asal ? "Ubah " : "Tambah ") + judulJadwal(edit.mode === "rutin").toLowerCase();
+  const ubah = (i: number, perubahan: Partial<TujuanRute>) =>
+    setTujuan((lama) => lama.map((baris, urut) => urut === i ? { ...baris, ...perubahan } : baris));
+  function pindah(i: number, selisih: number) {
+    setTujuan((lama) => {
+      const baru = lama.slice();
+      [baru[i], baru[i + selisih]] = [baru[i + selisih], baru[i]];
+      return baru;
+    });
+  }
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
       <DialogHeader className="border-b pb-4 text-left">
@@ -49,40 +73,59 @@ function EditRute({ edit, data, tutup, selesai }: {
         <DialogDescription>Atur outlet dan batas waktu yang dipakai CheckPoint.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 overflow-y-auto">
-        {edit.mode === "rutin" ? <Pilihan label="Hari rute" placeholder="Pilih hari" value={hariDipilih} ubah={setHari}
+        {edit.mode === "rutin" ? <Pilihan label="Hari" placeholder="Pilih hari" value={hariDipilih} ubah={setHari}
           disabled={!!edit.asal || sibuk}
           opsi={hari.flatMap((label, i) => edit.asal?.hari === i+1 || !data.rutin.some((r) => r.hari === i+1)
             ? [{ label, value: String(i+1) }] : [])} /> : <>
           <label htmlFor="tanggal-pengecualian" className="text-sm font-medium">Tanggal</label>
           <PilihTanggal id="tanggal-pengecualian" nilai={tanggal} ubah={setTanggal} disabled={!!edit.asal || sibuk} />
-          <Pilihan label="Jenis pengecualian" value={tipe} ubah={setTipe} opsi={jenis.map((label) => ({ label, value:label }))} />
+          <Pilihan label="Jenis jadwal khusus" value={tipe} ubah={setTipe} opsi={jenis.map((label) => ({ label, value:label }))} />
           <label className="grid gap-1 text-sm">Keterangan<Textarea maxLength={500} value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
         </>}
-        {perluOutlet && <fieldset className="grid grid-cols-2 gap-2" disabled={sibuk}>
-          <legend className="mb-2 text-sm font-medium">Outlet</legend>
-          {data.lokasi.map(({id,nama}) => <label className="flex items-center gap-2 text-sm" key={id}>
-            <input type="checkbox" className="size-4 accent-foreground" checked={outlet.includes(id)} onChange={(e) =>
-              setOutlet((lama) => e.target.checked ? [...lama,id] : lama.filter((x) => x !== id))} />{id} · {nama}
-          </label>)}
-        </fieldset>}
-        {perluJam && <div className="grid grid-cols-2 gap-3">
-          <label className="grid gap-1 text-sm">Batas berangkat<PilihJam value={berangkat} ubah={setBerangkat} /></label>
-          {tiba.map((nilai,i) => <label key={i} className="grid gap-1 text-sm">Tiba {i+1}
-            <PilihJam value={nilai} ubah={(jam) => setTiba((lama) => lama.map((v,j) => j === i ? jam : v))} />
-          </label>)}
-        </div>}
+        {perluBerangkat && <label className="grid gap-1 text-sm">Batas berangkat
+          <PilihJam value={berangkat} ubah={setBerangkat} disabled={sibuk} />
+        </label>}
+        {perluOutlet && <>
+          {reguler && <p className="text-sm text-muted-foreground">Jadwal reguler tetap berjalan. Isi tujuan tambahan.</p>}
+          {tujuan.map((baris, i) => <div key={i} className="grid min-w-0 gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+              <Pilihan label={"Outlet " + (i + 1)} placeholder="Pilih outlet" value={baris.outlet}
+                ubah={(outlet) => ubah(i, { outlet })} disabled={sibuk} opsi={opsiOutlet} />
+              <PilihJam id={"jam-tiba-" + i} label={"Jam tiba " + (i + 1)} value={baris.tiba}
+                ubah={(tiba) => ubah(i, { tiba })} disabled={sibuk}
+                deskripsi={sudahValidasi && galatBaris[i] ? "galat-tujuan-" + i : undefined} />
+            </div>
+            <div className="flex gap-1">
+              <Button variant="ghost" size="icon-sm" type="button" aria-label={"Naik " + (i + 1)} disabled={sibuk || i === 0}
+                onClick={() => pindah(i, -1)}><ArrowUp aria-hidden /></Button>
+              <Button variant="ghost" size="icon-sm" type="button" aria-label={"Turun " + (i + 1)} disabled={sibuk || i === tujuan.length - 1}
+                onClick={() => pindah(i, 1)}><ArrowDown aria-hidden /></Button>
+              <Button variant="ghost" size="icon-sm" type="button" aria-label={"Hapus tujuan " + (i + 1)} disabled={sibuk || tujuan.length < 2}
+                onClick={() => setTujuan((lama) => lama.filter((_, indeks) => indeks !== i))}><Trash2 aria-hidden /></Button>
+            </div>
+            {sudahValidasi && galatBaris[i] && <p role="alert" id={"galat-tujuan-" + i}
+              className="text-sm text-warning-foreground sm:col-span-2">{galatBaris[i]}</p>}
+          </div>)}
+          <TombolAksi aksi="tambah" disabled={sibuk || tujuan.length >= opsiOutlet.length}
+            onClick={() => setTujuan((lama) => [...lama, { outlet: "", tiba: "" }])}>Tambah tujuan</TombolAksi>
+        </>}
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
       </div>
       <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
         <TombolAksi aksi="batal" onClick={tutup} disabled={sibuk}>Batal</TombolAksi>
-        <TombolAksi aksi="simpan" utama disabled={sibuk || (edit.mode === "rutin" ? !hariDipilih : !tanggal) ||
-          (perluOutlet && !outlet.length) || (perluJam && (!berangkat || !tiba[0]))}
+        <TombolAksi aksi="simpan" utama disabled={sibuk || (edit.mode === "rutin" ? !hariDipilih : !tanggal)}
           onClick={async () => {
-            setSibuk(true); setGalat("");
+            setSudahValidasi(true); setGalat("");
+            if (perluBerangkat && jamKeMenit(berangkat) === null) { setGalat("Isi batas berangkat dalam format HH:MM."); return; }
+            if (perluOutlet && galatBaris.some(Boolean)) return;
+            setSibuk(true);
             try {
               await rpcLogistik("hrd_simpan_rute", {
                 mode: edit.mode, hari: hariDipilih || undefined, tanggal: tanggal || undefined,
-                jenis: tipe || undefined, keterangan:catatan, outlet, berangkat, tiba: tiba.filter(Boolean),
+                jenis: tipe || undefined, keterangan:catatan,
+                outlet: perluOutlet ? tujuan.map((baris) => baris.outlet) : [],
+                berangkat: perluBerangkat ? berangkat : "",
+                tiba: perluOutlet ? tujuan.map((baris) => baris.tiba) : [],
               });
               selesai();
             } catch (e) { setGalat(pesanLogistik(e)); }
@@ -110,9 +153,14 @@ export default function LayarAturRute() {
     { nama:"Ubah", ikon:ikonAksi.ubah, jalankan: () => buka(setEdit,item) },
     { nama:"Hapus", ikon:ikonAksi.hapus, jalankan: () => buka(setHapus,item) },
   ]} />;
+  const rincianTujuan = (r: JamRute) => {
+    const teks = barisRute(r).map(({ outlet, tiba }) =>
+      (data?.lokasi.find((l) => l.id === outlet)?.nama ?? outlet) + " " + jam(tiba)).join(" · ");
+    return <TeksSel className="max-sm:max-w-40" bukaSaatDiketuk>{teks || "—"}</TeksSel>;
+  };
   const tombolTambah = <TombolAksi aksi="tambah" disabled={!data || rutin && data.rutin.length === 7}
     onClick={() => buka(setEdit,{mode:rutin ? "rutin" : "pengecualian"})}>
-    {rutin ? "Tambah hari" : "Tambah pengecualian"}
+    {"Tambah " + judulJadwal(rutin).toLowerCase()}
   </TombolAksi>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Atur rute</h1>
@@ -120,24 +168,22 @@ export default function LayarAturRute() {
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     {galat && !hapus && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
     <Tabs value={tab} onValueChange={setTab} className="min-h-0 flex-1">
-      <TabelCK judul={rutin ? "Hari rute" : "Pengecualian rute"}
-        kosong={{ judul: rutin ? "Belum ada hari rute" : "Belum ada pengecualian rute",
+      <TabelCK judul={judulJadwal(rutin)}
+        kosong={{ judul: "Belum ada " + judulJadwal(rutin).toLowerCase(),
           catatan: rutin ? "Tambah hari untuk menjadwalkan rute." : "Tambah pengecualian untuk tanggal tertentu.", aksi: tombolTambah }}
-        kolom={rutin ? ["Hari","Outlet","Batas berangkat","Tiba 1","Tiba 2","Tiba 3","Tiba 4","Tiba 5"] : ["Tanggal","Jenis","Keterangan"]}
+        kolom={rutin ? ["Hari","Outlet dan batas tiba","Batas berangkat"] : ["Tanggal","Jenis","Keterangan","Outlet dan batas tiba","Batas berangkat"]}
         rows={rutin
-          ? (data?.rutin ?? []).map((r) => ({ id:String(r.hari), sel:[hari[r.hari-1],r.outlet.join(", "),jam(r.berangkat),
-            ...Array.from({ length:5 },(_,i) => jam(r.tiba[i]))], aksi:tindakan(hari[r.hari-1],{mode:"rutin",asal:r}) }))
+          ? (data?.rutin ?? []).map((r) => ({ id:String(r.hari), sel:[hari[r.hari-1],rincianTujuan(r),jam(r.berangkat)], aksi:tindakan(hari[r.hari-1],{mode:"rutin",asal:r}) }))
           : (data?.pengecualian ?? []).map((r) => ({ id:r.tanggal, sel:[formatTanggal(r.tanggal),r.jenis,
-            [r.keterangan,r.jenis === "Tambah rute" ? "Outlet " + r.outlet.join(", ") + (r.berangkat ? " · " + jam(r.berangkat) : "") : ""]
-              .filter(Boolean).join(" · ") || "—"], aksi:tindakan(formatTanggal(r.tanggal),{mode:"pengecualian",asal:r}) }))}
+            r.keterangan || "—",rincianTujuan(r),jam(r.berangkat)], aksi:tindakan(formatTanggal(r.tanggal),{mode:"pengecualian",asal:r}) }))}
         aksi page={rutin ? halamanRutin : halamanKecuali} setPage={rutin ? setHalamanRutin : setHalamanKecuali}
         memuat={!data && hasil.menyegarkan}
         toolbar={tombolTambah}
         tab={{ aktif: tab, navigasi:
           <div className="border-b">
             <TabsList variant="line" aria-label="Daftar rute">
-              <TabsTrigger value="rutin">Hari rute</TabsTrigger>
-              <TabsTrigger value="pengecualian">Pengecualian rute</TabsTrigger>
+              <TabsTrigger value="rutin">Jadwal Reguler</TabsTrigger>
+              <TabsTrigger value="pengecualian">Jadwal Khusus</TabsTrigger>
             </TabsList>
           </div>,
         }} />
@@ -145,7 +191,7 @@ export default function LayarAturRute() {
     {edit && data && <EditRute data={data} edit={edit} tutup={() => setEdit(undefined)} selesai={() => {
       setEdit(undefined); setPesan("Rute tersimpan."); hasil.segarkan();
     }} />}
-    {hapus && <DialogHapus open nama={hapus.mode === "rutin" ? "hari rute" : "pengecualian rute"} deskripsi="Pengaturan ini tidak lagi berlaku untuk jadwal Logistik." sibuk={sibuk} tutup={() => setHapus(undefined)}
+    {hapus && <DialogHapus open nama={judulJadwal(hapus.mode === "rutin").toLowerCase()} deskripsi="Pengaturan ini tidak lagi berlaku untuk jadwal Logistik." sibuk={sibuk} tutup={() => setHapus(undefined)}
       konfirmasi={async () => {
         setSibuk(true); setGalat("");
         try {

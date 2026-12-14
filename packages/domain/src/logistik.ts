@@ -2,7 +2,7 @@ export const hariTahanLogistik = 3 * 24 * 60 * 60 * 1_000;
 
 export type RuteLogistik = {
   outlet: readonly string[];
-  berangkat: string;
+  berangkat: string | null;
   tiba: readonly string[];
 };
 export type JenisPengecualianRute = "Tidak jalan" | "Diganti" | "Tambah rute";
@@ -16,6 +16,26 @@ export function jamKeMenit(jam: string) {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(jam)) return null;
   const [pukul, menit] = jam.split(":").map(Number);
   return pukul * 60 + menit;
+}
+
+export type TujuanRute = { outlet: string; tiba: string };
+
+export function galatTujuanRute(tujuan: readonly TujuanRute[], reguler: readonly TujuanRute[] = [], berangkat = "") {
+  const outletTerpakai = new Set(reguler.map((baris) => baris.outlet));
+  const jamReguler = new Set(reguler.map((baris) => baris.tiba));
+  return tujuan.map(({ outlet, tiba }, i) => {
+    const ganda = outletTerpakai.has(outlet);
+    outletTerpakai.add(outlet);
+    if (!outlet) return "Pilih outlet tujuan.";
+    if (ganda) return "Outlet ini sudah dipilih.";
+    if (!tiba) return "Isi jam tiba.";
+    if (jamKeMenit(tiba) === null) return "Isi jam dalam format HH:MM.";
+    if (berangkat && tiba < berangkat) return "Jam tiba tidak boleh sebelum batas berangkat.";
+    if (jamReguler.has(tiba)) return "Jam sudah dipakai oleh jadwal reguler.";
+    const sebelumnya = tujuan[i - 1]?.tiba;
+    return sebelumnya && jamKeMenit(sebelumnya) !== null && tiba <= sebelumnya
+      ? "Jam tiba harus setelah " + sebelumnya.replace(":", ".") + "." : "";
+  });
 }
 
 export function ruteUntukHari(rutin: RuteLogistik | null, pengecualian?: PengecualianRute): RuteLogistik | null {
