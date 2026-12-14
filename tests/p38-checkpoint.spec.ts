@@ -28,7 +28,7 @@ function sql(query: string, data: object) {
 
 async function gambar(layar: Page | Locator, info: TestInfo, nama: string) {
   if (process.env.P38_GAMBAR !== "1" || !info.project.name.startsWith("chromium")) return;
-  const folder = "docs/modul/hrd/qa-screenshot/p38";
+  const folder = "docs/modul/hrd/qa-screenshot/p91";
   await mkdir(folder,{recursive:true});
   await layar.screenshot({path:folder+"/"+nama+"-"+info.project.use.viewport?.width+".png",animations:"disabled"});
 }
@@ -86,11 +86,11 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     }
     const ruteHariIni = log.waitForResponse("**/rpc/hrd_checkpoint_hari");
     await log.goto("/head-office/checkpoint/");
-    const { rute: ruteAktif, lokasi } = await (await ruteHariIni).json() as {
+    const { lokasi } = await (await ruteHariIni).json() as {
       rute: { outlet: string[] };
       lokasi: { id: string; lintang: number; bujur: number }[];
     };
-    await expect(log.getByRole("heading",{name:"Rute hari ini",exact:true})).toBeVisible();
+    await expect(log.getByRole("table",{name:"Rute hari ini",exact:true})).toBeVisible();
     await gambar(log,info,"cp");
     if (info.project.name === "chromium-360") {
       const titikCK = lokasi.find((titik) => titik.id === "00");
@@ -98,7 +98,6 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       await aturGPS(log, titikCK.lintang, titikCK.bujur);
       await log.getByRole("radio",{name:"Berangkat",exact:true}).click();
       await log.getByLabel("Foto berangkat",{exact:true}).setInputFiles(foto);
-      await log.getByRole("button",{name:"Ambil lokasi",exact:true}).click();
       const sebab = log.getByRole("combobox",{name:"Penyebab keterlambatan"});
       if (await sebab.isVisible()) {
         await sebab.click();
@@ -112,31 +111,25 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     }
     await aturGPS(log, 0, 0);
     await log.getByRole("radio",{name:"Tiba",exact:true}).click();
-    const outlet = log.getByRole("combobox",{name:"Outlet",exact:true});
-    if (process.env.P38_GAMBAR === "1") {
-      await outlet.click();
-      const daftar = log.getByRole("option");
-      const namaPilihan = (await daftar.allTextContents()).find((teks) => !ruteAktif.outlet.includes(teks.slice(0,2)));
-      if (namaPilihan) {
-        await daftar.filter({hasText:namaPilihan}).click();
-        await expect(log.getByRole("heading",{name:"Pengiriman di luar jadwal"})).toBeVisible();
-        await gambar(log,info,"cpLuar");
-      } else await log.keyboard.press("Escape");
-    }
+    const luar = log.getByRole("button",{name:"Catat di luar jadwal",exact:true});
+    if (await luar.isVisible()) await luar.click();
+    const outlet = log.getByRole("combobox",{name:"Outlet tujuan",exact:true});
     await outlet.click();
     const pilihan = log.getByRole("option",{name:new RegExp("^"+idOutlet+"-")});
     const nama = (await pilihan.textContent())!.trim();
     await pilihan.click();
     await aturOffline(log,true);
-    await expect(log.getByText("Offline · simpan di perangkat",{exact:true})).toBeVisible();
+    await expect(log.getByText("Offline · catatan akan masuk antrean perangkat.",{exact:true})).toBeVisible();
     await log.getByLabel("Foto tiba",{exact:true}).setInputFiles(foto);
-    await log.getByRole("button",{name:"Ambil lokasi",exact:true}).click();
-    await log.getByLabel("Alasan lokasi",{exact:true}).fill("Lokasi uji di luar radius");
+    await log.getByLabel(/Keterangan/).fill("Kunjungan sintetis P91");
     await log.getByRole("combobox",{name:"Penyebab keterlambatan"}).click();
     await log.getByRole("option",{name:"Lalu lintas",exact:true}).click();
-    const catat = log.getByRole("button",{name:"Catat tiba",exact:true});
+    const catat = log.getByRole("button",{name:"Simpan di perangkat",exact:true});
     await expect(catat).toBeEnabled();
     await catat.click();
+    const alasan = log.getByRole("dialog",{name:"Di luar radius",exact:true});
+    await alasan.getByLabel("Alasan lokasi",{exact:true}).fill("Lokasi uji di luar radius");
+    await alasan.getByRole("button",{name:"Kirim",exact:true}).click();
     await expect(log.getByRole("heading",{name:"Antrean offline · 1"})).toBeVisible();
     await log.clock.setFixedTime(Date.now()-60_000);
     let idAntrean: string | undefined;
@@ -151,8 +144,9 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(log.getByRole("heading",{name:"Antrean offline · 1"})).toBeVisible();
     await expect(log.getByRole("button",{name:"Buang dari antrean",exact:true})).toBeEnabled();
     await log.getByRole("button",{name:"Ubah keterangan",exact:true}).click();
-    const editAntrean = log.getByRole("dialog",{name:"Ubah keterangan CheckPoint",exact:true});
-    await editAntrean.getByLabel("Keterangan",{exact:true}).fill("Lokasi sudah diperjelas");
+    const editAntrean = log.getByRole("dialog",{name:/Ubah keterangan/});
+    await expect(editAntrean).toBeVisible();
+    await editAntrean.getByRole("textbox",{name:"Keterangan",exact:true}).fill("Lokasi sudah diperjelas");
     const terkirim = log.waitForResponse("**/rpc/hrd_catat_checkpoint");
     await editAntrean.getByRole("button",{name:"Simpan",exact:true}).click();
     const respons = await terkirim;
@@ -272,19 +266,19 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     expect(hasil.baris.filter((r) => r.id === catatan.id)).toHaveLength(1);
 
     await page.goto("/head-office/atur-rute/");
-    const rute = page.getByRole("table",{name:"Hari rute",exact:true});
+    const rute = page.getByRole("table",{name:"Jadwal Reguler",exact:true});
     await expect(rute.getByText("Selasa",{exact:true})).toBeVisible();
     await expect(rute.getByText("Jumat",{exact:true})).toBeVisible();
-    const rutin = page.getByRole("tab",{name:"Hari rute",exact:true});
-    const tabPengecualian = page.getByRole("tab",{name:"Pengecualian rute",exact:true});
-    const daftarRute = page.getByRole("table",{name:"Pengecualian rute",exact:true});
+    const rutin = page.getByRole("tab",{name:"Jadwal Reguler",exact:true});
+    const tabPengecualian = page.getByRole("tab",{name:"Jadwal Khusus",exact:true});
+    const daftarRute = page.getByRole("table",{name:"Jadwal Khusus",exact:true});
     await expect(rutin).toHaveAttribute("aria-selected","true");
     await expect(daftarRute).toHaveCount(0);
     await buktiP45(page,"atur-rute-hari");
     const kolomRute = page.getByRole("button",{name:/^Kolom/});
     await expect(kolomRute).toHaveCount(1);
     await kolomRute.click();
-    await expect(page.getByRole("option",{name:"Outlet",exact:true})).toHaveAttribute("aria-checked","true");
+    await expect(page.getByRole("option",{name:"Outlet dan batas tiba",exact:true})).toHaveAttribute("aria-checked","true");
     await page.keyboard.press("Escape");
     await tabPengecualian.click();
     await expect(tabPengecualian).toHaveAttribute("aria-selected","true");
@@ -295,21 +289,21 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(page.getByRole("option",{name:"Jenis",exact:true})).toBeVisible();
     await expect(page.getByRole("option",{name:"Outlet",exact:true})).toHaveCount(0);
     await page.keyboard.press("Escape");
-    const bilahPengecualian = page.getByRole("toolbar",{name:"Pencarian dan filter Pengecualian rute"});
+    const bilahPengecualian = page.getByRole("toolbar",{name:"Pencarian dan filter Jadwal Khusus"});
     expect(await bilahPengecualian.evaluate((bar) =>
       !!(bar.compareDocumentPosition(document.querySelector('[role="tablist"][aria-label="Daftar rute"]')!) &
         Node.DOCUMENT_POSITION_FOLLOWING))).toBe(true);
-    await bilahPengecualian.getByRole("button",{name:"Tambah pengecualian",exact:true}).click();
+    await bilahPengecualian.getByRole("button",{name:"Tambah jadwal khusus",exact:true}).click();
     await pilihTanggal(page,pengecualian);
-    const ruteDialog = page.getByRole("dialog",{name:"Tambah pengecualian",exact:true});
-    await ruteDialog.getByRole("combobox",{name:"Jenis pengecualian"}).click();
+    const ruteDialog = page.getByRole("dialog",{name:"Tambah jadwal khusus",exact:true});
+    await ruteDialog.getByRole("combobox",{name:"Jenis jadwal khusus"}).click();
     await page.getByRole("option",{name:"Diganti",exact:true}).click();
     await ruteDialog.getByLabel("Keterangan",{exact:true}).fill("Rute uji");
     const [ruteSimpan] = await Promise.all([page.waitForResponse("**/rpc/hrd_simpan_rute"),
       ruteDialog.getByRole("button",{name:"Simpan",exact:true}).click()]);
     expect(ruteSimpan.ok()).toBe(true);
     perluBersihkanRute = true;
-    await expect(page.getByRole("table",{name:"Pengecualian rute",exact:true}).getByText("Rute uji",{exact:true})).toBeVisible();
+    await expect(page.getByRole("table",{name:"Jadwal Khusus",exact:true}).getByText("Rute uji",{exact:true})).toBeVisible();
     await gambar(page,info,"aturRute");
     await buktiP45(page,"atur-rute-pengecualian");
   } finally {
