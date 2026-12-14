@@ -47,7 +47,7 @@ export default function LaporKerusakan() {
     } finally { setSibuk(false); }
   }
   if (detailId) return <Rincian id={detailId} kembali={() => pilihDetail("")} />;
-  return <div className={formHalaman + " min-w-0"}>
+  return <div className={formHalaman + " min-w-0 [--alas-pagination:calc(--spacing(17)+1px+env(safe-area-inset-bottom))] md:[--alas-pagination:calc(--spacing(15)+1px+env(safe-area-inset-bottom))]"}>
     <h1 className="text-2xl font-bold tracking-tight">Lapor kerusakan</h1>
     {daftar.galat && <GalatMuat galat={daftar.galat} coba={daftar.muat} />}
     <Card className={kartuIsian}>
@@ -75,7 +75,7 @@ export default function LaporKerusakan() {
       </form>
     </Card>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Card className="flex min-w-0 flex-1 flex-col p-4 md:p-6">
+    <Card className="flex min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
       <h2 className="font-semibold">Laporan outlet ini</h2>
       <TabelCK judul="Laporan outlet ini" kolom={["Nomor", "Status", "Nama aset", "Lokasi", "Dilaporkan"]} toolbar={null}
         kosong={{ judul: "Belum ada laporan", catatan: "Laporan kerusakan Outlet ini akan muncul di sini.",
