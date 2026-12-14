@@ -22,14 +22,22 @@ import { detailMaintenance, jamMaintenance, tanggalMaintenance, ubahMaintenance,
 
 const opsi = (values: readonly string[]) => values.map((value) => ({ label: value, value }));
 
+export function KepalaMaintenance({ r, judul }: { r: Laporan; judul: string }) {
+  return <header className="space-y-1">
+    <div className="flex flex-wrap items-center gap-2">
+      <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
+      <StatusLaporan status={r.status} />
+    </div>
+    <p className="text-sm text-muted-foreground">{r.nomor}</p>
+    <p>{r.aset} · {r.outlet ?? r.outlet_id}</p>
+  </header>;
+}
+
 export function IsiDetail({ r }: { r: Laporan }) {
   return <Card className={kartuIsian}>
-    <header className="space-y-1">
-      <StatusLaporan status={r.status} />
-      <h1 className="text-2xl font-bold tracking-tight">{r.nomor} · {r.aset}</h1>
-      <p className="text-sm text-muted-foreground">{r.outlet ?? r.outlet_id} · {jamMaintenance(r.dibuat)}</p>
-    </header>
+    <h2 className="font-semibold">Informasi laporan</h2>
     <dl className="grid gap-3 md:grid-cols-2">
+      <div><dt className="text-sm text-muted-foreground">Dilaporkan</dt><dd>{jamMaintenance(r.dibuat)}</dd></div>
       <div><dt className="text-sm text-muted-foreground">Lokasi kerusakan</dt><dd>{r.lokasi}</dd></div>
       {r.tingkat && <div><dt className="text-sm text-muted-foreground">Tingkat</dt><dd>{r.tingkat}</dd></div>}
       {r.pelaksana && <div><dt className="text-sm text-muted-foreground">Pelaksana</dt><dd>{r.pelaksana}</dd></div>}
@@ -129,19 +137,29 @@ export function DetailMaintenance({ id, aturan, kembali, selesai, pilih }: {
     <KembaliInduk judul="Maintenance" href="/head-office/maintenance/" kembali={kembali} />
     {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
     {r && <>
-      <IsiDetail r={r} />
+      <KepalaMaintenance r={r} judul="Maintenance" />
+      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+        <IsiDetail r={r} />
+        <div className="grid min-w-0 gap-4">
       {r.validasi === null && aturan ? <Validasi r={r} aturan={aturan} selesai={selesai} kembali={kembali} /> : <>
         <Card className={kartuIsian}>
+          <h2 className="font-semibold">Hasil pengerjaan</h2>
+          <div><StatusLaporan status={r.status} /></div>
+          {r.status !== "Perlu verifikasi" && r.diverifikasi &&
+            <p className="text-sm text-muted-foreground">Diperiksa {jamMaintenance(r.diverifikasi)}</p>}
+          {r.status !== "Perlu verifikasi" && r.alasan_verifikasi && <p className="break-words">{r.alasan_verifikasi}</p>}
           <FotoLaporan judul="Foto pengerjaan" foto={(r.foto ?? []).filter((f) => f.jenis === "pengerjaan")} />
           {r.catatan_pengerjaan && <div><h2 className="font-semibold">Catatan pengerjaan</h2><p className="break-words">{r.catatan_pengerjaan}</p></div>}
         </Card>
-        {!!r.riwayat?.length && <Card className={kartuIsian}><RiwayatStatus baris={r.riwayat} /></Card>}
         <BilahAksi label="Aksi maintenance"
           sekunder={r.status === "Perlu verifikasi"
             ? [{ aksi: "batal", label: "Belum sesuai", jalankan: () => pilih("Belum sesuai", r) }]
             : [{ aksi: "ubah", label: "Koreksi", jalankan: () => pilih("Koreksi", r) }]}
           utama={r.status === "Perlu verifikasi" ? <TombolAksi aksi="setujui" utama onClick={() => pilih("Sesuai", r)}>Sesuai</TombolAksi> : undefined} />
       </>}
+        </div>
+      </div>
+      {!!r.riwayat?.length && <Card className={kartuIsian}><RiwayatStatus baris={r.riwayat} /></Card>}
     </>}
   </div>;
 }
