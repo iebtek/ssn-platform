@@ -233,7 +233,7 @@ async function buka(page: Page, path: string) {
   }
   if (path === "/central-kitchen/penjualan-ke-outlet/" || path === "/central-kitchen/rencana-produksi/") {
     const judul = path.endsWith("/rencana-produksi/") ? "Rencana Produksi" : "Penjualan";
-    const kepala = page.getByRole("heading", { name: judul, exact: true }).locator("..");
+    const kepala = page.locator("main header").filter({ has: page.getByRole("heading", { name: judul, exact: true }) });
     await kepala.getByRole("button", { name: pintu[path] ?? "Buat dokumen", exact: true }).click();
     return;
   }
