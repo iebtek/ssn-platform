@@ -150,6 +150,12 @@ CI 49192670019 pada 4289a3c0 gagal di Chromium dan WebKit 360. Reproduksi lokal 
 | Verifikasi pengajuan | [Terang](qa-screenshot/p88/verifikasi-pengajuan-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/verifikasi-pengajuan-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/verifikasi-pengajuan-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/verifikasi-pengajuan-pagination-1280-gelap.png) |
 | Pengajuan saya | [Terang](qa-screenshot/p88/pengajuan-saya-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/pengajuan-saya-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/pengajuan-saya-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/pengajuan-saya-pagination-1280-gelap.png) |
 
+### CI 49224637073 · Chromium dan WebKit
+
+Chromium 1280 gagal di tes Jumlah kemasan ketika dua tombol Buat Rencana tampil. Menunggu panel kosong tampil penuh mereproduksi kegagalan pemilih tombol pada dua tes Rencana Produksi. Pemilih tes sekarang mengarah ke tombol di kepala daftar. WebKit (2/3) berhenti pada pemasangan dependensi Linux setelah repositori paket Microsoft mengembalikan HTTP 403.
+
+Sesudah perbaikan, dua tes pada daftar kosong lulus tiga kali di Chromium 1280. Tes cepat lulus 3/3, dan paket Chromium 1280 serta WebKit 360 lulus 9 dengan 3 dilewati sesuai konfigurasi. Paket memeriksa Rencana Produksi dan dialog Atur Barang. Typecheck, lint, unit dan build lulus.
+
 ## Belum terbukti
 
 - Slip lama yang mencatat koreksi Banding berbeda dari pembanding historis membutuhkan rekam yang memastikan dasar koreksi sebelum nilainya dapat direvisi. Tes lokal memakai contoh yang bisa dibuktikan dan satu contoh yang tertahan.

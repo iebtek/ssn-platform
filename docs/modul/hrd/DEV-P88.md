@@ -228,3 +228,7 @@ Cadangan tinggi pada wadah TabelCK kini berlaku saat jumlah baris memerlukan pag
 ## Sisa untuk PM
 
 - QA merinci layar yang telah diukur serta sisa pemakai yang belum memiliki hasil ukur untuk setiap peran, ambang, dan keadaan dialog. Inventaris di atas mencantumkan berkas sumber untuk pengecekan lanjutan.
+
+### CI 49224637073 · Isian angka Rencana Produksi
+
+Tes angka kini menargetkan tombol **Buat Rencana** di kepala daftar. Saat daftar kosong, panel kosong juga menyediakan tombol dengan nama dan tindakan yang sama.
