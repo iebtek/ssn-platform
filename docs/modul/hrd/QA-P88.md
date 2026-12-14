@@ -176,3 +176,19 @@ Sesudah perbaikan, dua tes pada daftar kosong lulus tiga kali di Chromium 1280. 
 
 ### BUG-39 · Jalur SQL, Edge dan CI
 Empat skenario skrip penjadwal lulus di jalur lokal. Tiga tes handler juga lulus. Instalasi bersih hingga migrasi 09001 dan pgTAP lulus, 3.491 pemeriksaan dalam 89 berkas, termasuk kesamaan masukan hari dengan Banding TF 2 dan empat kombinasi peran/fungsi yang harus ditolak. Typecheck, lint, unit, build dan Chromium 360 untuk `p58-layar.spec.ts` lulus (7 tes layar). YAML CI memuat keempat skenario. Eksekusi CI GitHub mengikuti push.
+
+### BUG-39 · Tutup periode 60 Crew
+
+Fixture lokal yang sama dengan P89 berisi 60 Crew, 6 Outlet, 31 hari, 3.720 kejadian dan 360 temuan. Masing-masing Crew memiliki 25 hari sah. Varian dengan slip menambah satu slip resmi, TF 1 beku, TF 2 terbayar dan bonus yang harus masuk versi kedua. Ukuran di bawah memakai dua sampel SQL dan tujuh sampel HTTP per baris, sesudah pemanasan. HTTP Tutup mencakup baca sumber awal, RPC Tutup dan baca arsip internal. Kolom alur utuh juga mensyaratkan Baca awal dan Baca arsip terpisah berhasil.
+
+| Versi | Panggilan `p54_masukan` per SQL Tutup | Median SQL (detik) | Median HTTP Tutup (detik) | HTTP 200 | Alur utuh |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Main `b6da5ad9` · tanpa slip | 1 | 6,90 | 8,07 | 3/7 | 2/7 |
+| P88 `89d6a138` · tanpa slip | 2 | 19,94 | 12,53 | 0/7 | 0/7 |
+| P88 `bba2bf46` · tanpa slip | 1 | 5,01 | 11,03 | 7/7 | 7/7 |
+| P88 `89d6a138` · dengan slip | 2 | 13,74 | 12,66 | 0/7 | 0/7 |
+| P88 `bba2bf46` · dengan slip | 1 | 6,53 | 9,94 | 7/7 | 7/7 |
+
+Main mengalami timeout pada Baca. Tiga sampel Tutup yang mencapai RPC selesai, termasuk satu yang memakai tanda dari SQL setelah Baca terpisah gagal. Pada P88 awal tanpa slip, lima sampel dibatalkan di RPC Tutup dan dua dibatalkan saat baca sumber internal. Ketujuh sampel dengan slip gagal tanpa menyimpan perubahan parsial. Pada revisi, waktu maksimum RPC Tutup di PostgreSQL adalah 6,60 detik tanpa slip dan 6,65 detik dengan slip. Batas per pernyataan PostgreSQL tetap 8 detik.
+
+Dengan tanda dan payload yang sama, Tutup P88 awal dan revisi menghasilkan JSON arsip, sumber, slip, TF beku dan transfer yang identik pada kedua varian, dengan waktu terbit dan waktu tutup dikecualikan. Pengujian menjalankan kedua implementasi pada fixture yang sama dalam transaksi terpisah yang di-rollback. Dua tes pencacah pgTAP mendeteksi dua pembacaan pada P88 awal. Revisi lulus 3.502 pemeriksaan pgTAP, dua skenario konkurensi P54, empat skenario Edge P88, tiga tes handler, serta 15 tes Chromium 360. Typecheck, lint, unit dan build lulus. Lint mencatat tiga peringatan dokumentasi. CI GitHub menunggu push.

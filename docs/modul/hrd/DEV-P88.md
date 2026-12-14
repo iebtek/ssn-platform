@@ -252,3 +252,5 @@ P88 awal memanggil `hrd_p58_revisi` dari `hrd_p54_tutup`. RPC revisi memanggil `
 Migrasi P88 `08802` mengganti langsung fungsi Tutup P54. Urutannya memeriksa akun dan kunci periode, menjaga kompatibilitas payload Edge lama, lalu mengambil kunci Crew sebelum menghitung sumber dan memeriksa tanda. Sumber yang lolos pemeriksaan disimpan sebagai arsip. Revisi tetap memakai `p58_terbit` sebelum arsip masuk, dalam transaksi Tutup yang sama. RPC revisi tersendiri tetap dipakai penjadwal dan jalur baca. Perbaikan memakai nomor migrasi P88 yang belum dirilis agar `09001` tetap mendahului `09002` P89.
 
 Dialog memanggil `functions.invoke` melalui `muatPeriode` dan menunggu hasil sebelum navigasi. Pembatas 15 detik pada pembungkus fetch klien dipakai Auth dan RPC baca CK tertentu. Rute Edge Periode gaji lewat fetch biasa. Edge tetap punya batas 15 detik per RPC dan PostgREST lokal tetap 8 detik per pernyataan.
+
+Tes regresi menghitung panggilan fungsi sumber pada transaksi yang sama, sehingga CI memeriksa perubahan dari dua panggilan ke satu tanpa bergantung pada kecepatan runner. QA mencatat ukuran HTTP serta perbandingan hasil arsip sebelum dan sesudah.
