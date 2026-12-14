@@ -1,0 +1,30 @@
+Skenario,Peran sintetis,Profil,Build,Hasil,Tahap,Lebar viewport,Tinggi viewport,Dialog atas,Dialog bawah,Tabel atas,Tabel bawah,Terapkan atas,Terapkan bawah,Lapisan pada titik tengah,Titik tengah mengenai tombol
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,chromium-360,Sebelum,failed,Atur-Barang-awal,360,900,67.5,832.5,252.5,835.5,780.5,816.5,table-container,False
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,webkit-360,Sebelum,failed,Atur-Barang-awal,360,900,67.5,832.5,252.5,835.5,780.5,816.5,table-container,False
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Atur-Barang-awal,360,900,89.27,810.73,274.27,696.73,758.73,794.73,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Atur-Barang-akhir,360,900,165.86,734.14,350.86,620.14,682.14,718.14,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Atur-Barang-awal,360,900,89.27,810.73,274.27,696.73,758.73,794.73,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Atur-Barang-awal,1280,900,109.27,790.73,254.27,676.73,738.73,774.73,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Atur-Barang-akhir,1280,900,185.86,714.14,330.86,600.14,662.14,698.14,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Atur-Barang-awal,1280,900,109.27,790.73,254.27,676.73,738.73,774.73,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Atur-Barang-awal,360,900,89,810.5,274,696.5,758.5,794.5,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Atur-Barang-akhir,360,900,165.5,734,350.5,620,682,718,button,True
+dialog Atur Barang Opname menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Atur-Barang-awal,360,900,89,810.5,274,696.5,758.5,794.5,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Kotak-Atur-Barang-10,360,900,105.27,794.73,290.27,712.73,742.73,778.73,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Kotak-Atur-Barang-11,360,900,261.6,638.4,446.6,524.4,586.4,622.4,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Kotak-Atur-Barang-117,360,900,128.71,771.29,313.71,621.29,719.29,755.29,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Kotak-Atur-Barang-10,1280,900,125.27,774.73,270.27,692.73,722.73,758.73,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Kotak-Atur-Barang-11,1280,900,281.6,618.4,426.6,504.4,566.4,602.4,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Kotak-Atur-Barang-117,1280,900,166.71,733.29,311.71,619.29,681.29,717.29,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Kotak-Atur-Barang-10,360,900,105,794.5,290,712.5,742.5,778.5,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Kotak-Atur-Barang-11,360,900,261.5,638.75,446.5,524.75,586.75,622.75,button,True
+dialog Atur Barang Stok Opname menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Kotak-Atur-Barang-117,360,900,128.5,771.25,313.5,621.25,719.25,755.25,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Kotak-Atur-Barang-10,360,900,125.27,774.73,270.27,692.73,722.73,758.73,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Kotak-Atur-Barang-11,360,900,281.6,618.4,426.6,504.4,566.4,602.4,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,chromium-360,Sesudah,passed,Kotak-Atur-Barang-117,360,900,148.71,751.29,293.71,601.29,699.29,735.29,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Kotak-Atur-Barang-10,1280,900,125.27,774.73,270.27,692.73,722.73,758.73,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Kotak-Atur-Barang-11,1280,900,281.6,618.4,426.6,504.4,566.4,602.4,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,chromium-1280,Sesudah,passed,Kotak-Atur-Barang-117,1280,900,166.71,733.29,311.71,619.29,681.29,717.29,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Kotak-Atur-Barang-10,360,900,125,774.5,270,692.5,722.5,758.5,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Kotak-Atur-Barang-11,360,900,281.5,618.75,426.5,504.75,566.75,602.75,button,True
+dialog Atur Barang Stok Terbuang menjaga tombol dan pagination,inventory,webkit-360,Sesudah,passed,Kotak-Atur-Barang-117,360,900,148.5,751.25,293.5,601.25,699.25,735.25,button,True

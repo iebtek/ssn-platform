@@ -8,7 +8,7 @@ Judul commit per butir tercatat di [DEV-P88](DEV-P88.md).
 |---|---|---|
 | BUG-38 | Lulus lokal pada cakupan uji | P48 menguji Owner dan HRD lewat RPC, Manager/Crew ditolak, perubahan bukti, periode terkunci, alasan, pengiriman ulang, serta jejak akun asli dan peran pelaku. `p88-foto.spec.ts` menguji putusan tunggal dan massal Owner, Batal, alasan kosong, klik ganda, baris terkunci, serta label Owner di rincian. |
 | BUG-39 | Lulus lokal pada cakupan uji | Owner memilih 1 A dan 2 A. P48/P52 memeriksa payload aktif dan nilai lama. P54/P55 serta unit domain menguji nilai atribut nonnol dan enam kejadian, kombinasi denda Telat, TF 1 beku, Banding TF 2 satu kali dan arsip tertutup. P58 menguji versi dan lonceng lokal untuk perubahan atribut saja dan perubahan sah bersamaan, termasuk TF 2 terbayar. Uji peningkatan membandingkan data yang tersimpan sebelum dan sesudah migrasi. |
-| BUG-40 | Lulus lokal | `p88-status-foto.spec.ts` membandingkan ikon dan warna filter dengan baris untuk Menunggu HRD, Selesai · OK, Ditolak dan Perlu dicek. |
+| BUG-40 | Lulus lokal | `p88-status-foto.spec.ts` membandingkan ikon dan warna filter dengan baris untuk Menunggu HRD, Selesai · OK, Ditolak di Periksa foto, serta ikon segitiga dan warna ungu Perlu dicek di rincian Rekap. Kesamaan warna filter dan baris diperiksa pada tema terang dan gelap. |
 | BUG-41 | Lulus lokal pada cakupan aksi yang disetujui | SQL menguji Owner untuk putusan hari tunggal dan massal, isi pulang dan putus shift Freelance, simpan Tunjangan/Penyesuaian, dan dua koreksi alpa. Server memeriksa alasan, kunci periode, status dan bukti yang berlaku serta mencatat akun pelaku. Manager, Finance, dan Crew tetap ditolak pada tindakan yang tidak diberikan kepada perannya. |
 | BUG-42 | Lulus lokal pada cakupan uji | `p88-ringkasan-absen.spec.ts` memeriksa Hadir 2, tepat waktu 1, Telat 1 kali dan 10 menit, Alpa/Izin/Sakit masing-masing 1, Total jam 15 j 50 m, dan Libur di tabel. Angka bulan tetap setelah pindah tab. Kasus 30 hari Libur pada BUG-44 memeriksa tampilan saat Hadir nol. |
 | BUG-43 | Lulus lokal | `p88-bulan-rekap.spec.ts` memeriksa Januari 2024, 12 tombol 3×4, bulan masa depan nonaktif, pergantian Desember 2026 ke Januari 2027 WIB, URL YYYY-MM-01 lama dan navigasi kembali. Regresi P48 membuka rincian bulan terpilih dan kembali ke daftar. |
@@ -17,8 +17,8 @@ Judul commit per butir tercatat di [DEV-P88](DEV-P88.md).
 ## Paket uji lokal
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test` dan `pnpm build` lulus. Build browser lokal dengan webpack juga lulus. Unit dan skrip tes paket lulus 831 pemeriksaan dengan dua skip. Lint mencatat tiga peringatan lama tanpa error.
-- Instalasi bersih Supabase tanpa seed lulus. Uji peningkatan dari 20261221008601 menerapkan empat migrasi P88 dan membandingkan empat data sintetis lama. Jejak atribut, TF 1 beku, isi slip, dan arsip tertutup tetap identik pada kolom asal.
-- Tes SQL gabungan dari database bersih lulus 3.455 pemeriksaan dalam 89 berkas. Eksekusi sebelumnya pada basis data yang sudah dipakai browser gagal di empat berkas P15 yang mengharapkan kondisi awal.
+- Instalasi bersih Supabase tanpa seed lulus. Uji peningkatan dari 20261221008601 menerapkan lima migrasi P88 hingga 20261221009001 dan membandingkan empat data sintetis lama. Jejak atribut, TF 1 beku, isi slip, dan arsip tertutup tetap identik pada kolom asal.
+- Tes SQL gabungan dari database bersih pada tinjauan kedua lulus 3.479 pemeriksaan dalam 89 berkas. Eksekusi sebelumnya pada basis data yang sudah dipakai browser gagal di empat berkas P15 yang mengharapkan kondisi awal.
 - Paket akhir melewati 182 tes regresi dan 291 tes pagination di Chromium 360, Chromium 1280, serta WebKit 360. Sepuluh tes yang dibatasi ke profil tertentu dilewati sesuai konfigurasinya. Tes cepat Chromium 360 lulus 9/9. Putaran Januari sebelumnya mencatat satu kegagalan sementara ketika mengukur posisi kontrol Jadwal P86. Tes itu lulus pada dua pengulangan terpisah dan pada paket akhir.
 
 ## Penjadwal slip BUG-39
@@ -32,6 +32,15 @@ Dua subjek sintetis memiliki enam kejadian atribut lama dan denda telat nonnol. 
 Payload lama tanpa pembanding gagal pada pgTAP sebelum perubahan karena menerbitkan versi baru. Sesudah perubahan, 89 berkas pgTAP dan 3.455 pemeriksaan lulus. Tes mencakup payload lama, lonceng, perubahan sah, penutupan atomik, nominal TF 2 terbayar dengan potongan historis, Penyesuaian satu kali dan arsip lama.
 
 Fixture penjadwal menjalankan Edge dari P86 terhadap database P88, lalu menggantinya dengan Edge dari cabang P88. Cron dan baca pada Edge lama mempertahankan versi serta lonceng, termasuk ketika bonus baru tersimpan. Tutup lama mengembalikan HTTP 409 dan periode tetap terbuka. Dengan Edge baru, bonus sah terbit sekali dan membawa potongan historis. Penyesuaian pengembalian tercatat sekali, lalu revisi berikut hanya membawa selisih sah. Uji penutupan dan pembacaan ulang membandingkan versi, lonceng, TF 1 beku, rincian dan slip tersimpan.
+
+### Tinjauan kedua
+
+- Reproduksi SQL pada 4289a3c0 gagal pada delapan pemeriksaan. TF 2 pengganti tanggal sama masih memakai nominal lama. Tanggal berbeda menyalin isi slip lama. Denda di hari Banding juga terlepas bila tarif pembanding berubah.
+- pgTAP sesudah perbaikan memeriksa pembatalan P57, bayar ulang tanggal sama dan berbeda, nominal dan rincian TF 1 beku, pengiriman ulang dan histori. Uji penjadwal memakai data Banding beratribut di atas ambang ganda dengan tarif pembanding berbeda, lalu membaca slip pengganti tanpa denda, menjalankan cron dua kali dan menutup periode. Basis Banding historis yang tidak bisa dibuktikan diuji tetap tertahan dengan pesan pada Tutup.
+- Regresi browser baru gagal pada kedua daftar desktop 1280×720. Kelima kontrol keluar dari batas viewport sebesar 153,6 px pada 26 baris. Setelah perbaikan, tabel utama Maintenance dan Tugas maintenance menyisakan ruang untuk kontrol saat ringkasan terlipat. Di 1280×720 pada 26 baris, kelima kontrol utuh dengan jarak 23,6 px ke batas bawah. Setelah kartu dibuka dan halaman digulir sampai bawah, jaraknya 24 px. Saat kartu dibuka, kontrol daftar utama dapat dijangkau dengan gulir dan tabel kartu tetap memakai gulir di dalamnya. Bukti Pilih teman, Verifikasi pengajuan, Pengajuan saya dan rincian Rekap ditambahkan.
+- P51 menguji HRD dan Owner mengisi jam pulang manual lalu menolak shift berbeda. Pemeriksaan SQL menyimpan akun pelaku yang benar untuk kedua aksi HRD, terpisah dari skenario Owner.
+
+Putaran tinjauan dan lanjutan memeriksa 396 kasus browser yang lulus dan tiga dilewati sesuai konfigurasi. Delapan kasus WebKit terkait pemuatan layar sempat gagal ketika build lokal berganti dan lulus pada putaran terpisah. Tes CI lama `isian-angka-semua-menu` dan `p8e3-isian-beranda` untuk Opname lulus lokal dengan bahan sintetis. P8e3 pagination lama dan Jadwal P76/P86 juga lulus. Typecheck, lint, unit dan build lulus. Lint mencatat tiga peringatan lama.
 
 ## Regresi BUG-41 · Tiga aksi Owner
 
@@ -102,6 +111,10 @@ Paket gabungan pertama lulus 621 kasus pada Chromium 360, Chromium 1280 dan WebK
 
 Tes cepat akhir lulus 50/50. Typecheck, lint, unit, build standar, dan build dengan Supabase lokal lulus. Lint menampilkan tiga peringatan yang juga ada sebelum tinjauan. Uji kunci bersamaan P54 lulus pada database lokal bersih.
 
+### Regresi dialog Atur Barang pada CI lama
+
+CI 49192670019 pada 4289a3c0 gagal di Chromium dan WebKit 360. Reproduksi lokal dengan 26 bahan sintetis dan ukuran CI 360×900 gagal di kedua browser. Tepi bawah `table-container` mencapai 835,5 px dalam dialog setinggi 765 px. Tombol Terapkan mulai di 780,5 px dan titik tengahnya mengenai tabel. Sesudah tabel pemilih bisa menyusut, tepi bawah tabel di kedua browser berada sekitar 696,5–696,7 px, 62 px di atas tombol. Klik normal berhasil saat memilih dari halaman awal dan akhir. Pemilih bersama juga diuji di Stok Terbuang. Untuk kedua layar, 10 baris tanpa pagination, 11 dan 117 baris dengan pagination, serta klik Terapkan lulus di Chromium 360, Chromium 1280 dan WebKit 360. [Data kotak dan lapisan klik](qa-screenshot/p88/dialog-atur-barang.csv).
+
 ### Pemakai yang diukur pada tinjauan
 
 | Layar | Peran sintetis | Data uji |
@@ -112,16 +125,18 @@ Tes cepat akhir lulus 50/50. Typecheck, lint, unit, build standar, dan build den
 | Pengaturan gaji | Owner, Manager, HRD | Per karyawan 25, 26, 117. Tarif umum memakai daftar komponen tetap. |
 | Ambil barang | Owner, Manager, Logistik | 25, 26, 117 |
 | Atur rute, Laporan CheckPoint, Maintenance | Owner, Manager | 25, 26, 117. Hari rute terbatas tujuh hari. |
-| Tugas maintenance | Logistik | 25, 26, 117 |
+| Tugas maintenance | Logistik | 25, 26, 117. Kartu terbuka diuji pada 117 baris. |
+| Dialog Atur Barang pada Stok Opname dan Stok Terbuang | Inventory | 10, 11, 117. Uji klik normal di tiga profil. |
 | Riwayat Karyawan dan Riwayat Akses dari Pengguna | Riwayat Owner, Manager, HRD. Akses Owner dan HRD. | Riwayat 5, 6, 117. Akses 25, 26, 117. |
 | Pengaturan Seblak Berkah dan Status Outlet | Owner, Manager, HRD, Finance | 25, 26, 117 |
-| Jadwal Outlet, Freelance, Lapor kerusakan, Pengajuan saya | Crew | 25, 26, 117 |
+| Jadwal Outlet, Freelance, Lapor kerusakan, Pilih teman, Pengajuan saya | Crew | 25, 26, 117 |
+| Verifikasi pengajuan | Owner, Manager, HRD | 25, 26, 117 |
 | Panduan dan Pengumuman | Owner, Manager, HRD, Crew | 25, 26, 117 |
 | Payslip saya | Owner, Manager, HRD, Finance, Inventory, Purchasing, Logistik, Crew | 25, 26, 117 periode sintetis |
 | Riwayat absen | Crew | 25, 26, 30 hari pada satu bulan |
 | Purchase Order, Faktur Pembelian, Penjualan, Rencana Produksi, Pergerakan Stok, Riwayat Harga Beli dan Stok Opname | Owner, Manager, Inventory, Purchasing, Finance | 10, 11, 117 item. Satu kelompok barang Opname bisa merender lebih dari satu baris visual. |
 
-[Data ukur per skenario dan profil](qa-screenshot/p88/pagination-tinjauan.csv) memuat 4.455 pengukuran dari 330 kombinasi skenario, peran, dan profil yang lulus. Kolom CSV mencatat tahap, posisi, potongan dan jarak dalam piksel. Urutan nilai tiap kontrol mengikuti pemilih ukuran, halaman pertama, sebelumnya, berikutnya, dan terakhir. Panjang 117 juga diukur setelah memilih 50, menuju akhir dan kembali ke awal. Kartu ringkasan berkomponen TabelKartuRingkas bergulir di dalam kartu. Jumlah bagian Total Kebutuhan Bahan pada Rencana Produksi mengikuti kelompok masak dan packing. Barisnya dapat panjang dengan jumlah kelompok tetap.
+[Data ukur per skenario dan profil](qa-screenshot/p88/pagination-tinjauan.csv) memuat 4.407 pengukuran dari 357 kombinasi skenario, peran, dan profil yang lulus. Kolom CSV mencatat tahap, posisi, potongan dan jarak dalam piksel. Urutan nilai tiap kontrol mengikuti pemilih ukuran, halaman pertama, sebelumnya, berikutnya, dan terakhir. Panjang 117 juga diukur setelah memilih 50, menuju akhir dan kembali ke awal. Kartu ringkasan berkomponen TabelKartuRingkas bergulir di dalam kartu. Jumlah bagian Total Kebutuhan Bahan pada Rencana Produksi mengikuti kelompok masak dan packing. Barisnya dapat panjang dengan jumlah kelompok tetap.
 
 | Layar | HP 360×800 | Laptop 1280×720 |
 |---|---|---|
@@ -129,8 +144,15 @@ Tes cepat akhir lulus 50/50. Typecheck, lint, unit, build standar, dan build den
 | Snapshot Jadwal | [Terang](qa-screenshot/p88/snapshot-jadwal-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/snapshot-jadwal-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/snapshot-jadwal-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/snapshot-jadwal-pagination-1280-gelap.png) |
 | Pengaturan Seblak Berkah | [Terang](qa-screenshot/p88/pengaturan-seblak-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/pengaturan-seblak-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/pengaturan-seblak-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/pengaturan-seblak-pagination-1280-gelap.png) |
 | Riwayat Harga Beli | [Terang](qa-screenshot/p88/detail-harga-beli-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/detail-harga-beli-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/detail-harga-beli-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/detail-harga-beli-pagination-1280-gelap.png) |
+| Maintenance, kartu terbuka | [Terang](qa-screenshot/p88/maintenance-kartu-terbuka-360-terang.png) · [Gelap](qa-screenshot/p88/maintenance-kartu-terbuka-360-gelap.png) | [Terang](qa-screenshot/p88/maintenance-kartu-terbuka-1280-terang.png) · [Gelap](qa-screenshot/p88/maintenance-kartu-terbuka-1280-gelap.png) |
+| Tugas maintenance, kartu terbuka | [Terang](qa-screenshot/p88/tugas-maintenance-kartu-terbuka-360-terang.png) · [Gelap](qa-screenshot/p88/tugas-maintenance-kartu-terbuka-360-gelap.png) | [Terang](qa-screenshot/p88/tugas-maintenance-kartu-terbuka-1280-terang.png) · [Gelap](qa-screenshot/p88/tugas-maintenance-kartu-terbuka-1280-gelap.png) |
+| Pilih teman | [Terang](qa-screenshot/p88/pilih-teman-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/pilih-teman-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/pilih-teman-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/pilih-teman-pagination-1280-gelap.png) |
+| Verifikasi pengajuan | [Terang](qa-screenshot/p88/verifikasi-pengajuan-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/verifikasi-pengajuan-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/verifikasi-pengajuan-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/verifikasi-pengajuan-pagination-1280-gelap.png) |
+| Pengajuan saya | [Terang](qa-screenshot/p88/pengajuan-saya-pagination-360-terang.png) · [Gelap](qa-screenshot/p88/pengajuan-saya-pagination-360-gelap.png) | [Terang](qa-screenshot/p88/pengajuan-saya-pagination-1280-terang.png) · [Gelap](qa-screenshot/p88/pengajuan-saya-pagination-1280-gelap.png) |
 
 ## Belum terbukti
+
+- Slip lama yang mencatat koreksi Banding berbeda dari pembanding historis membutuhkan rekam yang memastikan dasar koreksi sebelum nilainya dapat direvisi. Tes lokal memakai contoh yang bisa dibuktikan dan satu contoh yang tertahan.
 
 - Pengukuran memakai respons dan sesi sintetis lokal. Cakupan akun nyata, riwayat produksi, kondisi perangkat fisik dan penempatan hotfix pada lingkungan rilis belum diperiksa.
 

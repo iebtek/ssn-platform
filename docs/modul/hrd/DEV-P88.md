@@ -14,7 +14,7 @@ Keputusan Owner 14 Desember untuk BUG-39 adalah 1 A dan 2 A. Periode terbuka men
 - BUG-41 · `P88 BUG-41 Izinkan Owner mengoreksi alpa`. Perubahan memberi Owner hak Konfirmasi alpa dan Batalkan alpa di Seblak Berkah. Alasan wajib, periode aktif, status kejadian, batas pembayaran, dan jejak akun tetap diperiksa server. Manager dan Finance tetap ditolak untuk koreksi alpa. Audit statis Maintenance, CheckPoint, Ambil barang, dan batas kepemilikan Crew tidak diubah.
 - BUG-44 · `P88 BUG-44 Benahi ruang pagination lintas menu`. Perubahan membenahi ruang pagination bersama. TabelCK, daftar Purchase Order, Inventori Stok, detail tabel, dan Pembayaran Supplier memakai ruang tabel yang dapat menyusut. Kontrol halaman dan pemilih ukuran tetap utuh. Wadah daftar Acuan Packing, Acuan Produksi, Log Produksi, Rencana Produksi, dan Harga Produk mengikuti susunan flex DaftarInduk Supplier. Rekap memakai riwayat URL yang dibaca langsung dari Next.js agar kembali dari rincian memulihkan bulan. Cakupan per layar dan peran dicatat di QA.
 
-Migrasi 20261221008800–20261221008803 berada setelah 20261221008601. Sinkronisasi memakai origin/main yang sudah memuat P86.
+Migrasi 20261221008800–20261221008803 dan 20261221009001 berada setelah 20261221008601. Sinkronisasi memakai origin/main yang sudah memuat P86.
 
 ## Pola UI yang ditiru
 
@@ -42,6 +42,15 @@ Commit lanjutan `P88 BUG-39 Pertahankan potongan historis di slip revisi`.
 - Sumber hitung server, rekap, rincian dan CSV periode terbuka memakai nilai nol untuk dampak atribut. Arsip memakai snapshot. Koreksi Banding TF 2 tetap memakai selisih dua hitungan tanpa atribut dan ditambahkan satu kali. Tidak ada transaksi kompensasi otomatis.
 - Jalur baca, penjadwal, dan tutup P58 memakai pembanding hasil rumus lama hanya bagi slip yang mencatat kejadian atribut. Jika komponen, nominal resmi, koreksi, dan tanggal cocok dengan slip lama, versi lama dipertahankan. Perubahan sah tetap mengikuti P58. Pembanding tidak disimpan dalam slip.
 - Penyimpanan tarif dan putusan foto yang hanya mengirim atribut lama tidak membuat perubahan atribut yang dapat memicu revisi. Penyimpanan transfer dan perubahan sah lain tetap memakai pemeriksaan serta jalur versi P58. Kebijakan atribut berikutnya masuk backlog PM.
+
+### Tinjauan kedua setelah 4289a3c0
+
+- BUG-39 (`778ed20a`). Pembayaran TF 2 pengganti masuk lewat RPC publikasi P58 yang sama. P57 memvalidasi dan mencatat pembayaran, lalu P58 menyimpan slip dari hitungan yang cocok dengan nominal dibayar dalam satu transaksi. Kirim ulang ID pembayaran yang sudah sah mengembalikan hasil lama. Trigger salin tanggal hanya berlaku saat status sebelum dan sesudah sama-sama Dibayar, termasuk edit bukti periode tertutup.
+- Pembanding pra-P88 memakai tarif historis yang dibuktikan dari denda dan jumlah kejadian di slip, termasuk pengali setelah ambang. Koreksi Banding historis dipertahankan bila pembanding dengan tarif itu menghasilkan angka resmi yang sama. Setelah dasar tersimpan, revisi berikut membawa selisih historis yang sama. Jika tarif atau dasar koreksi tidak bisa dibuktikan, versi dan lonceng tetap, dan jalur Tutup memberi pesan agar periode masih bisa ditinjau.
+- CI 49192670019 pada 4289a3c0 dan laporan CI P89 dari basis yang sama menunjukkan bidang tabel dialog Atur Barang menutupi tombol Terapkan. Tabel Inventori Stok memakai tinggi yang bisa menyusut ketika dipakai sebagai pemilih di Opname dan Stok Terbuang. Tinggi tabel rincian panjang di luar pemilih tetap mengikuti aturan yang sama.
+- Maintenance dan Tugas maintenance mengikuti susunan flex daftar Supplier saat ringkasan terlipat. Keduanya berbagi `DaftarLaporan`. Saat ringkasan dibuka, tabel di kartu bergulir sendiri dan halaman menampung tinggi kartu agar kontrol daftar utama tetap terjangkau.
+
+Bukti foto dan Rekap terang/gelap diperbarui pada BUG-40 (`de28a088`). Regresi positif jam pulang manual dan putusan shift terpisah untuk HRD dipulihkan pada BUG-41 (`fee9c766`).
 
 ## Izin lanjutan BUG-41
 
@@ -129,6 +138,7 @@ Pemeriksaan statis membaca areaPeran dan menuItems di apps/web/app/gaya/workspac
 | Panduan | /outlet/panduan/ | Owner, Manager, HRD, Crew |
 | Payslip saya | /outlet/payslip-saya/ | Owner, Manager, HRD, Finance, Logistik, Inventory, Purchasing, Crew |
 | Pengajuan saya | /outlet/pengajuan-saya/ | Crew |
+| Pilih teman | /outlet/absen/ → Absenkan teman | Crew |
 | Perizinan | /outlet/perizinan/ | Crew |
 | Riwayat absen | /outlet/riwayat-absen/ | Crew |
 | SPK | /outlet/spk/ | Owner, Manager, HRD, Crew |
@@ -157,6 +167,7 @@ Jalur di bawah relatif ke `apps/web/app`. Inventaris mencakup pemakai langsung d
 | `central-kitchen/rencana-produksi/page.tsx` | TabelCK |
 | `central-kitchen/rencana-produksi/tampilan.tsx` | usePagingDetail |
 | `central-kitchen/stok-opname/rincian-opname.tsx` | usePagingDetail |
+| `central-kitchen/stok-opname/isian-stok.tsx` | Tabel dari Inventori Stok untuk dialog Atur Barang pada Opname dan Stok Terbuang |
 | `central-kitchen/supplier/page.tsx` | DaftarInduk |
 | `head-office/ambil-barang/layar.tsx` | TabelCK |
 | `head-office/atur-rute/layar.tsx` | TabelCK |
@@ -196,6 +207,9 @@ Jalur di bawah relatif ke `apps/web/app`. Inventaris mencakup pemakai langsung d
 | `outlet/riwayat-absen/page.tsx` | TabelCK |
 
 ### Pemakai lewat pembungkus
+
+- `head-office/maintenance/daftar.tsx` dipakai oleh Maintenance dan Tugas maintenance. Ringkasan terlipat mengikuti daftar utama. Ringkasan terbuka di kedua layar mengikuti halaman panjang.
+- `outlet/pengajuan-saya/bersama.tsx` merender daftar Pengajuan saya untuk Crew, Verifikasi pengajuan untuk Owner, Manager dan HRD, serta daftar pengajuan Finance.
 
 - `central-kitchen/_bersama/dokumen.tsx` merender TabelCK untuk daftar dokumen pada Contoh komponen CK.
 - Tab dan kartu yang menerima daftar lewat properti `tab` atau `bungkusIsi` memakai kontrol TabelCK. Tabel bersarang pada Pembayaran Supplier memakai pengelompokan TabelCK.
