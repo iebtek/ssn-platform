@@ -314,9 +314,13 @@ test.describe("P86 Beranda dan Jadwal", () => {
           return sama && ukuran.color === "rgb(255, 255, 255)";
         })).toBe(true);
         if (page.viewportSize()!.width > 360) {
-          const warna = await konfirmasi.evaluate((el) => getComputedStyle(el).backgroundColor);
+          const awal = await konfirmasi.evaluate((el) => {
+            const gaya = getComputedStyle(el);
+            return { latar: gaya.backgroundColor, bayangan: gaya.boxShadow };
+          });
           await konfirmasi.hover();
-          await expect.poll(() => konfirmasi.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(warna);
+          await expect.poll(() => konfirmasi.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe(awal.bayangan);
+          await expect(konfirmasi).toHaveCSS("background-color", awal.latar);
           await expect(konfirmasi).toHaveCSS("color", "rgb(255, 255, 255)");
         }
       }

@@ -148,3 +148,7 @@ RPC Beranda memakai ulang hasil pembacaan foto, pengganti, onboarding dan hari p
 ### 1 · Temuan HP
 
 Judul dan keterangan kembali dibatasi satu baris dan memakai pembuka teks dari tabel bersama saat diketuk. Khusus Temuan HP, jarak tepi dan padding Status memberi ruang untuk angka beserta satuannya di antara kolom beku. Temuan dan Aksi tetap beku. Pola desktop serta pemakai lain seperti kartu PO dan Onboarding tetap mengikuti tata letaknya.
+
+### 3 · Hover tombol bahaya
+
+Kedua varian destructive memakai bayangan saat hover. Latar tetap merah utama dan teks tetap putih. Design Hub mencatat keadaan hover tersebut.
