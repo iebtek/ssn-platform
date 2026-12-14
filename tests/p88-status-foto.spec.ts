@@ -6,6 +6,7 @@ test("P88 label status foto berbagi ikon dan warna antara filter dan tabel", asy
   const konteks = await browser.newContext({ ...info.project.use, storageState: await storagePeran("manager") });
   try {
     const page = await konteks.newPage();
+    await page.emulateMedia({ colorScheme: "light" });
     const tanggal = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Jakarta" });
     const status = [
       ["belum", "Menunggu HRD", "bg-warning"], ["ok", "Selesai · OK", "bg-success"],
@@ -23,13 +24,33 @@ test("P88 label status foto berbagi ikon dan warna antara filter dan tabel", asy
     await filter.click();
     await page.getByText("Hapus filter", { exact: true }).click();
     if (await page.getByRole("option", { name: "Selesai · OK" }).count() === 0) await filter.click();
-    for (const [, label, warna] of status) {
-      const opsi = page.getByRole("option", { name: label }).getByText(label, { exact: true });
-      const baris = tabel.getByText(label, { exact: true });
-      const kelas = await baris.getAttribute("class");
-      expect(kelas?.split(" ")).toContain(warna);
-      await expect(opsi).toHaveClass(kelas!);
-      expect(await opsi.locator("svg").getAttribute("class")).toBe(await baris.locator("svg").getAttribute("class"));
+    for (const gelap of [false, true]) {
+      await page.locator("html").evaluate((el, aktif) => el.classList.toggle("dark", aktif), gelap);
+      for (const [, label, warna] of status) {
+        const opsi = page.getByRole("option", { name: label }).getByText(label, { exact: true });
+        const baris = tabel.getByText(label, { exact: true });
+        const kelas = await baris.getAttribute("class");
+        expect(kelas?.split(" ")).toContain(warna);
+        await expect(opsi).toHaveClass(kelas!);
+        await expect(opsi).toHaveCSS("background-color", await baris.evaluate((el) => getComputedStyle(el).backgroundColor));
+        expect(await opsi.locator("svg").getAttribute("class")).toBe(await baris.locator("svg").getAttribute("class"));
+      }
+    }
+    const hari = {
+      tanggal: "2026-11-01", masuk: null, pulang: null, jam: null, jadwal: "libur", perlu_dicek: true,
+      bagian_kosong: null, penolakan: null, banding: [], izin_hari: null, izin_sebagian: null, lembur: false,
+      outlet_id: "01", outlet: "Outlet Uji", revisi: null, sebab: ["gps_gagal"], jejak: [], belum_absen: false,
+    };
+    await page.route("**/rest/v1/rpc/hrd_p48_rekap", (route) => route.fulfill({ json: {
+      sampai: "2026-11-30", tertutup: false, outlet: [{ id: "01", nama: "Outlet Uji" }],
+      orang: [{ id: "P88-0", nama: "Crew Uji", outlet_id: "01", outlet: "Outlet Uji", hari: [hari] }],
+    } }));
+    await page.goto("/head-office/rekap-absen/?bulan=2026-11&karyawan=P88-0");
+    const perluDicek = page.getByRole("table", { name: "Rincian per hari" }).getByText("Perlu dicek", { exact: true });
+    for (const gelap of [false, true]) {
+      await page.locator("html").evaluate((el, aktif) => el.classList.toggle("dark", aktif), gelap);
+      await expect(perluDicek).toHaveClass(/bg-violet-/);
+      await expect(perluDicek.locator("svg")).toHaveClass(/lucide-triangle-alert/);
     }
   } finally {
     await konteks.close();
