@@ -156,7 +156,7 @@ export default function LayarAturRute() {
     onClick={() => buka(setEdit,{mode:rutin ? "rutin" : "pengecualian"})}>
     {"Tambah " + judulJadwal(rutin).toLowerCase()}
   </TombolAksi>;
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Atur rute</h1>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}

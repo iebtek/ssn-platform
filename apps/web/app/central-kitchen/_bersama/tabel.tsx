@@ -186,7 +186,7 @@ export function TabelCK({
           </TableBody>
         </Table>
       </div>
-      <Pagination className="sticky bottom-[calc(--spacing(4)+var(--alas-pagination,0px))] z-10 rounded-md bg-background"
+      <Pagination className="in-data-pagination-dalam-viewport:sticky in-data-pagination-dalam-viewport:bottom-[calc(--spacing(4)+var(--alas-pagination,0px))] in-data-pagination-dalam-viewport:z-10 in-data-pagination-dalam-viewport:rounded-md in-data-pagination-dalam-viewport:bg-background"
         totalBaris={rows.length} halaman={current} jumlah={pages} ukuran={ukuran}
         setHalaman={setPage} setUkuran={(nilai) => aturUkuran((lama) => ({ ...lama, [kodeTab]: nilai }))} />
   </>;

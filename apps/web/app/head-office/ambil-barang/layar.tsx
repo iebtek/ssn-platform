@@ -186,7 +186,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
     (!!hariIni && item.tanggal < hariIni && !item.hasil && item.boleh_lapor)) && (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
     (!tujuan.length || tujuan.includes(lokasi(item))) && (!status.length || status.includes(item.status) || (!!item.alasan_lokasi && status.includes("Perlu dicek"))) &&
     (!periode[0] || item.tanggal >= periode[0]) && (!periode[1] || item.tanggal <= periode[1]));
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h2 className="font-semibold">{catat ? "Ambil barang" : "Riwayat ambil barang"}</h2>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     <TabelCK judul={catat ? "Ambil barang" : "Riwayat ambil barang"} page={page} setPage={setPage} aksi

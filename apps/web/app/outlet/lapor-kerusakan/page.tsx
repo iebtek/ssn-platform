@@ -75,7 +75,7 @@ export default function LaporKerusakan() {
       </form>
     </Card>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Card className="flex min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
+    <Card data-pagination-dalam-viewport className="flex min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
       <h2 className="font-semibold">Laporan outlet ini</h2>
       <TabelCK judul="Laporan outlet ini" kolom={["Nomor", "Status", "Nama aset", "Lokasi", "Dilaporkan"]} toolbar={null}
         kosong={{ judul: "Belum ada laporan", catatan: "Laporan kerusakan Outlet ini akan muncul di sini.",

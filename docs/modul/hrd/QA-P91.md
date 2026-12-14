@@ -112,3 +112,31 @@ Pada baseline Ambil barang 26 baris, tepi bawah kontrol mencapai y=1.035 px di H
 Tes terkait P91 lulus 94 skenario setelah uji ulang pengukuran warna. Dua duplikasi transaksi dilewati. Putaran terakhir pada tiga proyek lulus 27/27, termasuk pembukaan foto Checkpoint asli dari dialog rincian lewat tautan bertanda tangan. Pagination lulus 34/34, termasuk 2 pembanding seluruh daftar CK terhadap Supplier. Typecheck, lint, unit, dan build lulus. Lint mencatat tiga peringatan lama.
 
 CI cabang setelah push, perangkat fisik, dan login Google sungguhan masih perlu diverifikasi. Integrasi P88 dan P89 menunggu kabar PM.
+
+## CI 49254411227 dan pembanding main
+
+Build lokal `b6da5ad9` dan `8ab92b66` memakai database sintetis C#3 dan skenario yang sama pada Chromium 360 dan 1280. Tabel mencatat hasil per skenario yang terdaftar di CI. Urutan ukuran dalam setiap sel adalah 360 / 1280.
+
+| Skenario | Main b6da5ad9 | P91 8ab92b66 | Penyebab |
+|---|---|---|---|
+| P46 pilih teman | Lulus / lulus | Gagal / gagal | Pagination bergeser dari kaki tabel. |
+| P48 Rekap dan Periksa foto | Lulus / lulus | Gagal / gagal | Dasar daftar bergeser relatif terhadap Supplier. |
+| P51 daftar Freelance | Lulus / lulus | Gagal / lulus | Selisih dasar terhadap Supplier. |
+| P52 Pengaturan gaji | Lulus / lulus | Gagal / lulus | Perbandingan posisi terhadap Supplier. |
+| P55 Penyesuaian gaji | Lulus / lulus | Gagal / lulus | Perbandingan posisi terhadap Supplier. |
+| P56 Seblak Berkah | Lulus / lulus | Gagal / lulus | Perbandingan posisi terhadap Supplier. |
+| P84 Inventori Stok dan Supplier | Lulus / lulus | Gagal / lulus | Selisih ruang bawah Supplier. |
+| P8e3 Bahan Baku | Lulus / lulus | Gagal / lulus | Kontrol mulai di atas akhir tabel. |
+| P8e3 Supplier | Lulus / lulus | Gagal / lulus | Kontrol mulai di atas akhir tabel. |
+| P8e3 Acuan Packing | Lulus / lulus | Gagal / lulus | Kontrol mulai di atas akhir tabel. |
+| P8e3 Rencana Produksi | Lulus / lulus | Gagal / lulus | Kontrol mulai di atas akhir tabel. |
+| P8e3 Log Produksi | Lulus / lulus | Gagal / gagal | Kontrol memotong tabel atau baris terakhir. |
+| P8e3 Contoh komponen | Lulus / lulus | Gagal / lulus | Kontrol mulai di atas akhir tabel. |
+| Isian angka, Jumlah kemasan | Gagal / gagal | Gagal / lulus | Dua tombol Buat Rencana muncul ketika daftar kosong. |
+| P51 fokus galat duplikat | Lulus / lulus | Lulus / lulus | CI gagal sekali lalu lulus pada retry. |
+
+Ketujuh menu P8e3 lain juga lulus pada kedua build. Hasil main 44 lulus dan 2 gagal. Hasil P91 awal 29 lulus dan 17 gagal pada skenario yang sama.
+
+Setelah cakupan pagination diperbaiki, semua skenario tata letak di tabel pembanding lulus. Paket terpilih lulus 112, dengan 2 dilewati sesuai profil WebKit. P8e3 mencakup 13 menu pada ketiga proyek. Pemeriksaan judul, bilah cari, tabel, dan kaki daftar terhadap Supplier lulus pada kedua ukuran Chromium.
+
+Ketujuh daftar P91 tetap lulus dengan 25/26/117 baris untuk setiap peran yang tercakup. Pada 384 pengukuran Chromium, tidak ada tombol atau pemilih terpotong. Jarak bawah saat mentok 16,00–16,44 px. Tangkapan akhir 360×720 dan 1280×720 tetap memperlihatkan tabel bersama, kontrol yang bisa dijangkau, dan bilah Simpan terpisah pada Lapor kerusakan. [Angka dan tangkapan tujuh daftar](qa-screenshot/p91/ci-49254411227/)

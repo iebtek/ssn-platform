@@ -92,7 +92,7 @@ export default function LayarLaporanCheckPoint() {
   const selesai = (isi: string) => {
     setPesan(isi); setDetail(undefined); setPutus(undefined); setIds([]); hasil.segarkan();
   };
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Laporan CheckPoint</h1>
     <Ringkasan data={data} bulan={riwayat} buka={buka} putuskan={putuskan} />
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}

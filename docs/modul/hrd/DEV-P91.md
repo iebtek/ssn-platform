@@ -61,3 +61,11 @@ P88 dan P89 menunggu kabar PM sebelum integrasi. Design hub mencatat aturan pagi
 - c139eb08 memberi umpan muat yang khusus untuk pengambilan dan menempatkan panel baca Faktur setelah kartu barang saat mengisi Faktur. Pengujian posisi dan pemuatan Faktur tetap memakai asersi P9t yang sama.
 
 Uji tambahan 699401fb menjaga agar pembuat Faktur lama tetap bisa membaca tugas di Draf, dengan konfirmasi tetap dikunci sampai Diterima.
+
+## Tindak lanjut CI 49254411227
+
+`833ff143` membuat pagination lengket di semua pemakai `TabelCK`. Di tabel panjang, CSS dapat menaruh kontrol di atas batas tabel. Pengukuran dasar konten dan posisi baris terakhir menangkap perubahan itu. P91 sekarang menandai lima wadah yang memakai perilaku dari V3. Wadah itu mencakup tujuh daftar P91. Pemakai `TabelCK` lain kembali memakai alur dan kaki tabel yang sama dengan Supplier di main. Kedua perilaku tetap memakai `Pagination` bersama. Hub mencatat cakupannya.
+
+Perbaikan ini juga mengembalikan pengukuran kaki konten pada pembanding Supplier tanpa gulir otomatis. Tes pagination P91 tetap mengukur viewport dan wadah pemotong, termasuk Lapor kerusakan yang berbagi area dengan bilah Simpan.
+
+P88 dan P89 tetap menunggu arahan Orchestrator. Seluruh percobaan memakai jalur C#3.

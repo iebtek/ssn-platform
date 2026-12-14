@@ -134,12 +134,9 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
             let kartu = nav.parentElement;
             while (kartu && getComputedStyle(kartu).overflowY !== "auto") kartu = kartu.parentElement;
             if (!kartu) throw new Error("Wadah gulir kartu halaman tidak ditemukan.");
-            const awal = kartu.scrollTop;
-            kartu.scrollTop = kartu.scrollHeight;
-            const dasar = kartu.getBoundingClientRect().top + kartu.clientTop + kartu.clientHeight;
-            const hasil = dasar - nav.getBoundingClientRect().bottom;
-            kartu.scrollTop = awal;
-            return hasil;
+            // Ukur dasar konten tanpa menggulir agar regresi posisi lengket tetap terlihat.
+            const dasar = kartu.getBoundingClientRect().top + kartu.scrollHeight - kartu.scrollTop;
+            return dasar - nav.getBoundingClientRect().bottom;
           });
           dasarSupplier ??= jarak;
           expect(Math.abs(jarak - dasarSupplier), nama + " · " + keadaan + " · dasar kartu").toBeLessThanOrEqual(2);
