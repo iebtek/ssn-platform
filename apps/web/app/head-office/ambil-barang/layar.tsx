@@ -69,7 +69,11 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
         return;
       }
       const posisi: PosisiLogistik | null = pakaiAlasan ? null : await bacaLokasiLogistik();
-      if (!posisi && !pakaiAlasan) { setPerluAlasanLokasi(true); return; }
+      if (!posisi && item.po_id && !pakaiAlasan) { setPerluAlasanLokasi(true); return; }
+      if (!posisi && !item.po_id && (mode === "Sudah diambil" || !foto)) {
+        setGalat(mode === "Sudah diambil" ? "Tambahkan foto dan lokasi." : "Tambahkan foto atau lokasi.");
+        return;
+      }
       let fotoId: string | undefined;
       if (foto) {
         const { data } = await db().auth.getSession();

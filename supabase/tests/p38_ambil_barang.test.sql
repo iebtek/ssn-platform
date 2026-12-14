@@ -37,7 +37,7 @@ create function pg_temp.status_terlihat(i int) returns text language sql as $$
 $$;
 insert into storage.objects(bucket_id,name)
 select 'hrd-logistik',pg_temp.uid_ambil('logistik')||'/'||pg_temp.ambil_id(i)||'.jpg'
-from unnest(array[8,10]) i;
+from unnest(array[8,10,11,12]) i;
 
 set local role authenticated;
 select pg_temp.peran_ambil('inventory');
@@ -89,5 +89,25 @@ select is(pg_temp.status_terlihat(5),'Dikecualikan','Rute Tidak jalan mengecuali
 select throws_ok($$select pg_temp.lapor_ambil(5,'Sudah diambil','{"konfirmasi_tanggal":true}')$$,'P0001',
   'Pengambilan sudah berubah. Muat ulang daftar.','Pengambilan yang dikecualikan tidak bisa dilaporkan');
 reset role;
+-- Data Faktur lama tidak mengikuti pengecualian bukti GPS yang hanya berlaku untuk PO.
+insert into ck.faktur(id,nomor,tanggal,status,sumber,dibuat_oleh)
+select pg_temp.ambil_id(i),'P38-LEGASI-'||i,pg_temp.hari_ambil(),'Diterima','Tanpa PO',pg_temp.uid_ambil('purchasing')
+from generate_series(6,8) i;
+insert into hrd.ambil_barang(faktur_id,tanggal,outlet_id)
+select pg_temp.ambil_id(i),pg_temp.hari_ambil(),'00' from generate_series(6,8) i;
+set local role authenticated;
+select pg_temp.peran_ambil('logistik');
+select throws_ok($$select pg_temp.lapor_ambil(6,'Sudah diambil',jsonb_build_object(
+  'foto_id',pg_temp.ambil_id(11),'alasan_lokasi','GPS tidak terbaca'))$$,'P0001',
+  'Tambahkan foto dan lokasi.','Faktur lama tidak bisa berhasil dengan foto dan alasan GPS saja');
+select throws_ok($$select pg_temp.lapor_ambil(7,'Tidak bisa diambil',
+  '{"alasan":"Supplier tutup","alasan_lokasi":"GPS tidak terbaca"}')$$,'P0001',
+  'Tambahkan foto atau lokasi.','Faktur lama yang gagal tetap perlu foto atau GPS');
+select is(pg_temp.lapor_ambil(8,'Tidak bisa diambil',jsonb_build_object(
+  'foto_id',pg_temp.ambil_id(12),'alasan','Supplier tutup','alasan_lokasi','GPS tidak terbaca')),
+  'Menunggu konfirmasi','Faktur lama dapat gagal dengan foto dan alasan kegagalan');
+reset role;
+select is((select alasan_lokasi from hrd.ambil_barang where faktur_id=pg_temp.ambil_id(8)),null::text,
+  'Aturan GPS baru tidak melekat pada data Faktur lama');
 select * from finish();
 rollback;
