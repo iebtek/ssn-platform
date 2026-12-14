@@ -16,6 +16,11 @@ test("tahapan dan angka ringkas memberi ruang untuk Temuan", async ({ page, hasT
   await page.goto("/head-office/periode-gaji/?bulan=2026-12");
   const tabel = page.getByRole("table", { name: "Temuan periode" });
   await expect(tabel.getByRole("row")).toHaveCount(8);
+  const main = page.getByRole("main");
+  async function periksaLebarMain(tahap: string) {
+    await expect.poll(() => main.evaluate((el) => el.scrollWidth - el.clientWidth), tahap).toBeLessThanOrEqual(1);
+  }
+  await periksaLebarMain("Periode gaji saat dibuka");
   const barisPenuh = await tabel.locator("tbody tr").evaluateAll((rows) => rows.filter((row) => {
     const kotak = row.getBoundingClientRect();
     const gulir = row.closest('[role="region"][tabindex]')?.getBoundingClientRect();
@@ -83,10 +88,12 @@ test("tahapan dan angka ringkas memberi ruang untuk Temuan", async ({ page, hasT
     await expect(tabel.getByText("Karyawan tanpa absen", { exact: true })).toBeInViewport({ ratio: 0.99 });
     await gambarP89(page, "periode-gaji-setelah-gulir");
     console.log("P89 Temuan HP · jarak teks", JSON.stringify({ awal, akhir }));
+    await expect(page).toHaveURL(/periode-gaji\/\?bulan=2026-12/);
+    await periksaLebarMain("Periode gaji sesudah gulir, sebelum membuka Banding");
     const aksi = tabel.getByRole("link", { name: "Buka sumber Banding menunggu", exact: true });
     if (hasTouch) await aksi.tap();
     else await aksi.click();
     await expect(page).toHaveURL(/verifikasi-pengajuan\/\?jenis=banding&status=menunggu&bulan=2026-12/);
   }
-  expect(await page.getByRole("main").evaluate((main) => main.scrollWidth - main.clientWidth)).toBeLessThanOrEqual(1);
+  await periksaLebarMain("setelah skenario selesai");
 });
