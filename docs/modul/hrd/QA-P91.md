@@ -154,3 +154,5 @@ Typecheck, lint, unit, dan build terakhir lulus. Lint mencatat tiga peringatan l
 ## Tindak lanjut peninjau kedua
 
 1. **Tanggal benturan Reguler.** Skema lama gagal 5/33 pemeriksaan. Outlet dan jam Tambah rute lampau masih mengunci simpan, dan tiga penolakan hari ini atau mendatang belum menyebut tanggal. Skema baru lulus 33/33. Ketiga profil browser menerima simpan dengan outlet dan jam yang hanya dipakai Khusus lampau serta menampilkan tanggal benturan pada barisnya. Uji transaksi masih menolak benturan untuk kedua urutan penyimpanan. Instalasi bersih sampai 09114 berhasil dan peningkatan mempertahankan isi baris Jadwal Khusus.
+
+2. **Aturan PO.** Lulus 41/41 pgTAP, termasuk penolakan Purchasing bukan pembuat, Inventory, tanggal lampau, alamat lain kosong, dan tujuan tak dikenal. Rencana Draf pembuat tetap utuh setelah dua penolakan akses. Lima penolakan baru di tes juga lulus pada skema sebelumnya karena aturan server sudah berlaku.

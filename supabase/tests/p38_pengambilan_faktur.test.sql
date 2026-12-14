@@ -36,9 +36,30 @@ select throws_ok($$select ck_simpan_faktur('{"pengambilan":null}')$$,
 select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
   jsonb_build_object('tanggal',pg_temp.hari()+1,'tujuan','00')),true)$$,
   'P0001','Pilih tanggal hari rute Logistik.','Hari tanpa jadwal ditolak');
+select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
+  jsonb_build_object('tanggal',pg_temp.hari()-1,'tujuan','00')),true)$$,
+  'P0001','Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.','Tanggal lampau ditolak saat menyimpan PO');
+select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
+  jsonb_build_object('tanggal',pg_temp.hari(),'tujuan','lain','alamat','  ')),true)$$,
+  'P0001','Isi alamat tujuan pengambilan.','Alamat lain yang hanya berisi spasi ditolak');
+select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
+  jsonb_build_object('tanggal',pg_temp.hari(),'tujuan','outlet-tidak-ada')),true)$$,
+  'P0001','Pilih tujuan pengantaran.','Tujuan yang tidak dikenal ditolak');
 update fixture set po=(pg_temp.simpan_po(jsonb_build_object('pengambilan',
   jsonb_build_object('tanggal',pg_temp.hari(),'tujuan','lain','alamat','Gudang Uji','catatan','Catatan uji')),true)->>'id')::uuid;
 select is(hrd_pengambilan_po(jsonb_build_object('id',po))#>>'{pengambilan,alamat}','Gudang Uji','Rencana tersimpan di Draf') from fixture;
+select pg_temp.sebagai('lain');
+select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
+  jsonb_build_object('tanggal',pg_temp.hari(),'tujuan','00')),false,po) from fixture$$,
+  '42501','AKSES_DITOLAK','Purchasing bukan pembuat tidak bisa menyimpan pengambilan pada Draf orang lain');
+select pg_temp.sebagai('inventory');
+select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
+  jsonb_build_object('tanggal',pg_temp.hari(),'tujuan','00')),true,po) from fixture$$,
+  '42501','Aksi pembelian ini hanya dapat dilakukan Owner, Manager, atau Purchasing.',
+  'Inventory tidak bisa menyimpan PO dengan pengambilan');
+select pg_temp.sebagai('pembuat');
+select is(hrd_pengambilan_po(jsonb_build_object('id',po))#>>'{pengambilan,alamat}','Gudang Uji',
+  'Penolakan akses tidak menimpa rencana pembuat') from fixture;
 reset role;
 select is((select count(*) from hrd.ambil_barang where po_id=(select po from fixture)),0::bigint,'Draf belum membuat tugas');
 set local role authenticated;
