@@ -92,7 +92,9 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses }: {
       <h2 className="font-semibold">Pengambilan barang</h2>
       <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
     </section>
-    : <GarisMemuat />;
+    : pengambilan.faktur
+      ? <p role="status" className="text-sm text-muted-foreground">Memuat pengambilan barang…</p>
+      : <GarisMemuat />;
   if (!bacaSaja && !hasil.data.boleh_atur) return null;
   const laporan = hasil.data.pengambilan;
   const bolehKonfirmasi = hasil.data.boleh_putus && bacaSaja && !!laporan?.id;

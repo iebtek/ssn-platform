@@ -304,7 +304,7 @@ export default function IsianPembelian({
               </>}
               {dok.alasan && <p>Alasan Void · {dok.alasan}</p>}
             </Card>
-            <PanelPengambilan pengambilan={pengambilan} sibuk={sibuk} sukses={setPesan} />
+            {(!faktur || baca) && <PanelPengambilan pengambilan={pengambilan} sibuk={sibuk} sukses={setPesan} />}
             {pengambilan.dialogBatal}
             <Card className="p4-kartu-isian min-w-0 bg-sidebar p-4 md:p-6">
               <div className={"flex flex-wrap items-center justify-between gap-2" + (faktur && !baca ? " min-h-8" : "")}>
@@ -647,6 +647,7 @@ export default function IsianPembelian({
               )}
               {halamanBarang.paging}
             </Card>
+            {faktur && !baca && <PanelPengambilan pengambilan={pengambilan} sibuk={sibuk} sukses={setPesan} />}
             {(!baca || dok.catatan) && (
               <Card className="p4-kartu-isian bg-sidebar p-4 md:p-6">
                 <h2 className="text-base font-semibold">
