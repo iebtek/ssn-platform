@@ -79,6 +79,8 @@ Pemberitahuan laporan baru, tugas baru, dan Belum sesuai: **lonceng di aplikasi 
 ### KPI Logistik (dihitung dan ditampilkan nanti di modul KPI, M3 hanya menyediakan datanya; Owner 10 Des)
 Parameter di Sheet (isian pemilik, tab `Master_KPI`): Berangkat bobot 15, toleransi telat 2 kali per bulan; Tiba tepat waktu bobot 25, target 90%; Barang lengkap bobot 25, target 95%, minimal 8 pemberhentian disampling per bulan; Penjemputan supplier bobot 35, target 90%; maksimal tunjangan Rp300.000; skor di bawah 60% = Rp0.
 
+> **Owner 14 Des 2026 (P91):** pencatatan Berangkat dihapus dari aplikasi. Bobot Berangkat (15) **belum diputuskan** penggantinya; wajib ditanyakan ke Owner sebelum modul KPI dibuat. Angka di atas adalah aturan Sheet lama.
+
 ## 4. Data (sketsa, skema `hrd`)
 `kerusakan` (laporan, validasi, tingkat, pelaksana, jatuh tempo, nominal otomatis/manual, catatan, mulai, selesai, verifikasi, alasan, koreksi, foto laporan dan selesai), `log_berangkat`, `log_tiba`, `rute_param`, `rute_pengecualian`, `ambil_barang` (terhubung ke faktur), `param_maintenance` (nominal, maks pokok, pembulatan). Foto di penyimpanan Supabase dengan masa simpan 60 hari.
 

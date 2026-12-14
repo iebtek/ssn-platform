@@ -147,40 +147,87 @@ begin
     values(p_bulan,p_id,coalesce(lama.versi,0)+1,clock_timestamp(),isi_baru);
 end $$;
 
--- Periode yang sudah ditutup tetap idempoten. Pada periode terbuka, simpan
--- revisi P58 dan snapshot dalam transaksi yang sama sebelum mengarsipkan.
--- Payload penutupan lama tidak membawa hasil pemeriksaan revisi P88.
-alter function public.hrd_p54_tutup(date,uuid,text,jsonb) set schema hrd;
-alter function hrd.hrd_p54_tutup(date,uuid,text,jsonb) rename to p54_simpan_tutup;
-revoke all on function hrd.p54_simpan_tutup(date,uuid,text,jsonb) from service_role;
-
-create function public.hrd_p54_tutup(p_bulan date,p_aktor uuid,p_tanda text,p_snapshot jsonb) returns timestamptz
+-- Menutup periode sekaligus menyimpan revisi P58. Gunakan sumber yang
+-- divalidasi P54 juga untuk arsip, tanpa memanggil RPC revisi terpisah.
+create or replace function public.hrd_p54_tutup(p_bulan date,p_aktor uuid,p_tanda text,p_snapshot jsonb) returns timestamptz
 language plpgsql security definer set search_path='' as $$
 declare
   sekarang timestamptz;
-  isi_revisi jsonb;
+  sumber jsonb;
+  subjek text;
+  orang record;
+  isi_revisi jsonb:=p_snapshot->'revisiSlip';
 begin
   perform hrd.p54_periksa_aktor(p_aktor,array['owner','manager','hrd']::public.peran[]);
   perform hrd.p54_periksa_bulan(p_bulan);
   perform hrd.p48_kunci_periode(p_bulan);
   select ditutup_pada into sekarang from hrd.p54_periode_tutup where bulan=p_bulan;
   if found then return sekarang; end if;
-  if jsonb_typeof(p_snapshot->'revisiSlip') is distinct from 'object' then
+  -- Payload Edge lama tidak membawa hasil pemeriksaan revisi P88.
+  if jsonb_typeof(isi_revisi) is distinct from 'object' then
     if exists (select from jsonb_each(hrd.p54_overlay(p_bulan)->'slip') v
       where hrd.p58_slip_beratribut(v.value->'isi')) then
       raise exception 'Penutupan menunggu pembaruan layanan gaji. Coba lagi.';
     end if;
-    return hrd.p54_simpan_tutup(p_bulan,p_aktor,p_tanda,p_snapshot);
+    isi_revisi:=null;
+  else
+    p_snapshot:=p_snapshot-'revisiSlip';
   end if;
-  select coalesce(jsonb_object_agg(id,isi||'{"tutupPeriode":true}'::jsonb),'{}') into isi_revisi
-    from jsonb_each(p_snapshot->'revisiSlip') as revisi(id,isi);
-  if public.hrd_p58_revisi(p_bulan,p_tanda,isi_revisi) is null then
+  perform hrd.p54_jaga_tenggat_tutup(p_bulan,statement_timestamp());
+
+  -- Absen bulan berikutnya juga memakai kunci Crew. Tinjau ulang data setelah
+  -- transaksi yang sedang mencatat absen orang tersebut selesai.
+  for subjek in select distinct id from jsonb_array_elements_text(p_snapshot->'tidakTampil') ids(id) order by id
+  loop
+    perform pg_advisory_xact_lock(4602,hashtext(subjek));
+  end loop;
+  sumber:=hrd.p54_masukan(p_bulan);
+  if hrd.p54_tanda(p_bulan,sumber) is distinct from p_tanda then
     raise exception 'Sumber periode berubah. Buka ulang peringatan sebelum menutup.';
   end if;
-  return hrd.p54_simpan_tutup(p_bulan,p_aktor,p_tanda,p_snapshot-'revisiSlip');
+  -- Kunci dan tanda sumber sudah diperiksa untuk seluruh periode. Revisi
+  -- P58 dan arsip tetap satu transaksi dengan satu pembacaan sumber.
+  for orang in select key,value from jsonb_each(isi_revisi) loop
+    perform hrd.p58_terbit(p_bulan,orang.key,orang.value||'{"tutupPeriode":true}'::jsonb,true);
+  end loop;
+
+  if jsonb_typeof(p_snapshot->'orang') is distinct from 'array'
+    or jsonb_typeof(p_snapshot->'tidakTampil') is distinct from 'array'
+    or jsonb_typeof(p_snapshot->'temuan') is distinct from 'object'
+    or p_snapshot->>'bulan' is distinct from p_bulan::text then
+    raise exception 'Hitungan gaji belum lengkap.';
+  end if;
+  if exists (select from jsonb_array_elements(p_snapshot->'orang') o
+    where jsonb_typeof(o->'hasil') is distinct from 'object'
+      and not (o->>'riwayatTransfer'='true' and (
+        exists (select from hrd.p54_tf1_beku t where t.bulan=p_bulan and t.karyawan_id=o->>'id')
+        or exists (select from hrd.p54_transfer_resmi t where t.bulan=p_bulan and t.karyawan_id=o->>'id')
+      )) is true) then
+    raise exception 'Hitungan gaji belum lengkap.';
+  end if;
+
+  -- Daftar pada snapshot dan perubahan Data Karyawan memakai cakupan yang sama.
+  p_snapshot:=jsonb_set(p_snapshot,'{tidakTampil}',coalesce((
+    select jsonb_agg(id order by id) from jsonb_array_elements_text(p_snapshot->'tidakTampil') calon(id)
+    where not exists (select from hrd.absen_kejadian a where a.subjek_id=calon.id and a.tanggal>=p_bulan+interval '1 month')
+  ),'[]'));
+  insert into hrd.p54_periode_tutup(bulan,ditutup_oleh,tanda_sumber,snapshot,sumber)
+    values(p_bulan,p_aktor,p_tanda,p_snapshot,sumber) returning ditutup_pada into sekarang;
+
+  with calon as (
+    select k.id,k.tampil_di_web
+    from hrd.karyawan k
+    where k.id in (select jsonb_array_elements_text(p_snapshot->'tidakTampil'))
+      and k.outlet_id<>'HO' and k.wajib_absen and k.tampil_di_web
+    for no key update
+  ), perubahan as (
+    update hrd.karyawan k set tampil_di_web=false from calon where k.id=calon.id returning k.id
+  )
+  insert into hrd.karyawan_riwayat(karyawan_id,pelaku,aksi,sebelum,sesudah)
+  select id,p_aktor,'Tutup periode gaji','{"tampil_di_web":true}',
+    jsonb_build_object('tampil_di_web',false,'periode',p_bulan) from perubahan;
+  return sekarang;
 end $$;
-revoke all on function public.hrd_p54_tutup(date,uuid,text,jsonb) from public,anon,authenticated;
-grant execute on function public.hrd_p54_tutup(date,uuid,text,jsonb) to service_role;
 
 create or replace function public.hrd_p48_putus_foto(p_items jsonb,p_putusan text,p_alasan text default null)
 returns integer language plpgsql security definer set search_path='' as $$

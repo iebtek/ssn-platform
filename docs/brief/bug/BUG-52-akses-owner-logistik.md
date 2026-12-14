@@ -1,5 +1,7 @@
 # BUG-52 · Owner belum bisa lapor kerusakan, mencatat CheckPoint, dan lapor ambil barang
 
+Locked 14 Des 2026 · dikerjakan di [P91](../P91-revisi-uji-alur4.md). Bila berbeda, P91 yang berlaku.
+
 Ditemukan 14 Des 2026 saat menyiapkan uji Alur 4. Keputusan Owner (2 A): dikerjakan bersama temuan Alur 4, setelah Owner bilang "selesai tes".
 
 ## Cara melihat

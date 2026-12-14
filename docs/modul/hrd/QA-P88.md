@@ -42,6 +42,12 @@ Fixture penjadwal menjalankan Edge dari P86 terhadap database P88, lalu menggant
 
 Putaran tinjauan dan lanjutan memeriksa 396 kasus browser yang lulus dan tiga dilewati sesuai konfigurasi. Delapan kasus WebKit terkait pemuatan layar sempat gagal ketika build lokal berganti dan lulus pada putaran terpisah. Tes CI lama `isian-angka-semua-menu` dan `p8e3-isian-beranda` untuk Opname lulus lokal dengan bahan sintetis. P8e3 pagination lama dan Jadwal P76/P86 juga lulus. Typecheck, lint, unit dan build lulus. Lint mencatat tiga peringatan lama.
 
+### Banding setelah slip terbit
+
+Pada baseline `c7c980c4`, HRD berhasil menyetujui Banding sintetis setelah slip dan TF 2 tercatat, tetapi Tutup mengembalikan HTTP 409. Skenario yang sama setelah perbaikan menutup periode dan menerbitkan satu revisi serta satu lonceng. Nilai yang berubah berasal dari hitungan hari dan koreksi Banding baru. Tarif atribut pembanding sengaja berbeda. Potongan historis, rincian TF 1 beku, transaksi pembayaran, dan slip pertama dibandingkan sebelum dan sesudah.
+
+Tes Edge lokal juga menambahkan putusan baru pada hari yang sudah masuk koreksi historis dan memeriksa selisihnya saat Tutup. pgTAP menguji Tutup sukses dengan slip beratribut, Tutup ulang, dan pesan yang memuat ID karyawan bila pembanding mengacu ke versi yang berbeda. Upgrade lima migrasi dari P86 dan instalasi bersih lulus. Empat rekam historis sintetis tetap identik dan seluruh 3.485 pemeriksaan dalam 89 berkas pgTAP lulus. Tiga skenario Edge, uji kunci penutupan P54, dan 15 tes Chromium 360 lulus. Satu tes browser yang memerlukan Edge mode contoh dilewati sesuai konfigurasi. Typecheck, lint, unit, dan build lulus.
+
 ## Regresi BUG-41 · Tiga aksi Owner
 
 Sebelum perubahan, PostgreSQL mengembalikan `42501 AKSES_DITOLAK` pada empat RPC tindakan. Tiga tes browser gagal karena kontrol aksi Owner belum tersedia. Tes Freelance juga mencatat galat menutup konteks saat batas waktu tercapai. Tiga tes baca atau periode tertutup lulus.
@@ -158,9 +164,31 @@ Sesudah perbaikan, dua tes pada daftar kosong lulus tiga kali di Chromium 1280. 
 
 ## Belum terbukti
 
-- Slip lama yang mencatat koreksi Banding berbeda dari pembanding historis membutuhkan rekam yang memastikan dasar koreksi sebelum nilainya dapat direvisi. Tes lokal memakai contoh yang bisa dibuktikan dan satu contoh yang tertahan.
+- Slip lama dengan rekam hari yang hilang atau komponen pokok yang tetap berbeda setelah direkonstruksi belum dapat diverifikasi. Pesan Tutup menyebut ID karyawan yang menahan. Pemeriksaan data tersebut memerlukan rekam dari Orchestrator.
 
 - Pengukuran memakai respons dan sesi sintetis lokal. Cakupan akun nyata, riwayat produksi, kondisi perangkat fisik dan penempatan hotfix pada lingkungan rilis belum diperiksa.
 
 ### Lingkungan
 - Belum ada uji kamera, GPS, iPhone, Google atau akun nyata. Tes lokal memakai data sintetis. Pratinjau cabang dan CI berada di luar putaran uji lokal.
+
+### BUG-39 · Pindah Outlet dan CK
+`tests/p88-penjadwal-slip.mjs --pindah-outlet` mereproduksi HTTP 500 pada baca periode dengan Edge awal. Setelah perbaikan, slip Outlet yang telah dibayar dengan denda atribut dan Banding terverifikasi saat karyawan pindah ke CK. Slip CK asli juga bisa direvisi saat pindah ke Outlet. Jam historis sintetis yang tidak cocok menahan slip satu karyawan, sementara baca dan cron menerbitkan bonus karyawan lain. Pengujian memeriksa TF 1 beku, denda historis, riwayat, nominal transfer, lonceng dan Tutup periode.
+
+### BUG-39 · Jalur SQL, Edge dan CI
+Empat skenario skrip penjadwal lulus di jalur lokal. Tiga tes handler juga lulus. Instalasi bersih hingga migrasi 09001 dan pgTAP lulus, 3.491 pemeriksaan dalam 89 berkas, termasuk kesamaan masukan hari dengan Banding TF 2 dan empat kombinasi peran/fungsi yang harus ditolak. Typecheck, lint, unit, build dan Chromium 360 untuk `p58-layar.spec.ts` lulus (7 tes layar). YAML CI memuat keempat skenario. Eksekusi CI GitHub mengikuti push.
+
+### BUG-39 · Tutup periode 60 Crew
+
+Fixture lokal yang sama dengan P89 berisi 60 Crew, 6 Outlet, 31 hari, 3.720 kejadian dan 360 temuan. Masing-masing Crew memiliki 25 hari sah. Varian dengan slip menambah satu slip resmi, TF 1 beku, TF 2 terbayar dan bonus yang harus masuk versi kedua. Ukuran di bawah memakai dua sampel SQL dan tujuh sampel HTTP per baris, sesudah pemanasan. HTTP Tutup mencakup baca sumber awal, RPC Tutup dan baca arsip internal. Kolom alur utuh juga mensyaratkan Baca awal dan Baca arsip terpisah berhasil.
+
+| Versi | Panggilan `p54_masukan` per SQL Tutup | Median SQL (detik) | Median HTTP Tutup (detik) | HTTP 200 | Alur utuh |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Main `b6da5ad9` · tanpa slip | 1 | 6,90 | 8,07 | 3/7 | 2/7 |
+| P88 `89d6a138` · tanpa slip | 2 | 19,94 | 12,53 | 0/7 | 0/7 |
+| P88 `bba2bf46` · tanpa slip | 1 | 5,01 | 11,03 | 7/7 | 7/7 |
+| P88 `89d6a138` · dengan slip | 2 | 13,74 | 12,66 | 0/7 | 0/7 |
+| P88 `bba2bf46` · dengan slip | 1 | 6,53 | 9,94 | 7/7 | 7/7 |
+
+Main mengalami timeout pada Baca. Tiga sampel Tutup yang mencapai RPC selesai, termasuk satu yang memakai tanda dari SQL setelah Baca terpisah gagal. Pada P88 awal tanpa slip, lima sampel dibatalkan di RPC Tutup dan dua dibatalkan saat baca sumber internal. Ketujuh sampel dengan slip gagal tanpa menyimpan perubahan parsial. Pada revisi, waktu maksimum RPC Tutup di PostgreSQL adalah 6,60 detik tanpa slip dan 6,65 detik dengan slip. Batas per pernyataan PostgreSQL tetap 8 detik.
+
+Dengan tanda dan payload yang sama, Tutup P88 awal dan revisi menghasilkan JSON arsip, sumber, slip, TF beku dan transfer yang identik pada kedua varian, dengan waktu terbit dan waktu tutup dikecualikan. Pengujian menjalankan kedua implementasi pada fixture yang sama dalam transaksi terpisah yang di-rollback. Dua tes pencacah pgTAP mendeteksi dua pembacaan pada P88 awal. Revisi lulus 3.502 pemeriksaan pgTAP, dua skenario konkurensi P54, empat skenario Edge P88, tiga tes handler, serta 15 tes Chromium 360. Typecheck, lint, unit dan build lulus. Lint mencatat tiga peringatan dokumentasi. CI GitHub menunggu push.

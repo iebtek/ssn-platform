@@ -52,6 +52,12 @@ Commit lanjutan `P88 BUG-39 Pertahankan potongan historis di slip revisi`.
 
 Bukti foto dan Rekap terang/gelap diperbarui pada BUG-40 (`de28a088`). Regresi positif jam pulang manual dan putusan shift terpisah untuk HRD dipulihkan pada BUG-41 (`fee9c766`).
 
+### Dasar Banding saat slip terbit
+
+Untuk slip beratribut yang TF 2-nya masih terbayar, P58 membangun ulang hari berdasarkan waktu penerimaan absen serta waktu putusan foto, putusan hari, izin dan Banding. Batasnya adalah waktu versi yang menghitung komponen slip. Revisi yang hanya menyalin tanggal TF 2 membawa batas hitung sebelumnya. Layanan gaji mencocokkan komponen pokok, skema, dan koreksi Banding dengan slip resmi sebelum menerima dasar historis. Dampak atribut pada koreksi dihitung dari selisih historis dengan dan tanpa atribut, lalu dipertahankan saat koreksi aktif berubah. Nomor versi mengikat pembanding dengan slip yang diperiksa server.
+
+Jika riwayat tidak lengkap atau pengaturan saat ini tidak bisa mereproduksi komponen resmi, versi baru tertahan. Pesan Tutup menyebut ID karyawan agar Orchestrator dapat memeriksa rekam yang kurang. Tes lokal mencakup Banding yang disetujui setelah slip terbit, perubahan pada hari yang pernah dikoreksi, bukti versi yang sudah usang, serta Tutup ulang.
+
 ## Izin lanjutan BUG-41
 
 Owner menjawab **1 A** pada 14 Desember 2026. Izin mencakup putusan hari Rekap absen, putusan dan pengisian pulang Freelance, serta simpan Tunjangan/Penyesuaian. Batas izin tercatat di [kartu BUG-41](../../brief/bug/BUG-41-akses-owner.md).
@@ -232,3 +238,19 @@ Cadangan tinggi pada wadah TabelCK kini berlaku saat jumlah baris memerlukan pag
 ### CI 49224637073 · Isian angka Rencana Produksi
 
 Tes angka kini menargetkan tombol **Buat Rencana** di kepala daftar. Saat daftar kosong, panel kosong juga menyediakan tombol dengan nama dan tindakan yang sama.
+
+### BUG-39 · Pindah Outlet dan CK
+Rekonstruksi P58 memakai outlet dan jabatan pada slip resmi bersama hari historis dari SQL. Hitungan aktif tetap memakai identitas karyawan saat ini. Kegagalan hitung historis satu karyawan membiarkan bukti slip itu kosong. P58 tetap memeriksa versi, skema, koreksi dan komponen yang tersimpan sebelum menerima bukti.
+
+### BUG-39 · Penjaga rekonstruksi di CI
+Job `check` menjalankan skrip P88 pada Supabase lokal sebelum fixture lain, untuk lintas versi, Banding baru, perubahan hari koreksi dan pindah Outlet/CK. Skrip memakai image Edge yang sesuai CLI dan membersihkan fixture tiap skenario. pgTAP membandingkan isi hari yang dipakai kalkulator dengan masukan P54 saat data tetap, serta memeriksa hak eksekusi kedua fungsi rekonstruksi untuk anon dan authenticated.
+
+### BUG-39 · Waktu Tutup periode
+
+P88 awal memanggil `hrd_p58_revisi` dari `hrd_p54_tutup`. RPC revisi memanggil `p57_tanda_gaji`, yang membangun sumber gaji sekalipun objek revisi kosong. `p54_simpan_tutup` kemudian membangun sumber lagi untuk memeriksa tanda dan menyimpan arsip.
+
+Migrasi P88 `08802` mengganti langsung fungsi Tutup P54. Urutannya memeriksa akun dan kunci periode, menjaga kompatibilitas payload Edge lama, lalu mengambil kunci Crew sebelum menghitung sumber dan memeriksa tanda. Sumber yang lolos pemeriksaan disimpan sebagai arsip. Revisi tetap memakai `p58_terbit` sebelum arsip masuk, dalam transaksi Tutup yang sama. RPC revisi tersendiri tetap dipakai penjadwal dan jalur baca. Perbaikan memakai nomor migrasi P88 yang belum dirilis agar `09001` tetap mendahului `09002` P89.
+
+Dialog memanggil `functions.invoke` melalui `muatPeriode` dan menunggu hasil sebelum navigasi. Pembatas 15 detik pada pembungkus fetch klien dipakai Auth dan RPC baca CK tertentu. Rute Edge Periode gaji lewat fetch biasa. Edge tetap punya batas 15 detik per RPC dan PostgREST lokal tetap 8 detik per pernyataan.
+
+Tes regresi menghitung panggilan fungsi sumber pada transaksi yang sama, sehingga CI memeriksa perubahan dari dua panggilan ke satu tanpa bergantung pada kecepatan runner. QA mencatat ukuran HTTP serta perbandingan hasil arsip sebelum dan sesudah.
