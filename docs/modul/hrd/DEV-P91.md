@@ -71,3 +71,7 @@ Perbaikan ini juga mengembalikan pengukuran kaki konten pada pembanding Supplier
 P88 dan P89 tetap menunggu arahan Orchestrator. Seluruh percobaan memakai jalur C#3.
 
 Tes isian angka Rencana Produksi mengikuti tombol di kepala daftar, sama dengan penjaga bilah P14z. Daftar kosong memiliki tombol kedua di tabel dengan label yang sama. Perubahan ini hanya memperjelas tombol yang diklik penguji.
+
+Perbaikan fokus P51 memindahkan fokus setelah React mengaktifkan kembali kolom yang ditolak server. Penjadwalan lewat frame browser sebelumnya dapat berjalan ketika kolom masih nonaktif. Asersi fokus dan pesan untuk tiap duplikat tetap dipakai.
+
+Pemeriksaan cabang terakhir mencakup typecheck, lint, unit, build dan 51 regresi V3. Sepuluh kegagalan tata letak dari kedua shard WebKit pada CI 49254411227 juga tercakup dalam paket pagination yang sudah lulus.

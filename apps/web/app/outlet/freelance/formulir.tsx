@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type FormEvent } from "react";
+import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { Card } from "../../gaya/b/_ui/card";
@@ -33,6 +33,7 @@ export function FormulirFreelance({ kembali, selesai }: {
   selesai: (orang: { id: string; nama: string }) => void;
 }) {
   const form = useRef<HTMLFormElement>(null);
+  const fokusGalat = useRef<KolomNomor>(undefined);
   const [data, setData] = useState(kosong);
   const [pilihanBank, setPilihanBank] = useState("");
   const [galatIsian, setGalatIsian] = useState<GalatIsian>({});
@@ -47,12 +48,16 @@ export function FormulirFreelance({ kembali, selesai }: {
     setGalat("");
   }
 
+  useLayoutEffect(() => {
+    if (sibuk || !fokusGalat.current) return;
+    const tujuan = form.current?.elements.namedItem(fokusGalat.current);
+    fokusGalat.current = undefined;
+    if (tujuan instanceof HTMLElement) tujuan.focus();
+  }, [galatIsian, sibuk]);
+
   function tandai(galatBaru: GalatIsian, kolom?: KolomNomor) {
+    fokusGalat.current = kolom;
     setGalatIsian(galatBaru);
-    if (kolom) requestAnimationFrame(() => {
-      const tujuan = form.current?.elements.namedItem(kolom);
-      if (tujuan instanceof HTMLElement) tujuan.focus();
-    });
   }
 
   async function simpan(e: FormEvent<HTMLFormElement>) {

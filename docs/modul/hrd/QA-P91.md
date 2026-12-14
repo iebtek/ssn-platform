@@ -142,3 +142,11 @@ Setelah cakupan pagination diperbaiki, semua skenario tata letak di tabel pemban
 Ketujuh daftar P91 tetap lulus dengan 25/26/117 baris untuk setiap peran yang tercakup. Pada 384 pengukuran Chromium, tidak ada tombol atau pemilih terpotong. Jarak bawah saat mentok 16,00–16,44 px. Tangkapan akhir 360×720 dan 1280×720 tetap memperlihatkan tabel bersama, kontrol yang bisa dijangkau, dan bilah Simpan terpisah pada Lapor kerusakan. [Angka dan tangkapan tujuh daftar](qa-screenshot/p91/ci-49254411227/)
 
 Isian angka Rencana Produksi lulus 4/4, meliputi Batch produk dan Jumlah kemasan pada kedua ukuran Chromium. Asersi format dan penolakan masukan tetap sama.
+
+P51 fokus duplikat lulus 15/15 tanpa retry, lima kali pada masing-masing profil Chromium 360, Chromium 1280, dan WebKit 360. Kegagalan sesaat dari CI tidak muncul saat membandingkan kedua build lokal.
+
+Paket 112 tes pagination juga mencakup sepuluh kasus yang gagal di shard WebKit CI, yaitu P46, P55, P56, P84, dan enam menu P8e3. Semuanya lulus. Dua skenario yang dilewati sesuai profil WebKit adalah pembanding seluruh sidebar CK dan P48.
+
+Regresi V3 terakhir lulus 51/51, 17 di tiap profil. Cakupan meliputi dua tema, ikon dan warna terhitung, tujuan serta bukti Checkpoint, pemilih jam dan rute, panel Final/Void, pekerjaan Maintenance Owner, serta pengambilan PO dan Faktur lama. Tangkapan per bagian V3 dan data pagination tetap tersedia di bagian sebelumnya.
+
+Typecheck, lint, unit, dan build terakhir lulus. Lint mencatat tiga peringatan lama. CI setelah push, perangkat fisik dan login Google sungguhan belum diperiksa.
