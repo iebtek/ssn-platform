@@ -190,3 +190,29 @@ Jalur SQL mengukur satu pernyataan pada satu waktu melalui `psql`, dengan JIT di
 Dibanding acuan `86538e62` pada tabel sebelumnya, median SQL buka 5.336,9 ms dibanding 5.468,2 ms, baca tertutup 906,3 ms dibanding 1.212,9 ms, dan jumlah baca-tutup 15.226,9 ms dibanding 13.820,4 ms. Acuan mengukur gabungan baca-tutup dengan payload arsip kecil. Pengukuran ini menutup dengan snapshot hitung 60 orang dan menjumlahkan dua pengukuran pernyataan yang terpisah, sehingga perbandingan gabungan bersifat indikatif. Acuan belum mengukur tutup tersendiri atau Edge HTTP.
 
 [CSV sampel sintetis](qa-screenshot/p89/p54-waktu-lokal-bee6b272.csv) memuat waktu tiap panggilan, status HTTP, dan statistik RPC yang selesai. Sampel 0 adalah pemanasan. Tidak ada pengukuran pada Staging atau Production.
+
+## Integrasi main 3bed22e0 setelah P88
+
+Reset lokal jalur 2 menerapkan `08800`, `08801`, `08802`, `08803`, `09001`, lalu `09002` dan selesai. Definisi `08802` cocok dengan main. Pemeriksaan katalog PostgreSQL mengonfirmasi pembungkus lama tidak ada. Seed CK lama masih ditolak aturan Purchasing setelah reset, dan tes memakai fixture terpisah.
+
+Sebanyak 3.533 pemeriksaan pgTAP di 90 berkas lulus. Tes Tutup P54 dan P58 memeriksa sekali baca sumber baik tanpa slip maupun dengan revisi slip. Paket browser lulus 221 kasus di Chromium 360 dan 1280 serta WebKit 360. Satu skenario khusus HP 360×640 dilewati di laptop. Temuan Periode gaji, tutup dan baca arsip, Beranda, Seblak Berkah, dan slip termasuk dalam regresi. Penjadwal slip P88 lulus dengan Edge lama dan baru. Uji P54 bersamaan menolak tanda usang, tanpa deadlock dan tanpa menghalangi Crew pulang. Cek tipe, lint, unit dan build lulus. Lint mencatat tiga peringatan dokumentasi lama.
+
+### Benchmark Tutup 60 Crew
+
+Proyek Supabase dan Edge localhost sekali pakai memuat 60 Crew, enam Outlet, 31 hari, 3.720 kejadian, 360 temuan, dan 25 hari sah per Crew. Fixture memakai tarif dan jam contoh tanpa slip atau transfer resmi. Benchmark menghitung snapshot 60 orang, memvalidasi arsip, dan membersihkan hanya arsip fixture antarpercobaan. Satu pemanasan dikeluarkan dari ringkasan tiap jalur. Pengaturan timeout dan hak akses tetap mengikuti bawaan lokal. Baca dan tutup memakai kode hasil merge. Pengukuran SQL memakai pencacah per transaksi. Statistik Edge mencatat selisih jumlah pemanggilan sumber di seluruh permintaan HTTP.
+
+| Operasi | Median (ms) | Maksimum (ms) | Lulus / sampel | Panggilan sumber |
+|---|---:|---:|---:|---:|
+| SQL · baca terbuka | 5.130,2 | 5.133,4 | 2/2 | 1 |
+| SQL · Tutup | 5.079,4 | 5.090,7 | 2/2 | 1 |
+| SQL · baca tertutup | 897,4 | 898,1 | 2/2 | 0 |
+| Edge HTTP · baca terbuka | 4.206,7 | 4.722,7 | 7/7 | 1 |
+| Edge HTTP · Tutup | 9.250,7 | 9.875,9 | 7/7 | 2 |
+| Edge HTTP · baca ulang tertutup | 827,5 | 847,2 | 7/7 | 0 |
+| Edge HTTP · seluruh alur | 14.277,8 | 15.434,4 | 7/7 | — |
+
+Tujuh permintaan Tutup memberi HTTP 200 dan menyimpan 60 hasil dengan 25 hari sah per Crew. PostgreSQL mencatat satu panggilan `hrd_p54_tutup` per permintaan HTTP, dengan median 4.200,3 ms dan maksimum 4.486,4 ms. Satu panggilan `p54_masukan` terjadi di RPC Tutup, dibuktikan oleh pencacah SQL per transaksi. Hitungan dua pada HTTP Tutup mencakup satu pada baca awal Edge dan satu di RPC Tutup. Baca arsip internal sesudahnya tidak memanggil `p54_masukan`. Tidak ada timeout pada putaran ini.
+
+Pada fixture sebelum integrasi, HTTP Tutup gagal 7/7 karena batas pernyataan PostgreSQL lokal 8 detik. Sesudah integrasi, median SQL Tutup turun dari 9.963,7 ms menjadi 5.079,4 ms. Baca periode 60 Crew masih memerlukan median HTTP 4.206,7 ms dan maksimum 4.722,7 ms. Ini jalur baca yang sudah menjadi catatan lama di main dan tidak dikerjakan pada integrasi ini. Dua lingkungan mengukur fixture sebanding. Hasil lapangan serta CI cabang setelah push belum diuji.
+
+[CSV sampel gabungan](qa-screenshot/p89/p54-waktu-lokal-3bed22e0.csv) menyimpan durasi, status, dan pencacah. Sampel 0 adalah pemanasan. Supabase jalur 2 dan proyek benchmark sudah dihentikan.

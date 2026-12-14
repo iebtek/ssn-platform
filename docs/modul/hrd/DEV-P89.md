@@ -162,3 +162,9 @@ Periode terbuka menghitung peringatan dari hari yang sudah ada dalam respons `p5
 | 1 · Ruang Status dan isi yang dapat diketuk | `138c1846` |
 | 2 · Pembacaan peringatan dan verifikasi arsip | P89 Koreksi 2 Pakai ulang hari sumber gaji untuk peringatan |
 | 3 · Warna tombol saat hover | `9afbac9d` |
+
+## Integrasi main 3bed22e0 setelah P88
+
+Merge biasa `bde05109` memasukkan `origin/main` yang sudah memuat P88. Penggabungan bersih. Migrasi P88 `08800` sampai `08803` dan `09001` sama dengan main. Migrasi rincian Beranda P89 `09002` tetap sama dengan sebelum merge. Reset lokal menegaskan bahwa `public.hrd_p54_tutup` memanggil `hrd.p54_masukan` sekali dan pembungkus `hrd.p54_simpan_tutup` tidak ada.
+
+`09002` menyesuaikan angka peringatan dari jalur baca `hrd_p54_sumber` setelah menghitung tanda asli. Jalur Tutup dari main memvalidasi tanda itu dari sumber yang sama dan menyimpan revisi slip serta arsip dalam satu transaksi. Tes P89 membaca kontrak sumber, respons layar, slip dan arsip. Inventaris fungsi dan tes tidak menemukan rujukan ke pembungkus lama yang perlu diubah. Waktu baca periode 60 Crew dicatat di QA. Jalur baca dari main berada di luar perubahan ini.
