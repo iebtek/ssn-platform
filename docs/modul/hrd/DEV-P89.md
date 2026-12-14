@@ -121,7 +121,7 @@ Cakupan gabungan mengikuti P88 sampai `c7c980c4`. Pembaruan slip berikutnya menu
 
 ## Tinjauan kedua · Aturan Judul Aksi
 
-Aturan Owner 11 Des berlaku pada semua tabel, termasuk kartu ringkasan. Kartu PO belum difakturkan di CK dan Onboarding berjalan di Data Karyawan masih menyembunyikan judul Aksi secara visual. Kedua layar ini tercatat sebagai penyimpangan yang dipertahankan di luar lingkup revisi P89.
+Aturan Owner 11 Des berlaku pada semua tabel, termasuk kartu ringkasan. Penyimpangan visual yang tercatat di CK adalah PO belum difakturkan dan Faktur perlu cek harga pada Faktur Pembelian, serta Produksi hari ini dan Belum dikemas dari hari sebelumnya pada Log Produksi. Di Data Karyawan, Onboarding berjalan dan Perlu pengganti juga menyembunyikan judul Aksi secara visual. Layar tersebut berada di luar perubahan aturan Aksi pada P89.
 
 ## Tinjauan kedua · Temuan HP, hover, dan popup foto
 
@@ -130,3 +130,15 @@ Label Temuan di HP menyesuaikan lebar nama lengkap, mengikuti mockup gaji-360. T
 ## Tinjauan kedua · Lingkup peringatan gaji
 
 Putusan Orchestrator A menyamakan hitungan Beranda, Absen perlu dicek dan peringatan tutup dengan baris Rekap absen. Satu orang dan tanggal dihitung pada Outlet hari kejadian. Rekap menyaring penempatan HO dan hari di luar masa tercatat sampai keluar. Peringatan dibentuk pada pembacaan sumber Periode, setelah tanda sumber asli dihitung. Sumber hitung, hari asal, pembayaran historis, arsip tersimpan, overlay slip dan validasi tutup memakai data semula. Saat membuka arsip, hanya angka peringatan pada respons layar yang diproyeksikan ulang.
+
+## Tinjauan kedua · Agregat Beranda
+
+RPC Beranda memakai ulang hasil pembacaan foto, pengganti, onboarding dan hari perlu dicek untuk menyusun jumlah dan rincian. Jadwal efektif, roster, status absensi dan celah pembatalan tetap mengikuti query P86. Fungsi dasar P86 tetap privat. Rincian yang dikirim ke browser berisi agregat Outlet tanpa nama Crew atau nominal gaji. Tolok ukur sintetis tercatat di QA.
+
+| Butir tinjauan kedua | Commit |
+|---|---|
+| 1. Lingkup angka temuan | `82093266` |
+| 2. Agregat Beranda | P89 Tinjauan 2 Sederhanakan agregat Beranda dan catat QA |
+| 3. Nama akun | `92015b3a` |
+| 4. Aturan Aksi | `bdb40006` |
+| 5. Temuan HP, hover dan popup foto | `f2464c8e` |

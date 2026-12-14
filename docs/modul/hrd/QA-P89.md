@@ -105,3 +105,28 @@ Reset lokal menerapkan P88 `20261221009001` sebelum P89 `20261221009002`. pgTAP 
 - Cek tipe, lint, unit dan build lulus. Lint mencatat tiga peringatan lama di dokumentasi. Pengujian menggunakan jalur 2 dan data contoh. Bukti publikasi diaudit di DEV.
 - Paket browser gabungan P89 lulus 299 kasus dan melewati 4 varian sesuai profil. Kelima revisi, 105 kombinasi matriks bulan, P56 termasuk HP pendek, HP 360×520 pada popup penerima, dan Periode gaji dengan Edge lokal lulus. Bukti Temuan tetap 3 baris utuh di HP dan 5 baris di laptop.
 - Total paket gabungan mencatat 432 lulus dan 6 dilewati. CI sesudah publikasi, perangkat fisik, dan layanan sungguhan berada di luar verifikasi lokal.
+
+## Tinjauan kedua atas f5c77abf
+
+| Butir | Bukti |
+|---|---|
+| 1 · Cakupan peringatan | Kasus HO, sebelum tanggal tercatat dan sesudah keluar memunculkan tiga temuan tambahan pada sumber lama. pgTAP memeriksa bahwa angka Beranda dan Periode sama dengan baris Rekap yang bisa dibuka, dan membandingkan sumber hitung selain satu angka peringatan serta tanda tutup. Tes domain yang memakai sumber SQL membandingkan hitungan sebelum dan sesudah. Dua Crew yang memiliki satu hari sah tetap masing-masing dibayar untuk satu hari. Riwayat HO yang punya TF 1 beku dan slip tetap terbaca tanpa penghitungan gaji baru untuk hari tertunda. |
+| 2 · Agregat Beranda | Benchmark transaksi lokal dengan 60 Crew di enam Outlet, 31 hari penuh dan 3.720 kejadian. Jam baca disetel ke akhir bulan uji. Dua panggilan pemanasan diikuti tujuh pengukuran; fixture dan jam acuan sama di kedua versi. |
+| 3 · Nama akun | Fixture nama kapital dan spasi berulang menghasilkan tulisan yang sama di bilah samping dan kepala menu akun. |
+| 4 · Aturan Aksi | Design Hub memuat teks Owner 11 Des. Inventaris DEV mencatat penyimpangan pada kartu CK dan Data Karyawan. Tes kartu PO dan Onboarding memeriksa judul yang terbaca pembaca layar dan akses ke isi kartu. |
+| 5 · Tampilan | Judul Temuan utuh di HP 360 px. Popup Tolak absen pada Periksa foto menampilkan ikon dan status kuning, dengan alasan tetap wajib. Tombol Batalkan rencana tetap merah utama saat diam dan menunjukkan perubahan warna saat hover pada dua tema. |
+
+| Pengukuran Beranda | Minimum | Median | Maksimum |
+|---|---:|---:|---:|
+| f5c77abf | 2.200,5 ms | 2.222,9 ms | 2.537,5 ms |
+| Satu pembacaan per agregat | 1.340,8 ms | 1.366,6 ms | 1.555,2 ms |
+
+Median turun 38,5%. Kedua pengukuran mencatat 360 temuan, 3.720 foto dan enam grup gaji. Ini pengukuran PostgreSQL lokal dengan data sintetis, tanpa waktu jaringan atau render layar.
+
+Pada build awal, tes nama akun, judul Temuan HP, hover dan status popup foto gagal pada pemeriksaan yang dituju. Ke-24 uji browser terarah lulus sesudah perbaikan. Ketiga pemeriksaan kesamaan angka SQL gagal pada versi awal, lalu lulus setelah revisi. pgTAP gabungan lulus 3.505 pemeriksaan. Reset menguji P88 `09001` lalu P89 `09002`. Seed CK lama masih ditolak oleh aturan Purchasing.
+
+[Tangkapan tinjauan kedua](qa-screenshot/p89/tinjauan-kedua/) memuat nama akun, Temuan, popup foto, dan tombol pembatalan pada HP dan laptop di kedua tema. Seluruh 16 tangkapan ditinjau sebagai fixture sintetis.
+
+Paket akhir pada Chromium 360 dan 1280 serta WebKit 360 mencatat 254 lulus dan satu dilewati sesuai profil. Cakupannya termasuk 105 kombinasi pemilih bulan, P56, keputusan foto dan Freelance, serta Periode gaji dengan Edge lokal. Cek tipe, lint, unit dan build lulus. Lint mencatat tiga peringatan dokumentasi lama. Uji penjadwal slip P88 lulus pada Edge lama dan baru, termasuk pembekuan TF 1 dan arsip. Uji P54 bersamaan membuktikan snapshot usang tetap ditolak saat absensi berubah dan Crew tetap bisa pulang tanpa deadlock.
+
+CI setelah push, perangkat fisik, dan layanan produksi berada di luar verifikasi lokal. P88 yang direvisi C#1 berada di luar gabungan ini.

@@ -64,8 +64,9 @@ insert into hrd.pengajuan_kompensasi(id,absen,penerima,nominal)
 values ((pg_temp.kompensasi()->>'id')::uuid,'P89-absen','P89-aktif',40000);
 
 select ok(not has_function_privilege('anon','public.hrd_p86_beranda()','execute')
-  and not has_function_privilege('authenticated','public.hrd_p89_beranda_dasar()','execute'),
-  'Pembaca anonim dan pemanggilan langsung fungsi dasar ditolak');
+  and not has_function_privilege('authenticated','public.hrd_p86_beranda_dasar()','execute')
+  and not has_function_privilege('authenticated','hrd.p89_temuan_rekap(date,date)','execute'),
+  'Pembaca anonim, fungsi dasar dan daftar hari internal ditolak');
 
 set local role authenticated;
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
