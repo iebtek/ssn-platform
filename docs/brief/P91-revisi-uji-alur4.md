@@ -66,7 +66,7 @@ Satu commit per butir.
 ### 2. Checkpoint Logistik ([BUG-58](bug/BUG-58-checkpoint-logistik.md), [BUG-57](bug/BUG-57-batas-checkpoint.md))
 
 - Satu halaman, tab **Catat** dan **Pantau**. Catat berisi "Antar ke outlet" (kartu progres dan daftar tujuan berstatus, kartu "Catat tiba" dengan tombol di dalam kartu) lalu "Ambil barang". Di HP, formulir tiba di atas sesuai mockup.
-- **Berangkat dihapus** dari layar, formulir, Atur rute dan Laporan CheckPoint (layar dan ekspor bila ada). Data lama tetap tersimpan. Sebelum membuang, pastikan tidak ada perhitungan gaji atau KPI yang memakainya; bila ada, berhenti dan lapor.
+- **Berangkat dihapus** dari layar, formulir, Atur rute dan Laporan CheckPoint (layar dan ekspor bila ada). Data lama tetap tersimpan. Berangkat tercatat sebagai komponen KPI Logistik (bobot 15, [PRD M3](../modul/hrd/PRD-M3.md)); modul KPI belum dibangun. **Keputusan Owner 14 Des (1 C):** tetap dihapus sekarang, pembagian bobot 15 diputuskan saat modul KPI dibuat. Jangan menambah perhitungan KPI dan jangan mengubah SN-Sistem.
 - Batas tiba **melekat pada outlet**, bukan urutan kunjungan. Samakan di daftar, formulir, aksi, server, laporan dan antrean offline. Catatan lama tidak dihitung ulang.
 - Lokasi diambil otomatis saat kirim, tanpa tombol "Ambil lokasi" (juga di ambil barang). Gagal dibaca atau di luar radius: popup alasan wajib, tetap terkirim, ditandai **Perlu dicek**.
 - Tampilkan alasan saat tombol belum aktif. Antrean offline dibedakan jelas dari yang sudah tercatat, dan antrean lama di perangkat tetap bisa terkirim.
