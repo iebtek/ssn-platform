@@ -15,6 +15,7 @@ export type Laporan = FaktaMaintenance & {
 };
 export type Aturan = { tarif: TarifMaintenance; maks_pokok: number; pembulatan: number };
 export type DaftarMaintenance = { sekarang: string; outlet: string | null; aturan: Aturan | null;
+  outlet_pelapor?: { id: string; nama: string }[] | null;
   laporan: Laporan[]; bulan: { bulan: string; ringkasan: Omit<ReturnType<typeof rekapMaintenance>, "status"> & { status: "Final" } }[] };
 
 export async function daftarMaintenance() {

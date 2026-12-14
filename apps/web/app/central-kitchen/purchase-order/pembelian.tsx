@@ -147,7 +147,8 @@ function usePembelian({
   const [barisMentah, setRows] = useState<Baris[]>([]);
   const [layar, setLayar] = useState<"daftar" | "form" | "detail">("daftar");
   const pengambilan = usePengambilanFaktur(
-    faktur && layar !== "daftar" && akses.status === "aktif" && akses.peran === "purchasing", dok.id, layar !== "form",
+    faktur && layar !== "daftar" && akses.status === "aktif" &&
+      (akses.peran === "purchasing" || (akses.peran === "owner" && layar === "detail")), dok.id, layar !== "form",
   );
   const rows = faktur && (layar === "form" || dok.status === "Draf") ? barisMentah.map((b) => {
     const faktor = master?.satuan.find((u) => u.bahan_id === b.bahan && u.satuan === b.satuan)?.konversi_ke_dasar ?? b.faktor;
