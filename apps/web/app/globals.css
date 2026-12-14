@@ -128,7 +128,7 @@
 
 .invoice-remove {
   background: transparent;
-  color: color-mix(in srgb, var(--destructive) 80%, var(--foreground));
+  color: var(--action-primary);
   border-color: currentColor;
 }
-.invoice-remove:hover { background: color-mix(in srgb, var(--destructive) 8%, var(--card)); }
+.invoice-remove:hover { background: color-mix(in srgb, var(--primary) 8%, var(--card)); }

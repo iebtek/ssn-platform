@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { ringkasBulanAbsen } from "../../../../../packages/domain/src/hrd/rekap-absen";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { useAkses } from "../../masuk/sesi";
@@ -74,7 +74,7 @@ function Rekap() {
     id: r.id, pilihan: { label: r.nama + " " + labelHari(r.tanggal) },
     sel: [
       <div key="nama" className="min-w-0">
-        <TeksSel bukaSaatDiketuk className="block max-w-24 sm:max-w-52">{r.nama}</TeksSel>
+        <TeksSel bukaSaatDiketuk className="block max-w-24 sm:max-w-52">{formatNamaOrang(r.nama)}</TeksSel>
         <TeksSel bukaSaatDiketuk className="block max-w-24 text-xs text-muted-foreground sm:max-w-52">{labelSebab(r.sebab)}</TeksSel>
       </div>,
       <StatusHariAbsen key="status" hari={r} />,
@@ -124,7 +124,7 @@ function Rekap() {
         rows={cek ? temuan.map(barisTemuan) : ringkasan.map((o) => {
           const r = ringkasBulanAbsen(o.hari,bulan,data?.sampai ?? hariIni());
           const tempat = outlet ? o.hari[0] : o;
-          return { id:o.id, sel:[o.nama,labelOutlet(tempat.outlet_id,tempat.outlet),formatNumber(r.hadir),formatNumber(r.telat),
+          return { id:o.id, sel:[formatNamaOrang(o.nama),labelOutlet(tempat.outlet_id,tempat.outlet),formatNumber(r.hadir),formatNumber(r.telat),
             formatNumber(r.alpa),formatNumber(r.izin),formatNumber(r.sakit),formatNumber(r.libur),labelMenit(r.menit),
             formatNumber(r.perluDicek)], aksi:<AksiBaris nama={o.nama} jumlahMaks={1}
             tindakan={[{ nama:"Lihat rincian", ikon:ikonAksi.lihat, href:bukaRinci(o.id) }]} /> };

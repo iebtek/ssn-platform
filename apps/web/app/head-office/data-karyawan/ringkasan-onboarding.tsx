@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { alamatDokumen, alamatKelolaKategori } from "../dokumen/alamat";
 import { useState } from "react";
 import { ClipboardList, UserMinus } from "lucide-react";
@@ -51,7 +52,7 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
         const mulai = tanggalRingkas(k.mulai);
         const status = <Status nilai={{ lewat_5_hari: "Lewat 5 hari", menunggu_hrd: "Menunggu HRD", menunggu_karyawan: "Menunggu karyawan" }[k.yang_ditunggu]} />;
         return {
-          id: k.id, nama: k.nama, sel: [lokasi, mulai, k.jumlah + " / 7", status],
+          id: k.id, nama: formatNamaOrang(k.nama), sel: [lokasi, mulai, k.jumlah + " / 7", status],
           aksi: <AksiKartuRingkas ikon="lihat" label={"Buka " + k.nama} jalankan={() => buka(k.id)}>Buka</AksiKartuRingkas>,
         };
       })} />
@@ -70,7 +71,7 @@ export function RingkasanKaryawan({ onboarding, pengganti = [], jabatan, buka, s
         const peran = jabatan.get(k.id);
         const status = <Status nilai={k.status} rincian={tanggalRingkas(k.tanggal_keluar)} />;
         return {
-          id: k.id, nama: k.nama, sel: [lokasi, peran ?? "—", status],
+          id: k.id, nama: formatNamaOrang(k.nama), sel: [lokasi, peran ?? "—", status],
           aksi: <AksiKartuRingkas ikon="batal" label={"Tandai tidak perlu " + k.nama} jalankan={() => setKonfirmasi(k)}>
             <span className="max-sm:hidden">Tandai tidak perlu</span><span className="sm:hidden">Tidak perlu</span>
           </AksiKartuRingkas>,
@@ -96,7 +97,7 @@ function TandaiPengganti({ karyawan, tutup, selesai }: { karyawan: PerluPenggant
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false} className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
       <DialogTitle>Tandai tidak perlu pengganti?</DialogTitle>
-      <DialogDescription>Posisi {karyawan.nama} ({karyawan.outlet_nama}) tidak akan dicarikan pengganti, jadi namanya keluar dari daftar Perlu pengganti. Keputusan ini tercatat di Riwayat karyawan.</DialogDescription>
+      <DialogDescription>Posisi {formatNamaOrang(karyawan.nama)} ({karyawan.outlet_nama}) tidak akan dicarikan pengganti, jadi namanya keluar dari daftar Perlu pengganti. Keputusan ini tercatat di Riwayat karyawan.</DialogDescription>
       <label className="grid gap-2 text-sm font-medium">Alasan (opsional)<Textarea value={alasan}
         onChange={(e) => aturAlasan(e.target.value)} placeholder="Contoh: posisi digabung" /></label>
       {galat && <p role="alert" className="rounded-md bg-warning p-3 text-warning-foreground">{galat}</p>}

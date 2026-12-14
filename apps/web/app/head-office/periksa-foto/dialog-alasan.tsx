@@ -1,37 +1,46 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { Status } from "../../central-kitchen/_bersama/status";
+import { labelStatusFoto, type FotoAbsen } from "./data";
+import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
 
-export function DialogTolakAbsen({ judul, deskripsi, panjangAwal = "", tutup, simpan }: {
-  judul: string; deskripsi: string; panjangAwal?: string; tutup: () => void; simpan: (alasan: string) => Promise<void>;
+export function DialogTolakAbsen({ judul, deskripsi, status, panjangAwal = "", tutup, simpan }: {
+  judul: string; deskripsi: string; status?: FotoAbsen["status"]; panjangAwal?: string; tutup: () => void; simpan: (alasan: string) => Promise<void>;
 }) {
   const [alasan, setAlasan] = useState(panjangAwal);
   const [sibuk, setSibuk] = useState(false);
+  const proses = useRef(false);
   const [galat, setGalat] = useState("");
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false}>
-      <DialogHeader className="border-b pb-4 text-left">
+    <DialogContent showCloseButton={false} className={wadahKeputusan}>
+      <DialogHeader className={status ? kepalaKeputusan : "border-b pb-4 text-left"}>
         <DialogTitle>{judul}</DialogTitle>
-        <DialogDescription>{deskripsi}</DialogDescription>
+        {status && <Status nilai={labelStatusFoto[status]} />}
+        <DialogDescription className={status ? "basis-full" : undefined}>{deskripsi}</DialogDescription>
       </DialogHeader>
-      <label className="grid gap-2 text-sm font-medium">Alasan (wajib)
-        <Textarea required maxLength={320} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
-        <span className="text-xs text-muted-foreground">Minimal 3 karakter.</span>
-      </label>
-      {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-      <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
+      <div className={isiKeputusan}>
+        <label className="grid gap-2 text-sm font-medium">Alasan (wajib)
+          <Textarea required maxLength={320} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
+          <span className="text-xs text-muted-foreground">Minimal 3 karakter.</span>
+        </label>
+        {galat && <PesanInduk gagal>{galat}</PesanInduk>}
+      </div>
+      <DialogFooter className={kakiKeputusan}>
         <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
         <TombolAksi aksi="batal" utama disabled={sibuk || alasan.trim().length < 3} onClick={async () => {
+          if (proses.current || alasan.trim().length < 3) return;
+          proses.current = true;
           setSibuk(true);
           setGalat("");
           try { await simpan(alasan.trim()); }
           catch (e) { setGalat(e instanceof Error ? e.message : "Putusan belum bisa disimpan."); }
-          finally { setSibuk(false); }
+          finally { proses.current = false; setSibuk(false); }
         }}>Tolak absen</TombolAksi>
       </DialogFooter>
     </DialogContent>

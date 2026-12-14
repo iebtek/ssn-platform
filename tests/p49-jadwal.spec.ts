@@ -14,7 +14,7 @@ const daftarOutlet = [
   { id: "00", nama: "Central Kitchen" }, { id: "01", nama: "Outlet Uji 1" }, { id: "02", nama: "Outlet Uji 2" },
   { id: "03", nama: "Outlet Uji 3" }, { id: "04", nama: "Outlet Uji 4" }, { id: "05", nama: "Outlet Uji 5" },
 ];
-const spv = { id: "UJI-SPV", nama: "SPV Contoh", jabatan: "SPV", outlet_asal: "01", jenis_kelamin: null, tampil: true };
+const spv = { id: "UJI-SPV", nama: "Spv Contoh", jabatan: "SPV", outlet_asal: "01", jenis_kelamin: null, tampil: true };
 const wakil = { ...spv, id: "UJI-WAKIL", nama: "Wakil Contoh", jabatan: "Wakil SPV" };
 const kasir = { ...spv, id: "UJI-KASIR", nama: "Kasir Contoh", jabatan: "Kasir", outlet_asal: "03", jenis_kelamin: "Perempuan" };
 const ck = { ...spv, id: "UJI-CK", nama: "Karyawan CK Contoh", jabatan: "Staff", outlet_asal: "00" };
@@ -138,13 +138,13 @@ test.describe("P49 Jadwal Head Office", () => {
     }
     await gambar(page, "jadwal-analisa");
 
-    await tabel.getByRole("button", { name: "SPV Contoh, Jum, Masuk" }).click();
+    await tabel.getByRole("button", { name: "Spv Contoh, Jum, Masuk" }).click();
     await expect(jumat.getByRole("cell").nth(4)).toHaveText("1");
 
     await page.getByRole("button", { name: "Tambah orang", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     await dialog.getByRole("searchbox", { name: "Cari karyawan" }).fill("kasir");
-    await expect(dialog.getByRole("row", { name: /SPV Contoh/ })).toHaveCount(0);
+    await expect(dialog.getByRole("row", { name: /Spv Contoh/ })).toHaveCount(0);
     expect(await dialog.evaluate((elemen) => elemen.scrollWidth - elemen.clientWidth)).toBeLessThanOrEqual(1);
     await gambar(page, "jadwal-tambah");
     await dialog.getByRole("button", { name: "Tambah Kasir Contoh" }).click();
@@ -357,7 +357,7 @@ test.describe("P49 Jadwal Head Office", () => {
     const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
     await expect(rincian.getByRole("row", { name: /^Kam / }).getByRole("cell").nth(3)).toHaveText("4");
     await expect(rincian.getByRole("row", { name: /^Jum / })).toContainText("Omzet gagal dimuat");
-    const peringatan = page.getByRole("button", { name: /peringatan SPV Contoh/ });
+    const peringatan = page.getByRole("button", { name: /peringatan Spv Contoh/ });
     await peringatan.click();
     await expect(page.getByText("Masuk juga di Outlet 03 pada 2026-12-31")).toBeVisible();
     await page.keyboard.press("Escape");

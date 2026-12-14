@@ -4,7 +4,7 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Button } from "@ssn/ui/components/button";
 import { nilaiHariAbsen, ringkasBulanAbsen } from "../../../../../../packages/domain/src/hrd/rekap-absen";
@@ -28,7 +28,7 @@ function DialogJejak({ row, tutup }: { row: BarisTemuan; tutup: () => void }) {
     <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>Jejak keputusan</DialogTitle>
-        <DialogDescription>{row.nama} · {labelHari(row.tanggal)}</DialogDescription>
+        <DialogDescription>{formatNamaOrang(row.nama)} · {labelHari(row.tanggal)}</DialogDescription>
       </DialogHeader>
       <div className="overflow-y-auto">
         <RiwayatStatus baris={row.jejak.map((j) => ({ id:j.dibuat, waktu:j.dibuat,
@@ -68,7 +68,7 @@ export default function Rincian() {
       <Link href={kembali} className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground">
         <ArrowLeft className="size-4" aria-hidden />Kembali ke Rekap absen
       </Link>
-      <h1 className={judulHalaman}>Rekap absen{orang && " · " + orang.nama}</h1>
+      <h1 className={judulHalaman}>Rekap absen{orang && " · " + formatNamaOrang(orang.nama)}</h1>
       <p className="text-base text-muted-foreground">{tempat ? labelOutlet(tempat.outlet_id,tempat.outlet) + " · " : ""}
         {labelBulan(bulan)}{data ? " · sampai " + labelHari(data.sampai) : ""}</p>
     </header>

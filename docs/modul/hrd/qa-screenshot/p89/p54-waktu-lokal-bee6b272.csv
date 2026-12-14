@@ -1,0 +1,63 @@
+sampel,operasi,waktu_ms,http_status,gagal,rpc_sumber_jumlah,rpc_sumber_total_ms,rpc_tutup_jumlah,rpc_tutup_total_ms
+0,sql_buka,6459.5,,,,,,
+0,sql_tutup,9707.3,,,,,,
+0,sql_tertutup,899.1,,,,,,
+1,sql_buka,5348.9,,,,,,
+1,sql_tutup,9370.3,,,,,,
+1,sql_tertutup,895.6,,,,,,
+2,sql_buka,5336.9,,,,,,
+2,sql_tutup,9890,,,,,,
+2,sql_tertutup,888.7,,,,,,
+3,sql_buka,5432.6,,,,,,
+3,sql_tutup,10503.7,,,,,,
+3,sql_tertutup,981.7,,,,,,
+4,sql_buka,5170.6,,,,,,
+4,sql_tutup,9396.8,,,,,,
+4,sql_tertutup,918.9,,,,,,
+5,sql_buka,5197.4,,,,,,
+5,sql_tutup,10027.8,,,,,,
+5,sql_tertutup,898.8,,,,,,
+6,sql_buka,5149.5,,,,,,
+6,sql_tutup,11249.1,,,,,,
+6,sql_tertutup,1063.9,,,,,,
+7,sql_buka,6049.8,,,,,,
+7,sql_tutup,9963.7,,,,,,
+7,sql_tertutup,906.3,,,,,,
+0,http_buka,6048.2,200,,1,5846.8,0,0
+0,http_tutup,12529,502,HTTP 502,1,4482.7,0,0
+1,http_buka,4582.2,200,,1,4542.2,0,0
+1,http_tutup,13198.7,502,HTTP 502,1,5133.4,0,0
+2,http_buka,4333,200,,1,4295.9,0,0
+2,http_tutup,12468.5,502,HTTP 502,1,4424.9,0,0
+3,http_buka,5387.9,200,,1,5340.2,0,0
+3,http_tutup,12391.5,502,HTTP 502,1,4344.0,0,0
+4,http_buka,4684.3,200,,1,4647.0,0,0
+4,http_tutup,12707.1,502,HTTP 502,1,4648.2,0,0
+5,http_buka,5596.6,200,,1,5520.5,0,0
+5,http_tutup,12701.6,502,HTTP 502,1,4650.3,0,0
+6,http_buka,4346.6,200,,1,4311.4,0,0
+6,http_tutup,12371.6,502,HTTP 502,1,4339.7,0,0
+7,http_buka,5661.2,200,,1,5607.1,0,0
+7,http_tutup,12483.8,502,HTTP 502,1,4443.8,0,0
+0,http_tertutup_arsip_sql,955.6,200,,1,917.0,0,0
+1,http_tertutup_arsip_sql,936.1,200,,1,921.4,0,0
+2,http_tertutup_arsip_sql,896.4,200,,1,881.0,0,0
+3,http_tertutup_arsip_sql,977.6,200,,1,965.8,0,0
+4,http_tertutup_arsip_sql,993.4,200,,1,968.8,0,0
+5,http_tertutup_arsip_sql,893.2,200,,1,881.1,0,0
+6,http_tertutup_arsip_sql,896.2,200,,1,883.1,0,0
+7,http_tertutup_arsip_sql,896.9,200,,1,883.6,0,0
+1,sql_buka+tutup,14719.2,,,,,,
+2,sql_buka+tutup,15226.9,,,,,,
+3,sql_buka+tutup,15936.3,,,,,,
+4,sql_buka+tutup,14567.4,,,,,,
+5,sql_buka+tutup,15225.2,,,,,,
+6,sql_buka+tutup,16398.6,,,,,,
+7,sql_buka+tutup,16013.5,,,,,,
+1,http_sampai_gagal,17780.9,,HTTP 502,,,,
+2,http_sampai_gagal,16801.5,,HTTP 502,,,,
+3,http_sampai_gagal,17779.4,,HTTP 502,,,,
+4,http_sampai_gagal,17391.4,,HTTP 502,,,,
+5,http_sampai_gagal,18298.2,,HTTP 502,,,,
+6,http_sampai_gagal,16718.2,,HTTP 502,,,,
+7,http_sampai_gagal,18145.0,,HTTP 502,,,,

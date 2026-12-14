@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { Input } from "@ssn/ui/components/input";
 import { tarifGajiBerlaku, tarifKaryawanKosong, type TarifKaryawan, type VersiTarifKaryawan } from "../../../../../packages/domain/src/hrd/tarif-gaji";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
@@ -80,7 +80,7 @@ export function PerKaryawan({ data, ...properti }: PropertiPengaturan & { data: 
     return {
       id: orang.id, berubah: !!edit, sel: [
         <div key="nama">
-          <TeksSel bukaSaatDiketuk>{orang.nama}</TeksSel>
+          <TeksSel bukaSaatDiketuk>{formatNamaOrang(orang.nama)}</TeksSel>
           <p className="text-xs text-muted-foreground">{orang.jabatan}</p>
         </div>,
         namaOutlet(orang),

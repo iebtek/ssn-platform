@@ -4,7 +4,7 @@ import { Suspense, useCallback, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { useAkses } from "../../masuk/sesi";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -122,7 +122,7 @@ function DaftarFoto() {
         return { id: idFotoAbsen(r), pilihan: { label: r.nama + " " + labelHari(r.tanggal),
           alasan: r.terkunci ? "Pemeriksaan terkunci" : r.status !== "belum" ? "Sudah diperiksa" : undefined },
           sel: [
-            <div key="nama" className="min-w-0"><TeksSel bukaSaatDiketuk className="max-w-24 sm:max-w-52">{r.nama}</TeksSel>
+            <div key="nama" className="min-w-0"><TeksSel bukaSaatDiketuk className="max-w-24 sm:max-w-52">{formatNamaOrang(r.nama)}</TeksSel>
               <TeksSel className="block max-w-24 text-xs text-muted-foreground sm:max-w-52">{namaTempat(r)}</TeksSel></div>,
             <Status key="status" nilai={labelStatusFoto[r.status]} />,
             labelHari(r.tanggal),
@@ -141,8 +141,8 @@ function DaftarFoto() {
       })} />
     {lihat && !tolak.length && <DialogFotoAbsen row={lihat.row} jenisAwal={lihat.jenis} bolehPutus={bolehPutus}
       tutup={() => setLihat(undefined)} simpan={(r) => simpan([r],"ok")} mintaTolak={(r) => mintaTolak([r])} />}
-    {tolak.length > 0 && <DialogTolakAbsen
-      judul={tolak.length === 1 ? "Tolak absen " + tolak[0].nama + "?" : "Tolak " + formatNumber(tolak.length) + " absen terpilih?"}
+    {tolak.length > 0 && <DialogTolakAbsen status={tolak[0].status}
+      judul={tolak.length === 1 ? "Tolak absen " + formatNamaOrang(tolak[0].nama) + "?" : "Tolak " + formatNumber(tolak.length) + " absen terpilih?"}
       deskripsi="Foto ditandai ditolak. Crew yang terkait bisa melihat alasan melalui lonceng dan membuka Riwayat absen."
       panjangAwal={tolak.length === 1 ? tolak[0].alasan ?? "" : ""} tutup={() => setTolak([])}
       simpan={(alasan) => simpan(tolak,"tolak",alasan)} />}

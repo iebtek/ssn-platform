@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { useEffect, useState } from "react";
 import { db } from "@ssn/db";
 import { ImageOff } from "lucide-react";
@@ -46,7 +47,7 @@ export function DialogFotoAbsen({ row, jenisAwal, bolehPutus, tutup, simpan, min
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={false} className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl">
       <DialogHeader className="border-b pb-4 text-left">
-        <DialogTitle>Foto absen · {row.nama}</DialogTitle>
+        <DialogTitle>Foto absen · {formatNamaOrang(row.nama)}</DialogTitle>
         <DialogDescription>{labelOutlet(row.outlet_id,row.outlet)} · {labelHari(row.tanggal)}</DialogDescription>
       </DialogHeader>
       <div className="grid min-w-0 gap-3 overflow-y-auto">

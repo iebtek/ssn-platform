@@ -2,7 +2,7 @@
 
 import { Suspense, useCallback, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import {
   kolomNominal, penyesuaianKosong, penyesuaianTerisi, perluCatatan, type KolomNominal, type PenyesuaianGaji,
 } from "../../../../../packages/domain/src/hrd/penyesuaian-gaji";
@@ -17,6 +17,7 @@ import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan, opsiBulanKalender } from "../../central-kitchen/_bersama/pilih-bulan";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { TabelCK, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
@@ -59,7 +60,6 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
   const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean }>();
   const konfirmasi = useBatalUbah();
 
-  const tahun = bulan.slice(0, 4);
   const daftar = hasil.data?.periode.orang.filter((orang) => !orang.riwayatTransfer) ?? [];
   const penyimpanan = hasilSimpan ?? hasil.data?.penyesuaian;
   const terkunci = !!(penyimpanan?.ditutup || hasil.data?.periode.ditutup);
@@ -150,13 +150,8 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
       </p>
     </header>
     <div className="flex flex-wrap gap-2">
-      <Pilihan label="Bulan periode" className="w-auto" value={bulan.slice(0, 7)} disabled={sibuk} ubah={pindah}
-        opsi={Array.from({ length: 12 }, (_, i) => tahun + "-" + String(i + 1).padStart(2, "0"))
-          .filter((b) => b <= sekarang).reverse().map((b) => ({ value: b, label: labelBulan(b) }))} />
-      <Pilihan label="Tahun periode" className="w-auto" value={tahun} disabled={sibuk}
-        ubah={(t) => pindah(t === sekarang.slice(0, 4) ? sekarang : t + bulan.slice(4, 7))}
-        opsi={Array.from({ length: Number(sekarang.slice(0, 4)) - 1899 }, (_, i) => String(Number(sekarang.slice(0, 4)) - i))
-          .map((t) => ({ value: t, label: t }))} />
+      <PilihBulan label="Bulan periode" nilai={bulan} disabled={sibuk} opsi={opsiBulanKalender("1900-01", sekarang)}
+        ubah={(nilai) => pindah(nilai.slice(0, 7))} />
       {bolehUbah && hasil.data && <BagiPerOutlet sibuk={sibuk} outletAwal={outlet} outletOpsi={outletOpsi}
         orang={daftar} checkpoint={checkpoint} pembagian={{ ...pembagian, ...draf.pembagian }}
         masukkan={(rencana, bagian) => ubahBanyak(Object.fromEntries(
@@ -180,7 +175,7 @@ function Layar({ bulan, sekarang }: { bulan: string; sekarang: string }) {
         const id = orang.id;
         const baris = nilai(orang);
         return { id, berubah: !!draf.nilai[id], sel: [
-          <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{orang.nama}</TeksSel>,
+          <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{formatNamaOrang(orang.nama)}</TeksSel>,
           orang.outlet, orang.ringkasanHadir === null ? "—" : formatNumber(orang.ringkasanHadir),
           ...kolomNominal.map((k) => bolehUbah && (k !== "reward_checkpoint" || rewardAktif(orang))
             ? <InputAngka key={k} aria-label={namaKolom[k] + " " + orang.nama}

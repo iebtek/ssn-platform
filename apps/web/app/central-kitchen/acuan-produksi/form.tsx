@@ -141,7 +141,7 @@ export function TabelIsian({ judul, kolom, children }: {
   </div></KartuBarangHP>;
 }
 export function HapusBaris({ nama, hapus }: { nama: string; hapus: () => void }) {
-  return <Button variant="ghost" size="icon-sm" className="text-destructive hover:text-destructive"
+  return <Button variant="ghost" size="icon-sm" className="text-action-primary hover:text-action-primary"
     aria-label={"Hapus " + nama} onClick={hapus}><Trash2 /></Button>;
 }
 export function TombolAtur({ anak, aksi }: { anak: string; aksi: () => void }) {

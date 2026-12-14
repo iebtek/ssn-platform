@@ -1,3 +1,4 @@
+import { formatNamaOrang } from "@ssn/domain";
 import { useCallback, useState } from "react";
 import { Download } from "lucide-react";
 import { db } from "@ssn/db";
@@ -35,7 +36,7 @@ export function Rincian({ bulan, data, karyawan }: { bulan: string; data?: Perio
   const tahap = orang && data ? statusPerOrang(data, karyawan) : null;
   const jadwal = periodeGaji(bulan);
   return <>
-    <JudulGaji judul={"Rincian gaji" + (orang ? " · " + orang.nama : "")} bulan={bulan}
+    <JudulGaji judul={"Rincian gaji" + (orang ? " · " + formatNamaOrang(orang.nama) : "")} bulan={bulan}
       kembali={{ href: urlPeriode(bulan, "rekap"), label: "Kembali ke Rekap gaji" }} />
     {data && !orang && <p role="alert" className="rounded-lg border p-3">Rincian gaji belum tersedia untuk akses ini.</p>}
     {orang && tahap && <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]">

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { formatNamaOrang } from "@ssn/domain";
 import { LogIn, LogOut } from "lucide-react";
 import { db } from "@ssn/db";
 import { Input } from "../../gaya/b/_ui/input";
@@ -65,7 +66,7 @@ function DaftarFreelance() {
     return [{
       id: orang.id,
       sel: [
-        <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{orang.nama}</TeksSel>,
+        <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(orang.nama)}</TeksSel>,
         lokal ? <Status key="status" nilai="Tertunda" varian="Menunggu" /> : <LabelShiftFreelance key="status" status={orang.status} />,
         orang.outlet_daftar_id + "-" + orang.outlet_daftar,
         orang.masuk ? jamTampil(orang.masuk) : "—",
@@ -118,7 +119,7 @@ function DaftarFreelance() {
     {antre.galat && <PesanInduk gagal>{antre.galat}</PesanInduk>}
     {antre.antrean.some((a) => !a.ditolak) && <PesanInduk menunggu>Absen tertunda sampai kiriman diterima server.</PesanInduk>}
     {antre.antrean.filter((a) => a.ditolak).map((a) => <PesanInduk key={a.id} gagal>
-      <span>{labelAbsen(a.subjek.jenis)} · {a.subjek.nama}. {a.ditolak}</span>
+      <span>{labelAbsen(a.subjek.jenis)} · {formatNamaOrang(a.subjek.nama)}. {a.ditolak}</span>
       <TombolAksi aksi="batal" size="sm" onClick={() => void antre.tutup(a.id)}>Tutup pemberitahuan</TombolAksi>
     </PesanInduk>)}
     <TabelCK judul="Freelance" kolom={["Nama", "Status", "Outlet terdaftar", "Masuk", "Pulang", "Tanggal daftar"]}

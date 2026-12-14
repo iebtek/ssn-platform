@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import Link from "next/link";
 import { Suspense, useCallback, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -301,7 +302,7 @@ function JadwalPengelola({ awal, konteks, langsungRiwayat }: { awal: DataJadwal;
       fokusKembali={() => pemicuSimpan.current?.focus()}
       tutup={() => aturKonfirmasiTimpa(false)} konfirmasi={() => { aturKonfirmasiTimpa(false); void simpan(); }}>
       {anggotaHilang.length > 0 && <ul className="list-disc space-y-1 pl-4 text-sm wrap-break-word">
-        {anggotaHilang.map((orang) => <li key={orang.id}>{orang.nama || orang.id}</li>)}
+        {anggotaHilang.map((orang) => <li key={orang.id}>{formatNamaOrang(orang.nama || "") || orang.id}</li>)}
       </ul>}
     </DialogKonfirmasi>
   </section>;

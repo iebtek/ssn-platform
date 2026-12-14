@@ -1,6 +1,6 @@
 # DEV P91 — Alur 4
 
-Cabang **codex/p91**. Dasar terakhir yang diambil dari origin/main **b6da5ad9**. P88 dan P89 belum tergabung di dasar tersebut.
+Cabang **codex/p91**. Dasar integrasi terakhir dari origin/main adalah **40285b30**, yang sudah memuat P88 dan P89. Implementasi awal P91 memakai dasar **b6da5ad9**.
 
 | Butir | Commit implementasi | Isi |
 |---|---|---|
@@ -108,3 +108,16 @@ Supabase dan tes memakai jalur C#3 setelah C#2 selesai mengukur Tutup periode. P
 2. Checkpoint memakai pola `TeksKetuk` dari sel tabel untuk membuka nama lengkap sambil menjalankan aksi pilih. Tombol memakai batas lebar nama biasa pada HP dan laptop. Ketuk ulang membuka nama tanpa mengosongkan formulir aktif. Tooltip melewatkan ketukan agar baris di bawahnya tetap bisa dipilih. Aksi membuka rincian memakai nama lengkap pada judul dialog. Penggunaan aksi nama di tabel kartu saat ini ada di Checkpoint Logistik. Hub mencatat kedua aksi tersebut.
 
 Perbaikan rute ada di `4098a0a5`. Perbaikan nama ada di commit sesudahnya.
+
+
+## Integrasi main P89
+
+Merge biasa dari main `40285b30` ke P91 `5c864740`. Penyelesaian konflik mempertahankan tiga gabungan perilaku.
+
+- **Tabel kartu ringkasan.** Tata letak nama, label Aksi, dan ruang Status pada Temuan periode mengikuti P89. Tombol nama Checkpoint tetap memilih tujuan dan membuka nama lengkap, atau membuka rincian beserta bukti. Nama satu baris memakai komponen teks tabel.
+- **Freelance Head Office.** Kapitalisasi nama dan popup keputusan P89 tetap dipakai. Form pulang manual tetap memakai `PilihJam` P91.
+- **Pengajuan saya.** Nama penerima memakai format dan pilihan P89, sementara jam masuk dan pulang memakai pemilih P91.
+
+Laporan Checkpoint memakai kalender bulan P89 dengan penyaringan P91. Migrasi main tetap identik. Lima belas migrasi P91 dari 09100 hingga 09115 diterapkan setelah 09002, dengan 09104 tetap kosong.
+
+Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah resize. Pengukuran diulang dalam batas lima detik bila kontrol masih dirender atau belum sejajar. Semua ambang posisi dan ukuran dari P89 dipertahankan.

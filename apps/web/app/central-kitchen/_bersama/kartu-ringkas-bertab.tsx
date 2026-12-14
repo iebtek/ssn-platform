@@ -108,7 +108,8 @@ type Baris = {
   aksiNama?: { jalankan: () => void; aktif?: boolean; disabled?: boolean; tampilkanNama?: boolean };
 };
 
-function NamaBaris({ baris, hp }: { baris: Baris; hp?: boolean }) {
+function NamaBaris({ baris, hp, namaSebaris }: { baris: Baris; hp?: boolean; namaSebaris?: boolean }) {
+  const lebarHP = namaSebaris ? "max-w-20" : "max-w-32";
   const aksi = baris.aksiNama;
   if (aksi) {
     const atribut = {
@@ -117,16 +118,16 @@ function NamaBaris({ baris, hp }: { baris: Baris; hp?: boolean }) {
       disabled: aksi.disabled,
       className: "text-left font-semibold underline-offset-4 hover:underline disabled:opacity-50 " +
         (aksi.aktif ? "text-primary underline" : "text-foreground") +
-        " inline-block truncate align-middle " + (hp ? "max-w-32" : "max-w-44"),
+        " inline-block truncate align-middle " + (hp ? lebarHP : "max-w-44"),
     };
     return aksi.tampilkanNama ? <TeksKetuk {...atribut} teks={baris.nama} />
       : <button {...atribut} type="button">{baris.nama}</button>;
   }
-  return <TeksSel className={hp ? "max-w-32" : undefined} bukaSaatDiketuk={hp}>{baris.nama}</TeksSel>;
+  return <TeksSel className={hp ? lebarHP : undefined} bukaSaatDiketuk={hp || namaSebaris}>{baris.nama}</TeksSel>;
 }
 
-export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP }: {
-  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string;
+export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP, namaSebaris = false }: {
+  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string; namaSebaris?: boolean;
 }) {
   const adaAksi = rows.some((row) => row.aksi != null);
   const indeksStatus = kolomStatusHP ? kolom.indexOf(kolomStatusHP) : -1;
@@ -139,10 +140,15 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
           {kolom.map((label) => <TableHead key={label} scope="col" angka={kolomAngka?.includes(label)}
             className="h-9 text-muted-foreground">{label}</TableHead>)}
-          {adaAksi && <TableHead scope="col" className="h-9 text-muted-foreground"><span className="sr-only">Aksi</span></TableHead>}
+          {adaAksi && <TableHead scope="col" className={namaSebaris ? "h-9 text-right text-muted-foreground" : "h-9 text-muted-foreground"}>
+            {namaSebaris ? "Aksi" : <span className="sr-only">Aksi</span>}</TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="h-10 bg-card">
-          <TableCell className="font-semibold"><NamaBaris baris={row} />{row.tambahanNama}</TableCell>
+          <TableCell className="font-semibold">
+            {namaSebaris ? <div className="flex items-center gap-3">
+              <NamaBaris baris={row} namaSebaris />{row.tambahanNama}
+            </div> : <><NamaBaris baris={row} />{row.tambahanNama}</>}
+          </TableCell>
           {row.sel.map((sel, i) => <TableCell key={kolom[i + 1]} angka={kolomAngka?.includes(kolom[i + 1])}>{sel}</TableCell>)}
           {adaAksi && <TableCell className="text-right">{row.aksi}</TableCell>}
         </TableRow>)}</TableBody>
@@ -150,21 +156,24 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
     </div>
     <div tabIndex={0} role="region" aria-label={labelRincian}
       className="max-h-[238px] min-w-0 overflow-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] md:hidden [&>[data-slot=table-container]]:overflow-visible">
-      <Table aria-label={judul} className="min-w-max bg-card whitespace-nowrap">
+      <Table aria-label={judul} className={"min-w-max bg-card whitespace-nowrap " + (namaSebaris
+        ? "[&>thead>tr:first-child>:first-child]:ps-3! [&>:is(tbody,tfoot)>tr>:first-child]:ps-3! " +
+          "[&>thead>tr:first-child>:last-child]:pe-1.5! [&>:is(tbody,tfoot)>tr>:last-child]:pe-1.5!"
+        : "")}>
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
-          {indeksHP.map((i) => <TableHead scope="col" key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}
+          {indeksHP.map((i) => <TableHead scope="col" key={kolom[i]} angka={!namaSebaris && kolomAngka?.includes(kolom[i])}
             className={"h-9 text-muted-foreground " + (i === 0 ? "sticky left-0 z-[2] bg-muted" : "")}>
             {i === indeksStatus ? "Status" : kolom[i]}
           </TableHead>)}
           {adaAksi && <TableHead scope="col" className="sticky right-0 z-[1] h-9 bg-muted">
-            <span className="sr-only">Aksi</span>
+            {namaSebaris ? "Aksi" : <span className="sr-only">Aksi</span>}
           </TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">
           <TableCell className="sticky left-0 z-[2] bg-card font-semibold group-hover:bg-muted">
-            <NamaBaris baris={row} hp />{row.tambahanNama}
+            <NamaBaris baris={row} hp namaSebaris={namaSebaris} />{row.tambahanNama}
           </TableCell>
-          {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={kolomAngka?.includes(kolom[i])}>
+          {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={!namaSebaris && kolomAngka?.includes(kolom[i])}>
             {row.sel[i - 1]}
           </TableCell>)}
           {adaAksi && <TableCell className="sticky right-0 z-[1] bg-card py-0 text-right group-hover:bg-muted">

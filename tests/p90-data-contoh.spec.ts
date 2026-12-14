@@ -108,9 +108,18 @@ async function ujiCheckpoint(page: Page, info: TestInfo) {
       (b: { keterangan: string }) => b.keterangan.startsWith("CONTOH P90 ")) } });
   });
   await page.goto(checkpoint);
-  const pilihanBulan = page.getByRole("combobox", { name: "Bulan", exact: true });
+  const pilihanBulan = page.getByRole("button", { name: "Bulan", exact: true });
   await expect(pilihanBulan).toBeEnabled();
-  if (!(await pilihanBulan.textContent())?.includes(bulan)) await pilih(page, "Bulan", bulan);
+  if ((await pilihanBulan.textContent())?.trim() !== bulan) {
+    await pilihanBulan.click();
+    const kelompok = page.getByRole("group", { name: /^Bulan \d{4}$/ });
+    const tahunTujuan = Number(bulan.slice(-4));
+    const tahunAktif = Number((await kelompok.getAttribute("aria-label"))?.slice(-4));
+    if (tahunAktif !== tahunTujuan) {
+      await page.getByRole("button", { name: tahunAktif > tahunTujuan ? "Tahun sebelumnya" : "Tahun berikutnya" }).click();
+    }
+    await kelompok.getByRole("button", { name: bulan, exact: true }).click();
+  }
   const tabel = page.getByRole("table", { name: "Laporan CheckPoint", exact: true });
   await expect(tabel.getByRole("cell", { name: "Perlu dicek", exact: true })).toHaveCount(2);
   await expect(tabel.getByRole("cell", { name: "Tepat", exact: true })).toHaveCount(1);

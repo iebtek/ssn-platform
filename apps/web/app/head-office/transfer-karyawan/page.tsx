@@ -6,7 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Copy, Settings } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
-import { formatNumber, formatRupiah } from "@ssn/domain";
+import { formatNamaOrang, formatNumber, formatRupiah } from "@ssn/domain";
 import { isiTemplatPayslip } from "../../../../../packages/domain/src/hrd/payslip";
 import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { DialogBukti } from "../../_finance/dialog-bukti";
@@ -20,7 +20,7 @@ import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { LampiranWhatsApp, type DokumenWA } from "../../central-kitchen/_bersama/kirim-wa";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan, opsiBulanKalender } from "../../central-kitchen/_bersama/pilih-bulan";
 import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
@@ -98,7 +98,6 @@ function LayarTransfer() {
     && (tab !== "seblak_berkah" || b.jenis !== tab || !voucher.length || voucher.includes(nomorVoucher(b))));
   const tampil = baris.filter((b) => b.jenis === tab);
   const totalAdmin = tampil.reduce((total, b) => total + (b.pembayaran?.biaya_admin ?? 0), 0);
-  const tahun = bulan.slice(0, 4);
 
   function pindah(tujuanBulan: string, tujuanTab: string) {
     setHalaman(1);
@@ -129,9 +128,9 @@ function LayarTransfer() {
     try {
       const penerima = await penerimaPayslip(bulan + "-01", karyawan);
       const tautan = new URL("/outlet/payslip-saya/?bulan=" + bulan, window.location.origin).href;
-      setWA({ tanpaLampiran: true, judul: "Kirim payslip ke WA", namaPenerima: penerima.nama,
+      setWA({ tanpaLampiran: true, judul: "Kirim payslip ke WA", namaPenerima: formatNamaOrang(penerima.nama),
         telepon: penerima.telepon,
-        pesan: isiTemplatPayslip(penerima.templat, { nama: penerima.panggilan, periode: labelBulan(bulan), tautan }) });
+        pesan: isiTemplatPayslip(penerima.templat, { nama: formatNamaOrang(penerima.panggilan), periode: labelBulan(bulan), tautan }) });
     } catch {
       setGalatSalin(true);
       setPesan("Penerima WA belum bisa dimuat. Coba lagi.");
@@ -153,7 +152,7 @@ function LayarTransfer() {
       tindakan.push({ nama: "Unggah bukti", ikon: ikonAksi.import, jalankan: () => bukaUnggah(false) });
     }
     if (pembayaran?.bukti) {
-      tindakan.push({ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => setLihat({ pembayaran, nama: b.nama }) });
+      tindakan.push({ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => setLihat({ pembayaran, nama: formatNamaOrang(b.nama) }) });
       if (izin.catat) tindakan.push({ nama: "Ganti bukti", ikon: ikonAksi.ubah, jalankan: () => bukaUnggah(true) });
     }
     for (const p of [pembayaran, ...b.pemulihan]) {
@@ -162,7 +161,7 @@ function LayarTransfer() {
         const nama = aksi === "batal" ? "Batalkan transfer" : aksi === "ulang" ? "Coba lagi catat Wallet" : labelAksiWallet[aksi];
         const ikon = aksi === "batal" ? ikonAksi.batal : aksi === "ulang" || aksi === "ulang_hapus" ? ikonAksi.kirim : ikonAksi.setujui;
         tindakan.push({ nama: p.batal && (pembayaran || b.pemulihan.length > 1) ? nama + " · " + p.nomor : nama,
-          ikon, jalankan: () => { setPesan(""); setPemulihan({ pembayaran: p, nama: b.nama, aksi }); } });
+          ikon, jalankan: () => { setPesan(""); setPemulihan({ pembayaran: p, nama: formatNamaOrang(b.nama), aksi }); } });
       }
     }
     const id = b.karyawan_id;
@@ -207,13 +206,8 @@ function LayarTransfer() {
       </Button>}
     </div>
     <div className="flex flex-wrap gap-2">
-      <Pilihan label="Bulan periode" className="w-auto" value={bulan} ubah={(nilai) => pindah(nilai, tab)}
-        opsi={Array.from({ length: 12 }, (_, i) => tahun + "-" + String(i + 1).padStart(2, "0"))
-          .filter((b) => b <= kini).reverse().map((b) => ({ value: b, label: labelBulan(b) }))} />
-      <Pilihan label="Tahun periode" className="w-auto" value={tahun}
-        ubah={(nilai) => pindah(nilai === kini.slice(0, 4) ? kini : nilai + bulan.slice(4), tab)}
-        opsi={Array.from({ length: Number(kini.slice(0, 4)) - 1899 }, (_, i) => String(Number(kini.slice(0, 4)) - i))
-          .map((nilai) => ({ value: nilai, label: nilai }))} />
+      <PilihBulan label="Bulan periode" nilai={bulan + "-01"} opsi={opsiBulanKalender("1900-01", kini)}
+        ubah={(nilai) => pindah(nilai.slice(0, 7), tab)} />
     </div>
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
     {siapWA.galat && <GalatMuat galat={siapWA.galat} coba={siapWA.muat} ulangGalatBiasa />}
@@ -255,7 +249,7 @@ function LayarTransfer() {
           const p = catatanWallet(b);
           return { id: b.id, sel: [
             <div key="nama" className="grid w-28 min-w-0 sm:w-44">
-              <TeksSel bukaSaatDiketuk className="min-w-0">{b.nama}</TeksSel>
+              <TeksSel bukaSaatDiketuk className="min-w-0">{formatNamaOrang(b.nama)}</TeksSel>
               <div className="flex min-w-0 gap-1 text-xs font-normal text-muted-foreground">
                 {b.nomor && <span className="shrink-0">{b.nomor}</span>}
                 <TeksSel className="min-w-0">{[b.jabatan, b.outlet,

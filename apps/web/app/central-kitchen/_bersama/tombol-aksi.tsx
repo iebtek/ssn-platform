@@ -11,7 +11,7 @@ export const ikonAksi = {
 };
 export type JenisTombolAksi = keyof typeof ikonAksi;
 
-const tombolBahaya = "border-destructive/35 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))] hover:bg-destructive/10";
+const tombolBahaya = "border-primary/35 text-action-primary hover:bg-primary/10";
 
 export function TombolAksi({ aksi, utama, className, children, ...props }:
   Omit<ComponentProps<typeof Button>, "variant"> & { aksi: JenisTombolAksi; utama?: boolean }) {

@@ -3,7 +3,7 @@
 import { wilayah } from "../../../../../packages/domain/src/karyawan-wilayah";
 import { ukuranSeragam } from "../../../../../packages/domain/src/karyawan-validasi";
 import { diriPengajuan } from "../../../../../packages/domain/src/karyawan-pengajuan";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Input } from "@ssn/ui/components/input";
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
@@ -11,6 +11,7 @@ import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-cat
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { daftarJabatan, namaOutlet, type Isi, type Outlet } from "./data";
+import { formatNamaOrang } from "@ssn/domain";
 
 export const bidang = {
   nama_lengkap: "Nama lengkap", nama_panggilan: "Nama panggilan", outlet_id: "Outlet", jabatan: "Jabatan",
@@ -41,13 +42,25 @@ export function IsianHrd({ nama, anak, nilai, ubah, pilihan, tipe = "teks", kunc
   kunci?: Kunci; galat?: string; wajib?: boolean;
 }) {
   const id = useId();
+  const [sedangMengetik, setSedangMengetik] = useState(false);
+  const namaOrang = kunci === "nama_lengkap" || kunci === "nama_panggilan";
+  const teks = nilai ?? "";
+  function selesaiMengetik(nilaiBaru: string) {
+    if (!namaOrang || !sedangMengetik) return;
+    setSedangMengetik(false);
+    ubah?.(formatNamaOrang(nilaiBaru));
+  }
   const akses = galat ? { "aria-invalid": true as const, "aria-describedby": id + "-galat" } : {};
   return <Field className="gap-1.5" data-kolom-pengajuan={kunci} aria-describedby={akses["aria-describedby"]}>
     <FieldLabel htmlFor={id}>{nama}{wajib && <span aria-hidden className="text-destructive"> *</span>}</FieldLabel>
     {anak ? anak(id, akses) : pilihan && ubah ? <Pilihan id={id} label={nama} value={nilai ?? ""} ubah={ubah}
       opsi={pilihan} placeholder={"Pilih " + nama.toLowerCase()} className={latarIsian} />
       : tipe === "tanggal" && ubah ? <div role="group" aria-label={nama}><PilihTanggal id={id} nilai={nilai ?? ""} ubah={ubah} pilihTahun={kunci === "tanggal_lahir"} /></div>
-      : <Input {...akses} aria-required={wajib || undefined} id={id} value={nilai ?? ""} onChange={(e) => ubah?.(e.target.value)}
+      : <Input {...akses} aria-required={wajib || undefined} id={id}
+        value={namaOrang && !sedangMengetik ? formatNamaOrang(teks) : teks}
+        onChange={(e) => { if (namaOrang) setSedangMengetik(true); ubah?.(e.target.value); }}
+        onBlur={(e) => selesaiMengetik(e.currentTarget.value)}
+        onKeyDown={(e) => { if (e.key === "Enter" && !e.nativeEvent.isComposing) selesaiMengetik(e.currentTarget.value); }}
         className={latarIsian} maxLength={250} />}
     {galat && <p id={id + "-galat"} role="alert" className="text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{galat}</p>}
   </Field>;
@@ -73,12 +86,14 @@ export function Nilai({ data, daftar }: { data: Record<string, unknown>; daftar:
   return <dl className="grid gap-3 sm:grid-cols-2">{daftar.map((kunci) => (
     <div key={kunci} className="min-w-0">
       <dt className="text-xs text-muted-foreground">{bidang[kunci]}</dt>
-      <dd className="wrap-break-word text-sm">{tampilkan(data[kunci])}</dd>
+      <dd className="wrap-break-word text-sm">{tampilkan(data[kunci], kunci)}</dd>
     </div>
   ))}</dl>;
 }
-export function tampilkan(nilai: unknown) {
+export function tampilkan(nilai: unknown, kunci?: Kunci) {
   if (typeof nilai === "boolean") return nilai ? "Ya" : "Tidak";
   if (typeof nilai === "number") return new Intl.NumberFormat("id-ID").format(nilai);
+  if (typeof nilai === "string" && (kunci === "nama_lengkap" || kunci === "nama_panggilan"))
+    return formatNamaOrang(nilai) || "—";
   return typeof nilai === "string" && nilai ? nilai : "—";
 }

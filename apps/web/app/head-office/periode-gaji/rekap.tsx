@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Download } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { statusRekapGaji } from "../../../../../packages/domain/src/hrd/periode-gaji";
 import type { PegawaiTersaji } from "../../../../../packages/domain/src/hrd/rekap-gaji";
 import { JudulGaji, StatusRekapGaji } from "../../_hrd/gaji/bagian";
@@ -32,7 +32,7 @@ function selCsv(nilai: string | number | null | undefined) {
 function unduhRekap(data: PeriodeGajiTersaji, orang: readonly PegawaiTersaji[]) {
   const rows = orang.map((o) => {
     const { label, sebab } = statusPerOrang(data, o.id);
-    return [o.nama, sebab ? label + " · " + sebab : label, o.id, o.outlet, o.jabatan,
+    return [formatNamaOrang(o.nama), sebab ? label + " · " + sebab : label, o.id, o.outlet, o.jabatan,
       o.ringkasanHadir ?? undefined, o.nominal?.tf1, o.nominal?.tf2, o.nominal?.total];
   });
   const csv = "\uFEFF" + [kolom, ...rows].map((row) => row.map(selCsv).join(",")).join("\r\n") + "\r\n";
@@ -86,8 +86,8 @@ export function Rekap({ bulan, data, memuat }: { bulan: string; data?: PeriodeGa
           return {
             id: o.id,
             sel: [oBuka ? <Link key="nama" data-tujuan-rincian href={buka(o.id)}
-              aria-label={o.nama}><TeksSel className="max-w-28 sm:max-w-44">{o.nama}</TeksSel></Link>
-              : <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{o.nama}</TeksSel>,
+              aria-label={o.nama}><TeksSel className="max-w-28 sm:max-w-44">{formatNamaOrang(o.nama)}</TeksSel></Link>
+              : <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{formatNamaOrang(o.nama)}</TeksSel>,
             <StatusRekapGaji key="status" data={data} id={o.id} />,
             o.id, o.outlet, o.jabatan, o.ringkasanHadir === null ? "—" : formatNumber(o.ringkasanHadir),
             rupiahGaji(o.nominal?.tf1), rupiahGaji(o.nominal?.tf2), rupiahGaji(o.nominal?.total)],

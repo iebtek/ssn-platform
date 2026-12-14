@@ -19,7 +19,7 @@ function LayarGaji() {
   const ambil = useCallback(() => muatPeriode(bulan, undefined, true), [bulan]);
   const hasil = useMuatDaftar(ambil);
   const karyawan = query.get("karyawan");
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-3">
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
     {hasil.menyegarkan && !hasil.data && <GarisMemuat />}
     {karyawan ? <Rincian key={bulan + karyawan} bulan={bulan} data={hasil.data} karyawan={karyawan} />

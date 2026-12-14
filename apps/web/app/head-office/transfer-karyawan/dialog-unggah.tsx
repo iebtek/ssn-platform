@@ -2,7 +2,7 @@
 
 import { useRef, useState } from "react";
 import { db } from "@ssn/db";
-import { formatRupiah, parseNonNegativeNumber } from "@ssn/domain";
+import { formatNamaOrang, formatRupiah, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { biayaAdminTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
@@ -97,7 +97,7 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai, bukaGanti }:
     <DialogContent showCloseButton={false}>
       <DialogHeader>
         <DialogTitle>{judul}</DialogTitle>
-        <DialogDescription>{baris.nomor && baris.nomor + " · "}{baris.nama} · {formatRupiah(baris.nominal ?? 0)}</DialogDescription>
+        <DialogDescription>{baris.nomor && baris.nomor + " · "}{formatNamaOrang(baris.nama)} · {formatRupiah(baris.nominal ?? 0)}</DialogDescription>
       </DialogHeader>
       {kompensasi && <p className="text-sm">Wallet · {baris.akun ?? "Belum diatur"}</p>}
       <Isian label="Berkas bukti"><Input type="file" aria-label="Berkas bukti"

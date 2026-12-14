@@ -2,21 +2,20 @@
 
 import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, Timer } from "lucide-react";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState, type ComponentProps } from "react";
+import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { opsiBandingHari } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { angkaHari, riwayatAbsen, type BarisAbsen, type KalenderAbsen } from "./data";
 
 const judul = "Riwayat absen";
 const tanggalID = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const bulanID = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 const bulanPendek = new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "UTC" });
 const batasWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 const durasi = (menit: number) => formatNumber(Math.floor(menit / 60)) + " j " + formatNumber(menit % 60) + " m";
@@ -125,9 +124,7 @@ function Riwayat() {
   const kalender = data.data;
   // Simpan opsi saat pengguna memilih, supaya pilihan tetap tersedia selama kalender dimuat.
   const bulanTersedia = kalender?.pilihan_bulan ?? pilihanBulan;
-  const opsiBulan = useMemo(() => bulanTersedia.map((value) => ({
-    value, label: bulanID.format(new Date(value + "-01T00:00:00Z")),
-  })), [bulanTersedia]);
+  const pilihan = bulan || kalender?.bulan || bulanTersedia[0];
   const daftar = (kalender?.baris ?? []).map((baris) => ({ baris, angka: angkaHari(baris) }));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
@@ -137,14 +134,14 @@ function Riwayat() {
       kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini.",
         reset: !!bulan && bulan !== bulanTersedia[0] && (() => { setBulan(""); setPage(1); }) }}
       aksi page={page} setPage={setPage} memuat={data.menyegarkan}
-      toolbar={<Pilihan label="Periode" value={bulan || kalender?.bulan || bulanTersedia[0] || ""} className="w-auto"
-        disabled={!bulanTersedia.length} ubah={(pilihan) => {
-          if (!bulanTersedia.includes(pilihan)) return;
+      toolbar={<PilihBulan label="Periode" nilai={pilihan ? pilihan + "-01" : ""}
+        disabled={!bulanTersedia.length} ubah={(tanggal) => {
+          const pilihan = tanggal.slice(0, 7);
           setPilihanBulan(bulanTersedia);
           setPage(1);
           setBulan(pilihan);
         }}
-        opsi={opsiBulan} />}
+        opsi={bulanTersedia.map((bulan) => bulan + "-01")} />}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={() => { if (bulan) setBulan(""); else data.muat(); }} />}
       rows={daftar.map(({ baris, angka }) => {
         const aktual = angka.hitungan?.menitAktual;

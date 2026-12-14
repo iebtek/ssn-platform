@@ -1,5 +1,6 @@
 "use client";
 
+import { formatNamaOrang } from "@ssn/domain";
 import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useRouter } from "next/navigation";
 import { useCallback, useState } from "react";
@@ -18,7 +19,7 @@ import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { aturanIzin, jamMasukSebagianSah, opsiBandingHari, tanggalPengajuan, type RincianBanding } from "../../../../../packages/domain/src/hrd/pengajuan";
-import { bolehKompensasi, konteksPengajuan, daftarSaya, rpcPengajuan, unggahBukti, type JenisPengajuan, type Konteks } from "./data";
+import { bolehKompensasi, konteksPengajuan, daftarSaya, opsiKaryawan, rpcPengajuan, unggahBukti, type JenisPengajuan, type Konteks } from "./data";
 
 const jenisIzin = [
   { value: "tidak_masuk", label: "Tidak masuk", info: "Sakit atau izin pribadi" },
@@ -138,7 +139,7 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
             </ToggleGroup>
             {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
           </fieldset>}
-          {rujukan && <p className="text-sm">Pengaju · {data.nama}</p>}
+          {rujukan && <p className="text-sm">Pengaju · {formatNamaOrang(data.nama)}</p>}
           <Isian label="Tanggal"><PilihTanggal nilai={tanggal} disabled={!!rujukan} ubah={(nilai) => {
             setTanggal(nilai);
             if (banding) { setPilihanBanding(undefined); setGalat(""); }
@@ -153,8 +154,8 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
           </p>}
           {jenis === "kompensasi" && <>
             <Isian label="Yang tidak masuk"><Pilihan label="Yang tidak masuk" value={absen} ubah={setAbsen}
-              opsi={data.rekan.map((r) => ({ value:r.id,label:r.nama }))} placeholder="Pilih karyawan" /></Isian>
-            <p className="text-sm">Penerima · {data.nama}</p>
+              opsi={opsiKaryawan(data.rekan)} placeholder="Pilih karyawan" /></Isian>
+            <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
           </>}
           <Isian label={izin ? "Keterangan" : "Alasan"}><Textarea className="bg-background" value={alasan} maxLength={izin ? 480 : 500}
             onChange={(e) => setAlasan(e.target.value)} /></Isian>

@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { CircleAlert, Info } from "lucide-react";
-import { formatNumber } from "@ssn/domain";
+import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -85,7 +85,7 @@ export function TabelPola({ anggota, aksiKosong, jumlah, pekan, catatan, butuh, 
           </TableCell>
         </TableRow>}
         {anggota.map((orang, index) => {
-          const nama = orang.nama || orang.id;
+          const nama = formatNamaOrang(orang.nama || "") || orang.id;
           return <TableRow key={orang.id + ":" + index} className="group">
             <TableCell className="sticky left-0 z-[1] bg-background group-hover:bg-muted">
               <TeksSel className="max-w-32 font-medium" bukaSaatDiketuk>{nama}</TeksSel>

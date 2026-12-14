@@ -1,4 +1,5 @@
 import { db } from "@ssn/db";
+import { formatNamaOrang } from "@ssn/domain";
 import type { Database, Json } from "../../../../../packages/db/src/database.types.generated";
 import { labelJenisPengajuan, rincianPengajuan, type HariBanding, type JenisPengajuan } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
@@ -22,6 +23,21 @@ export type Konteks = {
   batas_mendadak: number; kuota_sakit: number; nominal_kompensasi: number; banding?: HariBanding;
   sakit: Record<string, number>; rekan: { id: string; nama: string }[];
 };
+
+export type CalonKaryawan = { id: string; nama: string; tetap?: boolean };
+
+export function opsiKaryawan(rekan: readonly CalonKaryawan[]) {
+  const jumlah = new Map<string, number>();
+  const daftar = rekan.map((r) => {
+    const nama = formatNamaOrang(r.nama);
+    jumlah.set(nama, (jumlah.get(nama) ?? 0) + 1);
+    return { ...r, nama };
+  });
+  return daftar.map(({ id, nama, tetap }) => ({
+    value: id,
+    label: nama + ((jumlah.get(nama) ?? 0) > 1 ? " · " + id : "") + (tetap ? " (saat ini)" : ""),
+  }));
+}
 
 export const bucketPengajuan = "hrd-bukti-pengajuan";
 
