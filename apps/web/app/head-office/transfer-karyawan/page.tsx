@@ -130,7 +130,7 @@ function LayarTransfer() {
       const tautan = new URL("/outlet/payslip-saya/?bulan=" + bulan, window.location.origin).href;
       setWA({ tanpaLampiran: true, judul: "Kirim payslip ke WA", namaPenerima: formatNamaOrang(penerima.nama),
         telepon: penerima.telepon,
-        pesan: isiTemplatPayslip(penerima.templat, { nama: penerima.panggilan, periode: labelBulan(bulan), tautan }) });
+        pesan: isiTemplatPayslip(penerima.templat, { nama: formatNamaOrang(penerima.panggilan), periode: labelBulan(bulan), tautan }) });
     } catch {
       setGalatSalin(true);
       setPesan("Penerima WA belum bisa dimuat. Coba lagi.");

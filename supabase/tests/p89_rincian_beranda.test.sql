@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(11);
+select plan(20);
 
 create function pg_temp.akun(kode text) returns text language sql immutable as $$
   select 'uji-p89-'||kode||chr(64)||'example.test'
@@ -20,7 +20,7 @@ with buat as (
 insert into auth.users(id,email,raw_app_meta_data)
 select md5(alamat)::uuid,alamat,'{"provider":"google"}' from buat;
 
-insert into hrd.outlet(id,nama) values ('P89-A','Outlet Uji P89');
+insert into hrd.outlet(id,nama) values ('P89-A','Outlet Uji P89'),('P89-B','Outlet Baru P89');
 insert into hrd.karyawan(id,nama_lengkap,outlet_id,jabatan,tampil_di_web,tanggal_keluar)
 values ('P89-aktif','Crew Uji P89','P89-A','Staff',true,null),
   ('P89-keluar','Crew Keluar P89','P89-A','Staff',true,greatest(pg_temp.hari(),date '2026-11-01'));
@@ -31,6 +31,20 @@ values (gen_random_uuid(),'masuk','P89-aktif','P89-aktif','P89-A',pg_temp.hari()
   (pg_temp.hari()+time '09:00') at time zone 'Asia/Jakarta',statement_timestamp(),false,'gps_gagal','p89/foto-uji.jpg',true),
   (gen_random_uuid(),'pulang','P89-aktif','P89-aktif','P89-A',pg_temp.hari(),
   (pg_temp.hari()+time '17:00') at time zone 'Asia/Jakarta',statement_timestamp(),false,'dalam_radius','p89/pulang-uji.jpg',false);
+update hrd.karyawan set outlet_id='P89-B' where id='P89-aktif';
+
+create function pg_temp.kompensasi() returns jsonb language sql immutable as $$
+  select jsonb_build_object('id','89500000-0000-4000-8000-000000000001')
+$$;
+insert into hrd.karyawan(id,nama_lengkap,outlet_id,jabatan,tampil_di_web)
+values ('P89-calon-1','Crew Sama','P89-A','Staff',true),
+       ('P89-calon-2','Crew Sama','P89-A','Staff',true),
+       ('P89-absen','Crew Tidak Masuk','P89-A','Staff',true);
+insert into hrd.pengajuan(id,nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,alasan)
+values ((pg_temp.kompensasi()->>'id')::uuid,'P89-KOMP','kompensasi','tidak_hadir','P89-aktif','P89-A',
+  pg_temp.hari(),gen_random_uuid(),'Fixture sintetis');
+insert into hrd.pengajuan_kompensasi(id,absen,penerima,nominal)
+values ((pg_temp.kompensasi()->>'id')::uuid,'P89-absen','P89-aktif',40000);
 
 select ok(not has_function_privilege('anon','public.hrd_p86_beranda()','execute')
   and not has_function_privilege('authenticated','public.hrd_p89_beranda_dasar()','execute'),
@@ -41,8 +55,24 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select ok(hrd_p86_beranda()#>'{rincian,foto}' @> '[{"outlet_id":"P89-A","jumlah":1}]'::jsonb,
   'Kendala foto dikelompokkan menurut Outlet');
 select ok(hrd_p86_beranda()#>'{rincian,gaji}' @> '[{"outlet_id":"P89-A","jumlah":1}]'::jsonb,
-  'Temuan pemeriksaan gaji dikelompokkan menurut Outlet');
-select ok(hrd_p86_beranda()#>'{rincian,onboarding}' @> '[{"outlet_id":"P89-A","langkah":4,"jumlah":1}]'::jsonb,
+  'Temuan satu orang dan tanggal tercatat sekali di Outlet kejadian');
+select ok(not (hrd_p86_beranda()#>'{rincian,gaji}' @> '[{"outlet_id":"P89-B"}]'::jsonb),
+  'Outlet penempatan baru tidak menerima temuan historis');
+select is((select count(*)::int from jsonb_array_elements(hrd_p86_beranda()#>'{rincian,gaji}') x
+    where x->>'outlet_id'='P89-A'),1,'Agregat hanya memiliki satu baris untuk Outlet kejadian');
+with panel as (select hrd_p86_beranda() data)
+select is((data#>>'{gaji,temuan}')::bigint,
+  (select coalesce(sum((o->>'jumlah')::int),0) from jsonb_array_elements(data#>'{rincian,gaji}') o),
+  'Jumlah temuan panel sama dengan penjumlahan semua Outlet kejadian') from panel;
+select is((select count(*)::int from jsonb_array_elements(hrd_p48_rekap(
+    date_trunc('month',pg_temp.hari()::timestamp)::date,'P89-A','P89-aktif')->'orang') o
+    cross join lateral jsonb_array_elements(o->'hari') h where (h->>'perlu_dicek')::boolean),1,
+  'Filter Rekap Outlet lama menampilkan hari kejadian');
+select is((select count(*)::int from jsonb_array_elements(hrd_p48_rekap(
+    date_trunc('month',pg_temp.hari()::timestamp)::date,'P89-B','P89-aktif')->'orang') o
+    cross join lateral jsonb_array_elements(o->'hari') h where (h->>'perlu_dicek')::boolean),0,
+  'Filter Rekap Outlet baru tidak memuat temuan hari kejadian');
+select ok(hrd_p86_beranda()#>'{rincian,onboarding}' @> '[{"outlet_id":"P89-B","langkah":4,"jumlah":1}]'::jsonb,
   'Tugas onboarding yang belum tuntas dikelompokkan menurut langkah dan Outlet');
 select is((hrd_p86_beranda()#>>'{rincian,batas_banding}')::timestamptz,
   (date_trunc('month',pg_temp.hari()::timestamp)+interval '1 month 1 day 23 hours 59 minutes')
@@ -51,7 +81,16 @@ select ok(hrd_p86_beranda()#>'{rincian,pengganti}' @> '[{"outlet_id":"P89-A","ju
   'Posisi yang perlu pengganti dikelompokkan menurut Outlet');
 select ok(hrd_p86_beranda()::text not like '%Crew Uji P89%','Nama karyawan tidak dikirim');
 
+select is(hrd_m2_penerima(pg_temp.kompensasi())->0,
+  '{"id":"P89-aktif","nama":"Crew Uji P89","tetap":true}'::jsonb,'Penerima yang pindah Outlet tetap ditandai berdasarkan ID');
+select ok(hrd_m2_penerima(pg_temp.kompensasi()) @>
+  '[{"id":"P89-calon-1","nama":"Crew Sama","tetap":false},{"id":"P89-calon-2","nama":"Crew Sama","tetap":false}]'::jsonb,
+  'Karyawan senama tetap dua pilihan');
+select ok(not (hrd_m2_penerima(pg_temp.kompensasi()) @> '[{"id":"P89-absen"}]'::jsonb),
+  'Karyawan yang tidak masuk tetap tidak bisa dipilih');
+
 select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
+select throws_ok($$select hrd_m2_penerima(pg_temp.kompensasi())$$,'42501','AKSES_DITOLAK','Manager tidak memperoleh pilihan penerima');
 select lives_ok($$select hrd_p86_beranda()$$,'Manager dapat membaca agregat');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select lives_ok($$select hrd_p86_beranda()$$,'HRD dapat membaca agregat');

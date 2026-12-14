@@ -121,13 +121,14 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
           {kolom.map((label) => <TableHead key={label} scope="col" angka={kolomAngka?.includes(label)}
             className="h-9 text-muted-foreground">{label}</TableHead>)}
-          {adaAksi && <TableHead scope="col" className="h-9 text-right text-muted-foreground">Aksi</TableHead>}
+          {adaAksi && <TableHead scope="col" className={namaSebaris ? "h-9 text-right text-muted-foreground" : "h-9 text-muted-foreground"}>
+            {namaSebaris ? "Aksi" : <span className="sr-only">Aksi</span>}</TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="h-10 bg-card">
           <TableCell className="font-semibold">
-            <div className={namaSebaris ? "flex items-center gap-3" : undefined}>
-              <TeksSel bukaSaatDiketuk={namaSebaris}>{row.nama}</TeksSel>{row.tambahanNama}
-            </div>
+            {namaSebaris ? <div className="flex items-center gap-3">
+              <TeksSel bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
+            </div> : <><TeksSel>{row.nama}</TeksSel>{row.tambahanNama}</>}
           </TableCell>
           {row.sel.map((sel, i) => <TableCell key={kolom[i + 1]} angka={kolomAngka?.includes(kolom[i + 1])}>{sel}</TableCell>)}
           {adaAksi && <TableCell className="text-right">{row.aksi}</TableCell>}
@@ -143,7 +144,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
             {i === indeksStatus ? "Status" : kolom[i]}
           </TableHead>)}
           {adaAksi && <TableHead scope="col" className="sticky right-0 z-[1] h-9 bg-muted">
-            Aksi
+            {namaSebaris ? "Aksi" : <span className="sr-only">Aksi</span>}
           </TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">

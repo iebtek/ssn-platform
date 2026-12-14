@@ -23,9 +23,11 @@ export function PilihBulan({ label, nilai, opsi, ubah, disabled, semuaBulan = fa
   semuaBulan?: boolean; align?: "start" | "end";
 }) {
   const tahunOpsi = [...new Set(opsi.map((bulan) => bulan.slice(0, 4)))].sort();
-  const tahunTerpilih = nilai.slice(0, 4) || tahunOpsi.at(-1) || "";
+  const tahunNilai = nilai.slice(0, 4);
+  const tahunTerpilih = tahunOpsi.includes(tahunNilai) ? tahunNilai : tahunOpsi.at(-1) ?? "";
   const [terbuka, buka] = useState(false);
-  const [tahun, aturTahun] = useState(tahunTerpilih);
+  const [tahunDibuka, aturTahun] = useState(tahunTerpilih);
+  const tahun = tahunOpsi.includes(tahunDibuka) ? tahunDibuka : tahunTerpilih;
   const tersedia = new Set(opsi);
   const indeksTahun = tahunOpsi.indexOf(tahun);
   const sebelumnya = tahunOpsi[indeksTahun - 1];

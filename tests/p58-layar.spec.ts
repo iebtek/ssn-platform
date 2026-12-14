@@ -281,6 +281,30 @@ test("P58 · Payslip saya memuat mode CK dan keadaan kosong", async ({ browser }
 test.describe("P58 · WhatsApp", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("finance")) });
 
+  test("pratinjau WA merapikan nama panggilan tanpa mengirim", async ({ page }) => {
+    const templat = "Kak {nama}, pembayaran gaji {periode} sudah tercatat. {tautan}";
+    await page.addInitScript(() => {
+      window.open = () => {
+        document.documentElement.dataset.waTerbuka = "ya";
+        return null;
+      };
+    });
+    await rekap(page, true);
+    await rpc(page, "hrd_p57_baca", { rekening: [{ id, bank: "Bank Contoh", akhir: null, lengkap: true, akun: null }],
+      voucher: [], transfer: [] });
+    await rpc(page, "hrd_p57_kompensasi", []);
+    await rpc(page, "hrd_p58_wa_tersedia", [id]);
+    await rpc(page, "hrd_p58_wa", { nama: orang.nama, panggilan: "  m.   BUDI-UJI  ", telepon: "", templat });
+    await page.goto("/head-office/transfer-karyawan/?bulan=2026-11&tab=tf2");
+    await page.getByRole("button", { name: "Aksi " + orang.nama }).click();
+    await page.getByRole("menuitem", { name: "Kirim ke WA" }).click();
+    const dialog = page.getByRole("dialog", { name: "Kirim payslip ke WA" });
+    await expect(dialog.getByRole("textbox", { name: "Pesan" })).toHaveValue(
+      /^Kak M\. Budi-Uji, pembayaran gaji November 2026 sudah tercatat\. .*outlet\/payslip-saya\/\?bulan=2026-11$/,
+    );
+    await expect(page.locator("html")).not.toHaveAttribute("data-wa-terbuka");
+  });
+
   test("menu TF 2 membuka WhatsApp dengan pesan suntingan dan tautan tanpa mengunduh PDF", async ({ page }) => {
     const telepon = "0" + "1".repeat(10);
     await page.addInitScript(() => {

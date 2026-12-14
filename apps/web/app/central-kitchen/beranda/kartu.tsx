@@ -98,9 +98,9 @@ export function KartuDataBelumSiap({ judul, status, className }: {
   );
 }
 
-export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan, jumlahTeks }: {
+export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan, jumlahTeks, isiUtuh = false }: {
   judul: string; catatan: string; grup: Grup[]; tautan: Tautan[]; lebar: "luas" | "sempit"; tambahan?: ReactNode;
-  jumlahTeks?: string;
+  jumlahTeks?: string; isiUtuh?: boolean;
 }) {
   const daftar = grup.filter(({ baris }) => baris.length > 0);
   const jumlah = daftar.reduce((sum, { baris }) => sum + baris.length, 0);
@@ -131,17 +131,21 @@ export function Daftar({ judul, catatan, grup, tautan, lebar, tambahan, jumlahTe
                 {sub && <p className="mt-4 mb-3 border-t pt-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase">{sub}</p>}
                 <ul className="space-y-5">
                   {baris.map((b) => (
-                    <li key={b.id} className="flex min-h-9 min-w-0 items-center gap-3.5">
+                    <li key={b.id} className={isiUtuh
+                      ? "grid min-h-9 min-w-0 grid-cols-[auto_minmax(0,1fr)] items-start gap-x-3.5 gap-y-1 xl:grid-cols-[auto_minmax(0,1fr)_auto]"
+                      : "flex min-h-9 min-w-0 items-center gap-3.5"}>
                       <span aria-hidden="true" className={"flex size-9 shrink-0 items-center justify-center rounded-full text-sm " + (b.warna ? warna[b.warna] : "bg-muted")}>
                         {b.inisial ?? b.nama.split(/\s+|-/).slice(0, 2).map((kata) => kata[0]).join("").toUpperCase()}
                       </span>
                       <div className="min-w-0 flex-1 space-y-1">
-                        {b.href ? <Link href={b.href} className="block truncate text-sm leading-tight font-medium text-action-primary hover:underline"
-                          title={b.nama}>{b.nama}</Link> : <p className="truncate text-sm leading-none font-medium" title={b.nama}>{b.nama}</p>}
-                        <p className="truncate text-xs text-muted-foreground"
-                          title={typeof b.catatan === "string" ? b.catatan : undefined}>{b.catatan}</p>
+                        {b.href ? <Link href={b.href} className={"block text-sm leading-tight font-medium text-action-primary hover:underline " +
+                          (isiUtuh ? "wrap-anywhere" : "truncate")} title={isiUtuh ? undefined : b.nama}>{b.nama}</Link> : <p className="truncate text-sm leading-none font-medium" title={b.nama}>{b.nama}</p>}
+                        <p className={"text-xs text-muted-foreground " + (isiUtuh ? "wrap-anywhere" : "truncate")}
+                          title={!isiUtuh && typeof b.catatan === "string" ? b.catatan : undefined}>{b.catatan}</p>
                       </div>
-                      <div className="flex shrink-0 flex-col items-end gap-1 text-right text-sm font-medium tabular-nums">{b.nilai}</div>
+                      <div className={isiUtuh
+                        ? "col-start-2 min-w-0 wrap-anywhere text-sm font-medium tabular-nums xl:col-start-3 xl:row-start-1 xl:max-w-40 xl:text-right [&>span]:whitespace-normal"
+                        : "flex shrink-0 flex-col items-end gap-1 text-right text-sm font-medium tabular-nums"}>{b.nilai}</div>
                     </li>
                   ))}
                 </ul>

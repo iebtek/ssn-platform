@@ -27,9 +27,10 @@ export function StatusPengajuan({ nilai }: { nilai: Pengajuan["status"] }) {
   return <Status nilai={nilai} varian={varian[nilai]} />;
 }
 
-export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan }: {
+export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan, wadahPopup }: {
   ajuan: Pengajuan; tutup: () => void; judul: string; children?: ReactNode; kaki?: ReactNode;
   keputusan?: { pemicu: HTMLElement | null };
+  wadahPopup?: (elemen: HTMLDivElement | null) => void;
 }) {
   const [galatBukti, setGalatBukti] = useState("");
   const bukti = [...ajuan.bukti, ...(ajuan.bukti_tf ? [ajuan.bukti_tf] : [])];
@@ -46,7 +47,7 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan
   const jenis = labelJenisPengajuan[ajuan.jenis] + " · " + namaRincian(ajuan);
   const identitas = ajuan.nomor + " · " + formatNamaOrang(ajuan.nama) + " · " + formatTanggal(ajuan.tanggal);
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false}
+    <DialogContent ref={wadahPopup} showCloseButton={false}
       onCloseAutoFocus={keputusan?.pemicu ? (event) => {
         event.preventDefault();
         keputusan.pemicu?.focus();

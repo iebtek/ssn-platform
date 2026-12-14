@@ -30,7 +30,7 @@ Tangkapan layar [QA P89](qa-screenshot/p89/) memuat tampilan terang dan gelap. H
 
 ## Batas uji
 
-Perangkat fisik, login Google, Staging dan Production tidak diuji. Tiga skenario Edge Periode gaji dilewati karena runtime Edge tidak dijalankan. Bukti ambang pagination memakai tes regresi Seblak Berkah dan Rekap gaji, sedangkan pengecekan di setiap menu pemilih bulan belum dijalankan satu per satu.
+Perangkat fisik, login Google, Staging dan Production tidak diuji. Tiga skenario Edge Periode gaji dilewati karena runtime Edge tidak dijalankan. Bukti awal ambang pagination memakai tes regresi Seblak Berkah dan Rekap gaji. Matriks revisi lokal di bawah merinci layar pemilih bulan dan perannya.
 
 ## Uji ulang CI 49169663886
 
@@ -47,3 +47,52 @@ Migrasi Beranda HRD dipindah ke `20261221009002` untuk memberi urutan setelah mi
 Reset Supabase lokal jalur 2 menerapkan `20261221009001_hrd_pertahankan_atribut_slip.sql` sebelum `20261221009002_hrd_rincian_beranda.sql`. Sebanyak 3.466 pemeriksaan SQL lulus, termasuk tes slip historis P88 dan ringkasan Beranda P89. Penjadwal slip lokal lulus dengan Edge lama dan baru, termasuk denda historis TF 2, TF 1 beku, dan Penyesuaian yang dicatat satu kali. Seed CK lama tetap ditolak oleh aturan Purchasing. Tes memakai fixture terpisah.
 
 Cek tipe, lint, build dan 834 tes unit lulus. Dua tes unit dilewati dan lint mencatat tiga peringatan lama. Pada Chromium 360, Chromium 1280 dan WebKit 360, 182 kasus browser lulus. Satu varian HP 360×640 dilewati di profil laptop. Cakupan meliputi P56 lengkap, klik saklar pada tinggi 900 dan 640, simpan dan salin bulan, PDF slip, Edge Periode gaji, Beranda HRD, pagination Seblak Berkah, serta aksi Owner di Rekap, Penyesuaian dan Freelance. Pratinjau, perangkat fisik, login Google, Staging dan Production belum diuji.
+
+## Revisi lokal atas 39031fd4
+
+| Butir | Bukti yang diperiksa |
+|---|---|
+| BUG-50 · Outlet temuan | Dua catatan masuk dan pulang pada tanggal yang sama dihitung sebagai satu temuan di Outlet A setelah Crew pindah ke B. SQL memeriksa jumlah A/B, jumlah panel, hak akses dan bentuk data agregat. Browser membuka tautan A, memeriksa bulan, tab Perlu dicek dan filter Outlet pada permintaan, lalu menemukan baris Crew yang tepat. |
+| BUG-46/49 · Penerima kembar | Tiga calon memiliki dua nama persis sama dan satu varian kapital/spasi. Label menampilkan ID saat nama bertabrakan dan menandai penerima saat ini. Ketiga opsi bisa diklik. Simulasi persetujuan memeriksa kiriman kosong untuk tetap, dan ID masing-masing saat ganti. Pemilih Yang tidak masuk mengirim ID yang diketuk. SQL memeriksa identitas awal setelah pindah Outlet, syarat calon, dan peran. |
+| BUG-50 · Isi panel | Pada 360×800 dan 1280×720, data dengan 15 Outlet, nama panjang dan angka sampai 50.000.000 diuji tanpa teks terpotong atau gulir mendatar halaman. Kedua tautan di baris Pengajuan menuju filter yang benar. Uji HP memakai sentuhan. Periksa foto kuning, Outlet tanpa jadwal berindikator merah, dan Onboarding memakai satuan tugas. Perbandingan tiap bagian dengan mockup ada di DEV. |
+| BUG-48 · Judul Aksi | Hanya Temuan menggunakan judul kolom Aksi yang terlihat. Tes kartu PO belum difakturkan dan Onboarding memeriksa judul untuk pembaca layar dan akses ke isi kartu. Uji CK juga mencakup Beranda, Faktur, Log Produksi dan Pembayaran. |
+| BUG-46 · WA | Pesan pratinjau memakai panggilan rapi untuk pengisi nama dan mempertahankan teks templat. Tes menyandingkan pesan lengkap dan memeriksa bahwa jendela pengiriman belum dibuka. |
+
+Build awal 39031fd4 gagal di enam kondisi yang dituju. Tautan Outlet lama belum ada, label penerima tidak unik, pilihan Crew kembar tidak dapat dibedakan, teks panel terpotong, kisi bulan kosong bila dibuka sebelum respons data, dan isi pratinjau WA memakai panggilan mentah. Uji Crew diulang sesudah alias fixture diperbaiki agar kegagalan awal benar-benar berasal dari opsi. Pemeriksaan lingkup Aksi juga gagal pada build awal karena judul CK ikut tampil.
+
+### Matriks pemilih bulan
+
+| Layar atau tab | Peran | Ambang dan panjang daftar |
+|---|---|---|
+| Periode gaji · Temuan | Owner, Manager, HRD, Finance | 7 baris tetap, tanpa pagination |
+| Tunjangan/Penyesuaian | Owner, HRD | 25 / 26 / 117 |
+| Transfer karyawan · TF 1 | Owner, Manager, Finance | 25 / 26 / 117 |
+| Kompensasi | Owner, Manager, Finance | 25 / 26 / 117, Finance masuk ke tab Kompensasi pada Transfer karyawan |
+| Laporan CheckPoint | Owner, Manager | 25 / 26 / 117 |
+| Seblak Berkah · bulan aktif | Owner, Manager, HRD, Finance | 25 / 26 / 117 |
+| Seblak Berkah · Pengaturan per Outlet | Owner, Manager, HRD, Finance | 25 / 26 / 117 |
+| Seblak Berkah · Riwayat penerima | Owner, Manager, HRD, Finance | 25 / 26 / 117 |
+| Seblak Berkah · Status Outlet | Owner, Manager, HRD, Finance | 25 / 26 / 117 |
+| Verifikasi pengajuan | Owner, Manager, HRD | 25 / 26 / 117 pada bulan terpilih, serta Semua bulan |
+| Pengajuan saya | Crew | 25 / 26 / 117 pada bulan terpilih, serta Semua bulan |
+| Riwayat absen | Crew | 25 / 26 / 30 sesuai jumlah hari November |
+
+`p89-matriks-bulan.spec.ts` memeriksa kisi 12 bulan, pilihan aktif, tahun sebelumnya dan berikutnya, bulan kosong sesuai aturan layar, serta Semua bulan di dua layar yang mendukung. Pada 25 baris, navigasi halaman tersembunyi. Pada 26 dan daftar panjang, tes mengukur lima kontrol saat dibuka dan sesudah digulir sampai terlihat. Tombol pertama dan terakhir diuji pada ukuran awal 25, lalu akhir diuji pada ukuran 50. Untuk 117 baris, halaman akhir menampilkan 17 baris pada kedua ukuran. Kasus 26 dan 30 menjadi satu halaman ketika ukuran diubah ke 50. Lebar halaman tetap sama dengan lebar layar. Rekap absen mengikuti cakupan P88. Pemilih Omzet Majoo dan Tanggal Merah merupakan acuan yang sudah memakai komponen ini.
+
+Ketiga profil menuntaskan 35 kombinasi layar dan peran masing-masing. Uji ulang 105 kombinasi lulus setelah tes menegakkan batas jarak bawah 16 px dengan toleransi 0,5 px. [Data ukur per layar, peran dan profil](qa-screenshot/p89/revisi-39031fd4/ukuran-pagination.csv) memuat posisi vertikal, lebar dan tinggi setiap kontrol serta jarak dari bilah pagination ke batas bawah yang terlihat. Jarak negatif saat dibuka menunjukkan bilah ada di bawah area yang terlihat. Sesudah gulir, kelima kontrol terlihat utuh.
+
+| Profil | Jumlah pengukuran awal + akhir | Jarak saat dibuka | Jarak sesudah gulir |
+|---|---:|---:|---:|
+| Chromium 360×800 | 186 + 186 | −327,50 sampai 447,50 px | 16 sampai 447,50 px |
+| Chromium 1280×720 | 186 + 186 | −239,25 sampai 310,75 px | 16 sampai 310,75 px |
+| WebKit 360×800 | 186 + 186 | −327,50 sampai 447,50 px | 16 sampai 447,50 px |
+
+[Tangkapan revisi](qa-screenshot/p89/revisi-39031fd4/) memuat kalender dan halaman akhir pada ukuran 360 dan 1280 px untuk tiap layar bertabel. Periode gaji memiliki tangkapan kalender dan bukti Temuan pada tes tersendiri. Bukti tambahan memperlihatkan [dua tautan di HP](qa-screenshot/p89/revisi-39031fd4/revisi-beranda-tautan-360x800-terang.png) serta [pemilih penerima pada 360×520](qa-screenshot/p89/revisi-39031fd4/revisi-penerima-kembar-360x520-terang.png).
+
+### Hasil browser dan cek kode
+
+Paket terarah mencatat 272 lulus, 4 dilewati dan nol gagal. P56 mencakup klik saklar, simpan, salin bulan dan varian HP 360×640, dengan 29 lulus dan 1 varian HP dilewati di laptop. Benchmark opsional Beranda CK dilewati pada ketiga profil. Putaran penguat lulus 48 kasus, mencakup sentuhan pada pemilih nama kembar dan tautan di HP, Rekap P88, serta Seblak Berkah aktif, riwayat dan Status Outlet P88. Typecheck, lint, unit dan build lulus. Ada tiga peringatan dokumentasi lama pada lint.
+
+### Data dan batas
+
+Reset lokal menerapkan P88 `20261221009001` sebelum P89 `20261221009002`. pgTAP lulus 3.475 pemeriksaan dalam 90 berkas sesudah reset, termasuk 20 pemeriksaan P89. Pengulangan sebelum reset lulus di P89, tetapi dua berkas lama terganggu data yang tersisa dari tes browser. Reset mengembalikan basis uji bersih. Seed CK lama masih ditolak oleh pemeriksa Purchasing. Tes menggunakan fixture sintetis terpisah. Pengiriman WA dan transfer nyata, perangkat fisik, login Google, Staging dan Production tidak diuji. Stok Opname HP tetap ditangani C#1 di P88.

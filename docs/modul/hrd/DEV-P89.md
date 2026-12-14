@@ -32,7 +32,7 @@ Pencarian dan pencocokan tetap memakai data asli. Ekspor PDF memakai komponen sl
 
 ## BUG-47 · Pemilih bulan
 
-Sumber pola adalah Omzet Majoo dan Tanggal Merah, dengan 12 bulan dan panah tahun. Periode gaji, Tunjangan/Penyesuaian dan Transfer karyawan mulai Januari 1900 sampai bulan berjalan. Laporan CheckPoint, Seblak Berkah (tiga layar), Riwayat absen dan tiga daftar pengajuan memakai pilihan dari data masing-masing. Semua bulan hanya ada pada daftar pengajuan, termasuk Verifikasi dan Kompensasi Finance. Rekap absen mengikuti P88.
+Sumber pola adalah Omzet Majoo dan Tanggal Merah, dengan 12 bulan dan panah tahun. Periode gaji, Tunjangan/Penyesuaian dan Transfer karyawan mulai Januari 1900 sampai bulan berjalan. Laporan CheckPoint, Seblak Berkah (tiga layar), Riwayat absen dan tiga daftar pengajuan memakai pilihan dari data masing-masing. Semua bulan ada pada Pengajuan saya dan Verifikasi pengajuan. Rute Kompensasi Finance mengarah ke tab Kompensasi di Transfer karyawan dan memakai bulan periode di sana. Rekap absen mengikuti P88.
 
 ## BUG-48 · Periode gaji
 
@@ -89,3 +89,23 @@ BUG-46 memperbarui data sintetis tes pendaftaran, Data Karyawan, Kompensasi dan 
 ## Perbaikan CI 49173037553
 
 Dua job gagal pada klik saklar Pengaturan Seblak Berkah. Wadah form dapat menyusut sampai area tabel tertutup konten di sekitarnya. P88 `b17b6327` memberi ruang pada tabel dengan membungkus bagian Per Outlet sebagai grid. P89 menguji klik biasa pada ukuran profil CI dan pada HP 360×640. Penggabungan `9a68ea40` menyelesaikan satu konflik di `apps/web/app/head-office/dashboard-hrd/page.tsx` dengan memakai wadah Beranda P88 serta kepala dan isi panel P89. Tes pagination Status Outlet tambahan memakai pemilih bulan yang sama dengan layar P89.
+
+## Revisi lokal setelah 39031fd4
+
+- Temuan gaji memakai `p48_temuan_periode` dengan satu baris per orang dan tanggal, lalu `p48_kalender_hari` untuk Outlet kejadian. Batas masa kerja dan pengecualian HO mengikuti Rekap absen. Jumlah di kepala panel dijumlahkan dari baris Outlet. Tautan memilih bulan, tab Perlu dicek, dan Outlet kejadian.
+- Penerima saat ini ditandai oleh relasi ID pada RPC yang sudah dipakai Owner dan HRD. Kandidat alternatif tetap mengikuti aturan yang sama. Jika label nama bertabrakan sesudah dirapikan, tambahkan ID yang sudah dikembalikan oleh RPC. Pola nama dan ID mengikuti identitas detail Data Karyawan. Pemilih Yang tidak masuk memakai aturan label yang sama dari data rekan Outlet. Daftar calon di popup ditempatkan di dalam dialog supaya pilihan bisa diklik dan fokus tetap di dialog. Persetujuan tetap mengirim nilai kosong agar penerima tersimpan dipertahankan. Pilihan ganti mengirim ID kandidat. RPC putusan dan transfer memakai aturan semula.
+- Nama panggilan dirapikan saat mengisi `{nama}` pada pesan pratinjau WA. String templat dan substitusi lain tetap mengikuti asalnya.
+- Pemilih bulan menampilkan kisi saat data baru masuk walau popup sudah terbuka. Pilihan tahun pengguna dipertahankan selama tetap tersedia. Matriks mengukur daftar terpilih per bulan dan memakai rute aktif Kompensasi Finance yang mengarah ke Transfer karyawan.
+- Judul kolom Aksi terlihat hanya pada varian tabel Temuan. Kartu CK dan Data Karyawan kembali memakai judul kolom khusus pembaca layar. Pembungkus baris nama laptop juga khusus Temuan. Design Hub mencatat lingkup revisi Temuan. Aksi kartu PO belum difakturkan dan Onboarding diuji ulang di CK dan Data Karyawan.
+- Panel HRD memakai kisi ikon dan isi seperti rincian Freelance dan Data Karyawan. Teks dan angka membungkus. Perizinan dan Kompensasi berupa tautan bergaris bawah yang bisa disentuh masing-masing. Daftar panjang tetap memakai area gulir kartu Beranda CK.
+
+### Perbandingan Beranda HRD dengan mockup P86
+
+| Bagian | Tampilan aplikasi |
+|---|---|
+| Kepala dan Absensi | Empat kartu, tanggal pemutakhiran WIB dan enam kondisi di tabel. Aplikasi menampilkan Outlet dari basis data, peringatan celah jadwal, tombol Kolom, dan penjelasan bahwa telat masuk termasuk Masuk sah. |
+| Verifikasi | Mockup memberi warna ungu pada Periksa foto. Aplikasi memberi kuning sesuai keputusan Alur 3. Nama Outlet, angka antrean, dan batas banding reguler berasal dari server. Perizinan dan Kompensasi punya tujuan masing-masing. |
+| Jadwal dan pengganti | Jumlah Outlet kosong dan kebutuhan kurang merah, jadwal belum tersedia kuning, rencana biru, dan pengganti kuning. Aplikasi memakai ikon status bersama, mencantumkan jumlah Outlet yang punya acuan, merinci kebutuhan dan posisi per Outlet, dan menampilkan keadaan acuan belum tersedia. |
+| Rekap gaji | Angka per Outlet memakai tempat kejadian. Kepala panel dan tiap baris menampilkan Anjuran tutup sesuai keputusan PM, dengan tanggal tanpa jam dan tanpa penanda terlambat. |
+| Onboarding | Kartu Karyawan membedakan jumlah Crew baru dan tugas belum selesai. Panel memakai nama langkah yang benar dari aplikasi, Outlet, dan jumlah tugas. Mockup memakai dua contoh label tugas dan pil Belum. |
+| Bentuk dan navigasi | Panel panjang bergulir di kartu. Isi lengkap membungkus supaya dapat dibaca di HP. Aplikasi membuka daftar lewat tautan, sedangkan mockup juga memakai popup contoh. |
