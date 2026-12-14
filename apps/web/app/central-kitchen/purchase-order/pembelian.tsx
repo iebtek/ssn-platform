@@ -774,7 +774,7 @@ function usePembelian({
         })));
         setDok(baru);
         setLayar("detail");
-        if (pengambilan.perubahan !== undefined) pengambilan.hasil.muat();
+        if (pengambilan.aktif) pengambilan.hasil.muat();
       }
       setData((lama) => lama && { ...lama, daftar: [
         baru, ...lama.daftar.filter((d) => d.id !== baru.id),
@@ -815,6 +815,7 @@ function usePembelian({
         return;
       }
       setDok({ ...d, status: "Void", alasan });
+      if (pengambilan.aktif) pengambilan.hasil.muat();
       const fresh = await katalog(jenis, id || poAwal ? d.id : undefined);
       setData(fresh);
       const saved = fresh.daftar.find((item) => item.id === d.id)!;
