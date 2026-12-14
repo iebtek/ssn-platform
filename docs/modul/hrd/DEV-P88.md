@@ -52,6 +52,12 @@ Commit lanjutan `P88 BUG-39 Pertahankan potongan historis di slip revisi`.
 
 Bukti foto dan Rekap terang/gelap diperbarui pada BUG-40 (`de28a088`). Regresi positif jam pulang manual dan putusan shift terpisah untuk HRD dipulihkan pada BUG-41 (`fee9c766`).
 
+### Dasar Banding saat slip terbit
+
+Untuk slip beratribut yang TF 2-nya masih terbayar, P58 membangun ulang hari berdasarkan waktu penerimaan absen serta waktu putusan foto, putusan hari, izin dan Banding. Batasnya adalah waktu versi yang menghitung komponen slip. Revisi yang hanya menyalin tanggal TF 2 membawa batas hitung sebelumnya. Layanan gaji mencocokkan komponen pokok, skema, dan koreksi Banding dengan slip resmi sebelum menerima dasar historis. Dampak atribut pada koreksi dihitung dari selisih historis dengan dan tanpa atribut, lalu dipertahankan saat koreksi aktif berubah. Nomor versi mengikat pembanding dengan slip yang diperiksa server.
+
+Jika riwayat tidak lengkap atau pengaturan saat ini tidak bisa mereproduksi komponen resmi, versi baru tertahan. Pesan Tutup menyebut ID karyawan agar Orchestrator dapat memeriksa rekam yang kurang. Tes lokal mencakup Banding yang disetujui setelah slip terbit, perubahan pada hari yang pernah dikoreksi, bukti versi yang sudah usang, serta Tutup ulang.
+
 ## Izin lanjutan BUG-41
 
 Owner menjawab **1 A** pada 14 Desember 2026. Izin mencakup putusan hari Rekap absen, putusan dan pengisian pulang Freelance, serta simpan Tunjangan/Penyesuaian. Batas izin tercatat di [kartu BUG-41](../../brief/bug/BUG-41-akses-owner.md).

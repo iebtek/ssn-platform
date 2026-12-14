@@ -5,6 +5,7 @@ export type IsiPayslip = HasilPegawai & {
   mode?: "Outlet" | "CK";
   tanggalTf1?: string | null;
   tanggalTf2?: string | null;
+  dasarKoreksiTf2?: number;
   rincianTf1Beku?: Pick<HasilGajiBulanan["komponen"], "gajiBruto" | "dendaTelat" | "dendaAtribut" | "gajiPokokBersih" | "tf1">;
 };
 

@@ -42,6 +42,12 @@ Fixture penjadwal menjalankan Edge dari P86 terhadap database P88, lalu menggant
 
 Putaran tinjauan dan lanjutan memeriksa 396 kasus browser yang lulus dan tiga dilewati sesuai konfigurasi. Delapan kasus WebKit terkait pemuatan layar sempat gagal ketika build lokal berganti dan lulus pada putaran terpisah. Tes CI lama `isian-angka-semua-menu` dan `p8e3-isian-beranda` untuk Opname lulus lokal dengan bahan sintetis. P8e3 pagination lama dan Jadwal P76/P86 juga lulus. Typecheck, lint, unit dan build lulus. Lint mencatat tiga peringatan lama.
 
+### Banding setelah slip terbit
+
+Pada baseline `c7c980c4`, HRD berhasil menyetujui Banding sintetis setelah slip dan TF 2 tercatat, tetapi Tutup mengembalikan HTTP 409. Skenario yang sama setelah perbaikan menutup periode dan menerbitkan satu revisi serta satu lonceng. Nilai yang berubah berasal dari hitungan hari dan koreksi Banding baru. Tarif atribut pembanding sengaja berbeda. Potongan historis, rincian TF 1 beku, transaksi pembayaran, dan slip pertama dibandingkan sebelum dan sesudah.
+
+Tes Edge lokal juga menambahkan putusan baru pada hari yang sudah masuk koreksi historis dan memeriksa selisihnya saat Tutup. pgTAP menguji Tutup sukses dengan slip beratribut, Tutup ulang, dan pesan yang memuat ID karyawan bila pembanding mengacu ke versi yang berbeda. Upgrade lima migrasi dari P86 dan instalasi bersih lulus. Empat rekam historis sintetis tetap identik dan seluruh 3.485 pemeriksaan dalam 89 berkas pgTAP lulus. Tiga skenario Edge, uji kunci penutupan P54, dan 15 tes Chromium 360 lulus. Satu tes browser yang memerlukan Edge mode contoh dilewati sesuai konfigurasi. Typecheck, lint, unit, dan build lulus.
+
 ## Regresi BUG-41 · Tiga aksi Owner
 
 Sebelum perubahan, PostgreSQL mengembalikan `42501 AKSES_DITOLAK` pada empat RPC tindakan. Tiga tes browser gagal karena kontrol aksi Owner belum tersedia. Tes Freelance juga mencatat galat menutup konteks saat batas waktu tercapai. Tiga tes baca atau periode tertutup lulus.
@@ -158,7 +164,7 @@ Sesudah perbaikan, dua tes pada daftar kosong lulus tiga kali di Chromium 1280. 
 
 ## Belum terbukti
 
-- Slip lama yang mencatat koreksi Banding berbeda dari pembanding historis membutuhkan rekam yang memastikan dasar koreksi sebelum nilainya dapat direvisi. Tes lokal memakai contoh yang bisa dibuktikan dan satu contoh yang tertahan.
+- Slip lama dengan rekam hari yang hilang atau komponen pokok yang tetap berbeda setelah direkonstruksi belum dapat diverifikasi. Pesan Tutup menyebut ID karyawan yang menahan. Pemeriksaan data tersebut memerlukan rekam dari Orchestrator.
 
 - Pengukuran memakai respons dan sesi sintetis lokal. Cakupan akun nyata, riwayat produksi, kondisi perangkat fisik dan penempatan hotfix pada lingkungan rilis belum diperiksa.
 
