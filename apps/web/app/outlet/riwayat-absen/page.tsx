@@ -4,15 +4,16 @@ import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, Timer } from "lucide-r
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
-import { periksaKantorPusat, pesanAbsensiKantorPusat } from "../akses-absensi";
+import { pesanAbsensiKantorPusat, periksaKantorPusat } from "../akses-absensi";
 import { useAkses } from "../../masuk/sesi";
 import { AksesKaryawanCrew } from "../akses-karyawan";
+import { Card } from "../../gaya/b/_ui/card";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
-import { judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { IsiTabelKosong, judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { opsiBandingHari } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { angkaHari, riwayatAbsen, type BarisAbsen, type KalenderAbsen } from "./data";
 
@@ -132,7 +133,9 @@ function Riwayat() {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
     {nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) && <PesanInduk>Banding terkirim · {nomor}</PesanInduk>}
-    {data.galat === pesanAbsensiKantorPusat ? <PesanInduk gagal>{data.galat}</PesanInduk> : <>
+    {data.galat === pesanAbsensiKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+      judul="Riwayat absen tidak tersedia"
+      catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Riwayat absen di halaman ini hanya untuk tim Outlet dan Central Kitchen." /></Card> : <>
     <Ringkasan daftar={daftar} kalender={kalender} memuat={data.menyegarkan && !kalender} />
     <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual"]} kolomAngka={["Jam aktual"]}
       kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini.",

@@ -5,12 +5,14 @@ import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
 import { db } from "@ssn/db";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import Link from "next/link";
 import { useAkses } from "../../masuk/sesi";
-import { periksaKantorPusat, pesanAbsensiKantorPusat } from "../akses-absensi";
+import { pesanAbsensiKantorPusat, periksaKantorPusat } from "../akses-absensi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { Card } from "../../gaya/b/_ui/card";
+import { formHalaman, IsiTabelKosong, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { lokasiAbsen, type JenisAbsen } from "../../../../../packages/domain/src/hrd/absensi";
 import { jarakMeterLogistik } from "../../../../../packages/domain/src/logistik";
 import { AbsenDepan } from "../../_hrd/absensi/depan";
@@ -72,7 +74,10 @@ function LayarAbsen({ periksaHO }: { periksaHO: boolean }) {
 
   if (!data) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    {muat.galat === pesanAbsensiKantorPusat ? <PesanInduk gagal>{muat.galat}</PesanInduk> : muat.galat ? <>
+    {muat.galat === pesanAbsensiKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+      judul="Absen tidak tersedia"
+      catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Absen melalui aplikasi hanya untuk tim Outlet dan Central Kitchen."
+      aksi={<Button asChild variant="outline"><Link href="/outlet/pengajuan-saya/">Buka Pengajuan saya</Link></Button>} /></Card> : muat.galat ? <>
       <PesanInduk gagal>{muat.galat}</PesanInduk>
       <BilahAksi label="Aksi absen" utama={<Button data-utama onClick={muat.muat}><RotateCcw aria-hidden />Coba lagi</Button>} />
     </> : <GarisMemuat />}

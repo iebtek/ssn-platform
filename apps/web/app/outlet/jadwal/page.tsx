@@ -1,16 +1,16 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import { cekGalatKantorPusat, periksaKantorPusat, pesanAbsensiKantorPusat } from "../akses-absensi";
+import { cekGalatKantorPusat, pesanAbsensiKantorPusat, periksaKantorPusat } from "../akses-absensi";
 import { useAkses } from "../../masuk/sesi";
-import { PesanInduk } from "../../central-kitchen/_bersama/induk";
+import { Card } from "../../gaya/b/_ui/card";
 import { AksesKaryawanCrew } from "../akses-karyawan";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Clock3 } from "lucide-react";
 import { db } from "@ssn/db";
 import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { IsiTabelKosong, judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { HARI_JADWAL } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
 import { jumlahHariMasuk } from "../../../../../packages/domain/src/hrd/jadwal";
@@ -66,7 +66,9 @@ function JadwalCrewLayar() {
   </>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Jadwal</h1>
-    {jadwal.galat === pesanAbsensiKantorPusat ? <PesanInduk gagal>{jadwal.galat}</PesanInduk> : <>
+    {jadwal.galat === pesanAbsensiKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+      judul="Jadwal tidak tersedia"
+      catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Jadwal di halaman ini hanya untuk tim Outlet dan Central Kitchen." /></Card> : <>
     {jadwal.galat && <GalatMuat galat={jadwal.galat} coba={jadwal.segarkan} ulangGalatBiasa />}
     {data && daftar.length > 1 ? <Tabs value={data.outlet_id} activationMode="manual"
       className="min-w-0" onValueChange={(nilai) => { pilih(nilai); setHalaman(1); }}>
