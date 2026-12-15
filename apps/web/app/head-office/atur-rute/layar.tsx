@@ -26,13 +26,15 @@ const jam = (nilai?: string | null) => nilai?.slice(0, 5).replace(":", ".") || "
 type Lokasi = { id: string; nama: string };
 type JamRute = { outlet: string[]; tiba: string[] };
 type HariRute = JamRute & { hari: number };
-type Pengecualian = JamRute & { tanggal: string; jenis: string; keterangan: string };
+// tiba_efektif: jam yang benar-benar berlaku bagi Jadwal Khusus lama yang kolom tiba-nya kosong (dihitung server).
+type Pengecualian = JamRute & { tanggal: string; jenis: string; keterangan: string; tiba_efektif?: string[] };
 type Data = { rutin: HariRute[]; pengecualian: Pengecualian[]; lokasi: Lokasi[] };
 type Editor = { mode: "rutin"; asal?: HariRute } | { mode: "pengecualian"; asal?: Pengecualian };
 const ambil = () => rpcLogistik<Data>("hrd_atur_rute");
-const barisRute = (rute?: JamRute): TujuanRute[] => (rute?.outlet ?? []).map((outlet, i) => ({
-  outlet, tiba: (rute?.tiba[i] ?? rute?.tiba.at(-1) ?? "").slice(0, 5),
-}));
+const barisRute = (rute?: JamRute & { tiba_efektif?: string[] }): TujuanRute[] => {
+  const jamRute = rute?.tiba_efektif?.length ? rute.tiba_efektif : rute?.tiba ?? [];
+  return (rute?.outlet ?? []).map((outlet, i) => ({ outlet, tiba: (jamRute[i] ?? jamRute.at(-1) ?? "").slice(0, 5) }));
+};
 const hariWib = (tanggal: string) => new Date(tanggal + "T00:00:00Z").getUTCDay() || 7;
 const judulJadwal = (rutin: boolean) => rutin ? "Jadwal Reguler" : "Jadwal Khusus";
 
