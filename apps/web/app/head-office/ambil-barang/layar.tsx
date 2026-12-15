@@ -223,7 +223,8 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
             { nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") },
           ] : [
             { nama:"Lihat barang dan bukti",ikon:ikonAksi.lihat,jalankan:() => buka(item,"Barang") },
-            ...(hasil.data?.koreksi && item.boleh_koreksi
+            // Koreksi hanya di tab Pantau (V3); tab Catat hanya untuk melapor dan melihat.
+            ...(!catat && hasil.data?.koreksi && item.boleh_koreksi
               ? [{ nama:"Koreksi",ikon:ikonAksi.ubah,jalankan:() => buka(item,"Koreksi") }] : []),
           ]
         } />,
