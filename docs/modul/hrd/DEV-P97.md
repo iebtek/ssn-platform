@@ -29,6 +29,12 @@ Freelance adalah tautan pendukung Crew yang memiliki penjaga peran tersendiri. M
 - Owner mulai dari outlet aktif pertama seperti mockup. Filter memilih satu outlet, dan outlet itu menjadi pilihan awal popup. Perubahan outlet di popup baru berpindah ke filter setelah laporan tersimpan. Crew melihat satu pilihan dengan nama outlet sesi dari hrd_outlet, sesuai penyajian nama di mockup. ID dipakai sebagai cadangan bila nama belum tersedia. Form Crew tetap memakai outlet yang dipilih server, tanpa menambah isian yang bisa diedit.
 - Tampilan laporan menggunakan token tema dan status laporan yang sudah aktif. Detail tetap memakai halaman baca saja dan tautan kembali.
 
+## Perbaikan hasil CI 49642940224
+
+- P88 Payslip saya. Akun Owner bawaan tes tidak tertaut, sehingga halaman menampilkan pesan penautan sebelum meminta data payslip. Tes kini memberi respons hrd_team_outlet bernilai benar untuk skenario Owner dengan payslip sintetis. Seluruh asersi pagination tetap dijalankan. Skenario P97 terpisah masih memeriksa pesan Owner tanpa tautan.
+- P51 Jadwal dan Freelance. Matriks lama tidak memasukkan Jadwal Crew untuk Owner, Manager, dan HRD yang sudah mendapat akses menurut Q7. Matriks sekarang memeriksa ketiga peran dengan dan tanpa tautan. Setelah ekspektasi Jadwal diperbarui, tes membuktikan bahwa membuka grup Absensi juga ikut mengizinkan URL Freelance. Penjaga rute sekarang memeriksa peran Crew secara terpisah. Tes browser mencoba URL Freelance langsung sebagai Owner dan Manager tertaut serta memeriksa penolakan.
+- Log WebKit juga mencatat timeout pada pengiriman antrean Checkpoint dan satu skenario ganti akun yang lulus saat dicoba ulang oleh CI. Kedua skenario lulus pada pengulangan lokal dengan Chromium dan WebKit. Belum ada bukti bahwa timeout di CI terkait akses P97.
+
 ## Sisa untuk PM
 
 Tinjauan ini berfokus pada ruang kerja Crew. Belum ada temuan di luar Crew yang cukup terverifikasi untuk diusulkan sebagai kartu BUG baru.

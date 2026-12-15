@@ -960,10 +960,14 @@ const daftarOutlet: DaftarTambahan[] = [
   },
   {
     area: "outlet", rute: "payslip-saya/", judul: "Payslip saya", peran: [...pengelolaHrd, "crew", "finance", "inventory", "logistik", "purchasing"],
-    respons: (jumlah) => ({ hrd_p58_slip_saya: barisUji(jumlah, (i) => ({
-      bulan: new Date(Date.UTC(2026, 11 - i, 1)).toISOString().slice(0, 10), versi: 1, terbit_pada: waktuUji,
-      isi: { id: "P88", nama: "Crew Uji P88", outlet: "Outlet Uji", jabatan: "Staff", hasil: null, terlambat: [] },
-    })) }),
+    respons: (jumlah, peran) => ({
+      // Owner tanpa tautan melihat pesan sebelum halaman meminta payslip.
+      ...(peran === "owner" ? { hrd_team_outlet: true } : {}),
+      hrd_p58_slip_saya: barisUji(jumlah, (i) => ({
+        bulan: new Date(Date.UTC(2026, 11 - i, 1)).toISOString().slice(0, 10), versi: 1, terbit_pada: waktuUji,
+        isi: { id: "P88", nama: "Crew Uji P88", outlet: "Outlet Uji", jabatan: "Staff", hasil: null, terlambat: [] },
+      })),
+    }),
   },
   {
     area: "outlet", rute: "riwayat-absen/", judul: "Riwayat absen", peran: ["crew"], tataLetak: "panjang", panjang: 30,

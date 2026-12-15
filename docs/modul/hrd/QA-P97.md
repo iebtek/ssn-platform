@@ -60,3 +60,10 @@ Tiga tes Playwright baru gagal pada build awal karena pesan khusus Kantor Pusat 
 Setelah perbaikan, 30 tes Playwright terkait lulus di Chromium 360, Chromium 1280, dan WebKit 360. Alur Crew P36 memeriksa nama outlet tunggal pada chip dan lokasi popup, lalu mengunggah foto dan menyimpan laporan. Penjaga P14z memuat respons sintetis, memastikan tombol Lapor kerusakan aktif, dan memastikan bilah bawah tidak muncul.
 
 pgTAP peninjauan mencatat satu kegagalan sebelum migrasi tambahan, yaitu Manager masih dapat menolak pengajuan sendiri. Sesudah migrasi, seluruh 24 kasus P97 dan 224 kasus regresi pengajuan, Absensi, riwayat, serta jadwal lulus. Ini mencakup penolakan persetujuan sendiri oleh Manager dan HRD, penolakan pengajuan sendiri oleh Manager, Kompensasi Manager, dan akses Absensi Kantor Pusat. Unit menu lulus 15 dari 15. Typecheck, lint, tes, dan build lulus dengan tiga peringatan lint lama.
+
+
+## Pengulangan setelah CI 49642940224
+
+- Sebelum perbaikan, ketiga profil gagal menemukan tabel Payslip saya untuk akun Owner tanpa tautan. Setelah fixture memakai Owner tertaut, seluruh pengukuran Payslip saya pada 25, 26, dan 117 baris lulus untuk semua peran yang tercakup.
+- Tes matriks P51 awal gagal karena ekspektasi Jadwal masih lama. Setelah ekspektasi Jadwal Crew mengikuti Q7, asersi rute membuktikan bahwa Freelance sempat ikut terbuka untuk Owner. Sesudah penjaga diperbaiki, matriks lulus. Tes URL langsung memeriksa penolakan Owner dan Manager tertaut serta HRD. Crew tetap bisa membuka pintasan dan menggunakan daftar.
+- Typecheck, lint, tes proyek, build, dan 15 unit menu lulus. Playwright mencatat 49 lulus dan 2 dilewati sesuai cakupan profil, ditambah 2 tes Freelance lulus di Chromium 360. Dua skenario Checkpoint yang timeout di CI lulus di ketiga profil lokal. Hasil ulang di GitHub Actions masih perlu diverifikasi.

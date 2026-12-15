@@ -38,6 +38,8 @@ for (const peran of ["owner", "manager"] as const) {
         await cari.getByRole("option", { name: "Jadwal", exact: true }).click();
         await expect(page.getByRole("table", { name: "Jadwal Outlet" })).toBeVisible();
       }
+      await page.goto("/outlet/freelance/");
+      await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
     } finally {
       await page.context().close();
       sqlP91("delete from hrd.karyawan where id='P97-'||(select d->>'kode' from fixture)", { kode });
