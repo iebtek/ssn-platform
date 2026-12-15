@@ -2,7 +2,7 @@ import type { Peran } from "@ssn/domain/peran";
 
 type Submenu = { name: string; children: string[] };
 export type MenuGroup = { name: string; children?: string[]; subgroups?: Submenu[]; legacy?: boolean };
-export type Workspace = { slug: string; name: string; subtitle: string; home: string; groups: MenuGroup[] };
+export type Workspace = { slug: string; name: string; subtitle: string; home: string; groups: MenuGroup[]; bolehFreelance?: boolean };
 
 export const centralKitchen: Workspace = {
   slug: "central-kitchen",
@@ -22,6 +22,7 @@ export const outlet: Workspace = {
   name: "Crew",
   subtitle: "Absen & data diri",
   home: "Beranda Crew",
+  bolehFreelance: true,
   groups: [
     { name: "Absensi", children: ["Absen", "Riwayat absen", "Jadwal"] },
     { name: "Panduan" },
@@ -100,7 +101,7 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
   }
   // Rute detail dan pengalihan tetap memakai penjaga akses, tanpa masuk menu pencarian.
   const grupAbsen = space.slug === outlet.slug && space.groups.find((group) => group.name === "Absensi");
-  if (sertakanAcuan && grupAbsen) {
+  if (sertakanAcuan && space.bolehFreelance && grupAbsen) {
     items.push({ name: "Freelance", path: "/outlet/freelance/", group: grupAbsen });
   }
   if (sertakanAcuan && space.slug === outlet.slug && space.groups.some((group) => group.name === "Panduan")) {
@@ -131,13 +132,17 @@ export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
   const crew = peran === "crew";
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
-  const team = pengelola || teamOutlet || crew ? {
+  const team = {
     ...outlet,
-    groups: outlet.groups.filter((g) => crew || (g.name === "Lapor kerusakan"
-      ? peran === "owner" : !["Absensi", "Pengajuan"].includes(g.name)))
-      .map((g) => g.name === "Pengajuan" && !bolehKompensasi
-        ? { ...g, children: g.children?.filter((nama) => nama !== "Kompensasi") } : g),
-  } : { ...outlet, groups: outlet.groups.filter((g) => g.name === "Data diri") };
+    bolehFreelance: crew,
+    groups: pengelola || teamOutlet || crew ? outlet.groups.filter((g) => {
+      if (crew || peran === "owner") return true;
+      if (g.name === "Lapor kerusakan") return false;
+      return !["Absensi", "Pengajuan"].includes(g.name) || (pengelola && teamOutlet);
+    }).map((g) => g.name === "Pengajuan" && !bolehKompensasi
+      ? { ...g, children: g.children?.filter((nama) => nama !== "Kompensasi") } : g)
+      : outlet.groups.filter((g) => g.name === "Data diri"),
+  };
   if (!peran || crew) return [team];
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string[]>> = {

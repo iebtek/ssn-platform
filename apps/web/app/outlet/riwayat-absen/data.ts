@@ -1,4 +1,5 @@
 import { db } from "@ssn/db";
+import { cekGalatKantorPusat } from "../akses-absensi";
 import { hitungJamAbsen, type JamKerjaAbsen } from "../../../../../packages/domain/src/hrd/jam-absen";
 import type { HariBanding } from "../../../../../packages/domain/src/hrd/pengajuan";
 
@@ -17,8 +18,9 @@ export type BarisAbsen = HariBanding & {
 
 export type KalenderAbsen = { bulan: string; hari_ini: string; pilihan_bulan: string[]; baris: BarisAbsen[] };
 
-export async function riwayatAbsen(bulan?: string) {
+export async function riwayatAbsen(bulan?: string, periksaHO = false) {
   const { data, error } = await db().rpc("hrd_riwayat_absen", bulan ? { bulan } : {});
+  await cekGalatKantorPusat(error, periksaHO);
   if (error) throw new Error(error.code === "P0001" ? error.message : "Riwayat absen belum bisa dimuat.");
   return data as KalenderAbsen;
 }

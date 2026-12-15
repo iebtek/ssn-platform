@@ -135,10 +135,6 @@ for (const tes of layar) for (const peran of tes.peran) {
       for (jumlah of [25, 26, 117]) {
         await page.goto(tes.url);
         if (tes.rpc === "hrd_atur_rute") await page.getByRole("tab", { name: "Jadwal Khusus" }).click();
-        if (tes.nama === "Laporan outlet ini" && peran === "owner") {
-          await page.getByRole("combobox", { name: "Outlet", exact: true }).click();
-          await page.getByRole("option", { name: "Outlet Uji", exact: true }).click();
-        }
         const tabel = page.getByRole("table", { name: tes.nama, exact: true });
         await expect(tabel.getByRole("row")).toHaveCount(26);
         if (jumlah === 25) { await expect(nav).toHaveCount(0); continue; }

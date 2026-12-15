@@ -119,6 +119,7 @@ const layar: Layar[] = [
     id: "payslip-saya", rute: "/outlet/payslip-saya/", peran: "owner", tabel: "Payslip saya",
     kosong: "Belum ada payslip", buat: undefined, cari: undefined,
     data: "**/rest/v1/rpc/hrd_p58_slip_saya",
+    siapkan: (page) => page.route("**/rest/v1/rpc/hrd_team_outlet", (route) => route.fulfill({ json: true })),
     baris: (i: number) => ({ bulan: new Date(Date.UTC(2026, 11 - i, 1)).toISOString().slice(0, 10),
       versi: 1, terbit_pada: waktu,
       isi: { id: "P99", nama: "Crew Uji P99", outlet: "Outlet Uji", jabatan: "Staff", hasil: null, terlambat: [] } }),
@@ -126,13 +127,16 @@ const layar: Layar[] = [
   {
     id: "lapor-kerusakan", rute: "/outlet/lapor-kerusakan/", peran: "owner", tabel: "Laporan outlet ini",
     kosong: "Belum ada laporan", cari: "Cari laporan kerusakan", data: "**/rest/v1/rpc/hrd_daftar_maintenance",
-    baris: (i) => ({ id: String(i), nomor: "M-P99-" + i, outlet_id: "01", lokasi: "Dapur",
+    baris: (i) => ({ id: String(i), nomor: "M-P99-" + i, outlet_id: "02", lokasi: "Dapur",
       aset: "Kompor Uji " + i, dibuat: waktu, status: "Belum dikerjakan" }),
     bungkus: (laporan) => ({ sekarang: waktu, outlet: "01", aturan: null, bulan: [], laporan,
-      outlet_pelapor: [{ id: "01", nama: "Outlet Uji" }] }),
+      outlet_pelapor: [{ id: "01", nama: "Outlet Awal" }, { id: "02", nama: "Outlet Uji" }] }),
     buka: async (page) => {
-      await page.getByRole("combobox", { name: "Outlet", exact: true }).click();
+      const filter = page.getByRole("button", { name: "Filter Outlet", exact: true });
+      await expect(filter).toContainText("Outlet Awal");
+      await filter.click();
       await page.getByRole("option", { name: "Outlet Uji", exact: true }).click();
+      await expect(filter).toContainText("Outlet Uji");
     },
   },
   ...[true, false].map((catat): Layar => ({
