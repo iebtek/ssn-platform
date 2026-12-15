@@ -8,34 +8,105 @@ import { setTimeout as tunggu } from "node:timers/promises";
 import { siapkanRekapGaji, tampilkanRekap, bekukanRekapGaji } from "../packages/domain/src/hrd/rekap-gaji.ts";
 import { bekukanPayslip } from "../packages/domain/src/hrd/payslip.ts";
 
+function proyekUji(nama, env) {
+  const lokal = nama === "supabase_db_ssn-p92-test";
+  const ci = env.GITHUB_ACTIONS === "true" && env.CI === "true"
+    && /^\d+$/.test(env.GITHUB_RUN_ID ?? "") && Boolean(env.GITHUB_WORKFLOW)
+    && ["ssn-ck-jalur-ci", "ssn-ck-jalur-ci2"].includes(env.SUPABASE_CI_PROJECT)
+    && nama === "supabase_db_" + env.SUPABASE_CI_PROJECT;
+  assert.ok(lokal || ci, "P92 hanya boleh memakai proyek ssn-p92-test atau kontainer sementara CI aktif.");
+  return nama.slice("supabase_db_".length);
+}
+
+function koneksiDockerLokal(nama, proyek) {
+  const { DOCKER_HOST, DOCKER_CONTEXT, ...env } = process.env;
+  const host = (!DOCKER_CONTEXT && DOCKER_HOST) || execFileSync("docker",
+    ["context", "inspect", ...(DOCKER_CONTEXT ? [DOCKER_CONTEXT] : []), "--format", "{{.Endpoints.docker.Host}}"],
+    { encoding: "utf8" }).trim();
+  assert.ok(host.startsWith("unix:///"), "P92 memerlukan soket Docker lokal.");
+  const docker = ["--host", host];
+  const [idKontainer, label] = execFileSync("docker", [...docker, "container", "inspect", "--format",
+    '{{.Id}} {{index .Config.Labels "com.supabase.cli.project"}}', nama], { encoding: "utf8", env }).trim().split(" ");
+  assert.equal(label, proyek, "Label proyek kontainer Docker harus cocok.");
+  return { docker, env, idKontainer };
+}
+
 const kontainer = process.argv[2] ?? "";
-assert.match(kontainer, /^supabase_db_ssn-ck-jalur-(?:[1-6]|ci2?)(?:-p92-review)?$/,
-  "Pilih kontainer Supabase lokal P92 yang diizinkan.");
-const argumen = ["exec", "-i", kontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"];
+const proyek = proyekUji(kontainer, process.env);
+for (const jalur of ["1", "2", "3", "4", "5", "6"]) {
+  assert.throws(() => proyekUji("supabase_db_ssn-ck-jalur-" + jalur, {
+    GITHUB_ACTIONS: "true", SUPABASE_CI_PROJECT: "ssn-ck-jalur-" + jalur,
+  }), /hanya boleh/);
+}
+assert.throws(() => proyekUji("supabase_db_ssn-ck-jalur-ci", {}), /hanya boleh/);
+assert.throws(() => proyekUji("supabase_db_ssn-ck-jalur-ci", {
+  GITHUB_ACTIONS: "true", SUPABASE_CI_PROJECT: "ssn-ck-jalur-ci2",
+}), /hanya boleh/);
+const { docker, env, idKontainer } = koneksiDockerLokal(kontainer, proyek);
+const argumen = [...docker, "exec", "-i", idKontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
+  "-U", "postgres", "-d", "postgres"];
+const argumenAdmin = [...docker, "exec", "-i", idKontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
+  "-U", "supabase_admin", "-d", "postgres"];
 const sql = (nilai) => "'" + String(nilai).replaceAll("'", "''") + "'";
 const json = (nilai) => sql(JSON.stringify(nilai)) + "::jsonb";
 const bulanBonus = "2013-01-01";
 const bulanTutup = "2013-02-01";
 const bulanBanding = "2013-03-01";
-const bulan = [bulanBonus, bulanTutup, bulanBanding];
+const bulanTutupAktif = "2013-04-01";
+const bulan = [bulanBonus, bulanTutup, bulanBanding, bulanTutupAktif];
 const daftarBulan = bulan.map(sql).join(",");
 const id = "P92-" + randomUUID().slice(0, 8).toUpperCase();
 const kode = id;
 const alamatSql = sql("uji-" + kode.toLowerCase()) + "||chr(64)||'example.test'";
 
 function sqlSekali(query) {
-  return execFileSync("docker", argumen, { input: query, encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] }).trim();
+  return execFileSync("docker", argumen, { input: query, encoding: "utf8", env, stdio: ["pipe", "pipe", "pipe"] }).trim();
 }
-const aktor = sqlSekali("select md5(" + alamatSql + ")::uuid;");
-function jsonSekali(query) {
-  const teks = sqlSekali(query);
+function sqlAdmin(query) {
+  return execFileSync("docker", argumenAdmin, { input: query, encoding: "utf8", env, stdio: ["pipe", "pipe", "pipe"] }).trim();
+}
+function bacaJson(teks) {
   const baris = teks.split("\n").find((x) => x.startsWith("P92_JSON:"));
   if (!baris) throw new Error("Keluaran JSON P92 tidak ditemukan: " + teks.slice(0, 200));
   return JSON.parse(baris.slice("P92_JSON:".length));
 }
+function jsonSekali(query) {
+  return bacaJson(sqlSekali(query));
+}
+
+// Hanya baris yang ditanam migrasi pada database kosong yang boleh ada sebelum P92.
+const barisBawaan = new Map(Object.entries(JSON.parse('{"ck.aturan_stok_produksi":1,"fin.pengaturan_wallet":1,"fin.wallet_akun_diizinkan":3,"hrd.jadwal_denda":1,"hrd.jadwal_kebutuhan":1,"hrd.jam_kerja_outlet":7,"hrd.kategori_dokumen":6,"hrd.outlet":7,"hrd.p58_pengaturan":1,"hrd.param_maintenance":1,"hrd.pengaturan_pengajuan":1,"hrd.rute_param":2,"hrd.titik_logistik":6,"hrd.wallet_kategori_transfer":4,"hrd.wilayah":514}')));
+const jumlahBaris = (skema, tabel) => "(xpath('/row/n/text()',query_to_xml('select count(*) n from "
+  + skema + "." + tabel + "',false,true,'')))[1]::text::int";
+const periksaData = "select 'P92_JSON:'||coalesce(jsonb_object_agg(nama,jumlah),'{}'::jsonb)::text from ("
+  + "select schemaname||'.'||relname nama,"
+  + "(xpath('/row/n/text()',query_to_xml(format('select count(*) n from %I.%I',schemaname,relname),false,true,'')))[1]::text::int jumlah "
+  + "from pg_stat_user_tables where schemaname in ('hrd','public','ck','fin') "
+  + "union all select 'auth.users'," + jumlahBaris("auth", "users")
+  + " union all select 'auth.identities'," + jumlahBaris("auth", "identities")
+  + " union all select 'auth.sessions'," + jumlahBaris("auth", "sessions")
+  + " union all select 'auth.refresh_tokens'," + jumlahBaris("auth", "refresh_tokens")
+  + " union all select 'storage.objects'," + jumlahBaris("storage", "objects") + ") x";
+function pastikanBersih(data) {
+  const asing = Object.entries(data).filter(([tabel, jumlah]) => jumlah > 0 && barisBawaan.get(tabel) !== jumlah);
+  assert.deepEqual(asing, [], "Database uji P92 berisi data selain bawaan migrasi.");
+}
+pastikanBersih(jsonSekali("begin read only; " + periksaData + "; commit;"));
+let cronAktif;
+function matikanCron() {
+  cronAktif = JSON.parse(sqlAdmin("select coalesce(jsonb_agg(jobid),'[]'::jsonb)::text from cron.job where active;"));
+  assert.ok(Array.isArray(cronAktif) && cronAktif.every(Number.isInteger));
+  sqlAdmin("begin; update cron.job set active=false where active; commit;");
+  pastikanBersih(jsonSekali("begin read only; " + periksaData + "; commit;"));
+}
+function pulihkanCron() {
+  if (!cronAktif?.length) return;
+  sqlAdmin("begin; update cron.job set active=true where jobid in (" + cronAktif.join(",") + "); commit;");
+}
+const aktor = sqlSekali("select md5(" + alamatSql + ")::uuid;");
 
 function koneksi() {
-  const proses = spawn("docker", argumen, { stdio: ["pipe", "pipe", "pipe"] });
+  const proses = spawn("docker", argumen, { env, stdio: ["pipe", "pipe", "pipe"] });
   const selesai = once(proses, "close");
   const baris = createInterface({ input: proses.stdout })[Symbol.asyncIterator]();
   let galat = "";
@@ -60,14 +131,31 @@ function koneksi() {
   };
 }
 function bacaP92(hari) {
-  return jsonSekali("select 'P92_JSON:'||public.hrd_p92_baca(" + sql(hari) + "," + sql(aktor) + ")::text;");
+  return jsonSekali(kueriBaca("hrd_p92_baca", hari));
 }
-function nilaiSlip(hari, dataBaca) {
+function kueriBaca(fungsi, hari) {
+  return "select 'P92_JSON:'||public." + fungsi + "(" + sql(hari) + "," + sql(aktor) + ")::text";
+}
+function susunRekap(hari, dataBaca) {
   const sumber = structuredClone(dataBaca.sumber);
   const overlay = structuredClone(dataBaca.overlay);
   const snapshot = siapkanRekapGaji(hari, sumber, overlay);
   const rekap = tampilkanRekap(snapshot, overlay, dataBaca.ditutup, dataBaca.tanda);
-  return bekukanPayslip(rekap.orang.find((o) => o.id === id));
+  return { snapshot, rekap };
+}
+function nilaiSlip(hari, dataBaca) {
+  return bekukanPayslip(susunRekap(hari, dataBaca).rekap.orang.find((o) => o.id === id));
+}
+function calonRevisi(rekap) {
+  // Fixture tanpa atribut mengikuti jalur Edge yang tidak memerlukan data historis.
+  for (const { isi } of Object.values(rekap.slip)) {
+    assert.equal(isi.hasil.komponen.kejadianAtribut ?? 0, 0);
+    assert.equal(isi.hasil.komponen.dendaAtribut ?? 0, 0);
+  }
+  return Object.fromEntries(rekap.orang.flatMap((orang) => {
+    const calon = rekap.slip[orang.id] && bekukanPayslip(orang);
+    return calon ? [[orang.id, calon]] : [];
+  }));
 }
 function simpanBonus(hari, revisi, bonus) {
   const payload = { [id]: { revisi, bonus, catatan: "Catatan uji P92" } };
@@ -87,6 +175,26 @@ function tanpaWaktuTerbit(data) {
   for (const slip of Object.values(salinan.overlay?.slip ?? {})) delete slip.terbit_pada;
   return normalisasiSumber(salinan);
 }
+function tutupFixture(koneksiPenutup, hari, tanda, snapshotTutup, revisiSlip) {
+  assert.ok(Array.isArray(snapshotTutup.tidakTampil) && snapshotTutup.tidakTampil.every((crew) => crew === id),
+    "tidakTampil memuat sasaran di luar fixture P92.");
+  if (revisiSlip !== undefined) {
+    assert.ok(revisiSlip && typeof revisiSlip === "object" && !Array.isArray(revisiSlip)
+      && Object.entries(revisiSlip).every(([crew, calon]) => crew === id && calon?.id === id),
+      "revisiSlip memuat sasaran di luar fixture P92.");
+  }
+  return koneksiPenutup.jalan("select public.hrd_p54_tutup(" + sql(hari) + "," + sql(aktor) + ","
+    + sql(tanda) + "," + json({ ...snapshotTutup, revisiSlip }) + ")::text");
+}
+
+const tanpaKueri = { jalan: () => assert.fail("Payload berbahaya sempat dikirim ke penutup.") };
+assert.throws(() => tutupFixture(tanpaKueri, bulanTutupAktif, "", { tidakTampil: ["Crew luar fixture"] }, {}),
+  /tidakTampil memuat sasaran/);
+assert.throws(() => tutupFixture(tanpaKueri, bulanTutupAktif, "", { tidakTampil: [] }, { "Crew luar fixture": { id } }),
+  /revisiSlip memuat sasaran/);
+assert.throws(() => tutupFixture(tanpaKueri, bulanTutupAktif, "", { tidakTampil: [] }, { [id]: { id: "Crew luar fixture" } }),
+  /revisiSlip memuat sasaran/);
+
 function pasangSlipAwal(hari) {
   const bacaAwal = bacaP92(hari);
   const calon = nilaiSlip(hari, bacaAwal.data);
@@ -116,15 +224,100 @@ async function tungguKunci(namaTunggu, namaPegang) {
   throw new Error("Revisi P92 tidak menunggu kunci periode yang dipegang " + namaPegang + ".");
 }
 
+function kueriArsip(hari) {
+  const semuaSlip = "from hrd.p54_slip_resmi s where s.bulan=" + sql(hari) + " and s.karyawan_id=" + sql(id);
+  return "select 'P92_JSON:'||jsonb_build_object("
+    + "'arsip',(select to_jsonb(t) from hrd.p54_periode_tutup t where t.bulan=" + sql(hari) + "),"
+    + "'versi',(select max(versi) " + semuaSlip + "),"
+    + "'isi',(select isi " + semuaSlip + " order by versi desc limit 1),"
+    + "'riwayatSlip',(select jsonb_agg(to_jsonb(s) order by s.versi) " + semuaSlip + "))::text";
+}
+
+async function ujiTutup(hari, aktif, revisi) {
+  const awal = pasangSlipAwal(hari);
+  simpanBonus(hari, 0, 5000);
+  const bacaUsang = bacaP92(hari);
+  const calonUsang = nilaiSlip(hari, bacaUsang.data);
+  if (aktif) simpanBonus(hari, 1, 12000);
+  const dataTutup = jsonSekali(kueriBaca("hrd_p54_sumber", hari));
+  const { snapshot, rekap } = susunRekap(hari, dataTutup);
+  const snapshotTutup = bekukanRekapGaji(snapshot, dataTutup.overlay.tf1Beku);
+  const revisiSlip = aktif ? calonRevisi(rekap) : undefined;
+  if (aktif) {
+    assert.deepEqual(Object.keys(revisiSlip), [id]);
+    assert.equal(calonUsang.hasil.komponen.bonus, 5000);
+    assert.equal(revisiSlip[id].hasil.komponen.bonus, 12000);
+    assert.notEqual(dataTutup.tanda, bacaUsang.data.tanda);
+  }
+
+  const nama = aktif ? "p92-tutup-aktif" : "p92-tutup";
+  const penutup = koneksi();
+  try {
+    await penutup.jalan("set application_name=" + sql(nama) + "; set statement_timeout='15s'; begin");
+    const waktuTutup = await tutupFixture(penutup, hari, dataTutup.tanda, snapshotTutup, revisiSlip);
+    const saatTutup = bacaJson(await penutup.jalan(kueriArsip(hari)));
+    const menunggu = revisi.jalan("select public.hrd_p92_revisi(" + sql(hari) + ","
+      + sql(bacaUsang.data.tanda) + "," + json({ [id]: calonUsang }) + "," + json(bacaUsang.validasi) + ")::text");
+    menunggu.catch(() => {}); // Galat koneksi tetap diperiksa saat promise ini ditunggu.
+    await tungguKunci("p92-revisi", nama);
+    await penutup.jalan("commit");
+    const hasilRevisi = (await menunggu).trim();
+    assert.ok(hasilRevisi === "" || hasilRevisi === "null", "Revisi sesudah tutup harus ditolak.");
+
+    const sesudah = jsonSekali(kueriArsip(hari));
+    assert.deepEqual(sesudah, saatTutup, "Revisi yang menunggu tidak boleh mengubah arsip dan riwayat slip.");
+    assert.equal(new Date(sesudah.arsip.ditutup_pada).getTime(), new Date(waktuTutup).getTime(), "Waktu arsip tutup tidak boleh berubah.");
+    assert.equal(sesudah.arsip.tanda_sumber, dataTutup.tanda, "Tanda arsip harus tetap.");
+    assert.deepEqual(sesudah.arsip.snapshot, snapshotTutup, "Snapshot arsip tidak boleh berubah atau dibentuk ulang oleh revisi.");
+    if (aktif) {
+      assert.equal(saatTutup.versi, 2, "Payload tutup aktif harus menerbitkan versi 2 sebelum commit.");
+      assert.equal(saatTutup.isi.hasil.komponen.bonus, 12000, "Slip yang diterbitkan penutup harus memuat bonus terbaru.");
+      assert.deepEqual(saatTutup.riwayatSlip.map((slip) => slip.versi), [1, 2]);
+    } else {
+      assert.equal(sesudah.versi, 1, "Revisi sesudah tutup tidak boleh mengubah versi slip.");
+      assert.deepEqual(sesudah.isi, awal.baca.data.overlay.slip[id].isi, "Isi slip sesudah tutup tidak boleh berubah.");
+    }
+    console.log("P92: revisi menunggu " + nama + "; versi, isi slip dan arsip penutupan tetap.");
+  } finally {
+    await penutup.lepas();
+  }
+}
+
+async function hasilBanding(koneksiBanding, definisiMain) {
+  const hari = bulanBanding;
+  await koneksiBanding.jalan("begin");
+  try {
+    if (definisiMain) await koneksiBanding.jalan(definisiMain);
+    const rpcBaca = definisiMain ? "hrd_p54_sumber" : "hrd_p92_baca";
+    const baca = bacaJson(await koneksiBanding.jalan(kueriBaca(rpcBaca, hari)));
+    const data = definisiMain ? baca : baca.data;
+    const calon = calonRevisi(susunRekap(hari, data).rekap);
+    assert.deepEqual(Object.keys(calon), [id]);
+    const args = sql(hari) + "," + sql(data.tanda) + "," + json(calon);
+    const kueri = definisiMain ? "hrd_p58_revisi(" + args + ")" : "hrd_p92_revisi(" + args + "," + json(baca.validasi) + ")";
+    await koneksiBanding.jalan("select public." + kueri);
+    const akhir = bacaJson(await koneksiBanding.jalan(kueriBaca(rpcBaca, hari)));
+    return { data, calon, akhir: definisiMain ? akhir : akhir.data };
+  } finally {
+    await koneksiBanding.jalan("rollback");
+  }
+}
+
 let siap = false;
 let revisiKoneksi;
 let penutupKoneksi;
+let bandingKoneksi;
 let tarifRevisi;
+let undanganId;
 try {
-  const awal = jsonSekali("select 'P92_JSON:'||jsonb_build_object('tarif',(select count(*) from hrd.gaji_tarif_umum where berlaku_mulai=date '2012-01-01'),"
-    + "'periode',(select count(*) from hrd.p54_periode_tutup where bulan in (" + sql(bulanBonus) + "," + sql(bulanTutup) + "," + sql(bulanBanding) + ")))::text;");
-  assert.deepEqual(awal, { tarif: 0, periode: 0 },
-    "Jalankan P92 pada database lokal sintetis yang bersih untuk bulan uji 2013.");
+  matikanCron();
+  const dataLuar = jsonSekali("begin; "
+    + "insert into hrd.karyawan(id,nama_lengkap,outlet_id,jabatan) values("
+    + sql(id) + ",'Crew Uji Guard P92','HO','Staff'); " + periksaData + "; rollback;");
+  assert.equal(dataLuar["hrd.karyawan"], 1, "Pengaman harus mendeteksi satu Crew tambahan.");
+  assert.throws(() => pastikanBersih(dataLuar), /berisi data selain bawaan migrasi/);
+  pastikanBersih(jsonSekali("begin read only; " + periksaData + "; commit;"));
+  console.log("P92: jalur umum, Crew tambahan dan sasaran penutupan di luar fixture ditolak.");
   tarifRevisi = Number(sqlSekali("begin; "
     + "insert into hrd.outlet(id,nama) values(" + sql(kode) + "," + sql("Outlet Uji " + kode) + "); "
     + "insert into hrd.jam_kerja_outlet(outlet_id,berlaku_mulai,jam_masuk,jam_pulang,toleransi_telat_menit,batas_pulang_cepat_menit,mode_lembur,nominal_lembur) "
@@ -133,15 +326,15 @@ try {
     + json({ tarif_jam: 4000, transport_harian: 4000, uang_makan_harian: 10000, lembur_harian: 10000, tunjangan_spv: 250000, tunjangan_wakil_spv: 150000, denda_atribut: 5000 }) + ","
     + json({ tarif_jam: 5000, transport_harian: 7500, lembur_jam: 6500 }) + ") returning revisi; commit;"));
   siap = true;
+  undanganId = sqlSekali("insert into public.undangan(alamat,peran) values(" + alamatSql + ",'hrd') returning id;");
   sqlSekali("begin; "
-    + "insert into public.undangan(alamat,peran) values(" + alamatSql + ",'hrd'); "
     + "insert into auth.users(id,email,raw_app_meta_data) values(" + sql(aktor) + "::uuid," + alamatSql + ",'{\"provider\":\"google\"}'); "
     + "insert into hrd.karyawan(id,nama_lengkap,outlet_id,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat,skema_manual) values("
     + sql(id) + ",'Crew Uji P92'," + sql(kode) + ",'Staff',true,true,date '2012-12-01','probation'); "
     + "insert into hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek) "
     + "select gen_random_uuid(),jenis," + sql(id) + "," + sql(id) + "," + sql(kode) + ",b+i,((b+i)+(case when jenis='masuk' then time '10:05' else time '21:45' end)) at time zone 'Asia/Jakarta',"
     + "statement_timestamp(),false,'dalam_radius'," + sql(kode) + "||'/'||to_char(b,'YYYYMM')||'/'||i||'/'||jenis||'.jpg',false "
-    + "from (values (date '2013-01-01'),(date '2013-02-01'),(date '2013-03-01')) x(b) cross join generate_series(1,3) i "
+    + "from unnest(array[" + daftarBulan + "]::date[]) x(b) cross join generate_series(1,3) i "
     + "cross join (values ('masuk'),('pulang')) j(jenis); "
     + "insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,bukti,akun,dibuat) "
     + "select 'foto','crew',subjek_id,tanggal,'ok',array_agg(id)," + sql(aktor) + "::uuid,(tanggal+time '22:00') at time zone 'Asia/Jakarta' "
@@ -187,56 +380,22 @@ try {
     + sql(bacaBonusBaru.data.tanda) + "," + json({ [id]: calonBonusBaru }) + "," + json(bacaBonusBaru.validasi) + ")::text;");
   assert.equal(hasilBaru[id].versi, versiAwal + 1, "Revisi dengan tanda baru harus diterbitkan.");
 
-  // Penutupan periode nyata di antara Baca dan revisi, tanpa mengubah arsip.
-  const awalTutup = pasangSlipAwal(bulanTutup);
-  simpanBonus(bulanTutup, 0, 5000);
-  const bacaTutup = bacaP92(bulanTutup);
-  const calonTutup = nilaiSlip(bulanTutup, bacaTutup.data);
-  const snapshotTutup = bekukanRekapGaji(
-    siapkanRekapGaji(bulanTutup, bacaTutup.data.sumber, bacaTutup.data.overlay), bacaTutup.data.overlay.tf1Beku);
   await penutupKoneksi.lepas();
-  penutupKoneksi = koneksi();
-  await penutupKoneksi.jalan("set application_name='p92-tutup'; set statement_timeout='15s'; begin");
-  const hasilTutup = await penutupKoneksi.jalan("select public.hrd_p54_tutup(" + sql(bulanTutup) + "," + sql(aktor) + ","
-    + sql(bacaTutup.data.tanda) + "," + json(snapshotTutup) + ")::text");
-  const waktuTutup = hasilTutup.trim().split("\n").at(-1);
-  const menungguTutup = revisiKoneksi.jalan("select public.hrd_p92_revisi(" + sql(bulanTutup) + ","
-    + sql(bacaTutup.data.tanda) + "," + json({ [id]: calonTutup }) + "," + json(bacaTutup.validasi) + ")::text");
-  await tungguKunci("p92-revisi", "p92-tutup");
-  await penutupKoneksi.jalan("commit");
-  const hasilTutupRevisi = (await menungguTutup).trim();
-  assert.ok(hasilTutupRevisi === "" || hasilTutupRevisi === "null", "Revisi sesudah tutup harus ditolak.");
-  const arsip = jsonSekali("select 'P92_JSON:'||jsonb_build_object("
-    + "'arsip',(select to_jsonb(t) from hrd.p54_periode_tutup t where bulan=" + sql(bulanTutup) + "),"
-    + "'versi',(select max(versi) from hrd.p54_slip_resmi where bulan=" + sql(bulanTutup) + " and karyawan_id=" + sql(id) + "),"
-    + "'isi',(select isi from hrd.p54_slip_resmi where bulan=" + sql(bulanTutup) + " and karyawan_id=" + sql(id) + " order by versi desc limit 1))::text;");
-  assert.equal(new Date(arsip.arsip.ditutup_pada).getTime(), new Date(waktuTutup).getTime(), "Waktu arsip tutup tidak boleh berubah.");
-  assert.equal(arsip.arsip.tanda_sumber, bacaTutup.data.tanda, "Tanda arsip harus tetap.");
-  assert.deepEqual(arsip.arsip.snapshot, snapshotTutup, "Snapshot arsip tidak boleh berubah atau dibentuk ulang oleh revisi.");
-  assert.equal(arsip.versi, 1, "Revisi sesudah tutup tidak boleh mengubah versi slip.");
-  assert.deepEqual(arsip.isi, awalTutup.baca.data.overlay.slip[id].isi, "Isi slip sesudah tutup tidak boleh berubah.");
-  console.log("P92: revisi menunggu penutupan; periode tertutup menolak tanda usang, versi, isi slip, dan arsip tetap.");
+  penutupKoneksi = undefined;
+  await ujiTutup(bulanTutup, false, revisiKoneksi);
+  await ujiTutup(bulanTutupAktif, true, revisiKoneksi);
 
   // Pembanding hasil akhir Baca sesudah revisi terhadap main pada fixture yang sama.
   pasangSlipAwal(bulanBanding);
   simpanBonus(bulanBanding, 0, 15000);
-  const bacaBanding = bacaP92(bulanBanding);
-  const calonBanding = nilaiSlip(bulanBanding, bacaBanding.data);
   const fixtureSumber = readFileSync(new URL("../supabase/tests/fixtures/p92_sumber_main.inc", import.meta.url), "utf8");
   const fixtureRevisi = readFileSync(new URL("../supabase/tests/fixtures/p92_revisi_main.inc", import.meta.url), "utf8");
-  const keluaranMain = sqlSekali("begin;\n" + fixtureSumber + "\n" + fixtureRevisi + "\n"
-    + "select public.hrd_p58_revisi(" + sql(bulanBanding) + "," + sql(bacaBanding.data.tanda) + "," + json({ [id]: calonBanding }) + ");\n"
-    + "select 'P92_MAIN:'||public.hrd_p54_sumber(" + sql(bulanBanding) + "," + sql(aktor) + ")::text;\nrollback;");
-  const barisMain = keluaranMain.split("\n").find((x) => x.startsWith("P92_MAIN:"));
-  assert.ok(barisMain, "Keluaran Baca main tidak ditemukan.");
-  const akhirMain = JSON.parse(barisMain.slice("P92_MAIN:".length));
-  const keluaranP92 = sqlSekali("begin;\n"
-    + "select public.hrd_p92_revisi(" + sql(bulanBanding) + "," + sql(bacaBanding.data.tanda) + ","
-    + json({ [id]: calonBanding }) + "," + json(bacaBanding.validasi) + ");\n"
-    + "select 'P92_BARU:'||(public.hrd_p92_baca(" + sql(bulanBanding) + "," + sql(aktor) + ")->'data')::text;\nrollback;");
-  const barisP92 = keluaranP92.split("\n").find((x) => x.startsWith("P92_BARU:"));
-  assert.ok(barisP92, "Keluaran Baca P92 tidak ditemukan.");
-  const akhirP92 = JSON.parse(barisP92.slice("P92_BARU:".length));
+  bandingKoneksi = koneksi();
+  await bandingKoneksi.jalan("set statement_timeout='15s'");
+  const main = await hasilBanding(bandingKoneksi, fixtureSumber + "\n" + fixtureRevisi);
+  const p92 = await hasilBanding(bandingKoneksi);
+  const akhirMain = main.akhir;
+  const akhirP92 = p92.akhir;
   assert.equal(akhirMain.overlay.slip[id].versi, 2);
   assert.equal(akhirP92.overlay.slip[id].versi, 2);
   assert.equal(akhirP92.overlay.slip[id].isi.hasil.komponen.bonus, 15000);
@@ -246,29 +405,42 @@ try {
   assert.deepEqual(akhirP92.overlay.tf1Beku, akhirMain.overlay.tf1Beku);
   assert.deepEqual(akhirP92.overlay.slip[id].isi, akhirMain.overlay.slip[id].isi);
   assert.equal(akhirP92.tanda, akhirMain.tanda);
+  assert.equal(p92.data.tanda, main.data.tanda, "Tanda Baca awal harus dihitung sama oleh kedua jalur.");
+  assert.deepEqual(p92.data.sumber, main.data.sumber, "Sumber Baca awal harus identik di kedua jalur.");
+  assert.deepEqual(p92.data, main.data, "Baca awal, termasuk sumber dan tanda, harus sama.");
+  assert.deepEqual(p92.calon, main.calon, "Calon slip yang dihitung independen harus sama.");
   console.log("P92: hasil akhir Baca sesudah revisi identik dengan main; hanya terbit_pada yang dikecualikan.");
 } finally {
   await Promise.all([
     revisiKoneksi?.lepas(),
     penutupKoneksi?.lepas(),
+    bandingKoneksi?.lepas(),
   ].map((p) => p?.catch(() => {})));
-  if (siap) {
-    sqlSekali("begin; "
-      + "delete from hrd.p54_periode_tutup where bulan in (" + daftarBulan + ") and ditutup_oleh=" + sql(aktor) + "::uuid; "
-      + "delete from hrd.p55_riwayat_penyesuaian where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
-      + "delete from hrd.p55_pembagian where bulan in (" + daftarBulan + ") and outlet_id=" + sql(kode) + "; "
-      + "delete from hrd.p54_penyesuaian where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
-      + "delete from hrd.p54_slip_resmi where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
-      + "delete from hrd.p54_transfer_resmi where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
-      + "delete from hrd.p54_tf1_beku where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
-      + "delete from hrd.p48_putusan where subjek=" + sql(id) + "; "
-      + "delete from hrd.absen_kejadian where subjek_id=" + sql(id) + "; "
-      + "delete from hrd.karyawan where id=" + sql(id) + "; "
-      + "delete from hrd.jam_kerja_outlet where outlet_id=" + sql(kode) + "; "
-      + "delete from hrd.outlet where id=" + sql(kode) + "; "
-      + "delete from hrd.gaji_tarif_umum where revisi=" + tarifRevisi + "; "
-      + "delete from public.profil where id=" + sql(aktor) + "::uuid; "
-      + "delete from auth.users where id=" + sql(aktor) + "::uuid; "
-      + "delete from public.undangan where alamat=" + alamatSql + "; commit;");
+  try {
+    if (siap) {
+      const hapusAudit = undanganId
+        ? "delete from public.hrd_riwayat_akses where undangan_id=" + sql(undanganId) + "; " : "";
+      sqlSekali("begin; "
+        + "delete from hrd.p54_periode_tutup where bulan in (" + daftarBulan + ") and ditutup_oleh=" + sql(aktor) + "::uuid; "
+        + "delete from hrd.p55_riwayat_penyesuaian where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
+        + "delete from hrd.p55_pembagian where bulan in (" + daftarBulan + ") and outlet_id=" + sql(kode) + "; "
+        + "delete from hrd.p54_penyesuaian where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
+        + "delete from hrd.p54_slip_resmi where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
+        + "delete from hrd.p54_transfer_resmi where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
+        + "delete from hrd.p54_tf1_beku where bulan in (" + daftarBulan + ") and karyawan_id=" + sql(id) + "; "
+        + "delete from hrd.p48_putusan where subjek=" + sql(id) + "; "
+        + "delete from hrd.absen_kejadian where subjek_id=" + sql(id) + "; "
+        + "delete from hrd.karyawan_riwayat where karyawan_id=" + sql(id) + " and pelaku=" + sql(aktor) + "::uuid; "
+        + "delete from hrd.karyawan where id=" + sql(id) + "; "
+        + "delete from hrd.jam_kerja_outlet where outlet_id=" + sql(kode) + "; "
+        + "delete from hrd.outlet where id=" + sql(kode) + "; "
+        + "delete from hrd.gaji_tarif_umum where revisi=" + tarifRevisi + "; "
+        + "delete from public.profil where id=" + sql(aktor) + "::uuid; "
+        + "delete from auth.users where id=" + sql(aktor) + "::uuid; "
+        + "delete from public.undangan where alamat=" + alamatSql + "; " + hapusAudit + "commit;");
+      pastikanBersih(jsonSekali("begin read only; " + periksaData + "; commit;"));
+    }
+  } finally {
+    pulihkanCron();
   }
 }

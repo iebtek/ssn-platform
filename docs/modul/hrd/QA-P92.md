@@ -48,3 +48,16 @@ Tes `tests/p92-periode-gaji.mjs` lulus pada Supabase lokal terisolasi bersih. Te
 - Pemeriksaan regresi: `supabase test db` pada proyek lokal bersih terisolasi lulus 3.551 tes di 91 berkas termasuk P15; `node --test supabase/functions/periode-gaji/handler.test.ts` lulus 3 tes; typecheck, lint (hanya 3 peringatan dokumentasi lama), unit test, dan build lulus.
 
 Yang belum terbukti: hasil CI setelah push, perilaku dan waktu di Staging, serta beban lebih besar dari 120 Crew. Pengukuran waktu tidak diulang karena revisi ini tidak mengubah kode produksi.
+
+## Revisi tinjauan: pengaman dan penutupan aktif
+
+Bukti yang ada menunjukkan putaran review 15 Desember 13.16–13.28 memakai proyek sementara `/tmp/ssn-p92-review.4IjHGF` dengan `project_id` `ssn-ck-jalur-1-p92-review`, yaitu kontainer `supabase_db_ssn-ck-jalur-1-p92-review`. Nama kontainer untuk pengukuran awal 60 Crew tidak tersimpan dalam bukti yang diperiksa.
+
+- **Pengaman sebelum tulis.** Tes menolak jalur 1–6 dan `ci`/`ci2` tanpa penanda GitHub Actions yang sah sebelum memanggil Docker. Hanya proyek lokal khusus `ssn-p92-test` atau kontainer CI sementara yang lolos, dengan soket Docker lokal dan label proyek yang cocok. Database harus sama dengan jumlah baris bawaan migrasi di seluruh tabel aplikasi. Tes negatif jalur berjalan tanpa Docker; Crew sintetis di transaksi rollback dan Crew sintetis di proyek khusus ditolak sebelum fixture ditulis. Baris sintetis dihapus hanya berdasarkan ID sendiri.
+- **Batas penutupan.** `snapshotTutup.tidakTampil` dan `revisiSlip` ditolak bila memuat ID di luar fixture, sebelum koneksi penutup dipanggil. Pembersihan fixture mencakup audit undangan milik sendiri dan diakhiri pemeriksaan ulang bahwa database kembali ke baris bawaan migrasi.
+- **Tutup aktif.** Dua koneksi nyata menjalankan `hrd_p54_tutup` dengan payload Edge berisi snapshot beku dan `revisiSlip`. Koneksi penutup mencatat versi 1–2, isi slip berbonus 12.000, dan arsip sebelum commit. Revisi usang menunggu kunci periode dan ditolak sesudah commit; seluruh versi, isi slip, dan arsip tetap identik. Jalur lama tanpa `revisiSlip` tetap lulus.
+- **Pembanding independen.** Jalur main dan P92 pada fixture identik masing-masing menghitung sumber, tanda, dan calon slip sendiri. Semua hasil dibandingkan penuh, hanya `overlay.slip.*.terbit_pada` yang dikecualikan. Asersi lama dipertahankan.
+- **Sensitivitas.** Mutasi yang mengabaikan `revisiSlip` pada penutupan membuat tes gagal pada versi aktif. Mutasi yang mengubah hanya Baca awal P92 membuat pembanding independen gagal walaupun asersi akhir lama lolos. Mutasi guard jalur membuat tes negatif gagal sebelum Docker. Semua mutasi dipulihkan.
+- **Regresi.** `node tests/p92-periode-gaji.mjs supabase_db_ssn-p92-test` lulus. pgTAP pada proyek lokal terisolasi bersih lulus **3.551 tes di 91 berkas, termasuk P15**; tiga tes handler Edge lulus. Supabase lokal khusus sudah dihentikan.
+
+Belum terbukti: CI GitHub setelah push, perilaku kontainer runner Linux, beban lebih dari 120 Crew, dan Staging. Tidak ada perubahan kode produksi; benchmark 60 Crew tidak diulang. Database uji harus dimulai bersih; bila cron sempat menambah baris sebelum pengaman berjalan, pengaman menolak dan proyek khusus perlu dibuat ulang.
