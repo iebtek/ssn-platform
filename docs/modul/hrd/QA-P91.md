@@ -249,3 +249,5 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 7. Lulus 4 skenario Chromium 360/1280. Detail validasi dan verifikasi memakai nomor dan nama aset. Mulai dan Selesai berada di Hasil. Alur validasi, pengerjaan, serta verifikasi tetap lulus. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
 
 8. Lulus 2 skenario Chromium 360/1280. Jam 21 dan menit 55 tersorot dan utuh ketika popup dibuka. Terapkan jam, ketik menit bebas dan Escape tetap berfungsi. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
+
+9. Lulus 27 skenario di tiga profil. Catat dan Pantau menampilkan nomor, status dan batas masing-masing, centang catatan server, serta antrean offline terpisah. Nama panjang terbaca dan Status utuh. Pemilihan, ketuk ulang, rincian, bukti dan pengiriman lokal tetap lulus. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)

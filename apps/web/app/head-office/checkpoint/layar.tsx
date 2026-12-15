@@ -2,17 +2,17 @@
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { db } from "@ssn/db";
+import { formatNumber } from "@ssn/domain";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { DaftarAmbilBarang } from "../ambil-barang/layar";
-import { CalendarOff, Clock, Truck } from "lucide-react";
+import { CalendarOff, Check, Clock, Settings2, Truck, WifiOff } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Card } from "../../gaya/b/_ui/card";
 import { Button } from "@ssn/ui/components/button";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
-import { TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { useAkses } from "../../masuk/sesi";
 import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
@@ -63,13 +63,15 @@ function RuteHariIni({ data, antrean, kelola, aktif, pilih, lihat, sibuk }: {
     ...antrean.filter((c) => c.jenis === "Tiba" && tanggalWib.format(c.waktuHP) === data.tanggal).map((c) => c.outlet_id)])];
   const hariIniAda = data.rute.outlet.length > 0;
   return <KartuRingkasHariIni kunci="checkpoint-rute" judul="Rute hari ini" ikon={<Truck />}
-    nilai={tercatat} total={data.rute.outlet.length} satuan="outlet tercatat"
+    nilai={tercatat} formatNilai={(nilai) => formatNumber(nilai) + " dari " + formatNumber(data.rute.outlet.length)} satuan="outlet tercatat"
     segmen={[{ label: "Tercatat", jumlah: tercatat, warna: "success" },
       { label: "Belum tercatat", jumlah: data.rute.outlet.length - tercatat, warna: "muted" }]}
-    aksi={kelola && hariIniAda ? <Button variant="outline" asChild><Link href="/head-office/atur-rute/">Atur rute</Link></Button> : undefined}
+    aksi={kelola && hariIniAda ? <Button variant="ghost" className="text-primary" asChild>
+      <Link href="/head-office/atur-rute/"><Settings2 aria-hidden />Atur rute</Link>
+    </Button> : undefined}
     selaluTerbuka>
-    <TabelKartuRingkas judul="Rute hari ini" kolom={["Tujuan", "Status", "Batas", "Waktu catat"]} kolomStatusHP="Status"
-      rows={daftar.map((id) => {
+    <ol role="list" aria-label="Rute hari ini" className="grid divide-y">
+      {daftar.map((id, indeks) => {
         const lokasi = data.lokasi.find((l) => l.id === id);
         const catat = data.catatan.find((c) => c.outlet_id === id);
         const menunggu = !catat ? antrean.find((item) => item.jenis === "Tiba" && item.outlet_id === id &&
@@ -79,10 +81,32 @@ function RuteHariIni({ data, antrean, kelola, aktif, pilih, lihat, sibuk }: {
         const status = catat?.status ?? (menunggu ? "Dalam antrean" : "Belum dicatat");
         const waktu = catat?.waktu ?? (menunggu ? new Date(menunggu.waktuHP).toISOString() : undefined);
         const dapatDipilih = !catat && !menunggu && !!pilih && !!lokasi;
-        return { id, nama, aksiNama: { aktif: dapatDipilih && aktif === id, disabled: dapatDipilih && sibuk, tampilkanNama: dapatDipilih,
-          jalankan: () => dapatDipilih ? pilih(id) : lihat({ nama, batas, status, waktu, idCatatan: catat?.id, antrean: menunggu }) },
-          sel: [<StatusCheckpoint key="status" nilai={status} />, batas ? pendek(batas) : "Di luar jadwal", catat ? jamWib.format(new Date(catat.waktu)) : "—"] };
-      })} />
+        const terpilih = dapatDipilih && aktif === id;
+        const rincian = "rute-hari-ini-" + indeks;
+        return <li key={id}>
+          <button type="button" aria-label={nama} aria-describedby={rincian} aria-current={terpilih || undefined}
+            disabled={dapatDipilih && sibuk}
+            className={"grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-lg p-2 text-left " +
+              "hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 " +
+              (terpilih ? "bg-primary/10 ring-1 ring-inset ring-primary/30" : "")}
+            onClick={() => dapatDipilih ? pilih(id) : lihat({ nama, batas, status, waktu, idCatatan: catat?.id, antrean: menunggu })}>
+            <span aria-hidden="true" className={"grid size-7 place-items-center rounded-full text-sm font-semibold " +
+              (catat ? "bg-success text-success-foreground" : terpilih ? "bg-primary text-primary-foreground" : "bg-muted")}>
+              {catat ? <Check className="size-4" /> : menunggu ? <WifiOff className="size-4" /> : indeks + 1}
+            </span>
+            <span className="min-w-0">
+              <span className="font-medium wrap-anywhere">{nama}</span>
+              <span id={rincian} className="block text-xs text-muted-foreground">
+                {batas ? "Batas tiba " + pendek(batas) : "Di luar jadwal"}
+                {waktu && (catat ? " · Dicatat " : " · Di perangkat ") + jamWib.format(new Date(waktu))}
+                <span className="sr-only"> · {status}</span>
+              </span>
+            </span>
+            <StatusCheckpoint nilai={status} />
+          </button>
+        </li>;
+      })}
+    </ol>
   </KartuRingkasHariIni>;
 }
 
@@ -353,7 +377,7 @@ export default function LayarCheckPoint() {
     </Dialog>}
     <section className="grid min-w-0 gap-3" aria-label="Antar ke outlet">
       <h2 className="font-semibold">{tab === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
-      <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <div className={"grid min-w-0 items-start gap-4" + (tab === "catat" && data.boleh_catat ? " lg:grid-cols-2" : "")}>
         {!adaJadwal && <Card className="items-center gap-2 p-6 text-center lg:col-span-full">
             <CalendarOff aria-hidden className="size-8 text-primary" /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
             <p className="text-sm text-muted-foreground">{data.rute.pengecualian

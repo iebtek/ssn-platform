@@ -133,8 +133,8 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await page.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
     await page.getByRole("option", { name: "02-Outlet Uji Dua", exact: true }).click();
     await expect(page.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();
-    const tujuan = page.getByRole("table", { name: "Rute hari ini", exact: true });
-    await expect(tujuan.getByRole("row", { name: /02-Outlet Uji Dua/ })).toContainText("12.30");
+    const tujuan = page.getByRole("list", { name: "Rute hari ini", exact: true });
+    await expect(tujuan.getByRole("listitem").filter({ hasText: "02-Outlet Uji Dua" })).toContainText("12.30");
     await gambar(page, info, "cp");
     await page.getByRole("tab", { name: "Pantau", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toHaveCount(0);
@@ -224,15 +224,15 @@ test("Owner mencatat tiba dan mengirim bukti serta alasan GPS ke Supabase lokal"
     await alasan.getByLabel("Alasan lokasi").fill("Izin lokasi ditolak pada uji");
     const [respons] = await Promise.all([page.waitForResponse("**/rpc/hrd_catat_checkpoint"), kirim.click()]);
     expect(respons.ok()).toBe(true);
-    await expect(page.getByRole("table", { name: "Rute hari ini", exact: true })
-      .getByRole("row").filter({ hasText: outlet.nama })).toContainText("Perlu dicek");
+    await expect(page.getByRole("list", { name: "Rute hari ini", exact: true })
+      .getByRole("listitem").filter({ hasText: outlet.nama })).toContainText("Perlu dicek");
     const data = JSON.parse(sqlP91(`select json_build_object('pelaku',c.pelaku,'status',hrd.status_checkpoint(c),
       'alasan',c.alasan_lokasi,'foto_tersimpan',exists(select from storage.objects o
         where o.bucket_id='hrd-logistik' and o.name=c.foto and split_part(o.name,'/',1)=c.pelaku::text))
       from hrd.log_checkpoint c, fixture where c.outlet_id=d->>'id'`, outlet));
     expect(data).toEqual({ pelaku: akun.user.id, status: "Perlu dicek", alasan: "Izin lokasi ditolak pada uji", foto_tersimpan: true });
     const namaTujuan = outlet.id + "-" + outlet.nama;
-    await page.getByRole("table", { name: "Rute hari ini", exact: true })
+    await page.getByRole("list", { name: "Rute hari ini", exact: true })
       .getByRole("button", { name: namaTujuan, exact: true }).click();
     const rincian = page.getByRole("dialog", { name: namaTujuan, exact: true });
     await expect(rincian.getByText("Izin lokasi ditolak pada uji", { exact: true })).toBeVisible();

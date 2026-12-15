@@ -28,3 +28,7 @@ Status: mockup V3 (alur4-v3.html) **disetujui Owner 14 Des 2026**; brief dan pen
 
 ## Keputusan grill pertama (Owner: 1 A sampai 10 A)
 Jatuh tempo Maintenance tanggal saja; detail dua kolom; warna status dibedakan; batas tiba melekat pada outlet; urutan rute diatur manual dengan jam wajib berurutan; nama Checkpoint Logistik; rincian tampilan Checkpoint; data contoh ambil barang perlu izin terpisah; semua perubahan dimockup; **10 A: jadwal pengambilan hanya di Purchase Order**.
+
+## Keputusan Owner 15 Des
+
+- **9.** Rute hari ini di Catat dan Pantau memakai kartu progres bergradasi dan daftar tujuan bernomor pada HP dan laptop. Catatan server berciri centang, sedangkan antrean perangkat punya ikon offline tersendiri.

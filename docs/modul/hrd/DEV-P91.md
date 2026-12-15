@@ -149,3 +149,5 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 7. Judul pemeriksa menyatukan nomor dan aset. Waktu pengerjaan dipakai kembali pada kartu Hasil pemeriksa dan pelaksana.
 
 8. Pemilih menggeser dua daftar di popup ketika pembukaan selesai. Nilai yang diketik tetap bisa diterapkan.
+
+9. KartuRingkasHariIni tetap memasok gradasi, angka dan bilah progres. Daftar tujuan menerima bentuk bernomor sesuai keputusan Owner, dengan tindakan pilih atau lihat sesuai hak.
