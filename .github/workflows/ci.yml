@@ -197,6 +197,9 @@ jobs:
       - name: Uji kunci transaksi Periode gaji
         if: steps.scope.outputs.db == 'true'
         run: node tests/p54-kunci-bersamaan.mjs "supabase_db_$SUPABASE_CI_PROJECT"
+      - name: Uji Baca dan revisi Periode gaji P92
+        if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
+        run: node tests/p92-periode-gaji.mjs "supabase_db_$SUPABASE_CI_PROJECT"
       - name: Uji otorisasi Edge Periode gaji
         if: steps.scope.outputs.code == 'true'
         run: node --test supabase/functions/periode-gaji/handler.test.ts

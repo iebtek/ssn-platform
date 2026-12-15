@@ -28,3 +28,14 @@ Berkas pembanding memuat definisi main hanya di dalam savepoint tes. Ekstensi `.
 Benchmark ulang memakai definisi database dan Edge yang cocok untuk kedua versi. Pada 60 Crew, median tanpa slip turun dari 3,47 ke 2,14 detik, median dengan slip dari 7,85 ke 2,53 detik. Semua sampel tercatat berhasil. Rincian dan CSV ada di QA-P92.
 
 Tes terarah P92 dan regresi periode gaji lulus. Uji batas 120 Crew masih menunjukkan biaya validasi ulang ketika snapshot berubah. Pemasangan tetap dijadwalkan sesudah P91. Status CI dan tinjauan ulang atas bukti akhir diteruskan ke PM.
+
+## 4 · Revisi tinjauan 15 Desember 2026
+
+Menambah `tests/p92-periode-gaji.mjs`, fixture baseline `supabase/tests/fixtures/p92_revisi_main.inc`, dan menjalankan tes itu di CI setelah tes kunci P54. Tes pgTAP lama dipertahankan.
+
+- Dua koneksi sungguhan memakai konteks asli dari `hrd_p92_baca`, tanpa mengganti snapshot. Koneksi penulis menyimpan bonus melalui transaksi `hrd_p55_simpan` dan memegang kunci periode. Revisi menunggu kunci yang dibuktikan lewat `pg_stat_activity` dan `pg_blocking_pids`. Sesudah penulis commit, tanda usang ditolak; versi dan isi slip tetap; Baca baru kemudian menerbitkan revisi yang sah.
+- Penutupan periode sintetis lewat `hrd_p54_tutup` diuji di antara Baca dan revisi. Revisi menunggu penutupan lalu ditolak; arsip (snapshot, tanda, waktu), versi, dan isi slip tetap.
+- Pembanding akhir menjalankan definisi main `e6853424` untuk `p48_hari`, `p54_masukan`, dan `hrd_p58_revisi` dalam transaksi yang di-rollback, lalu P92 pada fixture identik. Hasil akhir Baca sama untuk seluruh slip, TF, transfer, sumber, dan tanda; hanya `overlay.slip.*.terbit_pada` yang dikecualikan.
+- Mutasi sementara pada database lokal terisolasi membuktikan tes sensitif: melepas kunci periode membuat tes gagal pada penantian kunci, dan melepas validasi tanda membuat tes gagal karena revisi usang tidak ditolak. Fungsi dipulihkan sesudah kedua mutasi.
+
+Tidak ada perubahan kode produksi pada revisi ini karena perilaku P92 lulus tes dua koneksi nyata dan pembanding main.

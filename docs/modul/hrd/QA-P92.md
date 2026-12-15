@@ -29,9 +29,22 @@ Keempat sidik JSON SQL cocok. Keempat sidik respons HTTP terakhir juga cocok set
 
 - pgTAP terkait gaji lulus 254 pemeriksaan di enam berkas, termasuk 18 pemeriksaan P92. Cakupannya meliputi hak panggil fungsi, tanda usang, revisi slip, baca arsip, dan jumlah panggilan sumber. Dua skenario konkurensi P54 juga lulus.
 - Tiga tes handler Edge dan sembilan tes Playwright Chromium 360 lulus. Satu tes Playwright memakai Edge dan database lokal. Typecheck, lint, unit, dan build lulus. Lint mencatat tiga peringatan dokumentasi yang sudah ada.
-- Suite pgTAP global tidak hijau pada database lokal yang masih berisi fixture percobaan 60 Crew. Tes P15a melihat 13 Outlet, sementara fixture bersih mengharapkan 7. Tes P15f menolak impor karena karyawan sudah ada. Regresi terarah di atas dijalankan setelah nomor urut tarif lokal diselaraskan dengan fixture lama.
-- Waktu dan perilaku di Staging, kinerja saat ada penulisan bersamaan, ukuran di atas 120 Crew, dan status CI cabang belum diverifikasi. Pengujian memakai layanan lokal.
+- Suite pgTAP global pada database lokal jalur C#1 yang masih berisi fixture 60 Crew tidak hijau: P15a melihat 13 Outlet, sementara fixture bersih mengharapkan 7. Pemeriksaan ulang pada proyek lokal terpisah yang bersih lulus 3.551 pemeriksaan di 91 berkas, termasuk seluruh tes P15. Database jalur C#1 tidak direset.
+- Staging, waktu saat beban bersamaan, dan status CI cabang belum diverifikasi. Kebenaran perilaku saat penulisan bersamaan kini diuji lokal menggunakan layanan sintetis.
 
 ## Uji batas 120 Crew
 
 Pada pengukuran awal main, semua tujuh sampel Baca terbuka di kedua varian mencapai batas SQL 8 detik. P92 diuji sekali per kondisi pada putaran terpisah dan keempat respons berhasil. Baca terbuka tanpa slip 6,09 detik. Baca terbuka dengan slip 12,79 detik karena validasi ulang memanggil sumber untuk kedua kalinya. Waktu HTTP mencakup kedua panggilan. Baca tertutup tanpa slip 1,06 detik dan dengan slip 0,63 detik. Hasil ini belum menunjukkan median atau maksimum P92 pada 120 Crew.
+
+
+## Revisi tinjauan: konkurensi nyata dan pembanding akhir
+
+Tes `tests/p92-periode-gaji.mjs` lulus pada Supabase lokal terisolasi bersih. Tes menggunakan dua koneksi nyata dan konteks validasi langsung dari `hrd_p92_baca`.
+
+- Koneksi penulis membuka transaksi bonus 25.000 dan menahan kunci periode. Revisi P92 mensyaratkan penantian pada `wait_event=advisory` yang pemegangnya koneksi penulis. Setelah penulis commit, revisi mengembalikan null, bonus 25.000 tersimpan, tanda berubah, dan versi serta isi slip lama tetap. Baca baru lalu menerbitkan versi kedua.
+- Penutupan periode sintetis melalui `hrd_p54_tutup` dijalankan di koneksi lain saat revisi membaca periode yang sama. Revisi menunggu kunci penutupan lalu mengembalikan null. Snapshot, `tanda_sumber`, dan waktu arsip sama dengan keluaran penutupan; versi dan isi slip tetap. Fixture dan arsip sintetis dibersihkan di blok `finally`.
+- Pembanding akhir menjalankan `p92_sumber_main.inc` dan `p92_revisi_main.inc` (definisi main `e6853424`) lalu P92 pada fixture yang sama. Hasil JSON Baca setelah revisi identik untuk seluruh isi slip, TF 1 beku, transfer resmi, sumber, dan tanda. Satu-satunya field yang dikecualikan adalah `overlay.slip.*.terbit_pada`.
+- Sensitivitas tes: mutasi sementara melepas kunci periode menghasilkan exit 1 dengan pesan tidak menunggu kunci; mutasi melepas validasi tanda menghasilkan exit 1 karena tanda usang tidak ditolak. Fungsi asli dipulihkan sesudah kedua uji.
+- Pemeriksaan regresi: `supabase test db` pada proyek lokal bersih terisolasi lulus 3.551 tes di 91 berkas termasuk P15; `node --test supabase/functions/periode-gaji/handler.test.ts` lulus 3 tes; typecheck, lint (hanya 3 peringatan dokumentasi lama), unit test, dan build lulus.
+
+Yang belum terbukti: hasil CI setelah push, perilaku dan waktu di Staging, serta beban lebih besar dari 120 Crew. Pengukuran waktu tidak diulang karena revisi ini tidak mengubah kode produksi.
