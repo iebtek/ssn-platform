@@ -110,3 +110,9 @@ Belum terbukti: pemanggilan lewat PostgREST/Edge nyata (Edge Function lokal tida
 - **Lulus dengan klausa utuh.** 24 dari 24 tes lulus setelah migrasi final dipulihkan.
 
 Belum terbukti: kasus penolakan dari transaksi lain dengan penghitung sungguhan (skrip dua koneksi tidak mencakup penolakan putusan). Klausa tanggal WIB tidak diuji terpisah; tes ini sengaja memakai waktu yang tidak melewati batas hari WIB.
+
+## Catatan CI: langkah uji gagal dini
+
+- **Waktu CI bertambah.** Langkah `Uji pembersihan dan pemulihan cron P92 saat gagal dini` menjalankan `tests/p92-periode-gaji.mjs` sekali lagi sampai titik gagal buatan, termasuk penyiapan fixture, lalu menunggu `tungguKunci` sampai habis (sekitar 5 detik) sebelum pembersihan. Diukur di laptop uji (database lokal): sekitar 22 sampai 26 detik, dibanding sekitar 9 detik untuk tes utama. Waktu di runner GitHub belum diukur.
+- **Prasyarat.** Skrip meminta minimal satu job pg_cron aktif sebelum mulai, karena yang dibuktikan adalah pemulihan job. Pada database tanpa job cron aktif (mis. proyek lokal yang dimulai tanpa pg_cron) langkah ini gagal dengan pesan prasyarat, bukan lolos diam-diam. Di CI database baru, job bawaan migrasi aktif.
+- **Bila terlalu mahal.** Pilihan lain yang belum diambil: mempersingkat penantian `tungguKunci` pada mode gagal dini, atau memindahkan langkah ke pekerjaan CI yang hanya berjalan saat berkas `tests/p92-*` atau migrasi P92 berubah.
