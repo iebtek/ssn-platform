@@ -13,7 +13,7 @@ const menuHrd = [
   ["rekap-absen", "Rekap absen", ["owner", "manager", "hrd"]],
   ["periksa-foto", "Periksa foto", ["owner", "manager", "hrd"]],
   ["periode-gaji", "Periode gaji", ["owner", "manager", "hrd", "finance"]],
-  ["pengaturan-gaji", "Pengaturan gaji", ["owner", "manager", "hrd"]],
+  ["komponen-gaji", "Komponen Gaji", ["owner", "manager", "hrd"]],
   ["tunjangan-penyesuaian", "Tunjangan/Penyesuaian", ["owner", "hrd"]],
 ] as const;
 

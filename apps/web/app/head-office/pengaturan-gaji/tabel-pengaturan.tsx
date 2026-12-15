@@ -56,7 +56,7 @@ export function TabelPengaturan({
     }} className={"min-h-0 min-w-0 flex-1 " + (tab === "umum" ? "[&_[role=toolbar]]:hidden" : "[&_[data-slot=table-container]]:max-h-[47dvh]!")}>
       <TabelCK {...tabel(blokir)} menyegarkan={menyegarkan} tab={{ aktif: tab, navigasi:
         <div className="border-b">
-          <TabsList variant="line" aria-label="Pengaturan gaji">
+          <TabsList variant="line" aria-label="Tarif gaji">
             <TabsTrigger value="umum" disabled={blokir}>Tarif umum</TabsTrigger>
             <TabsTrigger value="karyawan" disabled={blokir}>Per karyawan</TabsTrigger>
           </TabsList>

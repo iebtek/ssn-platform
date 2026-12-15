@@ -3,7 +3,7 @@ import type { DataBerkah, Hasil, OutletBerkah, PengaturanBerkah } from "../apps/
 import { contohPagination } from "./p21f-fixture-pagination";
 import { storagePeran } from "./local-auth.mjs";
 
-const alamat = "/head-office/seblak-berkah/";
+const alamat = "/head-office/komponen-gaji/?tab=seblak-berkah";
 const bulan = "2026-12-01";
 const depan = "2027-01-01";
 const lewat = "2026-11-01";

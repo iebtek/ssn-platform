@@ -111,6 +111,13 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
       { name: "Onboarding Tim", path: "/outlet/onboarding-tim/", group },
     );
   }
+  const komponenGaji = sertakanAcuan && space.slug === headOffice.slug && items.find((item) => item.name === "Komponen Gaji");
+  if (komponenGaji) {
+    items.push(
+      { ...komponenGaji, path: "/head-office/pengaturan-gaji/" },
+      { ...komponenGaji, path: "/head-office/seblak-berkah/" },
+    );
+  }
   const jadwal = sertakanAcuan && space.slug === headOffice.slug && items.find((item) => item.name === "Jadwal");
   if (jadwal) {
     const name = "Pengaturan jadwal";

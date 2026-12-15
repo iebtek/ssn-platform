@@ -96,7 +96,7 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
   }
 
   return <>
-    <KembaliInduk judul="Seblak Berkah" href="/head-office/seblak-berkah/" kembali={() => pergi(kembali)} />
+    <KembaliInduk judul="Seblak Berkah" href="/head-office/komponen-gaji/?tab=seblak-berkah" kembali={() => pergi(kembali)} />
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
       <h2 className={judulHalaman}>Pengaturan Seblak Berkah</h2>
       <div className="flex min-w-0 flex-wrap gap-2">

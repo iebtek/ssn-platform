@@ -487,7 +487,7 @@ for (const peran of ["owner", "manager", "hrd"] as const)
         } });
       });
       for (jumlah of [25, 26, 117]) {
-        await page.goto("/head-office/seblak-berkah/");
+        await page.goto("/head-office/komponen-gaji/?tab=seblak-berkah");
         await expect(page.getByRole("table", { name: "Seblak Berkah" }).getByText("Crew Berkah 1", { exact: true })).toBeVisible();
         await periksaAmbang(page, info, jumlah, "seblak-aktif-" + peran + "-" + jumlah);
         await page.getByRole("button", { name: "Bulan Seblak Berkah", exact: true }).click();
@@ -722,7 +722,7 @@ const daftarTambahan: DaftarTambahan[] = [
     }, hrd_outlet: [tempatUji], hrd_terakhir_masuk: [] }),
   },
   {
-    rute: "seblak-berkah/", judul: "Status Outlet", peran: pengelolaHrd, tataLetak: "panjang",
+    rute: "komponen-gaji/?tab=seblak-berkah", judul: "Status Outlet", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_berkah_baca: {
       aktif: "2026-12-01", hari: "2026-12-20", bulan_tersedia: ["2026-12-01", bulan + "-01"], outlet_diatur: true, audit: [],
       pengaturan: { bulan: bulan + "-01", nominal: 20000, jumlah_voucher: 1, salin_dari: null, revisi: 1 },
@@ -737,7 +737,7 @@ const daftarTambahan: DaftarTambahan[] = [
     },
   },
   {
-    rute: "seblak-berkah/", judul: "Pengaturan per Outlet", peran: pengelolaHrd, tataLetak: "panjang",
+    rute: "komponen-gaji/?tab=seblak-berkah", judul: "Pengaturan per Outlet", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_berkah_baca: {
       aktif: bulan + "-01", hari: tglUji, bulan_tersedia: [bulan + "-01"], outlet_diatur: true, audit: [],
       pengaturan: { bulan: bulan + "-01", nominal: 20000, jumlah_voucher: 1, salin_dari: null, revisi: 1 },
@@ -767,7 +767,7 @@ const daftarTambahan: DaftarTambahan[] = [
     }),
   },
   {
-    rute: "pengaturan-gaji/", judul: "Per karyawan", peran: pengelolaHrd, tataLetak: "panjang",
+    rute: "komponen-gaji/?tab=tarif-gaji", judul: "Per karyawan", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah, peran) => ({ hrd_baca_tarif_gaji: {
       periode: bulan + "-01", boleh_ubah: peran !== "manager", umum: null, per_karyawan: {},
       karyawan: barisUji(jumlah, (i) => ({
