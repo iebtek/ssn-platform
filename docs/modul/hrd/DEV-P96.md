@@ -40,3 +40,8 @@ Pemeriksaan dijalankan lagi di Supabase C#3 setelah migrasi `20261221009200` ter
 Konfigurasi repo dan PostgREST aktif sama-sama mengekspos `public,graphql_public`. Tidak ada pengaturan database `pgrst.db_schemas` yang menambahkan `hrd`. Hak `EXECUTE` bawaan tidak cukup untuk memanggil fungsi secara langsung tanpa `USAGE` pada skemanya. RPC `public.hrd_simpan_rute` tetap bisa memakai fungsi sebagai pemilik dan tetap memeriksa peran Owner/Manager. Berdasarkan hasil itu, BUG-63 ditutup tanpa migrasi dan kartu BUG-63 dikoreksi. Dua tes pgTAP P91 untuk rute lulus 22/22.
 
 Cabang menyusul `origin/main` yang memuat P93. Migrasi terakhir pada basis itu tetap `20261221009200`.
+
+## Sisa untuk PM
+
+- Tombol Kirim antrean masih memanggil `hasil.segarkan()` sesudah menunggu kiriman sebagai perilaku lama, tanpa penjaga siklus hidup layar.
+- Bila `getSession()` mengembalikan sesi `null`, alur sinkron otomatis melewati penyegaran.
