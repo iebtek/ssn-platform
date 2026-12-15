@@ -7,7 +7,7 @@ import { RotateCcw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import Link from "next/link";
 import { useAkses } from "../../masuk/sesi";
-import { pesanAbsensiKantorPusat, periksaKantorPusat } from "../akses-absensi";
+import { kodeKantorPusat, periksaKantorPusat } from "../akses-absensi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -74,7 +74,7 @@ function LayarAbsen({ periksaHO }: { periksaHO: boolean }) {
 
   if (!data) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    {muat.galat === pesanAbsensiKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+    {muat.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
       judul="Absen tidak tersedia"
       catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Absen melalui aplikasi hanya untuk tim Outlet dan Central Kitchen."
       aksi={<Button asChild variant="outline"><Link href="/outlet/pengajuan-saya/">Buka Pengajuan saya</Link></Button>} /></Card> : muat.galat ? <>

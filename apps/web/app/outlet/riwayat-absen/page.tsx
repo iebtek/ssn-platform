@@ -4,7 +4,7 @@ import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, Timer } from "lucide-r
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
-import { pesanAbsensiKantorPusat, periksaKantorPusat } from "../akses-absensi";
+import { kodeKantorPusat, periksaKantorPusat } from "../akses-absensi";
 import { useAkses } from "../../masuk/sesi";
 import { AksesKaryawanCrew } from "../akses-karyawan";
 import { Card } from "../../gaya/b/_ui/card";
@@ -133,7 +133,7 @@ function Riwayat() {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
     {nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) && <PesanInduk>Banding terkirim · {nomor}</PesanInduk>}
-    {data.galat === pesanAbsensiKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+    {data.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
       judul="Riwayat absen tidak tersedia"
       catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Riwayat absen di halaman ini hanya untuk tim Outlet dan Central Kitchen." /></Card> : <>
     <Ringkasan daftar={daftar} kalender={kalender} memuat={data.menyegarkan && !kalender} />
