@@ -211,6 +211,7 @@ export default function LayarCheckPoint() {
     try {
       const daftar = await bacaAntrean(milik);
       let terkirim=0;
+      let perluSegar = false;
       for (const item of daftar.sort((a,b) => a.waktuHP-b.waktuHP)) {
         if (item.galatAturan) continue;
         if (!navigator.onLine) break;
@@ -219,12 +220,13 @@ export default function LayarCheckPoint() {
           if (item.offline === false) await simpanAntrean(milik,{...item,offline:true});
           if (!navigator.onLine) break;
           if (await kirim(milik,item,true)) terkirim++;
+          perluSegar = true;
         }
         catch (e) { setGalat(pesanLogistik(e)); }
       }
       setAntrean(await bacaAntrean(milik));
       if (terkirim) setPesan(terkirim + " CheckPoint terkirim.");
-      return terkirim > 0;
+      return perluSegar;
     } catch { setGalat("Antrean di perangkat belum bisa dibuka."); return false; }
     finally { akhiriKirim(); }
   },[akhiriKirim,kirim]);
@@ -253,7 +255,7 @@ export default function LayarCheckPoint() {
     let aktif = true;
     if (!data?.boleh_catat) return;
     const timer = window.setTimeout(() => {
-      if (akun) void ulangAntrean(akun).then((terkirim) => { if (aktif && terkirim) segarkan(); });
+      if (akun) void ulangAntrean(akun).then((perluSegar) => { if (aktif && perluSegar) segarkan(); });
     },0);
     return () => { aktif = false; window.clearTimeout(timer); };
   },[akun,data?.boleh_catat,terhubung,ulangAntrean,versiAntrean]);
@@ -346,9 +348,8 @@ export default function LayarCheckPoint() {
     kosongkanIsian();
     try {
       if (navigator.onLine) {
-        if (await kirim(akun,catatan)) {
-          setPesan("CheckPoint tersimpan."); hasil.segarkan();
-        }
+        if (await kirim(akun,catatan)) setPesan("CheckPoint tersimpan.");
+        hasil.segarkan();
       } else setPesan("CheckPoint tersimpan di antrean perangkat.");
     } catch (e) { setGalat(pesanLogistik(e)); }
     finally {

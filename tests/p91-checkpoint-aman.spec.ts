@@ -160,6 +160,25 @@ test("alasan tetap aman saat antrean lama mulai sinkron dan simpan lokal sempat 
   }
 });
 
+test("penolakan duplikat dari antrean menyegarkan data server tanpa muat ulang", async ({ browser }, info) => {
+  const akun = await storagePeran("owner");
+  const sesi = JSON.parse(akun.origins[0].localStorage[0].value);
+  const page = await browser.newPage({ ...info.project.use, storageState: akun });
+  let pembacaan = 0;
+  try {
+    await page.route(storage, (r) => r.fulfill({ json: { Key: "uji" } }));
+    await page.route(catat, (r) => r.fulfill({ json: { penolakan: "Checkpoint untuk lokasi ini sudah dicatat." } }));
+    await buka(page, () => { pembacaan++; });
+    expect(pembacaan).toBe(1);
+    await online(page, false);
+    await taruhAntrean(page, sesi.user.id, randomUUID(), "03");
+    await online(page, true);
+    await expect.poll(() => pembacaan).toBeGreaterThan(1);
+  } finally {
+    await page.context().close();
+  }
+});
+
 test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", async ({ browser }, info) => {
   const akun = await storagePeran("owner");
   const sesi = JSON.parse(akun.origins[0].localStorage[0].value);
