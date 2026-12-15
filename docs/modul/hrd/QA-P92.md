@@ -103,3 +103,10 @@ Database lokal khusus `ssn-p92-test`.
 - **Jebakan tes yang ditemukan.** Versi pertama tes ini lolos padahal salah karena panggilan pemilik mendahuluinya dalam transaksi yang sama (ekspresi yang sudah dibangun tidak memeriksa hak lagi). Urutannya kini diperbaiki dan dijelaskan di komentar tes.
 
 Belum terbukti: pemanggilan lewat PostgREST/Edge nyata (Edge Function lokal tidak dijalankan pada putaran ini); yang teruji adalah peran `service_role` di sesi psql baru, yaitu pemeriksaan hak yang sama di database.
+
+## Revisi tinjauan ketiga: klausa waktu efektif penolakan
+
+- **Mutasi.** Pada database lokal khusus, klausa `not exists (select from hrd.p48_putusan d ... d.dibuat>dibaca ...)` dihapus dari `hrd.p92_revisi`. Hasil: tes 21 ("Penolakan yang mulai berlaku menolak tanda lama walau snapshot sama") dan tes 22 ("Perubahan waktu efektif memicu pemeriksaan ulang") gagal; 2 dari 24 tes gagal. Isi fungsi diperiksa sebelum tes untuk memastikan mutasi benar-benar terpasang (percobaan pertama saya tidak terpasang karena fungsi bantu belum dijatuhkan, sehingga hasilnya tidak dipakai).
+- **Lulus dengan klausa utuh.** 24 dari 24 tes lulus setelah migrasi final dipulihkan.
+
+Belum terbukti: kasus penolakan dari transaksi lain dengan penghitung sungguhan (skrip dua koneksi tidak mencakup penolakan putusan). Klausa tanggal WIB tidak diuji terpisah; tes ini sengaja memakai waktu yang tidak melewati batas hari WIB.

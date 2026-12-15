@@ -94,3 +94,9 @@ Pilihan lain (`PGOPTIONS` di CI plus syarat baru di migrasi 005600 dan 005603) d
 **Perbaikan.** `public.hrd_p92_baca` menjadi `security definer` dengan `search_path=''`, sama seperti `hrd_p54_sumber` dan `hrd_p92_revisi`. Dipilih karena paling sempit: `service_role` tidak diberi akses skema `hrd` atau hak pada fungsi `hrd.*`. Pemeriksaan aktor tetap lewat `hrd_p54_sumber`. Hak publik tidak berubah: hanya `service_role` yang boleh mengeksekusi, `anon`, `authenticated`, dan `public` tidak. Perubahan hanya di migrasi 20261221009200.
 
 **Tes.** pgTAP memanggil Baca di bawah `set local role service_role` dan skrip `tests/p92-periode-gaji.mjs` memanggil Baca di sesi psql baru dengan `set local role service_role`, seperti Edge. Catatan penting: pada pgTAP panggilan `service_role` harus dilakukan sebelum panggilan pemilik mana pun dalam transaksi yang sama. Ekspresi plpgsql yang sudah dibangun oleh pemilik dipakai ulang tanpa pemeriksaan hak lagi, sehingga tes yang urutannya terbalik lolos padahal salah (saya sempat mengalaminya).
+
+## 10 · Revisi tinjauan ketiga: klausa waktu efektif penolakan kembali teruji
+
+Tes "Penolakan yang mulai berlaku" menyisipkan `hrd.p48_putusan` di transaksi yang sama dengan revisi. Sejak bagian 6, penyisipan itu menaikkan penghitung penulisan, sehingga revisi ditolak oleh cek penulisan sebelum klausa `d.dibuat>dibaca` di `hrd.p92_revisi` dievaluasi. Klausa waktu tidak lagi teruji. Tidak ada perubahan kode produksi; hanya tes.
+
+Tes kini menyamakan penghitung penulisan dan snapshot secara sengaja dan menurunkan `waktu` baca dari waktu putusan itu sendiri (satu detik lebih awal), sehingga satu-satunya alasan menolak adalah klausa waktu. Satu tes tambahan memastikan prasyarat itu (snapshot dan penghitung sama, waktu putusan lebih baru dari waktu baca).

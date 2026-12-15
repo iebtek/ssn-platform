@@ -2,7 +2,7 @@ begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 set local timezone='UTC';
-select plan(23);
+select plan(24);
 
 create function pg_temp.bulan() returns date language sql immutable as $$ select date '2011-01-01' $$;
 create function pg_temp.aktor() returns uuid language sql immutable as $$
@@ -111,13 +111,21 @@ select is(public.hrd_p92_revisi(pg_temp.bulan(),:'baca_bonus'::jsonb#>>'{data,ta
 select is(pg_temp.panggilan('p54_masukan')-:sebelum,1::bigint,'Penulisan sendiri memicu satu pemeriksaan ulang');
 select is((select max(versi) from hrd.p54_slip_resmi where karyawan_id='P92-T'),2,'Tanda usang tidak menulis slip');
 
--- Simulasikan penolakan yang mulai berlaku di antara kedua RPC pada snapshot yang sama.
+-- Simulasikan penolakan yang mulai berlaku di antara kedua RPC pada snapshot yang sama. Insert di transaksi
+-- ini menaikkan penghitung penulisan, yang sendiri sudah cukup untuk menolak. Agar yang diuji hanya klausa
+-- waktu efektif, penghitung penulisan sengaja disamakan dan waktu baca diturunkan dari waktu putusan.
 select public.hrd_p92_baca(pg_temp.bulan(),pg_temp.aktor()) as sebelum_penolakan \gset
-insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,alasan,akun)
-values ('hari','crew','P92-T',pg_temp.bulan()+1,'tolak','Fixture P92',pg_temp.aktor());
+insert into hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,alasan,akun,dibuat)
+values ('hari','crew','P92-T',pg_temp.bulan()+1,'tolak','Fixture P92',pg_temp.aktor(),clock_timestamp());
+select jsonb_set(jsonb_set(:'sebelum_penolakan'::jsonb->'validasi','{penulisan}',to_jsonb(hrd.p92_penulisan_sendiri())),
+  '{waktu}',to_jsonb((select d.dibuat-interval '1 second' from hrd.p48_putusan d where d.subjek='P92-T'))) as validasi_penolakan \gset
+select ok(:'validasi_penolakan'::jsonb->>'penulisan'=hrd.p92_penulisan_sendiri()
+    and :'validasi_penolakan'::jsonb->>'snapshot'=pg_current_snapshot()::text
+    and (:'validasi_penolakan'::jsonb->>'waktu')::timestamptz<(select d.dibuat from hrd.p48_putusan d where d.subjek='P92-T'),
+  'Snapshot dan penghitung penulisan sama; hanya waktu putusan lebih baru dari waktu baca');
 select pg_temp.panggilan('p54_masukan') as sebelum \gset
 select is(public.hrd_p92_revisi(pg_temp.bulan(),:'sebelum_penolakan'::jsonb#>>'{data,tanda}','{}',
-    jsonb_set(:'sebelum_penolakan'::jsonb->'validasi','{waktu}',to_jsonb(statement_timestamp()-interval '1 second'))),
+    :'validasi_penolakan'::jsonb),
   null::jsonb,'Penolakan yang mulai berlaku menolak tanda lama walau snapshot sama');
 select is(pg_temp.panggilan('p54_masukan')-:sebelum,1::bigint,'Perubahan waktu efektif memicu pemeriksaan ulang');
 delete from hrd.p48_putusan where subjek='P92-T';
