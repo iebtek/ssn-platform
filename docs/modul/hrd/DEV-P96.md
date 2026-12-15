@@ -45,3 +45,5 @@ Cabang menyusul `origin/main` yang memuat P93. Migrasi terakhir pada basis itu t
 
 - Tombol Kirim antrean masih memanggil `hasil.segarkan()` sesudah menunggu kiriman sebagai perilaku lama, tanpa penjaga siklus hidup layar.
 - Bila `getSession()` mengembalikan sesi `null`, alur sinkron otomatis melewati penyegaran.
+- Cron pada database pembanding P92 bisa berjalan saat jumlah baris bawaan dibaca.
+- Galat saat menghentikan database pembanding P92 di blok `finally` bisa menutupi galat yang lebih dulu terjadi.

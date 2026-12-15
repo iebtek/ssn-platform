@@ -26,3 +26,7 @@ Build pembanding memakai `layar.tsx` dari `origin/main` (`029f1a60)) dan dua tes
 | Ganti akun | Gagal 3/3, ada satu pembacaan hari tambahan saat tes mengharapkan nol | Lulus 10/10 |
 
 Uji ganti akun membedakan kode lama dari P96. Bukti uji pindah layar terbatas pada perilaku yang terlihat dalam pengulangan WebKit. Tes itu juga lulus pada kode lama, sehingga pembatalan pemanggilan internal `segarkan` setelah layar ditutup belum terbukti secara terpisah.
+
+## Uji penjaga konfigurasi BUG-67
+
+Dua uji negatif mengubah format konfigurasi saat dibaca. Perubahan ID proyek dan perubahan format port masing-masing memicu assert yang sesuai sebelum database pembanding dinyalakan. Dengan konfigurasi repo, P92 penuh dan uji pemulihan saat gagal dini lulus pada database sintetis lokal.

@@ -79,12 +79,14 @@ async function bacaBawaanMigrasi() {
   await tertutup;
 
   const proyekBawaan = "ssn-p92-bawaan-" + randomUUID().slice(0, 8);
-  const dir = mkdtempSync(join(tmpdir(), proyekBawaan + "-"));
   const cli = fileURLToPath(new URL("../node_modules/.bin/supabase", import.meta.url));
   const supabase = new URL("../supabase/", import.meta.url);
-  const config = readFileSync(new URL("config.jsonc", supabase), "utf8")
-    .replace('"ssn-platform-local"', JSON.stringify(proyekBawaan))
-    .replace('"port": 54322', '"port": ' + port);
+  const configAsal = readFileSync(new URL("config.jsonc", supabase), "utf8");
+  const configProyek = configAsal.replace('"ssn-platform-local"', JSON.stringify(proyekBawaan));
+  assert.ok(configProyek !== configAsal, "ID proyek pembanding P92 belum terganti.");
+  const config = configProyek.replace('"port": 54322', '"port": ' + port);
+  assert.ok(config !== configProyek, "Port database pembanding P92 belum terganti.");
+  const dir = mkdtempSync(join(tmpdir(), proyekBawaan + "-"));
   const opsi = { env: { ...env, DOCKER_HOST: docker[1] }, stdio: ["ignore", "ignore", "inherit"] };
   try {
     mkdirSync(join(dir, "supabase"));
