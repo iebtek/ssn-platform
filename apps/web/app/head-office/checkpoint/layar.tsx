@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
@@ -14,7 +14,7 @@ import { Card } from "../../gaya/b/_ui/card";
 import { Button } from "@ssn/ui/components/button";
 import { gradasiKartuRingkas, KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { useAkses } from "../../masuk/sesi";
-import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
+import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
@@ -128,8 +128,8 @@ function RuteHariIni({ data, kelola, ...daftar }: Omit<Parameters<typeof DaftarT
   </KartuRingkasHariIni>;
 }
 
-function DiLuarJadwalHariIni({ kelola, aksiLuar, ...daftar }:
-  Omit<Parameters<typeof DaftarTujuan>[0], "judul" | "aktif" | "pilih"> & { kelola: boolean; aksiLuar: ReactNode }) {
+function DiLuarJadwalHariIni({ kelola, ...daftar }:
+  Omit<Parameters<typeof DaftarTujuan>[0], "judul" | "aktif" | "pilih"> & { kelola: boolean }) {
   return <Card role="region" aria-label="Di luar jadwal hari ini"
     className={"items-stretch gap-3 px-4 py-3.5 shadow-md " + gradasiKartuRingkas}>
     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -137,7 +137,6 @@ function DiLuarJadwalHariIni({ kelola, aksiLuar, ...daftar }:
       {kelola && <AturRute />}
     </div>
     <DaftarTujuan judul="Di luar jadwal hari ini" {...daftar} />
-    {aksiLuar}
   </Card>;
 }
 
@@ -306,6 +305,8 @@ export default function LayarCheckPoint() {
   const tampilIsian = tab === "catat" && data.boleh_catat && !!pilihan;
   const antreanBelumTercatat = antrean.filter((item) => !data.catatan.some((c) => c.id === item.id));
   const antreanUntukRute = antreanHariIni(antreanBelumTercatat, data.tanggal);
+  const adaCatatanRute = data.catatan.length > 0 || antreanUntukRute.length > 0;
+  const duaKolom = tab === "catat" && data.boleh_catat && (adaJadwal || (tampilIsian && adaCatatanRute));
   const semuaTercatat = adaJadwal && outletRute.every((id) => data.catatan.some((c) => c.outlet_id === id));
   const tempat = data.lokasi.find((l) => l.id === pilihan);
   const batas = batasCheckPoint(data.rute,pilihan)?.slice(0,5) ?? null;
@@ -459,58 +460,59 @@ export default function LayarCheckPoint() {
       </DialogContent>
     </Dialog>}
     <section className="grid min-w-0 gap-3" aria-label="Antar ke outlet">
-      <h2 className="font-semibold">{tab === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
-      <div className={"grid min-w-0 items-start gap-4" + (tampilIsian || (adaJadwal && tab === "catat" && data.boleh_catat) ? " lg:grid-cols-2" : "")}>
-        {!adaJadwal && data.catatan.length === 0 && antreanUntukRute.length === 0 &&
-          <Card className="items-center gap-2 p-6 text-center lg:col-span-full">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">{tab === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
+        {aksiLuar}
+      </header>
+      <div className={"grid min-w-0 items-start gap-4" + (duaKolom ? " lg:grid-cols-2" : "")}>
+        {tab === "catat" && data.boleh_catat && !pilihan && adaJadwal && <Card className={kartuIsian + " gap-3"}>
+          <h3 className="font-semibold">{semuaTercatat ? "Semua outlet sudah dicatat" : "Menunggu antrean"}</h3>
+          <p className="text-sm text-muted-foreground">{semuaTercatat ? "Lihat status tiap tujuan pada daftar rute." :
+            "Tujuan yang masih dalam antrean belum tercatat di server."}</p>
+        </Card>}
+        {tampilIsian && <section aria-labelledby="judul-catat-tiba" className="min-w-0">
+          <Card className={kartuIsian + " gap-3"}>
+            <h3 id="judul-catat-tiba" className="font-semibold">{luarJadwal ? "Catat di luar jadwal" : "Catat tiba"}</h3>
+            <div className="grid gap-1">
+              <label htmlFor="checkpoint-outlet" className="text-sm font-medium">Outlet tujuan</label>
+              <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={pilihan} ubah={pilihTujuan} disabled={sibuk}
+                opsi={opsiTujuan.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="inline-flex items-center gap-2 text-sm"><Clock className="size-4" aria-hidden />
+                {luarJadwal ? "Di luar jadwal" : "Batas tiba " + pendek(batas) + " WIB"}</p>
+              {luarJadwal ? <StatusCheckpoint nilai="Perlu dicek" /> : waktu === "Telat"
+                ? <StatusCheckpoint nilai="Telat" /> : <Status nilai="Dalam waktu" />}
+            </div>
+            <BuktiLogistik key={pilihan} label="Foto tiba" foto={foto} aturFoto={(foto) => ubahDraf({ foto })}
+              galat={setGalat} sibuk={sibuk} />
+            {(waktu === "Telat" || !terhubung) && <Pilihan label="Penyebab keterlambatan" value={sebab} ubah={(sebab) => ubahDraf({ sebab })}
+              disabled={sibuk} placeholder="Pilih penyebab" opsi={pilihanSebab.map((label) => ({ label,value:label }))} />}
+            <label className="grid gap-1 text-sm">{luarJadwal ? "Keterangan (wajib)" : "Keterangan (tidak wajib)"}
+              <Textarea className={latarIsian} maxLength={500} value={keterangan} disabled={sibuk}
+                onChange={(e) => ubahDraf({ keterangan: e.target.value })} /></label>
+            <p className="text-sm text-muted-foreground">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
+            <TombolAksi aksi="simpan" utama disabled={sibuk || !!kendala} onClick={() => void simpan()}>
+              {!terhubung ? "Simpan di perangkat" : "Catat tiba"}
+            </TombolAksi>
+            {catatLuar && <TombolAksi aksi="batal" disabled={sibuk} onClick={kosongkanIsian}>Batal</TombolAksi>}
+          </Card>
+        </section>}
+        {adaJadwal && <RuteHariIni data={data} antrean={antreanUntukRute} kelola={kelola} aktif={tab === "catat" ? pilihan : ""}
+          pilih={tab === "catat" && data.boleh_catat ? pilihTujuan : undefined} lihat={setDetailTujuan} sibuk={sibuk} />}
+        {!adaJadwal && adaCatatanRute &&
+          <DiLuarJadwalHariIni data={data} antrean={antreanUntukRute} kelola={kelola}
+            lihat={setDetailTujuan} sibuk={sibuk} />}
+        {!adaJadwal && !adaCatatanRute &&
+          <Card className="items-center gap-2 p-6 text-center">
             <CalendarOff aria-hidden className="size-8 text-primary" /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
             <p className="text-sm text-muted-foreground">{data.rute.pengecualian
               ? "Jadwal khusus: " + data.rute.pengecualian + (data.alasan_jadwal ? " · " + data.alasan_jadwal : "")
               : "Hari ini bukan hari Jadwal Reguler."}</p>
             <p className="text-sm">Jadwal berikutnya: {data.jadwal_berikutnya
               ? formatTanggal(data.jadwal_berikutnya.tanggal) + " · " + data.jadwal_berikutnya.jumlah + " outlet" : "Belum ada jadwal"}</p>
-            <div className="flex flex-wrap justify-center gap-2">
-              {aksiLuar}
-              {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
-            </div>
+            {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
           </Card>}
-        {adaJadwal && <RuteHariIni data={data} antrean={antreanUntukRute} kelola={kelola} aktif={tab === "catat" ? pilihan : ""}
-          pilih={tab === "catat" && data.boleh_catat ? pilihTujuan : undefined} lihat={setDetailTujuan} sibuk={sibuk} />}
-        {!adaJadwal && (data.catatan.length > 0 || antreanUntukRute.length > 0) &&
-          <DiLuarJadwalHariIni data={data} antrean={antreanUntukRute} kelola={kelola} aksiLuar={aksiLuar}
-            lihat={setDetailTujuan} sibuk={sibuk} />}
-        {tab === "catat" && data.boleh_catat && !pilihan && adaJadwal && <section className={kartuIsian + " max-lg:order-first"}>
-          <h3 className="font-semibold">{semuaTercatat ? "Semua outlet sudah dicatat" : "Menunggu antrean"}</h3>
-          <p className="text-sm text-muted-foreground">{semuaTercatat ? "Lihat status tiap tujuan pada daftar rute." :
-            "Tujuan yang masih dalam antrean belum tercatat di server."}</p>
-          {aksiLuar}
-        </section>}
-        {tampilIsian && <section className={kartuIsian + " min-w-0 max-lg:order-first"}>
-          <h3 className="font-semibold">{luarJadwal ? "Catat di luar jadwal" : "Catat tiba"}</h3>
-          <div className="grid gap-1">
-            <label htmlFor="checkpoint-outlet" className="text-sm font-medium">Outlet tujuan</label>
-            <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={pilihan} ubah={pilihTujuan} disabled={sibuk}
-              opsi={opsiTujuan.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="inline-flex items-center gap-2 text-sm"><Clock className="size-4" aria-hidden />
-              {luarJadwal ? "Di luar jadwal" : "Batas tiba " + pendek(batas) + " WIB"}</p>
-            {luarJadwal ? <StatusCheckpoint nilai="Perlu dicek" /> : waktu === "Telat"
-              ? <StatusCheckpoint nilai="Telat" /> : <Status nilai="Dalam waktu" />}
-          </div>
-          <BuktiLogistik key={pilihan} label="Foto tiba" foto={foto} aturFoto={(foto) => ubahDraf({ foto })}
-            galat={setGalat} sibuk={sibuk} />
-          {(waktu === "Telat" || !terhubung) && <Pilihan label="Penyebab keterlambatan" value={sebab} ubah={(sebab) => ubahDraf({ sebab })}
-            disabled={sibuk} placeholder="Pilih penyebab" opsi={pilihanSebab.map((label) => ({ label,value:label }))} />}
-          <label className="grid gap-1 text-sm">{luarJadwal ? "Keterangan (wajib)" : "Keterangan (tidak wajib)"}
-            <Textarea maxLength={500} value={keterangan} disabled={sibuk} onChange={(e) => ubahDraf({ keterangan: e.target.value })} /></label>
-          <p className="text-sm text-muted-foreground">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
-          <TombolAksi aksi="simpan" utama disabled={sibuk || !!kendala} onClick={() => void simpan()}>
-            {!terhubung ? "Simpan di perangkat" : "Catat tiba"}
-          </TombolAksi>
-          {adaJadwal && aksiLuar}
-          {catatLuar && <TombolAksi aksi="batal" disabled={sibuk} onClick={kosongkanIsian}>Batal</TombolAksi>}
-        </section>}
       </div>
     </section>
     {detailTujuan && <DialogTujuan tujuan={detailTujuan} tutup={() => setDetailTujuan(undefined)} />}
