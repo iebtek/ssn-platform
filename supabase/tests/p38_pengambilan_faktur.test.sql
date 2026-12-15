@@ -35,7 +35,7 @@ select throws_ok($$select ck_simpan_faktur('{"pengambilan":null}')$$,
   'P0001','Atur pengambilan di Purchase Order.','Faktur tidak menjadwalkan pengambilan baru');
 select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
   jsonb_build_object('tanggal',pg_temp.hari()+1,'tujuan','00')),true)$$,
-  'P0001','Pilih tanggal hari rute Logistik.','Hari tanpa jadwal ditolak');
+  'P0001','Tanggal pengambilan dibatalkan oleh Jadwal Khusus (Tidak jalan).','Hari tanpa jadwal ditolak');
 select throws_ok($$select pg_temp.simpan_po(jsonb_build_object('pengambilan',
   jsonb_build_object('tanggal',pg_temp.hari()-1,'tujuan','00')),true)$$,
   'P0001','Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.','Tanggal lampau ditolak saat menyimpan PO');

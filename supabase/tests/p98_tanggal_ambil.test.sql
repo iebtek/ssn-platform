@@ -28,11 +28,11 @@ select distinct tanggal,'Tidak jalan' from (values (date '2026-12-22'),(pg_temp.
 select is(hrd.opsi_ambil(null,true,false)#>>'{pengecualian,2026-12-22}','Tidak jalan','Opsi untuk layar mengirim pengecualian');
 select is((select outlet from hrd.rute_logistik(date '2026-12-22')),array[]::text[],'Tidak jalan mengosongkan rute Selasa');
 select throws_ok($$select hrd.periksa_tanggal_ambil(pg_temp.selasa_untuk_simpan())$$,
-  'P0001','Pilih tanggal hari rute Logistik.','Tidak jalan memicu galat tanggal');
+  'P0001','Tanggal pengambilan dibatalkan oleh Jadwal Khusus (Tidak jalan).','Tidak jalan memicu galat tanggal');
 
 update hrd.rute_pengecualian set jenis='Diganti' where tanggal in (date '2026-12-22',pg_temp.selasa_untuk_simpan());
 select throws_ok($$select hrd.periksa_tanggal_ambil(pg_temp.selasa_untuk_simpan())$$,
-  'P0001','Pilih tanggal hari rute Logistik.','Diganti juga memicu galat tanggal');
+  'P0001','Tanggal pengambilan diganti oleh Jadwal Khusus (Diganti).','Diganti juga memicu galat tanggal');
 
 update hrd.rute_pengecualian set jenis='Tambah rute',outlet=array['02'],tiba=array['11:00']::time[]
 where tanggal in (date '2026-12-22',pg_temp.selasa_untuk_simpan());
@@ -45,7 +45,7 @@ select lives_ok($$select hrd.periksa_tanggal_ambil(pg_temp.selasa_untuk_simpan()
 
 delete from hrd.rute_pengecualian where tanggal in (date '2026-12-22',pg_temp.selasa_untuk_simpan());
 select throws_ok($$select hrd.periksa_tanggal_ambil(pg_temp.selasa_untuk_simpan())$$,
-  'P0001','Pilih tanggal hari rute Logistik.','Tanpa rute reguler maupun tambahan, tanggal ditolak');
+  'P0001','Jadwal rute Logistik kosong. Atur rute terlebih dahulu.','Tanpa rute reguler maupun tambahan, tanggal ditolak');
 
 select * from finish();
 rollback;

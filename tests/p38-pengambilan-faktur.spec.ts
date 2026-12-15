@@ -113,8 +113,12 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     }
     await pilihTanggal(page, kemarinWib(), "Ambil kapan");
     await expect(panel.getByRole("alert")).toHaveText("Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.");
-    await pilihTanggal(page, tanggalRute(jadwal, false), "Ambil kapan");
-    await expect(panel.getByRole("alert")).toHaveText("Pilih tanggal hari rute Logistik.");
+    const tanpaRute = tanggalRute(jadwal, false);
+    await pilihTanggal(page, tanpaRute, "Ambil kapan");
+    const khusus = jadwal.pengecualian[tanpaRute];
+    const pesanTanpaRute = khusus === "Tidak jalan" ? "Tanggal pengambilan dibatalkan oleh Jadwal Khusus (Tidak jalan)." :
+      khusus === "Diganti" ? "Tanggal pengambilan diganti oleh Jadwal Khusus (Diganti)." : "Tanggal ini bukan hari rute Logistik.";
+    await expect(panel.getByRole("alert")).toHaveText(pesanTanpaRute);
     await pilihTanggal(page, tanggal, "Ambil kapan");
     await expect(panel.getByRole("alert")).toHaveCount(0);
     await panel.getByRole("combobox", { name: "Diantar ke", exact: true }).click();

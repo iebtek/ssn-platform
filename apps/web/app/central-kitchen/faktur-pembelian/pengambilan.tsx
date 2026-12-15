@@ -32,6 +32,7 @@ export type OpsiAmbil = {
   boleh_atur: boolean;
   boleh_putus: boolean;
   hari_ini: string;
+  tanggal_otomatis: string | null;
   hari: number[];
   tujuan: { id: string; nama: string }[];
   pengecualian: Record<string,string>;
@@ -42,13 +43,17 @@ const waktuWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", da
 const muatPengambilan = (faktur: boolean, id?: string, po?: string) =>
   rpcLogistik<OpsiAmbil>(faktur ? "hrd_pengambilan_faktur" : "hrd_pengambilan_po", { id, po_id: po });
 
-const pesanTanggal = "Pilih tanggal hari rute Logistik.";
+const pesanJadwalKosong = "Jadwal rute Logistik kosong. Atur rute terlebih dahulu.";
+
 function galatTanggalAmbil(tanggal: string, opsi: OpsiAmbil) {
-  if (tanggal && tanggal < opsi.hari_ini) return "Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.";
+  if (!tanggal) return "Pilih tanggal pengambilan.";
+  if (tanggal < opsi.hari_ini) return "Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.";
   const pengecualian = opsi.pengecualian[tanggal];
-  const hari = new Date(tanggal + "T00:00:00Z").getUTCDay();
-  return !!tanggal && pengecualian !== "Tidak jalan" && pengecualian !== "Diganti" &&
-    (pengecualian === "Tambah rute" || opsi.hari.includes(hari === 0 ? 7 : hari)) ? "" : pesanTanggal;
+  if (pengecualian === "Tidak jalan") return "Tanggal pengambilan dibatalkan oleh Jadwal Khusus (Tidak jalan).";
+  if (pengecualian === "Diganti") return "Tanggal pengambilan diganti oleh Jadwal Khusus (Diganti).";
+  const hari = new Date(tanggal + "T00:00:00Z").getUTCDay() || 7;
+  if (pengecualian === "Tambah rute" || opsi.hari.includes(hari)) return "";
+  return opsi.tanggal_otomatis === null ? pesanJadwalKosong : "Tanggal ini bukan hari rute Logistik.";
 }
 
 function galatPengambilan(nilai: IsianAmbil, opsi: OpsiAmbil) {
