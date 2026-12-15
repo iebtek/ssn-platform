@@ -43,6 +43,12 @@ Satu tes gagal pada WebKit 3/3, yaitu pengiriman Checkpoint baru saat antrean la
 
 Absen, Riwayat absen, dan Jadwal untuk akun Kantor Pusat memakai Card dan IsiTabelKosong yang sudah ada, dengan isi di tengah kartu. Absen memiliki tautan ke Pengajuan saya. Untuk akun tanpa tautan karyawan, kartu Absen hanya berisi ilustrasi dan judul. Komponen bersama dan aturan Design System tetap sama. Menu Absensi dan pemeriksaan akses server tetap berlaku seperti sebelumnya.
 
+## Sinkronisasi tes P99 setelah gabung
+
+CI main #49668373692 menguji P97 bersama P99. Tes Payslip saya menggunakan sesi Owner tanpa tautan, sehingga halaman berhenti di pesan penautan sebelum meminta daftar slip. Fixture P99 kini mensimulasikan Owner tertaut melalui `hrd_team_outlet`. Tes P97 tetap memeriksa Owner tanpa tautan.
+
+Pada Lapor kerusakan, tes P99 masih mencari combobox Outlet dari formulir lama. P97 sudah menyediakan tombol Filter Outlet di tabel. Fixture kini menyediakan dua outlet dan menempatkan laporan di outlet kedua, sehingga tes menegaskan perpindahan outlet sebelum memeriksa keadaan kosong, pencarian, dan pagination. Kode aplikasi tetap sama.
+
 ## Sisa untuk PM
 
 Tinjauan ini berfokus pada ruang kerja Crew. Belum ada temuan di luar Crew yang cukup terverifikasi untuk diusulkan sebagai kartu BUG baru.

@@ -86,3 +86,9 @@ Empat tes render gagal pada build lama karena kartu belum tampil. Setelah perbai
 | Absen belum tertaut | [Laptop](qa-screenshot/p97/absen-belum-tertaut-1280-terang.png) | [HP](qa-screenshot/p97/absen-belum-tertaut-360-terang.png) |
 
 Tangkapan diperiksa satu per satu. CI cabang dan perangkat fisik belum diperiksa untuk revisi ini.
+
+## CI main #49668373692 · tes P99 setelah gabung
+
+Pada build 564def54 dengan tes P99 lama, dua kasus gagal di Chromium 360. Payslip menampilkan pesan akun belum tertaut sebelum tabel dimuat. Laporan outlet ini menampilkan tombol Filter Outlet, sementara tes menunggu combobox dari formulir lama.
+
+Dengan build aplikasi yang sama dan tes P99 yang disesuaikan, kedua kasus lulus di Chromium 360, Chromium 1280, dan WebKit 360. Pemeriksaan posisi ilustrasi dan teks saat tabel digeser, daftar terisi 25/26/117 baris, halaman terakhir, serta pencarian Lapor kerusakan tetap berjalan. Total 68 Playwright lulus dari P99, P97, dan P91 alur 4. Satu pembanding Supplier khusus Chromium dilewati di WebKit. Semua 24 pgTAP akses P97, typecheck, lint, tes proyek, dan build lulus. Lint melaporkan tiga peringatan lama. Hasil CI sesudah push belum diketahui.
