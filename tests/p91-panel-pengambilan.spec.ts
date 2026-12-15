@@ -82,6 +82,10 @@ for (const aksi of ["Final", "Void"]) {
           .toHaveText(judul);
         await expect(panel.getByRole("switch")).toHaveCount(0);
         await buktiVisualP91(page, info, "faktur-urutan-kartu");
+        if (process.env.P91_VISUAL) {
+          await panel.evaluate((el) => el.scrollIntoView({ block: "center" }));
+          await buktiVisualP91(page, info, "faktur-urutan-rincian");
+        }
       }
     } finally {
       await page.context().close();

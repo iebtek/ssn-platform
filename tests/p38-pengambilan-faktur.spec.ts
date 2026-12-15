@@ -62,13 +62,11 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
   const pengelola = aksesProduksi(owner.access_token);
   const pembuat = aksesProduksi(purchasing.access_token);
   const petugas = aksesProduksi(logistik.access_token);
-  const [bahan, supplier, jadwal] = await Promise.all([
+  const [bahan, supplier] = await Promise.all([
     pengelola.rpc<string>("ck_simpan_bahan", { nama: "Bahan p91 " + kode, sku: "P91-" + kode,
       satuan: [{ satuan: "kg", konversi_ke_dasar: 1 }] }),
     pengelola.rpc<string>("ck_simpan_supplier", { nama: "Supplier P91 " + kode, telepon: "uji" }),
-    pembuat.rpc<Jadwal>("hrd_pengambilan_po", {}),
   ]);
-  const tanggal = tanggalRute(jadwal);
   const draf = await pembuat.rpc<Dokumen>("ck_simpan_po", { draf: true, tanggal: hariProduksi, supplier_id: supplier,
     baris: [{ bahan_id: bahan, satuan: "kg", qty: 5, harga_satuan: 1000 }] });
   const page = await browser.newPage({ ...info.project.use, storageState: storageUji(purchasing) });
@@ -85,11 +83,16 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
   try {
     await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
     await ownerPage.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
-    const [muatPO] = await Promise.all([
+    const rpcJadwal = "**/rpc/hrd_pengambilan_po";
+    const [muatPO, muatJadwal] = await Promise.all([
       page.waitForResponse((r) => r.url().includes("/rest/v1/ck_purchase_order?") && r.ok()),
+      page.waitForResponse(rpcJadwal),
       page.goto(PO + "?id=" + draf.id),
     ]);
     expect(muatPO.ok()).toBe(true);
+    expect(muatJadwal.ok()).toBe(true);
+    const jadwal = await muatJadwal.json() as Jadwal;
+    const tanggal = tanggalRute(jadwal);
     await expect(page.getByRole("heading", { name: /Purchase Order/ })).toBeVisible();
     const panel = page.getByRole("region", { name: "Pengambilan barang", exact: true });
     await expect(panel).toHaveCount(0);
@@ -128,7 +131,6 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(peringatan("Isi alamat tujuan pengambilan.")).toHaveCount(1);
     await alamat.fill(tujuan);
 
-    const rpcJadwal = "**/rpc/hrd_pengambilan_po";
     const tahan = Promise.withResolvers<void>();
     await page.route(rpcJadwal, async (route) => { await tahan.promise; await route.continue(); }, { times: 1 });
     const permintaan = page.waitForRequest(rpcJadwal);
@@ -257,6 +259,9 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     } finally { tungguHasil.resolve(); }
     await expect(panel.getByText(tujuan, { exact: true })).toBeVisible();
     await expect.poll(daftar).toEqual([expect.objectContaining({ status: "Dikecualikan" })]);
+    await ownerPage.reload();
+    await ownerPage.getByRole("searchbox", { name: "Cari PO, faktur, atau supplier" }).fill(draf.nomor);
+    await expect(barisRiwayat.getByRole("cell", { name: /Dikecualikan/ })).toBeVisible();
     await barisRiwayat.getByRole("button", { name: "Koreksi " + draf.nomor, exact: true }).click();
     const koreksi = ownerPage.getByRole("dialog", { name: "Koreksi · " + draf.nomor });
     await expect(koreksi.getByRole("textbox", { name: "Alasan koreksi (wajib)" })).toBeVisible();

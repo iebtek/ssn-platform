@@ -255,3 +255,11 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 10. Lulus 6 skenario di tiga profil. Empat pasangan outlet dan batas Selasa terukur pada empat posisi vertikal di HP. Pada laptop daftar tetap ringkas dan form masih lulus aturan jam serta outlet. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
 
 11. Lulus 12 skenario di tiga profil. Ketikan menit bebas, pilihan 21:55, tombol Terapkan jam, dan Escape diverifikasi di butir 8 serta dijalankan ulang. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
+
+### Regresi akhir tinjauan V3
+
+P38 dan panel PO/Faktur lulus 12/12 di tiga profil. Setelah Terima, Pantau dimuat ulang dan Koreksi diuji pada status Dikecualikan. Validasi tanggal non-rute memakai jadwal dari respons form yang sama. [Tangkapan panel Faktur dan Koreksi](qa-screenshot/p91/tinjauan-v3/)
+
+Pagination lintas menu lulus 60 skenario Chromium di lebar 360 dan 1280, termasuk pembanding daftar CK terhadap Supplier dan lanjutan P8e3. Pada 384 pengukuran P91 dengan 25/26/117 baris, semua tombol dan pemilih utuh. Jarak bawah saat mentok 15.56–16.00 px. [Data ukuran](qa-screenshot/p91/tinjauan-v3/ukuran-pagination.csv)
+
+Typecheck, lint, unit, dan build lulus. Unit mencatat 401 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama di dokumentasi. Seluruh uji memakai data sintetis lokal C#3. CI setelah push, perangkat fisik, dan login Google belum diverifikasi.

@@ -155,3 +155,5 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 10. Tabel bersama tetap dipakai. Khusus sel Jadwal Reguler di HP menampilkan satu pasangan outlet dan jam per baris.
 
 11. Keputusan Owner dan Hub mencatat ketikan langsung, penyorotan pilihan saat membuka popup, dan tombol Terapkan jam.
+
+Uji tambahan P38 memakai jadwal dari respons yang dipakai form untuk memilih tanggal uji. Pantau membaca kembali status Dikecualikan sebelum membuka Koreksi. Bukti Faktur menampilkan peralihan dari panel pengambilan ke tabel barang.
