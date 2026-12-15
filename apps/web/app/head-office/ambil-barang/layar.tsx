@@ -197,7 +197,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
     (!tujuan.length || tujuan.includes(lokasi(item))) && (!status.length || status.includes(item.status) || (!!item.alasan_lokasi && status.includes("Perlu dicek"))) &&
     (!periode[0] || (!!item.tanggal && item.tanggal >= periode[0])) && (!periode[1] || (!!item.tanggal && item.tanggal <= periode[1])));
   function aksiAmbil(item: Ambil) {
-    const dapatLapor = catat && hasil.data?.lapor && item.boleh_lapor && (item.status !== "Tertunda" || item.tanggal === hariIni);
+    const dapatLapor = catat && hasil.data?.lapor && item.boleh_lapor;
     const tindakan = dapatLapor ? [
       { nama:"Sudah diambil",ikon:ikonAksi.setujui,jalankan:() => buka(item,"Sudah diambil") },
       { nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") },

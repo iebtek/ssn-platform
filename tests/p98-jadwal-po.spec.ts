@@ -5,7 +5,7 @@ import { klikAksiBilah } from "./bilah-aksi";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { pilihTanggal } from "./pilih-tanggal";
-import { sqlP91 } from "./p91-lokal";
+import { fotoP91, sqlP91 } from "./p91-lokal";
 
 const rutePO = "/central-kitchen/purchase-order/";
 const checkpoint = "/head-office/checkpoint/";
@@ -262,5 +262,44 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
     await bukti(rincian,halamanOwner,info,"checkpoint-riwayat-ditolak");
   } finally {
     await Promise.all([halamanBuat.context().close(),halamanOwner.context().close()]);
+  }
+});
+
+test("tugas Tertunda dapat dicatat dengan konfirmasi pada hari non-rute", async ({ browser },info) => {
+  const page = await browser.newPage({ ...info.project.use, storageState:await storagePeran("owner") });
+  try {
+    const id = "757a296c-b3ad-4899-9f28-68d56a1c6f9e";
+    const hari = "2026-12-23";
+    await page.route("**/rpc/hrd_checkpoint_hari",(route) => route.fulfill({ json:{
+      sekarang:hari + "T02:00:00Z",tanggal:hari,boleh_catat:true,rute:{ outlet:[],tiba:[] },catatan:[],lokasi:[],
+    } }));
+    await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
+      hari_ini:hari,koreksi:true,lapor:true,daftar:[{
+        id,po_id:id,nomor:"PO-UJI-LAPOR",tanggal:"2026-12-29",tertunda_dari:"2026-12-22",
+        barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],antar_ke:"CK",status:"Tertunda",boleh_lapor:true,
+      }],
+    } }));
+    await page.route("**/rpc/hrd_lapor_ambil",(route) => route.fulfill({ json:"Terambil" }));
+    await page.route("**/storage/v1/object/hrd-logistik/**",(route) => route.fulfill({ json:{} }));
+    await page.addInitScript(() => {
+      navigator.geolocation.getCurrentPosition = (sukses) => sukses({
+        coords:{ latitude:0,longitude:0,accuracy:1,altitude:null,altitudeAccuracy:null,heading:null,speed:null },
+        timestamp:Date.now(),
+      } as GeolocationPosition);
+    });
+    await page.goto(checkpoint);
+    const tabel = page.getByRole("table",{ name:"Ambil barang",exact:true });
+    await tabel.getByRole("button",{ name:"Sudah diambil PO-UJI-LAPOR",exact:true }).click({ timeout:5000 });
+    const dialog = page.getByRole("dialog",{ name:"Sudah diambil · PO-UJI-LAPOR",exact:true });
+    await dialog.getByLabel("Foto barang",{ exact:true }).setInputFiles(fotoP91);
+    const simpan = dialog.getByRole("button",{ name:"Simpan",exact:true });
+    await expect(simpan).toBeDisabled();
+    await dialog.getByRole("checkbox",{ name:/mengonfirmasi pengambilan di luar jadwal 29\/12\/2026/ }).check();
+    const [respons] = await Promise.all([page.waitForResponse("**/rpc/hrd_lapor_ambil"),simpan.click()]);
+    expect(respons.ok()).toBe(true);
+    expect(respons.request().postDataJSON().data).toMatchObject({ id,hasil:"Sudah diambil",konfirmasi_tanggal:true });
+    await expect(page.getByRole("status").filter({ hasText:"Pengambilan tersimpan." })).toHaveCount(1);
+  } finally {
+    await page.context().close();
   }
 });
