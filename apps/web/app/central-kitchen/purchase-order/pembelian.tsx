@@ -100,6 +100,7 @@ function DariAlamat({ jenis }: { jenis: Jenis }) {
       poAwal={po}
       detailPO={detailPO}
       asalBayar={asalBayar}
+      laporanBayar={jenis === "faktur" && asalBayar ? params.get("laporan") : null}
     />
   );
 }
@@ -111,6 +112,7 @@ function usePembelian({
   poAwal,
   detailPO,
   asalBayar,
+  laporanBayar,
 }: {
   jenis: Jenis;
   id: string | null;
@@ -118,6 +120,7 @@ function usePembelian({
   poAwal: string | null;
   detailPO: boolean;
   asalBayar: boolean;
+  laporanBayar: string | null;
 }) {
   const router = useRouter();
   const akses = useAkses();
@@ -443,14 +446,17 @@ function usePembelian({
   }
   const asalStok = !!(id && stok);
   const asalPO = faktur && poAwal !== null;
-  const kembaliKe = asalBayar ? "/head-office/pembayaran-supplier/" : asalStok
+  const dariLaporan = laporanBayar !== null;
+  const kembaliKe = dariLaporan
+    ? "/head-office/laporan-pembayaran/?" + new URLSearchParams(laporanBayar)
+    : asalBayar ? "/head-office/pembayaran-supplier/" : asalStok
     ? "/central-kitchen/inventori-stok/?stok=" + encodeURIComponent(stok!)
     : asalPO
       ? "/central-kitchen/purchase-order/" + (detailPO ? "?id=" + encodeURIComponent(poAwal!) : "")
       : alamatDaftar;
   const labelKembali =
     "Kembali ke " +
-    (asalBayar ? "Pembayaran Supplier" : asalStok ? "Detail Stok" : asalPO ? (detailPO ? "Detail Purchase Order" : "Purchase Order") : judul);
+    (dariLaporan ? "Laporan Pembayaran" : asalBayar ? "Pembayaran Supplier" : asalStok ? "Detail Stok" : asalPO ? (detailPO ? "Detail Purchase Order" : "Purchase Order") : judul);
   function buatFaktur(d: Dok, detail: boolean) {
     router.push(
       "/central-kitchen/faktur-pembelian/?po=" + encodeURIComponent(d.id) + (detail ? "&asal=detail" : ""),
