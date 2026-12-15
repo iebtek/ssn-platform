@@ -288,27 +288,16 @@ test.describe("P88 Owner", () => {
   });
 });
 
-for (const peran of ["owner", "manager", "finance"] as const) {
+for (const peran of ["owner", "manager"] as const) {
   test.describe(peran, () => {
-    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran === "finance" ? "manager" : peran)) });
-    test("membuka menu, mengubah pengaturan dan mencatat review", async ({ page }, info) => {
-      if (peran === "finance") await page.route("**/rest/v1/rpc/peran_saya", (r) => r.fulfill({ json: "finance" }));
+    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran)) });
+    test("mengubah pengaturan dan mencatat review", async ({ page }) => {
       const { simpan, review } = await pasangData(page);
       await page.goto(alamat);
       await expect(page.getByRole("heading", { name: "Seblak Berkah" })).toBeVisible();
-      const toggle = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
-      if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
-      const menu = page.getByRole("navigation", { name: "Menu Head Office", exact: true });
-      const finance = menu.getByRole("button", { name: "Finance", exact: true });
-      if (await finance.getAttribute("aria-expanded") === "false") await finance.click();
-      await expect(menu.getByRole("link", { name: "Seblak Berkah", exact: true })).toHaveAttribute("href", alamat);
-      if (page.viewportSize()!.width < 768) await page.keyboard.press("Escape");
-      else if (await toggle.getAttribute("aria-expanded") === "true") await toggle.click();
-
       const koreksiAlpa = page.getByRole("button", { name: "Batalkan alpa Karyawan Uji A" });
       if (peran === "owner") await expect(koreksiAlpa).toBeVisible();
       else await expect(koreksiAlpa).toHaveCount(0);
-      if (peran === "finance") await bukti(page, info, "berkah-finance");
       await page.getByRole("button", { name: "Catat review Karyawan Uji C" }).click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("combobox", { name: "Review voucher" }).click();

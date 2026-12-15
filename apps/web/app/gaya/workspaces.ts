@@ -31,11 +31,10 @@ export const outlet: Workspace = {
     { name: "Data diri", children: ["Data diri", "Payslip saya"] },
   ],
 };
-const menuSeblakBerkah = "Seblak Berkah";
 const menuPenyesuaian = "Tunjangan/Penyesuaian";
 
 export function bolehKelolaSeblakBerkah(peran: Peran | "crew") {
-  return ["owner", "manager", "hrd", "finance"].includes(peran);
+  return ["owner", "manager", "hrd"].includes(peran);
 }
 
 export const headOffice: Workspace = {
@@ -55,7 +54,7 @@ export const headOffice: Workspace = {
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"] },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi"] },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -164,14 +163,10 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
       }
       if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik"] };
       if (g.name === "Finance")
-        return { ...g, children: g.children?.filter((nama) => {
-          if (nama === menuSeblakBerkah) return bolehKelolaSeblakBerkah(peran);
-          return peran === "owner" || nama !== "Pengaturan Wallet";
-        }) };
+        return { ...g, children: g.children?.filter((nama) => peran === "owner" || nama !== "Pengaturan Wallet") };
       return g;
     });
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
-  if (peran === "hrd") groups.push({ name: "Finance", children: [menuSeblakBerkah] });
   if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }

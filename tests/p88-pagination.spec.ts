@@ -462,7 +462,7 @@ for (const peran of ["owner", "manager", "finance", "hrd"] as const)
     }
   });
 
-for (const peran of ["owner", "manager", "hrd", "finance"] as const)
+for (const peran of ["owner", "manager", "hrd"] as const)
   test("P88 BUG-44 Seblak Berkah aktif dan riwayat · " + peran, async ({ browser }, info) => {
     const konteks = await browser.newContext({ ...info.project.use, storageState: await storagePeran(peran) });
     try {
@@ -722,7 +722,7 @@ const daftarTambahan: DaftarTambahan[] = [
     }, hrd_outlet: [tempatUji], hrd_terakhir_masuk: [] }),
   },
   {
-    rute: "seblak-berkah/", judul: "Status Outlet", peran: [...pengelolaHrd, "finance"], tataLetak: "panjang",
+    rute: "seblak-berkah/", judul: "Status Outlet", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_berkah_baca: {
       aktif: "2026-12-01", hari: "2026-12-20", bulan_tersedia: ["2026-12-01", bulan + "-01"], outlet_diatur: true, audit: [],
       pengaturan: { bulan: bulan + "-01", nominal: 20000, jumlah_voucher: 1, salin_dari: null, revisi: 1 },
@@ -737,7 +737,7 @@ const daftarTambahan: DaftarTambahan[] = [
     },
   },
   {
-    rute: "seblak-berkah/", judul: "Pengaturan per Outlet", peran: [...pengelolaHrd, "finance"], tataLetak: "panjang",
+    rute: "seblak-berkah/", judul: "Pengaturan per Outlet", peran: pengelolaHrd, tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_berkah_baca: {
       aktif: bulan + "-01", hari: tglUji, bulan_tersedia: [bulan + "-01"], outlet_diatur: true, audit: [],
       pengaturan: { bulan: bulan + "-01", nominal: 20000, jumlah_voucher: 1, salin_dari: null, revisi: 1 },
