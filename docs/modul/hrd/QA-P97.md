@@ -53,7 +53,10 @@ Dibuka berdampingan lewat tes Chromium pada 360 dan 1280. Judul segaris di tepi 
 
 Warna dicek terhadap token terang dan gelap di `packages/ui/src/theme.css`. Detail laporan memakai halaman baca saja dan tautan kembali, seperti yang diminta brief.
 
-
 ## Peninjauan kedua · Kantor Pusat
 
 Tiga tes Playwright baru gagal pada build awal karena pesan khusus Kantor Pusat belum tampil. Tes memakai akun Owner, Manager, dan HRD yang benar-benar tertaut ke Kantor Pusat di database lokal. Masing-masing memeriksa satu layar (Absen, Riwayat absen, atau Jadwal), satu pesan, dan tidak ada tombol Coba lagi untuk penolakan ini.
+
+Setelah perbaikan, 30 tes Playwright terkait lulus di Chromium 360, Chromium 1280, dan WebKit 360. Alur Crew P36 memeriksa nama outlet tunggal pada chip dan lokasi popup, lalu mengunggah foto dan menyimpan laporan. Penjaga P14z memuat respons sintetis, memastikan tombol Lapor kerusakan aktif, dan memastikan bilah bawah tidak muncul.
+
+pgTAP peninjauan mencatat satu kegagalan sebelum migrasi tambahan, yaitu Manager masih dapat menolak pengajuan sendiri. Sesudah migrasi, seluruh 24 kasus P97 dan 224 kasus regresi pengajuan, Absensi, riwayat, serta jadwal lulus. Ini mencakup penolakan persetujuan sendiri oleh Manager dan HRD, penolakan pengajuan sendiri oleh Manager, Kompensasi Manager, dan akses Absensi Kantor Pusat. Unit menu lulus 15 dari 15. Typecheck, lint, tes, dan build lulus dengan tiga peringatan lint lama.
