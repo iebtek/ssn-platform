@@ -79,10 +79,14 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
   ]]));
   const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, aksi) => Math.max(maks, aksi.length), 0);
   return <section className="flex min-h-0 flex-1 flex-col gap-4">
-    <header><h1 className={judulHalaman}>Laporan Pembayaran</h1>
-      <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
-      {bolehUlang && <Button variant="outline" disabled={!semua.some((r) => !r.batal_pada && r.status_wallet === "gagal")}
-        onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button>}</header>
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 className={judulHalaman}>Laporan Pembayaran</h1>
+        <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
+      </div>
+      {bolehUlang && semua.some((r) => !r.batal_pada && r.status_wallet === "gagal") &&
+        <Button variant="outline" onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button>}
+    </header>
     <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />} diam memuat={!hasil.data && !hasil.galat}
       keterangan={periode[0] && periode[1] && periode[0].slice(0, 7) === periode[1].slice(0, 7)
         ? bulan.format(new Date(periode[0] + "T00:00:00Z")) : undefined}
