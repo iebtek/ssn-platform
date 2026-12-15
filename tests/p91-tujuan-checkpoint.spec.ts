@@ -113,6 +113,19 @@ test("nama lengkap dan Status muat di daftar tujuan saat berpindah atau mengetuk
   await expect(tombol).toBeVisible();
   const pemilih = page.getByRole("combobox", { name: "Outlet tujuan" });
   const keterangan = page.getByRole("textbox", { name: "Keterangan (tidak wajib)" });
+  const pastikanSelebar = async (namaTujuan: string) => {
+    await expect(pemilih).toContainText(namaTujuan);
+    const batas = await pemilih.evaluate((el) => {
+      const kartu = el.closest("section")!;
+      const a = el.getBoundingClientRect();
+      const b = kartu.getBoundingClientRect();
+      return { pemilihKanan: a.right, kartuKanan: b.right, viewport: innerWidth };
+    });
+    expect(batas.pemilihKanan).toBeLessThanOrEqual(batas.kartuKanan + 0.5);
+    expect(batas.kartuKanan).toBeLessThanOrEqual(batas.viewport + 0.5);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(batas.viewport);
+    await info.attach("ukuran pemilih " + namaTujuan, { body: JSON.stringify(batas), contentType: "application/json" });
+  };
   const kedua = daftar.getByRole("button", { name: "02-" + namaKedua, exact: true });
   for (const [baris, label] of [[tombol, "01-" + nama], [kedua, "02-" + namaKedua]] as const) {
     const teks = baris.getByText(label, { exact: true });
@@ -137,14 +150,14 @@ test("nama lengkap dan Status muat di daftar tujuan saat berpindah atau mengetuk
     ? target.tap({ timeout: 5000 }) : target.click({ timeout: 5000 });
   await ketuk(kedua);
   await expect(kedua).toHaveAttribute("aria-current", "true");
-  await expect(pemilih).toContainText(namaKedua);
+  await pastikanSelebar("02-" + namaKedua);
   await expect(page.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();
   await keterangan.fill("Isi tetap ada saat tujuan aktif diketuk ulang.");
   await ketuk(kedua);
   await expect(keterangan).toHaveValue("Isi tetap ada saat tujuan aktif diketuk ulang.");
   await buktiVisualP91(page, info, "checkpoint-nama-lengkap");
   await ketuk(tombol);
-  await expect(pemilih).toContainText(nama);
+  await pastikanSelebar("01-" + nama);
   await expect(tombol).toHaveAttribute("aria-current", "true");
   await expect(keterangan).toHaveValue("");
 });

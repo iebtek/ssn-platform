@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
@@ -12,7 +12,7 @@ import { CalendarOff, Check, Clock, Settings2, Truck, WifiOff } from "lucide-rea
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Card } from "../../gaya/b/_ui/card";
 import { Button } from "@ssn/ui/components/button";
-import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
+import { gradasiKartuRingkas, KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { useAkses } from "../../masuk/sesi";
 import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
@@ -49,6 +49,8 @@ const judulTanggalWib = new Intl.DateTimeFormat("id-ID", {
 const pendek = (j: string | null) => j?.slice(0,5).replace(":",".") ?? "—";
 const tanggalWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" });
 const namaLokasi = (l: Lokasi) => l.id === "00" ? l.nama : l.id + "-" + l.nama;
+const antreanHariIni = (antrean: CatatanAntrean[], tanggal: string) =>
+  antrean.filter((c) => c.jenis === "Tiba" && tanggalWib.format(c.waktuHP) === tanggal);
 const muat = async () => {
   const hasil = await rpcLogistik<Omit<CheckPoint,"selisihJam">>("hrd_checkpoint_hari");
   return { ...hasil, selisihJam: Date.parse(hasil.sekarang)-Date.now() };
@@ -108,6 +110,54 @@ function RuteHariIni({ data, antrean, kelola, aktif, pilih, lihat, sibuk }: {
       })}
     </ol>
   </KartuRingkasHariIni>;
+}
+
+function DiLuarJadwalHariIni({ data, antrean, kelola, aksiLuar, lihat, sibuk }: {
+  data: CheckPoint; antrean: CatatanAntrean[]; kelola: boolean; aksiLuar: ReactNode;
+  lihat: (ringkasan: RingkasanTujuan) => void; sibuk: boolean;
+}) {
+  const perangkat = antreanHariIni(antrean, data.tanggal);
+  const daftar = [...new Set([...data.catatan.map((c) => c.outlet_id), ...perangkat.map((c) => c.outlet_id)])];
+  return <Card role="region" aria-label="Di luar jadwal hari ini"
+    className={"items-stretch gap-3 px-4 py-3.5 shadow-md " + gradasiKartuRingkas}>
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <h2 className="font-semibold">Di luar jadwal hari ini</h2>
+      {kelola && <Button variant="ghost" className="text-primary" asChild>
+        <Link href="/head-office/atur-rute/"><Settings2 aria-hidden />Atur rute</Link>
+      </Button>}
+    </div>
+    <ol role="list" aria-label="Di luar jadwal hari ini" className="grid divide-y">
+      {daftar.map((id, indeks) => {
+        const lokasi = data.lokasi.find((l) => l.id === id);
+        const server = data.catatan.find((c) => c.outlet_id === id);
+        const menunggu = !server ? perangkat.find((c) => c.outlet_id === id) : undefined;
+        const nama = lokasi ? namaLokasi(lokasi) : id;
+        const rincian = "di-luar-jadwal-" + indeks;
+        const waktu = server?.waktu ?? (menunggu ? new Date(menunggu.waktuHP).toISOString() : undefined);
+        const status = server?.status ?? "Dalam antrean";
+        return <li key={id}>
+          <button type="button" aria-label={nama} aria-describedby={rincian} disabled={sibuk}
+            className="grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-lg p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+            onClick={() => lihat({ nama, batas: null, status, waktu, idCatatan: server?.id, antrean: menunggu })}>
+            <span aria-hidden="true" className={"grid size-7 place-items-center rounded-full text-sm font-semibold " +
+              (server ? "bg-success text-success-foreground" : "bg-muted")}>
+              {server ? <Check className="size-4" /> : <WifiOff className="size-4" />}
+            </span>
+            <span className="min-w-0">
+              <span className="font-medium wrap-anywhere">{nama}</span>
+              <span id={rincian} className="block text-xs text-muted-foreground">
+                {server ? "Dicatat " : "Di perangkat "}
+                {waktu ? jamWib.format(new Date(waktu)) + " WIB" : "—"}
+                <span className="sr-only"> · {status}</span>
+              </span>
+            </span>
+            <StatusCheckpoint nilai={status} />
+          </button>
+        </li>;
+      })}
+    </ol>
+    {aksiLuar}
+  </Card>;
 }
 
 export default function LayarCheckPoint() {
@@ -244,7 +294,9 @@ export default function LayarCheckPoint() {
   const semuaTercatat = adaJadwal && outletRute.every((id) => data.catatan.some((c) => c.outlet_id === id));
   const tempat = data.lokasi.find((l) => l.id === pilihan);
   const batas = batasCheckPoint(data.rute,pilihan)?.slice(0,5) ?? null;
-  const jamSekarang = jamWib.format(new Date(jam ? jam+data.selisihJam : data.sekarang));
+  const jamSekarang = jamWib.format(new Date(terhubung
+    ? (jam ? jam + data.selisihJam : data.sekarang)
+    : (jam || Date.now())));
   const waktu = statusWaktuLogistik(jamSekarang.replace(".",":"),batas);
   const luarJadwal = batas === null;
   const duplikat = data.catatan.some((c) => c.jenis === "Tiba" && c.outlet_id === pilihan) ||
@@ -304,7 +356,7 @@ export default function LayarCheckPoint() {
 
   return <section className={formHalaman}>
     <header><h1 className={judulHalaman}>Checkpoint Logistik</h1>
-      <p className="text-sm text-muted-foreground">{judulTanggalWib.format(new Date(data.tanggal + "T00:00:00+07:00"))} · Jam server {jamSekarang.replace(":", ".")} WIB</p>
+      <p className="text-sm text-muted-foreground">{judulTanggalWib.format(new Date(data.tanggal + "T00:00:00+07:00"))} · Jam {terhubung ? "server" : "perangkat"} {jamSekarang.replace(":", ".")} WIB</p>
     </header>
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList variant="line" aria-label="Checkpoint Logistik">
@@ -378,7 +430,8 @@ export default function LayarCheckPoint() {
     <section className="grid min-w-0 gap-3" aria-label="Antar ke outlet">
       <h2 className="font-semibold">{tab === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
       <div className={"grid min-w-0 items-start gap-4" + (tab === "catat" && data.boleh_catat ? " lg:grid-cols-2" : "")}>
-        {!adaJadwal && <Card className="items-center gap-2 p-6 text-center lg:col-span-full">
+        {!adaJadwal && data.catatan.length === 0 && antreanHariIni(antrean, data.tanggal).length === 0 &&
+          <Card className="items-center gap-2 p-6 text-center lg:col-span-full">
             <CalendarOff aria-hidden className="size-8 text-primary" /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
             <p className="text-sm text-muted-foreground">{data.rute.pengecualian
               ? "Jadwal khusus: " + data.rute.pengecualian + (data.alasan_jadwal ? " · " + data.alasan_jadwal : "")
@@ -390,9 +443,11 @@ export default function LayarCheckPoint() {
               {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
             </div>
           </Card>}
-          {(adaJadwal || data.catatan.length > 0 || antrean.some((c) => c.jenis === "Tiba" && tanggalWib.format(c.waktuHP) === data.tanggal)) &&
-            <RuteHariIni data={data} antrean={antrean} kelola={kelola} aktif={tab === "catat" ? pilihan : ""}
-              pilih={tab === "catat" && data.boleh_catat ? pilihTujuan : undefined} lihat={setDetailTujuan} sibuk={sibuk} />}
+        {adaJadwal && <RuteHariIni data={data} antrean={antrean} kelola={kelola} aktif={tab === "catat" ? pilihan : ""}
+          pilih={tab === "catat" && data.boleh_catat ? pilihTujuan : undefined} lihat={setDetailTujuan} sibuk={sibuk} />}
+        {!adaJadwal && (data.catatan.length > 0 || antreanHariIni(antrean, data.tanggal).length > 0) &&
+          <DiLuarJadwalHariIni data={data} antrean={antrean} kelola={kelola} aksiLuar={aksiLuar}
+            lihat={setDetailTujuan} sibuk={sibuk} />}
         {tab === "catat" && data.boleh_catat && !pilihan && adaJadwal && <section className={kartuIsian + " max-lg:order-first"}>
           <h3 className="font-semibold">{semuaTercatat ? "Semua outlet sudah dicatat" : "Menunggu antrean"}</h3>
           <p className="text-sm text-muted-foreground">{semuaTercatat ? "Lihat status tiap tujuan pada daftar rute." :

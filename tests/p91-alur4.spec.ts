@@ -167,6 +167,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await page.goto(checkpoint);
     const judulKosong = page.getByRole("heading", { name: "Tidak ada jadwal antar hari ini" });
     await expect(judulKosong).toBeVisible();
+    await expect(page.getByRole("region", { name: "Di luar jadwal hari ini" })).toHaveCount(0);
     const ukuran = await judulKosong.evaluate((el) => {
       const kartu = el.closest('[data-slot="card"]')!;
       const ikon = kartu.querySelector("svg")!;
@@ -187,6 +188,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
     expect(ukuran.warnaIkon).toBe(ukuran.warna);
     await expect(page.getByText(/Jadwal berikutnya: .*2 outlet/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
+    await expect(page.getByText("0 dari 0", { exact: false })).toHaveCount(0);
     await gambar(page, info, "checkpoint-tanpa-jadwal");
     await page.getByRole("button", { name: "Catat di luar jadwal" }).click();
     await expect(page.getByText("Perlu dicek", { exact: true })).toBeVisible();
@@ -215,6 +217,14 @@ test("Owner mencatat tiba dan mengirim bukti serta alasan GPS ke Supabase lokal"
         code: 1, message: "GPS uji", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3,
       });
     });
+    await page.route("**/rpc/hrd_checkpoint_hari", async (route) => {
+      const respons = await route.fetch();
+      if (!respons.ok()) return route.fulfill({ response: respons });
+      const data = await respons.json();
+      await route.fulfill({ response: respons, json: {
+        ...data, rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" },
+      } });
+    });
     await page.goto(checkpoint);
     await expect(page.getByRole("heading", { name: "Checkpoint Logistik" })).toBeVisible();
     const luarRute = page.getByRole("button", { name: "Catat di luar jadwal", exact: true });
@@ -231,15 +241,21 @@ test("Owner mencatat tiba dan mengirim bukti serta alasan GPS ke Supabase lokal"
     await alasan.getByLabel("Alasan lokasi").fill("Izin lokasi ditolak pada uji");
     const [respons] = await Promise.all([page.waitForResponse("**/rpc/hrd_catat_checkpoint"), kirim.click()]);
     expect(respons.ok()).toBe(true);
-    await expect(page.getByRole("list", { name: "Rute hari ini", exact: true })
-      .getByRole("listitem").filter({ hasText: outlet.nama })).toContainText("Perlu dicek");
+    await expect(page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true })
+      .getByRole("button", { name: outlet.id + "-" + outlet.nama, exact: true })).toContainText("Perlu dicek");
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true }))
+      .not.toContainText("0 dari 0");
+    await page.getByRole("tab", { name: "Pantau", exact: true }).click();
+    await expect(page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true })
+      .getByRole("button", { name: outlet.id + "-" + outlet.nama, exact: true })).toContainText("Perlu dicek");
     const data = JSON.parse(sqlP91(`select json_build_object('pelaku',c.pelaku,'status',hrd.status_checkpoint(c),
       'alasan',c.alasan_lokasi,'foto_tersimpan',exists(select from storage.objects o
         where o.bucket_id='hrd-logistik' and o.name=c.foto and split_part(o.name,'/',1)=c.pelaku::text))
       from hrd.log_checkpoint c, fixture where c.outlet_id=d->>'id'`, outlet));
     expect(data).toEqual({ pelaku: akun.user.id, status: "Perlu dicek", alasan: "Izin lokasi ditolak pada uji", foto_tersimpan: true });
     const namaTujuan = outlet.id + "-" + outlet.nama;
-    await page.getByRole("list", { name: "Rute hari ini", exact: true })
+    await page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true })
       .getByRole("button", { name: namaTujuan, exact: true }).click();
     const rincian = page.getByRole("dialog", { name: namaTujuan, exact: true });
     await expect(rincian.getByText("Izin lokasi ditolak pada uji", { exact: true })).toBeVisible();

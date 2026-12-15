@@ -157,3 +157,11 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 11. Keputusan Owner dan Hub mencatat ketikan langsung, penyorotan pilihan saat membuka popup, dan tombol Terapkan jam.
 
 Uji tambahan P38 memakai jadwal dari respons yang dipakai form untuk memilih tanggal uji. Pantau membaca kembali status Dikecualikan sebelum membuka Koreksi. Bukti Faktur menampilkan peralihan dari panel pengambilan ke tabel barang.
+
+## Tindak lanjut tinjauan 15 Des
+
+**Hari tanpa jadwal.** Bila tidak ada rute tetapi sudah ada catatan Tiba server atau antrean perangkat untuk tanggal itu, Checkpoint menampilkan kartu **Di luar jadwal hari ini** tanpa angka 0 dari 0. Catatan server memakai ikon centang dan teks Dicatat; antrean perangkat memakai ikon WifiOff dan teks Di perangkat. Aksi Catat di luar jadwal hanya tampil di tab Catat bila akun boleh mencatat; Atur rute hanya untuk Owner dan Manager. Hari berjadwal tetap memakai Rute hari ini, termasuk bila ada catatan luar jadwal.
+
+**Jam Checkpoint.** Header menampilkan Jam server ketika online dan Jam perangkat ketika offline. Saat offline waktu diambil dari jam aktual perangkat; saat online tampilan mengikuti selisih jam server. Nilai `waktuHP`, `jam_hp`, dan perhitungan resmi catatan tidak diubah.
+
+**Pemilih panjang.** Tes tujuan Checkpoint kembali mengukur tepi kanan pemilih Outlet tujuan terhadap kartu dan tepi kartu terhadap viewport setelah nama panjang dipilih di HP, selain ukuran baris dan Status.

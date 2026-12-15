@@ -263,3 +263,23 @@ P38 dan panel PO/Faktur lulus 12/12 di tiga profil. Setelah Terima, Pantau dimua
 Pagination lintas menu lulus 60 skenario Chromium di lebar 360 dan 1280, termasuk pembanding daftar CK terhadap Supplier dan lanjutan P8e3. Pada 384 pengukuran P91 dengan 25/26/117 baris, semua tombol dan pemilih utuh. Jarak bawah saat mentok 15.56–16.00 px. [Data ukuran](qa-screenshot/p91/tinjauan-v3/ukuran-pagination.csv)
 
 Typecheck, lint, unit, dan build lulus. Unit mencatat 401 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama di dokumentasi. Seluruh uji memakai data sintetis lokal C#3. CI setelah push, perangkat fisik, dan login Google belum diverifikasi.
+
+## Tindak lanjut tinjauan 15 Des
+
+### Keadaan luar jadwal dan antrean
+
+Pada build lama `842b93b4`, tes baru gagal karena kartu Di luar jadwal hari ini tidak muncul dan Checkpoint masih menampilkan Rute hari ini 0 dari 0. Setelah perbaikan, paket Checkpoint lulus 39 skenario di Chromium 360, Chromium 1280, dan WebKit 360.
+
+- Hari tanpa jadwal yang memiliki catatan server menampilkan kartu Di luar jadwal hari ini di Catat dan Pantau, nama tujuan, waktu dicatat, Status Perlu dicek, ikon centang, serta aksi Catat di luar jadwal dan Atur rute sesuai peran. Tidak ada angka 0 dari 0. Tes memeriksa Owner, Logistik, dan Manager.
+- Antrean saja menampilkan ikon WifiOff, tulisan Di perangkat, dan Status Dalam antrean tanpa dianggap catatan server. Setelah tersambung, antrean dikirim dengan `jam_hp` jam perangkat, lalu baris berubah menjadi catatan server dengan centang dan waktu server.
+- Campuran terjadwal dan luar jadwal tetap memakai Rute hari ini dengan hitungan outlet terjadwal; catatan luar jadwal tampil di daftar dengan status Perlu dicek. Hari tanpa rute dan tanpa catatan tetap menampilkan keadaan kosong.
+- `p91-alur4.spec.ts` menyimpan catatan luar jadwal melalui akun Owner di Supabase lokal, memuat ulang, lalu memeriksa catatan yang sama di Catat dan Pantau. Regresi P38 untuk sinkronisasi dan pemeriksaan catatan juga lulus.
+- Checkpoint nama panjang kembali memeriksa tepi kanan pemilih Outlet tujuan terhadap kartu dan kartu terhadap viewport. Asersi ini lulus pada build lama dan build baru; penambahannya memulihkan penjagaan regresi tata letak HP.
+
+### Jam perangkat dan server
+
+Build lama `842b93b4` gagal pada uji jam perangkat: saat perangkat offline pukul 21.15 WIB dengan server 08.46 WIB, header masih menampilkan `Jam server 08.46 WIB`. Build baru menampilkan `Jam perangkat 21.15 WIB` saat offline dan kembali ke `Jam server 08.46 WIB` setelah tersambung. Uji juga memastikan `jam_hp` yang dikirim adalah waktu aktual perangkat dan waktu catatan server tetap sesuai nilai resmi.
+
+Tangkapan sintetis 360 dan 1280 pada kedua tema tersedia di [tinjauan-luar](qa-screenshot/p91/tinjauan-luar/). Uji memakai Supabase lokal C#3 tanpa data nyata; CI, perangkat fisik, dan login Google belum diverifikasi.
+
+Typecheck, lint, unit, dan build lulus pada revisi ini. Unit mencatat 401 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama pada dokumentasi.
