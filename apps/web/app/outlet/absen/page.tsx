@@ -168,8 +168,9 @@ export default function Absen() {
   if (akses.status !== "aktif") return null;
   if (!akses.teamOutlet || !["crew", "owner", "manager", "hrd"].includes(akses.peran)) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    <PesanInduk gagal>{akses.peran === "owner" && !akses.teamOutlet
-      ? "Akun ini belum tertaut ke data karyawan" : "Absen tersedia untuk akun Crew."}</PesanInduk>
+    {!akses.teamOutlet
+      ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong judul="Akun ini belum tertaut ke data karyawan" /></Card>
+      : <PesanInduk gagal>Absen tersedia untuk akun Crew.</PesanInduk>}
   </section>;
   return <LayarAbsen periksaHO={periksaKantorPusat(akses)} />;
 }
