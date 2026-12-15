@@ -46,6 +46,7 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
     ["Judul", "Status", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Aksi"]);
   const kelolaKategori = page.getByRole("link", { name: "Kelola kategori" });
   await expect(kelolaKategori).toHaveAttribute("data-variant", "outline");
+  await expect(kelolaKategori.locator("svg.lucide-settings-2")).toHaveCount(1);
   await expect(kelolaKategori).toHaveCSS("border-top-width", "1px");
   const sinkron = page.getByRole("button", { name: "Sinkron sekarang" });
   await expect(sinkron).toHaveAttribute("data-variant", "default");

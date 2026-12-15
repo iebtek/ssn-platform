@@ -44,12 +44,20 @@ select set_config('request.jwt.claim.sub',md5('p38-cp-inventory')::uuid::text,tr
 select throws_ok($$select hrd_checkpoint_hari('{}')$$,'42501','AKSES_DITOLAK','Inventory tidak membaca CheckPoint');
 select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp(1,'00','09:20'))$$,'42501','AKSES_DITOLAK','Inventory tidak mencatat CheckPoint');
 select set_config('request.jwt.claim.sub',md5('p38-cp-logistik')::uuid::text,true);
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp_online(1,'00','0 minutes'))$$,
+  'P0001','Checkpoint sekarang hanya menerima catatan tiba.','Berangkat online baru ditolak');
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp(1,'00','09:20',jsonb_build_object(
+  'jam_hp',statement_timestamp()+interval '1 minute','offline',true)))$$,
+  'P0001','Checkpoint sekarang hanya menerima catatan tiba.','Berangkat offline sesudah tanggal peralihan ditolak');
 select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp(1,'00','09:20'))$$,
   'P0001','Isi alasan lokasi saat GPS bermasalah atau di luar radius.','GPS kosong wajib alasan');
 select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp(1,'00','09:20','{"lintang":0,"bujur":0}'))$$,
   'P0001','Pilih penyebab keterlambatan.','Telat perlu penyebab');
 select is(hrd_catat_checkpoint(pg_temp.cp(1,'00','09:20','{"lintang":0,"bujur":0,"penyebab_telat":"Barang belum siap"}'))->>'status',
-  'Perlu dicek','Berangkat offline dengan GPS sesuai tetap perlu dicek');
+  'Perlu dicek','Antrean Berangkat sebelum peralihan tetap diterima dan perlu dicek');
+select ok(not (hrd_checkpoint_hari()->'rute' ? 'berangkat')
+  and not exists(select from jsonb_array_elements(hrd_checkpoint_hari()->'lokasi') l where l->>'id'='00'),
+  'Checkpoint harian tidak mengirim jam lama atau pilihan CK');
 select is(hrd_catat_checkpoint(pg_temp.cp(1,'00','09:20','{"lintang":0,"bujur":0,"penyebab_telat":"Barang belum siap"}'))->>'id',
   md5('p38-cp-1')::uuid::text,'Pengiriman ulang memakai catatan yang sama');
 select throws_ok($$select hrd_catat_checkpoint(pg_temp.cp(2,'00','09:20','{"lintang":0,"bujur":0,"penyebab_telat":"Barang belum siap"}'))$$,
@@ -74,8 +82,9 @@ select is(hrd_catat_checkpoint(pg_temp.cp_online(10,'03','6 minutes'))->>'status
 select ok((c->>'tanggal')::date=(statement_timestamp() at time zone 'Asia/Jakarta')::date and
   (c->>'jam_hp')::timestamptz>(c->>'jam_server')::timestamptz and c->>'status'='Perlu dicek',
   'Jam HP maju disimpan dan diperiksa tanpa mengambil slot CheckPoint besok')
-from hrd_catat_checkpoint(pg_temp.cp_online(11,'00','-1 day')) c;
+from hrd_catat_checkpoint(pg_temp.cp_online(11,'04','-1 day')||'{"penyebab_telat":"Antrean"}') c;
 reset role;
+delete from hrd.log_checkpoint where id=md5('p38-cp-11')::uuid;
 update hrd.rute_param
 set outlet=outlet||array['04','05'], tiba=array_fill(
   greatest(date_trunc('minute',statement_timestamp() at time zone 'Asia/Jakarta') - interval '1 minute',
@@ -111,9 +120,9 @@ select ok(public.hrd_boleh_baca_foto_logistik(md5('p38-cp-logistik')::uuid::text
   'Manager bisa meminta foto CheckPoint yang tercatat');
 reset role;
 
-select is((select urutan from hrd.log_checkpoint c where c.id=md5('p38-cp-3')::uuid),2,'Kedatangan offline menggeser urutan');
+select is((select urutan from hrd.log_checkpoint c where c.id=md5('p38-cp-3')::uuid),1,'Kedatangan offline tidak menulis ulang catatan sebelumnya');
 select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where c.id=md5('p38-cp-3')::uuid),
-  'Tepat','Persetujuan lokasi memakai batas urutan kedatangan yang sudah diperbarui');
+  'Tepat','Persetujuan lokasi memakai batas outlet yang tersimpan');
 select is((select hrd.status_checkpoint(c) from hrd.log_checkpoint c where c.id=md5('p38-cp-5')::uuid),
   'Tepat','Persetujuan pemberhentian luar jadwal dihitung tepat');
 select ok((select jam_server>jam_hp from hrd.log_checkpoint c where c.id=md5('p38-cp-4')::uuid),
@@ -156,7 +165,7 @@ select is(hrd_catat_checkpoint(pg_temp.coba_checkpoint(19,'05'))->>'penolakan',
   'Isi alasan lokasi saat GPS bermasalah atau di luar radius.','P42: siapkan cap untuk batas tepat lima menit');
 select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(17,'03','{"offline":true}'))$$,
   'P0001','Isi alasan lokasi saat GPS bermasalah atau di luar radius.','P42: penolakan offline tetap berupa galat lama');
-select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(20,'00',
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(20,'03',
   jsonb_build_object('keterangan',repeat('x',501))))$$,
   'P0001','Keterangan maksimal 500 karakter.','P42: keterangan panjang ditolak meski alasan lokasi juga kosong');
 select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(21,'01','{"lintang":91}'))$$,
@@ -213,10 +222,13 @@ from hrd_catat_checkpoint(pg_temp.coba_checkpoint(17,'03',
 select is((c->>'waktu')::timestamptz,statement_timestamp(),
   'P42: UUID yang sama tidak membawa cap lama ke outlet yang berbeda')
 from hrd_catat_checkpoint(pg_temp.coba_checkpoint(18,'04','{"alasan_lokasi":"Sudah diperiksa."}')) c;
+reset role;
+delete from hrd.log_checkpoint where id=md5('p38-cp-17')::uuid;
+set local role authenticated;
 select ok((c->>'waktu')::timestamptz=statement_timestamp() and c->>'offline'='false' and c->>'status'='Perlu dicek',
   'P42: kirim ulang setelah penolakan 501 karakter memakai jam terbaru; lokasi tetap perlu dicek')
-from hrd_catat_checkpoint(pg_temp.coba_checkpoint(20,'00','{"alasan_lokasi":"Sudah diperiksa."}')) c;
-select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(21,'00'))$$,
+from hrd_catat_checkpoint(pg_temp.coba_checkpoint(20,'03','{"alasan_lokasi":"Sudah diperiksa."}')) c;
+select throws_ok($$select hrd_catat_checkpoint(pg_temp.coba_checkpoint(21,'03'))$$,
   'P0001','CheckPoint untuk lokasi ini sudah tercatat hari itu.','P42: duplikat ditolak sebelum memeriksa alasan lokasi');
 reset role;
 create function pg_temp.kirim_tepat_lima_menit() returns jsonb language plpgsql as $$

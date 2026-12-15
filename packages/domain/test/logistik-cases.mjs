@@ -1,11 +1,11 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import {
-  batasCheckPoint, hariTahanLogistik, jamKeMenit, jarakMeterLogistik, masihBisaKirimOffline,
+  batasCheckPoint, galatTujuanRute, hariTahanLogistik, jamKeMenit, jarakMeterLogistik, masihBisaKirimOffline,
   ruteUntukHari, statusAkhirAmbil, statusCheckPoint, statusWaktuLogistik,
 } from "../src/logistik.ts";
 
-const rutin = { outlet: ["01", "02"], berangkat: "09:00", tiba: ["09:30", "12:30"] };
+const rutin = { outlet: ["01", "02"], tiba: ["09:30", "12:30"] };
 
 describe("P38 · rute dan CheckPoint", () => {
   it("Tidak jalan dan Diganti meniadakan rute pada tanggal tersebut", () => {
@@ -15,20 +15,40 @@ describe("P38 · rute dan CheckPoint", () => {
   });
 
   it("Tambah rute mempertahankan jam rutin, menambah outlet unik, dan bisa menjadi rute mandiri", () => {
-    const opsi = { jenis: "Tambah rute", outlet: ["02", "03"], rute: rutin };
+    const khusus = { outlet: ["02", "03", "04"], tiba: ["15:00", "16:00"] };
+    const opsi = { jenis: "Tambah rute", outlet: khusus.outlet, rute: khusus };
     assert.equal(ruteUntukHari(rutin), rutin);
-    assert.deepEqual(ruteUntukHari(rutin, opsi), { ...rutin, outlet: ["01", "02", "03"] });
-    assert.equal(ruteUntukHari(null, opsi), rutin);
+    const gabung = ruteUntukHari(rutin, opsi);
+    assert.deepEqual(gabung, { outlet: ["01", "02", "03", "04"], tiba: ["09:30", "15:00", "16:00", "16:00"] });
+    assert.deepEqual(ruteUntukHari(rutin, { jenis: "Tambah rute", outlet: ["01", "03"] }),
+      { outlet: ["01", "02", "03"], tiba: ["09:30", "12:30", "12:30"] });
+    assert.equal(batasCheckPoint(gabung, "03"), "16:00");
+    assert.deepEqual(ruteUntukHari(rutin, { jenis: "Tambah rute", outlet: ["03"] }),
+      { outlet: ["01", "02", "03"], tiba: ["09:30", "12:30", "12:30"] });
+    assert.equal(ruteUntukHari(null, opsi), khusus);
     assert.equal(ruteUntukHari(null, { jenis: "Tambah rute", outlet: ["03"] }), null);
   });
 
-  it("urutan kedatangan menentukan batas, dan urutan tambahan memakai batas terakhir", () => {
-    assert.equal(batasCheckPoint(rutin, "Berangkat", "00", 0), "09:00");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "02", 1), "09:30");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "01", 3), "12:30");
-    assert.equal(batasCheckPoint(rutin, "Tiba", "03", 2), null);
-    assert.equal(batasCheckPoint(rutin, "Tiba", "02", 0), null);
-    assert.equal(batasCheckPoint(null, "Berangkat", "00", 0), null);
+  it("menandai jam yang tidak naik dan outlet ganda pada baris yang salah", () => {
+    const pertama = { outlet: "01", tiba: "09:31" };
+    assert.deepEqual(galatTujuanRute([pertama, { outlet: "02", tiba: "09:30" }, pertama]),
+      ["", "Jam tiba harus setelah 09.31.", "Outlet ini sudah dipilih."]);
+    assert.deepEqual(galatTujuanRute([pertama], [{ outlet: "02", tiba: "09:31" }]),
+      ["Jam sudah dipakai oleh jadwal reguler."]);
+    assert.deepEqual(galatTujuanRute([pertama, { outlet: "03", tiba: "16:00" }], [
+      { outlet: "01", tiba: "15:00", tanggal: "04/01/2027" },
+      { outlet: "02", tiba: "16:00", tanggal: "11/01/2027" },
+    ], "khusus"), [
+      "Outlet sudah ada dalam jadwal khusus tanggal 04/01/2027.",
+      "Jam sudah dipakai oleh jadwal khusus tanggal 11/01/2027.",
+    ]);
+  });
+
+  it("batas melekat pada outlet dan jadwal lama dapat memakai batas terakhir", () => {
+    assert.equal(batasCheckPoint(rutin,  "02"), "12:30");
+    assert.equal(batasCheckPoint(rutin,  "01"), "09:30");
+    assert.equal(batasCheckPoint(rutin,  "03"), null);
+    assert.equal(batasCheckPoint({ ...rutin, tiba: ["09:30"] },  "02"), "09:30");
     assert.equal(jamKeMenit("25:00"), null);
     assert.equal(statusWaktuLogistik("09:30", "09:30"), "Tepat");
     assert.equal(statusWaktuLogistik("09:31", "09:30"), "Telat");

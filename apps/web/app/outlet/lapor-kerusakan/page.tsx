@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useAkses } from "../../masuk/sesi";
 import { Input } from "@ssn/ui/components/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Card } from "../../gaya/b/_ui/card";
@@ -18,6 +19,9 @@ import { daftarMaintenance, detailMaintenance, jamMaintenance, laporKerusakan, u
 
 export default function LaporKerusakan() {
   const daftar = useMuatDaftar(daftarMaintenance);
+  const akses = useAkses();
+  const owner = akses.status === "aktif" && akses.peran === "owner";
+  const [outlet, setOutlet] = useState("");
   const [detailId, pilihDetail] = useState("");
   const [lokasi, setLokasi] = useState("Outlet");
   const [aset, setAset] = useState("");
@@ -32,7 +36,9 @@ export default function LaporKerusakan() {
     setSibuk(true);
     setPesan(undefined);
     try {
-      await laporKerusakan({ lokasi, aset, deskripsi, foto: await unggahFotoMaintenance(foto) });
+      await laporKerusakan({
+        lokasi, aset, deskripsi, outlet_id: owner ? outlet : undefined, foto: await unggahFotoMaintenance(foto),
+      });
       setAset(""); setDeskripsi(""); setFoto([]); setLokasi("Outlet"); setPage(1);
       setPesan({ teks: "Laporan kerusakan tersimpan." });
       daftar.segarkan();
@@ -41,11 +47,17 @@ export default function LaporKerusakan() {
     } finally { setSibuk(false); }
   }
   if (detailId) return <Rincian id={detailId} kembali={() => pilihDetail("")} />;
-  return <div className={formHalaman + " min-w-0"}>
+  return <div className={formHalaman + " min-w-0 [--alas-pagination:calc(--spacing(17)+1px+env(safe-area-inset-bottom))] md:[--alas-pagination:calc(--spacing(15)+1px+env(safe-area-inset-bottom))]"}>
     <h1 className="text-2xl font-bold tracking-tight">Lapor kerusakan</h1>
     {daftar.galat && <GalatMuat galat={daftar.galat} coba={daftar.muat} />}
     <Card className={kartuIsian}>
       <form id="lapor-kerusakan" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void simpan(); }}>
+        {owner && <div className="grid gap-2">
+          <label htmlFor="outlet-pelapor">Outlet</label>
+          <Pilihan id="outlet-pelapor" label="Outlet" placeholder="Pilih outlet" value={outlet} disabled={sibuk}
+            ubah={(nilai) => { setOutlet(nilai); setPage(1); }}
+            opsi={(daftar.data?.outlet_pelapor ?? []).map((o) => ({ value: o.id, label: o.nama }))} />
+        </div>}
         <div className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2"><label htmlFor="lokasi-rusak">Lokasi kerusakan</label>
             <Pilihan id="lokasi-rusak" label="Lokasi kerusakan" value={lokasi} ubah={setLokasi} disabled={sibuk}
@@ -66,20 +78,21 @@ export default function LaporKerusakan() {
       </form>
     </Card>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <Card className="flex min-w-0 flex-1 flex-col p-4 md:p-6">
+    <Card data-pagination-dalam-viewport className="flex min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
       <h2 className="font-semibold">Laporan outlet ini</h2>
       <TabelCK judul="Laporan outlet ini" kolom={["Nomor", "Status", "Nama aset", "Lokasi", "Dilaporkan"]} toolbar={null}
         kosong={{ judul: "Belum ada laporan", catatan: "Laporan kerusakan Outlet ini akan muncul di sini.",
           reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}
         cari={<Input type="search" aria-label="Cari laporan kerusakan" placeholder="Cari nomor atau aset"
           value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
-        rows={(daftar.data?.laporan ?? []).filter((r) => (r.nomor + " " + r.aset).toLowerCase().includes(cari.trim().toLowerCase()))
+        rows={(daftar.data?.laporan ?? []).filter((r) => (!owner || r.outlet_id === outlet) &&
+          (r.nomor + " " + r.aset).toLowerCase().includes(cari.trim().toLowerCase()))
           .map((r) => ({ id: r.id, sel: [r.nomor, <StatusLaporan key="status" status={r.status} />, r.aset, r.lokasi, jamMaintenance(r.dibuat)],
             aksi: <AksiBaris nama={r.nomor} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => pilihDetail(r.id) }]} /> }))}
         aksi page={page} setPage={setPage} memuat={!daftar.data && daftar.menyegarkan} />
     </Card>
     <BilahAksi label="Aksi laporan" utama={<TombolAksi aksi="simpan" utama type="submit" form="lapor-kerusakan"
-      disabled={sibuk || !daftar.data || !aset.trim() || !deskripsi.trim() || !foto.length}>Simpan</TombolAksi>} />
+      disabled={sibuk || !daftar.data || (owner && !outlet) || !aset.trim() || !deskripsi.trim() || !foto.length}>Simpan</TombolAksi>} />
   </div>;
 }
 

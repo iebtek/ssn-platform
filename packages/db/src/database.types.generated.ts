@@ -823,6 +823,9 @@ isOneToOne: false
 "hrd_pengambilan_faktur":
 { Args: { "data"?: Json }; Returns: Json
                            },
+"hrd_pengambilan_po":
+{ Args: { "data"?: Json }; Returns: Json
+                           },
 "hrd_pengingat_onboarding":
 { Args: { "data": Json }; Returns: Json
                            },

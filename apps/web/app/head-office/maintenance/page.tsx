@@ -2,7 +2,7 @@
 
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { formatNumber, formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
+import { formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -18,7 +18,7 @@ import { DetailMaintenance } from "./detail";
 import { daftarMaintenance, jamMaintenance, ubahMaintenance, verifikasiMaintenance, type Laporan } from "./data";
 import { StatusLaporan } from "./tampilan";
 
-type Keputusan = { jenis: "Sesuai" | "Belum sesuai" | "Koreksi"; ids: readonly string[]; revisi?: number };
+type Keputusan = { jenis: "Sesuai" | "Belum sesuai" | "Koreksi"; id: string; revisi?: number };
 const tab = ["Perlu verifikasi", "Perlu validasi"] as const;
 
 export default function Maintenance() {
@@ -39,21 +39,20 @@ function LayarMaintenance() {
     setDetail("");
     if (dariLonceng) window.history.replaceState(null, "", location.pathname);
   }
-  const [ids, setIds] = useState<string[]>([]);
   const [dialog, setDialog] = useState<Keputusan>();
   const [pesan, setPesan] = useState("");
   const memuat = !daftar.data && daftar.menyegarkan;
   function berhasil(teks: string) {
-    setDialog(undefined); tutupDetail(); setIds([]); setPesan(teks); daftar.segarkan();
+    setDialog(undefined); tutupDetail(); setPesan(teks); daftar.segarkan();
   }
   function buka(id: string) { setPesan(""); setDetail(id); }
-  function verifikasi(jenis: Keputusan["jenis"], ids: readonly string[], revisi?: number) {
-    setPesan(""); setDialog({ jenis, ids, revisi });
+  function verifikasi(jenis: Keputusan["jenis"], id: string, revisi?: number) {
+    setPesan(""); setDialog({ jenis, id, revisi });
   }
   function tindakan(r: Laporan): TindakanBaris[] {
     if (r.status === "Perlu verifikasi") return [
-      { nama: "Belum sesuai", ikon: ikonAksi.batal, jalankan: () => verifikasi("Belum sesuai", [r.id]) },
-      { nama: "Sesuai", ikon: ikonAksi.setujui, jalankan: () => verifikasi("Sesuai", [r.id]) },
+      { nama: "Belum sesuai", ikon: ikonAksi.batal, jalankan: () => verifikasi("Belum sesuai", r.id) },
+      { nama: "Sesuai", ikon: ikonAksi.setujui, jalankan: () => verifikasi("Sesuai", r.id) },
     ];
     if (r.status === "Perlu validasi") return [{ nama: "Validasi", ikon: ikonAksi.ubah, jalankan: () => buka(r.id) }];
     return [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => buka(r.id) }];
@@ -92,7 +91,7 @@ function LayarMaintenance() {
   return <>
     {detail ? <DetailMaintenance key={detail} id={detail} aturan={daftar.data?.aturan ?? null}
       kembali={tutupDetail} selesai={() => berhasil("Validasi laporan tersimpan.")}
-      pilih={(jenis, r) => verifikasi(jenis, [r.id], r.revisi)} />
+      pilih={(jenis, r) => verifikasi(jenis, r.id, r.revisi)} />
       : <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 [&>section]:shrink-0 has-[>section_[aria-expanded=true]]:min-h-max">
         <h1 className="text-2xl font-bold tracking-tight">Maintenance</h1>
         {pesan && <PesanInduk>{pesan}</PesanInduk>}
@@ -110,10 +109,7 @@ function LayarMaintenance() {
             ...tindakan(r), ...(["Perlu verifikasi", "Perlu validasi"].includes(r.status)
               ? [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => buka(r.id) }] : []),
           ]} />}
-          pilihan={{ ids, onChange: setIds, syarat: "perlu verifikasi", aksi: (dipilih) => <>
-            <TombolAksi aksi="batal" onClick={() => verifikasi("Belum sesuai", dipilih)}>Belum sesuai</TombolAksi>
-            <TombolAksi aksi="setujui" utama onClick={() => verifikasi("Sesuai", dipilih)}>Sesuai</TombolAksi>
-          </> }} />
+          tampilPelaksana />
       </div>}
     {dialog && <Putuskan pilihan={dialog} tutup={() => setDialog(undefined)} selesai={berhasil} />}
   </>;
@@ -128,10 +124,10 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
   const tindakan = pilihan.jenis === "Koreksi" ? "Simpan" : pilihan.jenis;
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent>
-      <DialogHeader><DialogTitle>{pilihan.jenis} · {formatNumber(pilihan.ids.length)} laporan</DialogTitle>
+      <DialogHeader><DialogTitle>{pilihan.jenis} · 1 laporan</DialogTitle>
         <DialogDescription>{pilihan.jenis === "Koreksi" ? "Pilih status akhir dan isi alasan."
-          : pilihan.jenis === "Belum sesuai" ? "Alasan berlaku untuk semua laporan yang dipilih."
-            : "Tandai hasil kerja pada laporan terpilih sebagai terverifikasi."}</DialogDescription>
+          : pilihan.jenis === "Belum sesuai" ? "Isi alasan hasil pengerjaan perlu diperbaiki."
+            : "Tandai hasil kerja ini sebagai terverifikasi."}</DialogDescription>
       </DialogHeader>
       {pilihan.jenis === "Koreksi" && <Pilihan label="Status akhir" value={koreksi} ubah={setKoreksi}
         placeholder="Pilih status akhir" disabled={sibuk}
@@ -148,9 +144,9 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
           onClick={async () => {
             setSibuk(true); setGalat("");
             try {
-              if (pilihan.jenis === "Koreksi") await ubahMaintenance({ aksi: "koreksi", id: pilihan.ids[0],
+              if (pilihan.jenis === "Koreksi") await ubahMaintenance({ aksi: "koreksi", id: pilihan.id,
                 revisi: pilihan.revisi, koreksi, catatan: alasan });
-              else await verifikasiMaintenance(pilihan.ids, pilihan.jenis, alasan);
+              else await verifikasiMaintenance([pilihan.id], pilihan.jenis, alasan);
               selesai(pilihan.jenis === "Koreksi" ? "Koreksi tersimpan."
                 : pilihan.jenis === "Sesuai" ? "Verifikasi tersimpan." : "Laporan dikembalikan ke pelaksana.");
             } catch (error) { setGalat(error instanceof Error ? error.message : "Aksi belum berhasil."); }

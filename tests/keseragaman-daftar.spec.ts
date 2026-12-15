@@ -131,10 +131,10 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
         } else {
           await expect(pagination).toBeVisible();
           const jarak = await pagination.evaluate((nav) => {
-            // Kartu aplikasi bisa bergulir. Ukur dasar isinya, termasuk bagian di bawah viewport.
             let kartu = nav.parentElement;
             while (kartu && getComputedStyle(kartu).overflowY !== "auto") kartu = kartu.parentElement;
             if (!kartu) throw new Error("Wadah gulir kartu halaman tidak ditemukan.");
+            // Ukur dasar konten tanpa menggulir agar regresi posisi lengket tetap terlihat.
             const dasar = kartu.getBoundingClientRect().top + kartu.scrollHeight - kartu.scrollTop;
             return dasar - nav.getBoundingClientRect().bottom;
           });

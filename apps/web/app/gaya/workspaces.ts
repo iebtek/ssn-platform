@@ -53,7 +53,7 @@ export const headOffice: Workspace = {
     },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
-    { name: "Logistik", children: ["CheckPoint", "Ambil barang", "Laporan CheckPoint", "Atur rute"] },
+    { name: "Logistik", children: ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", menuSeblakBerkah] },
   ],
 };
@@ -69,6 +69,7 @@ export function menuPath(space: Workspace, name: string) {
   }
   if (space.slug === headOffice.slug && name === "Beranda HRD") return "/head-office/dashboard-hrd/";
   if (space.slug === headOffice.slug && name === menuPenyesuaian) return "/head-office/tunjangan-penyesuaian/";
+  if (space.slug === headOffice.slug && name === "Checkpoint Logistik") return alamatCheckPoint;
   return "/" + space.slug + "/" + slug(name) + "/";
 }
 export function namaMenuGrup(group: MenuGroup): string[] {
@@ -123,6 +124,7 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
 
 export const alamatCheckPointLama = "/head-office/checkpoint-logistik/";
 export const alamatCheckPoint = "/head-office/checkpoint/";
+export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
@@ -130,7 +132,8 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
   const team = pengelola || teamOutlet || crew ? {
     ...outlet,
-    groups: outlet.groups.filter((g) => crew || !["Absensi", "Pengajuan", "Lapor kerusakan"].includes(g.name))
+    groups: outlet.groups.filter((g) => crew || (g.name === "Lapor kerusakan"
+      ? peran === "owner" : !["Absensi", "Pengajuan"].includes(g.name)))
       .map((g) => g.name === "Pengajuan" && !bolehKompensasi
         ? { ...g, children: g.children?.filter((nama) => nama !== "Kompensasi") } : g),
   } : { ...outlet, groups: outlet.groups.filter((g) => g.name === "Data diri") };
@@ -151,8 +154,10 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
           ...subgroup, children: subgroup.children.filter((nama) => nama !== menuPenyesuaian),
         })) };
       }
-      if (g.name === "Maintenance") return { ...g, children: [semua ? "Maintenance" : "Tugas maintenance"] };
-      if (g.name === "Logistik" && !semua) return { ...g, children: ["CheckPoint", "Ambil barang"] };
+      if (g.name === "Maintenance" && peran !== "owner") {
+        return { ...g, children: [peran === "manager" ? "Maintenance" : "Tugas maintenance"] };
+      }
+      if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik"] };
       if (g.name === "Finance")
         return { ...g, children: g.children?.filter((nama) => {
           if (nama === menuSeblakBerkah) return bolehKelolaSeblakBerkah(peran);

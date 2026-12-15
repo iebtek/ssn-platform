@@ -12,20 +12,20 @@ import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { RentangTanggal } from "../../central-kitchen/_bersama/rentang-tanggal";
-import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import type { BarangAmbil } from "../../central-kitchen/faktur-pembelian/pengambilan";
-import { BuktiLogistik, bucketFotoLogistik, unggahBuktiLogistik, type GPSLogistik } from "../checkpoint/bukti";
+import { bacaLokasiLogistik, BuktiLogistik, bucketFotoLogistik, unggahBuktiLogistik, type PosisiLogistik } from "../checkpoint/bukti";
 import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
 
 type Ambil = {
-  id: string; nomor: string; tanggal: string; supplier: string | null; barang: BarangAmbil[];
+  id: string; po_id: string | null; nomor: string; tanggal: string; supplier: string | null; barang: BarangAmbil[];
   tujuan: string; antar_ke: string; catatan: string; status: string; status_sistem: string;
   boleh_lapor: boolean; boleh_koreksi: boolean;
   hasil: string | null; alasan: string | null; keterangan: string | null; dilaporkan_pada: string | null;
   di_luar_jadwal: boolean; foto: string | null; lintang: number | null; bujur: number | null;
-  alasan_koreksi: string | null;
+  alasan_koreksi: string | null; alasan_lokasi: string | null;
 };
 type DaftarAmbil = { hari_ini: string; koreksi: boolean; lapor: boolean; daftar: Ambil[] };
 type Mode = "Sudah diambil" | "Tidak bisa diambil" | "Koreksi" | "Barang";
@@ -46,7 +46,8 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
   item: Ambil; mode: Mode; hariIni: string; tutup: () => void; selesai: (pesan: string) => void;
 }) {
   const [foto,setFoto] = useState<Blob | null>(null);
-  const [gps,setGps] = useState<GPSLogistik>(null);
+  const [perluAlasanLokasi,setPerluAlasanLokasi] = useState(false);
+  const [alasanLokasi,setAlasanLokasi] = useState("");
   const [alasan,setAlasan] = useState("");
   const [keterangan,setKeterangan] = useState("");
   const [akhir,setAkhir] = useState("");
@@ -56,15 +57,21 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
   const [tautan,setTautan] = useState("");
   const bedaHari = item.tanggal !== hariIni;
   const laporan = mode === "Sudah diambil" || mode === "Tidak bisa diambil";
-  const posisi = gps === "gagal" ? null : gps;
   const siap = mode === "Koreksi" ? akhir && keterangan.trim() :
-    (!bedaHari || konfirmasi) && (mode === "Sudah diambil" ? foto && posisi : alasan && (foto || posisi));
-  async function simpan() {
+    (!bedaHari || konfirmasi) && (mode === "Sudah diambil" ? !!foto : !!alasan);
+  async function simpan(pakaiAlasan = false) {
+    if (sibuk) return;
     setSibuk(true); setGalat("");
     try {
       if (mode === "Koreksi") {
-        await rpcLogistik("hrd_koreksi_ambil",{id:item.id,koreksi:akhir,alasan:keterangan});
+        await rpcLogistik("hrd_koreksi_ambil",{id:item.id,dari_po:!!item.po_id,koreksi:akhir,alasan:keterangan});
         selesai("Koreksi pengambilan tersimpan.");
+        return;
+      }
+      const posisi: PosisiLogistik | null = pakaiAlasan ? null : await bacaLokasiLogistik();
+      if (!posisi && item.po_id && !pakaiAlasan) { setPerluAlasanLokasi(true); return; }
+      if (!posisi && !item.po_id && (mode === "Sudah diambil" || !foto)) {
+        setGalat(mode === "Sudah diambil" ? "Tambahkan foto dan lokasi." : "Tambahkan foto atau lokasi.");
         return;
       }
       let fotoId: string | undefined;
@@ -74,12 +81,27 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
         fotoId=crypto.randomUUID();
         await unggahBuktiLogistik(data.session.user.id,fotoId,foto);
       }
-      await rpcLogistik("hrd_lapor_ambil",{ id:item.id,hasil:mode,alasan,keterangan,foto_id:fotoId,
+      await rpcLogistik("hrd_lapor_ambil",{ id:item.id,dari_po:!!item.po_id,hasil:mode,alasan,keterangan,foto_id:fotoId,alasan_lokasi:pakaiAlasan ? alasanLokasi : undefined,
         lintang:posisi?.lintang,bujur:posisi?.bujur,konfirmasi_tanggal:konfirmasi });
       selesai(mode === "Sudah diambil" ? "Pengambilan tersimpan." : "Laporan menunggu konfirmasi Purchasing.");
     } catch (e) { setGalat(pesanLogistik(e)); }
     finally { setSibuk(false); }
   }
+
+  if (perluAlasanLokasi) return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) setPerluAlasanLokasi(false); }}>
+    <DialogContent showCloseButton={false}>
+      <DialogHeader><DialogTitle>Lokasi tidak terbaca</DialogTitle>
+        <DialogDescription>Isi alasan untuk mengirim laporan dengan tanda Perlu dicek.</DialogDescription></DialogHeader>
+      <label className="grid gap-1 text-sm">Alasan lokasi
+        <Textarea maxLength={500} value={alasanLokasi} disabled={sibuk} onChange={(e) => setAlasanLokasi(e.target.value)} />
+      </label>
+      {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
+      <DialogFooter>
+        <TombolAksi aksi="batal" disabled={sibuk} onClick={() => setPerluAlasanLokasi(false)}>Batal</TombolAksi>
+        <TombolAksi aksi="kirim" utama disabled={sibuk || !alasanLokasi.trim()} onClick={() => void simpan(true)}>Kirim</TombolAksi>
+      </DialogFooter>
+    </DialogContent>
+  </Dialog>;
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
     <DialogContent showCloseButton={mode === "Barang"} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
@@ -106,13 +128,17 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
         {mode !== "Barang" && <label className="grid gap-1 text-sm">{mode === "Koreksi" ? "Alasan koreksi (wajib)" : "Keterangan"}
           <Textarea disabled={sibuk} maxLength={500} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
         </label>}
-        {laporan && <BuktiLogistik label={mode === "Sudah diambil" ? "Foto barang" : "Foto bukti"} foto={foto} aturFoto={setFoto}
-          gps={gps} aturGps={setGps} galat={setGalat} sibuk={sibuk} />}
+        {laporan && <>
+          <BuktiLogistik label={mode === "Sudah diambil" ? "Foto barang" : "Foto bukti"} foto={foto} aturFoto={setFoto}
+            galat={setGalat} sibuk={sibuk} />
+          <p className="text-sm text-muted-foreground">Lokasi diambil otomatis saat dikirim.</p>
+        </>}
         {mode === "Barang" && <>
           {item.catatan && <p className="whitespace-pre-wrap break-words text-sm">{item.catatan}</p>}
           {item.hasil && <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
             <dt>Hasil</dt><dd>{item.hasil}{item.di_luar_jadwal && " · Di luar jadwal"}</dd>
             {item.alasan && <><dt>Alasan</dt><dd>{item.alasan}</dd></>}
+            {item.alasan_lokasi && <><dt>Alasan lokasi</dt><dd className="break-words">{item.alasan_lokasi}</dd></>}
             {item.keterangan && <><dt>Keterangan</dt><dd className="break-words">{item.keterangan}</dd></>}
             {item.dilaporkan_pada && <><dt>Dilaporkan</dt><dd>{waktu.format(new Date(item.dilaporkan_pada))}</dd></>}
             {item.lintang !== null && item.bujur !== null && <><dt>Lokasi</dt><dd>{item.lintang}, {item.bujur}</dd></>}
@@ -136,7 +162,7 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
   </Dialog>;
 }
 
-export default function LayarAmbilBarang() {
+export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: string }) {
   const hasil = useMuatDaftar(ambil);
   const [pilih,setPilih] = useState<{ item: Ambil; mode: Mode }>();
   const [page,setPage] = useState(1);
@@ -145,34 +171,45 @@ export default function LayarAmbilBarang() {
   const [status,setStatus] = useState<string[]>([]);
   const [periode,setPeriode] = useState<[string,string]>(["",""]);
   const [pesan,setPesan] = useState("");
+  const [fokusDitutup, setFokusDitutup] = useState("");
   const semua = hasil.data?.daftar ?? [];
+  const dituju = !catat && fokus && fokusDitutup !== fokus ? semua.find((item) => item.id === fokus) : undefined;
+  const dialog = pilih ?? (dituju ? { item: dituju, mode: "Barang" as const } : undefined);
+  function tutup() {
+    setPilih(undefined);
+    if (fokus) setFokusDitutup(fokus);
+  }
   const buka = (item: Ambil, mode: Mode) => { setPesan(""); setPilih({item,mode}); };
   const lokasi = (item: Ambil) => item.tujuan === "lain" ? "Alamat lain" : item.antar_ke;
-  const rows = semua.filter((item) => (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
-    (!tujuan.length || tujuan.includes(lokasi(item))) && (!status.length || status.includes(item.status)) &&
+  const hariIni = hasil.data?.hari_ini;
+  const rows = semua.filter((item) => (!catat || item.tanggal === hariIni ||
+    (!!hariIni && item.tanggal < hariIni && !item.hasil && item.boleh_lapor)) && (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
+    (!tujuan.length || tujuan.includes(lokasi(item))) && (!status.length || status.includes(item.status) || (!!item.alasan_lokasi && status.includes("Perlu dicek"))) &&
     (!periode[0] || item.tanggal >= periode[0]) && (!periode[1] || item.tanggal <= periode[1]));
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-    <h1 className={judulHalaman}>Ambil barang</h1>
+  return <section data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <h2 className="font-semibold">{catat ? "Ambil barang" : "Riwayat ambil barang"}</h2>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
-    <TabelCK judul="Ambil barang" page={page} setPage={setPage} aksi
-      kosong={{ judul: "Belum ada pengambilan barang", catatan: "Jadwal pengambilan barang dari Supplier akan muncul di sini.",
+    <TabelCK judul={catat ? "Ambil barang" : "Riwayat ambil barang"} page={page} setPage={setPage} aksi
+      kosong={{ judul: catat ? "Tidak ada tugas ambil barang hari ini" : "Belum ada pengambilan barang", catatan: "Jadwal pengambilan barang dari Supplier akan muncul di sini.",
         reset: !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]) && (() => {
           setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1);
         }) }}
-      kolom={["Faktur","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
+      kolom={["Dokumen","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
       memuat={!hasil.data && hasil.menyegarkan} menyegarkan={!!hasil.data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
-      cari={<Input type="search" aria-label="Cari faktur atau supplier" placeholder="Cari faktur atau supplier…" value={cari}
+      cari={<Input type="search" aria-label="Cari PO, faktur, atau supplier" placeholder="Cari PO, faktur, atau supplier…" value={cari}
         onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
-      toolbar={<>
-        <RentangTanggal nilai={periode} ubah={(mulai,sampai) => { setPeriode([mulai,sampai]); setPage(1); }} />
+      toolbar={catat ? null : <>
+        <RentangTanggal labelFilter="Periode" nilai={periode} ubah={(mulai,sampai) => { setPeriode([mulai,sampai]); setPage(1); }} />
         <ProductFilter label="Tujuan" values={[...new Set(semua.map(lokasi))]} selected={tujuan}
           onChange={(v) => { setTujuan(v); setPage(1); }} />
-        <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi","Perlu atur ulang",...statusAkhir]} selected={status}
-          statusBaris={semua.map(({status}) => status)} onChange={(v) => { setStatus(v); setPage(1); }} />
+        <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi","Perlu atur ulang","Perlu dicek",...statusAkhir]} selected={status}
+          statusBaris={semua.flatMap((item) => item.alasan_lokasi ? [item.status, "Perlu dicek"] : [item.status])} onChange={(v) => { setStatus(v); setPage(1); }} />
       </>}
       rows={rows.map((item) => ({ id:item.id, sel:[
-        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{item.nomor}</TeksSel>,statusAmbil(item.status),
+        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{item.nomor}</TeksSel>,<span key="status" className="inline-flex items-center gap-1">
+          {statusAmbil(item.status)}{item.alasan_lokasi && <Status nilai="Perlu dicek" />}
+        </span>,
         <TeksSel key="supplier" bukaSaatDiketuk>{item.supplier ?? "—"}</TeksSel>,
         <div key="barang" className="grid min-w-40 gap-1">
           {item.barang.slice(0,2).map((b,i) => <TeksSel key={i} bukaSaatDiketuk>{namaBarang(b)}</TeksSel>)}
@@ -181,17 +218,18 @@ export default function LayarAmbilBarang() {
         </div>,formatTanggal(item.tanggal),
         <TeksSel key="tujuan" bukaSaatDiketuk>{item.antar_ke}</TeksSel>],
         aksi:<AksiBaris nama={item.nomor} jumlahMaks={2} tindakan={
-          hasil.data?.lapor && item.boleh_lapor ? [
+          catat && hasil.data?.lapor && item.boleh_lapor ? [
             { nama:"Sudah diambil",ikon:ikonAksi.setujui,jalankan:() => buka(item,"Sudah diambil") },
             { nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") },
           ] : [
             { nama:"Lihat barang dan bukti",ikon:ikonAksi.lihat,jalankan:() => buka(item,"Barang") },
-            ...(hasil.data?.koreksi && item.boleh_koreksi
+            // Koreksi hanya di tab Pantau (V3); tab Catat hanya untuk melapor dan melihat.
+            ...(!catat && hasil.data?.koreksi && item.boleh_koreksi
               ? [{ nama:"Koreksi",ikon:ikonAksi.ubah,jalankan:() => buka(item,"Koreksi") }] : []),
           ]
         } />,
       }))} />
-    {pilih && hasil.data && <DialogAmbil {...pilih} hariIni={hasil.data.hari_ini} tutup={() => setPilih(undefined)}
-      selesai={(v) => { setPesan(v); setPilih(undefined); hasil.segarkan(); }} />}
+    {dialog && hasil.data && <DialogAmbil key={dialog.item.id + dialog.mode} {...dialog} hariIni={hasil.data.hari_ini} tutup={tutup}
+      selesai={(v) => { setPesan(v); tutup(); hasil.segarkan(); }} />}
   </section>;
 }

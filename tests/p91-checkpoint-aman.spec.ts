@@ -1,0 +1,224 @@
+import { randomUUID } from "node:crypto";
+import { expect, test, type Page } from "@playwright/test";
+import { buktiVisualP91 } from "./p91-bukti-visual";
+import { fotoP91 } from "./p91-lokal";
+import { storagePeran } from "./local-auth.mjs";
+
+const checkpoint = "/head-office/checkpoint/";
+const storage = "**/storage/v1/object/hrd-logistik/**";
+const catat = "**/rpc/hrd_catat_checkpoint";
+const tanggal = "2026-12-14";
+const sekarang = tanggal + "T01:46:00Z";
+const lokasi = ["01", "02", "03"].map((id) => ({ id, nama: "Outlet Uji " + id, lintang: 0, bujur: 0, radius_meter: 100 }));
+const pilihan = (page: Page) => page.getByRole("combobox", { name: "Outlet tujuan" });
+const isi = (page: Page) => page.getByRole("textbox", { name: "Keterangan (tidak wajib)" });
+const foto = (page: Page) => page.getByLabel("Foto tiba", { exact: true });
+const alasan = (page: Page) => page.getByRole("dialog", { name: "Lokasi tidak terbaca" });
+const kirim = (page: Page) => alasan(page).getByRole("button", { name: "Kirim", exact: true });
+
+async function buka(page: Page, dibaca?: () => void) {
+  await page.clock.setFixedTime(new Date(sekarang));
+  await page.route("**/rpc/hrd_checkpoint_hari", (r) => { dibaca?.(); return r.fulfill({ json: {
+    sekarang, tanggal, boleh_catat: true, rute: { outlet: ["01", "02"], tiba: ["09:30", "12:30"] }, lokasi, catatan: [],
+  } }); });
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, "onLine", { configurable: true, get: () => sessionStorage.getItem("uji-offline") !== "ya" });
+    navigator.geolocation.getCurrentPosition = (_sukses, gagal) => gagal?.({
+      code: 1, message: "GPS uji", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3,
+    });
+  });
+  await page.goto(checkpoint);
+  await expect(pilihan(page)).toContainText("01-Outlet Uji 01");
+}
+
+async function siap(page: Page) {
+  await foto(page).setInputFiles(fotoP91);
+  await isi(page).fill("Keterangan khusus tujuan A");
+  await page.getByRole("button", { name: "Catat tiba", exact: true }).click();
+  await alasan(page).getByRole("textbox", { name: "Alasan lokasi" }).fill("Izin lokasi ditolak pada uji");
+}
+
+async function online(page: Page, aktif: boolean) {
+  await page.evaluate((nyala) => {
+    sessionStorage.setItem("uji-offline", nyala ? "tidak" : "ya");
+    window.dispatchEvent(new Event(nyala ? "online" : "offline"));
+  }, aktif);
+}
+
+async function taruhAntrean(page: Page, akun: string, id: string, outlet: string) {
+  await page.evaluate(({ akun, id, outlet, waktuHP }) => new Promise<void>((resolve, reject) => {
+    const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
+    buka.onerror = () => reject(buka.error);
+    buka.onsuccess = () => {
+      const db = buka.result, tx = db.transaction("checkpoint", "readwrite");
+      tx.objectStore("checkpoint").put({ akun, id, waktuHP, offline: true, jenis: "Tiba", outlet_id: outlet,
+        lintang: 0, bujur: 0, akurasi: 10, alasan_lokasi: "", penyebab_telat: "", keterangan: "Antrean lama",
+        foto: new Uint8Array([255, 216, 255, 217]).buffer });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  }), { akun, id, outlet, waktuHP: Date.parse(sekarang) });
+}
+
+test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+test("bukti A aman di antrean saat unggah gagal dan isian B tetap kosong", async ({ page }, info) => {
+  await page.route(storage, (r) => r.fulfill({ status: 500, json: { message: "Unggah uji gagal" } }));
+  await buka(page);
+  await siap(page);
+  await kirim(page).click();
+  await expect(page.getByText("Foto belum bisa diunggah. Coba lagi.", { exact: true })).toBeVisible();
+  await expect(pilihan(page)).toContainText("02-Outlet Uji 02");
+  await expect(isi(page)).toHaveValue("");
+  await expect(page.getByText("Foto siap dikirim. Ganti foto", { exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Catat tiba", exact: true })).toBeDisabled();
+  await buktiVisualP91(page, info, "checkpoint-unggah-gagal");
+  const a = page.getByRole("list", { name: "Rute hari ini" }).getByRole("button", { name: "01-Outlet Uji 01", exact: true });
+  await a.click();
+  const detail = page.getByRole("dialog", { name: "01-Outlet Uji 01", exact: true });
+  await expect(detail.getByText("Keterangan khusus tujuan A", { exact: true })).toBeVisible();
+  await expect(detail.getByText("Izin lokasi ditolak pada uji", { exact: true })).toBeVisible();
+  await detail.getByRole("button", { name: "Siapkan foto bukti" }).click();
+  await expect(detail.getByRole("link", { name: "Buka foto bukti" })).toHaveAttribute("href", /^blob:/);
+});
+
+test("kompresi yang selesai setelah pindah tujuan tidak mengisi foto B", async ({ page }) => {
+  await buka(page);
+  await page.evaluate(() => {
+    const asli = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...args) {
+      const pulihkan = () => asli.call(this, (hasil) => {
+        callback(hasil);
+        document.documentElement.dataset.kompresi = "selesai";
+      }, ...args);
+      window.addEventListener("lepas-kompresi", pulihkan, { once: true });
+      document.documentElement.dataset.kompresi = "menunggu";
+    };
+  });
+  await foto(page).setInputFiles(fotoP91);
+  await expect(page.locator("html")).toHaveAttribute("data-kompresi", "menunggu");
+  await pilihan(page).click();
+  await page.getByRole("option", { name: "02-Outlet Uji 02", exact: true }).click();
+  await page.evaluate(() => window.dispatchEvent(new Event("lepas-kompresi")));
+  await expect(page.locator("html")).toHaveAttribute("data-kompresi", "selesai");
+  await expect(page.getByText("Ambil foto bukti terlebih dahulu.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Foto siap dikirim. Ganti foto", { exact: true })).toHaveCount(0);
+});
+
+test("alasan tetap aman saat antrean lama mulai sinkron dan simpan lokal sempat gagal", async ({ browser }, info) => {
+  const akun = await storagePeran("owner");
+  const sesi = JSON.parse(akun.origins[0].localStorage[0].value);
+  const page = await browser.newPage({ ...info.project.use, storageState: akun });
+  const id = randomUUID();
+  let lepas!: () => void;
+  const tahan = new Promise<void>((resolve) => { lepas = resolve; });
+  const kiriman: { id: string; outlet_id: string; keterangan: string; alasan_lokasi: string }[] = [];
+  try {
+    await page.route(storage, (r) => r.fulfill({ json: { Key: "uji" } }));
+    await page.route(catat, async (r) => {
+      const data = r.request().postDataJSON().data;
+      kiriman.push(data);
+      if (data.id === id) await tahan;
+      await r.fulfill({ json: { id: data.id } });
+    });
+    await buka(page);
+    await online(page, false);
+    await taruhAntrean(page, sesi.user.id, id, "03");
+    await foto(page).setInputFiles(fotoP91);
+    await isi(page).fill("Keterangan khusus tujuan A");
+    await page.getByRole("button", { name: "Simpan di perangkat", exact: true }).click();
+    const alasanIsian = alasan(page).getByRole("textbox", { name: "Alasan lokasi" });
+    await alasanIsian.fill("Izin lokasi ditolak pada uji");
+    await online(page, true);
+    await page.evaluate(() => {
+      const asli = IDBObjectStore.prototype.put;
+      IDBObjectStore.prototype.put = function (nilai, key) {
+        if (this.name === "checkpoint" && nilai.outlet_id === "01") {
+          IDBObjectStore.prototype.put = asli;
+          throw new Error("Penyimpanan perangkat gagal pada uji");
+        }
+        return asli.call(this, nilai, key);
+      };
+    });
+    await kirim(page).click();
+    await expect(alasanIsian).toHaveValue("Izin lokasi ditolak pada uji");
+    await expect(alasan(page).getByRole("alert")).toBeVisible();
+    // Dialog modal menyembunyikan latar dari pohon aksesibilitas, jadi isian latar dicari dengan includeHidden.
+    await expect(page.getByRole("textbox", { name: "Keterangan (tidak wajib)", includeHidden: true })).toHaveValue("Keterangan khusus tujuan A");
+    await buktiVisualP91(page, info, "checkpoint-alasan-tersimpan");
+    lepas();
+    await kirim(page).click();
+    await expect(alasan(page)).toHaveCount(0);
+    await expect.poll(() => kiriman.filter((x) => x.outlet_id === "01")).toMatchObject([
+      { outlet_id: "01", keterangan: "Keterangan khusus tujuan A", alasan_lokasi: "Izin lokasi ditolak pada uji" },
+    ]);
+    // Antrean lama dilanjutkan sesudah kiriman baru selesai, tepat satu kali.
+    await expect.poll(() => kiriman.filter((x) => x.id === id).length).toBe(1);
+  } finally {
+    lepas();
+    await page.context().close();
+  }
+});
+
+test("penolakan duplikat dari antrean menyegarkan data server tanpa muat ulang", async ({ browser }, info) => {
+  const akun = await storagePeran("owner");
+  const sesi = JSON.parse(akun.origins[0].localStorage[0].value);
+  const page = await browser.newPage({ ...info.project.use, storageState: akun });
+  let pembacaan = 0;
+  try {
+    await page.route(storage, (r) => r.fulfill({ json: { Key: "uji" } }));
+    await page.route(catat, (r) => r.fulfill({ json: { penolakan: "Checkpoint untuk lokasi ini sudah dicatat." } }));
+    await buka(page, () => { pembacaan++; });
+    expect(pembacaan).toBe(1);
+    await online(page, false);
+    await taruhAntrean(page, sesi.user.id, randomUUID(), "03");
+    await online(page, true);
+    await expect.poll(() => pembacaan).toBeGreaterThan(1);
+  } finally {
+    await page.context().close();
+  }
+});
+
+test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", async ({ browser }, info) => {
+  const akun = await storagePeran("owner");
+  const sesi = JSON.parse(akun.origins[0].localStorage[0].value);
+  const page = await browser.newPage({ ...info.project.use, storageState: akun });
+  const id = randomUUID();
+  let lepas!: () => void;
+  const tahan = new Promise<void>((resolve) => { lepas = resolve; });
+  const kiriman: { id: string; outlet_id: string; alasan_lokasi: string }[] = [];
+  try {
+    await page.route(storage, (r) => r.fulfill({ json: { Key: "uji" } }));
+    await page.route(catat, async (r) => {
+      const data = r.request().postDataJSON().data;
+      kiriman.push(data);
+      if (data.id === id) await tahan;
+      await r.fulfill({ json: { id: data.id } });
+    });
+    await buka(page);
+    await online(page, false);
+    await taruhAntrean(page, sesi.user.id, id, "03");
+    await online(page, true);
+    await expect.poll(() => kiriman.filter((x) => x.id === id).length).toBe(1);
+    await foto(page).setInputFiles(fotoP91);
+    await isi(page).fill("Keterangan khusus tujuan A");
+    const catatTiba = page.getByRole("button", { name: "Catat tiba", exact: true });
+    await catatTiba.click();
+    await expect(page.getByText("Antrean perangkat sedang dikirim. Coba lagi sebentar.", { exact: true })).toBeVisible();
+    await expect(isi(page)).toHaveValue("Keterangan khusus tujuan A");
+    await expect(alasan(page)).toHaveCount(0);
+    expect(kiriman.filter((x) => x.outlet_id === "01")).toHaveLength(0);
+    await buktiVisualP91(page, info, "checkpoint-antrean-sedang-dikirim");
+    lepas();
+    await expect(async () => {
+      await catatTiba.click();
+      await expect(alasan(page)).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await alasan(page).getByRole("textbox", { name: "Alasan lokasi" }).fill("Izin lokasi ditolak pada uji");
+    await kirim(page).click();
+    await expect.poll(() => kiriman.filter((x) => x.outlet_id === "01").length).toBe(1);
+  } finally {
+    lepas();
+    await page.context().close();
+  }
+});

@@ -1,0 +1,704 @@
+{
+  "sebelum": [
+    {
+      "profil": "chromium-360",
+      "hasil": "failed",
+      "width": 360,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 32,
+            "top": 303,
+            "right": 174,
+            "bottom": 339,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": {
+            "left": 138,
+            "top": 305,
+            "right": 170,
+            "bottom": 337,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 186,
+            "top": 303,
+            "right": 328,
+            "bottom": 339,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": {
+            "left": 292,
+            "top": 305,
+            "right": 324,
+            "bottom": 337,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 32,
+            "top": 395,
+            "right": 174,
+            "bottom": 427,
+            "height": 32
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 186,
+            "top": 395,
+            "right": 328,
+            "bottom": 427,
+            "height": 32
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": null
+        }
+      ]
+    },
+    {
+      "profil": "chromium-1280",
+      "hasil": "failed",
+      "width": 1280,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 464,
+            "top": 267,
+            "right": 634,
+            "bottom": 303,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 171,
+            "right": 816,
+            "bottom": 577
+          },
+          "pemicu": {
+            "left": 598,
+            "top": 269,
+            "right": 630,
+            "bottom": 301,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 646,
+            "top": 267,
+            "right": 816,
+            "bottom": 303,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 171,
+            "right": 816,
+            "bottom": 577
+          },
+          "pemicu": {
+            "left": 780,
+            "top": 269,
+            "right": 812,
+            "bottom": 301,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 464,
+            "top": 359,
+            "right": 634,
+            "bottom": 391,
+            "height": 32
+          },
+          "batas": {
+            "left": 464,
+            "top": 171,
+            "right": 816,
+            "bottom": 577
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 646,
+            "top": 359,
+            "right": 816,
+            "bottom": 391,
+            "height": 32
+          },
+          "batas": {
+            "left": 464,
+            "top": 171,
+            "right": 816,
+            "bottom": 577
+          },
+          "pemicu": null
+        }
+      ]
+    },
+    {
+      "profil": "webkit-360",
+      "hasil": "failed",
+      "width": 360,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 32,
+            "top": 303,
+            "right": 174,
+            "bottom": 339,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": {
+            "left": 138,
+            "top": 305,
+            "right": 170,
+            "bottom": 337,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 186,
+            "top": 303,
+            "right": 328,
+            "bottom": 339,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": {
+            "left": 292,
+            "top": 305,
+            "right": 324,
+            "bottom": 337,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 32,
+            "top": 395,
+            "right": 174,
+            "bottom": 427,
+            "height": 32
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 186,
+            "top": 395,
+            "right": 328,
+            "bottom": 427,
+            "height": 32
+          },
+          "batas": {
+            "left": 32,
+            "top": 207,
+            "right": 328,
+            "bottom": 613
+          },
+          "pemicu": null
+        }
+      ]
+    }
+  ],
+  "sesudah": [
+    {
+      "profil": "chromium-360",
+      "hasil": "passed",
+      "width": 360,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 32,
+            "top": 301,
+            "right": 174,
+            "bottom": 337,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": {
+            "left": 138,
+            "top": 303,
+            "right": 170,
+            "bottom": 335,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 186,
+            "top": 301,
+            "right": 328,
+            "bottom": 337,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": {
+            "left": 292,
+            "top": 303,
+            "right": 324,
+            "bottom": 335,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 32,
+            "top": 393,
+            "right": 174,
+            "bottom": 429,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 186,
+            "top": 393,
+            "right": 328,
+            "bottom": 429,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": null
+        }
+      ]
+    },
+    {
+      "profil": "chromium-1280",
+      "hasil": "passed",
+      "width": 1280,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 464,
+            "top": 265,
+            "right": 634,
+            "bottom": 301,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": {
+            "left": 598,
+            "top": 267,
+            "right": 630,
+            "bottom": 299,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 646,
+            "top": 265,
+            "right": 816,
+            "bottom": 301,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": {
+            "left": 780,
+            "top": 267,
+            "right": 812,
+            "bottom": 299,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 464,
+            "top": 357,
+            "right": 634,
+            "bottom": 393,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 646,
+            "top": 357,
+            "right": 816,
+            "bottom": 393,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": null
+        }
+      ]
+    },
+    {
+      "profil": "webkit-360",
+      "hasil": "passed",
+      "width": 360,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 32,
+            "top": 301,
+            "right": 174,
+            "bottom": 337,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": {
+            "left": 138,
+            "top": 303,
+            "right": 170,
+            "bottom": 335,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 186,
+            "top": 301,
+            "right": 328,
+            "bottom": 337,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": {
+            "left": 292,
+            "top": 303,
+            "right": 324,
+            "bottom": 335,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 32,
+            "top": 393,
+            "right": 174,
+            "bottom": 429,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 186,
+            "top": 393,
+            "right": 328,
+            "bottom": 429,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": null
+        }
+      ]
+    }
+  ],
+  "simulasi_jam_pulang_turun_12_px": [
+    {
+      "profil": "chromium-360",
+      "hasil": "failed",
+      "width": 360,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 32,
+            "top": 301,
+            "right": 174,
+            "bottom": 337,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": {
+            "left": 138,
+            "top": 303,
+            "right": 170,
+            "bottom": 335,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 186,
+            "top": 313,
+            "right": 328,
+            "bottom": 349,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": {
+            "left": 292,
+            "top": 303,
+            "right": 324,
+            "bottom": 335,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 32,
+            "top": 393,
+            "right": 174,
+            "bottom": 429,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 186,
+            "top": 393,
+            "right": 328,
+            "bottom": 429,
+            "height": 36
+          },
+          "batas": {
+            "left": 32,
+            "top": 205,
+            "right": 328,
+            "bottom": 615
+          },
+          "pemicu": null
+        }
+      ]
+    },
+    {
+      "profil": "chromium-1280",
+      "hasil": "failed",
+      "width": 1280,
+      "ukuran": [
+        {
+          "nama": "Jam masuk",
+          "bidang": {
+            "left": 464,
+            "top": 265,
+            "right": 634,
+            "bottom": 301,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": {
+            "left": 598,
+            "top": 267,
+            "right": 630,
+            "bottom": 299,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Jam pulang",
+          "bidang": {
+            "left": 646,
+            "top": 277,
+            "right": 816,
+            "bottom": 313,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": {
+            "left": 780,
+            "top": 267,
+            "right": 812,
+            "bottom": 299,
+            "height": 32
+          }
+        },
+        {
+          "nama": "Toleransi telat (menit)",
+          "bidang": {
+            "left": 464,
+            "top": 357,
+            "right": 634,
+            "bottom": 393,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": null
+        },
+        {
+          "nama": "Batas pulang cepat (menit)",
+          "bidang": {
+            "left": 646,
+            "top": 357,
+            "right": 816,
+            "bottom": 393,
+            "height": 36
+          },
+          "batas": {
+            "left": 464,
+            "top": 169,
+            "right": 816,
+            "bottom": 579
+          },
+          "pemicu": null
+        }
+      ]
+    }
+  ]
+}

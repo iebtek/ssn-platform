@@ -8,7 +8,7 @@ import { formatNumber } from "@ssn/domain";
 import { AcuanKepalaKartu, gradasiKartuRingkas } from "./kartu-ringkas-hari-ini";
 import { ikonAksi, type JenisTombolAksi } from "./tombol-aksi";
 import styles from "./muat.module.css";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "./tabel-dasar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksKetuk, TeksSel } from "./tabel-dasar";
 
 const tanpaLangganan = () => () => {};
 type TabRingkas = { id: string; label: string; singkat: string; jumlah?: number; isi: ReactNode };
@@ -105,7 +105,26 @@ export function CatatanKartuRingkas({ children, href, aksi }: { children: ReactN
 
 type Baris = {
   id: string; nama: string; tambahanNama?: ReactNode; sel: ReactNode[]; aksi?: ReactNode;
+  aksiNama?: { jalankan: () => void; aktif?: boolean; disabled?: boolean; tampilkanNama?: boolean };
 };
+
+function NamaBaris({ baris, hp, namaSebaris }: { baris: Baris; hp?: boolean; namaSebaris?: boolean }) {
+  const lebarHP = namaSebaris ? "max-w-20" : "max-w-32";
+  const aksi = baris.aksiNama;
+  if (aksi) {
+    const atribut = {
+      "aria-current": aksi.aktif || undefined,
+      onClick: aksi.jalankan,
+      disabled: aksi.disabled,
+      className: "text-left font-semibold underline-offset-4 hover:underline disabled:opacity-50 " +
+        (aksi.aktif ? "text-primary underline" : "text-foreground") +
+        " inline-block truncate align-middle " + (hp ? lebarHP : "max-w-44"),
+    };
+    return aksi.tampilkanNama ? <TeksKetuk {...atribut} teks={baris.nama} />
+      : <button {...atribut} type="button">{baris.nama}</button>;
+  }
+  return <TeksSel className={hp ? lebarHP : undefined} bukaSaatDiketuk={hp || namaSebaris}>{baris.nama}</TeksSel>;
+}
 
 export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP, namaSebaris = false }: {
   judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string; namaSebaris?: boolean;
@@ -127,8 +146,8 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="h-10 bg-card">
           <TableCell className="font-semibold">
             {namaSebaris ? <div className="flex items-center gap-3">
-              <TeksSel bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
-            </div> : <><TeksSel>{row.nama}</TeksSel>{row.tambahanNama}</>}
+              <NamaBaris baris={row} namaSebaris />{row.tambahanNama}
+            </div> : <><NamaBaris baris={row} />{row.tambahanNama}</>}
           </TableCell>
           {row.sel.map((sel, i) => <TableCell key={kolom[i + 1]} angka={kolomAngka?.includes(kolom[i + 1])}>{sel}</TableCell>)}
           {adaAksi && <TableCell className="text-right">{row.aksi}</TableCell>}
@@ -152,7 +171,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">
           <TableCell className="sticky left-0 z-[2] bg-card font-semibold group-hover:bg-muted">
-            <TeksSel className={namaSebaris ? "max-w-20" : "max-w-32"} bukaSaatDiketuk>{row.nama}</TeksSel>{row.tambahanNama}
+            <NamaBaris baris={row} hp namaSebaris={namaSebaris} />{row.tambahanNama}
           </TableCell>
           {indeksHP.slice(1).map((i) => <TableCell key={kolom[i]} angka={!namaSebaris && kolomAngka?.includes(kolom[i])}>
             {row.sel[i - 1]}

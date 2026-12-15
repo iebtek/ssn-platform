@@ -2,7 +2,6 @@ export const hariTahanLogistik = 3 * 24 * 60 * 60 * 1_000;
 
 export type RuteLogistik = {
   outlet: readonly string[];
-  berangkat: string;
   tiba: readonly string[];
 };
 export type JenisPengecualianRute = "Tidak jalan" | "Diganti" | "Tambah rute";
@@ -18,18 +17,51 @@ export function jamKeMenit(jam: string) {
   return pukul * 60 + menit;
 }
 
+export type TujuanRute = { outlet: string; tiba: string };
+
+export function galatTujuanRute(
+  tujuan: readonly TujuanRute[],
+  jadwalLain: readonly (TujuanRute & { tanggal?: string })[] = [],
+  jenisLain: "reguler" | "khusus" = "reguler",
+) {
+  const jadwal = (tanggal?: string) => jenisLain + (tanggal ? " tanggal " + tanggal : "") + ".";
+  const outletTerpakai = new Set<string>();
+  return tujuan.map(({ outlet, tiba }, i) => {
+    const ganda = outletTerpakai.has(outlet);
+    outletTerpakai.add(outlet);
+    if (!outlet) return "Pilih outlet tujuan.";
+    if (ganda) return "Outlet ini sudah dipilih.";
+    const outletBentrok = jadwalLain.find((baris) => baris.outlet === outlet);
+    if (outletBentrok) return "Outlet sudah ada dalam jadwal " + jadwal(outletBentrok.tanggal);
+    if (!tiba) return "Isi jam tiba.";
+    if (jamKeMenit(tiba) === null) return "Isi jam dalam format HH:MM.";
+    const jamBentrok = jadwalLain.find((baris) => baris.tiba === tiba);
+    if (jamBentrok) return "Jam sudah dipakai oleh jadwal " + jadwal(jamBentrok.tanggal);
+    const sebelumnya = tujuan[i - 1]?.tiba;
+    return sebelumnya && jamKeMenit(sebelumnya) !== null && tiba <= sebelumnya
+      ? "Jam tiba harus setelah " + sebelumnya.replace(":", ".") + "." : "";
+  });
+}
+
 export function ruteUntukHari(rutin: RuteLogistik | null, pengecualian?: PengecualianRute): RuteLogistik | null {
   if (!pengecualian) return rutin;
   if (pengecualian.jenis !== "Tambah rute") return null;
   if (!rutin) return pengecualian.rute ?? null;
-  return { ...rutin, outlet: [...new Set([...rutin.outlet, ...pengecualian.outlet])] };
+  const jamPerOutlet = new Map(rutin.outlet.map((outlet, i) => [outlet, rutin.tiba[i] ?? rutin.tiba.at(-1) ?? ""]));
+  const jamKhusus = pengecualian.rute?.tiba;
+  pengecualian.outlet.forEach((outlet, i) => {
+    const eksplisit = jamKhusus?.[i];
+    if (eksplisit != null || !jamPerOutlet.has(outlet)) {
+      jamPerOutlet.set(outlet, eksplisit ?? jamKhusus?.at(-1) ?? rutin.tiba.at(-1) ?? "");
+    }
+  });
+  return { outlet: [...jamPerOutlet.keys()], tiba: [...jamPerOutlet.values()] };
 }
 
-export function batasCheckPoint(rute: RuteLogistik | null, jenis: "Berangkat" | "Tiba", outlet: string, urutan: number) {
+export function batasCheckPoint(rute: RuteLogistik | null, outlet: string) {
   if (!rute) return null;
-  if (jenis === "Berangkat") return rute.berangkat;
-  if (!rute.outlet.includes(outlet) || !Number.isInteger(urutan) || urutan < 1) return null;
-  return rute.tiba[Math.min(urutan, rute.tiba.length) - 1] ?? null;
+  const indeks = rute.outlet.indexOf(outlet);
+  return indeks < 0 ? null : rute.tiba[indeks] ?? rute.tiba.at(-1) ?? null;
 }
 
 export function statusWaktuLogistik(jam: string, batas: string | null) {

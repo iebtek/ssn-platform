@@ -37,14 +37,21 @@ export function Table({ className, ...props }: ComponentProps<typeof TableProtot
   return <TablePrototipe role={kartuHP ? "table" : undefined} className={cn(jarakTabel, isian, kartuHP && paddingKartuBarangHP, className)} {...props} />;
 }
 
-function TeksKetuk({ teks, className }: { teks: string; className: string }) {
+export function TeksKetuk({ teks, className, onClick, ...props }: {
+  teks: string;
+} & Pick<ComponentProps<typeof TooltipTrigger>, "className" | "onClick" | "aria-current" | "disabled">) {
   const pemicu = useRef<HTMLButtonElement>(null);
   const [buka, aturBuka] = useState(false);
   const terpotong = () => pemicu.current != null && pemicu.current.scrollWidth > pemicu.current.clientWidth;
   return <Tooltip open={buka} onOpenChange={(nilai) => aturBuka(nilai && terpotong())}>
-    <TooltipTrigger ref={pemicu} type="button" className={cn("text-left", className)}
-      onClick={(e) => { e.preventDefault(); aturBuka(terpotong()); }}>{teks}</TooltipTrigger>
-    <TooltipContent className="max-w-64 whitespace-normal wrap-break-word">{teks}</TooltipContent>
+    <TooltipTrigger {...props} ref={pemicu} type="button" className={cn("text-left", className)}
+      onClick={(e) => {
+        e.preventDefault();
+        onClick?.(e);
+        aturBuka(!!onClick || terpotong());
+      }}>{teks}</TooltipTrigger>
+    <TooltipContent className={cn("max-w-64 whitespace-normal wrap-break-word",
+      onClick && "[[data-radix-popper-content-wrapper]:has(>&)]:pointer-events-none")}>{teks}</TooltipContent>
   </Tooltip>;
 }
 

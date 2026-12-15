@@ -662,28 +662,34 @@ const daftarTambahan: DaftarTambahan[] = [
   },
   {
     rute: "ambil-barang/", judul: "Ambil barang", peran: ["owner", "manager", "logistik"],
-    respons: (jumlah, peran) => ({ hrd_daftar_ambil: {
-      hari_ini: tglUji, koreksi: peran !== "logistik", lapor: peran === "logistik",
-      daftar: barisUji(jumlah, (i) => ({
-        id: String(i), nomor: "FP-UJI-" + i, tanggal: tglUji, supplier: "Pemasok Uji",
-        barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "outlet", antar_ke: "CK",
-        status: "Menunggu", status_sistem: "Menunggu", boleh_lapor: peran === "logistik",
-      })),
-    } }),
+    respons: (jumlah, peran) => ({
+      hrd_checkpoint_hari: {
+        sekarang: waktuUji, tanggal: tglUji, boleh_catat: peran !== "manager",
+        rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [],
+      },
+      hrd_daftar_ambil: {
+        hari_ini: tglUji, koreksi: peran !== "logistik", lapor: peran !== "manager",
+        daftar: barisUji(jumlah, (i) => ({
+          id: String(i), nomor: "FP-UJI-" + i, tanggal: tglUji, supplier: "Pemasok Uji",
+          barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",
+          status: "Menunggu", status_sistem: "Menunggu", boleh_lapor: peran !== "manager",
+        })),
+      },
+    }),
   },
   {
-    rute: "atur-rute/", judul: "Pengecualian rute", peran: pengelolaOperasional, tataLetak: "panjang",
+    rute: "atur-rute/", judul: "Jadwal Khusus", peran: pengelolaOperasional, tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_atur_rute: {
       lokasi: [tempatUji],
-      rutin: barisUji(7, (hari) => ({ hari, outlet: [tempatUji.id], berangkat: "09:00", tiba: ["10:00"] })),
+      rutin: barisUji(7, (hari) => ({ hari, outlet: [tempatUji.id], tiba: ["10:00"] })),
       pengecualian: barisUji(jumlah, (i) => ({
         tanggal: tanggalUnik(i), jenis: "Tidak jalan", keterangan: "Pengecualian Uji " + i, outlet: [], tiba: [],
       })),
     } }),
     buka: async (page) => {
-      await expect(page.getByRole("table", { name: "Hari rute", exact: true }).locator("tbody tr")).toHaveCount(7);
+      await expect(page.getByRole("table", { name: "Jadwal Reguler", exact: true }).locator("tbody tr")).toHaveCount(7);
       await expect(page.getByRole("navigation", { name: judulNav })).toHaveCount(0);
-      await page.getByRole("tab", { name: "Pengecualian rute", exact: true }).click();
+      await page.getByRole("tab", { name: "Jadwal Khusus", exact: true }).click();
     },
   },
   {

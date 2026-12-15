@@ -231,31 +231,22 @@ test.describe("P86 Beranda dan Jadwal", () => {
         bilah.getByLabel("Berlaku mulai"), bilah.getByRole("textbox", { name: "Alasan" }),
         bilah.getByRole("button", { name: "Batal" }), bilah.getByRole("button", { name: "Simpan versi" }),
       ];
-      const ukur = () => Promise.all(kontrol.map((elemen) => elemen.boundingBox()));
-      await expect.poll(async () => (await ukur()).every(Boolean)).toBe(true);
-      const ukurPasti = async () => (await ukur()) as [NonNullable<Awaited<ReturnType<typeof ukur>>[0]>,
-        NonNullable<Awaited<ReturnType<typeof ukur>>[1]>,
-        NonNullable<Awaited<ReturnType<typeof ukur>>[2]>,
-        NonNullable<Awaited<ReturnType<typeof ukur>>[3]>];
-      if (width >= 1024) {
-        await expect.poll(async () => {
-          const tinggi = (await ukurPasti()).map((kotak) => kotak.height);
-          return Math.max(...tinggi) - Math.min(...tinggi);
-        }).toBeLessThanOrEqual(1);
-      }
-      const [mulai, isian, batal, utama] = await ukurPasti();
-      if (process.env.P86_GAMBAR) console.log("P86 ukuran", width, [mulai, isian, batal, utama].map((o) => [o.y, o.height]));
-      expect(Math.abs(batal.y - utama.y)).toBeLessThanOrEqual(1);
-      if (width >= 1024) {
-        for (const k of ["y", "height"] as const) {
-          const nilai = [mulai, isian, batal, utama].map((kotak) => kotak[k]);
-          expect(Math.max(...nilai) - Math.min(...nilai)).toBeLessThanOrEqual(1);
+      await expect(async () => {
+        const [mulai, isian, batal, utama] = await Promise.all(kontrol.map((elemen) => elemen.boundingBox()));
+        if (!mulai || !isian || !batal || !utama) throw new Error("Keempat kontrol bilah jadwal harus terlihat.");
+        if (process.env.P86_GAMBAR) console.log("P86 ukuran", width, [mulai, isian, batal, utama].map((o) => [o.y, o.height]));
+        expect(Math.abs(batal.y - utama.y)).toBeLessThanOrEqual(1);
+        if (width >= 1024) {
+          for (const k of ["y", "height"] as const) {
+            const nilai = [mulai, isian, batal, utama].map((kotak) => kotak[k]);
+            expect(Math.max(...nilai) - Math.min(...nilai)).toBeLessThanOrEqual(1);
+          }
+        } else {
+          expect(batal.y).toBeGreaterThan(isian.y);
+          if (width === 360) expect(isian.y).toBeGreaterThan(mulai.y);
+          else expect(Math.abs(isian.y - mulai.y)).toBeLessThanOrEqual(1);
         }
-      } else {
-        expect(batal.y).toBeGreaterThan(isian.y);
-        if (width === 360) expect(isian.y).toBeGreaterThan(mulai.y);
-        else expect(Math.abs(isian.y - mulai.y)).toBeLessThanOrEqual(1);
-      }
+      }).toPass({ timeout: 5000 });
     }
     await page.setViewportSize({ width: lebar, height: 900 });
     await page.getByRole("button", { name: "Batal", exact: true }).click();

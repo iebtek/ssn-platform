@@ -13,7 +13,7 @@ import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { RiwayatStatus } from "../../central-kitchen/_bersama/status";
 import { detailMaintenance, ubahMaintenance, unggahFotoMaintenance, type Laporan } from "../maintenance/data";
 import { FotoLaporan, PilihFotoMaintenance } from "../maintenance/tampilan";
-import { IsiDetail } from "../maintenance/detail";
+import { IsiDetail, KepalaMaintenance, WaktuPengerjaan } from "../maintenance/detail";
 
 export function RincianTugas({ id, kembali, simpan }: { id: string; kembali: () => void; simpan: (teks: string) => void }) {
   const [ambil] = useState(() => () => detailMaintenance(id));
@@ -44,18 +44,21 @@ function Tugas({ r, simpan, kembali }: { r: Laporan; simpan: (teks: string) => v
   }
   return <>
     {r.status === "Belum sesuai" && <PesanInduk gagal>Belum sesuai · {r.alasan_verifikasi}</PesanInduk>}
-    <IsiDetail r={r} />
-    <Card className={kartuIsian}>
+    <KepalaMaintenance r={r} judul="Tugas maintenance" />
+    <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
+      <IsiDetail r={r} />
+      <Card className={kartuIsian}>
+      <h2 className="font-semibold">Hasil pengerjaan</h2>
+      <WaktuPengerjaan r={r} />
       {edit && !r.mulai && <p className="text-sm text-muted-foreground">Jam mulai tercatat saat Simpan draf pertama.</p>}
       <FotoLaporan judul="Foto hasil pengerjaan" foto={foto} />
       {edit && <PilihFotoMaintenance files={files} ubah={setFiles} maks={3 - foto.length} disabled={sibuk} />}
-    </Card>
-    <Card className={kartuIsian}>
       {edit ? <label className="grid gap-2">Catatan pengerjaan
         <Textarea className={latarIsian} value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
           required disabled={sibuk} />
       </label> : <div><h2 className="font-semibold">Catatan pengerjaan</h2><p className="break-words">{r.catatan_pengerjaan ?? "—"}</p></div>}
-    </Card>
+      </Card>
+    </div>
     {!!r.riwayat?.length && <Card className={kartuIsian}><RiwayatStatus baris={r.riwayat} /></Card>}
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     {edit && <BilahAksi label="Aksi pengerjaan"

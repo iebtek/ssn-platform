@@ -15,6 +15,7 @@ export type Laporan = FaktaMaintenance & {
 };
 export type Aturan = { tarif: TarifMaintenance; maks_pokok: number; pembulatan: number };
 export type DaftarMaintenance = { sekarang: string; outlet: string | null; aturan: Aturan | null;
+  outlet_pelapor?: { id: string; nama: string }[] | null;
   laporan: Laporan[]; bulan: { bulan: string; ringkasan: Omit<ReturnType<typeof rekapMaintenance>, "status"> & { status: "Final" } }[] };
 
 export async function daftarMaintenance() {
@@ -72,3 +73,9 @@ export const waktuMaintenance = new Intl.DateTimeFormat("id-ID", {
   day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta",
 });
 export const jamMaintenance = (tgl: string | null | undefined) => tgl ? waktuMaintenance.format(new Date(tgl)) : "—";
+
+const formatTanggalMaintenance = new Intl.DateTimeFormat("id-ID", {
+  day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Jakarta",
+});
+export const tanggalMaintenance = (tgl: string | null | undefined) =>
+  tgl ? formatTanggalMaintenance.format(new Date(tgl)) : "—";

@@ -1,3 +1,4 @@
+import { buktiVisualP91 } from "./p91-bukti-visual";
 import { buktiP45 } from "./p45-bukti";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
@@ -57,6 +58,8 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await rute.fulfill({ response, json: { ...data, laporan: data.laporan.filter((r: { aset: string }) => r.aset === aset) } });
   });
   async function gambar(page: Page, nama: string) {
+    if (["mtKartuValidasi","mtDet1","mtTugas","mtDet3","mtKartuTutup","mtDet4","mtDet2"].includes(nama))
+      await buktiVisualP91(page, info, nama);
     const folder = process.env.P36_GAMBAR;
     if (!folder || !info.project.name.startsWith("chromium")) return;
     await mkdir(folder, { recursive: true });
@@ -139,7 +142,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await man.locator("#tanggal-maintenance").click();
     const kalender = man.getByRole("region", { name: /\w+ \d{4}/ }).filter({ has: man.getByRole("button", { name: /\d{4}$/ }) });
     await kalender.getByRole("button", { name: /\d{4}$/ }).first().click();
-    await man.getByLabel("Jam jatuh tempo").fill("00:00");
+    await expect(man.getByLabel("Jam jatuh tempo")).toHaveCount(0);
     const nominalManual = man.getByLabel("Nominal manual (Rp)");
     await nominalManual.fill("60.000");
     const simpan = man.getByRole("button", { name: "Simpan", exact: true });
@@ -162,7 +165,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await teknisi.getByRole("button", { name: "Buka atau tutup Perlu dikerjakan" }).click();
     await gambar(teknisi, "mtTugas");
     await kerjakan().click();
-    await expect(heading(teknisi, nomor + " · " + aset)).toBeVisible();
+    await expect(heading(teknisi, "Tugas maintenance")).toBeVisible();
     await expect(teknisi.getByRole("button", { name: "Mulai", exact: true })).toHaveCount(0);
     await gambar(teknisi, "mtDet0");
     await teknisi.getByLabel("Tambah foto").setInputFiles(foto);
@@ -181,7 +184,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await man.reload();
     const tabel = man.getByRole("table", { name: "Maintenance", exact: true });
     const centang = tabel.getByRole("checkbox", { name: "Pilih " + nomor, exact: true });
-    await expect(centang).toBeEnabled();
+    await expect(centang).toHaveCount(0);
     await man.getByRole("tab", { name: /Perlu verifikasi/ }).click();
     const tombolRingkas = man.getByRole("button", { name: "Buka atau tutup Perlu verifikasi" }).first();
     await expect(tombolRingkas).toHaveAttribute("aria-expanded", "false");
@@ -206,11 +209,9 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
       await gambar(man, "mtKartuVerifikasi-geser");
       await ringkas.evaluate((el) => { el.closest('[role="region"]')!.scrollLeft = 0; });
     }
-    await centang.check();
     await gambar(man, "mtValidasi");
-    const massal = man.getByRole("toolbar", { name: "Aksi baris terpilih" });
-    await expect(massal.getByText("1 dipilih", { exact: true })).toBeVisible();
-    await massal.getByRole("button", { name: "Belum sesuai", exact: true }).click();
+    await tabel.getByRole("button", { name: "Aksi " + nomor, exact: true }).click();
+    await man.getByRole("menuitem", { name: "Belum sesuai", exact: true }).click();
     const tolak = man.getByRole("dialog", { name: /Belum sesuai/ });
     await expect(tolak.getByRole("button", { name: "Belum sesuai", exact: true })).toBeDisabled();
     await tolak.getByLabel("Alasan").fill("Uji kembali sambungan.");
@@ -232,9 +233,16 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await buktiP45(man, "maintenance");
     await man.getByRole("menuitem", { name: "Lihat", exact: true }).click();
     await expect(heading(man, nomor + " · " + aset)).toBeVisible();
+    const hasil = man.locator('[data-slot="card"]').filter({ has: heading(man, "Hasil pengerjaan") });
+    const informasi = man.locator('[data-slot="card"]').filter({ has: heading(man, "Informasi laporan") });
+    await expect(hasil.locator("dt")).toHaveText(["Mulai", "Selesai"]);
+    await expect(informasi.locator("dt").filter({ hasText: /^(Mulai|Selesai)$/ })).toHaveCount(0);
     await gambar(man, "mtDet2");
     await man.getByRole("button", { name: "Sesuai", exact: true }).click();
-    await man.getByRole("dialog", { name: /^Sesuai/ }).getByRole("button", { name: "Sesuai", exact: true }).click();
+    const setuju = man.getByRole("dialog", { name: "Sesuai · 1 laporan" });
+    await expect(setuju.getByText("Tandai hasil kerja ini sebagai terverifikasi.", { exact: true })).toBeVisible();
+    await buktiVisualP91(man, info, "maintenance-satu-laporan", setuju);
+    await setuju.getByRole("button", { name: "Sesuai", exact: true }).click();
     await expect(man.getByText("Verifikasi tersimpan.")).toBeVisible();
     await expect(tabel.getByRole("row").filter({ hasText: aset })).toContainText("Terverifikasi");
     await teknisi.reload();
@@ -263,7 +271,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
   }
 });
 
-test("P36 · pilih semua mati tanpa alasan kosong saat data Maintenance masih dimuat", async ({ page }) => {
+test("P91 · tabel Maintenance tanpa centang saat memuat dan setelah selesai", async ({ page }) => {
   const tahan = Promise.withResolvers<void>();
   const terlihat = Promise.withResolvers<void>();
   await page.route("**/rest/v1/rpc/hrd_daftar_maintenance", async (r) => {
@@ -278,15 +286,10 @@ test("P36 · pilih semua mati tanpa alasan kosong saat data Maintenance masih di
     await expect(tabel).toHaveAttribute("tabindex", "0");
     await tabel.focus();
     await expect(tabel).toBeFocused();
-    const semua = page.getByRole("checkbox", { name: "Pilih semua hasil yang memenuhi syarat" });
-    await expect(semua).toBeDisabled();
-    await expect(semua.locator("..")).not.toHaveAttribute("tabindex", "0");
+    await expect(tabel.getByRole("checkbox")).toHaveCount(0);
     tahan.resolve();
-    const pemicu = semua.locator("..");
-    await expect(pemicu).toHaveAttribute("tabindex", "0");
     await expect(tabel).toHaveAttribute("tabindex", "0");
-    await pemicu.focus();
-    await expect(page.getByRole("tooltip")).toHaveText("Tidak ada baris yang memenuhi syarat");
+    await expect(tabel.getByRole("checkbox")).toHaveCount(0);
   } finally {
     tahan.resolve();
   }

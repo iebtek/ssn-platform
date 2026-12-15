@@ -1,0 +1,44 @@
+{
+  "chromium-360": {
+    "scrollKiri": 0,
+    "statusKanan": 298.84375,
+    "batasKanan": 326,
+    "statusKiri": 189,
+    "batasKiri": 33,
+    "lebarNama": 128,
+    "lebarTeks": 431,
+    "ellipsis": "ellipsis",
+    "spasi": "nowrap",
+    "pemilihKanan": 328,
+    "kartuKanan": 344,
+    "viewport": 360
+  },
+  "chromium-1280": {
+    "scrollKiri": 0,
+    "statusKanan": 685.90625,
+    "batasKanan": 648,
+    "statusKiri": 576.0625,
+    "batasKiri": 117,
+    "lebarNama": 431,
+    "lebarTeks": 431,
+    "ellipsis": "clip",
+    "spasi": "nowrap",
+    "pemilihKanan": 1224,
+    "kartuKanan": 1248,
+    "viewport": 1280
+  },
+  "webkit-360": {
+    "scrollKiri": 0,
+    "statusKanan": 298.84375,
+    "batasKanan": 326,
+    "statusKiri": 189,
+    "batasKiri": 33,
+    "lebarNama": 128,
+    "lebarTeks": 431,
+    "ellipsis": "ellipsis",
+    "spasi": "nowrap",
+    "pemilihKanan": 328,
+    "kartuKanan": 344,
+    "viewport": 360
+  }
+}

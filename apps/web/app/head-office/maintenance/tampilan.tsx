@@ -10,13 +10,12 @@ import { bukaFotoMaintenance, type FotoMaintenance } from "./data";
 import type { StatusMaintenance } from "@ssn/domain";
 
 const varian = {
-  "Perlu validasi": "Menunggu", "Belum dikerjakan": "Belum dicatat", Ditangani: "Diproses",
-  "Perlu verifikasi": "Menunggu", "Belum sesuai": "Lewat 5 hari", Terverifikasi: "Selesai",
+  "Belum dikerjakan": "Belum dicatat", Ditangani: "Diproses",
   Selesai: "Selesai", "Belum selesai": "Menunggu", Dikecualikan: "Void",
 } as const;
 
 export function StatusLaporan({ status }: { status: StatusMaintenance }) {
-  return <Status nilai={status} varian={varian[status]} />;
+  return <Status nilai={status} varian={status in varian ? varian[status as keyof typeof varian] : undefined} />;
 }
 
 function PratinjauFoto({ file }: { file: File }) {
@@ -66,22 +65,37 @@ export function PilihFotoMaintenance({ files, ubah, maks, disabled }: {
   </div>;
 }
 
+function FotoKecil({ jalur, label, buka }: { jalur: string; label: string; buka: (url: string) => void }) {
+  const [sumber, setSumber] = useState("");
+  const [galat, setGalat] = useState(false);
+  const [sibuk, setSibuk] = useState(false);
+  useEffect(() => {
+    let aktif = true;
+    void bukaFotoMaintenance(jalur).then((url) => { if (aktif) setSumber(url); }, () => {});
+    return () => { aktif = false; };
+  }, [jalur]);
+  return <div className="grid gap-1">
+    <Button type="button" variant="outline" size={sumber ? "default" : "sm"}
+      className={sumber ? "h-20 w-30 overflow-hidden p-0" : undefined} disabled={sibuk} aria-label={label} onClick={async () => {
+        setGalat(false); setSibuk(true);
+        try { buka(await bukaFotoMaintenance(jalur)); }
+        catch { setGalat(true); }
+        finally { setSibuk(false); }
+      }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {sumber ? <img src={sumber} alt="" className="size-full object-cover" /> : <><ikonAksi.lihat aria-hidden />{label}</>}
+    </Button>
+    {galat && <PesanInduk gagal>Foto belum bisa dibuka. Coba lagi.</PesanInduk>}
+  </div>;
+}
+
 export function FotoLaporan({ foto, judul }: { foto: FotoMaintenance[]; judul: string }) {
   const [url, setUrl] = useState("");
-  const [galat, setGalat] = useState("");
-  const [memuat, setMemuat] = useState(false);
+  if (!foto.length) return null;
   return <section className="space-y-2" aria-label={judul}>
     <h2 className="font-semibold">{judul}</h2>
-    {!foto.length && <p className="text-sm text-muted-foreground">Tidak ada foto yang tersedia.</p>}
     <div className="flex flex-wrap gap-2">{foto.map(({ jalur }, i) =>
-      <Button type="button" key={jalur} variant="outline" size="sm" disabled={memuat} onClick={async () => {
-        setGalat("");
-        setMemuat(true);
-        try { setUrl(await bukaFotoMaintenance(jalur)); }
-        catch { setGalat("Foto belum bisa dibuka. Coba lagi."); }
-        finally { setMemuat(false); }
-      }}><ikonAksi.lihat aria-hidden />Foto {i + 1}</Button>)}</div>
-    {galat && <PesanInduk gagal>{galat}</PesanInduk>}
+      <FotoKecil key={jalur} jalur={jalur} label={"Foto " + (i + 1)} buka={setUrl} />)}</div>
     <Dialog open={!!url} onOpenChange={(buka) => { if (!buka) setUrl(""); }}>
       <DialogContent><DialogHeader><DialogTitle>{judul}</DialogTitle></DialogHeader>
         {/* eslint-disable-next-line @next/next/no-img-element */}

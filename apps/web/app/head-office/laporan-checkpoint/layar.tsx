@@ -38,7 +38,6 @@ function Ringkasan({ data, bulan, buka, putuskan }: {
   const segmenDicek: SegmenHariIni[] = Object.entries(warnaDicek).map(([label,warna]) => ({
     label,warna,jumlah:dicek.filter((c) => alasan(c) === label).length,
   }));
-  const berangkat = telat.filter((c) => c.jenis === "Berangkat").length;
   const tab = (jenis: "dicek" | "telat", rows: CheckPointLaporan[]) => {
     const periksa = jenis === "dicek";
     const judul = periksa ? "Perlu dicek" : "Telat bulan ini";
@@ -47,14 +46,13 @@ function Ringkasan({ data, bulan, buka, putuskan }: {
       keterangan={periksa ? "lokasi atau jadwal perlu diputuskan" : data && bulanLabel(data.bulan_ini)}
       keteranganBolehTurun nilai={rows.length} satuan="kejadian" memuat={!data} diam={!!data && !rows.length}
       segmen={periksa ? segmenDicek : [
-        {label:"berangkat",warna:"destructive",jumlah:berangkat},
-        {label:"tiba",warna:"warning",jumlah:telat.length-berangkat},
+        {label:"tiba telat",warna:"warning",jumlah:telat.length},
       ]}>
       {!!rows.length && <TabelKartuRingkas judul={"Kejadian " + judul.toLowerCase()}
-        kolom={["Tanggal","Status","Jenis","Outlet","Jam","Batas",periksa ? "Jarak" : "Penyebab"]}
-        rows={rows.map((c) => ({
+        kolom={["Tanggal","Status","Outlet","Jam","Batas",periksa ? "Jarak" : "Penyebab"]}
+        kolomStatusHP="Status" rows={rows.map((c) => ({
           id:c.id,nama:tanggalRingkas(c.tanggal),
-          sel:[status(c),c.jenis,lokasi(c),jam.format(new Date(c.waktu)),jamBatas(c),periksa ? jarak(c) : c.penyebab_telat || "—"],
+          sel:[status(c),lokasi(c),jam.format(new Date(c.waktu)),jamBatas(c),periksa ? jarak(c) : c.penyebab_telat || "—"],
           aksi:periksa ? <div className="inline-flex gap-1">
             <AksiKartuRingkas ikon="batal" label={"Tolak "+identitas(c)} jalankan={() => putuskan("Tolak",[c])}>Tolak</AksiKartuRingkas>
             <AksiKartuRingkas ikon="setujui" label={"Setujui "+identitas(c)} jalankan={() => putuskan("Setujui",[c])}>Setujui</AksiKartuRingkas>
@@ -76,7 +74,6 @@ export default function LayarLaporanCheckPoint() {
   const hasil = useMuatDaftar(ambil);
   const data = hasil.data;
   const [cari,setCari] = useState("");
-  const [jenis,setJenis] = useState<string[]>([]);
   const [outlet,setOutlet] = useState<string[]>([]);
   const [statusFilter,setStatus] = useState<string[]>([]);
   const [offline,setOffline] = useState<string[]>([]);
@@ -87,7 +84,7 @@ export default function LayarLaporanCheckPoint() {
   const [putus,setPutus] = useState<{putusan:Putusan;items:CheckPointLaporan[]}>();
   const riwayat = data?.baris.filter((c) => c.tanggal.slice(0,7) === data.bulan.slice(0,7)) ?? [];
   const rows = riwayat.filter((c) => lokasi(c).toLowerCase().includes(cari.trim().toLowerCase()) &&
-    (!jenis.length || jenis.includes(c.jenis)) && (!outlet.length || outlet.includes(lokasi(c))) &&
+    (!outlet.length || outlet.includes(lokasi(c))) &&
     (!statusFilter.length || statusFilter.includes(c.status)) && (!offline.length || offline.includes(c.offline ? "Ya" : "Tidak")));
   const jumlahMaks = riwayat.some(perluDicek) ? 3 : 2;
   const buka: Buka = (item) => { setPesan(""); setDetail(item); };
@@ -95,16 +92,16 @@ export default function LayarLaporanCheckPoint() {
   const selesai = (isi: string) => {
     setPesan(isi); setDetail(undefined); setPutus(undefined); setIds([]); hasil.segarkan();
   };
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Laporan CheckPoint</h1>
     <Ringkasan data={data} bulan={riwayat} buka={buka} putuskan={putuskan} />
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     <TabelCK judul="Laporan CheckPoint" page={page} setPage={setPage} aksi
       kosong={{ judul: "Belum ada laporan CheckPoint", catatan: "CheckPoint yang dikirim tim akan muncul di sini.",
-        reset: !!(cari.trim() || bulan || jenis.length || outlet.length || statusFilter.length || offline.length) && (() => {
-          setCari(""); setBulan(""); setJenis([]); setOutlet([]); setStatus([]); setOffline([]); setPage(1);
+        reset: !!(cari.trim() || bulan || outlet.length || statusFilter.length || offline.length) && (() => {
+          setCari(""); setBulan(""); setOutlet([]); setStatus([]); setOffline([]); setPage(1);
         }) }}
-      kolom={["Tanggal","Status","Offline","Jenis","Outlet","Jam","Batas","Jarak","Barang lengkap"]}
+      kolom={["Tanggal","Status","Offline","Outlet","Jam","Batas","Jarak","Barang lengkap"]}
       memuat={!data && hasil.menyegarkan} menyegarkan={!!data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       cari={<Input type="search" aria-label="Cari outlet" placeholder="Cari outlet…" value={cari}
@@ -112,8 +109,6 @@ export default function LayarLaporanCheckPoint() {
       toolbar={<>
         <PilihBulan label="Bulan" nilai={data?.bulan ?? ""} opsi={data?.bulan_tersedia ?? []}
           disabled={!data} ubah={(v) => { setBulan(v); setPage(1); setIds([]); }} />
-        <ProductFilter label="Jenis" values={["Berangkat","Tiba"]} selected={jenis}
-          onChange={(v) => { setJenis(v); setPage(1); }} />
         <ProductFilter label="Outlet" values={[...new Set(riwayat.map(lokasi))]} selected={outlet}
           onChange={(v) => { setOutlet(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Perlu dicek","Tepat","Telat","Tidak dihitung"]} selected={statusFilter}
@@ -133,9 +128,9 @@ export default function LayarLaporanCheckPoint() {
         sel:[
           tanggalRingkas(r.tanggal),
           status(r),<TeksSel key="offline" bukaSaatDiketuk>{catatanWaktu(r) || "—"}</TeksSel>,
-          r.jenis,<TeksSel key="outlet" bukaSaatDiketuk>{lokasi(r)}</TeksSel>,
+          <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(r)}</TeksSel>,
           jam.format(new Date(r.waktu)),jamBatas(r),jarak(r),
-          r.jenis === "Berangkat" ? "—" : r.barang_lengkap === null ? "Belum dicek" : r.barang_lengkap ? "Ya" : "Tidak",
+          r.barang_lengkap === null ? "Belum dicek" : r.barang_lengkap ? "Ya" : "Tidak",
         ],
         aksi:<AksiBaris nama={identitas(r)} jumlahMaks={jumlahMaks} tindakan={perluDicek(r) ? [
           {nama:"Lihat",ikon:ikonAksi.lihat,jalankan:() => buka(r)},

@@ -1,0 +1,350 @@
+[
+  {
+    "layar": "checkpoint-nama-panjang",
+    "lebar": 360,
+    "tema": "terang",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Logistik",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h1",
+        "Checkpoint Logistik",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Antar ke outlet",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Kartu",
+        "lucide-truck",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Belum dicatat",
+        "lucide-clock",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Atur rute",
+        "",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Catat tiba",
+        "lucide-check",
+        "rgb(255, 255, 255)",
+        "rgb(200, 16, 46)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Ambil barang",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Tidak terambil",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.598039 0.206123 0.216302)",
+        "oklab(0.630006 0.174834 0.0743434 / 0.1)",
+        "rgb(229, 229, 229)"
+      ]
+    ]
+  },
+  {
+    "layar": "checkpoint-nama-panjang",
+    "lebar": 360,
+    "tema": "gelap",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Logistik",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h1",
+        "Checkpoint Logistik",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Antar ke outlet",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Kartu",
+        "lucide-truck",
+        "rgb(250, 250, 250)",
+        "rgb(20, 20, 20)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Belum dicatat",
+        "lucide-clock",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Atur rute",
+        "",
+        "rgb(250, 250, 250)",
+        "oklab(0.268617 0.000012286 0.00000536442 / 0.3)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Catat tiba",
+        "lucide-check",
+        "rgb(255, 255, 255)",
+        "rgb(224, 16, 16)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Ambil barang",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Tidak terambil",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.993612 0.57513 0.575678)",
+        "oklab(0.690007 0.182813 0.0810741 / 0.1)",
+        "rgb(38, 38, 38)"
+      ]
+    ]
+  },
+  {
+    "layar": "checkpoint-nama-panjang",
+    "lebar": 1280,
+    "tema": "terang",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Logistik",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h1",
+        "Checkpoint Logistik",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Antar ke outlet",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Kartu",
+        "lucide-truck",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Belum dicatat",
+        "lucide-clock",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Atur rute",
+        "",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Catat tiba",
+        "lucide-check",
+        "rgb(255, 255, 255)",
+        "rgb(200, 16, 46)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Ambil barang",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Tidak terambil",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.598039 0.206123 0.216302)",
+        "oklab(0.630006 0.174834 0.0743434 / 0.1)",
+        "rgb(229, 229, 229)"
+      ]
+    ]
+  },
+  {
+    "layar": "checkpoint-nama-panjang",
+    "lebar": 1280,
+    "tema": "gelap",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Logistik",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h1",
+        "Checkpoint Logistik",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Antar ke outlet",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Kartu",
+        "lucide-truck",
+        "rgb(250, 250, 250)",
+        "rgb(20, 20, 20)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Belum dicatat",
+        "lucide-clock",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Atur rute",
+        "",
+        "rgb(250, 250, 250)",
+        "oklab(0.268617 0.000012286 0.00000536442 / 0.3)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Catat tiba",
+        "lucide-check",
+        "rgb(255, 255, 255)",
+        "rgb(224, 16, 16)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Ambil barang",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Tidak terambil",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.993612 0.57513 0.575678)",
+        "oklab(0.690007 0.182813 0.0810741 / 0.1)",
+        "rgb(38, 38, 38)"
+      ]
+    ]
+  }
+]

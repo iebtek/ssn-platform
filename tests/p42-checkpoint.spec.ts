@@ -19,8 +19,8 @@ async function tangkapan(page: Page, layar: string) {
 async function bukaCheckPoint(page: Page, jamServer: string, tanggal: string) {
   await page.route("**/rpc/hrd_checkpoint_hari", (route) => route.fulfill({ json: {
     sekarang: jamServer, tanggal, boleh_catat: true,
-    rute: { berangkat: "09:30", tiba: ["12:30"], outlet: ["01"] },
-    lokasi: [{ id: "00", nama: "Central Kitchen", lintang: 0, bujur: 0, radius_meter: 150 }],
+    rute: { tiba: ["09:30"], outlet: ["01"] },
+    lokasi: [{ id: "01", nama: "Outlet contoh", lintang: 0, bujur: 0, radius_meter: 150 }],
     catatan: [],
   } }));
   await page.addInitScript(() => {
@@ -30,7 +30,7 @@ async function bukaCheckPoint(page: Page, jamServer: string, tanggal: string) {
     });
   });
   await page.goto(checkpoint);
-  await expect(page.getByRole("heading", { name: "Catat CheckPoint", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toBeVisible();
 }
 
 for (const selisih of [4, 50]) {
@@ -51,13 +51,12 @@ for (const selisih of [4, 50]) {
         json: { penolakan: pesanDitolak },
       }), { times: 1 });
       await bukaCheckPoint(page, jamServer, tanggal);
-      await page.getByLabel("Foto berangkat", { exact: true }).setInputFiles(foto);
-      await page.getByRole("button", { name: "Ambil lokasi", exact: true }).click();
+      await page.getByLabel("Foto tiba", { exact: true }).setInputFiles(foto);
       await page.getByRole("combobox", { name: "Penyebab keterlambatan" }).click();
       await page.getByRole("option", { name: "Lalu lintas", exact: true }).click();
       const [penolakan] = await Promise.all([
         page.waitForResponse("**/rpc/hrd_catat_checkpoint"),
-        page.getByRole("button", { name: "Catat berangkat", exact: true }).click(),
+        page.getByRole("button", { name: "Catat tiba", exact: true }).click(),
       ]);
       expect(penolakan.ok()).toBe(true);
       expect(await penolakan.json()).toEqual({ penolakan: pesanDitolak });
@@ -100,7 +99,7 @@ for (const selisih of [4, 50]) {
         await owner.route("**/rpc/hrd_laporan_checkpoint", (route) => route.fulfill({ json: {
           bulan: "2026-12-01", bulan_ini: "2026-12-01", bulan_tersedia: ["2026-12-01"], boleh_sampling: true,
           baris: [{
-            ...kirim.request().postDataJSON().data, tanggal, outlet: "Central Kitchen", status,
+            ...kirim.request().postDataJSON().data, tanggal, outlet: "Outlet contoh", status,
             status_waktu: selisih > 5 ? "Tepat" : "Telat",
             waktu: selisih > 5 ? jamHP : jamServer, jam_server: jamServer,
             batas: "09:30", selisih_jam_detik: selisih * 60, jarak_meter: 0,
@@ -121,45 +120,48 @@ for (const selisih of [4, 50]) {
   });
 }
 
-test("P42 · item IndexedDB lama tanpa penanda tetap dikirim sebagai Offline", async ({ browser }, info) => {
-  const logistik = await sesiUji("qa-p42-logistik", "logistik", true);
-  const page = await browser.newPage({ ...info.project.use, storageState: storageUji(logistik) });
-  const id = crypto.randomUUID();
-  try {
-    const jamServer = new Date().toISOString();
-    await page.goto("/head-office/");
-    await page.evaluate(({ id, akun }) => new Promise<void>((resolve, reject) => {
-      const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
-      buka.onupgradeneeded = () => {
-        buka.result.createObjectStore("checkpoint", { keyPath: ["akun", "id"] }).createIndex("akun", "akun");
-      };
-      buka.onsuccess = () => {
-        const db = buka.result;
-        const tx = db.transaction("checkpoint", "readwrite");
-        tx.objectStore("checkpoint").put({
-          id, akun, jenis: "Berangkat", outlet_id: "00", waktuHP: Date.now(),
-          foto: new Uint8Array([255, 216, 255, 217]).buffer, lintang: 0, bujur: 0,
-          akurasi: 5, alasan_lokasi: "", penyebab_telat: "", keterangan: "",
-        });
-        tx.oncomplete = () => { db.close(); resolve(); };
-        tx.onabort = () => { db.close(); reject(tx.error); };
-      };
-      buka.onerror = () => reject(buka.error);
-    }), { id, akun: logistik.user.id });
+for (const penanda of [undefined, false]) {
+  test("P91 · antrean Berangkat lama " + (penanda === undefined ? "tanpa penanda" : "bekas kiriman online") +
+    " tetap dikirim sebagai Offline", async ({ browser }, info) => {
+    const logistik = await sesiUji("qa-p42-logistik", "logistik", true);
+    const page = await browser.newPage({ ...info.project.use, storageState: storageUji(logistik) });
+    const id = crypto.randomUUID();
+    try {
+      const jamServer = new Date().toISOString();
+      await page.goto("/head-office/");
+      await page.evaluate(({ id, akun, offline }) => new Promise<void>((resolve, reject) => {
+        const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
+        buka.onupgradeneeded = () => {
+          buka.result.createObjectStore("checkpoint", { keyPath: ["akun", "id"] }).createIndex("akun", "akun");
+        };
+        buka.onsuccess = () => {
+          const db = buka.result;
+          const tx = db.transaction("checkpoint", "readwrite");
+          tx.objectStore("checkpoint").put({
+            id, akun, jenis: "Berangkat", outlet_id: "00", waktuHP: Date.now() - 60_000, offline,
+            foto: new Uint8Array([255, 216, 255, 217]).buffer, lintang: 0, bujur: 0,
+            akurasi: 5, alasan_lokasi: "", penyebab_telat: "", keterangan: "",
+          });
+          tx.oncomplete = () => { db.close(); resolve(); };
+          tx.onabort = () => { db.close(); reject(tx.error); };
+        };
+        buka.onerror = () => reject(buka.error);
+      }), { id, akun: logistik.user.id, offline: penanda });
 
-    await page.route(bukti, (route) => route.fulfill({ json: {} }));
-    await page.route("**/rpc/hrd_catat_checkpoint", (route) => route.fulfill({ json: { id, status: "Perlu dicek", offline: true } }));
-    const [respons] = await Promise.all([
-      page.waitForResponse("**/rpc/hrd_catat_checkpoint"),
-      bukaCheckPoint(page, jamServer, jamServer.slice(0, 10)),
-    ]);
-    const dikirim = respons.request().postDataJSON().data;
-    expect(dikirim).toMatchObject({ id, offline: true, jam_hp: expect.any(String) });
-    expect(dikirim).not.toHaveProperty("rekam_penolakan");
-    expect(dikirim).not.toHaveProperty("jam_hp_kirim_ulang");
-    await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
-  } finally { await page.context().close(); }
-});
+      await page.route(bukti, (route) => route.fulfill({ json: {} }));
+      await page.route("**/rpc/hrd_catat_checkpoint", (route) => route.fulfill({ json: { id, status: "Perlu dicek", offline: true } }));
+      const [respons] = await Promise.all([
+        page.waitForResponse("**/rpc/hrd_catat_checkpoint"),
+        bukaCheckPoint(page, jamServer, jamServer.slice(0, 10)),
+      ]);
+      const dikirim = respons.request().postDataJSON().data;
+      expect(dikirim).toMatchObject({ id, jenis: "Berangkat", offline: true, jam_hp: expect.any(String) });
+      expect(dikirim).not.toHaveProperty("rekam_penolakan");
+      expect(dikirim).not.toHaveProperty("jam_hp_kirim_ulang");
+      await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
+    } finally { await page.context().close(); }
+  });
+}
 
 test("P42 · koneksi putus saat menyimpan sebelum kiriman pertama", async ({ browser }, info) => {
   const logistik = await sesiUji("qa-p42-logistik", "logistik", true);
@@ -180,9 +182,8 @@ test("P42 · koneksi putus saat menyimpan sebelum kiriman pertama", async ({ bro
         return simpan.call(this, nilai, ...args);
       };
     });
-    await page.getByLabel("Foto berangkat", { exact: true }).setInputFiles(foto);
-    await page.getByRole("button", { name: "Ambil lokasi", exact: true }).click();
-    await page.getByRole("button", { name: "Catat berangkat", exact: true }).click();
+    await page.getByLabel("Foto tiba", { exact: true }).setInputFiles(foto);
+    await page.getByRole("button", { name: "Catat tiba", exact: true }).click();
     await expect(page.getByText("CheckPoint tersimpan di antrean perangkat.", { exact: true })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Antrean offline · 1", exact: true })).toBeVisible();
 
@@ -209,9 +210,8 @@ for (const gagalPada of ["unggah foto", "RPC pertama", "RPC setelah koreksi"]) {
       await page.route(bukti, (route) => route.fulfill({ json: {} }));
       await bukaCheckPoint(page, jamHP, "2026-12-10");
       await expect.poll(() => page.evaluate(() => navigator.onLine)).toBe(true);
-      await page.getByLabel("Foto berangkat", { exact: true }).setInputFiles(foto);
-      await page.getByRole("button", { name: "Ambil lokasi", exact: true }).click();
-      const catat = page.getByRole("button", { name: "Catat berangkat", exact: true });
+      await page.getByLabel("Foto tiba", { exact: true }).setInputFiles(foto);
+      const catat = page.getByRole("button", { name: "Catat tiba", exact: true });
       let id: string;
       if (gagalPada === "RPC setelah koreksi") {
         await page.route(endpoint, (route) => route.fulfill({

@@ -57,6 +57,7 @@ export function PemilihKalender({
   id,
   disabled,
   classNamePemicu,
+  labelFilter = "Tanggal",
 }: {
   nilai: Periode;
   ubah: (mulai: string, sampai: string) => void;
@@ -67,6 +68,7 @@ export function PemilihKalender({
   id?: string;
   disabled?: boolean;
   classNamePemicu?: string;
+  labelFilter?: string;
 }) {
   const hp = useSyncExternalStore(pantauLayar, layarHp, layarAwal);
   const [terbuka, aturTerbuka] = useState(false);
@@ -83,7 +85,8 @@ export function PemilihKalender({
     ubah(...rentang);
     aturTerbuka(false);
   }
-  const teks = nilai[0] && nilai[1] ? ringkasRentang(nilai) : "Tanggal";
+  const terisi = !!nilai[0] && !!nilai[1];
+  const teks = terisi ? ringkasRentang(nilai) : labelFilter;
   const judul = satuTanggal ? "Pilih tanggal" : "Pilih rentang tanggal";
   const drafTampil = [...new Set(draft.filter(Boolean))]
     .map((d) => lengkap.format(tanggal(d))).join(" - ");
@@ -92,7 +95,7 @@ export function PemilihKalender({
     <TombolFilter id={id} type="button" variant="outline" disabled={disabled}
       className={(satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background disabled:bg-input/50 dark:disabled:bg-input/80" : "whitespace-nowrap border-dashed")
         + (classNamePemicu ? " " + classNamePemicu : "")}
-      aria-label={satuTanggal ? undefined : "Filter Tanggal" + (teksTombol === "Tanggal" ? "" : " · " + teksTombol)}>
+      aria-label={satuTanggal ? undefined : "Filter " + labelFilter + (terisi ? " · " + teksTombol : "")}>
       <CalendarDays />
       {teksTombol}
     </TombolFilter>
@@ -183,6 +186,7 @@ export function RentangTanggal(props: {
   nilai: Periode;
   ubah: (mulai: string, sampai: string) => void;
   semuaTanggal?: boolean;
+  labelFilter?: string;
 }) {
   return <PemilihKalender {...props} />;
 }

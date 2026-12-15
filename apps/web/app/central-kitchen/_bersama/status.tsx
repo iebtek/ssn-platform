@@ -1,4 +1,4 @@
-import { Ban, Circle, CircleCheck, CircleDashed, CircleMinus, Clock, Flame, Package, Pencil, RotateCw, Send, TriangleAlert } from "lucide-react";
+import { Ban, Circle, CircleCheck, CircleDashed, CircleMinus, ClipboardCheck, Clock, Flame, Package, Pencil, RotateCw, Send, TriangleAlert } from "lucide-react";
 
 const netral = "bg-muted text-muted-foreground";
 const hijau = "bg-success text-success-foreground";
@@ -14,6 +14,10 @@ const status = {
   "Terlewat opname": [TriangleAlert, merah],
   "Draf opname": [CircleDashed, biru],
   Menunggu: [Clock, kuning],
+  "Perlu validasi": [Clock, kuning],
+  "Perlu verifikasi": [ClipboardCheck, ungu],
+  Terverifikasi: [CircleCheck, hijau],
+  "Belum sesuai": [TriangleAlert, merah],
   "Lewat 5 hari": [TriangleAlert, merah],
   "Menunggu HRD": [Clock, kuning],
   "Perlu dicek": [TriangleAlert, ungu],
@@ -24,6 +28,7 @@ const status = {
   Direncanakan: [Clock, netral],
   Berjalan: [Flame, biru],
   "Belum dicatat": [Clock, netral],
+  "Dalam waktu": [Clock, hijau],
   Dimasak: [Flame, biru],
   Dipacking: [Package, kuning],
   "Menunggu packing": [Package, kuning],

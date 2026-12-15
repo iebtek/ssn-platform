@@ -1,0 +1,830 @@
+[
+  {
+    "layar": "maintenance-satu-laporan",
+    "lebar": 360,
+    "tema": "terang",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Maintenance",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Kembali ke Maintenance",
+        "lucide-arrow-left",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h1",
+        "Maintenance",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Perlu verifikasi",
+        "lucide-clipboard-check",
+        "lab(24.3783 45.7525 -61.4902)",
+        "lab(93.0838 4.35197 -9.88284)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Informasi laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgb(250, 250, 250)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Informasi laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Deskripsi",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Catatan validasi",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Foto laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Hasil pengerjaan",
+        "lucide-clipboard-check",
+        "rgb(10, 10, 10)",
+        "rgb(250, 250, 250)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Hasil pengerjaan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Foto pengerjaan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Catatan pengerjaan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Riwayat status",
+        "lucide-circle-check",
+        "rgb(10, 10, 10)",
+        "rgb(250, 250, 250)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Riwayat status",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Selesai",
+        "lucide-circle-check",
+        "rgb(30, 107, 58)",
+        "rgb(226, 241, 231)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Belum sesuai",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.598039 0.206123 0.216302)",
+        "oklab(0.630006 0.174834 0.0743434 / 0.1)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Simpan draf",
+        "lucide-circle-minus",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Valid",
+        "lucide-circle-minus",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Lapor",
+        "lucide-circle-minus",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Belum sesuai",
+        "lucide-x",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Sesuai",
+        "lucide-circle-check",
+        "rgb(255, 255, 255)",
+        "rgb(200, 16, 46)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Sesuai · 1 laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Batal",
+        "lucide-x",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ]
+    ]
+  },
+  {
+    "layar": "maintenance-satu-laporan",
+    "lebar": 360,
+    "tema": "gelap",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Maintenance",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Kembali ke Maintenance",
+        "lucide-arrow-left",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h1",
+        "Maintenance",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Perlu verifikasi",
+        "lucide-clipboard-check",
+        "lab(87.0888 8.53688 -19.4189)",
+        "lab(14.0706 33.3353 -46.7553)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Informasi laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgb(17, 17, 17)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Informasi laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Deskripsi",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Catatan validasi",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Foto laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Hasil pengerjaan",
+        "lucide-clipboard-check",
+        "rgb(250, 250, 250)",
+        "rgb(17, 17, 17)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Hasil pengerjaan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Foto pengerjaan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Catatan pengerjaan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Riwayat status",
+        "lucide-circle-check",
+        "rgb(250, 250, 250)",
+        "rgb(17, 17, 17)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Riwayat status",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Selesai",
+        "lucide-circle-check",
+        "rgb(111, 214, 143)",
+        "rgb(15, 42, 24)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Belum sesuai",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.993612 0.57513 0.575678)",
+        "oklab(0.690007 0.182813 0.0810741 / 0.1)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Simpan draf",
+        "lucide-circle-minus",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Valid",
+        "lucide-circle-minus",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Lapor",
+        "lucide-circle-minus",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Belum sesuai",
+        "lucide-x",
+        "rgb(250, 250, 250)",
+        "oklab(0.268617 0.000012286 0.00000536442 / 0.3)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Sesuai",
+        "lucide-circle-check",
+        "rgb(255, 255, 255)",
+        "rgb(224, 16, 16)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Sesuai · 1 laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Batal",
+        "lucide-x",
+        "rgb(250, 250, 250)",
+        "oklab(0.268617 0.000012286 0.00000536442 / 0.3)",
+        "rgb(38, 38, 38)"
+      ]
+    ]
+  },
+  {
+    "layar": "maintenance-satu-laporan",
+    "lebar": 1280,
+    "tema": "terang",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Maintenance",
+        "",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "a",
+        "Kembali ke Maintenance",
+        "lucide-arrow-left",
+        "rgb(102, 102, 102)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h1",
+        "Maintenance",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Perlu verifikasi",
+        "lucide-clipboard-check",
+        "lab(24.3783 45.7525 -61.4902)",
+        "lab(93.0838 4.35197 -9.88284)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Informasi laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgb(250, 250, 250)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Informasi laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Deskripsi",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Catatan validasi",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Foto laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Hasil pengerjaan",
+        "lucide-clipboard-check",
+        "rgb(10, 10, 10)",
+        "rgb(250, 250, 250)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Hasil pengerjaan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Foto pengerjaan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Catatan pengerjaan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "kartu",
+        "Riwayat status",
+        "lucide-circle-check",
+        "rgb(10, 10, 10)",
+        "rgb(250, 250, 250)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Riwayat status",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Selesai",
+        "lucide-circle-check",
+        "rgb(30, 107, 58)",
+        "rgb(226, 241, 231)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Belum sesuai",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.598039 0.206123 0.216302)",
+        "oklab(0.630006 0.174834 0.0743434 / 0.1)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Simpan draf",
+        "lucide-circle-minus",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Valid",
+        "lucide-circle-minus",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "span",
+        "Lapor",
+        "lucide-circle-minus",
+        "rgb(102, 102, 102)",
+        "rgb(245, 245, 245)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Belum sesuai",
+        "lucide-x",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Sesuai",
+        "lucide-circle-check",
+        "rgb(255, 255, 255)",
+        "rgb(200, 16, 46)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "h2",
+        "Sesuai · 1 laporan",
+        "",
+        "rgb(10, 10, 10)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(229, 229, 229)"
+      ],
+      [
+        "button",
+        "Batal",
+        "lucide-x",
+        "rgb(10, 10, 10)",
+        "rgb(255, 255, 255)",
+        "rgb(229, 229, 229)"
+      ]
+    ]
+  },
+  {
+    "layar": "maintenance-satu-laporan",
+    "lebar": 1280,
+    "tema": "gelap",
+    "warna": [
+      [
+        "a",
+        "Head Office",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Maintenance",
+        "",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "a",
+        "Kembali ke Maintenance",
+        "lucide-arrow-left",
+        "rgb(163, 163, 163)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h1",
+        "Maintenance",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Perlu verifikasi",
+        "lucide-clipboard-check",
+        "lab(87.0888 8.53688 -19.4189)",
+        "lab(14.0706 33.3353 -46.7553)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Informasi laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgb(17, 17, 17)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Informasi laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Deskripsi",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Catatan validasi",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Foto laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Hasil pengerjaan",
+        "lucide-clipboard-check",
+        "rgb(250, 250, 250)",
+        "rgb(17, 17, 17)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Hasil pengerjaan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Foto pengerjaan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Catatan pengerjaan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "kartu",
+        "Riwayat status",
+        "lucide-circle-check",
+        "rgb(250, 250, 250)",
+        "rgb(17, 17, 17)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Riwayat status",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Selesai",
+        "lucide-circle-check",
+        "rgb(111, 214, 143)",
+        "rgb(15, 42, 24)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Belum sesuai",
+        "lucide-triangle-exclamation-point",
+        "color(srgb 0.993612 0.57513 0.575678)",
+        "oklab(0.690007 0.182813 0.0810741 / 0.1)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Simpan draf",
+        "lucide-circle-minus",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Valid",
+        "lucide-circle-minus",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "span",
+        "Lapor",
+        "lucide-circle-minus",
+        "rgb(163, 163, 163)",
+        "rgb(31, 31, 31)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Belum sesuai",
+        "lucide-x",
+        "rgb(250, 250, 250)",
+        "oklab(0.268617 0.000012286 0.00000536442 / 0.3)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Sesuai",
+        "lucide-circle-check",
+        "rgb(255, 255, 255)",
+        "rgb(224, 16, 16)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "h2",
+        "Sesuai · 1 laporan",
+        "",
+        "rgb(250, 250, 250)",
+        "rgba(0, 0, 0, 0)",
+        "rgb(38, 38, 38)"
+      ],
+      [
+        "button",
+        "Batal",
+        "lucide-x",
+        "rgb(250, 250, 250)",
+        "oklab(0.268617 0.000012286 0.00000536442 / 0.3)",
+        "rgb(38, 38, 38)"
+      ]
+    ]
+  }
+]

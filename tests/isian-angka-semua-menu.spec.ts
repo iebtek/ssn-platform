@@ -40,7 +40,9 @@ async function buatDokumen(page: Page) {
 async function buatRencana(page: Page) {
   const uji = await fixtureProduksi();
   await page.reload();
-  const kepala = page.locator("header").filter({ has: page.getByRole("heading", { name: "Rencana Produksi", exact: true }) });
+  const kepala = page.locator("main header").filter({
+    has: page.getByRole("heading", { name: "Rencana Produksi", exact: true }),
+  });
   await kepala.getByRole("button", { name: "Buat Rencana", exact: true }).click();
   await tombol(page, "Atur Produk").click();
   await page.getByRole("dialog").getByRole("checkbox", { name: uji.nama, exact: true }).check();

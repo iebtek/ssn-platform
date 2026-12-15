@@ -1,0 +1,385 @@
+layar dan peran,profil,tahap,kontrol,tepi bawah kontrol,jarak bawah (px),terpotong
+Ambil barang · owner,chromium-360,26-awal,5,704,16,0
+Ambil barang · owner,chromium-360,26-mentok,5,704,16,0
+Ambil barang · owner,chromium-360,26-ukuran-50,5,704,16,0
+Ambil barang · owner,chromium-360,26-akhir,5,704,16,0
+Ambil barang · owner,chromium-360,26-akhir-mentok,5,704,16,0
+Ambil barang · owner,chromium-360,117-awal,5,704,16,0
+Ambil barang · owner,chromium-360,117-mentok,5,704,16,0
+Ambil barang · owner,chromium-360,117-ukuran-50,5,704,16,0
+Ambil barang · owner,chromium-360,117-sebelum-klik-1,5,704,16,0
+Ambil barang · owner,chromium-360,117-sebelum-klik-2,5,704,16,0
+Ambil barang · owner,chromium-360,117-akhir,5,704,16,0
+Ambil barang · owner,chromium-360,117-akhir-mentok,5,704,16,0
+Ambil barang · owner,chromium-1280,26-awal,5,696,16,0
+Ambil barang · owner,chromium-1280,26-mentok,5,696,16,0
+Ambil barang · owner,chromium-1280,26-ukuran-50,5,696,16,0
+Ambil barang · owner,chromium-1280,26-akhir,5,696,16,0
+Ambil barang · owner,chromium-1280,26-akhir-mentok,5,696,16,0
+Ambil barang · owner,chromium-1280,117-awal,5,696,16,0
+Ambil barang · owner,chromium-1280,117-mentok,5,696,16,0
+Ambil barang · owner,chromium-1280,117-ukuran-50,5,696,16,0
+Ambil barang · owner,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Ambil barang · owner,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Ambil barang · owner,chromium-1280,117-akhir,5,696,16,0
+Ambil barang · owner,chromium-1280,117-akhir-mentok,5,696,16,0
+Ambil barang · manager,chromium-360,26-awal,5,704,16,0
+Ambil barang · manager,chromium-360,26-mentok,5,704,16,0
+Ambil barang · manager,chromium-360,26-ukuran-50,5,704,16,0
+Ambil barang · manager,chromium-360,26-akhir,5,704,16,0
+Ambil barang · manager,chromium-360,26-akhir-mentok,5,704,16,0
+Ambil barang · manager,chromium-360,117-awal,5,704,16,0
+Ambil barang · manager,chromium-360,117-mentok,5,704,16,0
+Ambil barang · manager,chromium-360,117-ukuran-50,5,704,16,0
+Ambil barang · manager,chromium-360,117-sebelum-klik-1,5,704,16,0
+Ambil barang · manager,chromium-360,117-sebelum-klik-2,5,704,16,0
+Ambil barang · manager,chromium-360,117-akhir,5,704,16,0
+Ambil barang · manager,chromium-360,117-akhir-mentok,5,704,16,0
+Ambil barang · manager,chromium-1280,26-awal,5,696,16,0
+Ambil barang · manager,chromium-1280,26-mentok,5,696,16,0
+Ambil barang · manager,chromium-1280,26-ukuran-50,5,696,16,0
+Ambil barang · manager,chromium-1280,26-akhir,5,696,16,0
+Ambil barang · manager,chromium-1280,26-akhir-mentok,5,696,16,0
+Ambil barang · manager,chromium-1280,117-awal,5,696,16,0
+Ambil barang · manager,chromium-1280,117-mentok,5,696,16,0
+Ambil barang · manager,chromium-1280,117-ukuran-50,5,696,16,0
+Ambil barang · manager,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Ambil barang · manager,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Ambil barang · manager,chromium-1280,117-akhir,5,696,16,0
+Ambil barang · manager,chromium-1280,117-akhir-mentok,5,696,16,0
+Ambil barang · logistik,chromium-360,26-awal,5,704,16,0
+Ambil barang · logistik,chromium-360,26-mentok,5,704,16,0
+Ambil barang · logistik,chromium-360,26-ukuran-50,5,704,16,0
+Ambil barang · logistik,chromium-360,26-akhir,5,704,16,0
+Ambil barang · logistik,chromium-360,26-akhir-mentok,5,704,16,0
+Ambil barang · logistik,chromium-360,117-awal,5,704,16,0
+Ambil barang · logistik,chromium-360,117-mentok,5,704,16,0
+Ambil barang · logistik,chromium-360,117-ukuran-50,5,704,16,0
+Ambil barang · logistik,chromium-360,117-sebelum-klik-1,5,704,16,0
+Ambil barang · logistik,chromium-360,117-sebelum-klik-2,5,704,16,0
+Ambil barang · logistik,chromium-360,117-akhir,5,704,16,0
+Ambil barang · logistik,chromium-360,117-akhir-mentok,5,704,16,0
+Ambil barang · logistik,chromium-1280,26-awal,5,696,16,0
+Ambil barang · logistik,chromium-1280,26-mentok,5,696,16,0
+Ambil barang · logistik,chromium-1280,26-ukuran-50,5,696,16,0
+Ambil barang · logistik,chromium-1280,26-akhir,5,696,16,0
+Ambil barang · logistik,chromium-1280,26-akhir-mentok,5,696,16,0
+Ambil barang · logistik,chromium-1280,117-awal,5,696,16,0
+Ambil barang · logistik,chromium-1280,117-mentok,5,696,16,0
+Ambil barang · logistik,chromium-1280,117-ukuran-50,5,696,16,0
+Ambil barang · logistik,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Ambil barang · logistik,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Ambil barang · logistik,chromium-1280,117-akhir,5,696,16,0
+Ambil barang · logistik,chromium-1280,117-akhir-mentok,5,696,16,0
+Riwayat ambil barang · owner,chromium-360,26-awal,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,26-mentok,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,26-ukuran-50,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,26-akhir,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,26-akhir-mentok,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,117-awal,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,117-mentok,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,117-ukuran-50,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,117-sebelum-klik-1,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,117-sebelum-klik-2,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,117-akhir,5,704,16,0
+Riwayat ambil barang · owner,chromium-360,117-akhir-mentok,5,704,16,0
+Riwayat ambil barang · owner,chromium-1280,26-awal,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,26-mentok,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,26-ukuran-50,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,26-akhir,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,26-akhir-mentok,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,117-awal,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,117-mentok,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,117-ukuran-50,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,117-akhir,5,696,16,0
+Riwayat ambil barang · owner,chromium-1280,117-akhir-mentok,5,696,16,0
+Riwayat ambil barang · manager,chromium-360,26-awal,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,26-mentok,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,26-ukuran-50,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,26-akhir,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,26-akhir-mentok,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,117-awal,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,117-mentok,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,117-ukuran-50,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,117-sebelum-klik-1,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,117-sebelum-klik-2,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,117-akhir,5,704,16,0
+Riwayat ambil barang · manager,chromium-360,117-akhir-mentok,5,704,16,0
+Riwayat ambil barang · manager,chromium-1280,26-awal,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,26-mentok,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,26-ukuran-50,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,26-akhir,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,26-akhir-mentok,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,117-awal,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,117-mentok,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,117-ukuran-50,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,117-akhir,5,696,16,0
+Riwayat ambil barang · manager,chromium-1280,117-akhir-mentok,5,696,16,0
+Riwayat ambil barang · logistik,chromium-360,26-awal,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,26-mentok,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,26-ukuran-50,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,26-akhir,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,26-akhir-mentok,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,117-awal,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,117-mentok,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,117-ukuran-50,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,117-sebelum-klik-1,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,117-sebelum-klik-2,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,117-akhir,5,704,16,0
+Riwayat ambil barang · logistik,chromium-360,117-akhir-mentok,5,704,16,0
+Riwayat ambil barang · logistik,chromium-1280,26-awal,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,26-mentok,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,26-ukuran-50,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,26-akhir,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,26-akhir-mentok,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,117-awal,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,117-mentok,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,117-ukuran-50,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,117-akhir,5,696,16,0
+Riwayat ambil barang · logistik,chromium-1280,117-akhir-mentok,5,696,16,0
+Jadwal Khusus · owner,chromium-360,26-awal,5,704,16,0
+Jadwal Khusus · owner,chromium-360,26-mentok,5,704,16,0
+Jadwal Khusus · owner,chromium-360,26-ukuran-50,5,704,16,0
+Jadwal Khusus · owner,chromium-360,26-akhir,5,704,16,0
+Jadwal Khusus · owner,chromium-360,26-akhir-mentok,5,704,16,0
+Jadwal Khusus · owner,chromium-360,117-awal,5,704,16,0
+Jadwal Khusus · owner,chromium-360,117-mentok,5,704,16,0
+Jadwal Khusus · owner,chromium-360,117-ukuran-50,5,704,16,0
+Jadwal Khusus · owner,chromium-360,117-sebelum-klik-1,5,704,16,0
+Jadwal Khusus · owner,chromium-360,117-sebelum-klik-2,5,704,16,0
+Jadwal Khusus · owner,chromium-360,117-akhir,5,704,16,0
+Jadwal Khusus · owner,chromium-360,117-akhir-mentok,5,704,16,0
+Jadwal Khusus · owner,chromium-1280,26-awal,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,26-mentok,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,26-ukuran-50,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,26-akhir,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,26-akhir-mentok,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,117-awal,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,117-mentok,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,117-ukuran-50,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,117-akhir,5,696,16,0
+Jadwal Khusus · owner,chromium-1280,117-akhir-mentok,5,696,16,0
+Jadwal Khusus · manager,chromium-360,26-awal,5,704,16,0
+Jadwal Khusus · manager,chromium-360,26-mentok,5,704,16,0
+Jadwal Khusus · manager,chromium-360,26-ukuran-50,5,704,16,0
+Jadwal Khusus · manager,chromium-360,26-akhir,5,704,16,0
+Jadwal Khusus · manager,chromium-360,26-akhir-mentok,5,704,16,0
+Jadwal Khusus · manager,chromium-360,117-awal,5,704,16,0
+Jadwal Khusus · manager,chromium-360,117-mentok,5,704,16,0
+Jadwal Khusus · manager,chromium-360,117-ukuran-50,5,704,16,0
+Jadwal Khusus · manager,chromium-360,117-sebelum-klik-1,5,704,16,0
+Jadwal Khusus · manager,chromium-360,117-sebelum-klik-2,5,704,16,0
+Jadwal Khusus · manager,chromium-360,117-akhir,5,704,16,0
+Jadwal Khusus · manager,chromium-360,117-akhir-mentok,5,704,16,0
+Jadwal Khusus · manager,chromium-1280,26-awal,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,26-mentok,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,26-ukuran-50,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,26-akhir,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,26-akhir-mentok,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,117-awal,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,117-mentok,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,117-ukuran-50,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,117-akhir,5,696,16,0
+Jadwal Khusus · manager,chromium-1280,117-akhir-mentok,5,696,16,0
+Maintenance · owner,chromium-360,26-awal,5,688,15.5625,0
+Maintenance · owner,chromium-360,26-mentok,5,688,15.5625,0
+Maintenance · owner,chromium-360,26-ukuran-50,5,688,15.5625,0
+Maintenance · owner,chromium-360,26-akhir,5,688,15.5625,0
+Maintenance · owner,chromium-360,26-akhir-mentok,5,688,15.5625,0
+Maintenance · owner,chromium-360,117-awal,5,688,15.5625,0
+Maintenance · owner,chromium-360,117-mentok,5,688,15.5625,0
+Maintenance · owner,chromium-360,117-ukuran-50,5,688,15.5625,0
+Maintenance · owner,chromium-360,117-sebelum-klik-1,5,688,15.5625,0
+Maintenance · owner,chromium-360,117-sebelum-klik-2,5,688,15.5625,0
+Maintenance · owner,chromium-360,117-akhir,5,688,15.5625,0
+Maintenance · owner,chromium-360,117-akhir-mentok,5,688,15.5625,0
+Maintenance · owner,chromium-1280,26-awal,5,680,15.5625,0
+Maintenance · owner,chromium-1280,26-mentok,5,680,15.5625,0
+Maintenance · owner,chromium-1280,26-ukuran-50,5,680,15.5625,0
+Maintenance · owner,chromium-1280,26-akhir,5,680,15.5625,0
+Maintenance · owner,chromium-1280,26-akhir-mentok,5,680,15.5625,0
+Maintenance · owner,chromium-1280,117-awal,5,680,15.5625,0
+Maintenance · owner,chromium-1280,117-mentok,5,680,15.5625,0
+Maintenance · owner,chromium-1280,117-ukuran-50,5,680,15.5625,0
+Maintenance · owner,chromium-1280,117-sebelum-klik-1,5,680,15.5625,0
+Maintenance · owner,chromium-1280,117-sebelum-klik-2,5,680,15.5625,0
+Maintenance · owner,chromium-1280,117-akhir,5,680,15.5625,0
+Maintenance · owner,chromium-1280,117-akhir-mentok,5,680,15.5625,0
+Maintenance · manager,chromium-360,26-awal,5,688,15.5625,0
+Maintenance · manager,chromium-360,26-mentok,5,688,15.5625,0
+Maintenance · manager,chromium-360,26-ukuran-50,5,688,15.5625,0
+Maintenance · manager,chromium-360,26-akhir,5,688,15.5625,0
+Maintenance · manager,chromium-360,26-akhir-mentok,5,688,15.5625,0
+Maintenance · manager,chromium-360,117-awal,5,688,15.5625,0
+Maintenance · manager,chromium-360,117-mentok,5,688,15.5625,0
+Maintenance · manager,chromium-360,117-ukuran-50,5,688,15.5625,0
+Maintenance · manager,chromium-360,117-sebelum-klik-1,5,688,15.5625,0
+Maintenance · manager,chromium-360,117-sebelum-klik-2,5,688,15.5625,0
+Maintenance · manager,chromium-360,117-akhir,5,688,15.5625,0
+Maintenance · manager,chromium-360,117-akhir-mentok,5,688,15.5625,0
+Maintenance · manager,chromium-1280,26-awal,5,680,15.5625,0
+Maintenance · manager,chromium-1280,26-mentok,5,680,15.5625,0
+Maintenance · manager,chromium-1280,26-ukuran-50,5,680,15.5625,0
+Maintenance · manager,chromium-1280,26-akhir,5,680,15.5625,0
+Maintenance · manager,chromium-1280,26-akhir-mentok,5,680,15.5625,0
+Maintenance · manager,chromium-1280,117-awal,5,680,15.5625,0
+Maintenance · manager,chromium-1280,117-mentok,5,680,15.5625,0
+Maintenance · manager,chromium-1280,117-ukuran-50,5,680,15.5625,0
+Maintenance · manager,chromium-1280,117-sebelum-klik-1,5,680,15.5625,0
+Maintenance · manager,chromium-1280,117-sebelum-klik-2,5,680,15.5625,0
+Maintenance · manager,chromium-1280,117-akhir,5,680,15.5625,0
+Maintenance · manager,chromium-1280,117-akhir-mentok,5,680,15.5625,0
+Tugas maintenance · owner,chromium-360,26-awal,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,26-mentok,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,26-ukuran-50,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,26-akhir,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,26-akhir-mentok,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,117-awal,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,117-mentok,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,117-ukuran-50,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,117-sebelum-klik-1,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,117-sebelum-klik-2,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,117-akhir,5,688,15.5625,0
+Tugas maintenance · owner,chromium-360,117-akhir-mentok,5,688,15.5625,0
+Tugas maintenance · owner,chromium-1280,26-awal,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,26-mentok,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,26-ukuran-50,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,26-akhir,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,26-akhir-mentok,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,117-awal,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,117-mentok,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,117-ukuran-50,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,117-sebelum-klik-1,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,117-sebelum-klik-2,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,117-akhir,5,680,15.5625,0
+Tugas maintenance · owner,chromium-1280,117-akhir-mentok,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-360,26-awal,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,26-mentok,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,26-ukuran-50,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,26-akhir,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,26-akhir-mentok,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,117-awal,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,117-mentok,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,117-ukuran-50,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,117-sebelum-klik-1,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,117-sebelum-klik-2,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,117-akhir,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-360,117-akhir-mentok,5,688,15.5625,0
+Tugas maintenance · logistik,chromium-1280,26-awal,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,26-mentok,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,26-ukuran-50,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,26-akhir,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,26-akhir-mentok,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,117-awal,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,117-mentok,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,117-ukuran-50,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,117-sebelum-klik-1,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,117-sebelum-klik-2,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,117-akhir,5,680,15.5625,0
+Tugas maintenance · logistik,chromium-1280,117-akhir-mentok,5,680,15.5625,0
+Laporan outlet ini · owner,chromium-360,26-awal,5,667,53,0
+Laporan outlet ini · owner,chromium-360,26-mentok,5,619,16,0
+Laporan outlet ini · owner,chromium-360,26-ukuran-50,5,619,16,0
+Laporan outlet ini · owner,chromium-360,26-akhir,5,619,16,0
+Laporan outlet ini · owner,chromium-360,26-akhir-mentok,5,619,16,0
+Laporan outlet ini · owner,chromium-360,117-awal,5,667,53,0
+Laporan outlet ini · owner,chromium-360,117-mentok,5,619,16,0
+Laporan outlet ini · owner,chromium-360,117-ukuran-50,5,619,16,0
+Laporan outlet ini · owner,chromium-360,117-sebelum-klik-1,5,619,16,0
+Laporan outlet ini · owner,chromium-360,117-sebelum-klik-2,5,619,16,0
+Laporan outlet ini · owner,chromium-360,117-akhir,5,619,16,0
+Laporan outlet ini · owner,chromium-360,117-akhir-mentok,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,26-awal,5,635,77,0
+Laporan outlet ini · owner,chromium-1280,26-mentok,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,26-ukuran-50,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,26-akhir,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,26-akhir-mentok,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,117-awal,5,635,77,0
+Laporan outlet ini · owner,chromium-1280,117-mentok,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,117-ukuran-50,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,117-sebelum-klik-1,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,117-sebelum-klik-2,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,117-akhir,5,619,16,0
+Laporan outlet ini · owner,chromium-1280,117-akhir-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-360,26-awal,5,635,85,0
+Laporan outlet ini · crew,chromium-360,26-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-360,26-ukuran-50,5,619,16,0
+Laporan outlet ini · crew,chromium-360,26-akhir,5,619,16,0
+Laporan outlet ini · crew,chromium-360,26-akhir-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-360,117-awal,5,635,85,0
+Laporan outlet ini · crew,chromium-360,117-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-360,117-ukuran-50,5,619,16,0
+Laporan outlet ini · crew,chromium-360,117-sebelum-klik-1,5,619,16,0
+Laporan outlet ini · crew,chromium-360,117-sebelum-klik-2,5,619,16,0
+Laporan outlet ini · crew,chromium-360,117-akhir,5,619,16,0
+Laporan outlet ini · crew,chromium-360,117-akhir-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,26-awal,5,635,77,0
+Laporan outlet ini · crew,chromium-1280,26-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,26-ukuran-50,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,26-akhir,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,26-akhir-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,117-awal,5,635,77,0
+Laporan outlet ini · crew,chromium-1280,117-mentok,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,117-ukuran-50,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,117-sebelum-klik-1,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,117-sebelum-klik-2,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,117-akhir,5,619,16,0
+Laporan outlet ini · crew,chromium-1280,117-akhir-mentok,5,619,16,0
+Laporan CheckPoint · owner,chromium-360,26-awal,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,26-mentok,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,26-ukuran-50,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,26-akhir,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,26-akhir-mentok,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,117-awal,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,117-mentok,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,117-ukuran-50,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,117-sebelum-klik-1,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,117-sebelum-klik-2,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,117-akhir,5,704,16,0
+Laporan CheckPoint · owner,chromium-360,117-akhir-mentok,5,704,16,0
+Laporan CheckPoint · owner,chromium-1280,26-awal,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,26-mentok,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,26-ukuran-50,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,26-akhir,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,26-akhir-mentok,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,117-awal,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,117-mentok,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,117-ukuran-50,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,117-akhir,5,696,16,0
+Laporan CheckPoint · owner,chromium-1280,117-akhir-mentok,5,696,16,0
+Laporan CheckPoint · manager,chromium-360,26-awal,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,26-mentok,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,26-ukuran-50,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,26-akhir,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,26-akhir-mentok,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,117-awal,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,117-mentok,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,117-ukuran-50,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,117-sebelum-klik-1,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,117-sebelum-klik-2,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,117-akhir,5,704,16,0
+Laporan CheckPoint · manager,chromium-360,117-akhir-mentok,5,704,16,0
+Laporan CheckPoint · manager,chromium-1280,26-awal,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,26-mentok,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,26-ukuran-50,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,26-akhir,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,26-akhir-mentok,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,117-awal,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,117-mentok,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,117-ukuran-50,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,117-sebelum-klik-1,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,117-sebelum-klik-2,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,117-akhir,5,696,16,0
+Laporan CheckPoint · manager,chromium-1280,117-akhir-mentok,5,696,16,0
