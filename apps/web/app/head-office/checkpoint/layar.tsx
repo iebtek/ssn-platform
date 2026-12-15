@@ -169,7 +169,9 @@ export default function LayarCheckPoint() {
   const [versiAntrean,setVersiAntrean] = useState(0);
   const mengirim = useRef(false);
   const ulangDiminta = useRef(false);
-  const segarkan = useEffectEvent(hasil.segarkan);
+  const segarkan = useEffectEvent((milik: string) => {
+    if (milik === akun) hasil.segarkan();
+  });
 
   const akhiriKirim = useCallback(() => {
     mengirim.current=false;
@@ -252,12 +254,12 @@ export default function LayarCheckPoint() {
   },[]);
 
   useEffect(() => {
-    let aktif = true;
-    if (!data?.boleh_catat) return;
+    if (!akun || !data?.boleh_catat) return;
     const timer = window.setTimeout(() => {
-      if (akun) void ulangAntrean(akun).then((perluSegar) => { if (aktif && perluSegar) segarkan(); });
+      // Jawaban kiriman yang sedang berjalan tetap berlaku saat koneksi berubah.
+      void ulangAntrean(akun).then((perluSegar) => { if (perluSegar) segarkan(akun); });
     },0);
-    return () => { aktif = false; window.clearTimeout(timer); };
+    return () => window.clearTimeout(timer);
   },[akun,data?.boleh_catat,terhubung,ulangAntrean,versiAntrean]);
 
   if (!data) return <section className={formHalaman}>
