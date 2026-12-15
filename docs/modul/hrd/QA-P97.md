@@ -72,3 +72,17 @@ pgTAP peninjauan mencatat satu kegagalan sebelum migrasi tambahan, yaitu Manager
 ## Pengulangan setelah CI 49650091226
 
 Log lengkap menunjukkan satu tes gagal pada WebKit 3/3 setelah dua percobaan. Tes antrean Checkpoint mereproduksi timeout secara lokal ketika fixture lama dipaksa membuka IndexedDB kosong sebelum halaman. Sesudah fixture diperbaiki, 24 tes Checkpoint lulus di Chromium 360, Chromium 1280, dan WebKit 360. Tes yang gagal di CI dan tes ganti akun masing-masing lulus lima kali lagi di WebKit 360. Typecheck, lint, tes proyek, dan build lulus. Penyebab persis timeout pada runner GitHub belum terbukti karena log hanya menunjukkan timeout saat tes berakhir.
+
+
+## Keputusan Owner · kartu kosong Absensi
+
+Empat tes render gagal pada build lama karena kartu belum tampil. Setelah perbaikan, 18 tes P97 lulus di Chromium 360, Chromium 1280, dan WebKit 360. Tes memeriksa judul dan catatan untuk Kantor Pusat di tiga halaman, tautan Absen yang benar-benar membuka Pengajuan saya, dan kartu Absen tanpa catatan atau tautan untuk akun belum tertaut. Kartu tidak memunculkan peringatan merah. Pemeriksaan pgTAP P97 lulus 24 kasus, termasuk penolakan Absensi Kantor Pusat. Typecheck, lint, tes proyek, dan build lulus. Lint melaporkan tiga peringatan lama di berkas referensi.
+
+| Keadaan | Laptop 1280×720 terang | HP 360×720 terang |
+|---|---|---|
+| Absen Kantor Pusat | [Laptop](qa-screenshot/p97/absen-kantor-pusat-1280-terang.png) | [HP](qa-screenshot/p97/absen-kantor-pusat-360-terang.png) |
+| Riwayat absen Kantor Pusat | [Laptop](qa-screenshot/p97/riwayat-absen-kantor-pusat-1280-terang.png) | [HP](qa-screenshot/p97/riwayat-absen-kantor-pusat-360-terang.png) |
+| Jadwal Kantor Pusat | [Laptop](qa-screenshot/p97/jadwal-kantor-pusat-1280-terang.png) | [HP](qa-screenshot/p97/jadwal-kantor-pusat-360-terang.png) |
+| Absen belum tertaut | [Laptop](qa-screenshot/p97/absen-belum-tertaut-1280-terang.png) | [HP](qa-screenshot/p97/absen-belum-tertaut-360-terang.png) |
+
+Tangkapan diperiksa satu per satu. CI cabang dan perangkat fisik belum diperiksa untuk revisi ini.

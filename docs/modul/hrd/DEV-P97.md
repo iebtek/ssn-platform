@@ -39,6 +39,10 @@ Freelance adalah tautan pendukung Crew yang memiliki penjaga peran tersendiri. M
 
 Satu tes gagal pada WebKit 3/3, yaitu pengiriman Checkpoint baru saat antrean lama tertahan. Fixture menulis ke IndexedDB dengan asumsi aplikasi sudah membuat tabel antrean. Jika fixture membuka penyimpanan kosong lebih dulu, IndexedDB membuat database tanpa tabel, panggilan transaksi melempar galat, dan tes menunggu hingga timeout. Dengan memaksa urutan tersebut, WebKit lokal menunjukkan timeout yang sama. Fixture kini membuat tabel beserta indeks jika membuka penyimpanan baru dan meneruskan galat transaksi. Tes menyiapkan antrean lama sebelum halaman Checkpoint dibuka, lalu menunggu konfirmasi pengiriman lama sebelum mengirim catatan baru. Seluruh pemeriksaan isi, pengiriman, dan dialog tetap berjalan.
 
+## Keputusan Owner · keadaan kosong Absensi
+
+Absen, Riwayat absen, dan Jadwal untuk akun Kantor Pusat memakai Card dan IsiTabelKosong yang sudah ada, dengan isi di tengah kartu. Absen memiliki tautan ke Pengajuan saya. Untuk akun tanpa tautan karyawan, kartu Absen hanya berisi ilustrasi dan judul. Komponen bersama dan aturan Design System tetap sama. Menu Absensi dan pemeriksaan akses server tetap berlaku seperti sebelumnya.
+
 ## Sisa untuk PM
 
 Tinjauan ini berfokus pada ruang kerja Crew. Belum ada temuan di luar Crew yang cukup terverifikasi untuk diusulkan sebagai kartu BUG baru.
