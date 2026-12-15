@@ -224,6 +224,16 @@ else:
         self.assertEqual((buat[1][7], lanjut[1][5]), ("model_reasoning_effort=high",) * 2)
         self.assertEqual(json.loads(self.agents.read_text())[0]["effort"], "high")
 
+    def test_p93_tugas_baru_memakai_model_pilihan(self):
+        self.mode_codex.write_text("tanya")
+        model = "claude/claude-sonnet-5-5"
+        hasil = self.jalan(*self.argumen(), "--model", model)
+        self.assertEqual(hasil.returncode, 2, hasil)
+        buat, lanjut = self.rekaman("codex")
+        self.assertEqual(buat[1][4:8], ["-m", model, "-c", "model_reasoning_effort=medium"])
+        self.assertEqual(lanjut[1][2:6], ["-m", model, "-c", "model_reasoning_effort=medium"])
+        self.assertEqual(json.loads(self.agents.read_text())[0]["model"], model)
+
     def test_tolak_effort_cli_tanpa_mengubah_state(self):
         for args in ((*self.argumen(), "--effort", "low"),
                      ("--lanjut", "C#2", "Jawaban PM", "--effort=low")):

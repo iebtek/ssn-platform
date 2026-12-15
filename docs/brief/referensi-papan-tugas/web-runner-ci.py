@@ -22,7 +22,7 @@ import time
 
 import status_model as model_orchestrator
 from pantau_agent import (EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, agen_terdaftar,
-                          hasil_bertanya, nama_slot_panel)
+                          hasil_bertanya, nama_model, nama_slot_panel)
 
 ALAMAT = "127.0.0.1"
 PORT = 6868
@@ -40,7 +40,6 @@ spec.loader.exec_module(terminal)
 TAHAP = {"Agent": "agent", "Push": "push", "CI": "ci", "Main": "main",
          "Stg": "staging", "OK": "owner", "Prod": "production"}
 SIMBOL = {"✓": "pass", "✗": "fail", "◐": "running", "⏸": "running", "○": "pending"}
-MODEL = MODEL_AGEN.replace("gpt-", "GPT ").replace("-sol", " Sol")
 
 
 def waktu(nilai):
@@ -357,8 +356,7 @@ def metadata_epic(papan):
 
 
 def model_agent(a):
-    model = a.get("model") or MODEL_AGEN
-    label = MODEL if model == MODEL_AGEN else teks(model, MODEL)
+    label = nama_model(teks(a.get("model"), MODEL_AGEN))
     effort = a.get("effort")
     if effort in PILIHAN_EFFORT or not effort:
         return f"{label} · {(effort or EFFORT_LAMA).capitalize()}"

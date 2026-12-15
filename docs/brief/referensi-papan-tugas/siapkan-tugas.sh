@@ -7,18 +7,20 @@ fi
 if [[ "${1:-}" == "--lanjut" ]]; then
     shift
     opsi=()
-    case "${1:-}" in
-        --effort)
-            if (( $# >= 2 )); then
-                opsi=("$1" "$2")
+    while (( $# )); do
+        case "$1" in
+            --effort|--model)
+                if (( $# < 2 )); then break; fi
+                opsi+=("$1" "$2")
                 shift 2
-            fi
-            ;;
-        --effort=*)
-            opsi=("$1")
-            shift
-            ;;
-    esac
+                ;;
+            --effort=*|--model=*)
+                opsi+=("$1")
+                shift
+                ;;
+            *) break ;;
+        esac
+    done
     if (( $# >= 2 )); then
         # Pertahankan pesan yang diawali tanda hubung sebagai teks biasa.
         exec python3 "$alat/pantau_agent.py" lanjut-tugas "${opsi[@]}" "${@:3}" -- "$1" "$2"

@@ -11,12 +11,14 @@ const screenshots = process.env.P77_QA_DIR;
 const p79Screenshots = process.env.P79_QA_DIR;
 const p80Screenshots = process.env.P80_QA_DIR;
 const p81Screenshots = process.env.P81_QA_DIR;
+const p93Screenshots = process.env.P93_QA_DIR;
 
 before(async () => {
   server = spawn('python3', ['-B', '-c', [
     "import runpy",
     "panel = runpy.run_path('web-runner-ci.py')",
     "data = panel['snapshot_contoh']()",
+    "data['agents'][0]['model'] = panel['model_agent']({'model': 'claude/claude-sonnet-5-5', 'effort': 'medium'})",
     "server = panel['server_panel'](0, lambda: data)",
     "print(f'http://127.0.0.1:{server.server_port}', flush=True)",
     "server.serve_forever()",
@@ -30,6 +32,7 @@ before(async () => {
   if (p79Screenshots) await mkdir(p79Screenshots, { recursive: true });
   if (p80Screenshots) await mkdir(p80Screenshots, { recursive: true });
   if (p81Screenshots) await mkdir(p81Screenshots, { recursive: true });
+  if (p93Screenshots) await mkdir(p93Screenshots, { recursive: true });
 });
 after(() => server?.kill());
 
@@ -43,6 +46,8 @@ for (const [width, columns] of [[1280, 3], [1100, 3], [1099, 2], [900, 2], [360,
       await page.goto(origin);
       const cards = page.locator('#agent-cards > .agent');
       await expect(cards).toHaveCount(6);
+      await expect(cards.nth(0).locator('.agent-model')).toHaveText('Claude Sonnet 5.5 · Medium');
+      await expect(cards.nth(1).locator('.agent-model')).toHaveText('GPT 6.2 Sol · High');
       await expect(cards.nth(4)).toContainText('Idle');
       await expect(cards.nth(5)).toContainText('Idle');
 
@@ -82,12 +87,13 @@ for (const [width, columns] of [[1280, 3], [1100, 3], [1099, 2], [900, 2], [360,
       }
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
       assert.deepEqual(errors, []);
-      if (screenshots) {
+      const screenshotDir = [360, 1280].includes(width) && p93Screenshots ? p93Screenshots : screenshots;
+      if (screenshotDir) {
         const panel = await page.locator('#agent-cards').boundingBox();
         const height = Math.ceil(panel.y + panel.height + 12);
         if (height > page.viewportSize().height) await page.setViewportSize({ width, height });
         await page.screenshot({
-          path: join(screenshots, `panel-${width}.png`),
+          path: join(screenshotDir, `panel-${width}.png`),
           clip: { x: 0, y: 0, width, height },
         });
       }
