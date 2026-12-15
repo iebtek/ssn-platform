@@ -1,7 +1,7 @@
 "use client";
 
 import { Camera } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 import { pesanLogistik } from "./rpc";
@@ -32,6 +32,10 @@ export function BuktiLogistik({ label, foto, aturFoto, galat, sibuk }: {
   galat: (nilai: string) => void; sibuk: boolean;
 }) {
   const pilihanFoto = useRef(0);
+  useLayoutEffect(() => {
+    const urutan = pilihanFoto;
+    return () => { urutan.current++; };
+  }, []);
   const [pratinjau, setPratinjau] = useState("");
   useEffect(() => {
     if (!foto) return;
