@@ -23,6 +23,8 @@ type DataPeriode = {
   tanda: string | null; overlay: OverlayGaji;
 };
 
+type ValidasiBaca = { bulan: string; tanda: string; snapshot: string; waktu: string };
+
 async function siapkanRevisiPayslip(periode: ReturnType<typeof tampilkanRekap>, sumber: SumberGaji, overlay: OverlayGaji) {
   const slipBeratribut = Object.entries(periode.slip)
     .filter(([, slip]) => (slip.isi.hasil?.komponen.kejadianAtribut ?? 0) > 0
@@ -79,10 +81,13 @@ async function siapkanRevisiPayslip(periode: ReturnType<typeof tampilkanRekap>, 
   }));
 }
 
-async function revisiPayslip(periode: ReturnType<typeof tampilkanRekap>, sumber: SumberGaji, overlay: OverlayGaji) {
+async function revisiPayslip(
+  periode: ReturnType<typeof tampilkanRekap>, sumber: SumberGaji, overlay: OverlayGaji, validasi?: ValidasiBaca | null,
+) {
   if (!periode.tanda || !Object.keys(periode.slip).length) return periode;
-  const slip: OverlayGaji["slip"] | null = await rpc("hrd_p58_revisi", {
+  const slip: OverlayGaji["slip"] | null = await rpc(validasi ? "hrd_p92_revisi" : "hrd_p58_revisi", {
     p_bulan: periode.bulan, p_tanda: periode.tanda, p_isi: await siapkanRevisiPayslip(periode, sumber, overlay),
+    ...(validasi ? { p_validasi: validasi } : {}),
   });
   return slip ? { ...periode, slip } : periode;
 }
@@ -101,12 +106,14 @@ const gaji = handlerPeriode({
   },
   async periode(bulan, aktor, tandaTutup, peran, cekRevisi) {
     const permintaan = { p_bulan: bulan, p_aktor: aktor };
-    const data: DataPeriode = await rpc("hrd_p54_sumber", permintaan);
+    const { data, validasi }: { data: DataPeriode; validasi: ValidasiBaca | null } = cekRevisi && !tandaTutup
+      ? await rpc("hrd_p92_baca", permintaan)
+      : { data: await rpc("hrd_p54_sumber", permintaan), validasi: null };
     if (data.snapshot) return batasiRincian(tampilkanRekap(data.snapshot, data.overlay, data.ditutup, null), peran);
     if (!data.sumber) throw new GalatPeriode("Sumber gaji belum tersedia.", 409);
     const snapshot = siapkanRekapGaji(bulan, data.sumber, data.overlay);
     const rekap = tampilkanRekap(snapshot, data.overlay, null, data.tanda);
-    if (!tandaTutup) return batasiRincian(cekRevisi ? await revisiPayslip(rekap, data.sumber, data.overlay) : rekap, peran);
+    if (!tandaTutup) return batasiRincian(cekRevisi ? await revisiPayslip(rekap, data.sumber, data.overlay, validasi) : rekap, peran);
     if (tandaTutup !== data.tanda) throw new GalatPeriode("Sumber periode berubah. Buka ulang peringatan sebelum menutup.", 409);
     await rpc("hrd_p54_tutup", { ...permintaan, p_tanda: tandaTutup, p_snapshot: {
       ...bekukanRekapGaji(snapshot, data.overlay.tf1Beku),
