@@ -164,7 +164,7 @@ export default function LayarAturRute() {
       (data?.lokasi.find((l) => l.id === outlet)?.nama ?? outlet) + " " + jam(tiba)).join(" · ");
     return <TeksSel className="max-sm:max-w-40 md:max-w-80 lg:max-w-120" bukaSaatDiketuk>{teks || "—"}</TeksSel>;
   };
-  const tombolTambah = <TombolAksi aksi="tambah" disabled={!data || rutin && data.rutin.length === 7}
+  const tombolTambah = <TombolAksi aksi="tambah" utama={rutin} disabled={!data || rutin && data.rutin.length === 7}
     onClick={() => buka(setEdit,{mode:rutin ? "rutin" : "pengecualian"})}>
     {"Tambah " + judulJadwal(rutin).toLowerCase()}
   </TombolAksi>;

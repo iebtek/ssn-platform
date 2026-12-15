@@ -241,3 +241,5 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 3. Tes urutan judul gagal pada build awal di kedua ukuran. Setelah panel dipindah, 6/6 lulus, termasuk panel Final/Void dan kartu barang saat mengganti PO. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
 
 4. Lulus 2 skenario Chromium 360/1280. Kartu mengisi lebar area, ikon terpusat dengan warna primary, jadwal berikutnya dan aksi luar jadwal tetap tersedia. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
+
+5. Lulus 2 skenario Chromium 360/1280. Aksi Tambah jadwal reguler memakai varian utama pada HP dan laptop. Form tetap membuka dan memvalidasi baris. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)

@@ -141,3 +141,5 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 3. Panel baca pengambilan memakai satu posisi di antara Informasi Dokumen dan tabel barang, mengikuti V3 bagian 13. Status pemuatan di form tetap diumumkan pembaca layar tanpa menggeser kartu barang.
 
 4. Kartu hari kosong memakai Card dasar, ikon CalendarOff warna primary, dan mengambil lebar area Antar ke outlet.
+
+5. Tambah jadwal reguler memakai varian utama TombolAksi.

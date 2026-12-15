@@ -59,8 +59,10 @@ test.describe("Owner · rute dan Checkpoint", () => {
       const batas = reguler.getByRole("row", { name: /Selasa/ }).getByRole("button", { name: /Loceret.*Pare/ });
       expect(await batas.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     }
+    const tambah = page.getByRole("button", { name: "Tambah jadwal reguler", exact: true });
+    await expect(tambah).toHaveAttribute("data-utama", "true");
     await gambar(page, info, "rute-reguler");
-    await page.getByRole("button", { name: "Tambah jadwal reguler", exact: true }).click();
+    await tambah.click();
     const dialog = page.getByRole("dialog", { name: "Tambah jadwal reguler", exact: true });
     for (const nama of ["Hari", "Outlet", "Jam tiba"]) {
       await expect.soft(dialog.getByText(nama, { exact: true })).toBeVisible();
