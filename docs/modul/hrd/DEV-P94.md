@@ -21,3 +21,9 @@ Percobaan WebKit pada build awal P94 menaruh catatan lewat formulir saat offline
 Perubahan koneksi menjalankan ulang efek sinkronisasi dan menonaktifkan penanda `aktif` pada efek sebelumnya. Kiriman sebelumnya tetap diterima oleh penangan penolakan dan antrean ditandai, tetapi penyelesaian efek tersebut melewatkan `segarkan()`. Efek berikutnya melewati catatan yang sudah ditandai dengan penolakan. Akibatnya pengguna melihat penolakan, sementara data resmi belum muncul sampai layar membaca ulang data.
 
 Urutan persis pada runner GitHub belum diketahui. Tes awal memakai satu putaran offline lalu online dan menghitung permintaan hari tanpa memeriksa penolakan atau isi respons. Percobaan terkendali membuktikan cacat aplikasi yang menghasilkan gejala sama. Percobaan itu mengubah koneksi sekali lagi saat RPC berjalan agar kondisi pemicunya bisa diulang.
+
+## 3. Perbaikan
+
+Efek Checkpoint membatalkan timer yang belum mulai saat koneksi berubah. Jawaban dari kiriman yang sudah berjalan tetap menyegarkan data untuk akun yang masih aktif di layar.
+
+Tes memberi kondisi offline lewat tampilan, menyimpan antrean lewat formulir, dan menahan jawaban RPC sampai perubahan koneksi berikutnya terlihat. Respons penolakan membuat catatan resmi tersedia bagi pembacaan berikutnya. Tes memastikan pesan penolakan dan baris catatan resmi tampil dalam dokumen yang sama. Fixture halaman Playwright mengelola penutupannya, dan penghalang respons dilepas juga saat tes gagal.
