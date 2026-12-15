@@ -6,6 +6,7 @@ import { db } from "@ssn/db";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "@ssn/ui/components/dialog";
+import { Card } from "../../gaya/b/_ui/card";
 import { Switch } from "@ssn/ui/components/switch";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { useAkses } from "../../masuk/sesi";
@@ -134,7 +135,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
     faktur && opsi.pengambilan?.po_id ? "/central-kitchen/purchase-order/?id=" + opsi.pengambilan.po_id : undefined;
   if (bacaSaja && !nilai) return null;
   const tujuan = opsi.tujuan.map((v) => ({ value:v.id,label:v.id === "00" ? v.nama : v.id + "-" + v.nama }));
-  return <section className={kartuIsian} aria-label="Pengambilan barang">
+  return <Card className={kartuIsian} role="region" aria-label="Pengambilan barang">
     <h2 className="font-semibold">Pengambilan barang</h2>
     {!bacaSaja && <div className="grid gap-1">
       <label className="flex items-center gap-2 text-sm font-medium">
@@ -152,7 +153,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
       </dd></div>
       {nilai.catatan && <div><dt className="text-sm text-muted-foreground">Catatan untuk Logistik</dt><dd className="break-words">{nilai.catatan}</dd></div>}
     </dl> : <>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <div className="grid gap-1">
           <label htmlFor={id} className="text-sm font-medium">Ambil kapan</label>
           <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => {
@@ -163,8 +164,9 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
           <p className="text-sm text-muted-foreground">Hari rute Logistik atau hari tambahan dari Atur rute.</p>
           {galatTanggal && <p role="alert" className="text-sm text-warning-foreground">{galatTanggal}</p>}
         </div>
-        <div className="grid gap-3">
-          <Pilihan label="Diantar ke" value={nilai.tujuan} disabled={disabled} opsi={[...tujuan,{value:"lain",label:"Alamat lain…"}]}
+        <div className="grid gap-1">
+          <label htmlFor={id + "-tujuan"} className="text-sm font-medium">Diantar ke</label>
+          <Pilihan id={id + "-tujuan"} label="Diantar ke" value={nilai.tujuan} disabled={disabled} opsi={[...tujuan,{value:"lain",label:"Alamat lain…"}]}
             ubah={(v) => ubah({...nilai,tujuan:v})} />
           {nilai.tujuan === "lain" && <label className="grid gap-1 text-sm">Alamat tujuan (wajib)
             <Textarea maxLength={500} disabled={disabled} value={nilai.alamat ?? ""}
@@ -186,7 +188,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
     {bacaSaja && opsi.pengambilan?.status === "Menunggu konfirmasi" && konfirmasi &&
       <TombolAksi aksi="setujui" onClick={konfirmasi}>Konfirmasi Tidak bisa diambil</TombolAksi>}
     {aturUlang}
-  </section>;
+  </Card>;
 }
 
 function JadwalkanUlang({ opsi, laporan, selesai }: { opsi: OpsiAmbil; laporan: DokumenAmbil; selesai: () => void }) {

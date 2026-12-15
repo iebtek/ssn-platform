@@ -25,6 +25,7 @@ test("Owner memilih outlet, mengunggah bukti, dan melihat laporan di outlet yang
     await page.goto(laporan);
     await expect(page.getByRole("heading", { name: "Lapor kerusakan", exact: true })).toBeVisible();
     await expect(page.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
+    await expect(page.locator("label").filter({ hasText: /^Outlet$/ })).toBeVisible();
     await page.getByRole("combobox", { name: "Outlet", exact: true }).click();
     await page.getByRole("option", { name: "Kaliombo", exact: true }).click();
     const aset = "Aset uji Owner " + randomUUID().slice(0, 7);
@@ -61,6 +62,9 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await gambar(page, info, "rute-reguler");
     await page.getByRole("button", { name: "Tambah jadwal reguler", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Tambah jadwal reguler", exact: true });
+    for (const nama of ["Hari", "Outlet", "Jam tiba"]) {
+      await expect.soft(dialog.getByText(nama, { exact: true })).toBeVisible();
+    }
     const pilih = async (label: string, opsi: RegExp) => {
       await dialog.getByRole("combobox", { name: label, exact: true }).click();
       await page.getByRole("option", { name: opsi }).click();
@@ -104,6 +108,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await page.goto(checkpoint);
     await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toBeVisible();
     await expect(page.getByText(/berangkat/i)).toHaveCount(0);
+    await expect(page.locator("label").filter({ hasText: /^Outlet tujuan$/ })).toBeVisible();
     await page.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
     await page.getByRole("option", { name: "02-Outlet Uji Dua", exact: true }).click();
     await expect(page.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();

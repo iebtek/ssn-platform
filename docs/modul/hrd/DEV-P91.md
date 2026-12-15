@@ -133,3 +133,5 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 ## Tinjauan mockup sebelum gabung
 
 **CI 49340616174.** P38 memakai fixture jadwal untuk pemilihan tujuan, dengan waktu, titik dan data lain dari respons lokal. Pelaporan offline, sinkronisasi, bukti, dan pemeriksaan tetap memakai RPC lokal.
+
+1. Label terlihat mengikuti pola Lokasi kerusakan. Panel pengambilan memakai Card yang sama dengan Informasi Dokumen dan meratakan input atas.

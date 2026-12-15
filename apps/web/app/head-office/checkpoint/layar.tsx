@@ -372,8 +372,11 @@ export default function LayarCheckPoint() {
         </section>}
         {tab === "catat" && data.boleh_catat && !!pilihan && <section className={kartuIsian + " min-w-0 max-lg:order-first"}>
           <h3 className="font-semibold">{luarJadwal ? "Catat di luar jadwal" : "Catat tiba"}</h3>
-          <Pilihan label="Outlet tujuan" value={pilihan} ubah={pilihTujuan} disabled={sibuk}
-            opsi={opsiTujuan.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />
+          <div className="grid gap-1">
+            <label htmlFor="checkpoint-outlet" className="text-sm font-medium">Outlet tujuan</label>
+            <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={pilihan} ubah={pilihTujuan} disabled={sibuk}
+              opsi={opsiTujuan.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />
+          </div>
           <p className="text-sm text-muted-foreground">{luarJadwal ? "Di luar jadwal · Perlu dicek" :
             "Batas tiba " + pendek(batas) + " WIB"}</p>
           <BuktiLogistik label="Foto tiba" foto={foto} aturFoto={setFoto}

@@ -52,9 +52,12 @@ export default function LaporKerusakan() {
     {daftar.galat && <GalatMuat galat={daftar.galat} coba={daftar.muat} />}
     <Card className={kartuIsian}>
       <form id="lapor-kerusakan" className="grid gap-4" onSubmit={(e) => { e.preventDefault(); void simpan(); }}>
-        {owner && <Pilihan label="Outlet" placeholder="Pilih outlet" value={outlet} disabled={sibuk}
-          ubah={(nilai) => { setOutlet(nilai); setPage(1); }}
-          opsi={(daftar.data?.outlet_pelapor ?? []).map((o) => ({ value: o.id, label: o.nama }))} />}
+        {owner && <div className="grid gap-2">
+          <label htmlFor="outlet-pelapor">Outlet</label>
+          <Pilihan id="outlet-pelapor" label="Outlet" placeholder="Pilih outlet" value={outlet} disabled={sibuk}
+            ubah={(nilai) => { setOutlet(nilai); setPage(1); }}
+            opsi={(daftar.data?.outlet_pelapor ?? []).map((o) => ({ value: o.id, label: o.nama }))} />
+        </div>}
         <div className="grid gap-4 md:grid-cols-2">
           <div className="grid gap-2"><label htmlFor="lokasi-rusak">Lokasi kerusakan</label>
             <Pilihan id="lokasi-rusak" label="Lokasi kerusakan" value={lokasi} ubah={setLokasi} disabled={sibuk}

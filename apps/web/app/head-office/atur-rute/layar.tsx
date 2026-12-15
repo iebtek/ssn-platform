@@ -77,10 +77,13 @@ function EditRute({ edit, data, tutup, selesai }: {
         <DialogDescription>Atur outlet dan batas waktu yang dipakai CheckPoint.</DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 overflow-y-auto">
-        {edit.mode === "rutin" ? <Pilihan label="Hari" placeholder="Pilih hari" value={hariDipilih} ubah={setHari}
-          disabled={!!edit.asal || sibuk}
-          opsi={hari.flatMap((label, i) => edit.asal?.hari === i+1 || !data.rutin.some((r) => r.hari === i+1)
-            ? [{ label, value: String(i+1) }] : [])} /> : <>
+        {edit.mode === "rutin" ? <div className="grid gap-1">
+          <label htmlFor="rute-hari" className="text-sm font-medium">Hari</label>
+          <Pilihan id="rute-hari" label="Hari" placeholder="Pilih hari" value={hariDipilih} ubah={setHari}
+            disabled={!!edit.asal || sibuk}
+            opsi={hari.flatMap((label, i) => edit.asal?.hari === i+1 || !data.rutin.some((r) => r.hari === i+1)
+              ? [{ label, value: String(i+1) }] : [])} />
+        </div> : <>
           <label htmlFor="tanggal-pengecualian" className="text-sm font-medium">Tanggal</label>
           <PilihTanggal id="tanggal-pengecualian" nilai={tanggal} ubah={setTanggal} disabled={!!edit.asal || sibuk} />
           <Pilihan label="Jenis jadwal khusus" value={tipe} ubah={setTipe} opsi={jenis.map((label) => ({ label, value:label }))} />
@@ -88,8 +91,12 @@ function EditRute({ edit, data, tutup, selesai }: {
         </>}
         {perluOutlet && <>
           {reguler && <p className="text-sm text-muted-foreground">Jadwal reguler tetap berjalan. Isi tujuan tambahan.</p>}
+          <div className="grid gap-2 px-3 text-sm font-medium sm:grid-cols-[minmax(0,1fr)_auto]">
+            <div className="grid grid-cols-2 gap-2"><span>Outlet</span><span>Jam tiba</span></div>
+            <span aria-hidden className="hidden w-26 sm:block" />
+          </div>
           {tujuan.map((baris, i) => <div key={i} className="grid min-w-0 gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="grid min-w-0 gap-2 sm:grid-cols-2">
+            <div className="grid min-w-0 grid-cols-2 gap-2">
               <Pilihan label={"Outlet " + (i + 1)} placeholder="Pilih outlet" value={baris.outlet}
                 ubah={(outlet) => ubah(i, { outlet })} disabled={sibuk} opsi={opsiOutlet} />
               <PilihJam id={"jam-tiba-" + i} label={"Jam tiba " + (i + 1)} value={baris.tiba}

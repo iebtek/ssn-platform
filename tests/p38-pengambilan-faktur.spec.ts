@@ -98,6 +98,16 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(sakelar).toBeVisible();
     await expect(sakelar).not.toBeChecked();
     await sakelar.click();
+    const antar = panel.getByRole("combobox", { name: "Diantar ke", exact: true });
+    await expect.soft(panel.locator("label").filter({ hasText: /^Diantar ke$/ })).toBeVisible();
+    await expect.soft(panel).toHaveAttribute("data-slot", "card");
+    expect.soft(await panel.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
+    if (page.viewportSize()!.width === 1280) {
+      const [tanggal, tujuan] = await Promise.all([
+        panel.getByRole("button", { name: "Ambil kapan", exact: true }).boundingBox(), antar.boundingBox(),
+      ]);
+      expect.soft(Math.abs(tanggal!.y - tujuan!.y)).toBeLessThanOrEqual(1);
+    }
     await pilihTanggal(page, kemarinWib(), "Ambil kapan");
     await expect(panel.getByRole("alert")).toHaveText("Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.");
     await pilihTanggal(page, tanggalRute(jadwal, false), "Ambil kapan");

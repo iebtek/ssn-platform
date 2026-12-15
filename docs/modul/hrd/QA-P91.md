@@ -233,3 +233,5 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 ## Tinjauan mockup sebelum gabung
 
 **CI 49340616174.** Selasa 15 Des WIB memuat outlet 01–04 pada jadwal lokal. Tes lama bisa lulus bila tombol luar jadwal belum muncul saat diperiksa. Dengan menunggu tombol tampil lalu mengambil cabang lama, Chromium 360 gagal pada opsi ^01- seperti CI. Opsi itu memang dikeluarkan dari mode luar jadwal. Fixture jadwal browser menghilangkan ketergantungan pada tanggal dan waktu render. P38 lulus 3/3 dengan laporan dan sinkronisasi nyata pada C#3.
+
+1. Build awal gagal pada label yang hilang dan posisi pemilih PO berbeda 24 px di laptop. Build baru lulus 8/8. Label dapat dibaca di Catat, Atur rute, PO dan Lapor kerusakan. Kartu PO punya bingkai dan kedua input sejajar. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
