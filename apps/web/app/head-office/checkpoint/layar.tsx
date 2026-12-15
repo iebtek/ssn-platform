@@ -161,6 +161,7 @@ export default function LayarCheckPoint() {
   const [draf, setDraf] = useState({ outlet: "", ...isianKosong });
   const [alasan,setAlasan] = useState("");
   const [buktiTertahan, setBuktiTertahan] = useState<{ catatan: CatatanAntrean; judul: string }>();
+  const [galatBukti, setGalatBukti] = useState("");
   const [pesan,setPesan] = useState("");
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
@@ -303,7 +304,13 @@ export default function LayarCheckPoint() {
   const aksiLuar = !!belumLuar.length && tab === "catat" && data.boleh_catat && !catatLuar &&
     <TombolAksi aksi="tambah" disabled={sibuk} onClick={() => pilihTujuan(belumLuar[0].id)}>Catat di luar jadwal</TombolAksi>;
   async function simpan() {
-    if (!foto || !akun || !tempat || kendala || mengirim.current || sibuk) return;
+    if (!foto || !akun || !tempat || kendala || sibuk) return;
+    if (mengirim.current) {
+      // Isian tetap di layar; jangan diam saja supaya pengguna tahu harus mencoba lagi.
+      setGalat("Antrean perangkat sedang dikirim. Coba lagi sebentar."); return;
+    }
+    // Sisihkan giliran sampai GPS dan dialog alasan selesai, termasuk bila koneksi kembali.
+    mengirim.current = true;
     const waktuHP = Date.now();
     setSibuk(true);
     setGalat(""); setPesan("");
@@ -312,20 +319,32 @@ export default function LayarCheckPoint() {
       jenis:"Tiba", outlet_id:pilihan, lintang:posisi?.lintang ?? null,bujur:posisi?.bujur ?? null,akurasi:posisi?.akurasi ?? null,
       alasan_lokasi:"",penyebab_telat:sebab,keterangan };
     if (!posisi || jarakMeterLogistik(posisi,tempat) > tempat.radius_meter) {
+      setGalatBukti("");
       setBuktiTertahan({ catatan, judul: posisi ? "Di luar radius" : "Lokasi tidak terbaca" });
       setSibuk(false);
       return;
     }
     await kirimLangsung(catatan);
   }
-  async function kirimLangsung(catatan: CatatanAntrean) {
-    if (mengirim.current) { setSibuk(false); return; }
-    setSibuk(true); setGalat(""); setPesan("");
-    mengirim.current=true;
+  function batalBukti() {
+    setBuktiTertahan(undefined); setAlasan(""); setGalatBukti("");
+    akhiriKirim();
+  }
+  async function kirimLangsung(catatan: CatatanAntrean, dariDialog = false) {
+    setSibuk(true); setGalat(""); setGalatBukti(""); setPesan("");
     try {
       // Bila kiriman terputus sebelum ada respons, salinan di perangkat masuk pemeriksaan.
       await simpanAntrean(akun,{...catatan,offline:true});
-      kosongkanIsian();
+    } catch {
+      const pesan = "Bukti belum bisa disimpan di perangkat. Coba lagi.";
+      if (dariDialog) setGalatBukti(pesan);
+      else { setGalat(pesan); akhiriKirim(); }
+      setSibuk(false);
+      return;
+    }
+    setBuktiTertahan(undefined);
+    kosongkanIsian();
+    try {
       if (navigator.onLine) {
         if (await kirim(akun,catatan)) {
           setPesan("CheckPoint tersimpan."); hasil.segarkan();
@@ -469,19 +488,18 @@ export default function LayarCheckPoint() {
     </section>
     {detailTujuan && <DialogTujuan tujuan={detailTujuan} tutup={() => setDetailTujuan(undefined)} />}
     <DaftarAmbilBarang key={tab} catat={tab === "catat"} fokus={tautan.get("ambil") ?? undefined} />
-    {buktiTertahan && <Dialog open onOpenChange={(buka) => { if (!buka) { setAlasan(""); setBuktiTertahan(undefined); } }}>
+    {buktiTertahan && <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) batalBukti(); }}>
       <DialogContent showCloseButton={false}>
         <DialogHeader><DialogTitle>{buktiTertahan.judul}</DialogTitle>
           <DialogDescription>Isi alasan untuk mengirim catatan dengan status Perlu dicek.</DialogDescription></DialogHeader>
         <label className="grid gap-1 text-sm">Alasan lokasi
-          <Textarea maxLength={500} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
+          <Textarea maxLength={500} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
         </label>
+        {galatBukti && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galatBukti}</p>}
         <DialogFooter>
-          <TombolAksi aksi="batal" onClick={() => { setAlasan(""); setBuktiTertahan(undefined); }}>Batal</TombolAksi>
-          <TombolAksi aksi="kirim" utama disabled={!alasan.trim()} onClick={() => {
-            setBuktiTertahan(undefined);
-            void kirimLangsung({ ...buktiTertahan.catatan, alasan_lokasi: alasan.trim() });
-          }}>Kirim</TombolAksi>
+          <TombolAksi aksi="batal" disabled={sibuk} onClick={batalBukti}>Batal</TombolAksi>
+          <TombolAksi aksi="kirim" utama disabled={sibuk || !alasan.trim()}
+            onClick={() => void kirimLangsung({ ...buktiTertahan.catatan, alasan_lokasi: alasan.trim() }, true)}>Kirim</TombolAksi>
         </DialogFooter>
       </DialogContent>
     </Dialog>}
