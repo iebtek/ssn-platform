@@ -17,3 +17,7 @@ Migrasi `20261221009107_hrd_checkpoint_hanya_tiba.sql:10` menambahkan baris itu.
 Satu entri `hrd.checkpoint_hanya_tiba: 1` ditambahkan ke `barisBawaan`. P92 gagal sebelum perubahan dan lulus sesudahnya pada database lokal yang sama.
 
 Tes P92 menambahkan tepat satu Crew sintetis di dalam transaksi yang di-rollback, memastikan jumlahnya terbaca sebagai 1, lalu memastikan `pastikanBersih` menolak hasil itu. Uji pendamping `p92-pengaman-gagal-dini.mjs` lulus setelah memicu kegagalan yang disengaja. Job cron pulih, data contoh bersih, dan koneksi uji tertutup.
+
+## 4. P92 penuh
+
+Skrip selesai dengan kode 0. Baca dan revisi berjalan, bonus tersimpan, tanda revisi usang ditolak, dan versi, isi slip, serta arsip tetap sesuai selama pengujian penguncian periode. Hasil akhir Baca sama dengan fungsi pembanding di main, di luar waktu terbit slip yang dikecualikan oleh tes P92. Rincian pemeriksaan ada di [QA-P95](QA-P95.md).
