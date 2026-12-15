@@ -213,11 +213,9 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
   const awal = opsi.tanggal_otomatis;
   let jadwal = awal;
   const labelTunda = "Tertunda dari " + format(awal);
-  const tanggalPercobaan: string[] = [];
   try {
     for (const [page,alasan] of [[halamanBuat,"Supplier tutup"],[halamanOwner,"Barang belum siap"]] as const) {
       await terang(page,info);
-      tanggalPercobaan.push(jadwal);
       expect(await pelapor.rpc("hrd_lapor_ambil",{
         id:po.id,dari_po:true,hasil:"Tidak bisa diambil",alasan,alasan_lokasi:"GPS sintetis",konfirmasi_tanggal:true,
       })).toBe("Menunggu konfirmasi");
@@ -235,7 +233,9 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
       await expect(panel.getByText(labelTunda,{ exact:true })).toBeVisible();
       await expect(page.getByRole("status").filter({ hasText:"Konfirmasi pengambilan tersimpan." })).toHaveCount(1);
       const { pengambilan } = await pembuat.rpc<{ pengambilan: Tugas }>("hrd_pengambilan_po",{ id:po.id });
-      expect(pengambilan.tanggal > jadwal).toBe(true);
+      const berikut = sqlP91("select hrd.rute_ambil_berikutnya((d->>'hari')::date+1) from fixture",{ hari:hariProduksi });
+      expect(pengambilan.tanggal).toBe(berikut);
+      expect(pengambilan.tanggal >= jadwal).toBe(true);
       expect(pengambilan.tertunda_dari).toBe(awal);
       jadwal = pengambilan.tanggal;
     }
@@ -243,8 +243,8 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
     const riwayatPO = halamanOwner.getByRole("region",{ name:"Riwayat percobaan pengambilan",exact:true });
     const percobaan = riwayatPO.getByRole("listitem");
     await expect(percobaan).toHaveCount(2);
-    await expect(percobaan.nth(0)).toContainText("Jadwal " + format(tanggalPercobaan[1]) + " · Tidak terambil · Ditolak oleh Owner");
-    await expect(percobaan.nth(1)).toContainText("Jadwal " + format(tanggalPercobaan[0]) + " · Tidak terambil · Ditolak oleh Purchasing pembuat PO");
+    await expect(percobaan.nth(0)).toContainText("Percobaan " + format(hariProduksi) + " · Tidak terambil · Ditolak oleh Owner");
+    await expect(percobaan.nth(1)).toContainText("Percobaan " + format(hariProduksi) + " · Tidak terambil · Ditolak oleh Purchasing pembuat PO");
     await bukti(halamanOwner.getByRole("region",{ name:"Pengambilan barang",exact:true }),halamanOwner,info,"po-riwayat-ditolak");
 
     await halamanOwner.goto(checkpoint + "?tab=pantau");

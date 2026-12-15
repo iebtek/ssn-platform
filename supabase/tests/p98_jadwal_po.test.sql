@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(50);
+select plan(51);
 
 create function pg_temp.uid(alias text) returns uuid language sql immutable as $$select md5('p98-jadwal-'||alias)::uuid$$;
 create function pg_temp.hari() returns date language sql stable as $$
@@ -142,6 +142,8 @@ select is((select pg_temp.putus_ambil(otomatis,'Tolak',kedua) from fixture,perco
   'Tertunda','Penolakan kedua menggeser lagi setelah rute percobaan kedua');
 select is((select jsonb_array_length(pg_temp.percobaan(otomatis)) from fixture),2,'Kedua percobaan tetap terlihat');
 select is((select pg_temp.percobaan(otomatis)#>>'{0,peran_penolak}' from fixture),'owner','Rincian membedakan penolak kedua');
+select is((select pg_temp.percobaan(otomatis)#>>'{0,tanggal}' from fixture),pg_temp.hari()::text,
+  'Percobaan di luar jadwal memakai tanggal laporan WIB, bukan tanggal rute yang masih akan datang');
 select is((select pg_temp.percobaan(otomatis)#>>'{1,hasil}' from fixture),'Tidak bisa diambil','Percobaan pertama tidak tertimpa');
 select ok(hrd_boleh_baca_foto_logistik(pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg'),
   'Owner tetap dapat membuka bukti percobaan pertama setelah dua penolakan');
@@ -155,8 +157,8 @@ select is((select pg_temp.tugas(otomatis)->>'status' from fixture),'Tertunda','T
 select is((select pg_temp.tugas(otomatis)->'tanggal' from fixture),'null'::jsonb,'Tanggal berikutnya menunggu Atur rute');
 insert into hrd.rute_param(hari,outlet,tiba)
 values (extract(isodow from pg_temp.hari()),array['01'],array['09:30']::time[]);
-select is((select pg_temp.tugas(otomatis)->>'tanggal' from fixture),(pg_temp.hari()+14)::text,
-  'Rute pulih pada jadwal berikutnya tanpa kembali ke tanggal percobaan');
+select is((select pg_temp.tugas(otomatis)->>'tanggal' from fixture),(pg_temp.hari()+7)::text,
+  'Laporan hari ini tidak melewati rute yang masih akan datang satu minggu lagi');
 set local role authenticated;
 select is((select jsonb_array_length(hrd_percobaan_ambil(jsonb_build_object('id',otomatis))) from fixture),2,
   'Logistik melihat kedua percobaan dari Checkpoint');

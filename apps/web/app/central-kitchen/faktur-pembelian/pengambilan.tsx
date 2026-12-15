@@ -232,7 +232,7 @@ export function RiwayatPercobaanAmbil({ percobaan }: { percobaan?: PercobaanAmbi
       status,
       catatan: [
         laporan.hasil,
-        "Jadwal " + formatTanggal(laporan.tanggal),
+        "Percobaan " + formatTanggal(laporan.tanggal),
         laporan.ditolak && laporan.status,
         penolak && "Ditolak oleh " + penolak,
       ].filter(Boolean).join(" · "),

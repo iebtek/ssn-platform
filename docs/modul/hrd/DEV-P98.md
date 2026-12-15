@@ -52,3 +52,7 @@ Data dan waktu munculnya pesan di Staging belum diketahui. Owner dapat membuka *
 ### Tindak lanjut CI 49649571839
 
 Chrome 360 di runner Ubuntu menemukan tepi label **Tertunda dari** di x=256 px pada data 25, 26, dan 117 tugas. Kolom **Aksi** mulai di x=253 px. Dua percobaan memberi hasil sama. Label di tabel Ambil barang kini memakai ruang dalam dan sela ikon yang lebih rapat pada HP. Teks, tanggal, dan dua aksi tetap bisa dibaca. Pemadatan mengikuti pola pembungkus responsif pada isian PO dan hanya diterapkan pada label Tertunda di tabel ini. Tes menunggu font siap lalu mengukur jarak kosong minimal 4 px dari label ke kolom Aksi. Cabang juga sudah menyusul perubahan Checkpoint P99 dari `origin/main`.
+
+### Tinjauan kedua
+
+1. Tanggal percobaan berasal dari waktu laporan server dalam WIB. Tanggal rute disimpan terpisah. Penolakan mencari rute dari hari sesudah percobaan, atau mulai hari ini jika keputusan terlambat. Fixture sebelumnya mengunci +14 hari karena memakai rute terjadwal +7 sebagai tanggal percobaan. Laporan sebenarnya dibuat hari ini, jadi rute +7 masih sah. [Migrasi tanggal percobaan](../../../supabase/migrations/20261221009303_hrd_tanggal_percobaan_ambil.sql)
