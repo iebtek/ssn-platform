@@ -109,8 +109,9 @@ test.describe("Owner · rute dan Checkpoint", () => {
       })).toBe(true);
     }
     await gambar(page, info, "pilih-jam");
+    await pemilihJam.getByRole("button", { name: "Jam 22", exact: true }).click();
     await pemilihJam.getByRole("button", { name: "Terapkan jam", exact: true }).click();
-    await expect(jamTiba).toHaveValue("21:55");
+    await expect(jamTiba).toHaveValue("22:55");
     await jamTiba.fill("09:37");
     await bukaJam.click();
     await page.keyboard.press("Escape");

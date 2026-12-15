@@ -253,3 +253,5 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 9. Lulus 27 skenario di tiga profil. Catat dan Pantau menampilkan nomor, status dan batas masing-masing, centang catatan server, serta antrean offline terpisah. Nama panjang terbaca dan Status utuh. Pemilihan, ketuk ulang, rincian, bukti dan pengiriman lokal tetap lulus. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
 
 10. Lulus 6 skenario di tiga profil. Empat pasangan outlet dan batas Selasa terukur pada empat posisi vertikal di HP. Pada laptop daftar tetap ringkas dan form masih lulus aturan jam serta outlet. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
+
+11. Lulus 12 skenario di tiga profil. Ketikan menit bebas, pilihan 21:55, tombol Terapkan jam, dan Escape diverifikasi di butir 8 serta dijalankan ulang. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
