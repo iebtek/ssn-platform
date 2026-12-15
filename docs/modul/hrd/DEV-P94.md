@@ -27,3 +27,7 @@ Urutan persis pada runner GitHub belum diketahui. Tes awal memakai satu putaran 
 Efek Checkpoint membatalkan timer yang belum mulai saat koneksi berubah. Jawaban dari kiriman yang sudah berjalan tetap menyegarkan data untuk akun yang masih aktif di layar.
 
 Tes memberi kondisi offline lewat tampilan, menyimpan antrean lewat formulir, dan menahan jawaban RPC sampai perubahan koneksi berikutnya terlihat. Respons penolakan membuat catatan resmi tersedia bagi pembacaan berikutnya. Tes memastikan pesan penolakan dan baris catatan resmi tampil dalam dokumen yang sama. Fixture halaman Playwright mengelola penutupannya, dan penghalang respons dilepas juga saat tes gagal.
+
+## 4. Dua kasus goyah
+
+Kedua kasus lulus 12 kali masing-masing sebelum perubahan dan 12 kali sesudah perubahan di WebKit 360. Kegagalan khusus runner GitHub belum terisolasi. Pemeriksaan posisi pemilih jam tetap mengukur kedua pilihan. Pemeriksaan kiriman saat antrean sibuk tetap menguji pesan tunggu, retensi isian, dan satu kiriman baru. Rinciannya ada di QA.
