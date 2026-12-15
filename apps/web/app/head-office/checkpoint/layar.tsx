@@ -7,7 +7,7 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { DaftarAmbilBarang } from "../ambil-barang/layar";
-import { CalendarOff, Truck } from "lucide-react";
+import { CalendarOff, Clock, Truck } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Card } from "../../gaya/b/_ui/card";
 import { Button } from "@ssn/ui/components/button";
@@ -18,6 +18,7 @@ import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { Status } from "../../central-kitchen/_bersama/status";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import {
@@ -42,6 +43,9 @@ function galatAturan(e: unknown) {
     ? e.message : undefined;
 }
 const jamWib = new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+const judulTanggalWib = new Intl.DateTimeFormat("id-ID", {
+  timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "short", year: "numeric",
+});
 const pendek = (j: string | null) => j?.slice(0,5).replace(":",".") ?? "—";
 const tanggalWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" });
 const namaLokasi = (l: Lokasi) => l.id === "00" ? l.nama : l.id + "-" + l.nama;
@@ -276,7 +280,7 @@ export default function LayarCheckPoint() {
 
   return <section className={formHalaman}>
     <header><h1 className={judulHalaman}>Checkpoint Logistik</h1>
-      <p className="text-sm text-muted-foreground">{formatTanggal(data.tanggal)} · Jam server {jamSekarang}</p>
+      <p className="text-sm text-muted-foreground">{judulTanggalWib.format(new Date(data.tanggal + "T00:00:00+07:00"))} · Jam server {jamSekarang.replace(":", ".")} WIB</p>
     </header>
     <Tabs value={tab} onValueChange={setTab}>
       <TabsList variant="line" aria-label="Checkpoint Logistik">
@@ -378,8 +382,12 @@ export default function LayarCheckPoint() {
             <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={pilihan} ubah={pilihTujuan} disabled={sibuk}
               opsi={opsiTujuan.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />
           </div>
-          <p className="text-sm text-muted-foreground">{luarJadwal ? "Di luar jadwal · Perlu dicek" :
-            "Batas tiba " + pendek(batas) + " WIB"}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="inline-flex items-center gap-2 text-sm"><Clock className="size-4" aria-hidden />
+              {luarJadwal ? "Di luar jadwal" : "Batas tiba " + pendek(batas) + " WIB"}</p>
+            {luarJadwal ? <StatusCheckpoint nilai="Perlu dicek" /> : waktu === "Telat"
+              ? <StatusCheckpoint nilai="Telat" /> : <Status nilai="Dalam waktu" />}
+          </div>
           <BuktiLogistik label="Foto tiba" foto={foto} aturFoto={setFoto}
             galat={setGalat} sibuk={sibuk} />
           {(waktu === "Telat" || !terhubung) && <Pilihan label="Penyebab keterlambatan" value={sebab} ubah={setSebab}

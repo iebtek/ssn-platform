@@ -99,7 +99,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
   test("outlet kedua tetap memakai jamnya bila dipilih pertama", async ({ page }, info) => {
     await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
     await page.route("**/rpc/hrd_checkpoint_hari", (route) => route.fulfill({ json: {
-      sekarang: "2026-12-15T01:00:00.000Z", tanggal: "2026-12-15", boleh_catat: true,
+      sekarang: "2026-12-15T00:46:00.000Z", tanggal: "2026-12-15", boleh_catat: true,
       rute: { outlet: ["01", "02"], tiba: ["09:30", "12:30"] },
       lokasi: [
         { id: "01", nama: "Outlet Uji Satu", lintang: 0, bujur: 0, radius_meter: 100 },
@@ -110,6 +110,8 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await page.goto(checkpoint);
     await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toBeVisible();
     await expect(page.getByText(/berangkat/i)).toHaveCount(0);
+    await expect(page.getByText("Selasa, 15 Des 2026 · Jam server 07.46 WIB", { exact: true })).toBeVisible();
+    await expect(page.getByText("Dalam waktu", { exact: true })).toBeVisible();
     await expect(page.locator("label").filter({ hasText: /^Outlet tujuan$/ })).toBeVisible();
     await page.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
     await page.getByRole("option", { name: "02-Outlet Uji Dua", exact: true }).click();
@@ -120,6 +122,8 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await page.getByRole("tab", { name: "Pantau", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Antar ke outlet hari ini", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Filter Periode", exact: true })).toHaveText("Periode");
+    await gambar(page, info, "checkpoint-pantau-periode");
   });
 
   test("hari kosong menampilkan jadwal berikutnya dan meminta alasan GPS sebelum kirim", async ({ page }, info) => {
@@ -161,6 +165,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
     await gambar(page, info, "checkpoint-tanpa-jadwal");
     await page.getByRole("button", { name: "Catat di luar jadwal" }).click();
+    await expect(page.getByText("Perlu dicek", { exact: true })).toBeVisible();
     await page.getByLabel("Foto tiba", { exact: true }).setInputFiles({ name: "p91-uji.png", mimeType: "image/png",
       buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64") });
     await page.getByLabel("Keterangan (wajib)").fill("Antar sintetis di luar jadwal");

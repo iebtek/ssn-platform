@@ -243,3 +243,5 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 4. Lulus 2 skenario Chromium 360/1280. Kartu mengisi lebar area, ikon terpusat dengan warna primary, jadwal berikutnya dan aksi luar jadwal tetap tersedia. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
 
 5. Lulus 2 skenario Chromium 360/1280. Aksi Tambah jadwal reguler memakai varian utama pada HP dan laptop. Form tetap membuka dan memvalidasi baris. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
+
+6. Lulus 4 skenario Chromium 360/1280. Judul menampilkan Selasa, 15 Des 2026 · Jam server 07.46 WIB. Catat menampilkan Dalam waktu dan Perlu dicek sesuai fixture. Pantau menampilkan Periode. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)

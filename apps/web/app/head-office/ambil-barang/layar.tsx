@@ -200,7 +200,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
       cari={<Input type="search" aria-label="Cari PO, faktur, atau supplier" placeholder="Cari PO, faktur, atau supplier…" value={cari}
         onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       toolbar={catat ? null : <>
-        <RentangTanggal nilai={periode} ubah={(mulai,sampai) => { setPeriode([mulai,sampai]); setPage(1); }} />
+        <RentangTanggal labelFilter="Periode" nilai={periode} ubah={(mulai,sampai) => { setPeriode([mulai,sampai]); setPage(1); }} />
         <ProductFilter label="Tujuan" values={[...new Set(semua.map(lokasi))]} selected={tujuan}
           onChange={(v) => { setTujuan(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi","Perlu atur ulang","Perlu dicek",...statusAkhir]} selected={status}

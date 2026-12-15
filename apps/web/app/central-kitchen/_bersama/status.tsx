@@ -28,6 +28,7 @@ const status = {
   Direncanakan: [Clock, netral],
   Berjalan: [Flame, biru],
   "Belum dicatat": [Clock, netral],
+  "Dalam waktu": [Clock, hijau],
   Dimasak: [Flame, biru],
   Dipacking: [Package, kuning],
   "Menunggu packing": [Package, kuning],

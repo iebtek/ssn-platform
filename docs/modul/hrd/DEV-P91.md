@@ -143,3 +143,5 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 4. Kartu hari kosong memakai Card dasar, ikon CalendarOff warna primary, dan mengambil lebar area Antar ke outlet.
 
 5. Tambah jadwal reguler memakai varian utama TombolAksi.
+
+6. Catat menampilkan status batas melalui Status bersama. Periode memakai kalender rentang yang sama dengan label khusus pada Pantau.
