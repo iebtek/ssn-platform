@@ -294,3 +294,15 @@ Typecheck, lint, unit, dan build lulus pada revisi ini. Unit mencatat 401 lulus 
 Percobaan memakai aplikasi dari `9b75d94f`. Layar detail Maintenance dan tes P90 identik dengan `842b93b4` sebelum pembaruan asersi. Seluruh data uji sintetis di Supabase lokal C#3. CI susulan belum diverifikasi.
 
 Typecheck, lint, unit, build, dan `git diff --check` lulus. Lint mencatat tiga peringatan lama pada dokumentasi.
+
+
+## Tindak lanjut tinjauan 836c4690
+
+Pada build lama, catatan server dan antrean dengan ID berbeda hanya menghasilkan satu baris di Chromium 360/1280. Kartu tanpa formulir menyisakan **582 px** di kanan laptop, sehingga tidak selebar penuh. Setelah perbaikan, keduanya lulus di Chromium 360, Chromium 1280, dan WebKit 360.
+
+- Dua baris tampil di Catat dan Pantau, tanpa jadwal maupun terjadwal, untuk ID berbeda. Baris server bercentang dan Dicatat; baris perangkat berikon WifiOff dan Di perangkat. Hitungan tetap 1 dari 2 outlet tercatat. Antrean milik akun lain dan salinan dengan ID sama tidak dibuka. Muat ulang tetap menampilkan dua baris.
+- Dua pelaku uji: Owner menyimpan dua Tiba offline, Logistik menyimpan Tiba resmi pada outlet yang sama. Sinkronisasi lewat RPC lokal berhasil untuk outlet lain; outlet bentrok ditolak dengan pesan server, antreannya tetap satu dan pesan tampil sesudah muat ulang. Foto server terverifikasi tersimpan; Logistik lain tidak mendapat bukti atau keterangan rahasia. Hari tanpa rute diuji dengan data pengecualian sementara di C#3, tanpa override RPC.
+- Kartu tanpa formulir selebar wadah pada 360 dan 1280. Setelah Catat di luar jadwal, formulir tampil di kanan kartu pada laptop dan di atas kartu pada HP. Atur rute tetap tersedia. 36 tangkapan sintetis terang/gelap 360/1280 tersedia di docs/modul/hrd/qa-screenshot/p91/tinjauan-antrean.
+
+
+Putaran akhir paket Checkpoint lulus 48 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Uji RPC dua pelaku diulang 3/3 setelah asersi retensi antrean ditambahkan. Typecheck, lint, unit, dan build lulus. Unit mencatat 401 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama pada dokumentasi. CI setelah push, perangkat fisik, dan login Google belum diverifikasi.

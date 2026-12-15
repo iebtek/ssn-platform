@@ -1,13 +1,36 @@
 import { buktiVisualP91 } from "./p91-bukti-visual";
+import { spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
+import { once } from "node:events";
+import { createInterface } from "node:readline";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { fotoP91, sqlP91 } from "./p91-lokal";
+import { portJalur } from "../scripts/lokal/port.mjs";
 
 const laporan = "/outlet/lapor-kerusakan/";
 const checkpoint = "/head-office/checkpoint/";
 const rute = "/head-office/atur-rute/";
+
+async function kunciP91() {
+  const jalur = portJalur();
+  if (!jalur.id || process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:" + jalur.api)
+    throw new Error("Fixture P91 hanya memakai database lokal.");
+  const proses = spawn("docker", ["exec", "-i", "supabase_db_" + jalur.id, "psql", "-XqAtw", "-U", "postgres"], {
+    stdio: ["pipe", "pipe", "pipe"],
+  });
+  const baris = createInterface({ input: proses.stdout });
+  proses.stdin.write("SELECT 'siap' FROM pg_advisory_lock(9191, 1);\n");
+  const [isinya] = await once(baris, "line");
+  if (isinya !== "siap") throw new Error("Kunci fixture P91 gagal dipasang.");
+  return async () => {
+    const selesai = once(proses, "exit");
+    baris.close();
+    proses.stdin.end("\\q\n");
+    await selesai;
+  };
+}
 
 async function gambar(page: Page, info: TestInfo, nama: string) {
   await buktiVisualP91(page, info, "alur4-" + nama);
@@ -204,67 +227,173 @@ test.describe("Owner · rute dan Checkpoint", () => {
   });
 });
 
-test("Owner mencatat tiba dan mengirim bukti serta alasan GPS ke Supabase lokal", async ({ browser }, info) => {
+test("Owner menyinkronkan dua Tiba offline melalui RPC lokal dan menyimpan antrean yang ditolak", async ({ browser }, info) => {
   const kode = randomUUID().slice(0, 8);
-  const akun = await sesiUji("qa-p91-tiba-" + kode, "owner", true);
-  const outlet = { id: "P91-" + kode, nama: "Outlet uji " + kode };
-  sqlP91("insert into hrd.outlet(id,nama) select d->>'id',d->>'nama' from fixture", outlet);
-  sqlP91("insert into hrd.titik_logistik(outlet_id,lintang,bujur,radius_meter) select d->>'id',0,0,100 from fixture", outlet);
-  const page = await browser.newPage({ ...info.project.use, storageState: storageUji(akun) });
-  try {
-    await page.addInitScript(() => {
-      navigator.geolocation.getCurrentPosition = (_sukses, gagal) => gagal?.({
-        code: 1, message: "GPS uji", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3,
-      });
-    });
-    await page.route("**/rpc/hrd_checkpoint_hari", async (route) => {
-      const respons = await route.fetch();
-      if (!respons.ok()) return route.fulfill({ response: respons });
-      const data = await respons.json();
-      await route.fulfill({ response: respons, json: {
-        ...data, rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" },
-      } });
-    });
+  const [owner, logistik] = await Promise.all([
+    sesiUji("qa-p91-tiba-" + kode, "owner", true),
+    sesiUji("qa-p91-logistik-" + kode, "logistik", true),
+  ]);
+  const outlet = ["Benturan", "Sinkron"].map((nama, i) => ({ id: "P91-" + kode + "-" + i, nama: "Outlet Uji " + nama + " " + kode }));
+  const fixture = { outlet };
+  sqlP91(`insert into hrd.outlet(id,nama) select o.id,o.nama
+    from fixture, jsonb_to_recordset(d->'outlet') as o(id text,nama text)`, fixture);
+  sqlP91(`insert into hrd.titik_logistik(outlet_id,lintang,bujur,radius_meter) select o.id,0,0,100
+    from fixture, jsonb_to_recordset(d->'outlet') as o(id text)`, fixture);
+  const [perangkat, pelakuLain] = await Promise.all([owner, logistik].map((akun) =>
+    browser.newPage({ ...info.project.use, storageState: storageUji(akun) })));
+  const kunciLuarJadwal = "P91-luar-jadwal-" + kode;
+  let pasangLuarJadwal = false;
+  let lepasKunci: (() => Promise<void>) | undefined;
+  const idTiba = "**/rpc/hrd_catat_checkpoint";
+  function namaTujuan(indeks: number) {
+    return outlet[indeks].id + "-" + outlet[indeks].nama;
+  }
+  async function pergi(page: Page) {
+    const respons = page.waitForResponse("**/rpc/hrd_checkpoint_hari");
     await page.goto(checkpoint);
-    await expect(page.getByRole("heading", { name: "Checkpoint Logistik" })).toBeVisible();
-    const luarRute = page.getByRole("button", { name: "Catat di luar jadwal", exact: true });
-    await expect(page.getByRole("combobox", { name: "Outlet tujuan" }).or(luarRute).first()).toBeVisible();
-    if (await luarRute.isVisible()) await luarRute.click();
+    const hasil = await respons;
+    expect(hasil.ok()).toBe(true);
+    return hasil.json() as Promise<{ rute: { outlet: string[] }; tanggal: string }>;
+  }
+  async function catat(page: Page, indeks: number, keterangan: string, offline: boolean) {
+    await page.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
     await page.getByRole("combobox", { name: "Outlet tujuan" }).click();
-    await page.getByRole("option", { name: outlet.id + "-" + outlet.nama, exact: true }).click();
+    await page.getByRole("option", { name: namaTujuan(indeks), exact: true }).click();
     await page.getByLabel("Foto tiba", { exact: true }).setInputFiles(fotoP91);
-    await page.getByLabel("Keterangan (wajib)").fill("Pengantaran di luar jadwal untuk uji");
-    await page.getByRole("button", { name: "Catat tiba", exact: true }).click();
+    await page.getByLabel("Keterangan (wajib)").fill(keterangan);
+    await page.getByRole("button", { name: offline ? "Simpan di perangkat" : "Catat tiba", exact: true }).click();
     const alasan = page.getByRole("dialog", { name: "Lokasi tidak terbaca" });
     const kirim = alasan.getByRole("button", { name: "Kirim", exact: true });
     await expect(kirim).toBeDisabled();
     await alasan.getByLabel("Alasan lokasi").fill("Izin lokasi ditolak pada uji");
-    const [respons] = await Promise.all([page.waitForResponse("**/rpc/hrd_catat_checkpoint"), kirim.click()]);
+    if (offline) {
+      await kirim.click();
+      return;
+    }
+    const [respons] = await Promise.all([page.waitForResponse(idTiba), kirim.click()]);
     expect(respons.ok()).toBe(true);
-    await expect(page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true })
-      .getByRole("button", { name: outlet.id + "-" + outlet.nama, exact: true })).toContainText("Perlu dicek");
-    await page.reload();
-    await expect(page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true }))
-      .not.toContainText("0 dari 0");
-    await page.getByRole("tab", { name: "Pantau", exact: true }).click();
-    await expect(page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true })
-      .getByRole("button", { name: outlet.id + "-" + outlet.nama, exact: true })).toContainText("Perlu dicek");
-    const data = JSON.parse(sqlP91(`select json_build_object('pelaku',c.pelaku,'status',hrd.status_checkpoint(c),
-      'alasan',c.alasan_lokasi,'foto_tersimpan',exists(select from storage.objects o
-        where o.bucket_id='hrd-logistik' and o.name=c.foto and split_part(o.name,'/',1)=c.pelaku::text))
-      from hrd.log_checkpoint c, fixture where c.outlet_id=d->>'id'`, outlet));
-    expect(data).toEqual({ pelaku: akun.user.id, status: "Perlu dicek", alasan: "Izin lokasi ditolak pada uji", foto_tersimpan: true });
-    const namaTujuan = outlet.id + "-" + outlet.nama;
-    await page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true })
-      .getByRole("button", { name: namaTujuan, exact: true }).click();
-    const rincian = page.getByRole("dialog", { name: namaTujuan, exact: true });
+    return respons.json() as Promise<{ id: string; status: string }>;
+  }
+  try {
+    lepasKunci = await kunciP91();
+    const jadwalAwal = JSON.parse(sqlP91(`select jsonb_build_object('outlet',r.outlet,'jenis',r.pengecualian)
+      from fixture, lateral hrd.rute_logistik((now() at time zone 'Asia/Jakarta')::date) r`));
+    if (jadwalAwal.outlet.length > 0) {
+      if (jadwalAwal.jenis) throw new Error("Pengecualian rute hari ini sudah dipakai tes lain.");
+      sqlP91(`insert into hrd.rute_pengecualian(tanggal,jenis,keterangan)
+        select (now() at time zone 'Asia/Jakarta')::date,'Tidak jalan',d->>'kunci' from fixture`, { kunci: kunciLuarJadwal });
+      pasangLuarJadwal = true;
+    }
+    for (const page of [perangkat, pelakuLain]) {
+      await page.addInitScript(() => {
+        navigator.geolocation.getCurrentPosition = (_sukses, gagal) => gagal?.({
+          code: 1, message: "GPS uji", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3,
+        });
+      });
+    }
+    await perangkat.addInitScript(() => {
+      Object.defineProperty(navigator, "onLine", { configurable: true, get: () => sessionStorage.getItem("p91-offline") !== "ya" });
+    });
+    const hari = await pergi(perangkat);
+    expect(hari.rute.outlet).toEqual([]);
+    const judul = hari.rute.outlet.length ? "Rute hari ini" : "Di luar jadwal hari ini";
+    const kartu = perangkat.getByRole("region", { name: judul, exact: true });
+    const benturan = kartu.getByRole("button", { name: namaTujuan(0), exact: true });
+    const sinkron = kartu.getByRole("button", { name: namaTujuan(1), exact: true });
+
+    await perangkat.evaluate(() => {
+      sessionStorage.setItem("p91-offline", "ya");
+      window.dispatchEvent(new Event("offline"));
+    });
+    await perangkat.context().setOffline(true);
+    await catat(perangkat, 0, "Catatan yang tinggal di perangkat", true);
+    await expect(benturan).toContainText("Dalam antrean");
+    await catat(perangkat, 1, "Catatan yang berhasil disinkronkan", true);
+    await expect(sinkron).toContainText("Dalam antrean");
+    expect(sqlP91(`select count(*) from hrd.log_checkpoint c, fixture
+      where c.outlet_id in (select a->>'id' from jsonb_array_elements(d->'outlet') a)`, fixture)).toBe("0");
+
+    expect((await pergi(pelakuLain)).tanggal).toBe(hari.tanggal);
+    const resmi = (await catat(pelakuLain, 0, "Catatan server dari pelaku lain", false))!;
+    expect(resmi.status).toBe("Perlu dicek");
+    await perangkat.context().setOffline(false);
+    await perangkat.reload();
+    await perangkat.getByRole("tab", { name: "Pantau", exact: true }).click();
+    await expect(benturan).toHaveCount(2);
+    await expect(benturan.filter({ hasText: "Dalam antrean" })).toContainText("Di perangkat");
+    await expect(benturan.filter({ hasText: "Dicatat" })).toContainText("Perlu dicek");
+    await expect(kartu).not.toContainText("0 dari 0");
+    await gambar(perangkat, info, "checkpoint-rpc-dua-pelaku");
+
+    const respons = outlet.map(({ id }) => perangkat.waitForResponse((response) =>
+      response.url().endsWith("/rpc/hrd_catat_checkpoint") && response.request().postDataJSON().data.outlet_id === id));
+    await perangkat.evaluate(() => {
+      sessionStorage.removeItem("p91-offline");
+      window.dispatchEvent(new Event("online"));
+    });
+    const [ditolak, diterima] = await Promise.all(respons);
+    expect(ditolak.status()).toBe(400);
+    expect(await ditolak.json()).toMatchObject({ code: "P0001", message: "CheckPoint untuk lokasi ini sudah tercatat hari itu." });
+    expect(diterima.ok()).toBe(true);
+    const sukses = await diterima.json();
+    expect(sukses).toMatchObject({ pelaku: owner.user.id, status: "Perlu dicek", batas: null, offline: true,
+      alasan_lokasi: "Izin lokasi ditolak pada uji", keterangan: "Catatan yang berhasil disinkronkan" });
+    expect(Date.parse(sukses.jam_hp)).toBe(Date.parse(diterima.request().postDataJSON().data.jam_hp));
+    await expect(sinkron).toContainText("Dicatat");
+    await expect(benturan).toHaveCount(2);
+    await perangkat.reload();
+    const tersimpan = await perangkat.evaluate((akun) => new Promise<string[]>((selesai, gagal) => {
+      const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
+      buka.onerror = () => gagal(buka.error);
+      buka.onsuccess = () => {
+        const db = buka.result;
+        const baca = db.transaction("checkpoint").objectStore("checkpoint").index("akun").getAll(akun);
+        baca.onsuccess = () => { db.close(); selesai(baca.result.map((item) => item.outlet_id)); };
+        baca.onerror = () => { db.close(); gagal(baca.error); };
+      };
+    }), owner.user.id);
+    expect(tersimpan).toEqual([outlet[0].id]);
+    await expect(perangkat.getByRole("heading", { name: "Antrean offline · 1", exact: true })).toBeVisible();
+    await expect(perangkat.getByText("CheckPoint untuk lokasi ini sudah tercatat hari itu.", { exact: true })).toBeVisible();
+    await expect(benturan).toHaveCount(2);
+    await expect(sinkron).toHaveCount(1);
+    await perangkat.getByRole("tab", { name: "Pantau", exact: true }).click();
+    await expect(benturan).toHaveCount(2);
+    await sinkron.click();
+    const rincian = perangkat.getByRole("dialog", { name: namaTujuan(1), exact: true });
     await expect(rincian.getByText("Izin lokasi ditolak pada uji", { exact: true })).toBeVisible();
     await rincian.getByRole("button", { name: "Siapkan foto bukti" }).click();
     const tautan = await rincian.getByRole("link", { name: "Buka foto bukti", exact: true }).getAttribute("href");
-    expect(Boolean(tautan) && (await page.request.get(tautan!)).ok()).toBe(true);
+    expect(Boolean(tautan) && (await perangkat.request.get(tautan!)).ok()).toBe(true);
+    const catatan = JSON.parse(sqlP91(`select jsonb_agg(jsonb_build_object('id',c.id,'pelaku',c.pelaku,'foto',exists(
+        select from storage.objects o where o.bucket_id='hrd-logistik' and o.name=c.foto and split_part(o.name,'/',1)=c.pelaku::text
+      )) order by c.outlet_id) from hrd.log_checkpoint c, fixture
+      where c.outlet_id in (select a->>'id' from jsonb_array_elements(d->'outlet') a)`, fixture));
+    expect(catatan).toEqual([{ id: resmi.id, pelaku: logistik.user.id, foto: true },
+      { id: sukses.id, pelaku: owner.user.id, foto: true }]);
+
+    await pelakuLain.reload();
+    await pelakuLain.getByRole("tab", { name: "Pantau", exact: true }).click();
+    const pantauLain = pelakuLain.getByRole("region", { name: judul, exact: true });
+    await expect(pantauLain.getByRole("button", { name: namaTujuan(0), exact: true })).toHaveCount(1);
+    await pantauLain.getByRole("button", { name: namaTujuan(1), exact: true }).click();
+    const detailLain = pelakuLain.getByRole("dialog", { name: namaTujuan(1), exact: true });
+    await expect(detailLain.getByRole("button", { name: "Siapkan foto bukti" })).toHaveCount(0);
+    await expect(detailLain.getByText("Catatan yang berhasil disinkronkan", { exact: true })).toHaveCount(0);
   } finally {
-    // Akun dan catatan uji tinggal di jalur lokal. Keluarkan titik sintetis dari daftar aktif.
-    sqlP91("update hrd.outlet set aktif=false from fixture where id=d->>'id'", outlet);
-    await page.context().close();
+    await Promise.all([perangkat, pelakuLain].map((page) => page.context().close()));
+    try {
+      if (pasangLuarJadwal) sqlP91(`delete from hrd.rute_pengecualian e using fixture
+        where e.tanggal=(now() at time zone 'Asia/Jakarta')::date and e.keterangan=d->>'kunci'`, { kunci: kunciLuarJadwal });
+      // Bersihkan hanya catatan dan lokasi dengan ID fixture ini.
+      sqlP91(`delete from hrd.log_checkpoint t using fixture where t.outlet_id
+        in (select a->>'id' from jsonb_array_elements(d->'outlet') a)`, fixture);
+      for (const tabel of ["titik_logistik", "outlet"]) {
+        sqlP91(`delete from hrd.${tabel} t using fixture where t.${tabel === "outlet" ? "id" : "outlet_id"}
+          in (select a->>'id' from jsonb_array_elements(d->'outlet') a)`, fixture);
+      }
+    } finally {
+      if (lepasKunci) await lepasKunci();
+    }
   }
 });

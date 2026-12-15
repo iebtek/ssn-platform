@@ -171,3 +171,12 @@ Uji tambahan P38 memakai jadwal dari respons yang dipakai form untuk memilih tan
 Tes data contoh P90 memeriksa satu judul H1 lengkap `nomor · aset` pada Validasi dan Verifikasi Maintenance. Harapan berasal dari fixture P90, misalnya `KR-1201-01-P90 · CONTOH P90 01`. Kedua alur masih menguji laporan tanpa foto, putusan, dan perubahan status. Alur putusan Checkpoint tetap ikut dijalankan.
 
 Pada P55, layar, alur simpan, dan tes kasus ini sama dengan baseline integrasi P89 `40285b30`. Pagination lengket P91 hanya aktif pada wadah bertanda khusus yang tidak dipakai layar P55. Asersi jumlah kiriman membaca daftar permintaan tiruan segera setelah klik. Urutan waktu ini dapat menjelaskan kegagalan sesaat, tetapi penyebab percobaan CI belum terkonfirmasi.
+
+
+## Tindak lanjut tinjauan 836c4690
+
+**Catatan server dan antrean.** Daftar tujuan Checkpoint menyusun baris server dan baris antrean secara terpisah untuk outlet yang sama. Server ditandai centang dan Dicatat, antrean akun aktif ditandai WifiOff dan Di perangkat. Keduanya tampil pada Catat dan Pantau, baik tanpa jadwal maupun terjadwal. Jumlah tercatat hanya menghitung outlet rute yang memiliki catatan server. Antrean dengan ID yang sama dengan catatan server ditampilkan sekali sebagai catatan server, tidak dihapus. Antrean akun lain tidak dibaca. Rincian lokal hanya membuka antrean akun aktif, sedangkan rincian server tetap mengikuti RPC dan hak peran. Aturan duplikat server tidak berubah.
+
+**Lebar kartu tanpa jadwal.** Tanpa formulir, kartu Di luar jadwal hari ini mengisi satu kolom penuh. Bila formulir Catat tiba terbuka di laptop, kartu dan formulir berdampingan. Aksi Atur rute tetap mengikuti hak Owner dan Manager.
+
+**Fixtures.** Data uji Checkpoint memakai UUID dan GPS sah dengan alasan pada antrean offline. Alur dua pelaku memakai RPC lokal tanpa override rute; hari tanpa rute diuji dengan pengecualian sintetis sementara di C#3 yang dibersihkan sesudah uji.

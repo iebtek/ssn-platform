@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { expect, test, type Page } from "@playwright/test";
 import { buktiVisualP91 } from "./p91-bukti-visual";
 import { storagePeran } from "./local-auth.mjs";
@@ -12,8 +13,8 @@ const lokasi = [
   { id: "04", nama: "Outlet Uji Empat", lintang: 0, bujur: 0, radius_meter: 100 },
 ];
 const catatanServer = [
-  { id: "server-01", outlet_id: "01", jenis: "Tiba", waktu: waktuServer, batas: "09:30", status: "Tepat" },
-  { id: "server-03", outlet_id: "03", jenis: "Tiba", waktu: waktuServer, batas: null, status: "Perlu dicek" },
+  { id: "00000000-0000-4000-8000-000000000001", outlet_id: "01", jenis: "Tiba", waktu: waktuServer, batas: "09:30", status: "Tepat" },
+  { id: "00000000-0000-4000-8000-000000000003", outlet_id: "03", jenis: "Tiba", waktu: waktuServer, batas: null, status: "Perlu dicek" },
 ];
 
 function dataServer(ubah: Record<string, unknown> = {}) {
@@ -111,6 +112,7 @@ test("antrean saja dibedakan dari server, bergulir mengikuti jam perangkat, lalu
   const akun = await storagePeran("owner");
   const sesi = JSON.parse(akun.origins[0].localStorage.find((item) => item.name.includes("auth-token"))!.value);
   const page = await browser.newPage({ ...info.project.use, storageState: akun });
+  const id = randomUUID();
   let serverCatatan: object[] = [];
   const permintaan: { data?: Record<string, unknown> }[] = [];
   try {
@@ -126,7 +128,7 @@ test("antrean saja dibedakan dari server, bergulir mengikuti jam perangkat, lalu
     await page.route("**/rpc/hrd_catat_checkpoint", async (route) => {
       permintaan.push(route.request().postDataJSON());
       serverCatatan = [{
-        id: "luar-lokal", outlet_id: "01", jenis: "Tiba", waktu: waktuServer, batas: null, status: "Perlu dicek",
+        id, outlet_id: "01", jenis: "Tiba", waktu: waktuServer, batas: null, status: "Perlu dicek",
       }];
       await route.fulfill({ json: serverCatatan[0] });
     });
@@ -137,8 +139,8 @@ test("antrean saja dibedakan dari server, bergulir mengikuti jam perangkat, lalu
     await expect(page.getByText("Offline · catatan akan masuk antrean perangkat.", { exact: true })).toBeVisible();
     await expect(page.getByText("Senin, 14 Des 2026 · Jam perangkat 21.15 WIB", { exact: true })).toBeVisible();
     await isiAntrean(page, sesi.user.id, [{
-      id: "luar-lokal", waktuHP: Date.parse("2026-12-14T14:15:00Z"), offline: true, jenis: "Tiba",
-      outlet_id: "01", alasan_lokasi: "", penyebab_telat: "", keterangan: "Batas nan",
+      id, waktuHP: Date.parse("2026-12-14T14:15:00Z"), offline: true, jenis: "Tiba",
+      outlet_id: "01", alasan_lokasi: "Izin GPS ditolak", penyebab_telat: "", keterangan: "Uji kunjungan di luar jadwal",
       lintang: null, bujur: null, akurasi: null,
     }]);
     await page.reload();
@@ -156,7 +158,7 @@ test("antrean saja dibedakan dari server, bergulir mengikuti jam perangkat, lalu
     await ubahOnline(page, true);
     await expect.poll(() => permintaan.length).toBe(1);
     expect(permintaan[0].data).toMatchObject({
-      outlet_id: "01", offline: true, jam_hp: "2026-12-14T14:15:00.000Z",
+      id, outlet_id: "01", offline: true, alasan_lokasi: "Izin GPS ditolak", jam_hp: "2026-12-14T14:15:00.000Z",
     });
     const server = await kartuLuar(page);
     const tersinkron = server.getByRole("button", { name: "01-Outlet Uji Satu", exact: true });
@@ -206,4 +208,115 @@ test("hari kosong tanpa catatan tetap menampilkan keadaan kosong", async ({ page
   await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Catat di luar jadwal", exact: true })).toBeVisible();
   await gambar(page, info, "luar-hari-kosong");
+});
+
+for (const terjadwal of [false, true]) {
+  test(`antrean dan server pada outlet sama tetap terpisah (${terjadwal ? "terjadwal" : "luar jadwal"})`, async ({ browser }, info) => {
+    const akun = await storagePeran("owner");
+    const sesi = JSON.parse(akun.origins[0].localStorage.find((item) => item.name.includes("auth-token"))!.value);
+    const page = await browser.newPage({ ...info.project.use, storageState: akun });
+    const judul = terjadwal ? "Rute hari ini" : "Di luar jadwal hari ini";
+    const namaOutlet = terjadwal ? "01-Outlet Uji Satu" : "03-Outlet Uji Tiga";
+    const server = catatanServer[terjadwal ? 0 : 1];
+    try {
+      await page.addInitScript(() => Object.defineProperty(navigator, "onLine", { configurable: true, value: false }));
+      await pasangServer(page, () => dataServer({
+        ...(terjadwal && { rute: { outlet: ["01", "02"], tiba: ["09:30", "12:30"] } }),
+        catatan: [server],
+      }));
+      await page.route("**/rpc/hrd_detail_checkpoint", (route) => {
+        expect(route.request().postDataJSON().data.id).toBe(server.id);
+        return route.fulfill({ json: { keterangan: "Bukti resmi pelaku lain", foto: null } });
+      });
+      await page.goto(checkpoint);
+      const item = { waktuHP: Date.parse(waktuServer), offline: true, jenis: "Tiba", outlet_id: server.outlet_id,
+        lintang: 0, bujur: 0, akurasi: 10, alasan_lokasi: "", penyebab_telat: "" };
+      await isiAntrean(page, sesi.user.id, [
+        { ...item, id: randomUUID(), keterangan: "Bukti lokal akun aktif" },
+        { ...item, id: server.id, keterangan: "Salinan dengan ID sama" },
+      ]);
+      await isiAntrean(page, randomUUID(), [{ ...item, id: randomUUID(), keterangan: "Bukti lokal akun lain" }]);
+      await page.reload();
+      for (const tab of ["Catat", "Pantau"]) {
+        await page.getByRole("tab", { name: tab, exact: true }).click();
+        const kartu = page.getByRole("region", { name: judul, exact: true });
+        const baris = kartu.getByRole("button", { name: namaOutlet, exact: true });
+        await expect(baris).toHaveCount(2);
+        if (terjadwal) {
+          await expect(kartu).toContainText("1 dari 2 outlet tercatat");
+          await expect(kartu.getByRole("listitem")).toHaveCount(2);
+        }
+        const resmi = baris.filter({ hasText: "Dicatat" });
+        const lokal = baris.filter({ hasText: "Dalam antrean" });
+        await expect(resmi.locator("svg.lucide-check")).toHaveCount(1);
+        await expect(lokal.locator("svg.lucide-wifi-off")).toHaveCount(1);
+        if (terjadwal) await expect(lokal).toContainText("Batas tiba 09.30");
+        await gambar(page, info, `benturan-${terjadwal ? "terjadwal" : "luar"}-${tab.toLowerCase()}`);
+        await lokal.click();
+        const detail = page.getByRole("dialog", { name: namaOutlet, exact: true });
+        await expect(detail.getByText("Bukti lokal akun aktif", { exact: true })).toBeVisible();
+        await expect(detail.getByText(/Salinan dengan ID sama|Bukti lokal akun lain|Bukti resmi pelaku lain/)).toHaveCount(0);
+        await detail.getByRole("button", { name: "Siapkan foto bukti" }).click();
+        await expect(detail.getByRole("link", { name: "Buka foto bukti" })).toHaveAttribute("href", /^blob:/);
+        await page.keyboard.press("Escape");
+        await resmi.click();
+        await expect(detail.getByText("Bukti resmi pelaku lain", { exact: true })).toBeVisible();
+        await expect(detail.getByText("Bukti lokal akun aktif", { exact: true })).toHaveCount(0);
+        await page.keyboard.press("Escape");
+      }
+      await page.reload();
+      await expect(page.getByRole("heading", { name: "Antrean offline · 1", exact: true })).toBeVisible();
+      const disimpan = await page.evaluate((akun) => new Promise<number>((selesai, gagal) => {
+        const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
+        buka.onerror = () => gagal(buka.error);
+        buka.onsuccess = () => {
+          const db = buka.result;
+          const baca = db.transaction("checkpoint").objectStore("checkpoint").index("akun").count(akun);
+          baca.onsuccess = () => { db.close(); selesai(baca.result); };
+          baca.onerror = () => { db.close(); gagal(baca.error); };
+        };
+      }), sesi.user.id);
+      expect(disimpan).toBe(2);
+      await expect(page.getByRole("region", { name: judul, exact: true })
+        .getByRole("button", { name: namaOutlet, exact: true })).toHaveCount(2);
+    } finally {
+      await page.context().close();
+    }
+  });
+}
+
+test("kartu Catat tanpa jadwal mengisi lebar area sampai formulir dibuka", async ({ page }, info) => {
+  await pasangServer(page, () => dataServer({ catatan: [catatanServer[1]] }));
+  await page.goto(checkpoint);
+  const kartu = await kartuLuar(page);
+  const ukuran = () => kartu.evaluate((el) => {
+    const kartu = el.getBoundingClientRect(), wadah = el.parentElement!.getBoundingClientRect();
+    return { kartu: kartu.width, wadah: wadah.width, selisih: wadah.right - kartu.right };
+  });
+  await expect(page.getByRole("combobox", { name: "Outlet tujuan" })).toHaveCount(0);
+  const tertutup = await ukuran();
+  expect(tertutup.selisih).toBeLessThanOrEqual(1);
+  await expect(kartu.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
+  await gambar(page, info, "luar-form-tertutup");
+  await kartu.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
+  const tujuan = page.getByRole("combobox", { name: "Outlet tujuan" });
+  await expect(tujuan).toBeVisible();
+  const terbuka = await ukuran();
+  if (page.viewportSize()!.width >= 1024) expect(terbuka.kartu).toBeLessThan(terbuka.wadah * 0.55);
+  else expect(terbuka.selisih).toBeLessThanOrEqual(1);
+  const posisi = await tujuan.evaluate((el) => {
+    const form = el.closest("section")!.getBoundingClientRect();
+    const kartu = el.closest("section")!.parentElement!.querySelector('[aria-label="Di luar jadwal hari ini"]')!.getBoundingClientRect();
+    return { formKiri: form.left, formAtas: form.top, formBawah: form.bottom, kartuKanan: kartu.right, kartuAtas: kartu.top };
+  });
+  if (page.viewportSize()!.width >= 1024) {
+    expect(posisi.formKiri).toBeGreaterThan(posisi.kartuKanan);
+    expect(posisi.formAtas).toBe(posisi.kartuAtas);
+  } else expect(posisi.formBawah).toBeLessThan(posisi.kartuAtas);
+  await info.attach("ukuran kartu", { body: JSON.stringify({ tertutup, terbuka, posisi }), contentType: "application/json" });
+  await kartu.getByRole("link", { name: "Atur rute", exact: true }).waitFor();
+  await gambar(page, info, "luar-form-terbuka");
+  await page.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(tujuan).toHaveCount(0);
+  expect((await ukuran()).selisih).toBeLessThanOrEqual(1);
 });
