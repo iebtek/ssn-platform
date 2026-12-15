@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useEffectEvent, useState } from "react";
-import { CircleCheck, Link2Off, TriangleAlert } from "lucide-react";
 import { Switch } from "@ssn/ui/components/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import {
@@ -10,6 +9,7 @@ import {
 } from "@ssn/ui/components/alert-dialog";
 import { BilahFilter } from "../central-kitchen/_bersama/bilah-filter";
 import { ProductFilter } from "../central-kitchen/_bersama/filter";
+import { Status } from "../central-kitchen/_bersama/status";
 import { TabelCK } from "../central-kitchen/_bersama/tabel";
 import { TombolAksi } from "../central-kitchen/_bersama/tombol-aksi";
 import { Button } from "@ssn/ui/components/button";
@@ -47,11 +47,12 @@ async function muat() {
   return { ...wallet, outlet, kategori, menunggu: ringkasan.menunggu };
 }
 const status = { belum: "Belum tersambung", terputus: "Terputus", tersambung: "Tersambung" };
+const varianSambungan = { belum: "Nonaktif", terputus: "Menipis", tersambung: "Final" } as const;
 const tanggalWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
 const keadaan = [
-  { kunci: "belum", ikon: Link2Off, teks: "Pembayaran tetap disimpan dan Faktur menjadi Lunas. Laporan menampilkan Belum tercatat." },
-  { kunci: "tersambung", ikon: CircleCheck, teks: "Token sudah disimpan. Pembayaran dikirim ke Wallet secara otomatis." },
-  { kunci: "terputus", ikon: TriangleAlert, teks: "Pembayaran tetap disimpan. Owner dapat mengganti token untuk menyambungkan kembali." },
+  { kunci: "belum", teks: "Pembayaran tetap disimpan dan Faktur menjadi Lunas. Laporan menampilkan Belum tercatat." },
+  { kunci: "tersambung", teks: "Token sudah disimpan. Pembayaran dikirim ke Wallet secara otomatis." },
+  { kunci: "terputus", teks: "Pembayaran tetap disimpan. Owner dapat mengganti token untuk menyambungkan kembali." },
 ] as const;
 const langkah = [
   "Buka aplikasi Wallet → Pengaturan → REST API → Buat token, lalu salin tokennya.",
@@ -87,7 +88,6 @@ function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWal
         ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi.");
     } finally { aturSibuk(false); }
   }
-  const IkonStatus = data.status === "tersambung" ? CircleCheck : data.status === "terputus" ? TriangleAlert : Link2Off;
   return <Card id="sambungan" className={kartuIsian}>
     <h2 className="font-semibold">Sambungan</h2>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
@@ -96,9 +96,7 @@ function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWal
       void simpan("simpan", e.currentTarget);
     }}>
         <div role="status" className="flex flex-wrap items-center gap-2 text-sm">
-          <span className="inline-flex items-center gap-1 rounded-md border bg-card px-2 py-1 font-medium">
-            <IkonStatus aria-hidden className="size-4" />{status[data.status]}
-          </span>
+          <Status nilai={status[data.status]} varian={varianSambungan[data.status]} />
           {data.status === "terputus" && data.terputus_pada &&
             <span className="text-muted-foreground">Sejak {tanggalWIB.format(new Date(data.terputus_pada))}</span>}
         </div>
@@ -140,9 +138,9 @@ function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWal
     <div className="grid gap-2">
       <h2 className="font-semibold">Tiga keadaan sambungan</h2>
       <p className="text-sm text-muted-foreground">Yang dilihat Finance dan Owner</p>
-      {keadaan.map(({ kunci, ikon: Ikon, teks }) => <div key={kunci} className="flex items-start gap-3 rounded-lg border bg-card p-3 text-sm">
-        <Ikon aria-hidden className="size-5 shrink-0 text-muted-foreground" />
-        <div><p className="font-semibold">{status[kunci]}</p><p className="text-muted-foreground">{teks}</p></div>
+      {keadaan.map(({ kunci, teks }) => <div key={kunci} className="grid justify-items-start gap-2 rounded-lg border bg-card p-3 text-sm">
+        <Status nilai={status[kunci]} varian={varianSambungan[kunci]} />
+        <p className="text-muted-foreground">{teks}</p>
       </div>)}
     </div>
     </div>
