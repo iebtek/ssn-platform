@@ -229,3 +229,7 @@ Kedua alur P38 lulus di tiga profil. [Dialog Koreksi dari Pantau pada kedua ukur
 ### Freelance
 
 Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebKit 360. Label persis “Jam pulang (WIB)” menemukan satu isian yang dapat diisi. Tombol pemilih memiliki nama sendiri. Tes mengisi 07:50 lewat label dan memeriksa penolakan sebelum jam masuk, lalu menyimpan 16:00 dan memeriksa status Manual pada baris.
+
+## Tinjauan mockup sebelum gabung
+
+**CI 49340616174.** Selasa 15 Des WIB memuat outlet 01–04 pada jadwal lokal. Tes lama bisa lulus bila tombol luar jadwal belum muncul saat diperiksa. Dengan menunggu tombol tampil lalu mengambil cabang lama, Chromium 360 gagal pada opsi ^01- seperti CI. Opsi itu memang dikeluarkan dari mode luar jadwal. Fixture jadwal browser menghilangkan ketergantungan pada tanggal dan waktu render. P38 lulus 3/3 dengan laporan dan sinkronisasi nyata pada C#3.

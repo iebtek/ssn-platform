@@ -87,13 +87,17 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
       p.setDefaultTimeout(12_000);
       await p.addInitScript(() => localStorage.setItem("ssn-theme","light"));
     }
+    await log.route("**/rpc/hrd_checkpoint_hari", async (rute) => {
+      const response = await rute.fetch();
+      if (!response.ok()) return rute.fulfill({ response });
+      const data = await response.json();
+      await rute.fulfill({ response, json: { ...data, rute: { outlet: [idOutlet], tiba: ["23:59"] } } });
+    });
     await log.goto("/head-office/checkpoint/");
     await expect(log.getByRole("heading", { name: "Checkpoint Logistik", exact: true })).toBeVisible();
     await expect(log.getByText(/Berangkat/i)).toHaveCount(0);
     await gambar(log,info,"cp");
     await aturGPS(log, 0, 0);
-    const luar = log.getByRole("button",{name:"Catat di luar jadwal",exact:true});
-    if (await luar.isVisible()) await luar.click();
     const outlet = log.getByRole("combobox",{name:"Outlet tujuan",exact:true});
     await outlet.click();
     const pilihan = log.getByRole("option",{name:new RegExp("^"+idOutlet+"-")});

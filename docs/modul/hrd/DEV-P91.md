@@ -129,3 +129,7 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 **Pengambilan PO dan Faktur lama.** P38 menguji kembali penjaga tanggal, alamat dan pemuatan rute pada form PO. Tes menahan respons rute untuk memeriksa penolakan simpan dan menahan pemuatan hasil konfirmasi untuk memeriksa status serta hilangnya aksi lama. Tugas Faktur sintetis memakai bentuk sebelum P91, lalu melalui pembatalan rute, Final oleh Inventory, atur ulang, laporan dan konfirmasi. Pemetaan asersi lama ada di QA-P91.
 
 **Freelance.** Dialog pulang manual memberi isian nama persis “Jam pulang (WIB)” dan tombol ikon nama “Pilih jam pulang (wib)”. P51 mengisi input lewat label tersebut pada akun HRD dan Owner.
+
+## Tinjauan mockup sebelum gabung
+
+**CI 49340616174.** P38 memakai fixture jadwal untuk pemilihan tujuan, dengan waktu, titik dan data lain dari respons lokal. Pelaporan offline, sinkronisasi, bukti, dan pemeriksaan tetap memakai RPC lokal.
