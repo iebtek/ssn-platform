@@ -137,3 +137,5 @@ Tes Jadwal P86 mengambil posisi dan tinggi dari satu putaran pengukuran setelah 
 1. Label terlihat mengikuti pola Lokasi kerusakan. Panel pengambilan memakai Card yang sama dengan Informasi Dokumen dan meratakan input atas.
 
 2. Dialog Atur rute memakai lebar pola Kelola pengguna dan memberikan kolom lebih besar untuk nama outlet.
+
+3. Panel baca pengambilan memakai satu posisi di antara Informasi Dokumen dan tabel barang, mengikuti V3 bagian 13. Status pemuatan di form tetap diumumkan pembaca layar tanpa menggeser kartu barang.

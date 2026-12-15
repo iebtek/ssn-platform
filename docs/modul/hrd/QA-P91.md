@@ -237,3 +237,5 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 1. Build awal gagal pada label yang hilang dan posisi pemilih PO berbeda 24 px di laptop. Build baru lulus 8/8. Label dapat dibaca di Catat, Atur rute, PO dan Lapor kerusakan. Kartu PO punya bingkai dan kedua input sejajar. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
 
 2. Build awal laptop memotong Loceret 12 px dan Warujayeng 42 px. Setelah penyesuaian lebar, 4/4 lulus termasuk ukuran nama pada HP dan laptop. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
+
+3. Tes urutan judul gagal pada build awal di kedua ukuran. Setelah panel dipindah, 6/6 lulus, termasuk panel Final/Void dan kartu barang saat mengganti PO. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)

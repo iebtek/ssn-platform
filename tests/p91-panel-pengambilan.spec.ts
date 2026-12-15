@@ -4,6 +4,7 @@ import { expect, test } from "@playwright/test";
 import { klikAksiBilah } from "./bilah-aksi";
 import { aksesProduksi } from "./fixture-produksi-db";
 import { sesiUji, storageUji } from "./local-auth.mjs";
+import { buktiVisualP91 } from "./p91-bukti-visual";
 import { portJalur } from "../scripts/lokal/port.mjs";
 
 function isiJadwalLama(id: string) {
@@ -73,6 +74,15 @@ for (const aksi of ["Final", "Void"]) {
       }
       await expect(page).toHaveURL(awal);
       await expect(page.locator("html")).toHaveAttribute("data-p91-panel", "tetap");
+      if (aksi === "Final") {
+        await page.goto("/central-kitchen/faktur-pembelian/?po=" + po.id);
+        const judul = ["Informasi Dokumen", "Pengambilan barang", "Barang Diterima"];
+        await expect(page.getByRole("heading", { name: "Pengambilan barang", exact: true })).toBeVisible();
+        await expect(page.getByRole("heading", { level: 2 }).filter({ hasText: /^(Informasi Dokumen|Pengambilan barang|Barang Diterima)$/ }))
+          .toHaveText(judul);
+        await expect(panel.getByRole("switch")).toHaveCount(0);
+        await buktiVisualP91(page, info, "faktur-urutan-kartu");
+      }
     } finally {
       await page.context().close();
     }

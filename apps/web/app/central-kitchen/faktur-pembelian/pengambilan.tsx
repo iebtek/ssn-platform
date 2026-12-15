@@ -82,8 +82,8 @@ export function usePengambilan(faktur: boolean, aktif: boolean, id: string, baca
   };
 }
 
-export function PanelPengambilan({ pengambilan, sibuk, sukses }: {
-  pengambilan: ReturnType<typeof usePengambilan>; sibuk: boolean; sukses: (pesan: string) => void;
+export function PanelPengambilan({ pengambilan, sibuk, sukses, memuatRingkas }: {
+  pengambilan: ReturnType<typeof usePengambilan>; sibuk: boolean; sukses: (pesan: string) => void; memuatRingkas?: boolean;
 }) {
   const { aktif, hasil, bacaSaja, nilai, ubah } = pengambilan;
   const [konfirmasiId, setKonfirmasi] = useState<string>();
@@ -94,7 +94,7 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses }: {
       <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
     </section>
     : pengambilan.faktur
-      ? <p role="status" className="text-sm text-muted-foreground">Memuat pengambilan barang…</p>
+      ? <p role="status" className={memuatRingkas ? "sr-only" : "text-sm text-muted-foreground"}>Memuat pengambilan barang…</p>
       : <GarisMemuat />;
   if (!bacaSaja && !hasil.data.boleh_atur) return null;
   const laporan = hasil.data.pengambilan;
