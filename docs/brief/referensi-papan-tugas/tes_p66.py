@@ -232,6 +232,7 @@ else:
         buat, lanjut = self.rekaman("codex")
         self.assertEqual(buat[1][4:8], ["-m", model, "-c", "model_reasoning_effort=medium"])
         self.assertEqual(lanjut[1][2:6], ["-m", model, "-c", "model_reasoning_effort=medium"])
+        self.assertEqual(json.loads(self.agents.read_text())[0]["model"], model)
 
     def test_tolak_effort_cli_tanpa_mengubah_state(self):
         for args in ((*self.argumen(), "--effort", "low"),
