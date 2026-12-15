@@ -6,6 +6,8 @@ Kepala bagian mengikuti pola judul dan tombol di Penjualan ke Outlet pada bagian
 
 Daftar bernomor memakai Rute hari ini yang sudah ada di Catat dan Pantau. Hak peran, GPS, unggah, validasi, pesan, penguncian kirim antrean, dan segarkan berasal dari alur aktif. Ambil barang tetap memakai komponen tabel yang sudah ada.
 
+Tindak lanjut peninjau kedua. Pada tab Catat saat hari tidak punya jadwal maupun catatan rute, mockup `referensi-mockup/p99/checkpoint.html:642` membuat `showRoute` bernilai salah dan mengaktifkan `single` pada `delivery-grid`. Kelas itu menetapkan satu kolom pada baris 264. Saat tombol Catat di luar jadwal membuka form, `showForm` menjadi benar tetapi `showRoute` tetap salah, sehingga grid tetap satu kolom. Kondisi `duaKolom` di `apps/web/app/head-office/checkpoint/layar.tsx:309` menghasilkan susunan yang sama.
+
 ## 2. Pemetaan Beranda HRD
 
 Orchestrator memutuskan tiga hal yang dapat dibalik Owner.
