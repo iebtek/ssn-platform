@@ -15,9 +15,12 @@ function format(iso: string) {
   return tanggalID.format(new Date(iso + "T00:00:00Z"));
 }
 
-function formatStatus(iso: string) {
+function labelTertundaDiTabel(baris: Locator, page: Page, iso: string) {
+  if (page.viewportSize()!.width === 360) {
+    return baris.getByRole("button",{ name:"Tertunda dari " + format(iso),exact:true });
+  }
   const [tahun,bulan,hari] = iso.split("-");
-  return [hari,bulan,tahun.slice(2)].join("/");
+  return baris.getByText("Tertunda dari " + [hari,bulan,tahun.slice(2)].join("/"),{ exact:true });
 }
 
 async function terang(page: Page, info: TestInfo) {
@@ -99,7 +102,7 @@ test("PO Otomatis bergeser dan PO Manual Terlewat bisa dijadwalkan ulang", async
     const cari = page.getByRole("searchbox",{ name:"Cari PO, faktur, atau supplier" });
     await cari.fill(kode);
     const barisOtomatis = catat.getByRole("row").filter({ hasText:otomatis.nomor });
-    await expect(barisOtomatis.getByText("Tertunda dari " + formatStatus(lama))).toBeVisible();
+    await expect(labelTertundaDiTabel(barisOtomatis,page,lama)).toBeVisible();
     await expect(catat.getByRole("row").filter({ hasText:manual.nomor }).getByText("Terlewat",{ exact:true })).toBeVisible();
     await bukti(page,page,info,"ambil-status");
 
@@ -150,15 +153,26 @@ for (const jumlah of [25,26,117]) {
       const baris = tabel.locator("tbody tr");
       await expect(baris).toHaveCount(25);
       const barisAwal = baris.first();
-      const statusAwal = barisAwal.getByText("Tertunda dari 21/12/26",{ exact:true });
+      const statusAwal = labelTertundaDiTabel(barisAwal,page,"2026-12-21");
       await expect(statusAwal).toBeVisible();
       await expect(barisAwal.getByRole("button",{ name:/^Sudah diambil/ })).toBeVisible();
       if (page.viewportSize()!.width === 360) {
         await page.evaluate(async () => { await document.fonts.ready; });
+        const nomor = barisAwal.getByRole("button",{ name:"PO-UJI-000001",exact:true });
+        const ukurNomor = await nomor.evaluate((el) => ({
+          lebar:parseFloat(getComputedStyle(el).maxWidth),
+          target:5 * parseFloat(getComputedStyle(document.documentElement).fontSize),
+        }));
+        expect(ukurNomor.lebar).toBe(ukurNomor.target);
         const [status,aksi] = await Promise.all([statusAwal.boundingBox(),barisAwal.getByRole("cell").last().boundingBox()]);
         const jarak = aksi!.x - (status!.x + status!.width);
         await info.attach("jarak status ke aksi", { body: JSON.stringify({ jarak }), contentType: "application/json" });
         expect(jarak).toBeGreaterThanOrEqual(4);
+        if (jumlah === 25) {
+          await statusAwal.tap();
+          await expect(page.getByRole("dialog",{ name:"Tanggal asal pengambilan",exact:true })).toHaveText("Tertunda dari 21/12/2026");
+          await page.keyboard.press("Escape");
+        }
       }
       await expect(tabel.getByText("Terlewat",{ exact:true }).first()).toBeVisible();
       const lebar = page.viewportSize()!.width;
@@ -251,7 +265,7 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
     await halamanOwner.getByRole("searchbox",{ name:"Cari PO, faktur, atau supplier" }).fill(po.nomor);
     const tabel = halamanOwner.getByRole("table",{ name:"Riwayat ambil barang",exact:true });
     const baris = tabel.getByRole("row").filter({ hasText:po.nomor });
-    await expect(baris.getByText("Tertunda dari " + formatStatus(awal),{ exact:true })).toBeVisible();
+    await expect(labelTertundaDiTabel(baris,halamanOwner,awal)).toBeVisible();
     await expect(baris.getByText(format(jadwal),{ exact:true })).toBeVisible();
     await baris.getByRole("button",{ name:"Lihat barang dan bukti " + po.nomor,exact:true }).click();
     const rincian = halamanOwner.getByRole("dialog",{ name:"Barang · " + po.nomor });

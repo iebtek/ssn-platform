@@ -5,6 +5,7 @@ import { db } from "@ssn/db";
 import { Input } from "@ssn/ui/components/input";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
@@ -42,6 +43,20 @@ function statusAmbil(nilai: string, asal?: string | null) {
     nilai.startsWith("Menunggu") || ["Perlu atur ulang","Tertunda"].includes(nilai) ? "Menunggu" : "Nonaktif";
   return <Status nilai={nilai === "Tertunda" && asal ? "Tertunda dari " + tanggalStatus.format(new Date(asal + "T00:00:00Z")) : nilai}
     varian={varian} />;
+}
+
+function StatusTertundaTabel({ asal }: { asal: string }) {
+  const lengkap = "Tertunda dari " + formatTanggal(asal);
+  const [,bulan,hari] = asal.split("-");
+  return <>
+    <span className="max-sm:hidden">{statusAmbil("Tertunda",asal)}</span>
+    <Popover>
+      <PopoverTrigger type="button" aria-label={lengkap} className="sm:hidden [&>span]:gap-0.5 [&>span]:px-1">
+        <Status nilai={"Tertunda " + hari + "/" + bulan} varian="Menunggu" />
+      </PopoverTrigger>
+      <PopoverContent aria-label="Tanggal asal pengambilan" className="w-fit">{lengkap}</PopoverContent>
+    </Popover>
+  </>;
 }
 
 function RiwayatBarangAmbil({ id }: { id: string }) {
@@ -230,10 +245,11 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
           statusBaris={semua.flatMap((item) => item.alasan_lokasi ? [item.status, "Perlu dicek"] : [item.status])} onChange={(v) => { setStatus(v); setPage(1); }} />
       </>}
       rows={rows.map((item) => ({ id:item.id, sel:[
-        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-12">{item.nomor}</TeksSel>,
-        <span key="status" className={"inline-flex items-center gap-1" + (item.status === "Tertunda"
-          ? " max-sm:[&>span:first-child]:gap-0.5 max-sm:[&>span:first-child]:px-1" : "")}>
-          {statusAmbil(item.status,item.tertunda_dari)}{item.alasan_lokasi && <Status nilai="Perlu dicek" />}
+        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{item.nomor}</TeksSel>,
+        <span key="status" className="inline-flex items-center gap-1">
+          {item.status === "Tertunda" && item.tertunda_dari
+            ? <StatusTertundaTabel asal={item.tertunda_dari} /> : statusAmbil(item.status)}
+          {item.alasan_lokasi && <Status nilai="Perlu dicek" />}
         </span>,
         <TeksSel key="supplier" bukaSaatDiketuk>{item.supplier ?? "—"}</TeksSel>,
         <div key="barang" className="grid min-w-40 gap-1">
