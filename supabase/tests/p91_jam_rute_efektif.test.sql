@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(3);
+select plan(7);
 
 insert into public.undangan(alamat,peran)
 values ('qa-p91-jam-efektif'||chr(64)||'example.test','owner');
@@ -26,6 +26,15 @@ select is((select e->'tiba_efektif' from jsonb_array_elements(hrd_atur_rute()->'
 select is((select e->'tiba_efektif' from jsonb_array_elements(hrd_atur_rute()->'pengecualian') e
   where e->>'tanggal'='2026-12-09'),'["15:00:00","16:00:00"]'::jsonb,
   'Batas eksplisit tetap menang ketika outlet bertumpuk');
+select throws_ok($$select hrd_simpan_rute('{"mode":"rutin","hari":3,"outlet":["01","02"],"tiba":["09:00:10","09:00:45"]}')$$,
+  'P0001','Isi jam tiba dalam menit penuh tanpa detik.','Dua jam dalam menit sama tidak lolos melalui RPC Reguler');
+select throws_ok($$select hrd_simpan_rute('{"mode":"pengecualian","tanggal":"2099-01-07","jenis":"Tambah rute","outlet":["03"],"tiba":["14:21:01"]}')$$,
+  'P0001','Isi jam tiba dalam menit penuh tanpa detik.','Jam Khusus baru juga menolak detik nonnol');
+select throws_ok($$select hrd_simpan_rute('{"mode":"pengecualian","tanggal":"2099-01-07","jenis":"Tambah rute","outlet":["03"],"tiba":["12:30"]}')$$,
+  'P0001','Jam sudah dipakai oleh jadwal reguler.','Khusus tidak memakai menit yang sama dengan Reguler lama');
+select throws_ok($$select hrd_simpan_rute('{"mode":"rutin","hari":3,"outlet":["01","02"],"tiba":["09:00","14:20"]}')$$,
+  'P0001','Jam sudah dipakai oleh jadwal khusus tanggal 07/01/2099.','Reguler tidak memakai menit yang sama dengan Khusus lama');
+
 reset role;
 select is((select tiba from hrd.rute_pengecualian where tanggal='2026-12-02'),array[]::time[],
   'Membaca daftar dan menolak simpan tidak menulis kembali Jadwal Khusus lama');
