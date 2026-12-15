@@ -11,3 +11,9 @@ Saya membandingkan hasil kueri P92 pada 144 tabel dengan seluruh kunci `barisBaw
 | `hrd.checkpoint_hanya_tiba` | 0 | 1 |
 
 Migrasi `20261221009107_hrd_checkpoint_hanya_tiba.sql:10` menambahkan baris itu. Skrip P92 asli keluar dengan kode 1 pada `pastikanBersih`, dengan `actual: [ [ 'hrd.checkpoint_hanya_tiba', 1 ] ]`.
+
+## 2–3. Perubahan dan bukti sebab-akibat
+
+Satu entri `hrd.checkpoint_hanya_tiba: 1` ditambahkan ke `barisBawaan`. P92 gagal sebelum perubahan dan lulus sesudahnya pada database lokal yang sama.
+
+Tes P92 menambahkan tepat satu Crew sintetis di dalam transaksi yang di-rollback, memastikan jumlahnya terbaca sebagai 1, lalu memastikan `pastikanBersih` menolak hasil itu. Uji pendamping `p92-pengaman-gagal-dini.mjs` lulus setelah memicu kegagalan yang disengaja. Job cron pulih, data contoh bersih, dan koneksi uji tertutup.
