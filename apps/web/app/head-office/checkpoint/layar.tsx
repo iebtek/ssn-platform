@@ -9,6 +9,7 @@ import { useSearchParams } from "next/navigation";
 import { DaftarAmbilBarang } from "../ambil-barang/layar";
 import { CalendarOff, Truck } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
+import { Card } from "../../gaya/b/_ui/card";
 import { Button } from "@ssn/ui/components/button";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
@@ -349,21 +350,21 @@ export default function LayarCheckPoint() {
     <section className="grid min-w-0 gap-3" aria-label="Antar ke outlet">
       <h2 className="font-semibold">{tab === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
       <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
-        <div className="grid min-w-0 gap-3">
-          {!adaJadwal && <section className={kartuIsian}>
-            <CalendarOff aria-hidden /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
+        {!adaJadwal && <Card className="items-center gap-2 p-6 text-center lg:col-span-full">
+            <CalendarOff aria-hidden className="size-8 text-primary" /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
             <p className="text-sm text-muted-foreground">{data.rute.pengecualian
               ? "Jadwal khusus: " + data.rute.pengecualian + (data.alasan_jadwal ? " · " + data.alasan_jadwal : "")
               : "Hari ini bukan hari Jadwal Reguler."}</p>
             <p className="text-sm">Jadwal berikutnya: {data.jadwal_berikutnya
               ? formatTanggal(data.jadwal_berikutnya.tanggal) + " · " + data.jadwal_berikutnya.jumlah + " outlet" : "Belum ada jadwal"}</p>
-            {aksiLuar}
-            {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
-          </section>}
+            <div className="flex flex-wrap justify-center gap-2">
+              {aksiLuar}
+              {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
+            </div>
+          </Card>}
           {(adaJadwal || data.catatan.length > 0 || antrean.some((c) => c.jenis === "Tiba" && tanggalWib.format(c.waktuHP) === data.tanggal)) &&
             <RuteHariIni data={data} antrean={antrean} kelola={kelola} aktif={tab === "catat" ? pilihan : ""}
               pilih={tab === "catat" && data.boleh_catat ? pilihTujuan : undefined} lihat={setDetailTujuan} sibuk={sibuk} />}
-        </div>
         {tab === "catat" && data.boleh_catat && !pilihan && adaJadwal && <section className={kartuIsian + " max-lg:order-first"}>
           <h3 className="font-semibold">{semuaTercatat ? "Semua outlet sudah dicatat" : "Menunggu antrean"}</h3>
           <p className="text-sm text-muted-foreground">{semuaTercatat ? "Lihat status tiap tujuan pada daftar rute." :

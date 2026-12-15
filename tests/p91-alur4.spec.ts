@@ -135,7 +135,26 @@ test.describe("Owner · rute dan Checkpoint", () => {
       catatan: [], alasan_jadwal: "Kendaraan diperiksa", jadwal_berikutnya: { tanggal: "2026-12-15", jumlah: 2 },
     } }));
     await page.goto(checkpoint);
-    await expect(page.getByRole("heading", { name: "Tidak ada jadwal antar hari ini" })).toBeVisible();
+    const judulKosong = page.getByRole("heading", { name: "Tidak ada jadwal antar hari ini" });
+    await expect(judulKosong).toBeVisible();
+    const ukuran = await judulKosong.evaluate((el) => {
+      const kartu = el.closest('[data-slot="card"]')!;
+      const ikon = kartu.querySelector("svg")!;
+      const gaya = getComputedStyle(ikon);
+      const acuan = document.createElement("span");
+      acuan.style.color = "var(--primary)";
+      kartu.appendChild(acuan);
+      const warna = getComputedStyle(acuan).color;
+      acuan.remove();
+      const batas = kartu.getBoundingClientRect();
+      const ikonBatas = ikon.getBoundingClientRect();
+      return { lebar: batas.width, wadah: kartu.parentElement!.clientWidth,
+        selisihTengah: Math.abs(batas.left + batas.width / 2 - ikonBatas.left - ikonBatas.width / 2),
+        warnaIkon: gaya.color, warna };
+    });
+    expect(Math.abs(ukuran.lebar - ukuran.wadah)).toBeLessThanOrEqual(1);
+    expect(ukuran.selisihTengah).toBeLessThanOrEqual(1);
+    expect(ukuran.warnaIkon).toBe(ukuran.warna);
     await expect(page.getByText(/Jadwal berikutnya: .*2 outlet/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
     await gambar(page, info, "checkpoint-tanpa-jadwal");
