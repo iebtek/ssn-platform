@@ -169,6 +169,7 @@ export default function LayarCheckPoint() {
   const [versiAntrean,setVersiAntrean] = useState(0);
   const mengirim = useRef(false);
   const ulangDiminta = useRef(false);
+  const jadwalkanAntrean = useRef<() => void>(null);
   const segarkan = useEffectEvent((milik: string) => {
     if (milik === akun) hasil.segarkan();
   });
@@ -255,11 +256,28 @@ export default function LayarCheckPoint() {
 
   useEffect(() => {
     if (!akun || !data?.boleh_catat) return;
-    const timer = window.setTimeout(() => {
-      // Jawaban kiriman yang sedang berjalan tetap berlaku saat koneksi berubah.
-      void ulangAntrean(akun).then((perluSegar) => { if (perluSegar) segarkan(akun); });
-    },0);
-    return () => window.clearTimeout(timer);
+    let aktif = true;
+    let timer: number | undefined;
+    jadwalkanAntrean.current = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void ulangAntrean(akun).then(async (perluSegar) => {
+          if (!aktif || !perluSegar) return;
+          const { data: sesi } = await db().auth.getSession();
+          if (aktif && sesi.session?.user.id === akun) segarkan(akun);
+        });
+      },0);
+    };
+    return () => {
+      aktif = false;
+      window.clearTimeout(timer);
+      jadwalkanAntrean.current = null;
+    };
+  },[akun,data?.boleh_catat,ulangAntrean]);
+
+  useEffect(() => {
+    // Perubahan koneksi mengganti timer, tetapi tidak membatalkan jawaban kiriman berjalan.
+    jadwalkanAntrean.current?.();
   },[akun,data?.boleh_catat,terhubung,ulangAntrean,versiAntrean]);
 
   if (!data) return <section className={formHalaman}>
