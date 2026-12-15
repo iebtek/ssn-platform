@@ -25,6 +25,7 @@ type OutletHari = AbsensiOutletHari & {
   jam_masuk: string | null; jam_pulang: string | null;
 };
 type JumlahOutlet = { outlet_id: string; nama: string; jumlah: number };
+type VarianStatus = NonNullable<ComponentProps<typeof Status>["varian"]>;
 type Dashboard = {
   hari: string; dimuat: string; outlet: OutletHari[];
   foto: { jumlah: number; sejak: string | null };
@@ -47,6 +48,7 @@ const jadwal = "/head-office/jadwal/";
 const verifikasi = "/head-office/verifikasi-pengajuan/?status=menunggu";
 const karyawan = "/head-office/data-karyawan/";
 const nilai = (angka: number | undefined) => angka === undefined ? "—" : formatNumber(angka);
+const statusJumlah = (jumlah: number, positif: VarianStatus): VarianStatus => jumlah === 0 ? "Selesai" : positif;
 const namaOutlet = (o: OutletHari) => o.nama.startsWith(o.id + "-") ? o.nama : o.id + "-" + o.nama;
 
 async function bacaDashboard() {
@@ -80,7 +82,7 @@ function TautanAngka({ href, ...isi }: ComponentProps<typeof Angka> & { href: st
 }
 
 function item(id: string, nama: string, inisial: string, catatan: Baris["catatan"], href: string,
-  label: string, varian: ComponentProps<typeof Status>["varian"]): Baris {
+  label: string, varian: VarianStatus): Baris {
   return { id, nama, inisial, catatan, href, nilai: <Status nilai={label} varian={varian} /> };
 }
 
@@ -137,14 +139,17 @@ function DashboardHRD() {
         baris1={data ? nilai(belum) + " belum masuk · " + nilai(total("lokasi")) + " cek lokasi" : ""}
         baris2={data ? nilai(total("telat")) + " telat · " + nilai(nanti) + " belum waktunya" : ""} />
       <TautanAngka href={verifikasi} judul="Verifikasi"
-        nilai={nilai(jumlahVerifikasi)} unit="menunggu" badge={data && <Status nilai="HRD" varian="Menunggu" />}
+        nilai={nilai(jumlahVerifikasi)} unit="menunggu" badge={jumlahVerifikasi !== undefined &&
+          <Status nilai="HRD" varian={statusJumlah(jumlahVerifikasi, "Menunggu")} />}
         baris1={data ? nilai(data.foto.jumlah) + " foto · " + nilai(pengajuan) + " pengajuan" : ""}
         baris2={data ? nilai(banding) + " banding · " + nilai(data.freelance) + " shift Freelance" : ""} />
       <TautanAngka href={jadwal} judul="Jadwal"
-        nilai={cakupan ? nilai(kurang.length) : "—"} unit="Outlet kurang" badge={data && <Status nilai={nilai(tanpaJadwal.length) + " kosong"} varian={tanpaJadwal.length ? "Gagal" : "Selesai"} />}
+        nilai={cakupan ? nilai(kurang.length) : "—"} unit="Outlet kurang" badge={data &&
+          <Status nilai={nilai(tanpaJadwal.length) + " kosong"} varian={statusJumlah(tanpaJadwal.length, "Gagal")} />}
         baris1={data ? nilai(tanpaJadwal.length) + " lokasi tanpa jadwal · " + nilai(rencana.length) + " punya rencana" : ""}
         baris2={kebutuhan.galat ? "Kebutuhan belum berhasil dimuat" : cakupan ? nilai(cakupan) + " Outlet punya acuan" : "Acuan kebutuhan belum tersedia"} />
-      <TautanAngka href={karyawan} judul="Karyawan" nilai={nilai(data?.aktif)} unit="aktif" badge={data && <Status nilai={nilai(data.onboarding.berjalan) + " baru"} varian="Diproses" />}
+      <TautanAngka href={karyawan} judul="Karyawan" nilai={nilai(data?.aktif)} unit="aktif" badge={data &&
+        <Status nilai={nilai(data.onboarding.berjalan) + " baru"} varian={statusJumlah(data.onboarding.berjalan, "Diproses")} />}
         baris1={data ? nilai(data.pengganti) + " posisi perlu pengganti" : ""}
         baris2={data ? jumlahTugas === undefined ? "Jumlah tugas belum tersedia"
           : nilai(jumlahTugas) + " tugas onboarding belum selesai" : ""} />
@@ -157,16 +162,16 @@ function DashboardHRD() {
           item("foto", "Periksa foto", "FT",
             fotoLokasi === undefined ? "Rincian Outlet belum tersedia" : [
               nilai(data.foto.jumlah - fotoLokasi) + " foto rutin", ringkasOutlet(rincian?.foto ?? [], "kendala lokasi"),
-            ].filter(Boolean).join(" · "), foto, nilai(data.foto.jumlah) + " foto", "Menunggu"),
+            ].filter(Boolean).join(" · "), foto, nilai(data.foto.jumlah) + " foto", statusJumlah(data.foto.jumlah, "Menunggu")),
           item("pengajuan", "Pengajuan", "PJ", <>
             <Link className="text-action-primary underline underline-offset-2" href={verifikasi + "&jenis=izin"}>{nilai(data.pengajuan.izin ?? 0)} perizinan</Link>
             {" · "}<Link className="text-action-primary underline underline-offset-2" href={verifikasi + "&jenis=kompensasi"}>{nilai(data.pengajuan.kompensasi ?? 0)} kompensasi</Link>
-          </>, verifikasi, nilai(pengajuan) + " pengajuan", "Menunggu"),
+          </>, verifikasi, nilai(pengajuan) + " pengajuan", statusJumlah(pengajuan, "Menunggu")),
           item("banding", "Banding", "BD", hariBanding
             ? "Batas pengajuan reguler " + tanggalSedang.format(hariBanding) + ", " + jamWIB.format(hariBanding) + " WIB"
-            : "Batas pengajuan belum tersedia", verifikasi + "&jenis=banding", nilai(banding) + " banding", "Menunggu"),
+            : "Batas pengajuan belum tersedia", verifikasi + "&jenis=banding", nilai(banding) + " banding", statusJumlah(banding, "Menunggu")),
           item("freelance", "Freelance", "FL", nilai(data.freelance) + " shift menunggu verifikasi",
-            "/head-office/freelance/?status=menunggu", nilai(data.freelance) + " shift", "Menunggu"),
+            "/head-office/freelance/?status=menunggu", nilai(data.freelance) + " shift", statusJumlah(data.freelance, "Menunggu")),
         ] }]} />
       <Daftar isiUtuh judul="Jadwal dan pengganti" catatan="Kesiapan tim per Outlet" lebar="sempit"
         tautan={[["Buka Jadwal", jadwal]]} jumlahTeks={nilai(outlet.length) + " Outlet"}
@@ -175,28 +180,30 @@ function DashboardHRD() {
             namaOutlet(o) + " · " + nilai(o.terjadwal) + " terjadwal / " + nilai(perlu.get(o.id) ?? undefined) + " dibutuhkan",
             jadwal + "?outlet=" + o.id, "1 Outlet", "Gagal")),
           ...(!kurang.length ? [item("cukup", "Jadwal kurang", "JD", cakupan ? "Tidak ada kekurangan pada Outlet dengan acuan"
-            : "Acuan kebutuhan belum tersedia", jadwal, cakupan ? "0 Outlet" : "Belum tersedia", "Nonaktif")] : []),
+            : "Acuan kebutuhan belum tersedia", jadwal, cakupan ? "0 Outlet" : "Belum tersedia", cakupan ? "Selesai" : "Nonaktif")] : []),
           item("kosong", "Belum tersedia", "BJ", jadwalCatatan(tanpaJadwal),
             tanpaJadwal[0] ? jadwal + "?outlet=" + tanpaJadwal[0].id : jadwal,
-            nilai(tanpaJadwal.length) + " Outlet", tanpaJadwal.length ? "Menunggu" : "Selesai"),
+            nilai(tanpaJadwal.length) + " Outlet", statusJumlah(tanpaJadwal.length, "Gagal")),
           item("rencana", "Perubahan terencana", "RP", jadwalCatatan(rencana),
-            rencana[0] ? jadwal + "?outlet=" + rencana[0].id + "&riwayat=1" : jadwal, nilai(rencana.length) + " Outlet", "Diproses"),
+            rencana[0] ? jadwal + "?outlet=" + rencana[0].id + "&riwayat=1" : jadwal,
+            nilai(rencana.length) + " Outlet", statusJumlah(rencana.length, "Diproses")),
           item("pengganti", "Perlu pengganti", "PG", rincian ? ringkasOutlet(rincian.pengganti, "posisi") || "—" : "Rincian Outlet belum tersedia",
-            karyawan + "?tab=pengganti", nilai(data.pengganti) + " posisi", "Menunggu"),
+            karyawan + "?tab=pengganti", nilai(data.pengganti) + " posisi", statusJumlah(data.pengganti, "Menunggu")),
         ] }]} />
       <Daftar isiUtuh judul="Rekap gaji" catatan={bulan.format(tanggal(data.gaji.bulan)) + " · " + anjuran} lebar="luas"
         tautan={[["Buka temuan gaji", gaji]]} jumlahTeks={nilai(data.gaji.temuan) + " temuan"}
         tambahan={!rincian ? <Kosong>Rincian Outlet belum tersedia.</Kosong> : undefined}
         grup={[{ baris: (rincian?.gaji ?? []).map((o) => item(o.outlet_id, "Rekap " + o.nama, o.outlet_id,
           anjuran, rekap + "?bulan=" + data.gaji.bulan.slice(0, 7) + "&tab=perlu-dicek&outlet=" + encodeURIComponent(o.outlet_id),
-          nilai(o.jumlah) + " temuan", "Perlu dicek")) }]} />
+          nilai(o.jumlah) + " temuan", statusJumlah(o.jumlah, "Perlu dicek"))) }]} />
       <Daftar isiUtuh judul="Onboarding" catatan={nilai(data.onboarding.berjalan) + " Crew baru · " + bulan.format(tanggal(data.hari))}
         lebar="sempit" tautan={[["Lihat tugas onboarding", karyawan + "?tab=onboarding"]]}
         jumlahTeks={jumlahTugas === undefined ? "Jumlah tugas belum tersedia" : nilai(jumlahTugas) + " tugas"}
         tambahan={!rincian ? <Kosong>Rincian tugas belum tersedia.</Kosong> : undefined}
         grup={[{ baris: (rincian?.onboarding ?? []).map((tugas) =>
           item(tugas.outlet_id + "-" + tugas.langkah, namaLangkah[tugas.langkah - 1] ?? "Langkah onboarding", tugas.outlet_id,
-            tugas.nama, karyawan + "?tab=onboarding", nilai(tugas.jumlah) + " tugas belum selesai", "Nonaktif")) }]} />
+            tugas.nama, karyawan + "?tab=onboarding", nilai(tugas.jumlah) + " tugas belum selesai",
+            statusJumlah(tugas.jumlah, "Nonaktif"))) }]} />
     </div> : <Kosong>{hasil.galat ? "Ringkasan belum tersedia." : "Memuat ringkasan Beranda…"}</Kosong>}
     <TabelCK judul={judulTabel} kolom={["Outlet", "Status", "Terjadwal", "Masuk sah", "Telat", "Belum masuk", "Cek lokasi", "Jam Outlet", "Catatan"]}
       kolomAngka={["Terjadwal", "Masuk sah", "Telat", "Belum masuk", "Cek lokasi"]} page={page} setPage={setPage} aksi

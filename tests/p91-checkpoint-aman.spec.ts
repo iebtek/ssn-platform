@@ -31,6 +31,33 @@ async function buka(page: Page) {
   await expect(pilihan(page)).toContainText("01-Outlet Uji 01");
 }
 
+test("P99 · Catat tiba mendahului rute dan aksi luar jadwal ada di kepala bagian", async ({ page }, info) => {
+  await buka(page);
+  const antar = page.getByRole("region", { name: "Antar ke outlet", exact: true });
+  const kepala = antar.getByRole("heading", { name: "Antar ke outlet", exact: true }).locator("..");
+  const aksi = kepala.getByRole("button", { name: "Catat di luar jadwal", exact: true });
+  const form = antar.getByRole("region", { name: "Catat tiba", exact: true });
+  const rute = antar.getByRole("region", { name: "Rute hari ini", exact: true });
+  await expect(aksi).toBeVisible();
+  await expect(rute.getByRole("list", { name: "Rute hari ini" }).getByRole("listitem")).toHaveCount(2);
+  const posisiForm = (await form.boundingBox())!;
+  const posisiRute = (await rute.boundingBox())!;
+  if (page.viewportSize()!.width >= 1024) {
+    expect(posisiForm.x + posisiForm.width).toBeLessThan(posisiRute.x);
+    expect(posisiForm.y).toBe(posisiRute.y);
+  } else {
+    expect(posisiForm.y + posisiForm.height).toBeLessThan(posisiRute.y);
+  }
+  await buktiVisualP91(page, info, "p99-checkpoint-catat");
+  await aksi.click();
+  await expect(antar.getByRole("textbox", { name: "Keterangan (wajib)" })).toBeVisible();
+  await buktiVisualP91(page, info, "p99-checkpoint-luar");
+  await page.getByRole("tab", { name: "Pantau", exact: true }).click();
+  await expect(rute.getByRole("list", { name: "Rute hari ini" })).toBeVisible();
+  await expect(aksi).toHaveCount(0);
+  await buktiVisualP91(page, info, "p99-checkpoint-pantau");
+});
+
 async function siap(page: Page, namaTombol = "Catat tiba") {
   await foto(page).setInputFiles(fotoP91);
   await isi(page).fill("Keterangan khusus tujuan A");
