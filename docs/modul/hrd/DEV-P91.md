@@ -165,3 +165,9 @@ Uji tambahan P38 memakai jadwal dari respons yang dipakai form untuk memilih tan
 **Jam Checkpoint.** Header menampilkan Jam server ketika online dan Jam perangkat ketika offline. Saat offline waktu diambil dari jam aktual perangkat; saat online tampilan mengikuti selisih jam server. Nilai `waktuHP`, `jam_hp`, dan perhitungan resmi catatan tidak diubah.
 
 **Pemilih panjang.** Tes tujuan Checkpoint kembali mengukur tepi kanan pemilih Outlet tujuan terhadap kartu dan tepi kartu terhadap viewport setelah nama panjang dipilih di HP, selain ukuran baris dan Status.
+
+## Susulan CI 49476046879
+
+Tes data contoh P90 memeriksa satu judul H1 lengkap `nomor · aset` pada Validasi dan Verifikasi Maintenance. Harapan berasal dari fixture P90, misalnya `KR-1201-01-P90 · CONTOH P90 01`. Kedua alur masih menguji laporan tanpa foto, putusan, dan perubahan status. Alur putusan Checkpoint tetap ikut dijalankan.
+
+Pada P55, layar, alur simpan, dan tes kasus ini sama dengan baseline integrasi P89 `40285b30`. Pagination lengket P91 hanya aktif pada wadah bertanda khusus yang tidak dipakai layar P55. Asersi jumlah kiriman membaca daftar permintaan tiruan segera setelah klik. Urutan waktu ini dapat menjelaskan kegagalan sesaat, tetapi penyebab percobaan CI belum terkonfirmasi.

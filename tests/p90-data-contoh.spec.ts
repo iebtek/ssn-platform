@@ -12,6 +12,7 @@ const maintenance = "/head-office/maintenance/";
 const checkpoint = "/head-office/laporan-checkpoint/";
 const bulan = "Desember 2026";
 const nomor = (n: number) => "KR-1201-0" + n + "-P90";
+const judulLaporan = (n: number) => nomor(n) + " · CONTOH P90 0" + n;
 
 async function gambar(page: Page, info: TestInfo, nama: string) {
   if (process.env.P90_GAMBAR !== "1" || !info.project.name.startsWith("chromium")) return;
@@ -52,8 +53,7 @@ async function ujiMaintenance(page: Page, info: TestInfo) {
   for (const n of [1, 2]) {
     await baris(n).getByRole("button", { name: "Aksi " + nomor(n), exact: true }).click();
     await page.getByRole("menuitem", { name: "Validasi", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Maintenance", exact: true })).toBeVisible();
-    await expect(page.getByText("CONTOH P90 0" + n + " ·", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: judulLaporan(n), exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: "Foto laporan", exact: true })).toHaveCount(0);
     if (n === 1) {
       await pilih(page, "Tingkat", "Ringan");
@@ -78,8 +78,7 @@ async function ujiMaintenance(page: Page, info: TestInfo) {
   for (const [n, putusan] of [[3, "Sesuai"], [4, "Belum sesuai"]] as const) {
     await baris(n).getByRole("button", { name: "Aksi " + nomor(n), exact: true }).click();
     await page.getByRole("menuitem", { name: "Lihat", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Maintenance", exact: true })).toBeVisible();
-    await expect(page.getByText("CONTOH P90 0" + n + " ·", { exact: false })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: judulLaporan(n), exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: /Foto (laporan|pengerjaan)/ })).toHaveCount(0);
     await expect(page.getByText("Catatan pengerjaan", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: putusan, exact: true }).click();

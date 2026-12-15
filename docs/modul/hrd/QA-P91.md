@@ -283,3 +283,14 @@ Build lama `842b93b4` gagal pada uji jam perangkat: saat perangkat offline pukul
 Tangkapan sintetis 360 dan 1280 pada kedua tema tersedia di [tinjauan-luar](qa-screenshot/p91/tinjauan-luar/). Uji memakai Supabase lokal C#3 tanpa data nyata; CI, perangkat fisik, dan login Google belum diverifikasi.
 
 Typecheck, lint, unit, dan build lulus pada revisi ini. Unit mencatat 401 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama pada dokumentasi.
+
+## Susulan CI 49476046879
+
+| Uji lokal C#3 | Sebelum | Sesudah |
+|---|---|---|
+| P90 data contoh | Asersi judul lama pada Validasi gagal di Chromium 360, Chromium 1280, dan WebKit 360. Dengan asersi Validasi diperbarui, asersi judul lama pada Verifikasi juga gagal di Chromium 360. | Lulus 3/3 pada ketiga profil. Judul lengkap diperiksa pada empat laporan sintetis. Seluruh cek tanpa foto, putusan Maintenance, dan persetujuan serta penolakan Checkpoint lulus. |
+| P55, simpan sekali dengan catatan | CI sempat gagal di Chromium 360. | Lulus 12/12 pengulangan tanpa retry di Chromium 360 dengan tes yang sama. Kaitan dengan P91 belum terbukti. |
+
+Percobaan memakai aplikasi dari `9b75d94f`. Layar detail Maintenance dan tes P90 identik dengan `842b93b4` sebelum pembaruan asersi. Seluruh data uji sintetis di Supabase lokal C#3. CI susulan belum diverifikasi.
+
+Typecheck, lint, unit, build, dan `git diff --check` lulus. Lint mencatat tiga peringatan lama pada dokumentasi.
