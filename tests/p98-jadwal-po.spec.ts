@@ -154,8 +154,11 @@ for (const jumlah of [25,26,117]) {
       await expect(statusAwal).toBeVisible();
       await expect(barisAwal.getByRole("button",{ name:/^Sudah diambil/ })).toBeVisible();
       if (page.viewportSize()!.width === 360) {
+        await page.evaluate(async () => { await document.fonts.ready; });
         const [status,aksi] = await Promise.all([statusAwal.boundingBox(),barisAwal.getByRole("cell").last().boundingBox()]);
-        expect(status!.x + status!.width).toBeLessThanOrEqual(aksi!.x + 1);
+        const jarak = aksi!.x - (status!.x + status!.width);
+        await info.attach("jarak status ke aksi", { body: JSON.stringify({ jarak }), contentType: "application/json" });
+        expect(jarak).toBeGreaterThanOrEqual(4);
       }
       await expect(tabel.getByText("Terlewat",{ exact:true }).first()).toBeVisible();
       const lebar = page.viewportSize()!.width;

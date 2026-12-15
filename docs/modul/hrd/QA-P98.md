@@ -70,3 +70,9 @@ Total putaran keputusan B **193 pemeriksaan SQL lulus**. Empat pemeriksaan lokal
 
 - CI dan peninjau kedua untuk commit keputusan B menunggu setelah push. iPhone fisik dan login Google sungguhan belum diuji.
 - Penyebab persis kejadian Owner 22 Des 2026 perlu konfirmasi dari Atur rute. Seluruh pengujian di atas memakai Supabase lokal jalur 2, data dan akun sintetis.
+
+### Uji ulang CI 49649571839
+
+- Pada percobaan pertama di Chrome 360 Ubuntu, label **Tertunda dari** masuk 3 px ke kolom Aksi. Ketiga skenario 25, 26, dan 117 baris mengulang hasil yang sama saat retry. [Log CI](https://github.com/iebtek/ssn-platform/actions/runs/49649571839/attempts/1)
+- Setelah jarak dalam label dipadatkan, semua 6 pengukuran HP pada Chrome dan WebKit lokal memberi jarak **10,9 px** ke kolom Aksi. Batas minimum tes **4 px**. Label dan dua ikon aksi tetap tampil pada satu baris. Bukti visual 25, 26, dan 117 tugas pada tabel di atas sudah diperbarui untuk HP 360 dan laptop 1280 × 720.
+- Empat berkas Playwright terkait P98 lulus **48/48** pada Chrome HP, Chrome laptop, dan WebKit HP. Pengujian keadaan kosong serta pagination Ambil barang dan Riwayat ambil barang dari P99 lulus **6/6** pada tiga profil. Typecheck, lint, unit, dan build lulus. Hasil CI perbaikan masih menunggu pemantau.

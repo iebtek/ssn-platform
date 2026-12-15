@@ -230,7 +230,9 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
           statusBaris={semua.flatMap((item) => item.alasan_lokasi ? [item.status, "Perlu dicek"] : [item.status])} onChange={(v) => { setStatus(v); setPage(1); }} />
       </>}
       rows={rows.map((item) => ({ id:item.id, sel:[
-        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-12">{item.nomor}</TeksSel>,<span key="status" className="inline-flex items-center gap-1">
+        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-12">{item.nomor}</TeksSel>,
+        <span key="status" className={"inline-flex items-center gap-1" + (item.status === "Tertunda"
+          ? " max-sm:[&>span:first-child]:gap-0.5 max-sm:[&>span:first-child]:px-1" : "")}>
           {statusAmbil(item.status,item.tertunda_dari)}{item.alasan_lokasi && <Status nilai="Perlu dicek" />}
         </span>,
         <TeksSel key="supplier" bukaSaatDiketuk>{item.supplier ?? "—"}</TeksSel>,
