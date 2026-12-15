@@ -20,9 +20,9 @@ import { bacaLokasiLogistik, BuktiLogistik, bucketFotoLogistik, unggahBuktiLogis
 import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
 
 type Ambil = {
-  id: string; po_id: string | null; nomor: string; tanggal: string; supplier: string | null; barang: BarangAmbil[];
+  id: string; po_id: string | null; nomor: string; tanggal: string | null; tertunda_dari?: string | null; supplier: string | null; barang: BarangAmbil[];
   tujuan: string; antar_ke: string; catatan: string; status: string; status_sistem: string;
-  boleh_lapor: boolean; boleh_koreksi: boolean;
+  boleh_lapor: boolean; boleh_koreksi: boolean; boleh_jadwal_ulang?: boolean;
   hasil: string | null; alasan: string | null; keterangan: string | null; dilaporkan_pada: string | null;
   di_luar_jadwal: boolean; foto: string | null; lintang: number | null; bujur: number | null;
   alasan_koreksi: string | null; alasan_lokasi: string | null;
@@ -33,13 +33,15 @@ const statusAkhir = ["Terambil","Tidak terambil","Dikecualikan","Dibatalkan"];
 const alasanGagal = ["Supplier tutup","Barang belum siap","Lainnya"];
 const ambil = () => rpcLogistik<DaftarAmbil>("hrd_daftar_ambil");
 const angka = new Intl.NumberFormat("id-ID",{ maximumFractionDigits:3 });
+const tanggalStatus = new Intl.DateTimeFormat("id-ID",{ timeZone:"UTC",day:"2-digit",month:"2-digit",year:"2-digit" });
 const waktu = new Intl.DateTimeFormat("id-ID",{ timeZone:"Asia/Jakarta",dateStyle:"medium",timeStyle:"short" });
 const namaBarang = (b: BarangAmbil) => b.nama + " " + angka.format(b.jumlah) + " " + b.satuan;
 
-function statusAmbil(nilai: string) {
-  const varian = nilai === "Terambil" ? "Selesai" : nilai === "Tidak terambil" ? "Gagal" :
-    nilai.startsWith("Menunggu") || nilai === "Perlu atur ulang" ? "Menunggu" : "Nonaktif";
-  return <Status nilai={nilai} varian={varian} />;
+function statusAmbil(nilai: string, asal?: string | null) {
+  const varian = nilai === "Terambil" ? "Selesai" : ["Tidak terambil","Terlewat"].includes(nilai) ? "Gagal" :
+    nilai.startsWith("Menunggu") || ["Perlu atur ulang","Tertunda"].includes(nilai) ? "Menunggu" : "Nonaktif";
+  return <Status nilai={nilai === "Tertunda" && asal ? "Tertunda dari " + tanggalStatus.format(new Date(asal + "T00:00:00Z")) : nilai}
+    varian={varian} />;
 }
 
 function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
@@ -111,12 +113,12 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
       </DialogHeader>
       <div className="grid gap-4 overflow-y-auto">
         {mode === "Koreksi" ? <>
-          <div className="flex flex-wrap items-center gap-2 text-sm">Status sistem {statusAmbil(item.status_sistem)}</div>
+          <div className="flex flex-wrap items-center gap-2 text-sm">Status sistem {statusAmbil(item.status_sistem,item.tertunda_dari)}</div>
           <Pilihan label="Status akhir" value={akhir} ubah={setAkhir} opsi={statusAkhir.map((s) => ({label:s,value:s}))} />
         </> : <ul className="grid gap-1 text-sm">{item.barang.map((b,i) => <li key={i}>{namaBarang(b)}</li>)}</ul>}
         {laporan && bedaHari && <label className="flex gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
           <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={konfirmasi}
-            onChange={(e) => setKonfirmasi(e.target.checked)} />Saya mengonfirmasi pengambilan di luar jadwal {formatTanggal(item.tanggal)}.
+            onChange={(e) => setKonfirmasi(e.target.checked)} />Saya mengonfirmasi pengambilan di luar jadwal {item.tanggal ? formatTanggal(item.tanggal) : "—"}.
         </label>}
         {mode === "Tidak bisa diambil" && <div className="grid gap-2">
           <p className="text-sm font-medium">Alasan</p>
@@ -182,10 +184,23 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
   const buka = (item: Ambil, mode: Mode) => { setPesan(""); setPilih({item,mode}); };
   const lokasi = (item: Ambil) => item.tujuan === "lain" ? "Alamat lain" : item.antar_ke;
   const hariIni = hasil.data?.hari_ini;
-  const rows = semua.filter((item) => (!catat || item.tanggal === hariIni ||
-    (!!hariIni && item.tanggal < hariIni && !item.hasil && item.boleh_lapor)) && (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
+  const rows = semua.filter((item) => (!catat || item.tanggal === hariIni || item.status === "Tertunda" || item.status === "Terlewat" ||
+    (!!hariIni && !!item.tanggal && item.tanggal < hariIni && !item.hasil && item.boleh_lapor)) && (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
     (!tujuan.length || tujuan.includes(lokasi(item))) && (!status.length || status.includes(item.status) || (!!item.alasan_lokasi && status.includes("Perlu dicek"))) &&
-    (!periode[0] || item.tanggal >= periode[0]) && (!periode[1] || item.tanggal <= periode[1]));
+    (!periode[0] || (!!item.tanggal && item.tanggal >= periode[0])) && (!periode[1] || (!!item.tanggal && item.tanggal <= periode[1])));
+  function aksiAmbil(item: Ambil) {
+    const dapatLapor = catat && hasil.data?.lapor && item.boleh_lapor && (item.status !== "Tertunda" || item.tanggal === hariIni);
+    const tindakan = dapatLapor ? [
+      { nama:"Sudah diambil",ikon:ikonAksi.setujui,jalankan:() => buka(item,"Sudah diambil") },
+      { nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") },
+    ] : [{ nama:"Lihat barang dan bukti",ikon:ikonAksi.lihat,jalankan:() => buka(item,"Barang") }];
+    const jadwalkan = item.po_id && item.boleh_jadwal_ulang
+      ? [{ nama:"Jadwalkan ulang",ikon:ikonAksi.ubah,href:"/central-kitchen/purchase-order/?id=" + item.po_id }] : [];
+    const koreksi = !catat && hasil.data?.koreksi && item.boleh_koreksi
+      ? [{ nama:"Koreksi",ikon:ikonAksi.ubah,jalankan:() => buka(item,"Koreksi") }] : [];
+    const semuaAksi = [...tindakan,...jadwalkan,...koreksi];
+    return <AksiBaris nama={item.nomor} jumlahMaks={semuaAksi.length} tindakan={semuaAksi} />;
+  }
   return <section data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h2 className="font-semibold">{catat ? "Ambil barang" : "Riwayat ambil barang"}</h2>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
@@ -194,7 +209,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
         reset: !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]) && (() => {
           setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1);
         }) }}
-      kolom={["Dokumen","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
+      kolom={["Nomor","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
       memuat={!hasil.data && hasil.menyegarkan} menyegarkan={!!hasil.data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       cari={<Input type="search" aria-label="Cari PO, faktur, atau supplier" placeholder="Cari PO, faktur, atau supplier…" value={cari}
@@ -203,31 +218,21 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
         <RentangTanggal labelFilter="Periode" nilai={periode} ubah={(mulai,sampai) => { setPeriode([mulai,sampai]); setPage(1); }} />
         <ProductFilter label="Tujuan" values={[...new Set(semua.map(lokasi))]} selected={tujuan}
           onChange={(v) => { setTujuan(v); setPage(1); }} />
-        <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi","Perlu atur ulang","Perlu dicek",...statusAkhir]} selected={status}
+        <ProductFilter label="Status" values={["Menunggu","Menunggu konfirmasi","Perlu atur ulang","Perlu dicek","Tertunda","Terlewat",...statusAkhir]} selected={status}
           statusBaris={semua.flatMap((item) => item.alasan_lokasi ? [item.status, "Perlu dicek"] : [item.status])} onChange={(v) => { setStatus(v); setPage(1); }} />
       </>}
       rows={rows.map((item) => ({ id:item.id, sel:[
-        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{item.nomor}</TeksSel>,<span key="status" className="inline-flex items-center gap-1">
-          {statusAmbil(item.status)}{item.alasan_lokasi && <Status nilai="Perlu dicek" />}
+        <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-12">{item.nomor}</TeksSel>,<span key="status" className="inline-flex items-center gap-1">
+          {statusAmbil(item.status,item.tertunda_dari)}{item.alasan_lokasi && <Status nilai="Perlu dicek" />}
         </span>,
         <TeksSel key="supplier" bukaSaatDiketuk>{item.supplier ?? "—"}</TeksSel>,
         <div key="barang" className="grid min-w-40 gap-1">
           {item.barang.slice(0,2).map((b,i) => <TeksSel key={i} bukaSaatDiketuk>{namaBarang(b)}</TeksSel>)}
           {item.barang.length > 2 && <button type="button" className="w-fit text-sm underline"
             onClick={() => buka(item,"Barang")}>+{item.barang.length-2} lainnya</button>}
-        </div>,formatTanggal(item.tanggal),
+        </div>,item.tanggal ? formatTanggal(item.tanggal) : "—",
         <TeksSel key="tujuan" bukaSaatDiketuk>{item.antar_ke}</TeksSel>],
-        aksi:<AksiBaris nama={item.nomor} jumlahMaks={2} tindakan={
-          catat && hasil.data?.lapor && item.boleh_lapor ? [
-            { nama:"Sudah diambil",ikon:ikonAksi.setujui,jalankan:() => buka(item,"Sudah diambil") },
-            { nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") },
-          ] : [
-            { nama:"Lihat barang dan bukti",ikon:ikonAksi.lihat,jalankan:() => buka(item,"Barang") },
-            // Koreksi hanya di tab Pantau (V3); tab Catat hanya untuk melapor dan melihat.
-            ...(!catat && hasil.data?.koreksi && item.boleh_koreksi
-              ? [{ nama:"Koreksi",ikon:ikonAksi.ubah,jalankan:() => buka(item,"Koreksi") }] : []),
-          ]
-        } />,
+        aksi:aksiAmbil(item),
       }))} />
     {dialog && hasil.data && <DialogAmbil key={dialog.item.id + dialog.mode} {...dialog} hariIni={hasil.data.hari_ini} tutup={tutup}
       selesai={(v) => { setPesan(v); tutup(); hasil.segarkan(); }} />}

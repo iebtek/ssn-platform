@@ -22,7 +22,7 @@ import { bisaFaktur, aksiDok, hariIni, hapusDraf, barisDok, barisPO, katalog, da
 
 import { alamatCekHarga, bacaNota, storageNota } from "../faktur-pembelian/data-nota";
 import { unggahNota } from "../faktur-pembelian/foto-nota";
-import { usePengambilan } from "../faktur-pembelian/pengambilan";
+import { pesanGalatTanggalAmbil, usePengambilan } from "../faktur-pembelian/pengambilan";
 
 const IsianPembelian = lazy(() => import("./isian-pembelian"));
 
@@ -50,14 +50,14 @@ function pesanBarangNonaktif(nama: string) {
 }
 function pesanGalatPembelian(galat: unknown) {
   if (!(galat instanceof Error)) return "Permintaan gagal. Coba lagi.";
-  const sebab = galat.cause as { message?: string; details?: string } | undefined;
+  const sebab = galat.cause as { code?: string; message?: string; details?: string } | undefined;
   if (sebab?.message === "BARANG_TIDAK_AKTIF" && sebab.details) {
     try {
       const { nama } = JSON.parse(sebab.details);
       if (typeof nama === "string") return pesanBarangNonaktif(nama);
     } catch { /* Pesan bawaan tetap berlaku bila rincian tidak valid. */ }
   }
-  return galat.message;
+  return pesanGalatTanggalAmbil(sebab) ?? galat.message;
 }
 function kosong(): Dok {
   return {

@@ -207,7 +207,7 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await catat.getByRole("searchbox", { name: "Cari PO, faktur, atau supplier" }).fill(draf.nomor);
     await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
     const barisAmbil = tabel.getByRole("row").filter({ hasText: draf.nomor });
-    const statusAmbil = barisAmbil.getByText("Tidak terambil", { exact: true });
+    const statusAmbil = barisAmbil.getByText("Terlewat", { exact: true });
     await expect(statusAmbil).toBeVisible();
     await expect(barisAmbil.getByRole("cell", { name: tujuan, exact: true })).toBeVisible();
     if (info.project.use.viewport?.width === 360) {
