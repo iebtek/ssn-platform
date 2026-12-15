@@ -18,6 +18,9 @@
 - Peringatan arsip di PRD lama tidak relevan: aplikasi tidak mengosongkan data; periode dikunci di M5 ("Tutup periode").
 
 ## 3. Peran dan akses
+
+> Pembaruan P97 (keputusan Orchestrator berdasarkan keputusan Owner 16 Des 2026, dapat dibalik Owner). Owner, Manager, dan HRD yang tertaut ke karyawan boleh melihat Pengajuan saya dan membuat Perizinan atau Banding untuk dirinya sendiri. Persetujuan pengajuan sendiri ditolak. Aturan Kompensasi tetap mengikuti matriks.
+
 | Aksi | Owner | Manager | HRD | Finance | Crew | SPV/Wakil SPV |
 |---|---|---|---|---|---|---|
 | Buat Perizinan, Banding (untuk diri sendiri) | – | – | – | – | ✓ | ✓ |

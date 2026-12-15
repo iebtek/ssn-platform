@@ -4,7 +4,7 @@ import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, Timer } from "lucide-r
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
-import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
+import { AksesKaryawanCrew } from "../akses-karyawan";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
@@ -156,5 +156,5 @@ function Riwayat() {
 }
 
 export default function Page() {
-  return <AksesKomunikasi peran={["crew"]}><Suspense><Riwayat /></Suspense></AksesKomunikasi>;
+  return <AksesKaryawanCrew judul={judul}><Suspense><Riwayat /></Suspense></AksesKaryawanCrew>;
 }

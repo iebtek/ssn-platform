@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AksesKaryawanCrew } from "../akses-karyawan";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Clock3 } from "lucide-react";
 import { db } from "@ssn/db";
@@ -28,6 +29,10 @@ async function jadwalCrew() {
 }
 
 export default function JadwalCrewPage() {
+  return <AksesKaryawanCrew judul="Jadwal"><JadwalCrewLayar /></AksesKaryawanCrew>;
+}
+
+function JadwalCrewLayar() {
   const jadwal = useMuatDaftar(jadwalCrew);
   const [halaman, setHalaman] = useState(1);
   const [pilihan, pilih] = useState("");

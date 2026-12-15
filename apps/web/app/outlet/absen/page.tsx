@@ -161,9 +161,10 @@ function LayarAbsen() {
 export default function Absen() {
   const akses = useAkses();
   if (akses.status !== "aktif") return null;
-  if (String(akses.peran) !== "crew" || !akses.teamOutlet) return <section className={formHalaman}>
+  if (!akses.teamOutlet || !["crew", "owner", "manager", "hrd"].includes(akses.peran)) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    <PesanInduk gagal>Absen tersedia untuk akun Crew.</PesanInduk>
+    <PesanInduk gagal>{akses.peran === "owner" && !akses.teamOutlet
+      ? "Akun ini belum tertaut ke data karyawan" : "Absen tersedia untuk akun Crew."}</PesanInduk>
   </section>;
   return <LayarAbsen />;
 }

@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@ssn/ui/components/dropdown-menu";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
+import { AksesKaryawanCrew } from "../akses-karyawan";
 import { useAkses } from "../../masuk/sesi";
 import { DaftarM2 } from "./bersama";
 import { labelJenisPengajuan, rutePengajuan, type JenisPengajuan } from "./data";
@@ -27,5 +27,5 @@ function Saya() {
 }
 
 export default function Page() {
-  return <AksesKomunikasi peran={["crew"]}><Suspense><Saya /></Suspense></AksesKomunikasi>;
+  return <AksesKaryawanCrew judul="Pengajuan saya"><Suspense><Saya /></Suspense></AksesKaryawanCrew>;
 }

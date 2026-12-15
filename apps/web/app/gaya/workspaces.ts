@@ -132,8 +132,11 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
   const team = pengelola || teamOutlet || crew ? {
     ...outlet,
-    groups: outlet.groups.filter((g) => crew || (g.name === "Lapor kerusakan"
-      ? peran === "owner" : !["Absensi", "Pengajuan"].includes(g.name)))
+    groups: outlet.groups.filter((g) => {
+      if (crew || peran === "owner") return true;
+      if (g.name === "Lapor kerusakan") return false;
+      return !["Absensi", "Pengajuan"].includes(g.name) || (pengelola && teamOutlet);
+    })
       .map((g) => g.name === "Pengajuan" && !bolehKompensasi
         ? { ...g, children: g.children?.filter((nama) => nama !== "Kompensasi") } : g),
   } : { ...outlet, groups: outlet.groups.filter((g) => g.name === "Data diri") };

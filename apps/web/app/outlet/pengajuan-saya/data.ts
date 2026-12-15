@@ -50,6 +50,7 @@ export async function rpcPengajuan<T>(nama: Exclude<RpcM2, "hrd_m2_boleh_foto">,
 }
 
 export const daftarPengajuan = () => rpcPengajuan<Pengajuan[]>("hrd_m2_daftar");
+export const daftarPengajuanSendiri = () => rpcPengajuan<Pengajuan[]>("hrd_m2_daftar", { lingkup: "sendiri" });
 export const konteksPengajuan = () => rpcPengajuan<Konteks>("hrd_m2_konteks");
 export const bolehKompensasi = (jabatan: string) => jabatan === "SPV" || jabatan === "Wakil SPV";
 

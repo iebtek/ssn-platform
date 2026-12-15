@@ -17,7 +17,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
+import { AksesKaryawanCrew } from "../akses-karyawan";
 import { aturanIzin, jamMasukSebagianSah, opsiBandingHari, tanggalPengajuan, type RincianBanding } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { bolehKompensasi, konteksPengajuan, daftarSaya, opsiKaryawan, rpcPengajuan, unggahBukti, type JenisPengajuan, type Konteks } from "./data";
 
@@ -194,5 +194,5 @@ function MuatForm({ jenis, rujukan }: { jenis: JenisPengajuan; rujukan?: Rujukan
   return <Form key={rujukan?.tanggal} jenis={jenis} data={konteks.data} rujukan={rujukan} />;
 }
 export function FormPengajuanM2({ jenis, rujukan }: { jenis: JenisPengajuan; rujukan?: RujukanBanding }) {
-  return <AksesKomunikasi peran={["crew"]}><MuatForm jenis={jenis} rujukan={rujukan} /></AksesKomunikasi>;
+  return <AksesKaryawanCrew judul={judul[jenis]} kompensasi={jenis === "kompensasi"}><MuatForm jenis={jenis} rujukan={rujukan} /></AksesKaryawanCrew>;
 }

@@ -58,6 +58,7 @@ function DataDiriCrew() {
 export default function DataDiri() {
   const akses = useAkses();
   return akses.status === "aktif" && akses.teamOutlet ? <DataDiriCrew /> : <section className="space-y-2">
-    <h1 className="text-2xl font-semibold">Data diri</h1><p>Data diri tersedia untuk akun yang terhubung ke data karyawan.</p>
+    <h1 className="text-2xl font-semibold">Data diri</h1><p>{akses.status === "aktif" && akses.peran === "owner"
+      ? "Akun ini belum tertaut ke data karyawan" : "Data diri tersedia untuk akun yang terhubung ke data karyawan."}</p>
   </section>;
 }
