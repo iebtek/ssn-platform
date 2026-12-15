@@ -117,6 +117,27 @@ test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page
   await gambar(page, info, "kategori");
 });
 
+test("P102 · simpan dan baca ulang kategori transfer", async ({ page }) => {
+  const { tersimpan } = await fixture(page);
+  const tab = page.getByRole("tab", { name: "Kategori", exact: true });
+  const cari = page.getByRole("searchbox", { name: "Cari supplier atau jenis transfer" });
+  const kategori = page.getByRole("combobox", { name: "Kategori Kompensasi", exact: true });
+  await page.goto(pengaturan);
+  await tab.click();
+  await cari.fill("Kompensasi");
+  await expect(kategori).toContainText("Beban Karyawan");
+  await kategori.click();
+  const pilihan = page.getByRole("listbox").getByRole("option", { name: "Kategori Uji", exact: true });
+  await pilihan.click();
+  await expect(kategori).toContainText("Kategori Uji");
+  await page.getByRole("button", { name: "Simpan", exact: true }).last().click();
+  await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
+  expect(tersimpan).toEqual([{ tab: "transfer", perubahan: { kompensasi: "kat-uji" } }]);
+  await page.reload();
+  await tab.click();
+  await expect(kategori).toContainText("Kategori Uji");
+});
+
 test("P102 · tiga keadaan sambungan dan dialog Putuskan", async ({ page }, info) => {
   const { sambungan } = await fixture(page);
   const form = page.getByRole("form", { name: "Sambungan" });
