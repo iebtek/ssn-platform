@@ -31,3 +31,9 @@ Tes memberi kondisi offline lewat tampilan, menyimpan antrean lewat formulir, da
 ## 4. Dua kasus goyah
 
 Kedua kasus lulus 12 kali masing-masing sebelum perubahan dan 12 kali sesudah perubahan di WebKit 360. Kegagalan khusus runner GitHub belum terisolasi. Pemeriksaan posisi pemilih jam tetap mengukur kedua pilihan. Pemeriksaan kiriman saat antrean sibuk tetap menguji pesan tunggu, retensi isian, dan satu kiriman baru. Rinciannya ada di QA.
+
+## 5. Pembuktian dan sisa untuk PM
+
+Tes regresi baru gagal 3/3 di build awal pada pemeriksaan baris resmi setelah pesan penolakan sudah terlihat. Tes yang sama lulus 12/12 pada build perbaikan di WebKit 360, ditambah satu kali pada setiap profil Chromium 360, Chromium 1280, dan WebKit 360 dalam paket P91. Dua putaran shard 3/3 setelah perbaikan masing-masing mencatat 319 lulus, 0 gagal, dan 3 dilewati.
+
+PM menjalankan CI cabang dan tinjauan kedua karena ada perubahan di aplikasi. [QA-P94](QA-P94.md) mencatat batas bukti lokal.
