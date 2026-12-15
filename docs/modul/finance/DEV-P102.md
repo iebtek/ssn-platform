@@ -27,3 +27,7 @@ Akun memakai `hrd_m2_wallet_simpan`. Saat izin akun supplier dan pemetaan outlet
 ## Sisa untuk PM
 
 Selaraskan `docs/modul/finance/PRD.md:158` dengan pengaturan kategori P44, dan `docs/modul/hrd/PRD-M2.md:50` dengan letak tab Kompensasi. Peninjau kedua perlu memeriksa perubahan aplikasi sebelum gabung. Jika P101 lebih dulu digabung, sinkronkan dengan merge `origin/main` sesuai AGENTS.md.
+
+## Tindak lanjut CI 49672051676
+
+Tes menu P35 masih mengharapkan tautan Kompensasi Finance untuk Owner, Manager, dan Finance. Cek sidebar kini mengharapkan tautan itu hilang. Cek akses langsung, pengalihan dan tab Kompensasi tetap berjalan. Timeout tes antrean CheckPoint di WebKit ditangani lewat sinkronisasi dari `origin/main` yang sudah memuat perbaikan P97 (`fe3ce6d3`).
