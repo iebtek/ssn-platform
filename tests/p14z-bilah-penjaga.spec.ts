@@ -97,12 +97,6 @@ async function buka(page: Page, path: string) {
     }
     await rpc(page, "hrd_spk_saya", null);
     await rpc(page, "hrd_pratinjau_spk", { versi_id: kode, isi, kolom: { nama: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji", tgl_mulai: "2026-12-05" } });
-    if (path === "/outlet/lapor-kerusakan/") {
-      await rpc(page, "hrd_daftar_maintenance", { sekarang: tanggal, outlet: "03", aturan: null, laporan: [], bulan: [] });
-      await page.goto(path);
-      await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
-      return;
-    }
     const akhiran = path.includes("data-diri") || path === "/outlet/spk/" ? "" : "?id=" + kode;
     await page.goto(path + akhiran);
     return;
@@ -245,6 +239,22 @@ test.use({ storageState: async ({}, pakai, info) => {
     : info.title === "Bilah menempel · " + penyesuaian ? "hrd" : "owner";
   await pakai(await storagePeran(peran));
 } });
+
+// Lapor kerusakan memakai popup, sehingga tidak masuk daftar halaman dengan BilahAksi.
+test("Lapor kerusakan tetap terender dengan tombol laporan", async ({ page }) => {
+  await rpc(page, "peran_saya", "crew");
+  await rpc(page, "hrd_team_outlet", true);
+  await rpc(page, "hrd_daftar_maintenance", {
+    sekarang: tanggal, outlet: "03", aturan: null, laporan: [], bulan: [],
+  });
+  await rpc(page, "hrd_outlet", [{ id: "03", nama: "Outlet Contoh" }]);
+  await page.goto("/outlet/lapor-kerusakan/");
+  const kepala = page.getByRole("main").locator("header")
+    .filter({ has: page.getByRole("heading", { name: "Lapor kerusakan", exact: true }) });
+  await expect(kepala.getByRole("button", { name: "Lapor kerusakan", exact: true })).toBeEnabled();
+  await expect(utama(page)).toHaveCount(0);
+});
+
 for (const path of daftar) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
     test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/" && path !== checkpoint && path !== absen,

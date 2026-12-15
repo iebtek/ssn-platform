@@ -1,15 +1,18 @@
 "use client";
 
 import { formatNamaOrang } from "@ssn/domain";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import Link from "next/link";
 import { useAkses } from "../../masuk/sesi";
+import { kodeKantorPusat, periksaKantorPusat } from "../akses-absensi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { Card } from "../../gaya/b/_ui/card";
+import { formHalaman, IsiTabelKosong, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { lokasiAbsen, type JenisAbsen } from "../../../../../packages/domain/src/hrd/absensi";
 import { jarakMeterLogistik } from "../../../../../packages/domain/src/logistik";
 import { AbsenDepan } from "../../_hrd/absensi/depan";
@@ -21,12 +24,11 @@ import { useAntreanAbsen } from "../../_hrd/absensi/use-antrean";
 
 type Tahap = "depan" | "teman" | "kamera" | "izin" | "ringkasan" | "hasil";
 
-const muatAbsen = async () => {
-  const data = await bacaHariAbsen();
-  return { ...data, selisih: Date.parse(data.sekarang) - Date.now() };
-};
-
-function LayarAbsen() {
+function LayarAbsen({ periksaHO }: { periksaHO: boolean }) {
+  const muatAbsen = useCallback(async () => {
+    const data = await bacaHariAbsen(periksaHO);
+    return { ...data, selisih: Date.parse(data.sekarang) - Date.now() };
+  }, [periksaHO]);
   const muat = useMuatDaftar(muatAbsen);
   const data = muat.data;
   const [akun, setAkun] = useState("");
@@ -72,7 +74,10 @@ function LayarAbsen() {
 
   if (!data) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    {muat.galat ? <>
+    {muat.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+      judul="Absen tidak tersedia"
+      catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Absen melalui aplikasi hanya untuk tim Outlet dan Central Kitchen."
+      aksi={<Button asChild variant="outline"><Link href="/outlet/pengajuan-saya/">Buka Pengajuan saya</Link></Button>} /></Card> : muat.galat ? <>
       <PesanInduk gagal>{muat.galat}</PesanInduk>
       <BilahAksi label="Aksi absen" utama={<Button data-utama onClick={muat.muat}><RotateCcw aria-hidden />Coba lagi</Button>} />
     </> : <GarisMemuat />}
@@ -161,9 +166,11 @@ function LayarAbsen() {
 export default function Absen() {
   const akses = useAkses();
   if (akses.status !== "aktif") return null;
-  if (String(akses.peran) !== "crew" || !akses.teamOutlet) return <section className={formHalaman}>
+  if (!akses.teamOutlet || !["crew", "owner", "manager", "hrd"].includes(akses.peran)) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    <PesanInduk gagal>Absen tersedia untuk akun Crew.</PesanInduk>
+    {!akses.teamOutlet
+      ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong judul="Akun ini belum tertaut ke data karyawan" /></Card>
+      : <PesanInduk gagal>Absen tersedia untuk akun Crew.</PesanInduk>}
   </section>;
-  return <LayarAbsen />;
+  return <LayarAbsen periksaHO={periksaKantorPusat(akses)} />;
 }

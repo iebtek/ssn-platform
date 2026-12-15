@@ -18,7 +18,7 @@ import { StatusWallet, labelStatusWallet } from "../../_finance/status-wallet";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
-import { bucketPengajuan, daftarPengajuan, labelJenisPengajuan, namaRincian, rpcPengajuan, statusPengajuan, type Pengajuan } from "./data";
+import { bucketPengajuan, daftarPengajuan, daftarPengajuanSendiri, labelJenisPengajuan, namaRincian, rpcPengajuan, statusPengajuan, type Pengajuan } from "./data";
 
 const bulanWIB = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
 
@@ -131,7 +131,7 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal }: {
   aksi?: (ajuan: Pengajuan, segarkan: () => void) => TindakanBaris[];
   filterAwal?: { jenis: string[]; status: string[]; bulan: string };
 }) {
-  const data = useMuatDaftar(mode === "finance" ? daftarFinance : daftarPengajuan);
+  const data = useMuatDaftar(mode === "finance" ? daftarFinance : mode === "crew" ? daftarPengajuanSendiri : daftarPengajuan);
   const [lihat, setLihat] = useState<Pengajuan>();
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
