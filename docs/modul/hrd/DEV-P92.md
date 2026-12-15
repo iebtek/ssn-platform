@@ -14,3 +14,17 @@ Fixture sintetis memuat 60 Crew, 6 Outlet, 31 hari, dan 3.720 kejadian dalam sat
 | Tertutup, dengan slip | 861,9 ms | `p89_temuan_rekap` 855,8 ms | 825–842 ms | 0 |
 
 Pada Baca terbuka tanpa slip, `p48_hari` tercatat 5.580 panggilan selama 2.884 ms. Di dalamnya, `p48_sebab` dievaluasi 16.740 kali selama 2.234 ms. Angka fungsi bertingkat sudah termasuk waktu fungsi yang dipanggilnya. Pemeriksaan tanda sendiri sekitar 5,5 ms dan overlay 0,8 ms. Pada Baca dengan slip, tiga permintaan memanggil `p54_masukan` enam kali. Panggilan kedua muncul saat database memvalidasi revisi slip. Waktu SQL di tabel itu mengukur RPC baca pertama, sedangkan HTTP mencakup keduanya.
+
+## 2 · Implementasi dan diagnosis pembanding
+
+Sebab absensi dievaluasi sekali dalam pemeriksaan hari. P54 memakai pemeriksaan yang sama untuk rincian dan jumlah temuan. Edge membawa konteks pembacaan ke revisi slip. Database memegang kunci periode dan memakai ulang hasil hanya bila snapshot transaksi, tanggal WIB, dan waktu efektif penolakan masih cocok. Jika kondisi berubah, validasi tanda menghitung sumber ulang seperti sebelumnya. Pemasangan mengikuti urutan migrasi lalu Edge.
+
+Pada fixture tes 6, JSON lengkap `hrd_p54_sumber` dari main dan P92 dibandingkan dalam satu transaksi. Keduanya identik dan menghasilkan `c5ac52753870c11f8ac12384a56ac75d`. Acuan literal `234f388d32e6c86d650f26808bb5a1a2` tidak terulang pada fixture itu. Nilai `dd52f039a5d3032dd987bbeeb2fd149a` berasal dari objek sumber internal tanpa tanda dan overlay. Tes memakai perbandingan JSON penuh dengan definisi main yang dikunci ke commit acuan.
+
+## 3 · Pengujian lokal
+
+Berkas pembanding memuat definisi main hanya di dalam savepoint tes. Ekstensi `.inc` mencegah pgTAP menjalankannya sebagai suite tersendiri. Saat berkas masih berekstensi `.sql`, pemindaian suite sempat memasang fungsi lama di basis data lokal. Hasil ukur yang memakai definisi campuran dikeluarkan dari pembanding akhir.
+
+Benchmark ulang memakai definisi database dan Edge yang cocok untuk kedua versi. Pada 60 Crew, median tanpa slip turun dari 3,47 ke 2,14 detik, median dengan slip dari 7,85 ke 2,53 detik. Semua sampel tercatat berhasil. Rincian dan CSV ada di QA-P92.
+
+Tes terarah P92 dan regresi periode gaji lulus. Uji batas 120 Crew masih menunjukkan biaya validasi ulang ketika snapshot berubah. Pemasangan tetap dijadwalkan sesudah P91. Status CI dan tinjauan ulang atas bukti akhir diteruskan ke PM.
