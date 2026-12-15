@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState, type MouseEvent } from "react";
+import { useCallback, useRef, useState, type MouseEvent } from "react";
 import { CirclePlus } from "lucide-react";
 import { Input } from "@ssn/ui/components/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { useAkses } from "../../masuk/sesi";
+import { hrd } from "../../head-office/data-karyawan/data";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Button as ProductButton } from "../../gaya/b/_ui/button";
 import { Card } from "../../gaya/b/_ui/card";
@@ -40,9 +41,12 @@ export default function LaporKerusakan() {
   const [pesan, setPesan] = useState("");
   const pemicu = useRef<HTMLButtonElement>(null);
   const outletId = daftar.data?.outlet;
+  const muatOutlet = useCallback(() => owner ? Promise.resolve([]) : hrd("hrd_outlet"), [owner]);
+  const namaOutlet = useMuatDaftar(muatOutlet).data?.find((o) => o.id === outletId)?.nama;
+  const labelOutlet = outletId ? namaOutlet || "Outlet " + outletId : undefined;
   const opsiOutlet = owner
     ? (daftar.data?.outlet_pelapor ?? []).map((o) => ({ value: o.id, label: o.nama }))
-    : outletId ? [{ value: outletId, label: "Outlet " + outletId }] : [];
+    : outletId && labelOutlet ? [{ value: outletId, label: labelOutlet }] : [];
   const outlet = opsiOutlet.find((o) => o.value === filter) ?? opsiOutlet[0];
   const kataCari = cari.trim().toLowerCase();
 
@@ -81,7 +85,7 @@ export default function LaporKerusakan() {
             aksi: <AksiBaris nama={r.nomor} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => pilihDetail(r.id) }]} /> }))}
         aksi page={page} setPage={setPage} memuat={!daftar.data && daftar.menyegarkan} />
     </Card>
-    {outletForm !== undefined && <FormLaporan awal={outletForm} outletId={outletId} owner={owner} opsi={opsiOutlet}
+    {outletForm !== undefined && <FormLaporan awal={outletForm} labelOutlet={labelOutlet} owner={owner} opsi={opsiOutlet}
       tutup={() => setOutletForm(undefined)} fokus={() => {
         const tombol = pemicu.current;
         (tombol?.isConnected ? tombol : document.getElementById("lapor-kerusakan-baru"))?.focus();
@@ -111,8 +115,8 @@ function FilterOutlet({ opsi, outlet, ubah }: { opsi: OpsiOutlet[]; outlet?: Ops
   </Faceted>;
 }
 
-function FormLaporan({ awal, outletId, owner, opsi, tutup, fokus, berhasil }: {
-  awal: string; outletId?: string | null; owner: boolean; opsi: OpsiOutlet[];
+function FormLaporan({ awal, labelOutlet, owner, opsi, tutup, fokus, berhasil }: {
+  awal: string; labelOutlet?: string; owner: boolean; opsi: OpsiOutlet[];
   tutup: () => void; fokus: () => void; berhasil: (outlet: string) => void;
 }) {
   const [outlet, setOutlet] = useState(awal);
@@ -154,7 +158,7 @@ function FormLaporan({ awal, outletId, owner, opsi, tutup, fokus, berhasil }: {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="grid gap-2"><label htmlFor="lokasi-rusak">Lokasi kerusakan</label>
             <Pilihan id="lokasi-rusak" label="Lokasi kerusakan" value={lokasi} ubah={setLokasi} disabled={sibuk}
-              opsi={[{ value: "Outlet", label: !owner && outletId ? "Outlet " + outletId : "Outlet" },
+              opsi={[{ value: "Outlet", label: (!owner && labelOutlet) || "Outlet" },
                 { value: "Kendaraan", label: "Kendaraan" }, { value: "Lainnya", label: "Lainnya" }]} />
           </div>
           <label className="grid gap-2">Nama aset

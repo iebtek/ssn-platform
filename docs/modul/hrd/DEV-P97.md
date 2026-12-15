@@ -26,7 +26,7 @@ Freelance adalah tautan pendukung Crew yang memiliki penjaga peran tersendiri. M
 ## Butir 2 · Lapor kerusakan
 
 - Acuan kepala halaman dari Crew › Freelance dan acuan bilah filter, tabel, serta pagination dari Supplier. Popup mengikuti struktur \`dialog-keputusan.ts\` yang dipakai Setujui pengajuan. Keadaan kosong memakai \`IsiTabelKosong\` yang dipanggil \`TabelCK\`.
-- Owner mulai dari outlet aktif pertama seperti mockup. Filter memilih satu outlet, dan outlet itu menjadi pilihan awal popup. Perubahan outlet di popup baru berpindah ke filter setelah laporan tersimpan. Crew melihat chip dengan satu pilihan dari outlet sesi. Form Crew tetap memakai outlet yang dipilih server, tanpa menambah isian yang bisa diedit.
+- Owner mulai dari outlet aktif pertama seperti mockup. Filter memilih satu outlet, dan outlet itu menjadi pilihan awal popup. Perubahan outlet di popup baru berpindah ke filter setelah laporan tersimpan. Crew melihat satu pilihan dengan nama outlet sesi dari hrd_outlet, sesuai penyajian nama di mockup. ID dipakai sebagai cadangan bila nama belum tersedia. Form Crew tetap memakai outlet yang dipilih server, tanpa menambah isian yang bisa diedit.
 - Tampilan laporan menggunakan token tema dan status laporan yang sudah aktif. Detail tetap memakai halaman baca saja dan tautan kembali.
 
 ## Sisa untuk PM

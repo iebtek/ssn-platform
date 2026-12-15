@@ -84,7 +84,15 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     const laporanOutlet = pelapor.getByRole("table", { name: "Laporan outlet ini" });
     await expect(laporanOutlet).toBeVisible();
     await expect(laporanOutlet).not.toHaveAttribute("aria-busy", "true");
+    const filterOutlet = pelapor.getByRole("button", { name: "Filter Outlet", exact: true });
+    await expect(filterOutlet).toContainText("Kaliombo");
+    await filterOutlet.click();
+    const opsiOutlet = pelapor.getByRole("dialog", { name: "Outlet", exact: true });
+    await expect(opsiOutlet.getByRole("option")).toHaveCount(1);
+    await opsiOutlet.getByRole("option", { name: "Kaliombo", exact: true }).click();
     await pelapor.getByRole("main").locator("header").getByRole("button", { name: "Lapor kerusakan", exact: true }).click();
+    const dialogLapor = pelapor.getByRole("dialog", { name: "Lapor kerusakan", exact: true });
+    await expect(dialogLapor.getByRole("combobox", { name: "Lokasi kerusakan" })).toContainText("Kaliombo");
     await pelapor.getByLabel("Nama aset").fill(aset);
     await pelapor.getByLabel("Deskripsi").fill("Api kecil dan regulator perlu diperiksa.");
     await pelapor.getByLabel("Tambah foto").setInputFiles(foto);
