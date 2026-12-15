@@ -88,7 +88,7 @@ function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWal
     } finally { aturSibuk(false); }
   }
   const IkonStatus = data.status === "tersambung" ? CircleCheck : data.status === "terputus" ? TriangleAlert : Link2Off;
-  return <Card className={kartuIsian}>
+  return <Card id="sambungan" className={kartuIsian}>
     <h2 className="font-semibold">Sambungan</h2>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
     <form aria-label="Sambungan" className="grid min-w-0 gap-4" onSubmit={(e) => {

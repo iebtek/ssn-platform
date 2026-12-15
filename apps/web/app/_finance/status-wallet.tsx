@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import Link from "next/link";
 import { Ban, CircleAlert, CircleCheck, Clock, TriangleAlert } from "lucide-react";
 import { Card } from "../gaya/b/_ui/card";
 
@@ -32,14 +32,22 @@ export function StatusWallet({ status }: { status: NilaiStatusWallet }) {
 
 const tanggal = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
 
-export function WalletTerputus({ sejak, menunggu, tautan }: { sejak: string; menunggu?: number; tautan?: ReactNode }) {
+export const alamatSambunganWallet = "/head-office/pengaturan-wallet/#sambungan";
+
+export function TautanSambunganWallet() {
+  return <Link className="underline" href={alamatSambunganWallet}>Cara menyambungkan →</Link>;
+}
+
+export function WalletTerputus({ sejak, menunggu, tautan }: { sejak: string; menunggu?: number; tautan?: boolean }) {
   return <Card role="status" className="flex-row items-start gap-3 bg-warning p-3 text-sm text-warning-foreground">
     <TriangleAlert aria-hidden className="size-5 shrink-0" />
-    <div>
-      <p><strong>Sambungan Wallet terputus sejak {tanggal.format(new Date(sejak))}.</strong></p>
-      <p>Pembayaran tetap bisa disimpan. Owner dapat menyambungkan kembali dari Pengaturan Wallet.</p>
-      {menunggu !== undefined && <p>{menunggu} kiriman tertahan.</p>}
-      {tautan}
+    <div className="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="min-w-0 flex-1">
+        <p><strong>Sambungan Wallet terputus sejak {tanggal.format(new Date(sejak))}.</strong></p>
+        <p>Pembayaran tetap bisa disimpan. Owner dapat menyambungkan kembali dari Pengaturan Wallet.</p>
+        {menunggu !== undefined && <p>{menunggu} kiriman tertahan.</p>}
+      </div>
+      {tautan && <div className="shrink-0"><TautanSambunganWallet /></div>}
     </div>
   </Card>;
 }
