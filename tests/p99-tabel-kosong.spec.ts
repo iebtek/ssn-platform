@@ -14,7 +14,7 @@ async function gambar(page: Page, tabel: Locator, nama: string) {
     animations: "disabled" });
 }
 
-async function ukurKosong(tabel: Locator, judul: string, lebarPenuh: boolean) {
+async function ukurKosong(tabel: Locator, judul: string, lebarPenuh: boolean, buktiGulir?: () => Promise<void>) {
   const sel = tabel.getByRole("cell").filter({ hasText: judul });
   const status = sel.getByRole("status");
   await expect(status).toContainText(judul);
@@ -33,13 +33,15 @@ async function ukurKosong(tabel: Locator, judul: string, lebarPenuh: boolean) {
         const teks = el.getBoundingClientRect();
         const wadah = el.closest<HTMLElement>('[data-slot="table-container"]')!;
         const tepi = wadah.getBoundingClientRect();
-        const kepala = el.closest("table")!.tHead!.getBoundingClientRect();
+        const tabel = el.closest("table")!;
+        const kepala = tabel.tHead!.getBoundingClientRect();
+        const akhirArea = Math.min(tepi.bottom, tabel.tFoot?.getBoundingClientRect().top ?? tepi.bottom);
         const tengah = tepi.left + wadah.clientLeft + wadah.clientWidth / 2;
         return {
           posisi: wadah.scrollLeft,
           tengahIlustrasi: Math.abs(ilustrasi.left + ilustrasi.width / 2 - tengah),
           tengahTeks: Math.abs(teks.left + teks.width / 2 - tengah),
-          tengahVertikal: Math.abs((isi.top + isi.bottom - kepala.bottom - tepi.bottom) / 2),
+          tengahVertikal: Math.abs((isi.top + isi.bottom - kepala.bottom - akhirArea) / 2),
           terpotong: teks.left < tepi.left || teks.right > tepi.left + wadah.clientWidth + 1,
         };
       });
@@ -49,10 +51,48 @@ async function ukurKosong(tabel: Locator, judul: string, lebarPenuh: boolean) {
       expect(hasil.tengahVertikal).toBeLessThanOrEqual(1);
       expect(hasil.terpotong).toBe(false);
     }
+    await buktiGulir?.();
   } finally {
     await gaya?.evaluate((el) => el.remove());
   }
 }
+
+test.describe("Jadwal tanpa anggota", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+  test("Pola kerja mingguan tetap di tengah sebelum dan sesudah digeser", async ({ page }) => {
+    const width = page.viewportSize()!.width;
+    await page.setViewportSize({ width, height: width === 1280 ? 720 : 900 });
+    await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+    const respons = {
+      hrd_jadwal_pengelola: {
+        hari_ini: "2026-12-16", paling_cepat: "2026-12-16", boleh_ubah: true,
+        outlet_id: "01", outlet: [{ id: "01", nama: "Outlet Uji" }], versi: null, versi_berikutnya: null,
+        versi_berikutnya_id: null, revisi: null, jam: null, anggota: [], calon: [],
+      },
+      hrd_baca_pengaturan_jadwal: { kebutuhan: { aturan: { tangga: [], pengali_merah: 1 } } },
+      hrd_baca_bulan_jadwal: { omzet: [], abaikan: [], tanggal_merah: [] },
+      hrd_jadwal_lintas: [],
+    };
+    for (const [rpc, json] of Object.entries(respons)) {
+      await page.route("**/rest/v1/rpc/" + rpc, (route) => route.fulfill({ json }));
+    }
+    await page.goto("/head-office/jadwal/");
+    const tabel = page.getByRole("table", { name: "Pola kerja mingguan", exact: true });
+    const area = tabel.locator("..");
+    const judul = "Belum ada orang di jadwal";
+    await expect(tabel.getByRole("button", { name: "Tambah orang", exact: true })).toBeVisible();
+    await ukurKosong(tabel, judul, true);
+    await area.evaluate((el) => {
+      el.scrollIntoView({ block: "center", inline: "nearest" });
+      el.scrollLeft = 0;
+    });
+    await gambar(page, area, "jadwal-pola-kosong");
+    await ukurKosong(tabel, judul, false, async () => {
+      await gambar(page, area, "jadwal-pola-kosong-geser");
+    });
+  });
+});
 
 type Layar = {
   id: string; rute: string; peran: "owner" | "hrd"; tabel: string; kosong: string;

@@ -43,6 +43,9 @@ Semua bukti di bawah memakai Chromium 1280×720 dan lebar 360 terang. Di folder 
 | Laporan outlet ini | Lulus, termasuk hapus hasil filter | Lulus | `lapor-kerusakan-*` |
 | Checkpoint / Ambil barang | Lulus, termasuk hapus hasil filter | Lulus | `ambil-barang-*` |
 | Checkpoint / Riwayat ambil barang | Lulus, termasuk hapus hasil filter | Lulus | `riwayat-ambil-barang-*` |
+| Jadwal / Pola kerja mingguan | Lulus sebelum, di tengah, dan di akhir gulir | Tabel ini tanpa pagination | `jadwal-pola-kosong-*` |
+
+Tindak lanjut peninjau kedua menguji Jadwal tanpa anggota dengan data sintetis. Pada kode `599ee2a1`, ilustrasi dan teks berada dalam 1 px dari titik tengah area terlihat pada Chromium 1280×720, Chromium 360, dan WebKit 360. Pengukuran vertikal memakai batas kepala dan kaki tabel, yang memuat baris Terjadwal dan Kebutuhan. Untuk memastikan tabel bisa digeser di kedua ukuran, tes juga melebarkan kolom pertama. Kode aplikasi sudah memenuhi pengukuran ini.
 
 ### Bukti layar yang belum diuji
 
@@ -54,7 +57,7 @@ Setiap layar pada baris berikut belum diuji untuk keadaan kosong dan rangkaian t
 | Contoh komponen CK / Daftar dokumen | Belum diuji. Komponen contoh memberi pesan kosong sendiri. |
 | Beranda HRD / Absensi hari ini | Belum diuji pada tabel kosong. Data P99 warna memakai satu outlet. |
 | Dokumen, Sumber Dokumen / Kategori, Data Karyawan / daftar, Riwayat Karyawan, Riwayat akses Pengguna | Belum diuji. Perlu tangkapan daftar dan rincian masing-masing. |
-| Jadwal / Pola kerja mingguan, Tambah orang, Pratinjau pola contoh, Riwayat versi, Snapshot versi | Belum diuji. Perlu data sintetis untuk membuka dialog atau versi dan mencapai keadaan kosong. |
+| Jadwal / Tambah orang, Pratinjau pola contoh, Riwayat versi, Snapshot versi | Belum diuji per layar. Pemanggil melewati `TabelCK`, yang sudah diuji. |
 | Pengaturan jadwal / Jam kerja, Denda telat, Tangga kebutuhan, Omzet harian, Butuh per hari, Tanggal merah | Belum diuji. Perlu data sintetis per tab. |
 | Pengaturan gaji / Tarif umum, Per karyawan | Belum diuji. Perlu data sintetis per tab. |
 | Rekap absen / Rekap per orang, Perlu dicek, Rincian per hari, Periksa foto, Verifikasi pengajuan, Freelance Head Office | Belum diuji. Perlu data sintetis per menu, tab dan rincian. |
