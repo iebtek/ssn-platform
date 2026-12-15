@@ -32,3 +32,4 @@ Jatuh tempo Maintenance tanggal saja; detail dua kolom; warna status dibedakan; 
 ## Keputusan Owner 15 Des
 
 - **9.** Rute hari ini di Catat dan Pantau memakai kartu progres bergradasi dan daftar tujuan bernomor pada HP dan laptop. Catatan server berciri centang, sedangkan antrean perangkat punya ikon offline tersendiri.
+- **10.** Khusus tabel Jadwal Reguler di HP, outlet dan jam tampil satu pasangan per baris di dalam sel. Tampilan laptop tetap satu baris.

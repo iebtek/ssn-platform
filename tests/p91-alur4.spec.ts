@@ -55,9 +55,15 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await page.goto(rute);
     const reguler = page.getByRole("table", { name: "Jadwal Reguler", exact: true });
     await expect(reguler.getByText("Selasa", { exact: true })).toBeVisible();
+    const selasa = reguler.getByRole("row", { name: /Selasa/ });
     if (page.viewportSize()!.width >= 1280) {
-      const batas = reguler.getByRole("row", { name: /Selasa/ }).getByRole("button", { name: /Loceret.*Pare/ });
+      const batas = selasa.getByRole("button", { name: /Loceret.*Pare/ });
       expect(await batas.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    } else {
+      const tujuan = selasa.getByRole("list", { name: "Outlet dan batas tiba" }).getByRole("listitem");
+      await expect(tujuan).toHaveText(["Loceret09.30", "Warujayeng12.30", "Kaliombo15.30", "Pare17.30"]);
+      const letak = await tujuan.evaluateAll((baris) => baris.map((el) => el.getBoundingClientRect().top));
+      expect(letak.every((atas, i) => i === 0 || atas > letak[i - 1])).toBe(true);
     }
     const tambah = page.getByRole("button", { name: "Tambah jadwal reguler", exact: true });
     await expect(tambah).toHaveAttribute("data-utama", "true");

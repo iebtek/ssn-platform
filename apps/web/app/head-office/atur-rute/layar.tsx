@@ -159,10 +159,21 @@ export default function LayarAturRute() {
     { nama:"Ubah", ikon:ikonAksi.ubah, jalankan: () => buka(setEdit,item) },
     { nama:"Hapus", ikon:ikonAksi.hapus, jalankan: () => buka(setHapus,item) },
   ]} />;
-  const rincianTujuan = (r: JamRute) => {
-    const teks = barisRute(r).map(({ outlet, tiba }) =>
-      (data?.lokasi.find((l) => l.id === outlet)?.nama ?? outlet) + " " + jam(tiba)).join(" · ");
-    return <TeksSel className="max-sm:max-w-40 md:max-w-80 lg:max-w-120" bukaSaatDiketuk>{teks || "—"}</TeksSel>;
+  const rincianTujuan = (r: JamRute, daftarHP = false) => {
+    const tujuan = barisRute(r).map(({ outlet, tiba }) => ({
+      outlet, tiba, nama: data?.lokasi.find((l) => l.id === outlet)?.nama ?? outlet,
+    }));
+    const teks = tujuan.map(({ nama, tiba }) => nama + " " + jam(tiba)).join(" · ");
+    return <>
+      <TeksSel className={(daftarHP && tujuan.length ? "max-sm:hidden " : "") + "max-sm:max-w-40 md:max-w-80 lg:max-w-120"}
+        bukaSaatDiketuk>{teks || "—"}</TeksSel>
+      {daftarHP && tujuan.length > 0 && <ul role="list" aria-label="Outlet dan batas tiba" className="grid gap-1 sm:hidden">
+        {tujuan.map(({ outlet, nama, tiba }) => <li key={outlet} className="flex items-baseline gap-2">
+          <TeksSel className="max-w-32" bukaSaatDiketuk>{nama}</TeksSel>
+          <span className="whitespace-nowrap font-semibold tabular-nums">{jam(tiba)}</span>
+        </li>)}
+      </ul>}
+    </>;
   };
   const tombolTambah = <TombolAksi aksi="tambah" utama={rutin} disabled={!data || rutin && data.rutin.length === 7}
     onClick={() => buka(setEdit,{mode:rutin ? "rutin" : "pengecualian"})}>
@@ -179,7 +190,7 @@ export default function LayarAturRute() {
           catatan: rutin ? "Tambah hari untuk menjadwalkan rute." : "Tambah pengecualian untuk tanggal tertentu.", aksi: tombolTambah }}
         kolom={rutin ? ["Hari","Outlet dan batas tiba"] : ["Tanggal","Jenis","Keterangan","Outlet dan batas tiba"]}
         rows={rutin
-          ? (data?.rutin ?? []).map((r) => ({ id:String(r.hari), sel:[hari[r.hari-1],rincianTujuan(r)], aksi:tindakan(hari[r.hari-1],{mode:"rutin",asal:r}) }))
+          ? (data?.rutin ?? []).map((r) => ({ id:String(r.hari), sel:[hari[r.hari-1],rincianTujuan(r, true)], aksi:tindakan(hari[r.hari-1],{mode:"rutin",asal:r}) }))
           : (data?.pengecualian ?? []).map((r) => ({ id:r.tanggal, sel:[formatTanggal(r.tanggal),r.jenis,
             r.keterangan || "—",rincianTujuan(r)], aksi:tindakan(formatTanggal(r.tanggal),{mode:"pengecualian",asal:r}) }))}
         aksi page={rutin ? halamanRutin : halamanKecuali} setPage={rutin ? setHalamanRutin : setHalamanKecuali}
