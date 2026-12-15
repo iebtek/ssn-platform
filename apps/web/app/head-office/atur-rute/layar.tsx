@@ -71,7 +71,7 @@ function EditRute({ edit, data, tutup, selesai }: {
     });
   }
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-lg">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{judul}</DialogTitle>
         <DialogDescription>Atur outlet dan batas waktu yang dipakai CheckPoint.</DialogDescription>
@@ -92,11 +92,11 @@ function EditRute({ edit, data, tutup, selesai }: {
         {perluOutlet && <>
           {reguler && <p className="text-sm text-muted-foreground">Jadwal reguler tetap berjalan. Isi tujuan tambahan.</p>}
           <div className="grid gap-2 px-3 text-sm font-medium sm:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="grid grid-cols-2 gap-2"><span>Outlet</span><span>Jam tiba</span></div>
+            <div className="grid grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2"><span>Outlet</span><span>Jam tiba</span></div>
             <span aria-hidden className="hidden w-26 sm:block" />
           </div>
           {tujuan.map((baris, i) => <div key={i} className="grid min-w-0 gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
-            <div className="grid min-w-0 grid-cols-2 gap-2">
+            <div className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
               <Pilihan label={"Outlet " + (i + 1)} placeholder="Pilih outlet" value={baris.outlet}
                 ubah={(outlet) => ubah(i, { outlet })} disabled={sibuk} opsi={opsiOutlet} />
               <PilihJam id={"jam-tiba-" + i} label={"Jam tiba " + (i + 1)} value={baris.tiba}
