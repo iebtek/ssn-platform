@@ -8,3 +8,10 @@
 | 4 · BUG-62 | Lulus lokal | Tes regresi gagal 1/1 pada build sebelumnya karena Simpan masih aktif. Setelah perubahan, seluruh paket Checkpoint lulus 24/24 pada Chromium 360, Chromium 1280, dan WebKit 360. |
 
 Typecheck, lint, tes unit, dan build lulus. Lint mencatat 3 peringatan pada referensi lama. Vitest domain mencatat 435 lulus dan 2 dilewati. Tes Node mencatat 2 lulus di DB, 10 di web, serta 389 lulus dan 2 dilewati di domain.
+
+| Butir lanjutan | Hasil | Bukti |
+| --- | --- | --- |
+| 5 · BUG-64 | Terbukti, ditunda | Reproduksi Chromium 360 lulus 1/1 dengan Supabase lokal C#3. Simpan ulang tanpa mengubah jam memotong `18:05:32` menjadi `18:05:00`. Keputusan Owner masih menunggu dan penanganan BUG-64 ditunda di P96. |
+| 6 · BUG-63 | Belum diuji | Pemeriksaan katalog hak akses dan keterjangkauan API menunggu kelanjutan sesuai urutan brief. |
+
+CI cabang, iPhone fisik, dan login Google sungguhan belum diuji.
