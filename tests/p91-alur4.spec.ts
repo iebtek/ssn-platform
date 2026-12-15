@@ -87,9 +87,26 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await expect(dialog.getByRole("textbox", { name: "Jam tiba 1", exact: true })).toHaveValue("09:32");
     await expect(dialog.getByRole("alert")).toHaveCount(0);
     await gambar(page, info, "rute-form");
-    await dialog.getByRole("button", { name: "Pilih jam tiba 2", exact: true }).click();
-    await expect(page.getByRole("dialog", { name: "Pemilih jam" })).toBeVisible();
+    const jamTiba = dialog.getByRole("textbox", { name: "Jam tiba 2", exact: true });
+    const bukaJam = dialog.getByRole("button", { name: "Pilih jam tiba 2", exact: true });
+    const pemilihJam = page.getByRole("dialog", { name: "Pemilih jam" });
+    await jamTiba.fill("21:55");
+    await bukaJam.click();
+    await expect(pemilihJam).toBeVisible();
+    for (const [grup, nilai] of [["Jam", "21"], ["Menit", "55"]]) {
+      const tombol = pemilihJam.getByRole("group", { name: grup, exact: true })
+        .getByRole("button", { name: grup + " " + nilai, exact: true, pressed: true });
+      await expect.poll(() => tombol.evaluate((el) => {
+        const pilihan = el.getBoundingClientRect();
+        const batas = el.parentElement!.getBoundingClientRect();
+        return pilihan.top >= batas.top - 1 && pilihan.bottom <= batas.bottom + 1;
+      })).toBe(true);
+    }
     await gambar(page, info, "pilih-jam");
+    await pemilihJam.getByRole("button", { name: "Terapkan jam", exact: true }).click();
+    await expect(jamTiba).toHaveValue("21:55");
+    await jamTiba.fill("09:37");
+    await bukaJam.click();
     await page.keyboard.press("Escape");
     await expect(page.getByRole("dialog", { name: "Pemilih jam" })).toHaveCount(0);
     await expect(dialog).toBeVisible();

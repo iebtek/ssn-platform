@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Clock3 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
@@ -18,7 +18,17 @@ export function PilihJam({ value, ubah, disabled, required, id, label, deskripsi
   const [buka, setBuka] = useState(false);
   const [jam, setJam] = useState("00");
   const [menit, setMenit] = useState("00");
-  return <Popover open={buka} onOpenChange={(aktif) => {
+  const popup = useRef<HTMLDivElement>(null);
+  function gulirPilihan() {
+    for (const grup of popup.current?.querySelectorAll<HTMLElement>('[role="group"]') ?? []) {
+      const pilih = grup.querySelector<HTMLElement>('[aria-pressed="true"]');
+      if (!pilih) continue;
+      const bidang = grup.getBoundingClientRect();
+      const tombol = pilih.getBoundingClientRect();
+      grup.scrollTop += tombol.top - bidang.top - (grup.clientHeight - tombol.height) / 2;
+    }
+  }
+  return <Popover open={buka} onOpenChangeComplete={(aktif) => { if (aktif) gulirPilihan(); }} onOpenChange={(aktif) => {
     if (aktif) {
       setJam(jamSah(value) ? value.slice(0, 2) : "00");
       setMenit(jamSah(value) ? value.slice(3) : "00");
@@ -40,7 +50,7 @@ export function PilihJam({ value, ubah, disabled, required, id, label, deskripsi
         <Clock3 aria-hidden />
       </PopoverTrigger>
     </span>
-    <PopoverContent align="end" aria-label="Pemilih jam" className="w-56">
+    <PopoverContent ref={popup} align="end" aria-label="Pemilih jam" className="w-56">
       <div className="grid grid-cols-2 gap-3">
         {([{ judul: "Jam", nilai: jam, opsi: pilihanJam, ubah: setJam },
           { judul: "Menit", nilai: menit, opsi: pilihanMenit, ubah: setMenit }]).map((kolom) =>

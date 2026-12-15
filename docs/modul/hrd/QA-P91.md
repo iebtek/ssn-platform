@@ -247,3 +247,5 @@ Enam skenario lulus untuk HRD dan Owner di Chromium 360, Chromium 1280, dan WebK
 6. Lulus 4 skenario Chromium 360/1280. Judul menampilkan Selasa, 15 Des 2026 · Jam server 07.46 WIB. Catat menampilkan Dalam waktu dan Perlu dicek sesuai fixture. Pantau menampilkan Periode. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
 
 7. Lulus 4 skenario Chromium 360/1280. Detail validasi dan verifikasi memakai nomor dan nama aset. Mulai dan Selesai berada di Hasil. Alur validasi, pengerjaan, serta verifikasi tetap lulus. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
+
+8. Lulus 2 skenario Chromium 360/1280. Jam 21 dan menit 55 tersorot dan utuh ketika popup dibuka. Terapkan jam, ketik menit bebas dan Escape tetap berfungsi. [Tangkapan](qa-screenshot/p91/tinjauan-v3/)
