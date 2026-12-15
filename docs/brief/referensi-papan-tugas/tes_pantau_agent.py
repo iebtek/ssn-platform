@@ -135,6 +135,60 @@ class PantauAgentTest(unittest.TestCase):
         self.assertEqual(alat.DAFTAR.read_bytes(), sebelum)
         self.assertFalse((self.tools / "panggilan.jsonl").exists())
 
+    def test_p93_lanjut_memakai_model_pilihan_dan_menjaga_pesan(self):
+        self.pasang_cli_uji()
+        self.codex_uji(kode=7)
+        self.simpan(self.aktif())
+        model = "gpt-6.3-astra"
+        pesan = "--cek lagi"
+        anak = self.jalan_cli("siapkan-tugas.sh", "--lanjut", "--effort=medium", "--model", model, "C#2", pesan)
+        keluaran, galat = anak.communicate(timeout=15)
+        self.assertEqual(anak.returncode, 1, (keluaran, galat))
+        self.assertIn("Codex berhenti (kode 7)", galat)
+        (_, argv), = self.panggilan_cli()
+        self.assertEqual(argv[:6], ["exec", "resume", "-m", model, "-c", "model_reasoning_effort=medium"])
+        self.assertEqual(argv[-1], pesan)
+
+    def test_p93_cek_pm_memakai_label_singkat(self):
+        agent = self.aktif()
+        self.assertEqual(alat.label_model_agen(agent), "6.2sol·H")
+        self.assertEqual(alat.label_model_agen(dict(agent, model="gpt-6.2-sol", effort="medium")), "6.2sol·M")
+        self.assertEqual(alat.label_model_agen(dict(agent, model="claude/claude-sonnet-5-5", effort="medium")),
+                         "sonnet5.5·M")
+        self.assertEqual(alat.label_model_agen(dict(agent, model="gpt-6.3-astra")), "6.3astra·H")
+
+    def test_p93_lepas_agent_menghapus_model(self):
+        self.pasang_cli_uji()
+        self.simpan(dict(self.aktif(), model="claude/claude-sonnet-5-5"))
+        anak = self.jalan_cli("lepas-agent.sh", "C#2")
+        keluaran, galat = anak.communicate(timeout=10)
+        self.assertEqual(anak.returncode, 0, (keluaran, galat))
+        agent, = alat.daftar()
+        self.assertEqual(agent["judul"], "Siaga")
+        self.assertNotIn("model", agent)
+
+    def test_p93_tolak_model_di_luar_daftar_putih_sebelum_mengubah_data(self):
+        self.pasang_cli_uji()
+        self.codex_uji()
+        papan = self.tools / "papan.json"
+        alat.simpan_json(papan, {"todo": [{"kode": "P93", "judul": "Tugas uji"}]})
+        perintah = (
+            (self.agent, ("C#2", "P93", "docs/brief/uji.md", "Tugas uji", "PM A")),
+            (self.aktif(), ("--lanjut", "C#2", "Pesan")),
+        )
+        for agent, args in perintah:
+            self.simpan(agent)
+            sebelum = alat.DAFTAR.read_bytes(), papan.read_bytes(), self.git("for-each-ref")
+            for model in ("deepseek/uji", "openrouter/claude/uji", "gpt-lain", "claude/", ""):
+                with self.subTest(args=args, model=model):
+                    anak = self.jalan_cli("siapkan-tugas.sh", *args, "--model", model)
+                    _, galat = anak.communicate(timeout=10)
+                    self.assertEqual(anak.returncode, 2, galat)
+                    self.assertIn("Model tidak diizinkan", galat)
+                    self.assertEqual((alat.DAFTAR.read_bytes(), papan.read_bytes(), self.git("for-each-ref")), sebelum)
+                    self.assertFalse((self.tools / ".agents.lock").exists())
+                    self.assertFalse((self.tools / "panggilan.jsonl").exists())
+
     def test_perintah_antrean_melihat_dan_membuang_pesan_penugasan_yang_dilepas(self):
         self.pasang_cli_uji()
         self.codex_uji(kode=1)
@@ -675,6 +729,36 @@ class TungguTugasTest(unittest.TestCase):
             kode = alat.main()
         return kode, stdout.getvalue(), stderr.getvalue()
 
+    def test_p93_lanjut_memakai_model_tercatat_dan_menyimpan_pengganti(self):
+        sonnet = "claude/claude-sonnet-5-5"
+        astra = "gpt-6.3-astra"
+        alat.simpan_json(alat.DAFTAR, [dict(self.agent, model=sonnet)])
+        with patch.object(alat, "tunggu_resume", return_value=0):
+            for opsi, model in (((), sonnet), (("--model", astra), astra), ((), astra)):
+                self.assertEqual(self.cli("lanjut-tugas", "C#2", "Pesan", *opsi), (0, "", ""))
+                self.assertEqual(self.codex[-1][3:5], ["-m", model])
+                self.assertEqual(alat.daftar()[0]["model"], model)
+
+    def test_p93_antrean_lama_memakai_model_tercatat_dan_penggantian_ikut_urutan(self):
+        sonnet = "claude/claude-sonnet-5-5"
+        haiku = "claude/claude-haiku-5-5"
+        alat.simpan_json(alat.DAFTAR, [dict(self.agent, model=sonnet)])
+        self.antre("Pesan lama")
+        antrean = alat.baca_antrean_pesan()
+        antrean[0].pop("model", None)
+        alat.simpan_antrean_pesan(antrean)
+        self.ps.return_value = f"codex exec resume {self.agent['sesi']}"
+        self.assertEqual(self.cli("lanjut-tugas", "C#2", "Ganti model", "--model", haiku)[0], 0)
+        self.antre("Pakai model terbaru")
+        self.assertEqual(alat.daftar()[0]["model"], sonnet)
+        self.ps.return_value = ""
+        self.perbaikan = lambda: 0
+        alat.layani_antrean(self.agent, lambda _pesan: None)
+        self.assertEqual([(argv[-1], argv[4]) for argv in self.codex],
+                         [("Pesan lama", sonnet), ("Ganti model", haiku), ("Pakai model terbaru", haiku)])
+        self.assertEqual(alat.daftar()[0]["model"], haiku)
+        self.assertEqual(alat.baca_antrean_pesan(), [])
+
     def test_lanjut_mengambil_alih_antrean_biasa_setelah_pemantau_berhenti(self):
         self.antre("Pesan lama")
         self.perbaikan = lambda: 0
@@ -987,6 +1071,15 @@ class TungguTugasTest(unittest.TestCase):
         self.assertEqual(self.dispatch, ["b" * 40, "c" * 40])
         self.assertEqual(self.cek_run, [10, 11])
         self.assertEqual(len(self.codex), 1)
+
+    def test_p93_ci_merah_memakai_model_yang_tercatat(self):
+        model = "claude/claude-sonnet-5-5"
+        alat.simpan_json(alat.DAFTAR, [dict(self.agent, model=model)])
+        self.runs[10]["conclusion"] = "failure"
+        self.assertEqual(self.tunggu()[0], 0)
+        argv, = self.codex
+        self.assertEqual(argv[3:7], ["-m", model, "-c", "model_reasoning_effort=high"])
+        self.assertEqual(alat.daftar()[0]["model"], model)
 
     def test_ci_merah_setelah_batas_dua_penerusan_keluar_dua(self):
         self.runs[10]["conclusion"] = "failure"
