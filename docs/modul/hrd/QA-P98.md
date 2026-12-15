@@ -90,3 +90,8 @@ Total putaran keputusan B **193 pemeriksaan SQL lulus**. Empat pemeriksaan lokal
 Sebanyak **199 pemeriksaan pgTAP** terkait lulus pada Supabase lokal. Termasuk **60** pemeriksaan jadwal PO serta regresi kalender, Faktur lama, bukti dan riwayat P91. Pengujian P38 Ambil barang mengisolasi pengecualian rute bawaan jalur lokal di dalam transaksi yang dibatalkan.
 
 Playwright **60/60 lulus** pada Chrome 360, Chrome 1280, dan WebKit 360. Angka itu mencakup 54 pengujian P98/P91 dan enam regresi Checkpoint P99. Jarak label Tertunda ke kolom Aksi terukur **23,4 px** pada Chrome dan WebKit HP untuk 25, 26, dan 117 tugas. Typecheck, lint, tes unit, dan build lulus. Tiga peringatan lint lama masih tercatat. Hasil CI setelah tinjauan belum diketahui.
+
+### Keputusan Owner · PO tetap tersedia
+
+- pgTAP [ketersediaan PO dan batas rute](../../../supabase/tests/p98_po_tetap_tersedia.test.sql) gagal 8 dari 16 pemeriksaan memakai fungsi lama dan lulus 16/16 sesudah migrasi. Cakupan meliputi batas terakhir Jadwal Khusus, Terima, Koreksi, Void, tugas lampau, konfirmasi di luar jadwal, serta bukti laporan sebelumnya.
+- Playwright sebelum perubahan menemukan PO Menunggu dengan jadwal mendatang hilang dari Catat. Sesudah perubahan, tes mencakup delapan status PO aktif, akses aksi dan bukti, serta PO Terambil dan Void yang masuk riwayat. Tangkapan [HP 360](qa-screenshot/p98/ambil-po-aktif-360.png) dan [laptop 1280 × 720](qa-screenshot/p98/ambil-po-aktif-1280.png).

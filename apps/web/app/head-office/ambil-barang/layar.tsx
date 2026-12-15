@@ -23,7 +23,7 @@ import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
 type Ambil = {
   id: string; po_id: string | null; nomor: string; tanggal: string | null; tertunda_dari?: string | null; supplier: string | null; barang: BarangAmbil[];
   tujuan: string; antar_ke: string; catatan: string; status: string; status_sistem: string;
-  boleh_lapor: boolean; boleh_koreksi: boolean; boleh_jadwal_ulang?: boolean;
+  boleh_lapor: boolean; boleh_lapor_gagal?: boolean; boleh_koreksi: boolean; boleh_jadwal_ulang?: boolean;
   hasil: string | null; alasan: string | null; keterangan: string | null; dilaporkan_pada: string | null;
   di_luar_jadwal: boolean; foto: string | null; lintang: number | null; bujur: number | null;
   alasan_koreksi: string | null; alasan_lokasi: string | null;
@@ -140,7 +140,7 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
         </> : <ul className="grid gap-1 text-sm">{item.barang.map((b,i) => <li key={i}>{namaBarang(b)}</li>)}</ul>}
         {laporan && bedaHari && <label className="flex gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
           <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={konfirmasi}
-            onChange={(e) => setKonfirmasi(e.target.checked)} />Saya mengonfirmasi pengambilan di luar jadwal {item.tanggal ? formatTanggal(item.tanggal) : "—"}.
+            onChange={(e) => setKonfirmasi(e.target.checked)} />Saya mengonfirmasi pengambilan {item.tanggal ? "di luar jadwal " + formatTanggal(item.tanggal) : "yang belum punya jadwal"}.
         </label>}
         {mode === "Tidak bisa diambil" && <div className="grid gap-2">
           <p className="text-sm font-medium">Alasan</p>
@@ -207,16 +207,22 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
   const buka = (item: Ambil, mode: Mode) => { setPesan(""); setPilih({item,mode}); };
   const lokasi = (item: Ambil) => item.tujuan === "lain" ? "Alamat lain" : item.antar_ke;
   const hariIni = hasil.data?.hari_ini;
-  const rows = semua.filter((item) => (!catat || item.tanggal === hariIni || item.status === "Tertunda" || item.status === "Terlewat" ||
-    (!!hariIni && !!item.tanggal && item.tanggal < hariIni && !item.hasil && item.boleh_lapor)) && (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
+  const tampilDiCatat = (item: Ambil) => item.po_id
+    ? item.status !== "Terambil" && (item.status !== "Dibatalkan" || item.boleh_lapor)
+    : item.tanggal === hariIni || (!!hariIni && !!item.tanggal && item.tanggal < hariIni && !item.hasil && item.boleh_lapor);
+  const rows = semua.filter((item) => (!catat || tampilDiCatat(item)) &&
+    (item.nomor + " " + (item.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
     (!tujuan.length || tujuan.includes(lokasi(item))) && (!status.length || status.includes(item.status) || (!!item.alasan_lokasi && status.includes("Perlu dicek"))) &&
     (!periode[0] || (!!item.tanggal && item.tanggal >= periode[0])) && (!periode[1] || (!!item.tanggal && item.tanggal <= periode[1])));
   function aksiAmbil(item: Ambil) {
     const dapatLapor = catat && hasil.data?.lapor && item.boleh_lapor;
+    const lihat = { nama:"Lihat barang dan bukti",ikon:ikonAksi.lihat,jalankan:() => buka(item,"Barang") };
     const tindakan = dapatLapor ? [
       { nama:"Sudah diambil",ikon:ikonAksi.setujui,jalankan:() => buka(item,"Sudah diambil") },
-      { nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") },
-    ] : [{ nama:"Lihat barang dan bukti",ikon:ikonAksi.lihat,jalankan:() => buka(item,"Barang") }];
+      ...(item.boleh_lapor_gagal !== false
+        ? [{ nama:"Tidak bisa diambil",ikon:ikonAksi.kirim,jalankan:() => buka(item,"Tidak bisa diambil") }] : []),
+      ...(item.hasil || item.alasan_koreksi ? [lihat] : []),
+    ] : [lihat];
     const jadwalkan = item.po_id && item.boleh_jadwal_ulang
       ? [{ nama:"Jadwalkan ulang",ikon:ikonAksi.ubah,href:"/central-kitchen/purchase-order/?id=" + item.po_id }] : [];
     const koreksi = !catat && hasil.data?.koreksi && item.boleh_koreksi
@@ -228,7 +234,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
     <h2 className="font-semibold">{catat ? "Ambil barang" : "Riwayat ambil barang"}</h2>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     <TabelCK judul={catat ? "Ambil barang" : "Riwayat ambil barang"} page={page} setPage={setPage} aksi
-      kosong={{ judul: catat ? "Tidak ada tugas ambil barang hari ini" : "Belum ada pengambilan barang", catatan: "Jadwal pengambilan barang dari Supplier akan muncul di sini.",
+      kosong={{ judul: catat ? "Tidak ada tugas ambil barang" : "Belum ada pengambilan barang", catatan: "Jadwal pengambilan barang dari Supplier akan muncul di sini.",
         reset: !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]) && (() => {
           setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1);
         }) }}

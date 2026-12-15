@@ -140,7 +140,7 @@ for (const jumlah of [25,26,117]) {
       await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
         hari_ini:hari,koreksi:true,lapor:true,
         daftar:Array.from({ length:jumlah },(_,i) => ({
-          id:String(i+1),nomor:"PO-UJI-" + String(i+1).padStart(6,"0"),tanggal:i === 0 ? hari : i%2 ? "2026-12-21" : "2026-12-29",
+          id:String(i+1),po_id:String(i+1),nomor:"PO-UJI-" + String(i+1).padStart(6,"0"),tanggal:i === 0 ? hari : i%2 ? "2026-12-21" : "2026-12-29",
           supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],tujuan:"00",antar_ke:"CK",
           status:i%2 ? "Terlewat" : "Tertunda",status_sistem:i%2 ? "Terlewat" : "Tertunda",
           tertunda_dari:i%2 ? null : "2026-12-21",boleh_lapor:i === 0,
@@ -367,6 +367,48 @@ test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ 
         await bukti(page,page,info,"ambil-manual-tiga-aksi");
       }
     }
+  } finally {
+    await page.context().close();
+  }
+});
+
+test("Catat memuat semua status PO yang belum diambil tanpa filter tanggal", async ({ browser }, info) => {
+  const page = await browser.newPage({ ...info.project.use, storageState:await storagePeran("owner") });
+  try {
+    await terang(page,info);
+    const hari = "2026-12-23";
+    await page.route("**/rpc/hrd_checkpoint_hari",(route) => route.fulfill({ json:{
+      sekarang:hari + "T02:00:00Z",tanggal:hari,boleh_catat:true,rute:{ outlet:[],tiba:[] },catatan:[],lokasi:[],
+    } }));
+    const kasus = [
+      ["Menunggu","2026-12-29"], ["Tertunda",null], ["Terlewat","2026-12-22"],
+      ["Perlu atur ulang","2025-12-22"], ["Tidak terambil","2026-01-22"],
+      ["Dikecualikan","2026-05-22"], ["Menunggu konfirmasi","2026-12-21"],
+      ["Dibatalkan","2026-12-21"], ["Terambil","2026-12-22"], ["Dibatalkan","2026-12-22"],
+    ];
+    await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
+      hari_ini:hari,koreksi:false,lapor:true,daftar:kasus.map(([status,tanggal],i) => ({
+        id:String(i),po_id:String(i),nomor:"PO-UJI-" + i,status,tanggal,
+        supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:1,satuan:"kg" }],antar_ke:"CK",
+        tertunda_dari:status === "Tertunda" ? "2026-12-22" : null,
+        boleh_lapor:i < 8,boleh_lapor_gagal:i < 3,
+        hasil:[4,5,6].includes(i) ? "Tidak bisa diambil" : null,
+        alasan_koreksi:i === 7 ? "Koreksi uji" : null,
+      })),
+    } }));
+    await page.goto(checkpoint);
+    const tabel = page.getByRole("table",{ name:"Ambil barang",exact:true });
+    await expect(tabel.locator("tbody tr")).toHaveCount(8);
+    for (let i=0;i<8;i++) {
+      const baris = tabel.getByRole("row").filter({ hasText:"PO-UJI-" + i });
+      await expect(baris.getByRole("button",{ name:"Sudah diambil PO-UJI-" + i,exact:true })).toBeVisible();
+    }
+    const dikecualikan = tabel.getByRole("row").filter({ hasText:"PO-UJI-5" });
+    await expect(dikecualikan.getByRole("button",{ name:"Lihat barang dan bukti PO-UJI-5",exact:true })).toBeVisible();
+    await expect(dikecualikan.getByRole("button",{ name:"Tidak bisa diambil PO-UJI-5",exact:true })).toHaveCount(0);
+    await expect(tabel.getByText("PO-UJI-8",{ exact:true })).toHaveCount(0);
+    await expect(tabel.getByText("PO-UJI-9",{ exact:true })).toHaveCount(0);
+    await bukti(page,page,info,"ambil-po-aktif");
   } finally {
     await page.context().close();
   }

@@ -138,7 +138,7 @@ const layar: Layar[] = [
   ...[true, false].map((catat): Layar => ({
     id: catat ? "ambil-barang" : "riwayat-ambil-barang", rute: "/head-office/checkpoint/" + (catat ? "" : "?tab=pantau"),
     peran: "owner", tabel: catat ? "Ambil barang" : "Riwayat ambil barang",
-    kosong: catat ? "Tidak ada tugas ambil barang hari ini" : "Belum ada pengambilan barang",
+    kosong: catat ? "Tidak ada tugas ambil barang" : "Belum ada pengambilan barang",
     data: "**/rest/v1/rpc/hrd_daftar_ambil", cari: "Cari PO, faktur, atau supplier",
     baris: (i) => ({ id: String(i), nomor: "PO-UJI-" + i, tanggal: "2026-12-16", supplier: "Pemasok Uji",
       barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",

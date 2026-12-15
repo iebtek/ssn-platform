@@ -18,7 +18,7 @@ from unnest(array['buat','lain','owner','logistik','manager']) u(alias);
 delete from hrd.rute_pengecualian;
 delete from hrd.rute_param;
 insert into hrd.rute_param(hari,outlet,tiba)
-values (extract(isodow from pg_temp.hari()),array['01'],array['09:30']::time[]);
+values (extract(isodow from pg_temp.hari()),array['01'],array['23:59:59.999999']::time[]);
 create temp table fixture (supplier uuid, bahan uuid, manual uuid, otomatis uuid);
 grant select,update on fixture to authenticated;
 
@@ -90,7 +90,7 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('logistik')::text,true);
 select is((select pg_temp.tugas(otomatis)->>'status' from fixture),'Tertunda','Tugas tetap ada ketika rute habis');
 select is((select pg_temp.tugas(otomatis)->'tanggal' from fixture),'null'::jsonb,'Tertunda dapat belum punya tanggal efektif');
 insert into hrd.rute_param(hari,outlet,tiba)
-values (extract(isodow from pg_temp.hari()),array['01'],array['09:30']::time[]);
+values (extract(isodow from pg_temp.hari()),array['01'],array['23:59:59.999999']::time[]);
 
 -- Pada rute berikutnya yang efektif, kaji laporan P91 dengan data sintetis.
 delete from hrd.rute_pengecualian where tanggal=pg_temp.hari();
@@ -156,7 +156,7 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('logistik')::text,true);
 select is((select pg_temp.tugas(otomatis)->>'status' from fixture),'Tertunda','Tolak tetap menyimpan Tertunda walau rute habis');
 select is((select pg_temp.tugas(otomatis)->'tanggal' from fixture),'null'::jsonb,'Tanggal berikutnya menunggu Atur rute');
 insert into hrd.rute_param(hari,outlet,tiba)
-values (extract(isodow from pg_temp.hari()),array['01'],array['09:30']::time[]);
+values (extract(isodow from pg_temp.hari()),array['01'],array['23:59:59.999999']::time[]);
 select is((select pg_temp.tugas(otomatis)->>'tanggal' from fixture),(pg_temp.hari()+7)::text,
   'Laporan hari ini tidak melewati rute yang masih akan datang satu minggu lagi');
 set local role authenticated;

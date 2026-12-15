@@ -28,7 +28,7 @@ export type IsianAmbil = JadwalAmbil & { tujuan: string; alamat: string | null; 
 export type BarangAmbil = { nama: string; jumlah: number; satuan: string };
 export type PercobaanAmbil = {
   id: number | null; tanggal: string; waktu: string; hasil: string; status: string;
-  peran_penolak: "owner" | "purchasing" | null; ditolak: boolean;
+  peran_penolak: "owner" | "purchasing" | null; ditolak: boolean; penutup?: string | null;
 };
 type DokumenAmbil = Omit<IsianAmbil,"tanggal"> & {
   percobaan?: PercobaanAmbil[];
@@ -235,6 +235,7 @@ export function RiwayatPercobaanAmbil({ percobaan }: { percobaan?: PercobaanAmbi
         "Percobaan " + formatTanggal(laporan.tanggal),
         laporan.ditolak && laporan.status,
         penolak && "Ditolak oleh " + penolak,
+        laporan.penutup,
       ].filter(Boolean).join(" · "),
     };
   });
