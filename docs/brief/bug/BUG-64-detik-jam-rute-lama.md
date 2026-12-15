@@ -7,3 +7,7 @@ Temuan peninjau kedua P91 · 15 Des 2026 · **dugaan, belum direproduksi**. Keci
 **Hasil diminta:** reproduksi dulu dengan data sintetis. Bila benar, pesan jelas atau pembulatan yang disepakati Owner; catat perilaku di DEV. Bila tidak terjadi, tutup kartu dengan bukti.
 
 **Acuan:** `docs/modul/hrd/DEV-P91.md` butir E, migrasi `20261221009117_hrd_jam_rute_menit.sql`.
+
+## Keputusan Owner · 16 Des 2026
+
+Diabaikan. Pemotongan detik saat simpan ulang (mis. 18:05:32 menjadi 18:05:00) dinilai minor dan bukan masalah selama selisihnya hanya di detik dalam menit yang sama. Perilaku sekarang diterima apa adanya: tidak ada perubahan layar atau kode, tidak ada mockup. Kartu ditutup.
