@@ -63,3 +63,15 @@ Tidak ada perubahan kode produksi. Pengukuran waktu 60 Crew tidak diulang karena
 **Jalur normal tidak berubah.** Tiap RPC dari Edge berjalan di transaksi sendiri, jadi hitungan di Baca dan di revisi sama-sama 0 dan jalur cepat tetap dipakai selama snapshot sama. Tes 11 pgTAP (satu panggilan sumber per Baca plus revisi) tetap lulus.
 
 Tidak ada migrasi yang sudah di `main` diubah; perubahan hanya di `20261221009200`. Hak fungsi baru dicabut dari semua peran.
+
+## 7 · Revisi tinjauan kedua: penjadwal Berkah vs cek database bersih (temuan 2)
+
+**Masalah.** Cron `hrd-kunci-voucher-berkah` berjalan tiap jam dan `hrd.berkah_siapkan` menambah baris `hrd.berkah_bulan`. Di `tests/p92-periode-gaji.mjs` cek "database bersih" pertama berjalan sebelum cron dijeda, dan job yang sudah terlanjur berjalan tidak ditunggu. Di CI database baru, baris itu bisa muncul antara migrasi dan tes, sehingga tes gagal dengan "berisi data selain bawaan".
+
+**Perbaikan (hanya di skrip uji; migrasi Berkah di `main` tidak diubah).**
+- Cek bersih sebelum isolasi dihapus. `matikanCron()` kini: catat job aktif, jeda semuanya, tunggu job `cron.job_run_details` berstatus `starting` atau `running` yang prosesnya masih hidup (maksimal 30 detik, lalu tes berhenti), baru cek bersih.
+- Baris `hrd.berkah_bulan` yang kosong (`salin_dari is null` dan `revisi=0`, hasil penjadwal tanpa pengaturan pengguna) tidak dihitung sebagai data asing. Baris yang punya pengaturan, atau yang menyalin bulan lain, tetap dihitung; baris `berkah_outlet`, `berkah_voucher`, dan `berkah_hasil` tetap dilarang apa pun isinya.
+- Dua tes pengaman baru di transaksi rollback: baris bulan kosong diterima, baris bulan `revisi=1` ditolak.
+- Pemulihan cron tetap di `finally`, jadi job aktif dipulihkan juga bila cek gagal.
+
+Pilihan lain (`PGOPTIONS` di CI plus syarat baru di migrasi 005600 dan 005603) dibuang karena mengubah migrasi yang sudah ada di `main` dan hanya menutup CI, bukan database uji lokal.

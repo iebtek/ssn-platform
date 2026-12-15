@@ -80,7 +80,9 @@ const jumlahBaris = (skema, tabel) => "(xpath('/row/n/text()',query_to_xml('sele
   + skema + "." + tabel + "',false,true,'')))[1]::text::int";
 const periksaData = "select 'P92_JSON:'||coalesce(jsonb_object_agg(nama,jumlah),'{}'::jsonb)::text from ("
   + "select schemaname||'.'||relname nama,"
-  + "(xpath('/row/n/text()',query_to_xml(format('select count(*) n from %I.%I',schemaname,relname),false,true,'')))[1]::text::int jumlah "
+  + "(xpath('/row/n/text()',query_to_xml(case when schemaname||'.'||relname='hrd.berkah_bulan' "
+  + "then 'select count(*) n from hrd.berkah_bulan where salin_dari is not null or revisi<>0' "
+  + "else format('select count(*) n from %I.%I',schemaname,relname) end,false,true,'')))[1]::text::int jumlah "
   + "from pg_stat_user_tables where schemaname in ('hrd','public','ck','fin') "
   + "union all select 'auth.users'," + jumlahBaris("auth", "users")
   + " union all select 'auth.identities'," + jumlahBaris("auth", "identities")
@@ -91,12 +93,21 @@ function pastikanBersih(data) {
   const asing = Object.entries(data).filter(([tabel, jumlah]) => jumlah > 0 && barisBawaan.get(tabel) !== jumlah);
   assert.deepEqual(asing, [], "Database uji P92 berisi data selain bawaan migrasi.");
 }
-pastikanBersih(jsonSekali("begin read only; " + periksaData + "; commit;"));
 let cronAktif;
-function matikanCron() {
+// Penjadwal Berkah (hrd-kunci-voucher-berkah) menulis hrd.berkah_bulan tiap jam. Jeda dulu sebelum cek pertama,
+// lalu tunggu job yang sudah terlanjur berjalan agar tidak menulis di tengah pemeriksaan.
+const jobCronBerjalan = "select count(*) from cron.job_run_details d where d.status in ('starting','running') "
+  + "and (d.job_pid is null or exists(select from pg_stat_activity a where a.pid=d.job_pid))";
+async function matikanCron() {
   cronAktif = JSON.parse(sqlAdmin("select coalesce(jsonb_agg(jobid),'[]'::jsonb)::text from cron.job where active;"));
   assert.ok(Array.isArray(cronAktif) && cronAktif.every(Number.isInteger));
   sqlAdmin("begin; update cron.job set active=false where active; commit;");
+  let menunggu = 0;
+  for (; Number(sqlAdmin(jobCronBerjalan)) > 0; menunggu++) {
+    assert.ok(menunggu < 120, "Job pg_cron belum selesai setelah 30 detik; pemeriksaan bersih dibatalkan.");
+    await tunggu(250);
+  }
+  if (menunggu) console.log("P92: menunggu job pg_cron yang sudah berjalan selesai (" + menunggu * 250 + " ms).");
   pastikanBersih(jsonSekali("begin read only; " + periksaData + "; commit;"));
 }
 function pulihkanCron() {
@@ -310,12 +321,16 @@ let bandingKoneksi;
 let tarifRevisi;
 let undanganId;
 try {
-  matikanCron();
+  await matikanCron();
   const dataLuar = jsonSekali("begin; "
     + "insert into hrd.karyawan(id,nama_lengkap,outlet_id,jabatan) values("
     + sql(id) + ",'Crew Uji Guard P92','HO','Staff'); " + periksaData + "; rollback;");
   assert.equal(dataLuar["hrd.karyawan"], 1, "Pengaman harus mendeteksi satu Crew tambahan.");
   assert.throws(() => pastikanBersih(dataLuar), /berisi data selain bawaan migrasi/);
+  const bulanKosong = jsonSekali("begin; insert into hrd.berkah_bulan(bulan) values (date '2099-01-01'); " + periksaData + "; rollback;");
+  assert.doesNotThrow(() => pastikanBersih(bulanKosong), "Baris bulan kosong hasil penjadwal Berkah harus ditoleransi.");
+  const bulanDiatur = jsonSekali("begin; insert into hrd.berkah_bulan(bulan,revisi) values (date '2099-01-01',1); " + periksaData + "; rollback;");
+  assert.throws(() => pastikanBersih(bulanDiatur), /berisi data selain bawaan migrasi/);
   pastikanBersih(jsonSekali("begin read only; " + periksaData + "; commit;"));
   console.log("P92: jalur umum, Crew tambahan dan sasaran penutupan di luar fixture ditolak.");
   tarifRevisi = Number(sqlSekali("begin; "

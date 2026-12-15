@@ -70,3 +70,15 @@ Belum terbukti: CI GitHub setelah push, perilaku kontainer runner Linux, beban l
 - **Regresi.** `node tests/p92-periode-gaji.mjs supabase_db_ssn-p92-test` lulus (dua koneksi nyata, tutup, tutup aktif, pembanding main). Kesembilan job cron lokal aktif kembali sesudahnya.
 
 Belum terbukti: suite pgTAP penuh dan CI GitHub sesudah putaran ini, Staging, serta TRUNCATE di antara Baca dan revisi (tidak dihitung penghitung ini; tidak ada jalur aplikasi yang melakukannya).
+
+## Revisi tinjauan kedua: penjadwal Berkah (temuan 2)
+
+Seluruh uji di database lokal khusus `ssn-p92-test`. Job Berkah tidak terpasang di kontainer ini, jadi efeknya dibuat dengan `select hrd.berkah_jalankan_bulanan()` (perintah yang sama dengan jadwal cron) dan job uji `p92-uji-balapan` (jadwal 1 detik, tidur 6 detik lalu menulis); job uji dilepas sesudahnya.
+
+- **Gagal sebelum perbaikan.** Dengan satu baris `hrd.berkah_bulan` hasil penjadwal, tes HEAD berhenti: `Database uji P92 berisi data selain bawaan migrasi` (`[ 'hrd.berkah_bulan', 1 ]`).
+- **Lulus sesudah perbaikan, skenario 1.** Baris kosong penjadwal sudah ada saat tes mulai: seluruh tes lulus.
+- **Lulus sesudah perbaikan, skenario 2.** Job cron sedang berjalan (status `running`, prosesnya hidup) saat tes mulai: skrip mencetak `menunggu job pg_cron yang sudah berjalan selesai (1000 ms)` lalu seluruh tes lulus. Sesudahnya 9 dari 9 job cron aktif kembali.
+- **Tes pengaman baru.** Baris bulan kosong diterima; baris bulan dengan `revisi=1` ditolak.
+- Baris `hrd.berkah_bulan` sisa uji dihapus; database kembali ke 0 baris seperti awal.
+
+Belum terbukti: perilaku di runner CI GitHub dengan job Berkah asli yang terpasang (nama job, jam :00 nyata), karena kontainer lokal ini tidak memasang job itu.
