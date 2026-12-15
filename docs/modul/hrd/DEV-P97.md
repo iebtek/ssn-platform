@@ -35,6 +35,10 @@ Freelance adalah tautan pendukung Crew yang memiliki penjaga peran tersendiri. M
 - P51 Jadwal dan Freelance. Matriks lama tidak memasukkan Jadwal Crew untuk Owner, Manager, dan HRD yang sudah mendapat akses menurut Q7. Matriks sekarang memeriksa ketiga peran dengan dan tanpa tautan. Setelah ekspektasi Jadwal diperbarui, tes membuktikan bahwa membuka grup Absensi juga ikut mengizinkan URL Freelance. Penjaga rute sekarang memeriksa peran Crew secara terpisah. Tes browser mencoba URL Freelance langsung sebagai Owner dan Manager tertaut serta memeriksa penolakan.
 - Log WebKit juga mencatat timeout pada pengiriman antrean Checkpoint dan satu skenario ganti akun yang lulus saat dicoba ulang oleh CI. Kedua skenario lulus pada pengulangan lokal dengan Chromium dan WebKit. Belum ada bukti bahwa timeout di CI terkait akses P97.
 
+## Perbaikan hasil CI 49650091226
+
+Satu tes gagal pada WebKit 3/3, yaitu pengiriman Checkpoint baru saat antrean lama tertahan. Fixture menulis ke IndexedDB dengan asumsi aplikasi sudah membuat tabel antrean. Jika fixture membuka penyimpanan kosong lebih dulu, IndexedDB membuat database tanpa tabel, panggilan transaksi melempar galat, dan tes menunggu hingga timeout. Dengan memaksa urutan tersebut, WebKit lokal menunjukkan timeout yang sama. Fixture kini membuat tabel beserta indeks jika membuka penyimpanan baru dan meneruskan galat transaksi. Tes menyiapkan antrean lama sebelum halaman Checkpoint dibuka, lalu menunggu konfirmasi pengiriman lama sebelum mengirim catatan baru. Seluruh pemeriksaan isi, pengiriman, dan dialog tetap berjalan.
+
 ## Sisa untuk PM
 
 Tinjauan ini berfokus pada ruang kerja Crew. Belum ada temuan di luar Crew yang cukup terverifikasi untuk diusulkan sebagai kartu BUG baru.

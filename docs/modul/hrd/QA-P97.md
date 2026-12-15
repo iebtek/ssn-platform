@@ -67,3 +67,8 @@ pgTAP peninjauan mencatat satu kegagalan sebelum migrasi tambahan, yaitu Manager
 - Sebelum perbaikan, ketiga profil gagal menemukan tabel Payslip saya untuk akun Owner tanpa tautan. Setelah fixture memakai Owner tertaut, seluruh pengukuran Payslip saya pada 25, 26, dan 117 baris lulus untuk semua peran yang tercakup.
 - Tes matriks P51 awal gagal karena ekspektasi Jadwal masih lama. Setelah ekspektasi Jadwal Crew mengikuti Q7, asersi rute membuktikan bahwa Freelance sempat ikut terbuka untuk Owner. Sesudah penjaga diperbaiki, matriks lulus. Tes URL langsung memeriksa penolakan Owner dan Manager tertaut serta HRD. Crew tetap bisa membuka pintasan dan menggunakan daftar.
 - Typecheck, lint, tes proyek, build, dan 15 unit menu lulus. Playwright mencatat 49 lulus dan 2 dilewati sesuai cakupan profil, ditambah 2 tes Freelance lulus di Chromium 360. Dua skenario Checkpoint yang timeout di CI lulus di ketiga profil lokal. Hasil ulang di GitHub Actions masih perlu diverifikasi.
+
+
+## Pengulangan setelah CI 49650091226
+
+Log lengkap menunjukkan satu tes gagal pada WebKit 3/3 setelah dua percobaan. Tes antrean Checkpoint mereproduksi timeout secara lokal ketika fixture lama dipaksa membuka IndexedDB kosong sebelum halaman. Sesudah fixture diperbaiki, 24 tes Checkpoint lulus di Chromium 360, Chromium 1280, dan WebKit 360. Tes yang gagal di CI dan tes ganti akun masing-masing lulus lima kali lagi di WebKit 360. Typecheck, lint, tes proyek, dan build lulus. Penyebab persis timeout pada runner GitHub belum terbukti karena log hanya menunjukkan timeout saat tes berakhir.

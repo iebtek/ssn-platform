@@ -48,14 +48,24 @@ async function online(page: Page, aktif: boolean) {
 async function taruhAntrean(page: Page, akun: string, id: string, outlet: string) {
   await page.evaluate(({ akun, id, outlet, waktuHP }) => new Promise<void>((resolve, reject) => {
     const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
+    // Tes dapat membuka database lebih dulu. Bentuk penyimpanan harus sama dengan aplikasi.
+    buka.onupgradeneeded = () => {
+      buka.result.createObjectStore("checkpoint", { keyPath: ["akun", "id"] }).createIndex("akun", "akun");
+    };
     buka.onerror = () => reject(buka.error);
     buka.onsuccess = () => {
-      const db = buka.result, tx = db.transaction("checkpoint", "readwrite");
-      tx.objectStore("checkpoint").put({ akun, id, waktuHP, offline: true, jenis: "Tiba", outlet_id: outlet,
-        lintang: 0, bujur: 0, akurasi: 10, alasan_lokasi: "", penyebab_telat: "", keterangan: "Antrean lama",
-        foto: new Uint8Array([255, 216, 255, 217]).buffer });
-      tx.oncomplete = () => { db.close(); resolve(); };
-      tx.onerror = () => { db.close(); reject(tx.error); };
+      const db = buka.result;
+      try {
+        const tx = db.transaction("checkpoint", "readwrite");
+        tx.oncomplete = () => { db.close(); resolve(); };
+        tx.onabort = () => { db.close(); reject(tx.error); };
+        tx.objectStore("checkpoint").put({ akun, id, waktuHP, offline: true, jenis: "Tiba", outlet_id: outlet,
+          lintang: 0, bujur: 0, akurasi: 10, alasan_lokasi: "", penyebab_telat: "", keterangan: "Antrean lama",
+          foto: new Uint8Array([255, 216, 255, 217]).buffer });
+      } catch (error) {
+        db.close();
+        reject(error);
+      }
     };
   }), { akun, id, outlet, waktuHP: Date.parse(sekarang) });
 }
@@ -279,9 +289,12 @@ test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", asy
       if (data.id === id) await tahan;
       await r.fulfill({ json: { id: data.id } });
     });
-    await buka(page);
+    // Siapkan kiriman lama sebelum aplikasi Checkpoint membuka penyimpanan browser.
+    await page.goto("/privasi/");
     await online(page, false);
     await taruhAntrean(page, sesi.user.id, id, "03");
+    await buka(page);
+    await expect(page.getByText("Offline · catatan akan masuk antrean perangkat.", { exact: true })).toBeVisible();
     await online(page, true);
     await expect.poll(() => kiriman.filter((x) => x.id === id).length).toBe(1);
     await foto(page).setInputFiles(fotoP91);
@@ -294,10 +307,9 @@ test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", asy
     expect(kiriman.filter((x) => x.outlet_id === "01")).toHaveLength(0);
     await buktiVisualP91(page, info, "checkpoint-antrean-sedang-dikirim");
     lepas();
-    await expect(async () => {
-      await catatTiba.click();
-      await expect(alasan(page)).toBeVisible({ timeout: 1000 });
-    }).toPass();
+    await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
+    await catatTiba.click();
+    await expect(alasan(page)).toBeVisible();
     await alasan(page).getByRole("textbox", { name: "Alasan lokasi" }).fill("Izin lokasi ditolak pada uji");
     await kirim(page).click();
     await expect.poll(() => kiriman.filter((x) => x.outlet_id === "01").length).toBe(1);
