@@ -21,15 +21,16 @@ end $$;
 
 insert into public.undangan(alamat,peran)
 select pg_temp.alamat(n),p::public.peran from (values
-  ('owner','owner'),('manager','manager'),('hrd','hrd'),('bebas','owner'),('finance','finance'),('crew','crew')) a(n,p);
+  ('owner','owner'),('manager','manager'),('hrd','hrd'),('bebas','owner'),('finance','finance'),('crew','crew'),('ho','owner')) a(n,p);
 insert into auth.users(id,email,raw_app_meta_data)
 select pg_temp.uid(n),pg_temp.alamat(n),'{"provider":"google"}'
-from unnest(array['owner','manager','hrd','bebas','finance','crew']) n;
+from unnest(array['owner','manager','hrd','bebas','finance','crew','ho']) n;
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
-select 'P97-'||n,pg_temp.uid(n),'03','Peran Uji','Staff',true
-from unnest(array['owner','manager','hrd','finance','crew']) n;
+select 'P97-'||n,pg_temp.uid(n),case when n='ho' then 'HO' else '03' end,'Peran Uji','Staff',true
+from unnest(array['owner','manager','hrd','finance','crew','ho']) n;
 insert into hrd.pengajuan(nomor,jenis,rincian,pengaju,outlet_id,tanggal,kelompok,sebab,alasan)
-values ('IZ-UJI-P97','izin','tidak_masuk','P97-owner','03',current_date,gen_random_uuid(),'pribadi','Uji izin');
+select nomor,'izin','tidak_masuk',pengaju,'03',current_date,gen_random_uuid(),'pribadi','Uji izin'
+from (values ('IZ-UJI-P97','P97-owner'),('IZ-UJI-P97-HRD','P97-hrd')) x(nomor,pengaju);
 
 set local role authenticated;
 select pg_temp.sebagai('owner');
@@ -48,10 +49,22 @@ select is(pg_temp.nilai($$select (hrd_m2_konteks('{}')->>'id')::text$$),'P97-man
 select is(jsonb_array_length(hrd_m2_daftar('{"lingkup":"sendiri"}')),0,'Pengajuan Owner tidak muncul di daftar pribadi Manager');
 select lives_ok($$select hrd_m2_ajukan(jsonb_build_object('jenis','izin','rincian','tidak_masuk','sebab','pribadi',
   'tanggal',(statement_timestamp() at time zone 'Asia/Jakarta')::date,'alasan','Izin fiktif'))$$,'Manager dapat membuat izin');
+select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('putusan','Disetujui','id',
+  hrd_m2_daftar('{"lingkup":"sendiri"}')->0->>'id'))$$,
+  'P0001','Pengajuan sendiri tidak bisa disetujui.','Manager tidak menyetujui pengajuan sendiri');
+select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('putusan','Ditolak','catatan','Catatan uji','id',
+  hrd_m2_daftar('{"lingkup":"sendiri"}')->0->>'id'))$$,
+  'P0001','Pengajuan sendiri tidak bisa ditolak.','Manager tidak menolak pengajuan sendiri');
+select throws_ok($$select hrd_m2_ajukan(jsonb_build_object('jenis','kompensasi','absen','P97-crew',
+  'tanggal',(statement_timestamp() at time zone 'Asia/Jakarta')::date,'alasan','Kompensasi fiktif'))$$,
+  '42501','AKSES_DITOLAK','Manager tidak dapat membuat Kompensasi');
 select ok(hrd_m2_boleh_foto('ajuan/'||pg_temp.uid('manager')||'/foto.jpg',true),'Manager boleh mengunggah bukti sendiri');
 select ok(not hrd_m2_boleh_foto('ajuan/'||pg_temp.uid('crew')||'/foto.jpg',true),'Bukti milik akun lain ditolak');
 select pg_temp.sebagai('hrd');
 select is(pg_temp.nilai($$select (hrd_absen_hari()->>'id')::text$$),'P97-hrd','HRD membaca absen sendiri');
+select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('putusan','Disetujui','id',
+  (select a->>'id' from jsonb_array_elements(hrd_m2_daftar('{"lingkup":"sendiri"}')) a where a->>'nomor'='IZ-UJI-P97-HRD')))$$,
+  'P0001','Pengajuan sendiri tidak bisa disetujui.','HRD tidak menyetujui pengajuan sendiri');
 select lives_ok($$select hrd_m2_putuskan(jsonb_build_object('putusan','Disetujui','id',
   (select a->>'id' from jsonb_array_elements(hrd_m2_daftar('{}')) a where a->>'nomor'='IZ-UJI-P97')))$$,
   'HRD tetap dapat menyetujui pengajuan Owner');
@@ -62,5 +75,10 @@ select pg_temp.sebagai('finance');
 select throws_ok($$select hrd_absen_hari()$$,'42501','AKSES_DITOLAK','Finance tertaut tetap tidak mendapat Absen');
 select pg_temp.sebagai('crew');
 select is(pg_temp.nilai($$select (hrd_absen_hari()->>'id')::text$$),'P97-crew','Akses Crew tetap berfungsi');
+select pg_temp.sebagai('ho');
+select ok(hrd_team_outlet(),'Owner Kantor Pusat tertaut ke karyawan');
+reset role;
+select throws_ok($$select hrd.p97_pelaku_absen()$$,'42501','AKSES_DITOLAK',
+  'p97_pelaku_absen menolak akun tertaut di Kantor Pusat');
 select * from finish();
 rollback;

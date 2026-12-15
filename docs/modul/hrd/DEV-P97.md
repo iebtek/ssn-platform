@@ -6,7 +6,7 @@ Kedua keputusan dapat dibalik Owner.
 
 - Q7 berlaku untuk Absen, Riwayat absen, dan Jadwal. Owner selalu melihat menu. Owner tanpa tautan melihat pesan “Akun ini belum tertaut ke data karyawan”. Manager dan HRD melihat Absensi dan Pengajuan bila tertaut. Akun yang baru mendapat akses mencatat absennya sendiri, dengan syarat outlet dan periode yang sudah berlaku. Jadwal untuk pengelola tertaut berisi baris jadwalnya sendiri di outlet yang terkait. Jadwal yang belum terbit tetap kosong.
 - PRD M2 mendapat catatan bahwa Owner, Manager, dan HRD tertaut dapat melihat serta membuat Perizinan dan Banding sendiri. Daftar pribadi memakai lingkup eksplisit. Hak Kompensasi, batas Banding, bukti, dan alur persetujuan tetap mengikuti aturan yang berlaku.
-- Temuan persetujuan diri sendiri. Server sebelumnya hanya memeriksa peran, status, dan aturan pengajuan. Setelah akses pengajuan pribadi diperluas, peran pemeriksa bisa menyetujui pengajuannya sendiri. RPC kini menolak persetujuan jika pengajuan terkait data karyawan milik akun pemeriksa atau jejak pengajuan mencatat akun itu sebagai pelaku. Persetujuan oleh pemeriksa lain dan penolakan tetap mengikuti alur yang sama.
+- Temuan persetujuan diri sendiri. Server sebelumnya hanya memeriksa peran, status, dan aturan pengajuan. Setelah akses pengajuan pribadi diperluas, peran pemeriksa bisa menyetujui pengajuannya sendiri. RPC kini menolak persetujuan jika pengajuan terkait data karyawan milik akun pemeriksa atau jejak pengajuan mencatat akun itu sebagai pelaku. Sesudah peninjauan kedua, server juga menolak Manager yang mencoba menolak pengajuan sendiri. Pemeriksaan periode dan penanganan pengajuan orang lain mengikuti alur sebelumnya.
 
 ## Sapu akses Owner di Crew
 
@@ -32,3 +32,5 @@ Freelance adalah tautan pendukung Crew yang memiliki penjaga peran tersendiri. M
 ## Sisa untuk PM
 
 Tinjauan ini berfokus pada ruang kerja Crew. Belum ada temuan di luar Crew yang cukup terverifikasi untuk diusulkan sebagai kartu BUG baru.
+
+Usulan tindak lanjut peninjauan P97. Pemberitahuan Pengajuan baru juga dikirim ke peran si pengaju. Tinjau penerima pemberitahuan pada tugas terpisah.
