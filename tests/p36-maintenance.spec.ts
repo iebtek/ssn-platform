@@ -120,7 +120,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     ]);
     expect(dibaca.request().postDataJSON()).toEqual({ id: idPesan });
     expect(dibaca.ok()).toBe(true);
-    await expect(heading(man, "Maintenance")).toBeVisible();
+    await expect(heading(man, nomor + " · " + aset)).toBeVisible();
     await man.getByRole("link", { name: "Kembali ke Maintenance" }).click();
     await expect(man.getByRole("table", { name: "Maintenance", exact: true }).getByRole("row").filter({ hasText: aset })).toBeVisible();
     await man.getByRole("tab", { name: /Perlu validasi/ }).click();
@@ -131,7 +131,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     const barisLaporan = man.getByRole("table", { name: "Maintenance", exact: true }).getByRole("row").filter({ hasText: nomor });
     await expect(barisLaporan.getByRole("button", { name: "Aksi " + nomor, exact: true })).toHaveCount(0);
     await barisLaporan.getByRole("button", { name: "Validasi " + nomor, exact: true }).click();
-    await expect(heading(man, "Maintenance")).toBeVisible();
+    await expect(heading(man, nomor + " · " + aset)).toBeVisible();
     await man.getByRole("region", { name: "Foto laporan" }).getByRole("button", { name: "Foto 1" }).click();
     const bukti = man.getByRole("dialog", { name: "Foto laporan" });
     await expect(bukti.getByRole("img", { name: "Foto laporan" })).toBeVisible();
@@ -232,7 +232,11 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await expect(man.getByRole("menuitem")).toHaveText(["Belum sesuai", "Sesuai", "Lihat"]);
     await buktiP45(man, "maintenance");
     await man.getByRole("menuitem", { name: "Lihat", exact: true }).click();
-    await expect(heading(man, "Maintenance")).toBeVisible();
+    await expect(heading(man, nomor + " · " + aset)).toBeVisible();
+    const hasil = man.locator('[data-slot="card"]').filter({ has: heading(man, "Hasil pengerjaan") });
+    const informasi = man.locator('[data-slot="card"]').filter({ has: heading(man, "Informasi laporan") });
+    await expect(hasil.locator("dt")).toHaveText(["Mulai", "Selesai"]);
+    await expect(informasi.locator("dt").filter({ hasText: /^(Mulai|Selesai)$/ })).toHaveCount(0);
     await gambar(man, "mtDet2");
     await man.getByRole("button", { name: "Sesuai", exact: true }).click();
     const setuju = man.getByRole("dialog", { name: "Sesuai · 1 laporan" });

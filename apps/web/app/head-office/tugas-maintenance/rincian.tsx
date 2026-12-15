@@ -13,7 +13,7 @@ import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { RiwayatStatus } from "../../central-kitchen/_bersama/status";
 import { detailMaintenance, ubahMaintenance, unggahFotoMaintenance, type Laporan } from "../maintenance/data";
 import { FotoLaporan, PilihFotoMaintenance } from "../maintenance/tampilan";
-import { IsiDetail, KepalaMaintenance } from "../maintenance/detail";
+import { IsiDetail, KepalaMaintenance, WaktuPengerjaan } from "../maintenance/detail";
 
 export function RincianTugas({ id, kembali, simpan }: { id: string; kembali: () => void; simpan: (teks: string) => void }) {
   const [ambil] = useState(() => () => detailMaintenance(id));
@@ -49,6 +49,7 @@ function Tugas({ r, simpan, kembali }: { r: Laporan; simpan: (teks: string) => v
       <IsiDetail r={r} />
       <Card className={kartuIsian}>
       <h2 className="font-semibold">Hasil pengerjaan</h2>
+      <WaktuPengerjaan r={r} />
       {edit && !r.mulai && <p className="text-sm text-muted-foreground">Jam mulai tercatat saat Simpan draf pertama.</p>}
       <FotoLaporan judul="Foto hasil pengerjaan" foto={foto} />
       {edit && <PilihFotoMaintenance files={files} ubah={setFiles} maks={3 - foto.length} disabled={sibuk} />}

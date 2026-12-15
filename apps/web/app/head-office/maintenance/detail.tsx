@@ -28,8 +28,9 @@ export function KepalaMaintenance({ r, judul }: { r: Laporan; judul: string }) {
       <h1 className="text-2xl font-bold tracking-tight">{judul}</h1>
       <StatusLaporan status={r.status} />
     </div>
-    <p className="text-sm text-muted-foreground">{r.nomor}</p>
-    <p>{r.aset} · {r.outlet ?? r.outlet_id}</p>
+    {judul === "Tugas maintenance"
+      ? <><p className="text-sm text-muted-foreground">{r.nomor}</p><p>{r.aset} · {r.outlet ?? r.outlet_id}</p></>
+      : <p className="text-sm text-muted-foreground">{r.outlet ?? r.outlet_id} · {jamMaintenance(r.dibuat)} WIB</p>}
   </header>;
 }
 
@@ -43,14 +44,20 @@ export function IsiDetail({ r }: { r: Laporan }) {
       {r.pelaksana && <div><dt className="text-sm text-muted-foreground">Pelaksana</dt><dd>{r.pelaksana}</dd></div>}
       {r.jatuh_tempo && <div><dt className="text-sm text-muted-foreground">Jatuh tempo SLA</dt><dd>{tanggalMaintenance(r.jatuh_tempo)}</dd></div>}
       {r.nominal !== null && <div><dt className="text-sm text-muted-foreground">Nominal tunjangan</dt><dd>{formatRupiah(r.nominal)}</dd></div>}
-      {r.mulai && <div><dt className="text-sm text-muted-foreground">Mulai</dt><dd>{jamMaintenance(r.mulai)}</dd></div>}
-      {r.selesai && <div><dt className="text-sm text-muted-foreground">Selesai</dt><dd>{jamMaintenance(r.selesai)}</dd></div>}
     </dl>
     <div><h2 className="font-semibold">Deskripsi</h2><p className="whitespace-pre-wrap break-words">{r.deskripsi}</p></div>
     {r.catatan_validasi && <div><h2 className="font-semibold">Catatan validasi</h2><p className="break-words">{r.catatan_validasi}</p></div>}
     {r.alasan_koreksi && <div><h2 className="font-semibold">Alasan koreksi</h2><p className="break-words">{r.alasan_koreksi}</p></div>}
     <FotoLaporan judul="Foto laporan" foto={(r.foto ?? []).filter((f) => f.jenis === "laporan")} />
   </Card>;
+}
+
+export function WaktuPengerjaan({ r }: { r: Laporan }) {
+  if (!r.mulai && !r.selesai) return null;
+  return <dl className="grid gap-3 sm:grid-cols-2">
+    {r.mulai && <div><dt className="text-sm text-muted-foreground">Mulai</dt><dd>{jamMaintenance(r.mulai)}</dd></div>}
+    {r.selesai && <div><dt className="text-sm text-muted-foreground">Selesai</dt><dd>{jamMaintenance(r.selesai)}</dd></div>}
+  </dl>;
 }
 
 function Validasi({ r, aturan, selesai, kembali, riwayat }: {
@@ -144,12 +151,13 @@ export function DetailMaintenance({ id, aturan, kembali, selesai, pilih }: {
     <KembaliInduk judul="Maintenance" href="/head-office/maintenance/" kembali={kembali} />
     {detail.galat && <GalatMuat galat={detail.galat} coba={detail.muat} />}
     {r && <>
-      <KepalaMaintenance r={r} judul="Maintenance" />
+      <KepalaMaintenance r={r} judul={r.nomor + " · " + r.aset} />
       {r.validasi === null && aturan ? <Validasi r={r} aturan={aturan} selesai={selesai} kembali={kembali} riwayat={riwayat} /> : <>
         <div className="grid min-w-0 items-start gap-4 lg:grid-cols-2">
           <IsiDetail r={r} />
           <Card className={kartuIsian}>
             <h2 className="font-semibold">Hasil pengerjaan</h2>
+            <WaktuPengerjaan r={r} />
             <div><StatusLaporan status={r.status} /></div>
             {r.status !== "Perlu verifikasi" && r.diverifikasi &&
               <p className="text-sm text-muted-foreground">Diperiksa {jamMaintenance(r.diverifikasi)}</p>}
