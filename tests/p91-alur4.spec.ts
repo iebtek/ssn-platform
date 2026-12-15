@@ -189,7 +189,16 @@ test.describe("Owner · rute dan Checkpoint", () => {
       lokasi: [{ id: "01", nama: "Outlet uji", lintang: 0, bujur: 0, radius_meter: 100 }],
       catatan: [], alasan_jadwal: "Kendaraan diperiksa", jadwal_berikutnya: { tanggal: "2026-12-15", jumlah: 2 },
     } }));
+    await page.route("**/rpc/hrd_daftar_ambil", (route) => route.fulfill({ json: {
+      hari_ini: "2026-12-14", koreksi: true, lapor: true, daftar: [{
+        id: "po-uji-p91", po_id: "po-uji-p91", nomor: "PO-UJI-P91", tanggal: "2026-12-11",
+        supplier: "Pemasok Uji", barang: [], tujuan: "00", antar_ke: "CK",
+        status: "Menunggu konfirmasi", hasil: "Tidak bisa diambil", alasan_lokasi: "Izin lokasi ditolak",
+      }],
+    } }));
     await page.goto(checkpoint);
+    await expect(page.getByRole("table", { name: "Ambil barang", exact: true })
+      .getByText("Perlu dicek", { exact: true })).toBeVisible();
     const judulKosong = page.getByRole("heading", { name: "Tidak ada jadwal antar hari ini" });
     await expect(judulKosong).toBeVisible();
     await expect(page.getByRole("region", { name: "Di luar jadwal hari ini" })).toHaveCount(0);
@@ -215,12 +224,13 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
     await expect(page.getByText("0 dari 0", { exact: false })).toHaveCount(0);
     await gambar(page, info, "checkpoint-tanpa-jadwal");
-    await page.getByRole("button", { name: "Catat di luar jadwal" }).click();
-    await expect(page.getByText("Perlu dicek", { exact: true })).toBeVisible();
-    await page.getByLabel("Foto tiba", { exact: true }).setInputFiles({ name: "p91-uji.png", mimeType: "image/png",
-      buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64") });
-    await page.getByLabel("Keterangan (wajib)").fill("Antar sintetis di luar jadwal");
-    await page.getByRole("button", { name: "Catat tiba", exact: true }).click();
+    const antar = page.getByRole("region", { name: "Antar ke outlet", exact: true });
+    await antar.getByRole("button", { name: "Catat di luar jadwal" }).click();
+    const catat = antar.getByRole("region", { name: "Catat di luar jadwal", exact: true });
+    await expect(catat.getByText("Perlu dicek", { exact: true })).toBeVisible();
+    await catat.getByLabel("Foto tiba", { exact: true }).setInputFiles(fotoP91);
+    await catat.getByLabel("Keterangan (wajib)").fill("Antar sintetis di luar jadwal");
+    await catat.getByRole("button", { name: "Catat tiba", exact: true }).click();
     const alasan = page.getByRole("dialog", { name: "Lokasi tidak terbaca", exact: true });
     await expect(alasan.getByRole("button", { name: "Kirim", exact: true })).toBeDisabled();
     await alasan.getByLabel("Alasan lokasi").fill("Izin lokasi ditolak");

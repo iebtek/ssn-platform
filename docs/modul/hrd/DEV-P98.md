@@ -72,3 +72,7 @@ Chrome 360 di runner Ubuntu menemukan tepi label **Tertunda dari** di x=256 px p
 
 - Batasnya dihitung sejak waktu laporan di server. `hrd.laporan_po_lewat_72_jam` memusatkan syarat untuk PO Manual maupun Otomatis. Tepat 72 jam, tugas tampil sebagai **Tertunda dari <tanggal asal>**. Tanggal baru mengikuti rute efektif yang masih tersedia dan batas tiba WIB. Bila rute kosong, tugas tetap tampil dan tanggal efektif muncul saat rute tersedia lagi. Aturan Faktur lama tetap mengikuti P91.
 - Status dan tanggal baru dihitung saat daftar atau rincian dimuat, tanpa membuat tugas baru. Purchasing tidak bisa menerima atau menolak percobaan yang sudah lewat tenggat. Logistik bisa mencatat percobaan berikutnya. Saat laporan baru masuk, database menyalin laporan sebelumnya, waktu percobaan, dan buktinya ke riwayat dalam transaksi yang sama. Rincian menunjukkan **72 jam tanpa konfirmasi Purchasing** tanpa mencatat penolakan manusia. Keputusan Terima dan Tolak sebelum tenggat tetap mengikuti alur yang berlaku. [Migrasi](../../../supabase/migrations/20261221009306_hrd_ulang_ambil_setelah_72_jam.sql)
+
+### Tindak lanjut CI 49668134251
+
+Daftar Ambil barang sekarang dapat memuat PO bertanggal lampau dengan label **Perlu dicek** pada halaman yang sama dengan form **Catat di luar jadwal**. Tes P91 sebelumnya mencari label itu di seluruh halaman. Tes kini menyiapkan satu PO sintetis dengan label tersebut dan memeriksa label serta isian di dalam form yang dibuka. [Log CI](https://github.com/iebtek/ssn-platform/actions/runs/49668134251/attempts/1)

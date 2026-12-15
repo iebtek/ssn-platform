@@ -107,3 +107,8 @@ Playwright **60/60 lulus** pada Chrome 360, Chrome 1280, dan WebKit 360. Angka i
 - Typecheck, lint, tes unit, dan build lulus. Lint mencatat tiga peringatan yang sudah ada. Hasil CI putaran sebelumnya pada `ecfb2b16` hijau. [CI sebelumnya](https://github.com/iebtek/ssn-platform/actions/runs/49657933052)
 - Playwright **60/60 lulus** untuk P98, P38 dan panel P91 di Chrome 360, Chrome 1280, dan WebKit 360. Pengukuran pagination 25, 26, dan 117 serta menu tiga aksi pada HP lulus di ketiga profil. Tes cepat P98 lulus **16/16**.
 - Regresi Checkpoint P99 dan keseragaman daftar lulus **8/8**. Satu pemeriksaan keseragaman dilewati di WebKit sesuai konfigurasi tes. CI untuk dua commit keputusan Owner, iPhone fisik, login Google sungguhan, dan kondisi persis Jadwal Khusus 22 Des di Staging belum terverifikasi.
+
+### Tindak lanjut CI 49668134251
+
+- Chrome 360 dan 1280 gagal saat tes P91 menemukan dua label **Perlu dicek** pada halaman Checkpoint. Dengan satu PO lampau sintetis di tabel Ambil barang, Chrome 360 lokal mereproduksi kegagalan yang sama sebelum perbaikan. Setelah pemeriksaan dibatasi ke form **Catat di luar jadwal**, tes memverifikasi label tetap ada di tabel dan di form, lalu melanjutkan pemeriksaan alasan GPS.
+- Tes cepat P91 lulus **5/5**. Skenario yang diperbaiki dan dua regresi P98 lulus **9/9** di Chrome 360, Chrome 1280, dan WebKit 360. Typecheck, lint, unit, dan build lulus setelah menyusul perubahan P97 dari main. Lint mencatat tiga peringatan lama. CI baru ditangani pemantau setelah push.
