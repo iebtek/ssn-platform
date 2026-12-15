@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(51);
+select plan(60);
 
 create function pg_temp.uid(alias text) returns uuid language sql immutable as $$select md5('p98-jadwal-'||alias)::uuid$$;
 create function pg_temp.hari() returns date language sql stable as $$
@@ -10,10 +10,10 @@ $$;
 
 insert into public.undangan(alamat,peran)
 select 'p98-jadwal-'||alias||chr(64)||'example.test', peran::public.peran
-from (values ('buat','purchasing'),('lain','purchasing'),('owner','owner'),('logistik','logistik')) u(alias,peran);
+from (values ('buat','purchasing'),('lain','purchasing'),('owner','owner'),('logistik','logistik'),('manager','manager')) u(alias,peran);
 insert into auth.users(id,email,raw_app_meta_data)
 select pg_temp.uid(alias),'p98-jadwal-'||alias||chr(64)||'example.test','{"provider":"google"}'
-from unnest(array['buat','lain','owner','logistik']) u(alias);
+from unnest(array['buat','lain','owner','logistik','manager']) u(alias);
 
 delete from hrd.rute_pengecualian;
 delete from hrd.rute_param;
@@ -186,5 +186,29 @@ reset role;
 update ck.purchase_order set status='Void' where id=(select manual from fixture);
 select is((select hrd.status_ambil(a,'Void',statement_timestamp()+interval '8 days')
   from hrd.ambil_barang a,fixture where po_id=manual),'Dibatalkan','PO Void tidak ikut bergeser');
+-- Koreksi manusia perlu keputusan jadwal baru dari peran yang sudah berhak.
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
+select is((select hrd_koreksi_ambil(jsonb_build_object('id',otomatis,'dari_po',true,'koreksi','Tidak terambil',
+  'alasan','Hasil pemeriksaan uji')) from fixture),'Tidak terambil','Manager dapat mengoreksi PO Otomatis');
+select is((select pg_temp.tugas(otomatis)->>'status' from fixture),'Tidak terambil','Koreksi tetap akhir tanpa geser otomatis');
+select throws_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',otomatis,'dari_po',true,
+  'tanggal',pg_temp.hari()+7)) from fixture$$,'42501','AKSES_DITOLAK','Koreksi tidak memberi Manager hak jadwal ulang');
+select set_config('request.jwt.claim.sub',pg_temp.uid('lain')::text,true);
+select is((select hrd_pengambilan_po(jsonb_build_object('id',otomatis))#>>'{pengambilan,boleh_jadwal_ulang}' from fixture),
+  null::text,'Purchasing lain tidak melihat aksi jadwal ulang');
+select set_config('request.jwt.claim.sub',pg_temp.uid('buat')::text,true);
+select is((select hrd_pengambilan_po(jsonb_build_object('id',otomatis))#>>'{pengambilan,boleh_jadwal_ulang}' from fixture),
+  'true','Pembuat PO dapat menjadwalkan ulang hasil Koreksi');
+select throws_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',otomatis,'dari_po',true,'mode','otomatis'))
+  from fixture$$,'P0001','Pilih tanggal baru untuk pengambilan ini.','Koreksi hanya dapat dijadwalkan ulang secara Manual');
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select lives_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',otomatis,'dari_po',true,
+  'tanggal',pg_temp.hari()+7)) from fixture$$,'Owner dapat memilih tanggal baru secara Manual');
+select is((select pg_temp.tugas(otomatis)->>'status' from fixture),'Menunggu','Tugas baru bisa dilaporkan setelah tanggal Manual dipilih');
+reset role;
+select is((select r.laporan_lama->>'dikoreksi_oleh' from hrd.ambil_barang_riwayat r,fixture
+  where r.ambil_id=otomatis and r.aksi='Atur ulang' order by r.id desc limit 1),pg_temp.uid('manager')::text,
+  'Jejak pelaku koreksi lama tetap tersimpan');
 select * from finish();
 rollback;

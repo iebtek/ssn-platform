@@ -56,3 +56,5 @@ Chrome 360 di runner Ubuntu menemukan tepi label **Tertunda dari** di x=256 px p
 ### Tinjauan kedua
 
 1. Tanggal percobaan berasal dari waktu laporan server dalam WIB. Tanggal rute disimpan terpisah. Penolakan mencari rute dari hari sesudah percobaan, atau mulai hari ini jika keputusan terlambat. Fixture sebelumnya mengunci +14 hari karena memakai rute terjadwal +7 sebagai tanggal percobaan. Laporan sebenarnya dibuat hari ini, jadi rute +7 masih sah. [Migrasi tanggal percobaan](../../../supabase/migrations/20261221009303_hrd_tanggal_percobaan_ambil.sql)
+2. Catat menyediakan aksi laporan saat server mengizinkan tugas Tertunda. Form meminta konfirmasi bila pengambilan dicatat di luar tanggal jadwal, termasuk Rabu setelah rute Selasa.
+3. Koreksi **Tidak terambil** pada PO Otomatis menghentikan pergeseran. Owner atau Purchasing pembuat PO bisa memilih tanggal **Manual** melalui Jadwalkan ulang. Manager tetap berhak mengoreksi. Jadwal baru mengarsipkan koreksi lama beserta pelaku, waktu, alasan, dan laporan bila ada. [Migrasi jadwal ulang setelah koreksi](../../../supabase/migrations/20261221009304_hrd_atur_ulang_setelah_koreksi_ambil.sql)
