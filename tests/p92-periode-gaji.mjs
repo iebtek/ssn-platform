@@ -2,9 +2,13 @@ import assert from "node:assert/strict";
 import { execFileSync, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
-import { readFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { createServer } from "node:net";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { setTimeout as tunggu } from "node:timers/promises";
+import { fileURLToPath } from "node:url";
 import { siapkanRekapGaji, tampilkanRekap, bekukanRekapGaji } from "../packages/domain/src/hrd/rekap-gaji.ts";
 import { bekukanPayslip } from "../packages/domain/src/hrd/payslip.ts";
 import { koneksiDockerLokal, proyekUji } from "./p92-docker-lokal.mjs";
@@ -21,8 +25,8 @@ assert.throws(() => proyekUji("supabase_db_ssn-ck-jalur-ci", {
   GITHUB_ACTIONS: "true", SUPABASE_CI_PROJECT: "ssn-ck-jalur-ci2",
 }), /hanya boleh/);
 const { docker, env, idKontainer } = koneksiDockerLokal(kontainer, proyek);
-const argumen = [...docker, "exec", "-i", idKontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
-  "-U", "postgres", "-d", "postgres"];
+const psql = ["psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"];
+const argumen = [...docker, "exec", "-i", idKontainer, ...psql];
 const argumenAdmin = [...docker, "exec", "-i", idKontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1",
   "-U", "supabase_admin", "-d", "postgres"];
 const sql = (nilai) => "'" + String(nilai).replaceAll("'", "''") + "'";
@@ -37,8 +41,8 @@ const id = "P92-" + randomUUID().slice(0, 8).toUpperCase();
 const kode = id;
 const alamatSql = sql("uji-" + kode.toLowerCase()) + "||chr(64)||'example.test'";
 
-function sqlSekali(query) {
-  return execFileSync("docker", argumen, { input: query, encoding: "utf8", env, stdio: ["pipe", "pipe", "pipe"] }).trim();
+function sqlSekali(query, koneksi = argumen) {
+  return execFileSync("docker", koneksi, { input: query, encoding: "utf8", env, stdio: ["pipe", "pipe", "pipe"] }).trim();
 }
 function sqlAdmin(query) {
   return execFileSync("docker", argumenAdmin, { input: query, encoding: "utf8", env, stdio: ["pipe", "pipe", "pipe"] }).trim();
@@ -48,12 +52,10 @@ function bacaJson(teks) {
   if (!baris) throw new Error("Keluaran JSON P92 tidak ditemukan: " + teks.slice(0, 200));
   return JSON.parse(baris.slice("P92_JSON:".length));
 }
-function jsonSekali(query) {
-  return bacaJson(sqlSekali(query));
+function jsonSekali(query, koneksi = argumen) {
+  return bacaJson(sqlSekali(query, koneksi));
 }
 
-// Hanya baris yang ditanam migrasi pada database kosong yang boleh ada sebelum P92.
-const barisBawaan = new Map(Object.entries(JSON.parse('{"ck.aturan_stok_produksi":1,"fin.pengaturan_wallet":1,"fin.wallet_akun_diizinkan":3,"hrd.checkpoint_hanya_tiba":1,"hrd.jadwal_denda":1,"hrd.jadwal_kebutuhan":1,"hrd.jam_kerja_outlet":7,"hrd.kategori_dokumen":6,"hrd.outlet":7,"hrd.p58_pengaturan":1,"hrd.param_maintenance":1,"hrd.pengaturan_pengajuan":1,"hrd.rute_param":2,"hrd.titik_logistik":6,"hrd.wallet_kategori_transfer":4,"hrd.wilayah":514}')));
 const jumlahBaris = (skema, tabel) => "(xpath('/row/n/text()',query_to_xml('select count(*) n from "
   + skema + "." + tabel + "',false,true,'')))[1]::text::int";
 const periksaData = "select 'P92_JSON:'||coalesce(jsonb_object_agg(nama,jumlah),'{}'::jsonb)::text from ("
@@ -67,9 +69,47 @@ const periksaData = "select 'P92_JSON:'||coalesce(jsonb_object_agg(nama,jumlah),
   + " union all select 'auth.sessions'," + jumlahBaris("auth", "sessions")
   + " union all select 'auth.refresh_tokens'," + jumlahBaris("auth", "refresh_tokens")
   + " union all select 'storage.objects'," + jumlahBaris("storage", "objects") + ") x";
+async function bacaBawaanMigrasi() {
+  const soket = createServer();
+  soket.listen(0, "127.0.0.1");
+  await once(soket, "listening");
+  const { port } = soket.address();
+  const tertutup = once(soket, "close");
+  soket.close();
+  await tertutup;
+
+  const proyekBawaan = "ssn-p92-bawaan-" + randomUUID().slice(0, 8);
+  const cli = fileURLToPath(new URL("../node_modules/.bin/supabase", import.meta.url));
+  const supabase = new URL("../supabase/", import.meta.url);
+  const configAsal = readFileSync(new URL("config.jsonc", supabase), "utf8");
+  const configProyek = configAsal.replace('"ssn-platform-local"', JSON.stringify(proyekBawaan));
+  assert.ok(configProyek !== configAsal, "ID proyek pembanding P92 belum terganti.");
+  const config = configProyek.replace('"port": 54322', '"port": ' + port);
+  assert.ok(config !== configProyek, "Port database pembanding P92 belum terganti.");
+  const dir = mkdtempSync(join(tmpdir(), proyekBawaan + "-"));
+  const opsi = { env: { ...env, DOCKER_HOST: docker[1] }, stdio: ["ignore", "ignore", "inherit"] };
+  try {
+    mkdirSync(join(dir, "supabase"));
+    writeFileSync(join(dir, "supabase", "config.jsonc"), config);
+    cpSync(new URL("migrations/", supabase), join(dir, "supabase", "migrations"), { recursive: true });
+
+    // Pembanding dibuat terpisah agar perubahan pada database uji tidak ikut dianggap bawaan.
+    execFileSync(cli, ["db", "start", "--workdir", dir], opsi);
+    const awal = koneksiDockerLokal("supabase_db_" + proyekBawaan, proyekBawaan);
+    const koneksi = [...awal.docker, "exec", "-i", awal.idKontainer, ...psql];
+    return jsonSekali("begin read only; " + periksaData + "; commit;", koneksi);
+  } finally {
+    try {
+      execFileSync(cli, ["stop", "--workdir", dir, "--project-id", proyekBawaan, "--no-backup"], opsi);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  }
+}
+
+const barisBawaan = await bacaBawaanMigrasi();
 function pastikanBersih(data) {
-  const asing = Object.entries(data).filter(([tabel, jumlah]) => jumlah > 0 && barisBawaan.get(tabel) !== jumlah);
-  assert.deepEqual(asing, [], "Database uji P92 berisi data selain bawaan migrasi.");
+  assert.deepEqual(data, barisBawaan, "Database uji P92 berisi data selain bawaan migrasi.");
 }
 let cronAktif;
 // Penjadwal Berkah (hrd-kunci-voucher-berkah) menulis hrd.berkah_bulan tiap jam. Jeda dulu sebelum cek pertama,
@@ -306,6 +346,10 @@ try {
     + sql(id) + ",'Crew Uji Guard P92','HO','Staff'); " + periksaData + "; rollback;");
   assert.equal(dataLuar["hrd.karyawan"], 1, "Pengaman harus mendeteksi satu Crew tambahan.");
   assert.throws(() => pastikanBersih(dataLuar), /berisi data selain bawaan migrasi/);
+  const tabelBerisi = Object.keys(barisBawaan).find((tabel) => barisBawaan[tabel] > 0);
+  assert.ok(tabelBerisi, "Migrasi harus menyediakan baris bawaan untuk uji pengaman.");
+  const dataBersih = jsonSekali("begin read only; " + periksaData + "; commit;");
+  assert.throws(() => pastikanBersih({ ...dataBersih, [tabelBerisi]: 0 }), /berisi data selain bawaan migrasi/);
   const bulanKosong = jsonSekali("begin; insert into hrd.berkah_bulan(bulan) values (date '2099-01-01'); " + periksaData + "; rollback;");
   assert.doesNotThrow(() => pastikanBersih(bulanKosong), "Baris bulan kosong hasil penjadwal Berkah harus ditoleransi.");
   const bulanDiatur = jsonSekali("begin; insert into hrd.berkah_bulan(bulan,revisi) values (date '2099-01-01',1); " + periksaData + "; rollback;");

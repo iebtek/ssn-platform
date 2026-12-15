@@ -165,16 +165,25 @@ export default function LayarCheckPoint() {
   const [pesan,setPesan] = useState("");
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
+  const [antreanSibuk,setAntreanSibuk] = useState(false);
   const [jam,setJam] = useState(0);
   const [versiAntrean,setVersiAntrean] = useState(0);
   const mengirim = useRef(false);
   const ulangDiminta = useRef(false);
+  const jadwalkanAntrean = useRef<() => void>(null);
   const segarkan = useEffectEvent((milik: string) => {
     if (milik === akun) hasil.segarkan();
   });
 
+  const mulaiKirim = useCallback(() => {
+    if (mengirim.current) return false;
+    mengirim.current = true;
+    setAntreanSibuk(true);
+    return true;
+  },[]);
   const akhiriKirim = useCallback(() => {
-    mengirim.current=false;
+    mengirim.current = false;
+    setAntreanSibuk(false);
     if (ulangDiminta.current) {
       ulangDiminta.current=false;
       if (navigator.onLine) setVersiAntrean((versi) => versi+1);
@@ -208,8 +217,7 @@ export default function LayarCheckPoint() {
 
   const ulangAntrean = useCallback(async (milik: string) => {
     if (!milik) return false;
-    if (mengirim.current) { ulangDiminta.current=true; return false; }
-    mengirim.current=true;
+    if (!mulaiKirim()) { ulangDiminta.current=true; return false; }
     try {
       const daftar = await bacaAntrean(milik);
       let terkirim=0;
@@ -231,7 +239,7 @@ export default function LayarCheckPoint() {
       return perluSegar;
     } catch { setGalat("Antrean di perangkat belum bisa dibuka."); return false; }
     finally { akhiriKirim(); }
-  },[akhiriKirim,kirim]);
+  },[akhiriKirim,kirim,mulaiKirim]);
 
   useEffect(() => {
     let aktif=true;
@@ -255,11 +263,28 @@ export default function LayarCheckPoint() {
 
   useEffect(() => {
     if (!akun || !data?.boleh_catat) return;
-    const timer = window.setTimeout(() => {
-      // Jawaban kiriman yang sedang berjalan tetap berlaku saat koneksi berubah.
-      void ulangAntrean(akun).then((perluSegar) => { if (perluSegar) segarkan(akun); });
-    },0);
-    return () => window.clearTimeout(timer);
+    let aktif = true;
+    let timer: number | undefined;
+    jadwalkanAntrean.current = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        void ulangAntrean(akun).then(async (perluSegar) => {
+          if (!aktif || !perluSegar) return;
+          const { data: sesi } = await db().auth.getSession();
+          if (aktif && sesi.session?.user.id === akun) segarkan(akun);
+        });
+      },0);
+    };
+    return () => {
+      aktif = false;
+      window.clearTimeout(timer);
+      jadwalkanAntrean.current = null;
+    };
+  },[akun,data?.boleh_catat,ulangAntrean]);
+
+  useEffect(() => {
+    // Perubahan koneksi mengganti timer, tetapi tidak membatalkan jawaban kiriman berjalan.
+    jadwalkanAntrean.current?.();
   },[akun,data?.boleh_catat,terhubung,ulangAntrean,versiAntrean]);
 
   if (!data) return <section className={formHalaman}>
@@ -309,12 +334,11 @@ export default function LayarCheckPoint() {
     <TombolAksi aksi="tambah" disabled={sibuk} onClick={() => pilihTujuan(belumLuar[0].id)}>Catat di luar jadwal</TombolAksi>;
   async function simpan() {
     if (!foto || !akun || !tempat || kendala || sibuk) return;
-    if (mengirim.current) {
+    // Sisihkan giliran sampai GPS dan dialog alasan selesai, termasuk bila koneksi kembali.
+    if (!mulaiKirim()) {
       // Isian tetap di layar; jangan diam saja supaya pengguna tahu harus mencoba lagi.
       setGalat("Antrean perangkat sedang dikirim. Coba lagi sebentar."); return;
     }
-    // Sisihkan giliran sampai GPS dan dialog alasan selesai, termasuk bila koneksi kembali.
-    mengirim.current = true;
     const waktuHP = Date.now();
     setSibuk(true);
     setGalat(""); setPesan("");
@@ -386,10 +410,9 @@ export default function LayarCheckPoint() {
               {item.galatAturan && <p className="text-warning-foreground">{item.galatAturan}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
-            {item.galatAturan && <TombolAksi aksi="ubah" disabled={sibuk} onClick={() => setEditAntrean(item)}>Ubah keterangan</TombolAksi>}
-            <TombolAksi aksi="batal" disabled={sibuk} onClick={async () => {
-              if (mengirim.current) return;
-              mengirim.current=true;
+            {item.galatAturan && <TombolAksi aksi="ubah" disabled={sibuk || antreanSibuk} onClick={() => setEditAntrean(item)}>Ubah keterangan</TombolAksi>}
+            <TombolAksi aksi="batal" disabled={sibuk || antreanSibuk} onClick={async () => {
+              if (!mulaiKirim()) return;
               try { await hapusAntrean(akun,item.id); setAntrean(await bacaAntrean(akun)); }
               catch { setGalat("Catatan antrean belum bisa dihapus."); }
               finally { akhiriKirim(); }
@@ -398,7 +421,8 @@ export default function LayarCheckPoint() {
           </li>;
         })}
       </ul>
-      <TombolAksi aksi="simpan" disabled={!terhubung || sibuk || antreanBelumTercatat.every((item) => !!item.galatAturan)} onClick={async () => {
+      <TombolAksi aksi="simpan" disabled={!terhubung || sibuk || antreanSibuk || antreanBelumTercatat.every((item) => !!item.galatAturan)} onClick={async () => {
+        if (mengirim.current) return;
         setGalat(""); setSibuk(true);
         try { await ulangAntrean(akun); hasil.segarkan(); } finally { setSibuk(false); }
       }}>Kirim antrean</TombolAksi>
@@ -420,9 +444,9 @@ export default function LayarCheckPoint() {
         </label>
         <DialogFooter>
           <TombolAksi aksi="batal" disabled={sibuk} onClick={() => setEditAntrean(undefined)}>Batal</TombolAksi>
-          <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={async () => {
-            if (mengirim.current) return;
-            setSibuk(true); setGalat(""); mengirim.current=true;
+          <TombolAksi aksi="simpan" utama disabled={sibuk || antreanSibuk} onClick={async () => {
+            if (!mulaiKirim()) return;
+            setSibuk(true); setGalat("");
             try {
               await simpanAntrean(akun,{...editAntrean,galatAturan:undefined});
               setAntrean(await bacaAntrean(akun));

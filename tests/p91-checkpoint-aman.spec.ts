@@ -208,6 +208,61 @@ test("penolakan duplikat dari antrean menyegarkan data server tanpa muat ulang",
   }
 });
 
+for (const keadaan of ["pindah layar", "ganti akun"]) {
+  test("jawaban antrean tidak menyegarkan Checkpoint setelah " + keadaan, async ({ page }) => {
+    const penolakan = "Checkpoint untuk lokasi ini sudah dicatat.";
+    const akun = await storagePeran("owner");
+    const sesi = akun.origins[0].localStorage[0];
+    const id = randomUUID();
+    let lepas!: () => void;
+    const tahan = new Promise<void>((resolve) => { lepas = resolve; });
+    let pembacaan = 0;
+    try {
+      await page.route(storage, (r) => r.fulfill({ json: { Key: "uji" } }));
+      await page.route(catat, async (r) => {
+        await tahan;
+        await r.fulfill({ json: { penolakan } });
+      });
+      await buka(page);
+      await page.route(hari, (r) => {
+        pembacaan++;
+        return r.fulfill({ json: { ...dataHari, catatan: [] } });
+      });
+      await online(page, false);
+      await taruhAntrean(page, JSON.parse(sesi.value).user.id, id, "03");
+      await Promise.all([page.waitForRequest(catat), online(page, true)]);
+
+      if (keadaan === "pindah layar") {
+        await page.getByRole("link", { name: "Atur rute", exact: true }).click();
+        await expect(page.getByRole("heading", { name: "Atur rute" })).toBeVisible();
+      } else {
+        const akunBaru = await storagePeran("manager");
+        // Supabase membaca sesi baru dari penyimpanan yang dipakai bersama oleh tab.
+        await page.evaluate(({ name, value }) => localStorage.setItem(name, value), akunBaru.origins[0].localStorage[0]);
+      }
+      lepas();
+
+      // Jawaban sudah ditangani: penolakan tercatat pada salinan akun asal.
+      const milik = JSON.parse(sesi.value).user.id;
+      await expect.poll(() => page.evaluate(({ milik, id }) => new Promise<string | undefined>((resolve, reject) => {
+        const buka = indexedDB.open("ssn-antrean-checkpoint", 1);
+        buka.onerror = () => reject(buka.error);
+        buka.onsuccess = () => {
+          const db = buka.result;
+          const tx = db.transaction("checkpoint");
+          const baca = tx.objectStore("checkpoint").get([milik, id]);
+          tx.oncomplete = () => { db.close(); resolve(baca.result?.galatAturan); };
+          tx.onerror = () => { db.close(); reject(tx.error); };
+        };
+      }), { milik, id })).toBe(penolakan);
+      await page.evaluate(() => new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+      expect(pembacaan).toBe(0);
+    } finally {
+      lepas();
+    }
+  });
+}
+
 test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", async ({ browser }, info) => {
   const akun = await storagePeran("owner");
   const sesi = JSON.parse(akun.origins[0].localStorage[0].value);
@@ -249,5 +304,64 @@ test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", asy
   } finally {
     lepas();
     await page.context().close();
+  }
+});
+
+test("aksi tulis antrean nonaktif selama giliran kirim berjalan", async ({ page }) => {
+  const akun = await storagePeran("owner");
+  const milik = JSON.parse(akun.origins[0].localStorage[0].value).user.id;
+  const ditolak = randomUUID();
+  const tertahan = randomUUID();
+  let lepas!: () => void;
+  const tahan = new Promise<void>((resolve) => { lepas = resolve; });
+  const kiriman: { id: string; keterangan: string }[] = [];
+  try {
+    await page.route(storage, (r) => r.fulfill({ json: { Key: "uji" } }));
+    await page.route(catat, async (r) => {
+      const data = r.request().postDataJSON().data;
+      kiriman.push(data);
+      if (data.id === tertahan) await tahan;
+      if (data.id === ditolak && data.keterangan === "Antrean lama") {
+        await r.fulfill({ json: { penolakan: "Checkpoint untuk lokasi ini sudah dicatat." } });
+      } else {
+        await r.fulfill({ json: { id: data.id } });
+      }
+    });
+    await buka(page);
+    const offline = page.getByText("Offline · catatan akan masuk antrean perangkat.", { exact: true });
+    await online(page, false);
+    await expect(offline).toBeVisible();
+    await taruhAntrean(page, milik, ditolak, "01");
+    await online(page, true);
+    const ubah = page.getByRole("button", { name: "Ubah keterangan", exact: true });
+    await expect(ubah).toBeEnabled();
+
+    await online(page, false);
+    await expect(offline).toBeVisible();
+    await taruhAntrean(page, milik, tertahan, "03");
+    await ubah.click();
+    const dialog = page.getByRole("dialog", { name: "Ubah keterangan CheckPoint" });
+    const simpan = dialog.getByRole("button", { name: "Simpan", exact: true });
+    const buang = page.getByRole("listitem", { includeHidden: true })
+      .filter({ hasText: "Checkpoint untuk lokasi ini sudah dicatat." })
+      .getByRole("button", { name: "Buang dari antrean", exact: true, includeHidden: true });
+    await dialog.getByRole("textbox", { name: "Keterangan" }).fill("Keterangan diperbarui");
+    await Promise.all([page.waitForRequest(catat), online(page, true)]);
+
+    await expect(simpan).toBeDisabled();
+    await expect(buang).toBeDisabled();
+    expect(kiriman.map((data) => data.id)).toEqual([ditolak, tertahan]);
+
+    lepas();
+    await expect(simpan).toBeEnabled();
+    await simpan.click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => kiriman).toMatchObject([
+      { id: ditolak, keterangan: "Antrean lama" },
+      { id: tertahan },
+      { id: ditolak, keterangan: "Keterangan diperbarui" },
+    ]);
+  } finally {
+    lepas();
   }
 });
