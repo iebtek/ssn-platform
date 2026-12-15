@@ -86,3 +86,11 @@ Pilihan lain (`PGOPTIONS` di CI plus syarat baru di migrasi 005600 dan 005603) d
 - Skrip baru `tests/p92-pengaman-gagal-dini.mjs` menjalankan tes utama dengan titik gagal itu, lalu memastikan: kode keluar bukan 0, galat yang tampil adalah galat awal (`tidak menunggu kunci periode`), tidak ada kata unhandled, job pg_cron aktif sama dengan sebelumnya, tanpa sisa fixture (Crew, Outlet, akun uji, undangan, audit akses, tarif), dan tanpa koneksi `p92-%` tersisa.
 - Penjaga proyek uji (`proyekUji`, `koneksiDockerLokal`) dipindah ke `tests/p92-docker-lokal.mjs` agar kedua skrip memakai penjaga yang sama; isinya tidak berubah.
 - CI menjalankan skrip baru sesudah tes P92 utama.
+
+## 9 · Revisi tinjauan ketiga: Baca harus bisa dipanggil sebagai service_role (blocker)
+
+**Masalah (kesalahan saya pada bagian 6).** `public.hrd_p92_baca` berjalan sebagai pemanggil, padahal bagian 6 membuatnya memanggil `hrd.p92_penulisan_sendiri()` yang hak eksekusinya dicabut dari `service_role`, dan `service_role` tidak punya `usage` pada skema `hrd`. Edge memanggil Baca sebagai `service_role`, jadi halaman Periode gaji akan gagal `permission denied for schema hrd` setiap kali bulan terbuka punya slip. Tes lolos karena dijalankan sebagai pemilik (psql admin dan pgTAP).
+
+**Perbaikan.** `public.hrd_p92_baca` menjadi `security definer` dengan `search_path=''`, sama seperti `hrd_p54_sumber` dan `hrd_p92_revisi`. Dipilih karena paling sempit: `service_role` tidak diberi akses skema `hrd` atau hak pada fungsi `hrd.*`. Pemeriksaan aktor tetap lewat `hrd_p54_sumber`. Hak publik tidak berubah: hanya `service_role` yang boleh mengeksekusi, `anon`, `authenticated`, dan `public` tidak. Perubahan hanya di migrasi 20261221009200.
+
+**Tes.** pgTAP memanggil Baca di bawah `set local role service_role` dan skrip `tests/p92-periode-gaji.mjs` memanggil Baca di sesi psql baru dengan `set local role service_role`, seperti Edge. Catatan penting: pada pgTAP panggilan `service_role` harus dilakukan sebelum panggilan pemilik mana pun dalam transaksi yang sama. Ekspresi plpgsql yang sudah dibangun oleh pemilik dipakai ulang tanpa pemeriksaan hak lagi, sehingga tes yang urutannya terbalik lolos padahal salah (saya sempat mengalaminya).

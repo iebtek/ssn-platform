@@ -2,7 +2,7 @@ begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 set local timezone='UTC';
-select plan(19);
+select plan(23);
 
 create function pg_temp.bulan() returns date language sql immutable as $$ select date '2011-01-01' $$;
 create function pg_temp.aktor() returns uuid language sql immutable as $$
@@ -49,6 +49,20 @@ create function pg_temp.panggilan(fungsi text) returns bigint language sql as $$
   where schemaname='hrd' and funcname=fungsi
 $$;
 
+-- Edge memanggil Baca sebagai service_role, bukan sebagai pemilik fungsi. Galat dikembalikan sebagai data
+-- agar kegagalan hak akses tampak sebagai tes gagal, bukan transaksi yang batal.
+create function pg_temp.baca_service(p_bulan date,p_aktor uuid) returns jsonb language plpgsql as $$
+declare
+  hasil jsonb;
+begin
+  set local role service_role;
+  hasil := public.hrd_p92_baca(p_bulan,p_aktor);
+  reset role;
+  return hasil;
+exception when others then
+  return jsonb_build_object('galat',sqlerrm);
+end $$;
+
 select pg_temp.panggilan('p48_sebab') as sebelum \gset
 select count(*) as hasil_hari from hrd.p48_hari('P92-T',pg_temp.bulan()+1) \gset
 select is(pg_temp.panggilan('p48_sebab')-:sebelum,1::bigint,
@@ -64,8 +78,15 @@ rollback to fungsi_p92;
 select public.hrd_p54_sumber(pg_temp.bulan(),pg_temp.aktor()) as sumber_p92 \gset
 select is(:'sumber_p92'::jsonb,:'sumber_main'::jsonb,
   'JSON Baca termasuk tanda dan overlay identik dengan main e6853424');
+-- Panggilan sebagai service_role harus lebih dulu dari panggilan pemilik mana pun dalam transaksi ini:
+-- ekspresi plpgsql yang sudah dibangun oleh pemilik dipakai ulang tanpa memeriksa hak lagi.
+select pg_temp.baca_service(pg_temp.bulan(),pg_temp.aktor()) as baca_service \gset
 select pg_temp.panggilan('p54_masukan') as sebelum \gset
 select public.hrd_p92_baca(pg_temp.bulan(),pg_temp.aktor()) as baca \gset
+select is(:'baca_service'::jsonb->>'galat',null,'Baca dapat dipanggil sebagai service_role seperti dari Edge');
+select is(:'baca_service'::jsonb->'data',:'baca'::jsonb->'data','Baca sebagai service_role mengembalikan data identik');
+select ok(:'baca_service'::jsonb#>>'{validasi,penulisan}' is not null,'Baca sebagai service_role membawa penghitung penulisan');
+select is(current_user::text,'postgres','Peran kembali ke pemilik sesudah Baca sebagai service_role');
 select is(:'baca'::jsonb->'data',:'sumber_main'::jsonb,
   'Pembungkus Baca baru menjaga kontrak lengkap main');
 select is(:'baca'::jsonb#>>'{data,sumber,temuan,perluDicek}','1','Temuan GPS tetap dihitung');

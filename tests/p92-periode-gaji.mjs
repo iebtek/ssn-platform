@@ -120,7 +120,8 @@ function koneksi() {
   };
 }
 function bacaP92(hari) {
-  return jsonSekali(kueriBaca("hrd_p92_baca", hari));
+  // Edge memanggil Baca sebagai service_role (bukan pemilik) di transaksi baru; tiru persis agar hak akses teruji.
+  return jsonSekali("begin; set local role service_role; " + kueriBaca("hrd_p92_baca", hari) + "; commit;");
 }
 function kueriBaca(fungsi, hari) {
   return "select 'P92_JSON:'||public." + fungsi + "(" + sql(hari) + "," + sql(aktor) + ")::text";

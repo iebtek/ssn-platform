@@ -92,3 +92,14 @@ Database lokal khusus `ssn-p92-test`.
 - **Regresi.** pgTAP P92 19 dari 19 lulus; `tests/p92-periode-gaji.mjs` lulus dua kali berturut-turut dari keadaan bersih; ESLint bersih untuk ketiga berkas uji.
 
 Belum terbukti: CI GitHub dengan langkah baru (belum ada nomor CI), serta suite pgTAP penuh (3.551 tes) pada putaran ini karena perubahan hanya di skrip uji dan satu fungsi baru; perlu CI untuk memastikan.
+
+## Revisi tinjauan ketiga: Baca sebagai service_role (blocker)
+
+Database lokal khusus `ssn-p92-test`.
+
+- **Gagal sebelum perbaikan (Baca sebagai pemanggil).** pgTAP: 3 dari 23 tes gagal (`permission denied for schema hrd`, data kosong, penghitung tidak ada). Skrip `tests/p92-periode-gaji.mjs` berhenti dengan galat yang sama pada Baca pertama, lalu pembersihan `finally` tetap memulihkan cron (9 dari 9) dan menghapus fixture.
+- **Lulus sesudah perbaikan.** pgTAP 23 dari 23; `tests/p92-periode-gaji.mjs` lulus; `tests/p92-pengaman-gagal-dini.mjs` lulus. Data Baca sebagai `service_role` identik dengan data Baca sebagai pemilik, dan penghitung penulisan terbawa.
+- **Hak akses diperiksa ulang.** `service_role` boleh mengeksekusi `hrd_p92_baca`; `anon`, `authenticated`, dan `public` tidak. `service_role` tetap tanpa eksekusi `hrd.p92_penulisan_sendiri()` dan tanpa `usage` skema `hrd`.
+- **Jebakan tes yang ditemukan.** Versi pertama tes ini lolos padahal salah karena panggilan pemilik mendahuluinya dalam transaksi yang sama (ekspresi yang sudah dibangun tidak memeriksa hak lagi). Urutannya kini diperbaiki dan dijelaskan di komentar tes.
+
+Belum terbukti: pemanggilan lewat PostgREST/Edge nyata (Edge Function lokal tidak dijalankan pada putaran ini); yang teruji adalah peran `service_role` di sesi psql baru, yaitu pemeriksaan hak yang sama di database.

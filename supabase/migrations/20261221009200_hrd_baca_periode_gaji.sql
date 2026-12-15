@@ -124,9 +124,11 @@ language sql stable set search_path='' as $$
 $$;
 revoke all on function hrd.p92_penulisan_sendiri() from public,anon,authenticated,service_role;
 
--- Kontrak Baca lama tetap utuh; konteks validasi hanya dikirim ke Edge.
+-- Kontrak Baca lama tetap utuh; konteks validasi hanya dikirim ke Edge. Security definer seperti hrd_p54_sumber
+-- dan hrd_p92_revisi: Edge memanggil sebagai service_role yang tidak punya akses skema hrd, jadi Baca tidak
+-- boleh memanggil fungsi hrd sebagai pemanggil. Pemeriksaan aktor tetap dilakukan hrd_p54_sumber.
 create or replace function public.hrd_p92_baca(p_bulan date,p_aktor uuid) returns jsonb
-language plpgsql stable set search_path='' as $$
+language plpgsql stable security definer set search_path='' as $$
 declare
   data jsonb := public.hrd_p54_sumber(p_bulan,p_aktor);
 begin
