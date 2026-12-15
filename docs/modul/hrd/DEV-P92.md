@@ -53,3 +53,13 @@ Bukti putaran tinjauan sebelumnya tersimpan di `/tmp/ssn-p92-review-path` yang m
 - Tes P92 lulus. Suite pgTAP pada proyek `ssn-p92-test` yang baru dan terisolasi lulus 3.551 tes di 91 berkas, termasuk seluruh P15; tiga tes handler Edge lulus. Langkah P92 di CI dipindah ke tepat setelah Supabase CI dibuat, sebelum pgTAP.
 
 Tidak ada perubahan kode produksi. Pengukuran waktu 60 Crew tidak diulang karena tidak ada perubahan fungsi produksi. CI remote, runner Linux, Staging, dan Production belum diverifikasi.
+
+## 6 · Revisi tinjauan kedua: penulisan di transaksi yang sama (temuan 1)
+
+**Masalah.** Jalur cepat `hrd.p92_revisi` memakai ulang hasil Baca bila `pg_current_snapshot()` sama. Pada REPEATABLE READ snapshot tetap sama walau transaksi itu sendiri menulis di antara Baca dan revisi, sehingga tanda usang lolos dan slip basi terbit.
+
+**Perbaikan.** Fungsi baru `hrd.p92_penulisan_sendiri()` menjumlah insert, update, dan delete milik transaksi berjalan (`pg_stat_get_xact_tuples_*`) pada tabel skema `hrd` dan `public`. Angkanya masuk konteks Baca sebagai `penulisan` dan dibandingkan lagi di revisi; beda berarti validasi jatuh ke pemeriksaan penuh seperti sebelumnya. Dipilih daripada sidik per tabel karena penulisan ke tabel mana pun yang memengaruhi tanda ikut tertangkap. Bila `track_counts` mati, hasilnya null dan validasi selalu jatuh ke pemeriksaan penuh (aman, hanya lebih lambat).
+
+**Jalur normal tidak berubah.** Tiap RPC dari Edge berjalan di transaksi sendiri, jadi hitungan di Baca dan di revisi sama-sama 0 dan jalur cepat tetap dipakai selama snapshot sama. Tes 11 pgTAP (satu panggilan sumber per Baca plus revisi) tetap lulus.
+
+Tidak ada migrasi yang sudah di `main` diubah; perubahan hanya di `20261221009200`. Hak fungsi baru dicabut dari semua peran.

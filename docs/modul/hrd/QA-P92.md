@@ -61,3 +61,12 @@ Bukti yang ada menunjukkan putaran review 15 Desember 13.16–13.28 memakai proy
 - **Regresi.** `node tests/p92-periode-gaji.mjs supabase_db_ssn-p92-test` lulus. pgTAP pada proyek lokal terisolasi bersih lulus **3.551 tes di 91 berkas, termasuk P15**; tiga tes handler Edge lulus. Supabase lokal khusus sudah dihentikan.
 
 Belum terbukti: CI GitHub setelah push, perilaku kontainer runner Linux, beban lebih dari 120 Crew, dan Staging. Tidak ada perubahan kode produksi; benchmark 60 Crew tidak diulang. Database uji harus dimulai bersih; bila cron sempat menambah baris sebelum pengaman berjalan, pengaman menolak dan proyek khusus perlu dibuat ulang.
+
+## Revisi tinjauan kedua: penulisan di transaksi yang sama (temuan 1)
+
+- **Tes konteks nyata (`supabase/tests/p92_baca_periode_gaji.test.sql`, 19 tes).** Baca dipanggil lewat `hrd_p92_baca`, lalu `hrd.p54_penyesuaian` ditulis di transaksi REPEATABLE READ yang sama, lalu `hrd_p92_revisi` dengan validasi asli dari Baca (bukan jsonb yang diedit tangan). Tes juga membuktikan prasyaratnya: snapshot tidak berubah oleh penulisan sendiri.
+- **Gagal sebelum perbaikan.** Pada migrasi HEAD `ecf1cff0` di database lokal khusus `ssn-p92-test`: 3 dari 19 tes gagal. Revisi mengembalikan slip versi 3 (seharusnya null), tidak ada pemeriksaan ulang (0 panggilan, seharusnya 1), dan `max(versi)` menjadi 3 (seharusnya 2).
+- **Lulus sesudah perbaikan.** 19 dari 19 tes lulus. Tes 11 membuktikan jalur cepat tetap dipakai (1 panggilan sumber) bila tidak ada penulisan di antara Baca dan revisi.
+- **Regresi.** `node tests/p92-periode-gaji.mjs supabase_db_ssn-p92-test` lulus (dua koneksi nyata, tutup, tutup aktif, pembanding main). Kesembilan job cron lokal aktif kembali sesudahnya.
+
+Belum terbukti: suite pgTAP penuh dan CI GitHub sesudah putaran ini, Staging, serta TRUNCATE di antara Baca dan revisi (tidak dihitung penghitung ini; tidak ada jalur aplikasi yang melakukannya).

@@ -2,7 +2,7 @@ begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 set local timezone='UTC';
-select plan(18);
+select plan(19);
 
 create function pg_temp.bulan() returns date language sql immutable as $$ select date '2011-01-01' $$;
 create function pg_temp.aktor() returns uuid language sql immutable as $$
@@ -76,13 +76,18 @@ select is(public.hrd_p92_revisi(pg_temp.bulan(),:'baca'::jsonb#>>'{data,tanda}',
 select is(pg_temp.panggilan('p54_masukan')-:sebelum,1::bigint,
   'Baca dengan revisi slip menggunakan sumber satu kali saat snapshot masih sama');
 
+-- Konteks asli dari Baca, lalu penulisan di transaksi yang sama. Pada REPEATABLE READ snapshot
+-- tidak berubah oleh penulisan sendiri, jadi snapshot saja tidak cukup untuk menolak slip usang.
+select public.hrd_p92_baca(pg_temp.bulan(),pg_temp.aktor()) as baca_bonus \gset
 insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus) values (pg_temp.bulan(),'P92-T',100);
+select is(:'baca_bonus'::jsonb#>>'{validasi,snapshot}',pg_current_snapshot()::text,
+  'Penulisan sendiri tidak mengubah snapshot REPEATABLE READ');
 select pg_temp.panggilan('p54_masukan') as sebelum \gset
-select is(public.hrd_p92_revisi(pg_temp.bulan(),:'baca'::jsonb#>>'{data,tanda}',
+select is(public.hrd_p92_revisi(pg_temp.bulan(),:'baca_bonus'::jsonb#>>'{data,tanda}',
     '{"P92-T":{"id":"P92-T","hasil":{"komponen":{"tf1":10,"tf2":40}}}}',
-    jsonb_set(:'baca'::jsonb->'validasi','{snapshot}','"snapshot-lama"')),null::jsonb,
-  'Bila snapshot berubah, tanda lama ditolak setelah sumber diperiksa ulang');
-select is(pg_temp.panggilan('p54_masukan')-:sebelum,1::bigint,'Snapshot berubah memicu satu pemeriksaan ulang');
+    :'baca_bonus'::jsonb->'validasi'),null::jsonb,
+  'Penulisan sendiri sesudah Baca menolak tanda usang walau snapshot sama');
+select is(pg_temp.panggilan('p54_masukan')-:sebelum,1::bigint,'Penulisan sendiri memicu satu pemeriksaan ulang');
 select is((select max(versi) from hrd.p54_slip_resmi where karyawan_id='P92-T'),2,'Tanda usang tidak menulis slip');
 
 -- Simulasikan penolakan yang mulai berlaku di antara kedua RPC pada snapshot yang sama.

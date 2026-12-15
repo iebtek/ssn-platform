@@ -108,6 +108,22 @@ language sql stable set search_path='' set jit=off as $$
   ) from batas
 $$;
 
+-- Snapshot REPEATABLE READ tidak berubah oleh penulisan di transaksi yang sama, jadi snapshot saja tidak
+-- menolak slip usang bila ada yang menulis di antara Baca dan revisi. Penghitung ini naik pada setiap
+-- insert, update, atau delete di skema hrd dan public oleh transaksi ini. Tiap RPC dari Edge memakai
+-- transaksi sendiri (hitungan 0), jadi jalur cepat antar-permintaan tidak berubah. Bila statistik transaksi
+-- mati hasilnya null, dan validasi jatuh ke pemeriksaan penuh.
+create function hrd.p92_penulisan_sendiri() returns text
+language sql stable set search_path='' as $$
+  select case when current_setting('track_counts')='on' then (
+    select coalesce(sum(pg_stat_get_xact_tuples_inserted(c.oid)+pg_stat_get_xact_tuples_updated(c.oid)
+      +pg_stat_get_xact_tuples_deleted(c.oid)),0)::text
+    from pg_class c
+    where c.relnamespace in ('hrd'::regnamespace,'public'::regnamespace) and c.relkind in ('r','p')
+  ) end
+$$;
+revoke all on function hrd.p92_penulisan_sendiri() from public,anon,authenticated,service_role;
+
 -- Kontrak Baca lama tetap utuh; konteks validasi hanya dikirim ke Edge.
 create or replace function public.hrd_p92_baca(p_bulan date,p_aktor uuid) returns jsonb
 language plpgsql stable set search_path='' as $$
@@ -117,7 +133,8 @@ begin
   return jsonb_build_object('data',data,'validasi',case
     when data->>'tanda' is not null and data#>'{overlay,slip}'<>'{}'::jsonb then
       jsonb_build_object('bulan',p_bulan,'tanda',data->>'tanda',
-        'snapshot',pg_current_snapshot()::text,'waktu',statement_timestamp())
+        'snapshot',pg_current_snapshot()::text,'waktu',statement_timestamp(),
+        'penulisan',hrd.p92_penulisan_sendiri())
     end);
 end $$;
 
@@ -136,6 +153,7 @@ begin
   if (case when (
     select p_validasi->>'bulan'=p_bulan::text and p_validasi->>'tanda'=p_tanda
       and p_validasi->>'snapshot'=pg_current_snapshot()::text
+      and p_validasi->>'penulisan'=hrd.p92_penulisan_sendiri()
       and dibaca<=sekarang
       and (dibaca at time zone 'Asia/Jakarta')::date=(sekarang at time zone 'Asia/Jakarta')::date
       and not exists (select from hrd.p48_putusan d
