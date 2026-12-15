@@ -1,0 +1,13 @@
+# DEV P95 · Baris bawaan migrasi P91 di tes P92
+
+## 1. Reproduksi di database baru
+
+Saya menerapkan semua migrasi dari `origin/main` yang tersedia saat reproduksi (`9ca64e03`) pada proyek Supabase lokal khusus `ssn-ck-jalur-1-p95`, sebelum mengubah tes. Proyek `ssn-p92-test` yang sudah aktif tetap utuh. Untuk menjalankan skrip P92 di proyek baru, pemuat modul sementara di luar repo menambahkan satu nama kontainer lokal. Pemeriksaan soket dan label Docker, pengaman data, serta alur tes berjalan dari skrip asli.
+
+Saya membandingkan hasil kueri P92 pada 144 tabel dengan seluruh kunci `barisBawaan`. Tabel berikut memuat semua selisih.
+
+| Tabel | Bawaan lama | Jumlah aktual |
+| --- | ---: | ---: |
+| `hrd.checkpoint_hanya_tiba` | 0 | 1 |
+
+Migrasi `20261221009107_hrd_checkpoint_hanya_tiba.sql:10` menambahkan baris itu. Skrip P92 asli keluar dengan kode 1 pada `pastikanBersih`, dengan `actual: [ [ 'hrd.checkpoint_hanya_tiba', 1 ] ]`.
