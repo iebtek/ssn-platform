@@ -1,5 +1,6 @@
 "use client";
 
+import { AksesKaryawanCrew } from "../akses-karyawan";
 import { Suspense, useState } from "react";
 import { Download } from "lucide-react";
 import { useSearchParams } from "next/navigation";
@@ -52,5 +53,5 @@ function DaftarPayslip() {
 }
 
 export default function PayslipSaya() {
-  return <Suspense fallback={null}><DaftarPayslip /></Suspense>;
+  return <AksesKaryawanCrew judul={judul} khususOwner><Suspense fallback={null}><DaftarPayslip /></Suspense></AksesKaryawanCrew>;
 }

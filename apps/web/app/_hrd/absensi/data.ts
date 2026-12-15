@@ -1,4 +1,5 @@
 import { db } from "@ssn/db";
+import { cekGalatKantorPusat } from "../../outlet/akses-absensi";
 import type { AlasanCepat, JenisAbsen, StatusLokasi } from "../../../../../packages/domain/src/hrd/absensi";
 
 export type PosisiAbsen = { lintang: number; bujur: number; akurasi: number };
@@ -43,8 +44,9 @@ function galatKiriman(status: number | undefined, pesan: string) {
   return status ? new GalatLayananAbsen(pesan) : new Error(pesan);
 }
 
-export async function bacaHariAbsen(): Promise<HariAbsen> {
+export async function bacaHariAbsen(periksaHO = false): Promise<HariAbsen> {
   const { data, error } = await db().rpc("hrd_absen_hari");
+  await cekGalatKantorPusat(error, periksaHO);
   if (error) throw new GalatAbsen("Data absen belum bisa dibuka.", error.code);
   return data as unknown as HariAbsen;
 }

@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { cekGalatKantorPusat, kodeKantorPusat, periksaKantorPusat } from "../akses-absensi";
+import { useAkses } from "../../masuk/sesi";
+import { Card } from "../../gaya/b/_ui/card";
+import { AksesKaryawanCrew } from "../akses-karyawan";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Clock3 } from "lucide-react";
 import { db } from "@ssn/db";
 import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
+import { IsiTabelKosong, judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { HARI_JADWAL } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
 import { jumlahHariMasuk } from "../../../../../packages/domain/src/hrd/jadwal";
@@ -21,14 +25,21 @@ type JadwalCrew = {
   anggota: { id: number; nama: string; jabatan: string; pola: string }[];
 };
 
-async function jadwalCrew() {
+async function jadwalCrew(periksaHO: boolean) {
   const hasil = await db().rpc("hrd_jadwal_crew", {});
+  await cekGalatKantorPusat(hasil.error, periksaHO);
   periksaRPCJadwal(hasil.error);
   return hasil.data as JadwalCrew & { outlet_lain?: JadwalCrew[] };
 }
 
 export default function JadwalCrewPage() {
-  const jadwal = useMuatDaftar(jadwalCrew);
+  return <AksesKaryawanCrew judul="Jadwal"><JadwalCrewLayar /></AksesKaryawanCrew>;
+}
+
+function JadwalCrewLayar() {
+  const periksaHO = periksaKantorPusat(useAkses());
+  const ambil = useCallback(() => jadwalCrew(periksaHO), [periksaHO]);
+  const jadwal = useMuatDaftar(ambil);
   const [halaman, setHalaman] = useState(1);
   const [pilihan, pilih] = useState("");
   const asal = jadwal.data;
@@ -55,6 +66,9 @@ export default function JadwalCrewPage() {
   </>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Jadwal</h1>
+    {jadwal.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+      judul="Jadwal tidak tersedia"
+      catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Jadwal di halaman ini hanya untuk tim Outlet dan Central Kitchen." /></Card> : <>
     {jadwal.galat && <GalatMuat galat={jadwal.galat} coba={jadwal.segarkan} ulangGalatBiasa />}
     {data && daftar.length > 1 ? <Tabs value={data.outlet_id} activationMode="manual"
       className="min-w-0" onValueChange={(nilai) => { pilih(nilai); setHalaman(1); }}>
@@ -67,5 +81,6 @@ export default function JadwalCrewPage() {
       </div>
       <TabsContent value={data.outlet_id} className="flex min-w-0 flex-col gap-4">{tabel}</TabsContent>
     </Tabs> : tabel}
+    </>}
   </section>;
 }

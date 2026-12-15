@@ -657,21 +657,25 @@ test("SQL aksi HRD dan pulang Crew bersamaan hanya menutup shift sekali", async 
 test("Menu gabungan menjaga akses Jadwal P49 dan Freelance P51 per peran", ({}, info) => {
   test.skip(info.project.name !== "chromium-360", "Menguji daftar rute yang dipakai semua browser.");
   const kasus = [
-    ["crew", ["/outlet/jadwal/"], ["/outlet/freelance/"]],
-    ["owner", ["/head-office/freelance/", "/head-office/jadwal/"], []],
-    ["manager", ["/head-office/freelance/", "/head-office/jadwal/"], []],
-    ["hrd", ["/head-office/freelance/", "/head-office/jadwal/"], []],
-    ["finance", [], []],
-    ["inventory", [], []],
-    ["logistik", [], []],
-    ["purchasing", [], []],
+    ["crew", true, ["/outlet/jadwal/"], ["/outlet/freelance/"]],
+    ["owner", true, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], []],
+    ["owner", false, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], []],
+    ["manager", true, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], []],
+    ["manager", false, ["/head-office/freelance/", "/head-office/jadwal/"], []],
+    ["hrd", true, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], []],
+    ["hrd", false, ["/head-office/freelance/", "/head-office/jadwal/"], []],
+    ["finance", true, [], []],
+    ["inventory", true, [], []],
+    ["logistik", true, [], []],
+    ["purchasing", true, [], []],
   ] as const;
-  for (const [peran, menu, pintasan] of kasus) {
-    const area = areaPeran(peran, true);
+  for (const [peran, tertaut, menu, pintasan] of kasus) {
+    const area = areaPeran(peran, tertaut);
+    const label = peran + (tertaut ? " tertaut" : " tanpa tautan");
     const rute = (sertakanPintasan: boolean) => area
       .flatMap((ruang) => menuItems(ruang, sertakanPintasan).map(({ path }) => path))
       .filter((path) => /\/(jadwal|freelance)\/$/.test(path)).sort();
-    expect(rute(false), peran + " · menu").toEqual([...menu]);
-    expect(rute(true), peran + " · rute yang diizinkan").toEqual([...menu, ...pintasan].sort());
+    expect(rute(false), label + " · menu").toEqual([...menu]);
+    expect(rute(true), label + " · rute yang diizinkan").toEqual([...menu, ...pintasan].sort());
   }
 });
