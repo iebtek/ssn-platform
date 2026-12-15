@@ -89,7 +89,7 @@ test("Pembayaran Supplier dan Pengaturan Wallet menampilkan peringatan putus", a
   await expect(page.getByRole("status").filter({ hasText: "Sambungan Wallet terputus sejak" })).toBeVisible();
   await gambar(page, info, "pembayaran-supplier");
   await page.getByRole("link", { name: /Cara menyambungkan/ }).click();
-  await expect(page).toHaveURL(new RegExp(wallet + "$"));
+  await expect(page).toHaveURL(new RegExp(wallet + "#sambungan$"));
   await expect(page.getByRole("status").filter({ hasText: "Sambungan Wallet terputus sejak" })).toBeVisible();
   await expect(page.getByLabel("Token Wallet", { exact: true })).toHaveValue("");
   await gambar(page, info, "13-pengaturan");

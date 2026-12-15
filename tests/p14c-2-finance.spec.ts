@@ -142,7 +142,7 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
   await expect(akun).toBeChecked();
   await bandingTema(page, info, 13);
   await akun.click();
-  await page.getByRole("form", { name: "Sambungan" }).getByRole("button", { name: "Simpan" }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).last().click();
   await expect(page.getByText("Pengaturan Wallet tersimpan.")).toBeVisible();
   pengaturan = { ...pengaturan, status: "tersambung", ada_token: true };
   await page.reload();

@@ -2,12 +2,11 @@
 
 import { useEffect, useEffectEvent, useState } from "react";
 import { Switch } from "@ssn/ui/components/switch";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
 } from "@ssn/ui/components/alert-dialog";
-import { BilahFilter } from "../central-kitchen/_bersama/bilah-filter";
 import { ProductFilter } from "../central-kitchen/_bersama/filter";
 import { Status } from "../central-kitchen/_bersama/status";
 import { TabelCK } from "../central-kitchen/_bersama/tabel";
@@ -60,33 +59,39 @@ const langkah = [
   "Pembayaran tertunda dikirim otomatis. Periksa hasilnya di Laporan Pembayaran.",
 ];
 
-function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWallet[] }; segarkan: () => void }) {
-  const [pilihan, aturPilihan] = useState<string[]>();
-  const akun = pilihan ?? data.akun.filter((a) => a.diizinkan).map((a) => a.id);
-  const akunOutlet = data.outlet.map((o) => o.akun);
+type DataWallet = Awaited<ReturnType<typeof muat>>;
+type PropertiForm = {
+  data: DataWallet;
+  sibuk: boolean;
+  simpanPengaturan: (aksi: () => Promise<void>) => Promise<void>;
+};
+
+function akunDiizinkan(data: Pengaturan) {
+  return data.akun.filter((akun) => akun.diizinkan).map((akun) => akun.id);
+}
+
+function FormWallet({ data, sibuk, simpanPengaturan }: PropertiForm) {
   const [konfirmasiPutus, aturKonfirmasiPutus] = useState(false);
-  const [sibuk, aturSibuk] = useState(false);
   const [pesan, aturPesan] = useState("");
   const [galat, aturGalat] = useState("");
   async function simpan(aksi: "simpan" | "putuskan", form?: HTMLFormElement) {
     const token = form ? String(new FormData(form).get("token") ?? "").trim() : "";
     if (sibuk) return;
-    aturSibuk(true);
     aturPesan("");
     aturGalat("");
     try {
-      await rpcPembayaran("hrd_m2_wallet_simpan", { aksi, akun, ...(token ? { token } : {}) });
+      await simpanPengaturan(() => rpcPembayaran<void>("hrd_m2_wallet_simpan", {
+        aksi, akun: akunDiizinkan(data), ...(token ? { token } : {}),
+      }));
       form?.reset();
-      aturPilihan(undefined);
       aturKonfirmasiPutus(false);
       aturPesan(aksi === "simpan" ? "Pengaturan Wallet tersimpan." : "Sambungan Wallet diputuskan.");
-      segarkan();
     } catch (e) {
       const pesan = e instanceof Error ? e.message : "";
       aturGalat(["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid.",
         "Pilih akun outlet yang tersedia dan terpisah dari akun supplier.", "Tiap outlet harus memakai akun Wallet yang berbeda."].includes(pesan)
         ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi.");
-    } finally { aturSibuk(false); }
+    }
   }
   return <Card id="sambungan" className={kartuIsian}>
     <h2 className="font-semibold">Sambungan</h2>
@@ -108,14 +113,6 @@ function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWal
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />
         </Isian>
         <p className="text-sm text-muted-foreground">Token yang sudah disimpan bisa diganti atau diputuskan.</p>
-        <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
-        <div className="grid gap-2">
-          {data.akun.filter((a) => !akunOutlet.includes(a.id)).map((a) => <label key={a.id} className="inline-flex w-fit items-center gap-2 py-1">
-            <Switch aria-label={a.nama} checked={akun.includes(a.id)} disabled={sibuk}
-              onCheckedChange={(pilih) => aturPilihan(pilih ? [...akun, a.id] : akun.filter((id) => id !== a.id))} />{a.nama}
-          </label>)}
-        </div>
-        <p className="text-sm text-muted-foreground">Hanya akun yang aktif di sini muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
         {pesan && <PesanInduk>{pesan}</PesanInduk>}
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
         <div className="flex flex-wrap gap-2">
@@ -146,51 +143,67 @@ function FormWallet({ data, segarkan }: { data: Pengaturan & { outlet: OutletWal
     </div>
   </Card>;
 }
-const namaTab = {
-  supplier: "Kategori supplier",
-  outlet: "Akun transfer karyawan",
-  transfer: "Kategori transfer karyawan",
-};
 const namaTransfer: Record<string, string> = {
   gaji: "Gaji TF 1 / TF 2", freelance: "Freelance", seblak_berkah: "Seblak Berkah", kompensasi: "Kompensasi",
 };
+const tidakAda = "Tidak ada di Wallet";
+const keteranganAdmin = "Sama dengan transaksinya";
 
-function PengaturanTabel({ data, segarkan }: { data: Awaited<ReturnType<typeof muat>>; segarkan: () => void }) {
-  const [tab, pilihTab] = useState("supplier");
+function PengaturanTabel({ data, sibuk, simpanPengaturan }: PropertiForm) {
+  const [tab, pilihTab] = useState("akun");
   const [cari, aturCari] = useState("");
-  const [filter, aturFilter] = useState<string[]>([]);
+  const [filterJenis, aturJenis] = useState<string[]>([]);
+  const [filterKategori, aturKategori] = useState<string[]>([]);
   const [halaman, aturHalaman] = useState(1);
   const [ubahSupplier, aturSupplier] = useState<Record<string, string>>({});
   const [ubahTransfer, aturTransfer] = useState<Record<string, string>>({});
   const [ubahOutlet, aturOutlet] = useState<Record<string, string>>({});
-  const [sibuk, aturSibuk] = useState(false);
+  const [ubahAkun, aturAkun] = useState<string[]>();
   const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean }>();
+  const akun = ubahAkun ?? akunDiizinkan(data);
   const pemetaan = Object.fromEntries(data.outlet.map(({ outlet, akun }) => [outlet, ubahOutlet[outlet] ?? akun ?? ""]));
+  const akunOutlet = Object.values(pemetaan);
   const opsiKategori = data.kategori.pilihan.map(({ id, nama }) => ({ value: id, label: nama }));
   const kategoriAktif = (id: string | null) => opsiKategori.find(({ value }) => value === id);
-  const kategoriTampil = (r: KategoriTersimpan) => kategoriAktif(r.kategori_id)?.label ?? "Tidak ada di Wallet";
+  const adaUbahOutlet = Object.keys(ubahOutlet).length > 0;
+  const adaUbahSupplier = Object.keys(ubahSupplier).length > 0;
+  const adaUbahTransfer = Object.keys(ubahTransfer).length > 0;
+  const tabAkun = tab === "akun";
+  const adaPerubahan = tabAkun ? !!ubahAkun || adaUbahOutlet : adaUbahSupplier || adaUbahTransfer;
 
   async function simpanTab() {
-    if (sibuk) return;
-    aturSibuk(true);
+    if (sibuk || !adaPerubahan) return;
     aturPesan(undefined);
+    let supplierTersimpan = false;
     try {
-      if (tab === "outlet") {
-        await rpcPembayaran("hrd_m2_wallet_simpan", { aksi: "outlet", outlet: pemetaan });
-        aturOutlet({});
-      } else {
-        await rpcPembayaran("fin_simpan_kategori_wallet", { tab, perubahan: tab === "supplier" ? ubahSupplier : ubahTransfer });
-        if (tab === "supplier") aturSupplier({});
-        else aturTransfer({});
-      }
-      segarkan();
+      await simpanPengaturan(async () => {
+        if (tabAkun) {
+          await rpcPembayaran("hrd_m2_wallet_simpan", ubahAkun
+            ? { aksi: "simpan", akun, ...(adaUbahOutlet ? { outlet: pemetaan } : {}) }
+            : { aksi: "outlet", outlet: pemetaan });
+          aturAkun(undefined);
+          aturOutlet({});
+          return;
+        }
+        if (adaUbahSupplier) {
+          await rpcPembayaran("fin_simpan_kategori_wallet", { tab: "supplier", perubahan: ubahSupplier });
+          supplierTersimpan = true;
+          aturSupplier({});
+        }
+        if (adaUbahTransfer) {
+          await rpcPembayaran("fin_simpan_kategori_wallet", { tab: "transfer", perubahan: ubahTransfer });
+          aturTransfer({});
+        }
+      });
       aturPesan({ teks: "Pengaturan Wallet tersimpan." });
     } catch (error) {
       const teks = error instanceof Error ? error.message : "";
-      aturPesan({ teks: ["Pilih kategori yang masih tersedia di Wallet.", "Supplier sudah tidak aktif.",
-        "Pilih akun outlet yang tersedia dan terpisah dari akun supplier.", "Tiap outlet harus memakai akun Wallet yang berbeda."].includes(teks)
-        ? teks : "Pengaturan Wallet belum tersimpan. Coba lagi.", gagal: true });
-    } finally { aturSibuk(false); }
+      const galat = ["Pilih kategori yang masih tersedia di Wallet.", "Supplier sudah tidak aktif.",
+        "Pilih akun outlet yang tersedia dan terpisah dari akun supplier.", "Tiap outlet harus memakai akun Wallet yang berbeda.",
+        "Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal."].includes(teks)
+        ? teks : "Pengaturan Wallet belum tersimpan. Coba lagi.";
+      aturPesan({ teks: supplierTersimpan ? "Kategori supplier tersimpan. " + galat : galat, gagal: true });
+    }
   }
 
   function pilihanKategori(label: string, r: KategoriTersimpan, nilai: string | undefined, ubah: (id: string) => void) {
@@ -200,67 +213,103 @@ function PengaturanTabel({ data, segarkan }: { data: Awaited<ReturnType<typeof m
     const opsi = kategoriAktif(idTersimpan) ? opsiKategori : [{ value: idTersimpan, label: r.kategori_nama }, ...opsiKategori];
     return <div className={!tersedia ? "text-destructive" : undefined}>
       <Pilihan label={label} value={id} ubah={(pilih) => { if (kategoriAktif(pilih)) ubah(pilih); }} disabled={sibuk} opsi={opsi} />
-      {!tersedia && <span className="text-xs">Tidak ada di Wallet</span>}
+      {!tersedia && <span className="text-xs">{tidakAda}</span>}
     </div>;
   }
 
-  const supplier = data.kategori.supplier.filter((r) => r.nama.toLowerCase().includes(cari.trim().toLowerCase())
-    && (!filter.length || filter.includes(kategoriTampil(r))));
-  const perubahan = tab === "supplier" ? ubahSupplier : tab === "outlet" ? ubahOutlet : ubahTransfer;
+  const kategori = [
+    ...data.kategori.supplier.map((r) => ({
+      id: "supplier-" + r.id, nama: r.nama, jenis: "Supplier",
+      nilai: kategoriAktif(r.kategori_id)?.label ?? tidakAda,
+      lama: r.kategori_nama,
+      isi: pilihanKategori("Kategori Wallet " + r.nama, r, ubahSupplier[r.id],
+        (id) => aturSupplier((lama) => ({ ...lama, [r.id]: id }))),
+    })),
+    ...Object.entries(namaTransfer).flatMap(([jenis, nama]) => {
+      const r = data.kategori.transfer.find((item) => item.jenis === jenis);
+      return r ? [{
+        id: "transfer-" + jenis, nama, jenis: "Transfer karyawan",
+        nilai: kategoriAktif(r.kategori_id)?.label ?? tidakAda,
+        lama: r.kategori_nama,
+        isi: pilihanKategori("Kategori " + nama, r, ubahTransfer[jenis],
+          (id) => aturTransfer((lama) => ({ ...lama, [jenis]: id }))),
+      }] : [];
+    }),
+    { id: "transfer-admin", nama: "Biaya admin", jenis: "Transfer karyawan", nilai: keteranganAdmin, lama: "", isi: keteranganAdmin },
+  ];
+  const kata = cari.trim().toLocaleLowerCase("id-ID");
+  const hasilKategori = kategori.filter((r) =>
+    [r.nama, r.nilai, r.lama].some((teks) => teks.toLocaleLowerCase("id-ID").includes(kata))
+    && (!filterJenis.length || filterJenis.includes(r.jenis))
+    && (!filterKategori.length || filterKategori.includes(r.nilai)));
+  const navigasi = <TabsList aria-label="Tabel Wallet" variant="line">
+    <TabsTrigger value="akun" disabled={sibuk} className="after:bg-primary">Akun</TabsTrigger>
+    <TabsTrigger value="kategori" disabled={sibuk} className="after:bg-primary">Kategori</TabsTrigger>
+  </TabsList>;
+
   return <Card className={kartuIsian}>
     <Tabs value={tab} onValueChange={(nilai) => { pilihTab(nilai); aturPesan(undefined); }}>
-      {tab === "supplier" && <BilahFilter label="Pencarian dan filter Kategori supplier"
-        cari={<Input type="search" aria-label="Cari supplier" placeholder="Cari supplier…" value={cari}
-          onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
-        filter={<ProductFilter label="Kategori" values={[...new Set(data.kategori.supplier.map(kategoriTampil))].sort()}
-          selected={filter} onChange={(nilai) => { aturFilter(nilai); aturHalaman(1); }} />} kolom={null} />}
-      <div className="min-w-0 overflow-x-auto pb-2">
-        <TabsList aria-label="Tabel Wallet" variant="line">
-          {Object.entries(namaTab).map(([id, nama]) => <TabsTrigger key={id} value={id} disabled={sibuk} className="after:bg-primary">{nama}</TabsTrigger>)}
-        </TabsList>
-      </div>
-      <TabsContent value="supplier">
-        <TabelCK judul="Kategori per supplier" kolom={["Supplier", "Kategori Wallet"]} toolbar={null}
-          kosong={{ judul: "Belum ada supplier", catatan: "Kategori Wallet bisa diatur setelah supplier tercatat.",
-            reset: !!(cari.trim() || filter.length) && (() => { aturCari(""); aturFilter([]); aturHalaman(1); }) }}
-          page={halaman} setPage={aturHalaman} rows={supplier.map((r) => ({ id: r.id, sel: [
-            r.nama, pilihanKategori("Kategori Wallet " + r.nama, r, ubahSupplier[r.id],
-              (id) => aturSupplier({ ...ubahSupplier, [r.id]: id })),
-          ] }))} />
-      </TabsContent>
-      <TabsContent value="outlet">
-        <TabelCK judul="Akun transfer karyawan" kolom={["Outlet", "Dicatat keluar dari akun Wallet"]}
-          kosong={{ judul: "Belum ada Outlet", catatan: "Akun transfer bisa diatur setelah Outlet tercatat." }}
-          toolbar={null} page={1} setPage={() => {}} rows={data.outlet.map(({ outlet, nama }) => ({ id: outlet, sel: [
+      {tabAkun ? (
+        <TabelCK judul="Akun transfer karyawan" kolom={["Outlet", "Akun Wallet"]} toolbar={null}
+          tab={{ aktif: tab, navigasi, bungkusIsi: (isi) => <>
+            {isi}
+            <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
+            <div className="grid min-w-0 grid-cols-2 gap-2">
+              {data.akun.filter((a) => !akunOutlet.includes(a.id)).map((a) => (
+                <label key={a.id} className="inline-flex min-w-0 items-center gap-2 py-1">
+                  <Switch aria-label={a.nama} checked={akun.includes(a.id)} disabled={sibuk}
+                    onCheckedChange={(pilih) => aturAkun(pilih ? [...akun, a.id] : akun.filter((id) => id !== a.id))} />
+                  <span className="min-w-0 wrap-anywhere">{a.nama}</span>
+                </label>
+              ))}
+            </div>
+            <p className="text-sm text-muted-foreground">Hanya akun yang aktif di sini muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
+            <p className="text-sm text-muted-foreground">Tiap Outlet memakai akun berbeda yang terpisah dari akun supplier.</p>
+          </> }}
+          page={1} setPage={() => {}} rows={data.outlet.map(({ outlet, nama }) => ({ id: outlet, sel: [
             outlet + " · " + nama,
             <Pilihan key={outlet} label={"Wallet outlet " + outlet} value={pemetaan[outlet]} disabled={sibuk}
-              ubah={(akun) => aturOutlet({ ...ubahOutlet, [outlet]: akun })}
-              opsi={[{ value: "", label: "Belum dipilih" }, ...data.akun.filter((a) => !a.diizinkan &&
-                (!Object.values(pemetaan).includes(a.id) || pemetaan[outlet] === a.id)).map(({ id, nama }) => ({ value: id, label: nama }))]} />,
+              ubah={(nilai) => aturOutlet((lama) => ({ ...lama, [outlet]: nilai }))}
+              opsi={[{ value: "", label: "Belum dipilih" }, ...data.akun.filter((a) => !akun.includes(a.id)
+                && (!akunOutlet.includes(a.id) || pemetaan[outlet] === a.id)).map(({ id, nama }) => ({ value: id, label: nama }))]} />,
           ] }))} />
-        <p className="text-sm text-muted-foreground">Tiap Outlet memakai akun berbeda yang terpisah dari akun supplier.</p>
-      </TabsContent>
-      <TabsContent value="transfer">
-        <TabelCK judul="Kategori transfer karyawan" kolom={["Jenis transfer", "Kategori · subkategori"]}
-          toolbar={null} page={1} setPage={() => {}} rows={[
-            ...Object.keys(namaTransfer).flatMap((jenis) => {
-              const r = data.kategori.transfer.find((kategori) => kategori.jenis === jenis);
-              return r ? [{ id: jenis, sel: [namaTransfer[jenis], pilihanKategori("Kategori " + namaTransfer[jenis], r,
-                ubahTransfer[jenis], (id) => aturTransfer({ ...ubahTransfer, [jenis]: id }))] }] : [];
-            }),
-            { id: "admin", sel: ["Biaya admin", "Sama dengan transaksinya"] },
-          ]} />
-      </TabsContent>
+      ) : (
+        <TabelCK judul="Kategori Wallet" kolom={["Supplier / jenis transfer", "Jenis", "Kategori Wallet"]}
+          tab={{ aktif: tab, navigasi }}
+          cari={<Input type="search" aria-label="Cari supplier atau jenis transfer" placeholder="Cari supplier atau jenis transfer…"
+            value={cari} onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
+          toolbar={<>
+            <ProductFilter label="Jenis" values={["Supplier", "Transfer karyawan"]} selected={filterJenis}
+              onChange={(nilai) => { aturJenis(nilai); aturHalaman(1); }} />
+            <ProductFilter label="Kategori" values={[...new Set(kategori.map((r) => r.nilai))].sort()} selected={filterKategori}
+              onChange={(nilai) => { aturKategori(nilai); aturHalaman(1); }} />
+          </>}
+          page={halaman} setPage={aturHalaman}
+          rows={hasilKategori.map((r) => ({ id: r.id, sel: [r.nama, r.jenis, r.isi] }))}
+          kosong={{ judul: "Tidak ada kategori yang cocok", reset: !!(cari || filterJenis.length || filterKategori.length) && (() => {
+            aturCari(""); aturJenis([]); aturKategori([]); aturHalaman(1);
+          }) }} />
+      )}
     </Tabs>
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
     <div className="flex justify-end">
-      <TombolAksi aksi="simpan" disabled={sibuk || !Object.keys(perubahan).length} onClick={() => void simpanTab()}>Simpan</TombolAksi>
+      <TombolAksi aksi="simpan" disabled={sibuk || !adaPerubahan} onClick={() => void simpanTab()}>Simpan</TombolAksi>
     </div>
   </Card>;
 }
 
 function WalletOwner() {
   const hasil = useMuatDaftar(muat);
+  const [menyimpan, aturMenyimpan] = useState(false);
+  async function simpanPengaturan(aksi: () => Promise<void>) {
+    aturMenyimpan(true);
+    try { await aksi(); }
+    finally {
+      hasil.segarkan();
+      aturMenyimpan(false);
+    }
+  }
+  const sibuk = menyimpan || hasil.menyegarkan;
   const segarkanStatus = useEffectEvent(() => {
     if (document.visibilityState === "visible") hasil.segarkan();
   });
@@ -272,8 +321,8 @@ function WalletOwner() {
     <header><h1 className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
     {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} menunggu={hasil.data.menunggu} />}
     {hasil.galat && <GalatMuat galat="Pengaturan Wallet belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
-    {hasil.data ? <><FormWallet data={hasil.data} segarkan={hasil.segarkan} />
-      <PengaturanTabel data={hasil.data} segarkan={hasil.segarkan} /></> : !hasil.galat && <GarisMemuat />}
+    {hasil.data ? <><FormWallet data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan} />
+      <PengaturanTabel data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan} /></> : !hasil.galat && <GarisMemuat />}
   </section>;
 }
 
