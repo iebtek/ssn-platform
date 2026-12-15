@@ -30,7 +30,8 @@
 | Kalender efektif | pgTAP memeriksa rute reguler 22 Des, pengecualian Tidak jalan/Diganti, tambahan dengan outlet, hari bukan rute, dan jadwal kosong. Playwright menguji pesan di pemilih tanggal serta penolakan Simpan saat opsi di layar sudah usang. |
 | Otomatis dan Manual | Playwright menguji kedua pilihan di form serta pengiriman Otomatis tanpa tanggal pilihan. SQL memeriksa Draf belum membuat tugas, Final menghasilkan satu tugas dan JSON PO lama tetap terbaca. |
 | Tertunda dan Terlewat | Tes memakai PO sintetis yang tanggal tugasnya dimundurkan. PO Otomatis muncul lagi dengan tanggal efektif dan label asal. PO Manual lama tampil Terlewat. pgTAP membuktikan tugas Tertunda tetap muncul walau rute berikutnya belum tersedia dan PO Void tidak bergeser. |
-| Jadwalkan ulang dan akses | Playwright membuka PO dari Checkpoint, memilih Otomatis, dan melihat satu pesan berhasil. pgTAP membuktikan RPC menolak Purchasing lain, daftar menyembunyikan aksi bagi Logistik, percobaan yang ditolak tetap Tidak terambil, penjadwalan ulang setelah Tolak harus Manual, dan bukti lama hanya bisa dibaca peran terkait. |
+| Jadwalkan ulang dan akses | Playwright membuka PO dari Checkpoint, memilih Otomatis, dan melihat satu pesan berhasil. pgTAP membuktikan RPC menolak Purchasing lain, daftar menyembunyikan aksi bagi Logistik, penolakan pada PO Manual tetap Tidak terambil dengan pilihan tanggal Manual, dan bukti lama hanya bisa dibaca peran terkait. |
+| Keputusan Owner B | Dua penolakan pada PO Otomatis memindahkan tugas yang sama dua kali. Rincian PO dan Checkpoint menunjukkan kedua tanggal percobaan serta peran penolak. SQL menguji penolakan dari dialog lama, kondisi rute kosong, pemulihan rute, Terima, dan hak bukti. |
 | Tabel bersama dan pagination | Data 25 baris menyembunyikan pagination. Data 26 dan 117 masing-masing punya 2 dan 5 halaman. Tes membuka halaman terakhir dan memeriksa sisa 1 dan 17 baris. Saat pagination tampil, ukurannya tetap di dalam layar dengan jarak bawah minimal 16 px. Pada 360 px, label Tertunda diperiksa terhadap dua ikon aksi agar tidak tertutup. |
 
 ### Bukti visual terang
@@ -40,6 +41,8 @@
 | PO Manual | [HP](qa-screenshot/p98/po-manual-360.png) | [Laptop](qa-screenshot/p98/po-manual-1280.png) |
 | PO Otomatis | [HP](qa-screenshot/p98/po-otomatis-360.png) | [Laptop](qa-screenshot/p98/po-otomatis-1280.png) |
 | Tertunda dan Terlewat di Catat | [HP](qa-screenshot/p98/ambil-status-360.png) | [Laptop](qa-screenshot/p98/ambil-status-1280.png) |
+| Dua percobaan di rincian PO | [HP](qa-screenshot/p98/po-riwayat-ditolak-360.png) | [Laptop](qa-screenshot/p98/po-riwayat-ditolak-1280.png) |
+| Dua percobaan di rincian Checkpoint | [HP](qa-screenshot/p98/checkpoint-riwayat-ditolak-360.png) | [Laptop](qa-screenshot/p98/checkpoint-riwayat-ditolak-1280.png) |
 | Jadwalkan ulang | [HP](qa-screenshot/p98/po-jadwalkan-ulang-360.png) | [Laptop](qa-screenshot/p98/po-jadwalkan-ulang-1280.png) |
 | 25 tugas | [HP](qa-screenshot/p98/ambil-pagination-25-360.png) | [Laptop](qa-screenshot/p98/ambil-pagination-25-1280.png) |
 | 26 tugas | [HP](qa-screenshot/p98/ambil-pagination-26-360.png) | [Laptop](qa-screenshot/p98/ambil-pagination-26-1280.png) |
@@ -50,17 +53,20 @@
 | Tes | Sebelum migrasi terkait | Sesudah |
 | --- | --- | --- |
 | [Rute efektif P98](../../../supabase/tests/p98_rute_efektif.test.sql) | 8 gagal dari 10 | 10/10 lulus |
-| [Jadwal PO P98](../../../supabase/tests/p98_jadwal_po.test.sql) | 17 gagal dari 23 pemeriksaan awal | 31/31 lulus, termasuk 8 pemeriksaan lanjutan |
+| Tahap 2 awal · [Jadwal PO P98](../../../supabase/tests/p98_jadwal_po.test.sql) | 17 gagal dari 23 pemeriksaan awal | 31/31 lulus, termasuk 8 pemeriksaan lanjutan |
+| [Keputusan B](../../../supabase/tests/p98_jadwal_po.test.sql), pengganti skenario A | 10 gagal sebelum tes berhenti: tugas versi A tidak bisa menerima percobaan kedua | 50/50 lulus |
 | [Diagnosis tanggal P98](../../../supabase/tests/p98_tanggal_ambil.test.sql), P38 PO/Faktur dan Ambil barang, P91 bukti dan riwayat | Pemeriksaan regresi | 129/129 lulus |
 
 Satu regresi awal menangkap batasan mode yang sempat menolak baris Faktur tanpa PO. Pemeriksaan kemudian memastikan baris lama tanpa mode sah. Fixture P38 Ambil barang dijalankan ulang dengan pengecualian tanggal lama pada jalur lokal diabaikan dalam transaksi yang dibatalkan. Regresi itu menguji status dan pelaporan Faktur lama seperti biasa.
 
+Total putaran keputusan B **193 pemeriksaan SQL lulus**. Empat pemeriksaan lokal tambahan memutar ulang bagian migrasi B dalam transaksi dengan satu PO Otomatis yang ditolak pada versi A. Percobaan masuk antrean lagi dan keputusan, waktu, akun penolak, serta laporan lama tetap tersedia.
+
 ### Tes aplikasi
 
-- Playwright **45/45 lulus** pada versi tampilan akhir, 15 per proyek Chrome 360, Chrome 1280, dan WebKit 360. Empat berkas yang diuji adalah P98 tanggal, P98 jadwal PO, P38 pengambilan, dan P91 panel. Percobaan tambahan sebelum tes akhir sempat gagal saat hasil build lokal berganti di tengah pengujian. Ketiga proyek lulus saat dijalankan berurutan memakai build lokal yang sama. Pengaman Koreksi terakhir diuji langsung dengan pgTAP.
+- Putaran keputusan B mencatat **48/48 lulus**, 16 per proyek Chrome 360, Chrome 1280, dan WebKit 360. Berkas yang diuji adalah P98 tanggal, P98 jadwal PO, P38 pengambilan, dan P91 panel. Pengukuran pagination 25, 26, dan 117 dijalankan ulang pada ketiga proyek. Empat tangkapan baru memperlihatkan kedua percobaan di rincian.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Lint masih mencatat tiga peringatan di dokumen referensi lama.
 
 ### Belum terbukti
 
-- CI cabang Tahap 2 dan peninjau kedua menunggu setelah push. iPhone fisik dan login Google sungguhan belum diuji.
+- CI dan peninjau kedua untuk commit keputusan B menunggu setelah push. iPhone fisik dan login Google sungguhan belum diuji.
 - Penyebab persis kejadian Owner 22 Des 2026 perlu konfirmasi dari Atur rute. Seluruh pengujian di atas memakai Supabase lokal jalur 2, data dan akun sintetis.

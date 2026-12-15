@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { db } from "@ssn/db";
 import { Input } from "@ssn/ui/components/input";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
@@ -15,7 +15,7 @@ import { RentangTanggal } from "../../central-kitchen/_bersama/rentang-tanggal";
 import { Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import type { BarangAmbil } from "../../central-kitchen/faktur-pembelian/pengambilan";
+import { RiwayatPercobaanAmbil, type BarangAmbil, type PercobaanAmbil } from "../../central-kitchen/faktur-pembelian/pengambilan";
 import { bacaLokasiLogistik, BuktiLogistik, bucketFotoLogistik, unggahBuktiLogistik, type PosisiLogistik } from "../checkpoint/bukti";
 import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
 
@@ -42,6 +42,13 @@ function statusAmbil(nilai: string, asal?: string | null) {
     nilai.startsWith("Menunggu") || ["Perlu atur ulang","Tertunda"].includes(nilai) ? "Menunggu" : "Nonaktif";
   return <Status nilai={nilai === "Tertunda" && asal ? "Tertunda dari " + tanggalStatus.format(new Date(asal + "T00:00:00Z")) : nilai}
     varian={varian} />;
+}
+
+function RiwayatBarangAmbil({ id }: { id: string }) {
+  const ambil = useCallback(() => rpcLogistik<PercobaanAmbil[]>("hrd_percobaan_ambil",{ id }),[id]);
+  const hasil = useMuatDaftar(ambil);
+  if (hasil.galat) return <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />;
+  return <RiwayatPercobaanAmbil percobaan={hasil.data} />;
 }
 
 function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
@@ -146,6 +153,7 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
             {item.lintang !== null && item.bujur !== null && <><dt>Lokasi</dt><dd>{item.lintang}, {item.bujur}</dd></>}
           </dl>}
           {item.alasan_koreksi && <p className="break-words text-sm">Koreksi · {item.alasan_koreksi}</p>}
+          {item.po_id && <RiwayatBarangAmbil id={item.po_id} />}
           {item.foto && (tautan ? <a href={tautan} className="text-sm underline" target="_blank" rel="noreferrer">Buka foto bukti</a> :
             <TombolAksi aksi="lihat" onClick={async () => {
               const {data}=await db().storage.from(bucketFotoLogistik).createSignedUrl(item.foto!,60);

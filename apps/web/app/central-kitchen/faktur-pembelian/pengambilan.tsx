@@ -19,17 +19,22 @@ import { formatTanggal } from "../_bersama/isian";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { Pilihan } from "../_bersama/pilihan";
-import { Status } from "../_bersama/status";
+import { RiwayatStatus, Status } from "../_bersama/status";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 
 type ModeJadwal = "manual" | "otomatis";
 type JadwalAmbil = { mode?: ModeJadwal; tanggal: string };
 export type IsianAmbil = JadwalAmbil & { tujuan: string; alamat: string | null; catatan: string };
 export type BarangAmbil = { nama: string; jumlah: number; satuan: string };
+export type PercobaanAmbil = {
+  id: number | null; tanggal: string; waktu: string; hasil: string; status: string;
+  peran_penolak: "owner" | "purchasing" | null; ditolak: boolean;
+};
 type DokumenAmbil = Omit<IsianAmbil,"tanggal"> & {
+  percobaan?: PercobaanAmbil[];
   tanggal: string | null; tertunda_dari?: string | null; boleh_jadwal_ulang?: boolean;
   id: string; faktur_id: string | null; po_id: string | null; nomor: string; supplier: string | null; barang: BarangAmbil[];
-  status: string; perlu_dicek: boolean; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string;
+  status: string; perlu_dicek: boolean; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string | null;
   foto: string | null; lintang: number | null; bujur: number | null;
 };
 export type OpsiAmbil = {
@@ -210,7 +215,30 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
     {bacaSaja && opsi.pengambilan?.status === "Menunggu konfirmasi" && konfirmasi &&
       <TombolAksi aksi="setujui" onClick={konfirmasi}>Konfirmasi Tidak bisa diambil</TombolAksi>}
     {aturUlang}
+    {bacaSaja && <RiwayatPercobaanAmbil percobaan={opsi.pengambilan?.percobaan} />}
   </Card>;
+}
+
+export function RiwayatPercobaanAmbil({ percobaan }: { percobaan?: PercobaanAmbil[] }) {
+  if (!percobaan?.length) return null;
+  const baris = percobaan.map((laporan) => {
+    const penolak = laporan.peran_penolak === "owner" ? "Owner" :
+      laporan.peran_penolak === "purchasing" ? "Purchasing pembuat PO" : "";
+    const status = laporan.ditolak ? "Ditolak" : laporan.status === "Terambil" ? "Selesai" :
+      laporan.status === "Menunggu konfirmasi" ? "Menunggu" : laporan.status;
+    return {
+      id: laporan.id ?? "laporan-aktif",
+      waktu: laporan.waktu,
+      status,
+      catatan: [
+        laporan.hasil,
+        "Jadwal " + formatTanggal(laporan.tanggal),
+        laporan.ditolak && laporan.status,
+        penolak && "Ditolak oleh " + penolak,
+      ].filter(Boolean).join(" · "),
+    };
+  });
+  return <section aria-label="Riwayat percobaan pengambilan"><RiwayatStatus baris={baris} /></section>;
 }
 
 function PilihanModeJadwal({ mode, ubah, disabled }: {
@@ -283,7 +311,9 @@ export function KonfirmasiPengambilan({ data, tutup, selesai }: {
   async function putuskan(keputusan: "Terima" | "Tolak") {
     setGalat(""); setSibuk(true);
     try {
-      await rpcLogistik("hrd_konfirmasi_ambil",{ id:data.id,dari_po:!!data.po_id,keputusan });
+      await rpcLogistik("hrd_konfirmasi_ambil",{
+        id:data.id,dari_po:!!data.po_id,keputusan,dilaporkan_pada:data.dilaporkan_pada,
+      });
       selesai();
     } catch (e) { setGalat(pesanLogistik(e)); }
     finally { setSibuk(false); }
@@ -292,7 +322,9 @@ export function KonfirmasiPengambilan({ data, tutup, selesai }: {
     <DialogContent className="max-h-[85dvh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>Konfirmasi · {data.nomor}</DialogTitle>
-        <DialogDescription>Terima laporan atau tandai pengambilan gagal.</DialogDescription>
+        <DialogDescription>{data.mode === "otomatis"
+          ? "Jika laporan ditolak, pengambilan dijadwalkan lagi pada hari rute berikutnya."
+          : "Terima laporan atau tandai pengambilan gagal."}</DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <dt>Supplier</dt><dd>{data.supplier ?? "—"}</dd>
@@ -300,7 +332,7 @@ export function KonfirmasiPengambilan({ data, tutup, selesai }: {
         <dt>Alasan</dt><dd>{data.alasan || "—"}</dd>
         {data.alasan_lokasi && <><dt>Alasan lokasi</dt><dd className="break-words">{data.alasan_lokasi}</dd></>}
         <dt>Keterangan</dt><dd className="break-words">{data.keterangan || "—"}</dd>
-        <dt>Dilaporkan</dt><dd>{waktuWib.format(new Date(data.dilaporkan_pada))}</dd>
+        {data.dilaporkan_pada && <><dt>Dilaporkan</dt><dd>{waktuWib.format(new Date(data.dilaporkan_pada))}</dd></>}
         {data.lintang !== null && data.bujur !== null && <><dt>Lokasi</dt><dd>{data.lintang}, {data.bujur}</dd></>}
       </dl>
       {data.foto && (tautan ? <a href={tautan} target="_blank" rel="noreferrer" className="underline">Buka foto bukti</a> :

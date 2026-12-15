@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(31);
+select plan(50);
 
 create function pg_temp.uid(alias text) returns uuid language sql immutable as $$select md5('p98-jadwal-'||alias)::uuid$$;
 create function pg_temp.hari() returns date language sql stable as $$
@@ -100,28 +100,86 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('logistik')::text,true);
 select is((select hrd_lapor_ambil(jsonb_build_object('id',otomatis,'dari_po',true,'hasil','Tidak bisa diambil',
   'alasan','Supplier tutup','alasan_lokasi','GPS uji','foto_id',pg_temp.uid('foto'))) from fixture where otomatis is not null),
   'Menunggu konfirmasi','Laporan pada hari rute efektif tidak meminta konfirmasi di luar jadwal');
-select set_config('request.jwt.claim.sub',pg_temp.uid('buat')::text,true);
-select is((select hrd_konfirmasi_ambil(jsonb_build_object('id',otomatis,'dari_po',true,'keputusan','Tolak')) from fixture where otomatis is not null),
-  'Tidak terambil','Tolak mengikuti hasil P91');
 reset role;
-select is((select hrd.status_ambil(a,'Diterima',statement_timestamp()+interval '8 days')
-  from hrd.ambil_barang a, fixture where po_id=otomatis),'Tidak terambil','Tugas yang sudah dilaporkan tidak bergeser otomatis');
+create function pg_temp.putus_ambil(dok uuid, pilihan text, waktu timestamptz) returns text
+language sql as $$
+  select hrd_konfirmasi_ambil(jsonb_build_object('id',dok,'dari_po',true,'keputusan',pilihan,'dilaporkan_pada',waktu))
+$$;
+create function pg_temp.percobaan(dok uuid) returns jsonb
+language sql as $$ select hrd_pengambilan_po(jsonb_build_object('id',dok))#>'{pengambilan,percobaan}' $$;
+create temp table percobaan_uji (pertama timestamptz, kedua timestamptz);
+grant select on percobaan_uji to authenticated;
+insert into percobaan_uji(pertama)
+select dilaporkan_pada from hrd.ambil_barang a,fixture where a.po_id=otomatis;
 
 set local role authenticated;
-select throws_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',otomatis,'dari_po',true,
-  'mode','otomatis')) from fixture$$,'P0001','Pilih tanggal baru untuk pengambilan ini.','Percobaan ditolak hanya bisa diatur ulang manual');
-select lives_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',otomatis,'dari_po',true,
-  'mode','manual','tanggal',pg_temp.hari()+7)) from fixture where otomatis is not null$$,'Hasil Tidak terambil dapat diatur ulang secara manual');
+select set_config('request.jwt.claim.sub',pg_temp.uid('buat')::text,true);
+select is((select pg_temp.putus_ambil(otomatis,'Tolak',pertama) from fixture,percobaan_uji),
+  'Tertunda','Tolak menjadwalkan ulang PO Otomatis');
+select is((select pg_temp.percobaan(otomatis)#>>'{0,hasil}' from fixture),'Tidak bisa diambil','Rincian memuat hasil lama');
+select is((select pg_temp.percobaan(otomatis)#>>'{0,peran_penolak}' from fixture),'purchasing','Rincian memuat peran penolak');
+select is((select pg_temp.percobaan(otomatis)#>>'{0,tanggal}' from fixture),pg_temp.hari()::text,'Rincian menyimpan tanggal percobaan pertama');
 reset role;
-select is((select hasil from hrd.ambil_barang,fixture where po_id=otomatis),null::text,'Tugas yang dijadwalkan ulang siap dicatat lagi');
-select is((select to_jsonb(r)#>>'{laporan_lama,alasan}' from hrd.ambil_barang_riwayat r,fixture where
-  r.ambil_id=otomatis and r.aksi='Atur ulang'),'Supplier tutup','Bukti percobaan lama tersimpan di riwayat');
+select is((select tanggal from hrd.ambil_barang a,fixture where a.po_id=otomatis),pg_temp.hari()+7,'Percobaan kedua memakai rute berikutnya');
+select is((select hasil from hrd.ambil_barang a,fixture where a.po_id=otomatis),null::text,'Laporan aktif kosong setelah dipindah ke sejarah');
+select is((select r.pelaku from hrd.ambil_barang_riwayat r,fixture where r.ambil_id=otomatis and r.aksi='Konfirmasi'),
+  pg_temp.uid('buat'),'Audit P91 masih menyimpan akun penolak asli');
+select set_config('request.jwt.claim.sub',pg_temp.uid('logistik')::text,true);
+select is((select pg_temp.tugas(otomatis)->>'tertunda_dari' from fixture),(pg_temp.hari()-7)::text,'Label mempertahankan asal walau ada laporan baru');
+select is((select pg_temp.tugas(otomatis)->>'tanggal' from fixture),(pg_temp.hari()+7)::text,'Daftar Ambil barang memuat tanggal rute baru');
+
 set local role authenticated;
+select lives_ok($$select hrd_lapor_ambil(jsonb_build_object('id',otomatis,'dari_po',true,'hasil','Tidak bisa diambil',
+  'alasan','Barang belum siap','alasan_lokasi','GPS uji','konfirmasi_tanggal',true)) from fixture$$,'Laporan kedua dapat dicatat');
+reset role;
+update percobaan_uji set kedua=(select dilaporkan_pada from hrd.ambil_barang a,fixture where a.po_id=otomatis);
+delete from hrd.rute_param;
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select throws_ok($$select pg_temp.putus_ambil(otomatis,'Tolak',pertama) from fixture,percobaan_uji$$,
+  'P0001','Laporan pengambilan sudah berubah. Muat ulang rincian.','Keputusan lama tidak dapat menolak laporan kedua');
+select is((select pg_temp.putus_ambil(otomatis,'Tolak',kedua) from fixture,percobaan_uji),
+  'Tertunda','Penolakan kedua menggeser lagi setelah rute percobaan kedua');
+select is((select jsonb_array_length(pg_temp.percobaan(otomatis)) from fixture),2,'Kedua percobaan tetap terlihat');
+select is((select pg_temp.percobaan(otomatis)#>>'{0,peran_penolak}' from fixture),'owner','Rincian membedakan penolak kedua');
+select is((select pg_temp.percobaan(otomatis)#>>'{1,hasil}' from fixture),'Tidak bisa diambil','Percobaan pertama tidak tertimpa');
 select ok(hrd_boleh_baca_foto_logistik(pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg'),
-  'Pembuat PO tetap dapat membuka bukti lama');
+  'Owner tetap dapat membuka bukti percobaan pertama setelah dua penolakan');
 select set_config('request.jwt.claim.sub',pg_temp.uid('lain')::text,true);
 select ok(not hrd_boleh_baca_foto_logistik(pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg'),
   'Purchasing lain tidak membaca bukti lama');
+select is((select pg_temp.percobaan(otomatis) from fixture),null::jsonb,'Laporan milik Purchasing lain tidak menampilkan percobaan');
+reset role;
+select set_config('request.jwt.claim.sub',pg_temp.uid('logistik')::text,true);
+select is((select pg_temp.tugas(otomatis)->>'status' from fixture),'Tertunda','Tolak tetap menyimpan Tertunda walau rute habis');
+select is((select pg_temp.tugas(otomatis)->'tanggal' from fixture),'null'::jsonb,'Tanggal berikutnya menunggu Atur rute');
+insert into hrd.rute_param(hari,outlet,tiba)
+values (extract(isodow from pg_temp.hari()),array['01'],array['09:30']::time[]);
+select is((select pg_temp.tugas(otomatis)->>'tanggal' from fixture),(pg_temp.hari()+14)::text,
+  'Rute pulih pada jadwal berikutnya tanpa kembali ke tanggal percobaan');
+set local role authenticated;
+select is((select jsonb_array_length(hrd_percobaan_ambil(jsonb_build_object('id',otomatis))) from fixture),2,
+  'Logistik melihat kedua percobaan dari Checkpoint');
+select lives_ok($$select hrd_lapor_ambil(jsonb_build_object('id',otomatis,'dari_po',true,'hasil','Tidak bisa diambil',
+  'alasan','Supplier tutup','alasan_lokasi','GPS uji','konfirmasi_tanggal',true)) from fixture$$,'Percobaan ketiga dapat dicatat setelah rute tersedia');
+reset role;
+update percobaan_uji set kedua=(select dilaporkan_pada from hrd.ambil_barang a,fixture where a.po_id=otomatis);
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select is((select pg_temp.putus_ambil(otomatis,'Terima',kedua) from fixture,percobaan_uji),
+  'Dikecualikan','Terima tetap menyelesaikan tugas Otomatis');
+select is((select jsonb_array_length(pg_temp.percobaan(otomatis)) from fixture),3,'Tiga laporan tercatat tanpa menimpa dua penolakan');
+reset role;
+
+-- Dalam jalur Manual, hasil P91 tidak otomatis mengubah jadwal.
+update hrd.ambil_barang a set mode_jadwal='manual',status='Menunggu konfirmasi',hasil='Tidak bisa diambil',
+  dilaporkan_pada=statement_timestamp(),alasan='Barang belum siap' from fixture where a.po_id=manual;
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('buat')::text,true);
+select is((select hrd_konfirmasi_ambil(jsonb_build_object('id',manual,'dari_po',true,'keputusan','Tolak')) from fixture),
+  'Tidak terambil','Tolak pada PO Manual mempertahankan hasil P91');
+select is((select hrd_pengambilan_po(jsonb_build_object('id',manual))#>>'{pengambilan,boleh_jadwal_ulang}' from fixture),
+  'true','Jadwalkan ulang pada PO Manual tetap tersedia');
 reset role;
 update ck.purchase_order set status='Void' where id=(select manual from fixture);
 select is((select hrd.status_ambil(a,'Void',statement_timestamp()+interval '8 days')

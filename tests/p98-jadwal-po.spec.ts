@@ -181,3 +181,83 @@ for (const jumlah of [25,26,117]) {
     }
   });
 }
+
+test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwayat", async ({ browser },info) => {
+  const kode = randomUUID().slice(0,8);
+  const [owner,purchasing,logistik] = await Promise.all([
+    sesiUji("qa-p98-tolak-owner-" + kode,"owner",true),
+    sesiUji("qa-p98-tolak-buat-" + kode,"purchasing",true),
+    sesiUji("qa-p98-tolak-lapor-" + kode,"logistik",true),
+  ]);
+  const pengelola = aksesProduksi(owner.access_token);
+  const pembuat = aksesProduksi(purchasing.access_token);
+  const pelapor = aksesProduksi(logistik.access_token);
+  const [supplier,bahan,opsi] = await Promise.all([
+    pengelola.rpc<string>("ck_simpan_supplier",{ nama:"Supplier Uji Tolak " + kode,telepon:"uji" }),
+    pengelola.rpc<string>("ck_simpan_bahan",{ nama:"Bahan Uji Tolak " + kode,sku:"P98-TOLAK-" + kode,
+      satuan:[{ satuan:"kg",konversi_ke_dasar:1 }] }),
+    pembuat.rpc<{ tanggal_otomatis: string }>("hrd_pengambilan_po",{}),
+  ]);
+  const po = await pembuat.rpc<PO>("ck_simpan_po",{
+    tanggal:hariProduksi,supplier_id:supplier,draf:false,baris:[{ bahan_id:bahan,satuan:"kg",qty:3,harga_satuan:6000 }],
+    pengambilan:{ mode:"otomatis",tujuan:"00" },
+  });
+
+  const [halamanBuat,halamanOwner] = await Promise.all([
+    browser.newPage({ ...info.project.use,storageState:storageUji(purchasing) }),
+    browser.newPage({ ...info.project.use,storageState:storageUji(owner) }),
+  ]);
+  const awal = opsi.tanggal_otomatis;
+  let jadwal = awal;
+  const labelTunda = "Tertunda dari " + format(awal);
+  const tanggalPercobaan: string[] = [];
+  try {
+    for (const [page,alasan] of [[halamanBuat,"Supplier tutup"],[halamanOwner,"Barang belum siap"]] as const) {
+      await terang(page,info);
+      tanggalPercobaan.push(jadwal);
+      expect(await pelapor.rpc("hrd_lapor_ambil",{
+        id:po.id,dari_po:true,hasil:"Tidak bisa diambil",alasan,alasan_lokasi:"GPS sintetis",konfirmasi_tanggal:true,
+      })).toBe("Menunggu konfirmasi");
+      await page.goto(rutePO + "?id=" + po.id);
+      const panel = page.getByRole("region",{ name:"Pengambilan barang",exact:true });
+      await panel.getByRole("button",{ name:"Konfirmasi Tidak bisa diambil",exact:true }).click();
+      const dialog = page.getByRole("dialog",{ name:"Konfirmasi · " + po.nomor,exact:true });
+      await expect(dialog.getByText(alasan,{ exact:true })).toBeVisible();
+      await expect(dialog.getByText(/dijadwalkan lagi pada hari rute berikutnya/)).toBeVisible();
+      const [respons] = await Promise.all([page.waitForResponse("**/rpc/hrd_konfirmasi_ambil"),
+        dialog.getByRole("button",{ name:"Tolak",exact:true }).click()]);
+      expect(respons.ok()).toBe(true);
+      expect(await respons.json()).toBe("Tertunda");
+      expect(respons.request().postDataJSON().data.dilaporkan_pada).toBeTruthy();
+      await expect(panel.getByText(labelTunda,{ exact:true })).toBeVisible();
+      await expect(page.getByRole("status").filter({ hasText:"Konfirmasi pengambilan tersimpan." })).toHaveCount(1);
+      const { pengambilan } = await pembuat.rpc<{ pengambilan: Tugas }>("hrd_pengambilan_po",{ id:po.id });
+      expect(pengambilan.tanggal > jadwal).toBe(true);
+      expect(pengambilan.tertunda_dari).toBe(awal);
+      jadwal = pengambilan.tanggal;
+    }
+
+    const riwayatPO = halamanOwner.getByRole("region",{ name:"Riwayat percobaan pengambilan",exact:true });
+    const percobaan = riwayatPO.getByRole("listitem");
+    await expect(percobaan).toHaveCount(2);
+    await expect(percobaan.nth(0)).toContainText("Jadwal " + format(tanggalPercobaan[1]) + " · Tidak terambil · Ditolak oleh Owner");
+    await expect(percobaan.nth(1)).toContainText("Jadwal " + format(tanggalPercobaan[0]) + " · Tidak terambil · Ditolak oleh Purchasing pembuat PO");
+    await bukti(halamanOwner.getByRole("region",{ name:"Pengambilan barang",exact:true }),halamanOwner,info,"po-riwayat-ditolak");
+
+    await halamanOwner.goto(checkpoint + "?tab=pantau");
+    await halamanOwner.getByRole("searchbox",{ name:"Cari PO, faktur, atau supplier" }).fill(po.nomor);
+    const tabel = halamanOwner.getByRole("table",{ name:"Riwayat ambil barang",exact:true });
+    const baris = tabel.getByRole("row").filter({ hasText:po.nomor });
+    await expect(baris.getByText("Tertunda dari " + formatStatus(awal),{ exact:true })).toBeVisible();
+    await expect(baris.getByText(format(jadwal),{ exact:true })).toBeVisible();
+    await baris.getByRole("button",{ name:"Lihat barang dan bukti " + po.nomor,exact:true }).click();
+    const rincian = halamanOwner.getByRole("dialog",{ name:"Barang · " + po.nomor });
+    const riwayat = rincian.getByRole("region",{ name:"Riwayat percobaan pengambilan",exact:true });
+    await expect(riwayat.getByRole("listitem")).toHaveCount(2);
+    await expect(riwayat).toContainText("Ditolak oleh Purchasing pembuat PO");
+    await expect(riwayat).toContainText("Ditolak oleh Owner");
+    await bukti(rincian,halamanOwner,info,"checkpoint-riwayat-ditolak");
+  } finally {
+    await Promise.all([halamanBuat.context().close(),halamanOwner.context().close()]);
+  }
+});
