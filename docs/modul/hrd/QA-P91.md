@@ -306,3 +306,22 @@ Pada build lama, catatan server dan antrean dengan ID berbeda hanya menghasilkan
 
 
 Putaran akhir paket Checkpoint lulus 48 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Uji RPC dua pelaku diulang 3/3 setelah asersi retensi antrean ditambahkan. Typecheck, lint, unit, dan build lulus. Unit mencatat 401 lulus dan 2 dilewati. Lint mencatat tiga peringatan lama pada dokumentasi. CI setelah push, perangkat fisik, dan login Google belum diverifikasi.
+
+## Temuan peninjau kedua pada ef040b98 (A sampai F)
+
+Semua diuji lokal di Supabase jalur 3 dengan data sintetis. Tiap tes gagal pada kode `ef040b98` lalu lulus sesudah perbaikan (tes SQL: 6 dari 7 gagal sebelum migrasi 009116 dan 009117, 7 dari 7 lulus sesudahnya).
+
+| Butir | Tes | Sebelum | Sesudah |
+|---|---|---|---|
+| A | `tests/p91-checkpoint-aman.spec.ts` (unggah gagal; kompresi telat setelah pindah tujuan) | Gagal: keterangan outlet A tampil di outlet B; peringatan foto tidak muncul | Lulus: outlet B kosong, bukti A tetap di antrean dan bisa dilihat |
+| B | sama (alasan aman saat antrean lama sinkron dan simpan lokal gagal; kiriman baru saat antrean dikirim) | Gagal | Lulus: alasan dan keterangan tetap, kirim ulang terkirim sekali, antrean lama terkirim sekali |
+| C | sama (penolakan duplikat menyegarkan data) | Gagal: hanya 1 pembacaan data hari | Lulus: pembacaan data bertambah tanpa muat ulang |
+| D | `tests/p91-rute-koreksi.spec.ts` dan `supabase/tests/p91_jam_rute_efektif.test.sql` | Jam tampil "—"; `tiba_efektif` kosong | Jam 09.00 dan 12.30 di daftar dan editor |
+| E | `supabase/tests/p91_jam_rute_efektif.test.sql` | Detik 09:00:10 dan 09:00:45 diterima; benturan menit lolos | Ditolak dengan pesan menit penuh; benturan per menit terdeteksi |
+| F | `tests/p91-rute-koreksi.spec.ts` (Owner, Manager, Logistik) | Koreksi tampil di Catat untuk Owner dan Manager | Koreksi hanya di Pantau untuk Owner dan Manager; Logistik tidak pernah |
+
+Hasil akhir lokal: 9 dari 9 skenario lulus di Chromium 360 dan Chromium 1280 (`p91-checkpoint-aman`, `p91-rute-koreksi`). Regresi: 251 lulus pada tes Atur rute, Checkpoint, pagination, dan menu (dua yang gagal adalah tes F sebelum perbaikan); 25 lulus pada tes pengambilan dan Checkpoint lain setelah perbaikan F. Satu kegagalan sesaat `p14z-bilah-penjaga` di Data Pembeli muncul pada run besar yang kena batas waktu dan lulus saat diulang sendiri; tidak terkait perubahan ini. Tes SQL rute lain (`p38_rute`, `p38_checkpoint`, `p91_checkpoint_rute_lampau`, dan lainnya) lulus. Typecheck, lint (0 galat, 3 peringatan lama), unit (435 lulus, 2 dilewati) dan build lulus.
+
+Tangkapan 360 dan 1280, terang dan gelap, ada di [revisi-c3](qa-screenshot/p91/revisi-c3/). Di HP 360 jam Jadwal Khusus berada di kolom paling kanan tabel yang digeser (aturan tabel melebar), jadi tidak terlihat tanpa digeser; teksnya diverifikasi oleh tes.
+
+Belum terbukti: tinggi laptop 1280×720 (proyek Chromium 1280 memakai tinggi 900); perangkat fisik; login Google sungguhan; CI GitHub pada commit ini; migrasi pada database kosong lewat reset penuh (migrasi diterapkan berurutan pada database jalur 3 yang sudah di 009115); bukti pagination lintas menu untuk 25/26/117 baris tidak diulang karena komponen tabel dan pagination tidak diubah.

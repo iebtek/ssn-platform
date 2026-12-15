@@ -180,3 +180,20 @@ Pada P55, layar, alur simpan, dan tes kasus ini sama dengan baseline integrasi P
 **Lebar kartu tanpa jadwal.** Tanpa formulir, kartu Di luar jadwal hari ini mengisi satu kolom penuh. Bila formulir Catat tiba terbuka di laptop, kartu dan formulir berdampingan. Aksi Atur rute tetap mengikuti hak Owner dan Manager.
 
 **Fixtures.** Data uji Checkpoint memakai UUID dan GPS sah dengan alasan pada antrean offline. Alur dua pelaku memakai RPC lokal tanpa override rute; hari tanpa rute diuji dengan pengecualian sintetis sementara di C#3 yang dibersihkan sesudah uji.
+
+## Temuan peninjau kedua pada ef040b98 (dikerjakan Claude Sonnet 5.5 menggantikan C#3 Codex, kuota habis)
+
+Satu commit per butir di cabang codex/p91. Migrasi baru 20261221009116 dan 20261221009117 (lanjutan 009115; `origin/main` masih berhenti di 009002).
+
+| Butir | Commit | Perubahan |
+|---|---|---|
+| A | 8c3db621 | `checkpoint/layar.tsx`: foto, penyebab dan keterangan disimpan bersama outlet pemiliknya (`draf.outlet`); tampil kosong bila outlet pilihan berubah. `BuktiLogistik` diberi `key` outlet dan menaikkan penghitung pilihan saat dilepas, sehingga kompresi foto yang telat selesai dibuang. Isian dikosongkan begitu salinan antrean perangkat tersimpan, sebelum unggah dan RPC, sehingga kegagalan jaringan tidak menempelkan bukti di outlet lain. |
+| B | 4fc0fc5a | Giliran kirim (`mengirim.current`) diambil di `simpan()` sebelum GPS dan dialog alasan. Bila sinkron antrean sedang jalan, tombol memberi pesan "Antrean perangkat sedang dikirim. Coba lagi sebentar." dan isian tetap. `kirimLangsung` tidak lagi membuang kiriman diam-diam. Galat simpan lokal tampil di dalam dialog alasan tanpa menutupnya dan tanpa membuang alasan; Batal dan tutup dialog melepas giliran. |
+| C | ea54fcdb | `ulangAntrean` mengembalikan `perluSegar` bila ada percobaan kirim yang dijawab server, termasuk penolakan duplikat, bukan hanya bila ada yang terkirim. Kiriman langsung membaca ulang data server juga saat ditolak. |
+| D | 1f877281 | Migrasi 009116: `hrd_atur_rute` menambah `tiba_efektif` per Jadwal Khusus Tambah rute dari `hrd.rute_logistik`. `atur-rute/layar.tsx`: `barisRute` memakai `tiba_efektif` bila ada, jadi daftar dan editor menampilkan jam yang berlaku. Memperbarui jadwal lama dengan jam efektif yang sama dengan reguler akan ditolak oleh aturan benturan (outlet atau jam sama dengan Reguler); pesan server menunjukkan yang perlu diubah. |
+| E | ca93c9f1 | Migrasi 009117: fungsi `hrd.menit_rute`; `hrd_simpan_rute` menolak jam dengan detik ("Isi jam tiba dalam menit penuh tanpa detik.") dan membandingkan benturan Reguler dan Khusus per menit (HH:MM), sehingga data lama berdetik tidak lolos. Data lama tidak ditulis ulang. |
+| F | a1c7c0fb | `ambil-barang/layar.tsx`: aksi Koreksi hanya muncul di tab Pantau (`!catat`). Catat tinggal Sudah diambil, Tidak bisa diambil, dan Lihat. Hak Koreksi tetap Owner dan Manager. |
+
+Pola: tidak ada komponen bersama atau aturan UI yang diubah, jadi design system hub tidak perlu pembaruan. Tata letak tab Catat dan Pantau dan tabel Atur rute memakai komponen yang sudah ada.
+
+Sisa untuk PM: Jadwal Khusus lama yang outletnya juga ada di Reguler akan menolak simpan sampai salah satunya diubah (aturan sejak 009109, bukan perubahan baru). Supabase lokal jalur 3 tidak dihentikan karena dijalankan sebelum sesi ini.
