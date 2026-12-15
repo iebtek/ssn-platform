@@ -7,29 +7,7 @@ import { createInterface } from "node:readline";
 import { setTimeout as tunggu } from "node:timers/promises";
 import { siapkanRekapGaji, tampilkanRekap, bekukanRekapGaji } from "../packages/domain/src/hrd/rekap-gaji.ts";
 import { bekukanPayslip } from "../packages/domain/src/hrd/payslip.ts";
-
-function proyekUji(nama, env) {
-  const lokal = nama === "supabase_db_ssn-p92-test";
-  const ci = env.GITHUB_ACTIONS === "true" && env.CI === "true"
-    && /^\d+$/.test(env.GITHUB_RUN_ID ?? "") && Boolean(env.GITHUB_WORKFLOW)
-    && ["ssn-ck-jalur-ci", "ssn-ck-jalur-ci2"].includes(env.SUPABASE_CI_PROJECT)
-    && nama === "supabase_db_" + env.SUPABASE_CI_PROJECT;
-  assert.ok(lokal || ci, "P92 hanya boleh memakai proyek ssn-p92-test atau kontainer sementara CI aktif.");
-  return nama.slice("supabase_db_".length);
-}
-
-function koneksiDockerLokal(nama, proyek) {
-  const { DOCKER_HOST, DOCKER_CONTEXT, ...env } = process.env;
-  const host = (!DOCKER_CONTEXT && DOCKER_HOST) || execFileSync("docker",
-    ["context", "inspect", ...(DOCKER_CONTEXT ? [DOCKER_CONTEXT] : []), "--format", "{{.Endpoints.docker.Host}}"],
-    { encoding: "utf8" }).trim();
-  assert.ok(host.startsWith("unix:///"), "P92 memerlukan soket Docker lokal.");
-  const docker = ["--host", host];
-  const [idKontainer, label] = execFileSync("docker", [...docker, "container", "inspect", "--format",
-    '{{.Id}} {{index .Config.Labels "com.supabase.cli.project"}}', nama], { encoding: "utf8", env }).trim().split(" ");
-  assert.equal(label, proyek, "Label proyek kontainer Docker harus cocok.");
-  return { docker, env, idKontainer };
-}
+import { koneksiDockerLokal, proyekUji } from "./p92-docker-lokal.mjs";
 
 const kontainer = process.argv[2] ?? "";
 const proyek = proyekUji(kontainer, process.env);
@@ -373,6 +351,15 @@ try {
     + json({ [id]: { revisi: 1, bonus: 25000, catatan: "Bonus saat revisi menunggu" } }) + ")");
   const menungguBonus = revisiKoneksi.jalan("select public.hrd_p92_revisi(" + sql(bulanBonus) + "," + sql(tandaBonus) + ","
     + json({ [id]: calonBonus }) + "," + json(bacaBonus.validasi) + ")::text");
+  // Pasang penanganan segera: bila koneksi putus sebelum promise ini ditunggu, penolakannya tidak boleh
+  // mematikan proses dan melewati finally. Galatnya tetap muncul saat promise ini di-await di bawah.
+  menungguBonus.catch(() => {});
+  if (process.env.P92_UJI_GAGAL === "revisi-putus") {
+    // Hanya untuk tests/p92-pengaman-gagal-dini.mjs: putuskan koneksi revisi yang sedang menunggu
+    // lalu biarkan tungguKunci gagal dini, seperti galat koneksi nyata sebelum kunci terlihat.
+    await tunggu(500);
+    sqlSekali("select pg_terminate_backend(pid) from pg_stat_activity where application_name='p92-revisi' and pid<>pg_backend_pid();");
+  }
   await tungguKunci("p92-revisi", "p92-bonus");
   await penutupKoneksi.jalan("commit");
   const hasilBonus = (await menungguBonus).trim();

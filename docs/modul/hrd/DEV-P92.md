@@ -75,3 +75,14 @@ Tidak ada migrasi yang sudah di `main` diubah; perubahan hanya di `2026122100920
 - Pemulihan cron tetap di `finally`, jadi job aktif dipulihkan juga bila cek gagal.
 
 Pilihan lain (`PGOPTIONS` di CI plus syarat baru di migrasi 005600 dan 005603) dibuang karena mengubah migrasi yang sudah ada di `main` dan hanya menutup CI, bukan database uji lokal.
+
+## 8 · Revisi tinjauan kedua: penolakan tak tertangani saat gagal dini (temuan 3)
+
+**Masalah.** Di `tests/p92-periode-gaji.mjs`, promise `menungguBonus` (revisi yang menunggu kunci) dibuat lalu skrip menunggu `tungguKunci`. Bila koneksi revisi putus selagi `tungguKunci` masih berjalan, promise itu ditolak tanpa penanganan. Node mematikan proses seketika, sehingga blok `finally` (hapus fixture, pulihkan pg_cron, cek bersih) tidak berjalan.
+
+**Perbaikan.**
+- `menungguBonus.catch(() => {})` dipasang tepat setelah promise dibuat. Galat aslinya tetap muncul ketika promise itu di-`await` pada alur normal.
+- Titik gagal terkendali `P92_UJI_GAGAL=revisi-putus` (hanya dibaca skrip uji): memutus backend `p92-revisi` yang sedang menunggu lalu membiarkan `tungguKunci` gagal dini.
+- Skrip baru `tests/p92-pengaman-gagal-dini.mjs` menjalankan tes utama dengan titik gagal itu, lalu memastikan: kode keluar bukan 0, galat yang tampil adalah galat awal (`tidak menunggu kunci periode`), tidak ada kata unhandled, job pg_cron aktif sama dengan sebelumnya, tanpa sisa fixture (Crew, Outlet, akun uji, undangan, audit akses, tarif), dan tanpa koneksi `p92-%` tersisa.
+- Penjaga proyek uji (`proyekUji`, `koneksiDockerLokal`) dipindah ke `tests/p92-docker-lokal.mjs` agar kedua skrip memakai penjaga yang sama; isinya tidak berubah.
+- CI menjalankan skrip baru sesudah tes P92 utama.

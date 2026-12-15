@@ -160,6 +160,9 @@ jobs:
       - name: Uji Baca dan revisi Periode gaji P92 pada database yang baru dibuat
         if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
         run: node tests/p92-periode-gaji.mjs "supabase_db_$SUPABASE_CI_PROJECT"
+      - name: Uji pembersihan dan pemulihan cron P92 saat gagal dini
+        if: steps.scope.outputs.db == 'true' || steps.scope.outputs.web == 'true'
+        run: node tests/p92-pengaman-gagal-dini.mjs "supabase_db_$SUPABASE_CI_PROJECT"
       - run: pnpm jalur test-db
         if: steps.scope.outputs.db == 'true'
       - name: Uji rekonstruksi slip dan penjadwal P58

@@ -82,3 +82,13 @@ Seluruh uji di database lokal khusus `ssn-p92-test`. Job Berkah tidak terpasang 
 - Baris `hrd.berkah_bulan` sisa uji dihapus; database kembali ke 0 baris seperti awal.
 
 Belum terbukti: perilaku di runner CI GitHub dengan job Berkah asli yang terpasang (nama job, jam :00 nyata), karena kontainer lokal ini tidak memasang job itu.
+
+## Revisi tinjauan kedua: penolakan tak tertangani saat gagal dini (temuan 3)
+
+Database lokal khusus `ssn-p92-test`.
+
+- **Gagal sebelum perbaikan.** Titik gagal dan skrip meta sudah ada, `.catch` belum. Proses Node mati dengan `Error: FATAL: terminating connection due to administrator command` sebagai penolakan tak tertangani, `finally` tidak berjalan, 0 dari 9 job pg_cron tertinggal nonaktif, dan fixture Crew/Outlet/akun uji/undangan/audit tertinggal. Skrip meta gagal pada asersi galat awal. Database lokal saya pulihkan dengan penghapusan per ID fixture dan mengaktifkan lagi job nomor 1 sampai 9, lalu tes utama dijalankan ulang dari keadaan bersih dan lulus.
+- **Lulus sesudah perbaikan.** Skrip meta lulus: kode keluar bukan 0, galat awal yang tampil, tanpa penolakan tak tertangani, pg_cron 9 dari 9 aktif, tanpa sisa fixture, tanpa koneksi sisa.
+- **Regresi.** pgTAP P92 19 dari 19 lulus; `tests/p92-periode-gaji.mjs` lulus dua kali berturut-turut dari keadaan bersih; ESLint bersih untuk ketiga berkas uji.
+
+Belum terbukti: CI GitHub dengan langkah baru (belum ada nomor CI), serta suite pgTAP penuh (3.551 tes) pada putaran ini karena perubahan hanya di skrip uji dan satu fungsi baru; perlu CI untuk memastikan.
