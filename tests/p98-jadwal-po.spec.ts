@@ -317,3 +317,57 @@ test("tugas Tertunda dapat dicatat dengan konfirmasi pada hari non-rute", async 
     await page.context().close();
   }
 });
+
+test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ browser },info) => {
+  const page = await browser.newPage({ ...info.project.use, storageState:await storagePeran("owner") });
+  try {
+    await terang(page,info);
+    const hari = "2026-12-23";
+    const id = "74796711-84a1-4b78-aa42-9daa145a38ca";
+    const nomor = "PO-UJI-TERLEWAT";
+    await page.route("**/rpc/hrd_checkpoint_hari",(route) => route.fulfill({ json:{
+      sekarang:hari + "T02:00:00Z",tanggal:hari,boleh_catat:true,rute:{ outlet:[],tiba:[] },catatan:[],lokasi:[],
+    } }));
+    await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
+      hari_ini:hari,koreksi:true,lapor:true,daftar:[{
+        id,po_id:id,nomor,tanggal:"2026-12-22",tertunda_dari:null,mode:"manual",
+        supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],antar_ke:"CK",
+        status:"Terlewat",status_sistem:"Terlewat",boleh_lapor:true,boleh_jadwal_ulang:true,boleh_koreksi:true,
+      },{
+        id:"tugas-hari-ini",nomor:"PO-UJI-000021",tanggal:hari,
+        supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],antar_ke:"CK",
+        status:"Menunggu",boleh_lapor:true,boleh_koreksi:true,
+      }],
+    } }));
+    await page.goto(checkpoint);
+    await page.evaluate(async () => { await document.fonts.ready; });
+    for (const kasus of [
+      { tab:"Catat",tabel:"Ambil barang",aksi:["Sudah diambil","Tidak bisa diambil","Jadwalkan ulang"] },
+      { tab:"Pantau",tabel:"Riwayat ambil barang",aksi:["Lihat barang dan bukti","Jadwalkan ulang","Koreksi"] },
+    ]) {
+      await page.getByRole("tab",{ name:kasus.tab,exact:true }).click();
+      const tabel = page.getByRole("table",{ name:kasus.tabel,exact:true });
+      await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+      const baris = tabel.getByRole("row").filter({ hasText:nomor });
+      const status = baris.getByText("Terlewat",{ exact:true });
+      const kolomAksi = baris.getByRole("cell").last();
+      const menu = kolomAksi.getByRole("button",{ name:"Aksi " + nomor,exact:true });
+      await expect(status).toBeVisible();
+      await expect(kolomAksi.getByRole("button")).toHaveCount(1);
+      const [label,kotak] = await Promise.all([status.boundingBox(),kolomAksi.boundingBox()]);
+      expect(kotak!.x - (label!.x + label!.width)).toBeGreaterThanOrEqual(4);
+      await menu.click();
+      const tindakan = page.getByRole("menu");
+      await expect(tindakan.getByRole("menuitem")).toHaveText(kasus.aksi);
+      await expect(tindakan.getByRole("menuitem",{ name:"Jadwalkan ulang",exact:true }))
+        .toHaveAttribute("href",rutePO + "?id=" + id);
+      await page.keyboard.press("Escape");
+      if (kasus.tab === "Catat") {
+        await tabel.getByRole("columnheader",{ name:"Nomor",exact:true }).scrollIntoViewIfNeeded();
+        await bukti(page,page,info,"ambil-manual-tiga-aksi");
+      }
+    }
+  } finally {
+    await page.context().close();
+  }
+});

@@ -76,3 +76,17 @@ Total putaran keputusan B **193 pemeriksaan SQL lulus**. Empat pemeriksaan lokal
 - Pada percobaan pertama di Chrome 360 Ubuntu, label **Tertunda dari** masuk 3 px ke kolom Aksi. Ketiga skenario 25, 26, dan 117 baris mengulang hasil yang sama saat retry. [Log CI](https://github.com/iebtek/ssn-platform/actions/runs/49649571839/attempts/1)
 - Setelah jarak dalam label dipadatkan, semua 6 pengukuran HP pada Chrome dan WebKit lokal memberi jarak **10,9 px** ke kolom Aksi. Batas minimum tes **4 px**. Label dan dua ikon aksi tetap tampil pada satu baris. Bukti visual 25, 26, dan 117 tugas pada tabel di atas sudah diperbarui untuk HP 360 dan laptop 1280 × 720.
 - Empat berkas Playwright terkait P98 lulus **48/48** pada Chrome HP, Chrome laptop, dan WebKit HP. Pengujian keadaan kosong serta pagination Ambil barang dan Riwayat ambil barang dari P99 lulus **6/6** pada tiga profil. Typecheck, lint, unit, dan build lulus. Hasil CI perbaikan masih menunggu pemantau.
+
+### Hasil tinjauan kedua
+
+| Butir | Sebelum | Setelah |
+| --- | --- | --- |
+| Tanggal percobaan di luar hari rute | Dua pemeriksaan pgTAP gagal. Riwayat mengambil tanggal rute masa depan dan jadwal pulih pada +14 hari. | Riwayat memakai tanggal laporan WIB. Rute +7 dipakai karena percobaan sudah terjadi sebelum tanggal itu. |
+| Laporan Tertunda pada hari non-rute | Tes Chrome HP gagal karena tombol Sudah diambil tidak tersedia. | Tombol tersedia. Simpan perlu centang konfirmasi, lalu permintaan membawa nilai konfirmasi. |
+| Jadwal ulang setelah Koreksi | Lima pemeriksaan pgTAP gagal pada izin, pilihan Manual, pembukaan tugas, dan riwayat. | Owner dan Purchasing pembuat mendapat aksi Manual. Manager tetap bisa mengoreksi. Audit menyimpan identitas akun koreksi di server. |
+| Lebar kolom Nomor | Pengukuran pada ketiga ukuran data menemukan maksimum 48 px. | Maksimum kembali ke 80 px saat ukuran akar 16 px. Label ringkas HP bisa diketuk untuk melihat tanggal lengkap. |
+| Owner dan tiga aksi | Skenario tiga aksi belum tercakup oleh bukti P98. | Menu di Catat dan Pantau menampilkan tiga pilihan. Label Terlewat berjarak minimal 4 px dari kolom Aksi. [HP 360](qa-screenshot/p98/ambil-manual-tiga-aksi-360.png) · [Laptop 1280 × 720](qa-screenshot/p98/ambil-manual-tiga-aksi-1280.png) |
+
+Sebanyak **199 pemeriksaan pgTAP** terkait lulus pada Supabase lokal. Termasuk **60** pemeriksaan jadwal PO serta regresi kalender, Faktur lama, bukti dan riwayat P91. Pengujian P38 Ambil barang mengisolasi pengecualian rute bawaan jalur lokal di dalam transaksi yang dibatalkan.
+
+Playwright **60/60 lulus** pada Chrome 360, Chrome 1280, dan WebKit 360. Angka itu mencakup 54 pengujian P98/P91 dan enam regresi Checkpoint P99. Jarak label Tertunda ke kolom Aksi terukur **23,4 px** pada Chrome dan WebKit HP untuk 25, 26, dan 117 tugas. Typecheck, lint, tes unit, dan build lulus. Tiga peringatan lint lama masih tercatat. Hasil CI setelah tinjauan belum diketahui.
