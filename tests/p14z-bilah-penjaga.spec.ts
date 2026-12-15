@@ -97,12 +97,6 @@ async function buka(page: Page, path: string) {
     }
     await rpc(page, "hrd_spk_saya", null);
     await rpc(page, "hrd_pratinjau_spk", { versi_id: kode, isi, kolom: { nama: "Karyawan Uji", jabatan: "Crew", outlet: "Outlet Uji", tgl_mulai: "2026-12-05" } });
-    if (path === "/outlet/lapor-kerusakan/") {
-      await rpc(page, "hrd_daftar_maintenance", { sekarang: tanggal, outlet: "03", aturan: null, laporan: [], bulan: [] });
-      await page.goto(path);
-      await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
-      return;
-    }
     const akhiran = path.includes("data-diri") || path === "/outlet/spk/" ? "" : "?id=" + kode;
     await page.goto(path + akhiran);
     return;

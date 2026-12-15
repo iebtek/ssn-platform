@@ -47,10 +47,12 @@ test("Owner memilih outlet, mengunggah bukti, dan melihat laporan di outlet yang
     await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
     await page.goto(laporan);
     await expect(page.getByRole("heading", { name: "Lapor kerusakan", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
-    await expect(page.locator("label").filter({ hasText: /^Outlet$/ })).toBeVisible();
-    await page.getByRole("combobox", { name: "Outlet", exact: true }).click();
+    await page.getByRole("button", { name: "Filter Outlet", exact: true }).click();
     await page.getByRole("option", { name: "Kaliombo", exact: true }).click();
+    await page.getByRole("main").locator("header").getByRole("button", { name: "Lapor kerusakan", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Lapor kerusakan", exact: true });
+    await expect(dialog.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
+    await expect(dialog.getByRole("combobox", { name: "Outlet", exact: true })).toContainText("Kaliombo");
     const aset = "Aset uji Owner " + randomUUID().slice(0, 7);
     await page.getByLabel("Nama aset").fill(aset);
     await page.getByLabel("Deskripsi").fill("Foto dan laporan sintetis P91.");
@@ -62,7 +64,7 @@ test("Owner memilih outlet, mengunggah bukti, dan melihat laporan di outlet yang
     expect(respons.ok()).toBe(true);
     const daftar = page.getByRole("table", { name: "Laporan outlet ini", exact: true });
     await expect(daftar.getByRole("row").filter({ hasText: aset })).toContainText("Perlu validasi");
-    await page.getByRole("combobox", { name: "Outlet", exact: true }).click();
+    await page.getByRole("button", { name: "Filter Outlet", exact: true }).click();
     await page.getByRole("option", { name: "Pare", exact: true }).click();
     await expect(daftar.getByRole("row").filter({ hasText: aset })).toHaveCount(0);
   } finally {

@@ -1,0 +1,54 @@
+# QA P97 · Akses Crew dan Lapor kerusakan
+
+## Hasil lokal
+
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. Lint melaporkan tiga peringatan lama pada berkas referensi.
+- Unit `areaPeran` pada kode awal menghasilkan 4 gagal dan 11 lulus. Sesudah perubahan, 15 lulus.
+- pgTAP P97 pada skema awal menghasilkan 13 gagal dan 5 lulus. Sesudah migrasi, 18 lulus. Regresi terkait P36, P37, P46, P47, P49 dan P97 lulus 322 pemeriksaan. Cadangan lokal sempat belum memuat migrasi P91. Angka ini diambil setelah migrasi P91 disinkronkan.
+- Playwright pada versi Lapor kerusakan lama gagal menemukan tombol tambah di kepala halaman. Tes yang sama memeriksa form hanya muncul di dialog, Outlet awal sama dengan filter, tombol Simpan memerlukan isian, Batal mengembalikan fokus, dan aksi di keadaan kosong membuka popup.
+
+- Total Playwright terkait lulus 29 skenario di Chromium 360, Chromium 1280, dan WebKit 360. Satu pembanding Supplier dilewati pada WebKit karena pembanding dijalankan pada Chromium di kedua ukuran.
+
+## Bukti kriteria akses
+
+| Kriteria | Bukti |
+|---|---|
+| Owner dengan dan tanpa tautan | Unit memeriksa seluruh grup. Playwright membuka Absen dan Pengajuan dari sidebar, Jadwal dari pencarian, serta enam tautan langsung untuk Owner tanpa tautan. |
+| Manager dan HRD tertaut | Unit memeriksa ada atau tidaknya menu menurut tautan. Playwright membuka Absen dan Pengajuan sebagai Manager tertaut. pgTAP memeriksa data Absen pribadi Manager dan HRD. |
+| Pengajuan pribadi dan foto | pgTAP memeriksa bahwa Manager bisa mengajukan izin sendiri, hanya membaca daftar pribadinya, dan hanya mengunggah bukti ke folder akun sendiri. |
+| Persetujuan sendiri | pgTAP membuktikan persetujuan sendiri ditolak dan pemeriksa lain masih dapat menyetujui. |
+| Hak peran lain serta Kompensasi | Unit dan regresi pgTAP memeriksa Crew, hak Kompensasi, dan penolakan terhadap peran yang tidak mendapat akses baru. |
+
+## Bukti tampilan dan aksi Lapor kerusakan
+
+- Regresi P36 dan P91 mengunggah foto asli sintetis, menyimpan laporan Crew dan Owner, memuat ulang daftar dan memeriksa pembatasan outlet. Tes P36 juga menjalankan alur lanjutan Maintenance.
+- Tangkapan disimpan di [folder p97](qa-screenshot/p97/). Masing-masing keadaan terisi, kosong dan popup tersedia di lebar 360 dan 1280, terang dan gelap.
+- Aksi simpan menghasilkan satu pesan pada daftar. Galat dikirim ke kotak pesan dalam popup. Validasi dan unggah menggunakan komponen yang sudah dipakai sebelum perubahan.
+- Uji lokal memakai akun dan data sintetis. Login Google sungguhan, kamera/GPS perangkat asli, dan status deploy Staging belum diuji di sesi ini. Pengujian lengkap dan peninjau kedua menunggu proses PM dan CI cabang.
+
+### Pagination pada tinggi 720 px
+
+| Baris | Pengujian | Chromium 360 | Chromium 1280 | WebKit 360 |
+|---|---|---|---|---|
+| 25 | Buka, 25 baris data, pagination tidak muncul | Lulus | Lulus | Lulus |
+| 26 | Buka, gulir mentok, pilih 50, periksa halaman terakhir | Lulus · 16 px | Lulus · 16 px | Lulus · 16 px |
+| 117 | Buka, gulir mentok, pilih 50, ke halaman ketiga dengan 17 baris | Lulus · 16 px | Lulus · 16 px | Lulus · 16 px |
+
+Pada 26 dan 117 baris, kelima kontrol pagination terlihat utuh di awal, sesudah gulir mentok, dan pada halaman terakhir. Angka menunjukkan jarak dari dasar pagination ke dasar wadah gulir. Pengukuran terlampir sebagai JSON di hasil Playwright.
+
+### Pembanding Supplier
+
+Dibuka berdampingan lewat tes Chromium pada 360 dan 1280. Judul segaris di tepi kiri. Posisi atas judul laporan 4 px lebih tinggi di HP dan 2 px lebih rendah di laptop. Lebar cari sama, 160 px di HP dan 224 px di laptop. Cari dan Kolom berada di satu baris, dan tepi kiri cari serta tabel sejajar dalam tiap halaman. Tepi bawah pagination sama pada kedua layar, di y=704 pada HP dan y=696 pada laptop. Bilah cari dan tabel laporan bergeser ke dalam kartu sesuai mockup, dengan jarak kiri 16 px di HP dan 24 px di laptop.
+
+### Perbandingan dengan gambar mockup
+
+| Bagian | Hasil cek dan perbedaan |
+|---|---|
+| Judul dan tombol | Nama dan posisi sama, termasuk tombol merah rata kanan pada baris kedua HP. Aplikasi memakai breadcrumb Crew serta navigasi, lonceng, dan pengubah tema yang aktif. |
+| Kartu dan filter | Judul kartu, cari, chip Outlet, dan Kolom tersedia. Lebar cari HP mengikuti BilahFilter aktif. Ujung placeholder lebih pendek secara visual dibanding gambar mockup. |
+| Kolom dan status | Urutan kolom serta ikon mata sama. Lebar kolom, tinggi baris, jarak sel, dan nomor KR mengikuti TabelCK dan data aktif. Status memakai ikon dan warna aplikasi. |
+| Popup | Struktur kepala, Outlet, Lokasi, Aset, Deskripsi, foto, serta Batal dan Simpan sama. Perbedaan pada lapisan belakang, ikon X pada Batal, dan tinggi pemilih mengikuti dialog dan tombol aktif. |
+| Kosong | Ilustrasi, judul dan tombol berasal dari IsiTabelKosong. Tinggi kartu mengikuti tinggi ruang isi saat tabel pendek. |
+| HP | Nomor beku, Status urutan kedua, Aksi di kanan. Bagian lain digeser di area tabel. Tombol Batal dan Simpan berdampingan. |
+
+Warna dicek terhadap token terang dan gelap di `packages/ui/src/theme.css`. Detail laporan memakai halaman baca saja dan tautan kembali, seperti yang diminta brief.

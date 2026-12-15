@@ -1,0 +1,34 @@
+# DEV P97 · Akses Crew dan Lapor kerusakan
+
+## Butir 1 · Keputusan Orchestrator
+
+Kedua keputusan dapat dibalik Owner.
+
+- Q7 berlaku untuk Absen, Riwayat absen, dan Jadwal. Owner selalu melihat menu. Owner tanpa tautan melihat pesan “Akun ini belum tertaut ke data karyawan”. Manager dan HRD melihat Absensi dan Pengajuan bila tertaut. Akun yang baru mendapat akses mencatat absennya sendiri, dengan syarat outlet dan periode yang sudah berlaku. Jadwal untuk pengelola tertaut berisi baris jadwalnya sendiri di outlet yang terkait. Jadwal yang belum terbit tetap kosong.
+- PRD M2 mendapat catatan bahwa Owner, Manager, dan HRD tertaut dapat melihat serta membuat Perizinan dan Banding sendiri. Daftar pribadi memakai lingkup eksplisit. Hak Kompensasi, batas Banding, bukti, dan alur persetujuan tetap mengikuti aturan yang berlaku.
+- Temuan persetujuan diri sendiri. Server sebelumnya hanya memeriksa peran, status, dan aturan pengajuan. Setelah akses pengajuan pribadi diperluas, peran pemeriksa bisa menyetujui pengajuannya sendiri. RPC kini menolak persetujuan jika pengajuan terkait data karyawan milik akun pemeriksa atau jejak pengajuan mencatat akun itu sebagai pelaku. Persetujuan oleh pemeriksa lain dan penolakan tetap mengikuti alur yang sama.
+
+## Sapu akses Owner di Crew
+
+| Menu | Sidebar, pencarian, dan tautan | Tombol, RPC, dan hak data |
+|---|---|---|
+| Absen | Menu bersumber dari `areaPeran`. Tautan membuka pesan untuk Owner tanpa tautan. | Absen masuk/pulang memakai karyawan tertaut dan akun sesi. Daftar wakil kosong untuk pengelola, server menolak absen atas nama orang lain. Kebijakan unggah foto memeriksa akun dan folder miliknya. |
+| Riwayat absen | Tautan dan menu aktif melalui penjaga Crew. | RPC menurunkan identitas dari sesi. Banding dari baris tetap memakai tanggal terpilih dan aturan periode. |
+| Jadwal | Tautan dan menu tersedia tanpa bergantung pada jadwal terbit. | RPC memakai karyawan yang tertaut. Jadwal milik sendiri mengikuti outlet asal atau roster efektif yang memasukkan karyawan itu. |
+| Panduan | Grup terlihat untuk Owner. | Baca dan konfirmasi lewat akses komunikasi yang sudah berlaku. |
+| Pengajuan saya, Perizinan, Banding | Tautan dan pencarian memakai grup Pengajuan. | Daftar pribadi dan formulir memakai karyawan dari sesi. Foto pribadi memakai kebijakan penyimpanan dan akun pengunggah. Tidak ada aksi massal di daftar Crew. Putusan individual tetap melalui fungsi verifikasi. |
+| Kompensasi | Tetap mengikuti penanda `bolehKompensasi`. | Aturan Crew SPV/Wakil SPV dan pemilihan outlet tetap berlaku. |
+| Lapor kerusakan | Owner dan Crew sesuai hak sebelumnya. | Detail per baris, laporan lewat fungsi P91, unggah memakai folder akun dan akses outlet di server. Tidak ada aksi massal. |
+| Data diri dan Payslip saya | Menu terbuka untuk Owner dengan pesan ketika belum tertaut. | Data diri, permintaan perubahan, dan unduh payslip memakai identitas sesi. |
+
+Freelance adalah tautan pendukung Crew yang memiliki penjaga peran tersendiri. Migrasi ini memakai pemeriksaan Absen yang terpisah dari fungsi yang juga dipakai Freelance, sehingga hak Freelance tetap sama.
+
+## Butir 2 · Lapor kerusakan
+
+- Acuan kepala halaman dari Crew › Freelance dan acuan bilah filter, tabel, serta pagination dari Supplier. Popup mengikuti struktur \`dialog-keputusan.ts\` yang dipakai Setujui pengajuan. Keadaan kosong memakai \`IsiTabelKosong\` yang dipanggil \`TabelCK\`.
+- Owner mulai dari outlet aktif pertama seperti mockup. Filter memilih satu outlet, dan outlet itu menjadi pilihan awal popup. Perubahan outlet di popup baru berpindah ke filter setelah laporan tersimpan. Crew melihat chip dengan satu pilihan dari outlet sesi. Form Crew tetap memakai outlet yang dipilih server, tanpa menambah isian yang bisa diedit.
+- Tampilan laporan menggunakan token tema dan status laporan yang sudah aktif. Detail tetap memakai halaman baca saja dan tautan kembali.
+
+## Sisa untuk PM
+
+Tinjauan ini berfokus pada ruang kerja Crew. Belum ada temuan di luar Crew yang cukup terverifikasi untuk diusulkan sebagai kartu BUG baru.

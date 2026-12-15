@@ -80,15 +80,16 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
   try {
     await pelapor.goto(laporan);
     await expect(heading(pelapor, "Lapor kerusakan")).toBeVisible();
-    await pelapor.getByLabel("Nama aset").fill(aset);
-    await pelapor.getByLabel("Deskripsi").fill("Api kecil dan regulator perlu diperiksa.");
-    await pelapor.getByLabel("Tambah foto").setInputFiles(foto);
-    await gambar(pelapor, "lapor");
-    const simpanLaporan = pelapor.getByRole("button", { name: "Simpan", exact: true });
     // Tunggu daftar awal siap agar respons yang ditangkap berasal dari penyegaran setelah simpan.
     const laporanOutlet = pelapor.getByRole("table", { name: "Laporan outlet ini" });
     await expect(laporanOutlet).toBeVisible();
     await expect(laporanOutlet).not.toHaveAttribute("aria-busy", "true");
+    await pelapor.getByRole("main").locator("header").getByRole("button", { name: "Lapor kerusakan", exact: true }).click();
+    await pelapor.getByLabel("Nama aset").fill(aset);
+    await pelapor.getByLabel("Deskripsi").fill("Api kecil dan regulator perlu diperiksa.");
+    await pelapor.getByLabel("Tambah foto").setInputFiles(foto);
+    await gambar(pelapor, "lapor");
+    const simpanLaporan = pelapor.getByRole("dialog", { name: "Lapor kerusakan" }).getByRole("button", { name: "Simpan", exact: true });
     const [daftarLaporanRespons] = await Promise.all([
       pelapor.waitForResponse("**/rest/v1/rpc/hrd_daftar_maintenance"),
       pelapor.waitForResponse("**/rest/v1/rpc/hrd_lapor_kerusakan").then((respons) => {
