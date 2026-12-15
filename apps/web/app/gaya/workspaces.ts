@@ -49,7 +49,7 @@ export const headOffice: Workspace = {
       children: ["Beranda HRD", "Data Karyawan", "Freelance", "Verifikasi pengajuan", "Jadwal"],
       subgroups: [
         { name: "Absensi", children: ["Rekap absen", "Periksa foto"] },
-        { name: "Gaji", children: ["Periode gaji", menuPenyesuaian, "Pengaturan gaji"] },
+        { name: "Gaji", children: ["Periode gaji", menuPenyesuaian, "Komponen Gaji"] },
       ],
     },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },

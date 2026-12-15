@@ -68,7 +68,7 @@ export function RiwayatBerkah({ data, bulan, pilihBulan, menyegarkan }: {
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h1 className={judulHalaman}>Seblak Berkah</h1>
+          <h2 className={judulHalaman}>Seblak Berkah</h2>
           <Status nilai="Riwayat · hanya baca" />
         </div>
         <p className="text-sm text-muted-foreground">{namaBulan(bulan)}{ringkasan && " · " + ringkasan}</p>
