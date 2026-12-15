@@ -298,7 +298,7 @@ test("kartu Catat tanpa jadwal mengisi lebar area sampai formulir dibuka", async
   expect(tertutup.selisih).toBeLessThanOrEqual(1);
   await expect(kartu.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
   await gambar(page, info, "luar-form-tertutup");
-  await kartu.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
+  await page.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
   const tujuan = page.getByRole("combobox", { name: "Outlet tujuan" });
   await expect(tujuan).toBeVisible();
   const terbuka = await ukuran();
@@ -307,10 +307,10 @@ test("kartu Catat tanpa jadwal mengisi lebar area sampai formulir dibuka", async
   const posisi = await tujuan.evaluate((el) => {
     const form = el.closest("section")!.getBoundingClientRect();
     const kartu = el.closest("section")!.parentElement!.querySelector('[aria-label="Di luar jadwal hari ini"]')!.getBoundingClientRect();
-    return { formKiri: form.left, formAtas: form.top, formBawah: form.bottom, kartuKanan: kartu.right, kartuAtas: kartu.top };
+    return { formKanan: form.right, formAtas: form.top, formBawah: form.bottom, kartuKiri: kartu.left, kartuAtas: kartu.top };
   });
   if (page.viewportSize()!.width >= 1024) {
-    expect(posisi.formKiri).toBeGreaterThan(posisi.kartuKanan);
+    expect(posisi.formKanan).toBeLessThan(posisi.kartuKiri);
     expect(posisi.formAtas).toBe(posisi.kartuAtas);
   } else expect(posisi.formBawah).toBeLessThan(posisi.kartuAtas);
   await info.attach("ukuran kartu", { body: JSON.stringify({ tertutup, terbuka, posisi }), contentType: "application/json" });
