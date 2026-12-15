@@ -52,3 +52,8 @@ Dibuka berdampingan lewat tes Chromium pada 360 dan 1280. Judul segaris di tepi 
 | HP | Nomor beku, Status urutan kedua, Aksi di kanan. Bagian lain digeser di area tabel. Tombol Batal dan Simpan berdampingan. |
 
 Warna dicek terhadap token terang dan gelap di `packages/ui/src/theme.css`. Detail laporan memakai halaman baca saja dan tautan kembali, seperti yang diminta brief.
+
+
+## Peninjauan kedua · Kantor Pusat
+
+Tiga tes Playwright baru gagal pada build awal karena pesan khusus Kantor Pusat belum tampil. Tes memakai akun Owner, Manager, dan HRD yang benar-benar tertaut ke Kantor Pusat di database lokal. Masing-masing memeriksa satu layar (Absen, Riwayat absen, atau Jadwal), satu pesan, dan tidak ada tombol Coba lagi untuk penolakan ini.

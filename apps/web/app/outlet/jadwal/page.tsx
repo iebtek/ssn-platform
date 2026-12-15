@@ -1,6 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { cekGalatKantorPusat, periksaKantorPusat, pesanAbsensiKantorPusat } from "../akses-absensi";
+import { useAkses } from "../../masuk/sesi";
+import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { AksesKaryawanCrew } from "../akses-karyawan";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Clock3 } from "lucide-react";
@@ -22,8 +25,9 @@ type JadwalCrew = {
   anggota: { id: number; nama: string; jabatan: string; pola: string }[];
 };
 
-async function jadwalCrew() {
+async function jadwalCrew(periksaHO: boolean) {
   const hasil = await db().rpc("hrd_jadwal_crew", {});
+  await cekGalatKantorPusat(hasil.error, periksaHO);
   periksaRPCJadwal(hasil.error);
   return hasil.data as JadwalCrew & { outlet_lain?: JadwalCrew[] };
 }
@@ -33,7 +37,9 @@ export default function JadwalCrewPage() {
 }
 
 function JadwalCrewLayar() {
-  const jadwal = useMuatDaftar(jadwalCrew);
+  const periksaHO = periksaKantorPusat(useAkses());
+  const ambil = useCallback(() => jadwalCrew(periksaHO), [periksaHO]);
+  const jadwal = useMuatDaftar(ambil);
   const [halaman, setHalaman] = useState(1);
   const [pilihan, pilih] = useState("");
   const asal = jadwal.data;
@@ -60,6 +66,7 @@ function JadwalCrewLayar() {
   </>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Jadwal</h1>
+    {jadwal.galat === pesanAbsensiKantorPusat ? <PesanInduk gagal>{jadwal.galat}</PesanInduk> : <>
     {jadwal.galat && <GalatMuat galat={jadwal.galat} coba={jadwal.segarkan} ulangGalatBiasa />}
     {data && daftar.length > 1 ? <Tabs value={data.outlet_id} activationMode="manual"
       className="min-w-0" onValueChange={(nilai) => { pilih(nilai); setHalaman(1); }}>
@@ -72,5 +79,6 @@ function JadwalCrewLayar() {
       </div>
       <TabsContent value={data.outlet_id} className="flex min-w-0 flex-col gap-4">{tabel}</TabsContent>
     </Tabs> : tabel}
+    </>}
   </section>;
 }

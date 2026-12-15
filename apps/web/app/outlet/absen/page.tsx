@@ -1,11 +1,12 @@
 "use client";
 
 import { formatNamaOrang } from "@ssn/domain";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { RotateCcw } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { useAkses } from "../../masuk/sesi";
+import { periksaKantorPusat, pesanAbsensiKantorPusat } from "../akses-absensi";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -21,12 +22,11 @@ import { useAntreanAbsen } from "../../_hrd/absensi/use-antrean";
 
 type Tahap = "depan" | "teman" | "kamera" | "izin" | "ringkasan" | "hasil";
 
-const muatAbsen = async () => {
-  const data = await bacaHariAbsen();
-  return { ...data, selisih: Date.parse(data.sekarang) - Date.now() };
-};
-
-function LayarAbsen() {
+function LayarAbsen({ periksaHO }: { periksaHO: boolean }) {
+  const muatAbsen = useCallback(async () => {
+    const data = await bacaHariAbsen(periksaHO);
+    return { ...data, selisih: Date.parse(data.sekarang) - Date.now() };
+  }, [periksaHO]);
   const muat = useMuatDaftar(muatAbsen);
   const data = muat.data;
   const [akun, setAkun] = useState("");
@@ -72,7 +72,7 @@ function LayarAbsen() {
 
   if (!data) return <section className={formHalaman}>
     <h1 className={judulHalaman}>Absen</h1>
-    {muat.galat ? <>
+    {muat.galat === pesanAbsensiKantorPusat ? <PesanInduk gagal>{muat.galat}</PesanInduk> : muat.galat ? <>
       <PesanInduk gagal>{muat.galat}</PesanInduk>
       <BilahAksi label="Aksi absen" utama={<Button data-utama onClick={muat.muat}><RotateCcw aria-hidden />Coba lagi</Button>} />
     </> : <GarisMemuat />}
@@ -166,5 +166,5 @@ export default function Absen() {
     <PesanInduk gagal>{akses.peran === "owner" && !akses.teamOutlet
       ? "Akun ini belum tertaut ke data karyawan" : "Absen tersedia untuk akun Crew."}</PesanInduk>
   </section>;
-  return <LayarAbsen />;
+  return <LayarAbsen periksaHO={periksaKantorPusat(akses)} />;
 }

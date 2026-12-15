@@ -4,6 +4,8 @@ import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, Timer } from "lucide-r
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
+import { periksaKantorPusat, pesanAbsensiKantorPusat } from "../akses-absensi";
+import { useAkses } from "../../masuk/sesi";
 import { AksesKaryawanCrew } from "../akses-karyawan";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -119,7 +121,8 @@ function Riwayat() {
     alamat.searchParams.delete("terkirim");
     window.history.replaceState(null, "", alamat);
   }, [nomor]);
-  const ambil = useCallback(() => riwayatAbsen(bulan || undefined), [bulan]);
+  const periksaHO = periksaKantorPusat(useAkses());
+  const ambil = useCallback(() => riwayatAbsen(bulan || undefined, periksaHO), [bulan, periksaHO]);
   const data = useMuatDaftar(ambil);
   const kalender = data.data;
   // Simpan opsi saat pengguna memilih, supaya pilihan tetap tersedia selama kalender dimuat.
@@ -129,6 +132,7 @@ function Riwayat() {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
     {nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) && <PesanInduk>Banding terkirim · {nomor}</PesanInduk>}
+    {data.galat === pesanAbsensiKantorPusat ? <PesanInduk gagal>{data.galat}</PesanInduk> : <>
     <Ringkasan daftar={daftar} kalender={kalender} memuat={data.menyegarkan && !kalender} />
     <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual"]} kolomAngka={["Jam aktual"]}
       kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini.",
@@ -152,6 +156,7 @@ function Riwayat() {
           aksi: kalender && <AksiBanding baris={baris} hariIni={kalender.hari_ini} />,
         };
       })} />
+    </>}
   </section>;
 }
 

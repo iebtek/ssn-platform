@@ -55,3 +55,25 @@ test("Owner tanpa tautan tetap bisa membuka menu yang membutuhkan karyawan", asy
     }
   } finally { await page.context().close(); }
 });
+
+for (const [rute, peran] of [["absen", "owner"], ["riwayat-absen", "manager"], ["jadwal", "hrd"]] as const) {
+  test("Kantor Pusat mendapat satu pesan pada " + rute, async ({ browser }, info) => {
+    const kode = randomUUID().slice(0, 8);
+    const akun = await sesiUji("qa-p97-ho-" + kode, peran, true);
+    sqlP91(`insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+      select 'P97-HO-'||(d->>'kode'),(d->>'uid')::uuid,'HO','Karyawan Contoh','Staff',true from fixture`, { kode, uid: akun.user.id });
+    const page = await browser.newPage({ ...info.project.use, storageState: storageUji(akun) });
+    try {
+      await page.goto("/outlet/" + rute + "/");
+      const utama = page.getByRole("main");
+      const pesan = utama.getByText("Absensi hanya tersedia untuk karyawan Outlet dan Central Kitchen.", { exact: true });
+      await expect(pesan).toBeVisible();
+      await expect(pesan).toHaveCount(1);
+      await expect(utama.getByText(/AKSES_DITOLAK|Jadwal tidak tersedia|belum bisa (dibuka|dimuat)/)).toHaveCount(0);
+      await expect(utama.getByRole("button", { name: "Coba lagi" })).toHaveCount(0);
+    } finally {
+      await page.context().close();
+      sqlP91("delete from hrd.karyawan where id='P97-HO-'||(select d->>'kode' from fixture)", { kode });
+    }
+  });
+}
