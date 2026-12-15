@@ -3,7 +3,7 @@
 ## 1–3. Reproduksi, sebab, dan perbaikan
 
 - **Uji pembanding lokal.** Tiga kasus asli lulus 36/36 pada WebKit 360, masing-masing 12 kali tanpa retry. Shard pertama dihentikan setelah diketahui PostgreSQL jalur 2 memulihkan cadangan sampai migrasi 09002. Hasil parsialnya 221 lulus, 3 gagal, 1 dilewati, dan 97 belum berjalan. Kegagalan berada pada tiga tes integrasi P90/P91. Baseline diulang setelah menerapkan migrasi repo sampai 09117 pada jalur 2 tanpa reset.
-- **Sebab terbukti.** Pada build awal, pengiriman tunggal saat koneksi stabil menampilkan catatan resmi dengan dua pembacaan data. Dua percobaan dengan koneksi putus dan kembali saat jawaban masih ditahan sama-sama hanya membaca sekali. Penolakan terlihat, catatan resmi belum tampil.
+- **Sebab paling mungkin.** Pada build awal, pengiriman tunggal saat koneksi stabil menampilkan catatan resmi dengan dua pembacaan data. Dua percobaan dengan koneksi putus dan kembali saat jawaban masih ditahan sama-sama hanya membaca sekali. Penolakan terlihat, catatan resmi belum tampil. Uji lokal membuktikan cacat ini pada urutan yang sengaja dibuat. Urutan yang memicu kegagalan asli di runner GitHub belum terverifikasi.
 - **Perbaikan teruji.** Chromium 360 lulus 10/10 dengan `pnpm test:e2e:cepat`. Chromium 1280 dan WebKit 360 masing-masing lulus 10/10. Kedua berkas yang diuji adalah `tests/p91-alur4.spec.ts` dan `tests/p91-checkpoint-aman.spec.ts`. Typecheck, lint, tes unit, dan build lulus. Lint mencatat 3 peringatan lama di referensi dokumentasi. Tes unit mencatat 401 lulus dan 2 dilewati.
 
 ## 4. Dua kasus goyah
