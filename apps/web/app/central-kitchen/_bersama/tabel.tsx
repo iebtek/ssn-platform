@@ -26,7 +26,9 @@ export type KosongTabel = {
 };
 
 export function IsiTabelKosong({ judul = "Belum ada data", catatan, aksi, reset }: KosongTabel) {
-  return <div className="sticky left-0 grid w-[calc(100cqw_-_var(--spacing)*8)] min-w-0 justify-items-center gap-2 py-6 text-center whitespace-normal wrap-break-word">
+  // Sel tabel punya padding 4 di kedua sisi. Pertahankan inset yang sama
+  // saat tabel digeser supaya titik tengah mengikuti area yang terlihat.
+  return <div className="sticky start-4 grid w-[calc(100cqw_-_var(--spacing)*8)] min-w-0 justify-items-center gap-2 py-6 text-center whitespace-normal wrap-break-word">
     <svg aria-hidden viewBox="0 0 104 64" className="h-16 w-26 text-primary">
       <ellipse cx="52" cy="35" rx="43" ry="24" className="fill-primary/10" />
       <path d="M25 17h-6m3-3v6m61 21h8m-4-4v8" fill="none" stroke="currentColor" strokeOpacity=".45" strokeWidth="1.5" strokeLinecap="round" />
@@ -106,6 +108,7 @@ export function TabelCK({
   const pages = Math.max(1, Math.ceil(rows.length / ukuran)),
     current = Math.min(page, pages);
   const awal = (current - 1) * ukuran;
+  const tampilIlustrasi = !memuat && rows.length === 0 && (!pesan || typeof pesan === "string");
   const pilihKolom = (
     <ProductFilter
       columns
@@ -119,12 +122,13 @@ export function TabelCK({
       {pilihan && <BilahPilihanTabel pilihan={pilihan} ids={dipilih} tersedia={tersedia.length} />}
       <div
         onScrollCapture={(e) => setTergulir((e.target as HTMLElement).scrollLeft > 0)}
-        className={cn(wadahTabelDaftar, "@container", rows.length <= ukuranHalamanAwal && "min-h-0")}
+        className={cn(wadahTabelDaftar, "@container", rows.length <= ukuranHalamanAwal && "min-h-0",
+          tampilIlustrasi && "[&>[data-slot=table-container]]:max-h-none")}
       >
         {(memuat || menyegarkan) && <GarisMemuat />}
         <Table aria-busy={memuat || menyegarkan || undefined} aria-label={judul}
-          tabIndex={memuat || !rows.length ? 0 : undefined} className="w-full">
-          <TableHeader className="sticky top-0 z-10 bg-muted">
+          tabIndex={memuat || !rows.length ? 0 : undefined} className={cn("w-full", tampilIlustrasi && "h-full")}>
+          <TableHeader className={cn("sticky top-0 z-10 bg-muted", tampilIlustrasi && "h-10")}>
             <TableRow>
               {tampil.map((k, i) => (
                 <TableHead key={k} scope="col" angka={kolomAngka.includes(k)}
