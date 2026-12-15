@@ -306,3 +306,62 @@ test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", asy
     await page.context().close();
   }
 });
+
+test("aksi tulis antrean nonaktif selama giliran kirim berjalan", async ({ page }) => {
+  const akun = await storagePeran("owner");
+  const milik = JSON.parse(akun.origins[0].localStorage[0].value).user.id;
+  const ditolak = randomUUID();
+  const tertahan = randomUUID();
+  let lepas!: () => void;
+  const tahan = new Promise<void>((resolve) => { lepas = resolve; });
+  const kiriman: { id: string; keterangan: string }[] = [];
+  try {
+    await page.route(storage, (r) => r.fulfill({ json: { Key: "uji" } }));
+    await page.route(catat, async (r) => {
+      const data = r.request().postDataJSON().data;
+      kiriman.push(data);
+      if (data.id === tertahan) await tahan;
+      if (data.id === ditolak && data.keterangan === "Antrean lama") {
+        await r.fulfill({ json: { penolakan: "Checkpoint untuk lokasi ini sudah dicatat." } });
+      } else {
+        await r.fulfill({ json: { id: data.id } });
+      }
+    });
+    await buka(page);
+    const offline = page.getByText("Offline · catatan akan masuk antrean perangkat.", { exact: true });
+    await online(page, false);
+    await expect(offline).toBeVisible();
+    await taruhAntrean(page, milik, ditolak, "01");
+    await online(page, true);
+    const ubah = page.getByRole("button", { name: "Ubah keterangan", exact: true });
+    await expect(ubah).toBeEnabled();
+
+    await online(page, false);
+    await expect(offline).toBeVisible();
+    await taruhAntrean(page, milik, tertahan, "03");
+    await ubah.click();
+    const dialog = page.getByRole("dialog", { name: "Ubah keterangan CheckPoint" });
+    const simpan = dialog.getByRole("button", { name: "Simpan", exact: true });
+    const buang = page.getByRole("listitem", { includeHidden: true })
+      .filter({ hasText: "Checkpoint untuk lokasi ini sudah dicatat." })
+      .getByRole("button", { name: "Buang dari antrean", exact: true, includeHidden: true });
+    await dialog.getByRole("textbox", { name: "Keterangan" }).fill("Keterangan diperbarui");
+    await Promise.all([page.waitForRequest(catat), online(page, true)]);
+
+    await expect(simpan).toBeDisabled();
+    await expect(buang).toBeDisabled();
+    expect(kiriman.map((data) => data.id)).toEqual([ditolak, tertahan]);
+
+    lepas();
+    await expect(simpan).toBeEnabled();
+    await simpan.click();
+    await expect(dialog).toHaveCount(0);
+    await expect.poll(() => kiriman).toMatchObject([
+      { id: ditolak, keterangan: "Antrean lama" },
+      { id: tertahan },
+      { id: ditolak, keterangan: "Keterangan diperbarui" },
+    ]);
+  } finally {
+    lepas();
+  }
+});

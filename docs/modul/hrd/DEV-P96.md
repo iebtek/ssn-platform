@@ -15,3 +15,9 @@ Di basis gabungan migrasi hingga `20261221009200`, menghapus satu baris Checkpoi
 Efek pemilik kiriman membatalkan penyegaran saat layar dilepas atau akun layar berganti. Efek penjadwal mengganti timer saat koneksi berubah. Jawaban kiriman yang sudah berjalan tetap menyegarkan Checkpoint bila sesi yang membukanya masih aktif. Sesi aktual diperiksa ulang sebelum penyegaran.
 
 Tes menahan jawaban antrean, berpindah layar atau mengganti akun pada penyimpanan sesi browser, lalu membuktikan penolakan sudah tersimpan untuk akun asal dan tidak ada pembacaan hari tambahan. Tes P94 untuk perubahan koneksi tetap memeriksa catatan resmi tampil tanpa memuat ulang halaman.
+
+## 4. BUG-62 · Giliran tulis antrean Checkpoint
+
+Pengambilan dan pelepasan giliran kirim sekaligus memperbarui keadaan tombol antrean. Hapus, ubah dan simpan keterangan, serta pengiriman manual dinonaktifkan selama kiriman lain memegang giliran. Penjaga sinkron tetap mencegah dua operasi mendapat giliran pada saat yang sama. Formulir Catat tiba tetap mempertahankan isian dan pesan P91 saat pengguna mencoba mengirim di tengah sinkron antrean.
+
+Tes menahan kiriman kedua ketika dialog keterangan catatan pertama masih terbuka. Tes lama gagal karena Simpan tetap aktif. Dengan perbaikan, Simpan dan Buang nonaktif sampai respons tiba, lalu keterangan pertama tersimpan dan terkirim satu kali sesuai urutan.
