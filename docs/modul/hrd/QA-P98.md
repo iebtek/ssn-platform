@@ -95,3 +95,15 @@ Playwright **60/60 lulus** pada Chrome 360, Chrome 1280, dan WebKit 360. Angka i
 
 - pgTAP [ketersediaan PO dan batas rute](../../../supabase/tests/p98_po_tetap_tersedia.test.sql) gagal 8 dari 16 pemeriksaan memakai fungsi lama dan lulus 16/16 sesudah migrasi. Cakupan meliputi batas terakhir Jadwal Khusus, Terima, Koreksi, Void, tugas lampau, konfirmasi di luar jadwal, serta bukti laporan sebelumnya.
 - Playwright sebelum perubahan menemukan PO Menunggu dengan jadwal mendatang hilang dari Catat. Sesudah perubahan, tes mencakup delapan status PO aktif, akses aksi dan bukti, serta PO Terambil dan Void yang masuk riwayat. Tangkapan [HP 360](qa-screenshot/p98/ambil-po-aktif-360.png) dan [laptop 1280 × 720](qa-screenshot/p98/ambil-po-aktif-1280.png).
+
+### Keputusan Owner · Laporan PO tanpa keputusan selama 72 jam
+
+- [pgTAP batas 72 jam](../../../supabase/tests/p98_ambil_lewat_72_jam.test.sql) gagal 13 dari 18 pemeriksaan sebelum migrasi, lalu lulus 18/18. Cakupan meliputi satu mikrodetik sebelum tenggat, tepat 72 jam, Manual dan Otomatis, Jadwal Khusus Tidak jalan, rute kosong, konfirmasi terlambat, laporan baru, dan bukti lama.
+- Playwright Chrome 360 sebelum migrasi gagal menemukan label Tertunda. Setelah migrasi, Chrome 360, Chrome 1280 dan WebKit 360 lulus 3/3. Skenario memakai RPC lokal, melihat rute baru dan alasan 72 jam di Checkpoint, lalu membuka kedua percobaan setelah laporan baru. [HP 360](qa-screenshot/p98/ambil-riwayat-72-jam-360.png) dan [laptop 1280 × 720](qa-screenshot/p98/ambil-riwayat-72-jam-1280.png).
+
+### Pemeriksaan akhir lokal
+
+- pgTAP **233/233 lulus** untuk P98 serta regresi P38 dan P91. P38 Ambil barang mengisolasi pengecualian rute bawaan lokal dalam transaksi yang dibatalkan.
+- Typecheck, lint, tes unit, dan build lulus. Lint mencatat tiga peringatan yang sudah ada. Hasil CI putaran sebelumnya pada `ecfb2b16` hijau. [CI sebelumnya](https://github.com/iebtek/ssn-platform/actions/runs/49657933052)
+- Playwright **60/60 lulus** untuk P98, P38 dan panel P91 di Chrome 360, Chrome 1280, dan WebKit 360. Pengukuran pagination 25, 26, dan 117 serta menu tiga aksi pada HP lulus di ketiga profil. Tes cepat P98 lulus **16/16**.
+- Regresi Checkpoint P99 dan keseragaman daftar lulus **8/8**. Satu pemeriksaan keseragaman dilewati di WebKit sesuai konfigurasi tes. CI untuk dua commit keputusan Owner, iPhone fisik, login Google sungguhan, dan kondisi persis Jadwal Khusus 22 Des di Staging belum terverifikasi.

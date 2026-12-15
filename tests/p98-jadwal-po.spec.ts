@@ -413,3 +413,56 @@ test("Catat memuat semua status PO yang belum diambil tanpa filter tanggal", asy
     await page.context().close();
   }
 });
+
+test("laporan PO Manual tanpa keputusan 72 jam tampil lagi dengan riwayat", async ({ browser },info) => {
+  const kode = randomUUID().slice(0,8);
+  const [owner,logistik] = await Promise.all([
+    sesiUji("qa-p98-72-owner-" + kode,"owner",true),
+    sesiUji("qa-p98-72-lapor-" + kode,"logistik",true),
+  ]);
+  const { rpc } = aksesProduksi(owner.access_token);
+  const pelapor = aksesProduksi(logistik.access_token);
+  const [supplier,bahan,opsi] = await Promise.all([
+    rpc<string>("ck_simpan_supplier",{ nama:"Supplier Uji 72 Jam " + kode,telepon:"uji" }),
+    rpc<string>("ck_simpan_bahan",{ nama:"Bahan Uji 72 Jam " + kode,sku:"P98-72-" + kode,
+      satuan:[{ satuan:"kg",konversi_ke_dasar:1 }] }),
+    rpc<{ tanggal_otomatis: string }>("hrd_pengambilan_po",{}),
+  ]);
+  const po = await rpc<PO>("ck_simpan_po",{
+    tanggal:hariProduksi,supplier_id:supplier,draf:false,baris:[{ bahan_id:bahan,satuan:"kg",qty:1,harga_satuan:2000 }],
+    pengambilan:{ mode:"manual",tanggal:opsi.tanggal_otomatis,tujuan:"00" },
+  });
+  const baru = { id:po.id,dari_po:true,hasil:"Tidak bisa diambil",alasan_lokasi:"GPS sintetis",konfirmasi_tanggal:true };
+  expect(await pelapor.rpc("hrd_lapor_ambil",{ ...baru,alasan:"Supplier tutup" })).toBe("Menunggu konfirmasi");
+  const asal = sqlP91(`update hrd.ambil_barang a set dilaporkan_pada=statement_timestamp()-interval '72 hours',
+    tanggal=(statement_timestamp() at time zone 'Asia/Jakarta')::date-3
+    from fixture where a.po_id=(d->>'id')::uuid returning a.tanggal`,{ id:po.id });
+
+  const page = await browser.newPage({ ...info.project.use,storageState:storageUji(logistik) });
+  try {
+    await terang(page,info);
+    await page.goto(checkpoint);
+    await page.getByRole("searchbox",{ name:"Cari PO, faktur, atau supplier" }).fill(po.nomor);
+    const tabel = page.getByRole("table",{ name:"Ambil barang",exact:true });
+    const baris = tabel.getByRole("row").filter({ hasText:po.nomor });
+    await expect(labelTertundaDiTabel(baris,page,asal)).toBeVisible({ timeout:8000 });
+    await expect(baris.getByText(format(opsi.tanggal_otomatis),{ exact:true })).toBeVisible();
+    await baris.getByRole("button",{ name:"Aksi " + po.nomor,exact:true }).click();
+    await page.getByRole("menuitem",{ name:"Lihat barang dan bukti",exact:true }).click();
+    const rincian = page.getByRole("dialog",{ name:"Barang · " + po.nomor,exact:true });
+    const riwayat = rincian.getByRole("region",{ name:"Riwayat percobaan pengambilan",exact:true });
+    await expect(riwayat.getByRole("listitem")).toHaveCount(1);
+    await expect(riwayat).toContainText("72 jam tanpa konfirmasi Purchasing");
+    await bukti(rincian,page,info,"ambil-riwayat-72-jam");
+
+    expect(await pelapor.rpc("hrd_lapor_ambil",{ ...baru,alasan:"Barang belum siap" })).toBe("Menunggu konfirmasi");
+    await page.goto(checkpoint);
+    await page.getByRole("searchbox",{ name:"Cari PO, faktur, atau supplier" }).fill(po.nomor);
+    await expect(baris.getByText("Menunggu konfirmasi",{ exact:true })).toBeVisible();
+    await baris.getByRole("button",{ name:"Lihat barang dan bukti " + po.nomor,exact:true }).click();
+    await expect(riwayat.getByRole("listitem")).toHaveCount(2);
+    await expect(riwayat).toContainText("72 jam tanpa konfirmasi Purchasing");
+  } finally {
+    await page.context().close();
+  }
+});

@@ -118,14 +118,14 @@ reset role;
 update ck.faktur set dibuat_oleh=pg_temp.uid('pembuat') where id=(select faktur from fixture);
 insert into hrd.ambil_barang(faktur_id,tanggal,outlet_id,status,dilaporkan_pada)
 select faktur,pg_temp.hari(),'00','Menunggu konfirmasi',statement_timestamp()-interval '72 hours' from fixture;
-update hrd.ambil_barang set status='Menunggu konfirmasi',dilaporkan_pada=statement_timestamp()-interval '72 hours'
+update hrd.ambil_barang set status='Menunggu konfirmasi',hasil='Tidak bisa diambil',dilaporkan_pada=statement_timestamp()-interval '72 hours'
 where po_id=(select po2 from fixture);
 set local role authenticated;
 select pg_temp.sebagai('pembuat');
 select is(hrd_pengambilan_faktur(jsonb_build_object('id',faktur))#>>'{pengambilan,status}','Dikecualikan',
   'Faktur lama diterima otomatis setelah 72 jam') from fixture;
-select is(hrd_pengambilan_po(jsonb_build_object('id',po2))#>>'{pengambilan,status}','Dikecualikan',
-  'PO diterima otomatis setelah 72 jam') from fixture;
+select is(hrd_pengambilan_po(jsonb_build_object('id',po2))#>>'{pengambilan,status}','Tertunda',
+  'PO dijadwalkan ulang otomatis setelah 72 jam') from fixture;
 select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',faktur,'keputusan','Tolak')) from fixture$$,
   'P0001','Laporan sudah tidak menunggu konfirmasi.','Faktur lama tidak dapat ditolak setelah 72 jam');
 select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',po2,'dari_po',true,'keputusan','Tolak')) from fixture$$,
@@ -146,8 +146,9 @@ select throws_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',po2,
 select pg_temp.sebagai('logistik');
 select throws_ok($$select hrd_lapor_ambil(jsonb_build_object('id',faktur,'hasil','Sudah diambil')) from fixture$$,
   'P0001','Pengambilan sudah berubah. Muat ulang daftar.','Faktur menunggu jadwal baru sebelum dilaporkan');
-select throws_ok($$select hrd_lapor_ambil(jsonb_build_object('id',po2,'dari_po',true,'hasil','Sudah diambil')) from fixture$$,
-  'P0001','Pengambilan sudah berubah. Muat ulang daftar.','PO menunggu jadwal baru sebelum dilaporkan');
+select throws_ok($$select hrd_lapor_ambil(jsonb_build_object('id',po2,'dari_po',true,'hasil','Sudah diambil',
+  'konfirmasi_tanggal',true)) from fixture$$,
+  'P0001','Tambahkan foto bukti.','PO boleh dicatat sebelum jadwal baru dan tetap memerlukan bukti');
 select pg_temp.sebagai('pembuat');
 select is(hrd_pengambilan_faktur(jsonb_build_object('id',faktur))#>>'{pengambilan,status}','Perlu atur ulang',
   'Pembuat Faktur melihat status penjadwalan ulang') from fixture;
