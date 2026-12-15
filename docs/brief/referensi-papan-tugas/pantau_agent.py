@@ -202,8 +202,8 @@ def sesi_per_cabang(a):
     return peta
 
 
-def argumen_model_agen(effort):
-    return "-m", MODEL_AGEN, "-c", f"model_reasoning_effort={effort}"
+def argumen_model_agen(effort, model=MODEL_AGEN):
+    return "-m", model, "-c", f"model_reasoning_effort={effort}"
 
 
 def effort_agen(a):
@@ -221,10 +221,10 @@ def label_model_agen(a):
     return f"6.2sol·{tingkat}"
 
 
-def buat_sesi(a, effort):
+def buat_sesi(a, effort, model=MODEL_AGEN):
     try:
         hasil = subprocess.run(
-            ["codex", "exec", "--json", "--sandbox", "read-only", *argumen_model_agen(effort),
+            ["codex", "exec", "--json", "--sandbox", "read-only", *argumen_model_agen(effort, model),
              "Jangan bekerja atau memakai alat. Jawab hanya: siap."],
             cwd=worktree(a), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120,
         )
@@ -272,7 +272,7 @@ def cek_penugasan(args):
         raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
 
 
-def ambil_terkunci(args, effort=EFFORT_LAMA):
+def ambil_terkunci(args, effort=EFFORT_LAMA, model=MODEL_AGEN):
     data = daftar()
     a = cari(data, args.agent)
     daftar_proses = proses()
@@ -284,7 +284,7 @@ def ambil_terkunci(args, effort=EFFORT_LAMA):
     if sesi and berjalan(dict(a, sesi=sesi), daftar_proses):
         raise RuntimeError(f"Sesi {args.cabang} masih berjalan.")
     if not sesi:
-        sesi = buat_sesi(a, effort)
+        sesi = buat_sesi(a, effort, model)
     peta[args.cabang] = sesi
     a.update(brief=args.brief, judul=args.judul, cabang=args.cabang, chat=args.chat,
              awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta, effort=effort,
@@ -394,14 +394,14 @@ def sesi_sibuk(a, daftar_proses):
         return True
 
 
-def mulai_resume(a, prompt, *, ci=False):
+def mulai_resume(a, prompt, *, ci=False, model=MODEL_AGEN):
     PROGRES.mkdir(parents=True, exist_ok=True)
     laporan = berkas_agen(a, "laporan-", "txt")
     pemisah = () if ci else ("--",)
     with kunci_sesi(a) as kunci_anak, berkas_agen(a, "log-", "txt").open("w") as log:
         # Anak mewarisi kunci sampai keluar, termasuk saat pemantau mati.
         return subprocess.Popen(
-            ["codex", "exec", "resume", *argumen_model_agen(effort_agen(a)), "-o", str(laporan),
+            ["codex", "exec", "resume", *argumen_model_agen(effort_agen(a), model), "-o", str(laporan),
              *pemisah, a["sesi"], prompt],
             cwd=worktree(a), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             pass_fds=(kunci_anak.fileno(),), start_new_session=ci,
@@ -466,11 +466,11 @@ def siapkan_tugas(args):
         if jalankan("git", "rev-parse", "origin/main", cwd=jalur) != commit:
             raise RuntimeError("Cabang main di origin berubah saat persiapan. Ulangi perintah.")
         jalankan("git", "switch", "--no-track", "-c", args.cabang, commit, cwd=jalur)
-        a = ambil_terkunci(args, args.effort)
+        a = ambil_terkunci(args, args.effort, args.model)
         perubahan = None
         try:
             perubahan = bersihkan_antrian(args.kode)
-            anak = mulai_resume(a, prompt)
+            anak = mulai_resume(a, prompt, model=args.model)
         except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
             pulihkan_penugasan(agen_awal, a, args.kode, perubahan)
             raise
@@ -518,7 +518,7 @@ def lanjut_tugas(args):
             diteruskan = dict(a, mulai=time.time(), effort=effort)
             simpan_json(DAFTAR, [diteruskan if agen is a else agen for agen in data])
             try:
-                anak = mulai_resume(diteruskan, args.pesan)
+                anak = mulai_resume(diteruskan, args.pesan, model=getattr(args, "model", None) or MODEL_AGEN)
             except (OSError, RuntimeError, ValueError, KeyboardInterrupt):
                 simpan_json(DAFTAR, data)
                 raise
@@ -1356,11 +1356,13 @@ def main():
     p.add_argument("--catatan")
     p.add_argument("--effort", choices=PILIHAN_EFFORT, default=EFFORT_BARU,
                    help="Tingkat berpikir untuk tugas baru (bawaan: medium).")
+    p.add_argument("--model", default=MODEL_AGEN, help="Model untuk tugas baru (bawaan: %(default)s).")
     p = sub.add_parser("lanjut-tugas")
     p.add_argument("agent", type=nama_agen)
     p.add_argument("pesan")
     p.add_argument("--effort", choices=PILIHAN_EFFORT,
                    help="Tingkat berpikir untuk lanjutan (bawaan: effort tercatat, atau high untuk sesi lama).")
+    p.add_argument("--model", help="Model untuk lanjutan.")
     p = sub.add_parser("antrean-pesan", help="Lihat, kirim ulang, atau buang pesan berdasarkan ID.")
     tindakan = p.add_subparsers(dest="tindakan", required=True)
     for nama in ("lihat", "kirim-ulang", "buang"):

@@ -135,6 +135,20 @@ class PantauAgentTest(unittest.TestCase):
         self.assertEqual(alat.DAFTAR.read_bytes(), sebelum)
         self.assertFalse((self.tools / "panggilan.jsonl").exists())
 
+    def test_p93_lanjut_memakai_model_pilihan_dan_menjaga_pesan(self):
+        self.pasang_cli_uji()
+        self.codex_uji(kode=7)
+        self.simpan(self.aktif())
+        model = "gpt-6.3-astra"
+        pesan = "--cek lagi"
+        anak = self.jalan_cli("siapkan-tugas.sh", "--lanjut", "--effort=medium", "--model", model, "C#2", pesan)
+        keluaran, galat = anak.communicate(timeout=15)
+        self.assertEqual(anak.returncode, 1, (keluaran, galat))
+        self.assertIn("Codex berhenti (kode 7)", galat)
+        (_, argv), = self.panggilan_cli()
+        self.assertEqual(argv[:6], ["exec", "resume", "-m", model, "-c", "model_reasoning_effort=medium"])
+        self.assertEqual(argv[-1], pesan)
+
     def test_perintah_antrean_melihat_dan_membuang_pesan_penugasan_yang_dilepas(self):
         self.pasang_cli_uji()
         self.codex_uji(kode=1)
