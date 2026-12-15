@@ -53,7 +53,7 @@ function jsonSekali(query) {
 }
 
 // Hanya baris yang ditanam migrasi pada database kosong yang boleh ada sebelum P92.
-const barisBawaan = new Map(Object.entries(JSON.parse('{"ck.aturan_stok_produksi":1,"fin.pengaturan_wallet":1,"fin.wallet_akun_diizinkan":3,"hrd.jadwal_denda":1,"hrd.jadwal_kebutuhan":1,"hrd.jam_kerja_outlet":7,"hrd.kategori_dokumen":6,"hrd.outlet":7,"hrd.p58_pengaturan":1,"hrd.param_maintenance":1,"hrd.pengaturan_pengajuan":1,"hrd.rute_param":2,"hrd.titik_logistik":6,"hrd.wallet_kategori_transfer":4,"hrd.wilayah":514}')));
+const barisBawaan = new Map(Object.entries(JSON.parse('{"ck.aturan_stok_produksi":1,"fin.pengaturan_wallet":1,"fin.wallet_akun_diizinkan":3,"hrd.checkpoint_hanya_tiba":1,"hrd.jadwal_denda":1,"hrd.jadwal_kebutuhan":1,"hrd.jam_kerja_outlet":7,"hrd.kategori_dokumen":6,"hrd.outlet":7,"hrd.p58_pengaturan":1,"hrd.param_maintenance":1,"hrd.pengaturan_pengajuan":1,"hrd.rute_param":2,"hrd.titik_logistik":6,"hrd.wallet_kategori_transfer":4,"hrd.wilayah":514}')));
 const jumlahBaris = (skema, tabel) => "(xpath('/row/n/text()',query_to_xml('select count(*) n from "
   + skema + "." + tabel + "',false,true,'')))[1]::text::int";
 const periksaData = "select 'P92_JSON:'||coalesce(jsonb_object_agg(nama,jumlah),'{}'::jsonb)::text from ("
