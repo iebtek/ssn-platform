@@ -231,12 +231,29 @@ def effort_agen(a):
     return effort
 
 
+def nama_model(model, *, singkat=False):
+    if model == MODEL_AGEN:
+        return "6.2sol" if singkat else "GPT 6.2 Sol"
+    if model == "gpt-6.3-astra":
+        return "6.3astra" if singkat else "GPT 6.3 Astra"
+    cocok = re.fullmatch(r"claude/claude-([a-z]+)-(\d+)(?:-(\d{1,2}))?([.-].*|)", model)
+    if cocok:
+        keluarga, mayor, minor, akhiran = cocok.groups()
+        versi = f"{mayor}.{minor}" if minor else mayor
+        if singkat:
+            return f"{keluarga}{versi}{akhiran}"
+        return f"Claude {keluarga.capitalize()} {versi}{akhiran}"
+    return model
+
+
 def label_model_agen(a):
     if a.get("judul") == "Siaga" or not a.get("cabang"):
         return ""
     effort = a.get("effort", EFFORT_LAMA)
     tingkat = effort[0].upper() if effort in PILIHAN_EFFORT else "?"
-    return f"6.2sol·{tingkat}"
+    model = a.get("model") or MODEL_AGEN
+    label = nama_model(model if isinstance(model, str) else MODEL_AGEN, singkat=True)
+    return f"{label}·{tingkat}"
 
 
 def buat_sesi(a, effort, model=MODEL_AGEN):

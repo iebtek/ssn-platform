@@ -149,6 +149,14 @@ class PantauAgentTest(unittest.TestCase):
         self.assertEqual(argv[:6], ["exec", "resume", "-m", model, "-c", "model_reasoning_effort=medium"])
         self.assertEqual(argv[-1], pesan)
 
+    def test_p93_cek_pm_memakai_label_singkat(self):
+        agent = self.aktif()
+        self.assertEqual(alat.label_model_agen(agent), "6.2sol·H")
+        self.assertEqual(alat.label_model_agen(dict(agent, model="gpt-6.2-sol", effort="medium")), "6.2sol·M")
+        self.assertEqual(alat.label_model_agen(dict(agent, model="claude/claude-sonnet-5-5", effort="medium")),
+                         "sonnet5.5·M")
+        self.assertEqual(alat.label_model_agen(dict(agent, model="gpt-6.3-astra")), "6.3astra·H")
+
     def test_p93_lepas_agent_menghapus_model(self):
         self.pasang_cli_uji()
         self.simpan(dict(self.aktif(), model="claude/claude-sonnet-5-5"))

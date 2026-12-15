@@ -458,6 +458,12 @@ class DataTest(unittest.TestCase):
                     self.assertIn("backlog.md", data["error"])
                     self.assertEqual([("P1", "todo")], [(t["code"], t["status"]) for t in data["tasks"]])
 
+    def test_p93_panel_memakai_label_panjang_untuk_model_pilihan(self):
+        self.assertEqual(panel.model_agent({"model": "claude/claude-sonnet-5-5", "effort": "medium"}),
+                         "Claude Sonnet 5.5 · Medium")
+        self.assertEqual(panel.model_agent({"model": "claude/claude-haiku-5-5"}), "Claude Haiku 5.5 · High")
+        self.assertEqual(panel.model_agent({"model": "gpt-6.3-astra"}), "GPT 6.3 Astra · High")
+
     def test_metadata_agent_dan_bukti_ci_cocok_dengan_head(self):
         self.tulis("papan.json", {"todo": [
             {"kode": "P1", "judul": "Tugas uji", "modul": "HRD"},
