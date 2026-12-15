@@ -202,8 +202,22 @@ def sesi_per_cabang(a):
     return peta
 
 
+def validasi_model(model):
+    if isinstance(model, str) and (model in (MODEL_AGEN, "gpt-6.3-astra")
+                                   or re.fullmatch(r"claude/[a-z0-9][a-z0-9.-]*", model)):
+        return model
+    raise RuntimeError("Model tidak diizinkan. Pilih gpt-6.2-sol, gpt-6.3-astra, atau ID claude/ yang valid.")
+
+
+def opsi_model(model):
+    try:
+        return validasi_model(model)
+    except RuntimeError as galat:
+        raise argparse.ArgumentTypeError(str(galat)) from None
+
+
 def argumen_model_agen(effort, model=MODEL_AGEN):
-    return "-m", model, "-c", f"model_reasoning_effort={effort}"
+    return "-m", validasi_model(model), "-c", f"model_reasoning_effort={effort}"
 
 
 def effort_agen(a):
@@ -1356,13 +1370,13 @@ def main():
     p.add_argument("--catatan")
     p.add_argument("--effort", choices=PILIHAN_EFFORT, default=EFFORT_BARU,
                    help="Tingkat berpikir untuk tugas baru (bawaan: medium).")
-    p.add_argument("--model", default=MODEL_AGEN, help="Model untuk tugas baru (bawaan: %(default)s).")
+    p.add_argument("--model", type=opsi_model, default=MODEL_AGEN, help="Model untuk tugas baru (bawaan: %(default)s).")
     p = sub.add_parser("lanjut-tugas")
     p.add_argument("agent", type=nama_agen)
     p.add_argument("pesan")
     p.add_argument("--effort", choices=PILIHAN_EFFORT,
                    help="Tingkat berpikir untuk lanjutan (bawaan: effort tercatat, atau high untuk sesi lama).")
-    p.add_argument("--model", help="Model untuk lanjutan.")
+    p.add_argument("--model", type=opsi_model, help="Model untuk lanjutan.")
     p = sub.add_parser("antrean-pesan", help="Lihat, kirim ulang, atau buang pesan berdasarkan ID.")
     tindakan = p.add_subparsers(dest="tindakan", required=True)
     for nama in ("lihat", "kirim-ulang", "buang"):

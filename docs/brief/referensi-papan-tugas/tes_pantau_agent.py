@@ -149,6 +149,28 @@ class PantauAgentTest(unittest.TestCase):
         self.assertEqual(argv[:6], ["exec", "resume", "-m", model, "-c", "model_reasoning_effort=medium"])
         self.assertEqual(argv[-1], pesan)
 
+    def test_p93_tolak_model_di_luar_daftar_putih_sebelum_mengubah_data(self):
+        self.pasang_cli_uji()
+        self.codex_uji()
+        papan = self.tools / "papan.json"
+        alat.simpan_json(papan, {"todo": [{"kode": "P93", "judul": "Tugas uji"}]})
+        perintah = (
+            (self.agent, ("C#2", "P93", "docs/brief/uji.md", "Tugas uji", "PM A")),
+            (self.aktif(), ("--lanjut", "C#2", "Pesan")),
+        )
+        for agent, args in perintah:
+            self.simpan(agent)
+            sebelum = alat.DAFTAR.read_bytes(), papan.read_bytes(), self.git("for-each-ref")
+            for model in ("deepseek/uji", "openrouter/claude/uji", "gpt-lain", "claude/", ""):
+                with self.subTest(args=args, model=model):
+                    anak = self.jalan_cli("siapkan-tugas.sh", *args, "--model", model)
+                    _, galat = anak.communicate(timeout=10)
+                    self.assertEqual(anak.returncode, 2, galat)
+                    self.assertIn("Model tidak diizinkan", galat)
+                    self.assertEqual((alat.DAFTAR.read_bytes(), papan.read_bytes(), self.git("for-each-ref")), sebelum)
+                    self.assertFalse((self.tools / ".agents.lock").exists())
+                    self.assertFalse((self.tools / "panggilan.jsonl").exists())
+
     def test_perintah_antrean_melihat_dan_membuang_pesan_penugasan_yang_dilepas(self):
         self.pasang_cli_uji()
         self.codex_uji(kode=1)
