@@ -12,6 +12,6 @@ Typecheck, lint, tes unit, dan build lulus. Lint mencatat 3 peringatan pada refe
 | Butir lanjutan | Hasil | Bukti |
 | --- | --- | --- |
 | 5 · BUG-64 | Terbukti, ditunda | Reproduksi Chromium 360 lulus 1/1 dengan Supabase lokal C#3. Simpan ulang tanpa mengubah jam memotong `18:05:32` menjadi `18:05:00`. Keputusan Owner masih menunggu dan penanganan BUG-64 ditunda di P96. |
-| 6 · BUG-63 | Belum diuji | Pemeriksaan katalog hak akses dan keterjangkauan API menunggu kelanjutan sesuai urutan brief. |
+| 6 · BUG-63 | Ditutup tanpa migrasi | `anon` dan `authenticated` mendapat `EXECUTE` bawaan tetapi tidak punya `USAGE` pada `hrd`. PostgREST lokal hanya mengekspos `public,graphql_public`. pgTAP jam rute efektif 7/7 dan rute lampau 15/15 lulus. |
 
-CI cabang, iPhone fisik, dan login Google sungguhan belum diuji.
+CI cabang dijalankan Orchestrator setelah push. iPhone fisik dan login Google sungguhan belum diuji.

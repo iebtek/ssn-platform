@@ -27,3 +27,16 @@ Tes menahan kiriman kedua ketika dialog keterangan catatan pertama masih terbuka
 Direproduksi lewat Chromium 360 di Supabase C#3. Satu Jadwal Khusus sintetis disimpan dengan jam `18:05:32`. Editor Atur rute menampilkan `18:05`. Menekan Simpan tanpa mengubah isian mengirim `18:05`, menampilkan pesan sukses, dan menyimpan `18:05:00` di database. Data sintetis dibersihkan setelah tes.
 
 `barisRute` di `apps/web/app/head-office/atur-rute/layar.tsx` memotong detik saat mengisi editor. Aturan P91 butir E menetapkan penolakan masukan berdetik dan pembandingan per menit. Aturan itu belum menentukan apakah simpan ulang tanpa mengubah jam boleh memotong detik lama. Orchestrator meneruskan keputusan itu ke Owner. BUG-64 ditunda di P96 dan layar Atur rute tetap seperti sekarang. Keputusan Owner masih menunggu.
+
+## 6. BUG-63 · Hak panggil fungsi bantu menit rute
+
+Pemeriksaan dijalankan lagi di Supabase C#3 setelah migrasi `20261221009200` terpasang. `pg_proc` menunjukkan `prosecdef = false` dan `proacl = NULL` untuk `hrd.menit_rute(time[])`. `aclexplode` atas hak bawaan fungsi menghasilkan `EXECUTE` untuk `postgres` dan `PUBLIC`. `pg_default_acl` tidak memiliki entri fungsi global atau pada skema `hrd`. Sebagai pembanding, `hrd.rute_logistik(date)` memberi `EXECUTE` hanya kepada `postgres`.
+
+| Peran | `USAGE` pada `hrd` | `EXECUTE` pada `hrd.menit_rute` |
+| --- | --- | --- |
+| `anon` | Tidak | Ya, dari `PUBLIC` |
+| `authenticated` | Tidak | Ya, dari `PUBLIC` |
+
+Konfigurasi repo dan PostgREST aktif sama-sama mengekspos `public,graphql_public`. Tidak ada pengaturan database `pgrst.db_schemas` yang menambahkan `hrd`. Hak `EXECUTE` bawaan tidak cukup untuk memanggil fungsi secara langsung tanpa `USAGE` pada skemanya. RPC `public.hrd_simpan_rute` tetap bisa memakai fungsi sebagai pemilik dan tetap memeriksa peran Owner/Manager. Berdasarkan hasil itu, BUG-63 ditutup tanpa migrasi dan kartu BUG-63 dikoreksi. Dua tes pgTAP P91 untuk rute lulus 22/22.
+
+Cabang menyusul `origin/main` yang memuat P93. Migrasi terakhir pada basis itu tetap `20261221009200`.
