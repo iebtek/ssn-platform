@@ -1,0 +1,90 @@
+--- a/gabung.sh
++++ b/gabung.sh
+@@ -50,0 +51,77 @@
++gabung_terverifikasi() {
++  python3 -I - "$REPO" "$W" "$kepala" "$@" <<'PY'
++import os
++import re
++import subprocess
++import sys
++
++repo, worktree, kepala, *merge_args = sys.argv[1:]
++
++
++def git(dir_repo, *args):
++    return subprocess.run(
++        ["git", "-C", dir_repo, *args], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL
++    )
++
++
++def nilai(dir_repo, kunci, *opsi):
++    hasil = git(dir_repo, "config", *opsi, "--null", "--get-all", kunci)
++    if hasil.returncode == 1 and not hasil.stdout:
++        return []
++    hasil.check_returncode()
++    return hasil.stdout.split(b"\0")[:-1]
++
++
++def oid_head():
++    hasil = git(worktree, "rev-parse", "--verify", "HEAD^{commit}")
++    hasil.check_returncode()
++    return hasil.stdout.strip()
++
++
++try:
++    if any(kunci in os.environ for kunci in ("GIT_CONFIG", "GIT_DIR", "GIT_COMMON_DIR", "GIT_WORK_TREE")):
++        raise ValueError
++    nama, = nilai(repo, "user.name", "--local", "--no-includes")
++    email, = nilai(repo, "user.email", "--local", "--no-includes")
++    if not nama.strip() or not re.fullmatch(rb"[^@\s<>]+@users\.noreply\.github\.com", email):
++        raise ValueError
++    identitas = nama + b" <" + email + b">"
++    pola = re.escape(identitas) + rb" [0-9]+ [+-][0-9]{4}\n?"
++    for field, harapan in (("name", nama), ("email", email)):
++        if nilai(worktree, "user." + field) != [harapan]:
++            raise ValueError
++        for peran in ("author", "committer"):
++            if nilai(worktree, peran + "." + field) not in ([], [harapan]):
++                raise ValueError
++    for peran in ("AUTHOR", "COMMITTER"):
++        efektif = git(worktree, "var", "GIT_" + peran + "_IDENT")
++        efektif.check_returncode()
++        if not re.fullmatch(pola, efektif.stdout):
++            raise ValueError
++    dasar = oid_head()
++except (OSError, ValueError, subprocess.CalledProcessError):
++    sys.exit("BATAL: identitas Git untuk publikasi proyek tidak lolos verifikasi.")
++
++if git(worktree, "merge", *merge_args).returncode != 0:
++    sys.exit("BATAL: gabung gagal di worktree sementara.")
++
++try:
++    baru = oid_head()
++    if baru == dasar:
++        sys.exit("BATAL: tidak ada commit gabungan baru.")
++    objek = git(worktree, "--no-replace-objects", "cat-file", "commit", baru.decode("ascii"))
++    objek.check_returncode()
++    header = objek.stdout.partition(b"\n\n")[0].split(b"\n")
++    if [baris[7:] for baris in header if baris.startswith(b"parent ")] != [dasar, kepala.encode("ascii")]:
++        raise ValueError
++    for penanda in (b"author ", b"committer "):
++        mentah, = [baris[len(penanda):] for baris in header if baris.startswith(penanda)]
++        if not re.fullmatch(pola, mentah):
++            raise ValueError
++except (OSError, ValueError, subprocess.CalledProcessError):
++    sys.exit("BATAL: metadata commit gabungan tidak lolos verifikasi.")
++
++print(baru.decode("ascii"))
++PY
++}
++
+@@ -54 +131,2 @@
+-git -C "$W" merge --no-ff -q "$kepala" \
++hasil="$(
++  gabung_terverifikasi --no-ff -q "$kepala" \
+@@ -57,2 +135,3 @@
+-git -C "$W" push -q origin HEAD:main
+-echo "Digabung: $(git -C "$W" log --oneline -1)"
++)"
++GIT_NO_REPLACE_OBJECTS=1 git -C "$W" push -q origin "$hasil:refs/heads/main"
++echo "Digabung: $(git -C "$W" --no-replace-objects log --oneline -1 "$hasil" --)"
