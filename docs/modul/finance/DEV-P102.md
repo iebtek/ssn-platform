@@ -35,3 +35,5 @@ Tes menu P35 masih mengharapkan tautan Kompensasi Finance untuk Owner, Manager, 
 ## Simpan Sambungan lintas tampilan
 
 Migrasi `20261221010510` menambah aksi `sambungan` di wrapper `hrd_m2_wallet_simpan`. Wrapper membaca izin akun supplier dari server setelah mengambil kunci transaksi yang juga dipakai Simpan Akun. Aksi Sambungan hanya mengambil token dari payload dan mempertahankan pemetaan outlet saat ini. Validasi dan penyimpanan token menggunakan operasi yang sudah ada. Aksi lama `simpan`, `outlet`, dan `putuskan` serta hak Owner tetap berlaku. Isian token kosong tidak mengirim permintaan simpan.
+
+Setelah peluncuran, muat ulang halaman Pengaturan Wallet yang masih terbuka dari versi sebelumnya. Layar lama masih memakai aksi `simpan` dengan daftar akun klien. Setelah halaman dimuat ulang, kartu Sambungan memakai aksi `sambungan`. Aksi tersebut menolak token yang hilang dengan galat validasi yang sama seperti token kosong.

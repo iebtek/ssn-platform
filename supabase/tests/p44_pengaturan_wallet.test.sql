@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(19);
+select plan(20);
 
 insert into public.undangan(alamat,peran) values
   ('p44-owner'||chr(64)||'example.test','owner'),
@@ -52,6 +52,8 @@ select is((select jsonb_object_agg(o->>'outlet',o->>'akun') from jsonb_array_ele
   'Sambungan mempertahankan pemetaan outlet yang tersimpan');
 select throws_ok($$select hrd_m2_wallet_simpan('{"aksi":"sambungan","token":" "}')$$,
   'P0001','Token Wallet belum valid.','Sambungan memakai validasi token yang sama');
+select throws_ok($$select hrd_m2_wallet_simpan('{"aksi":"sambungan"}')$$,
+  'P0001','Token Wallet belum valid.','Sambungan menolak properti token yang hilang');
 select set_config('request.jwt.claim.sub',md5('p44-finance')::uuid::text,true);
 select throws_ok($$select fin_simpan_kategori_wallet('{"tab":"transfer","perubahan":{"kompensasi":"p44-id-pertama"}}')$$,
   '42501','AKSES_DITOLAK','Finance tidak mengubah pengaturan kategori');

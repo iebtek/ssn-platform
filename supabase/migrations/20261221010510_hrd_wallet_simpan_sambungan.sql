@@ -12,7 +12,6 @@ begin
     else data->'akun' end;
   -- Simpan Sambungan membaca izin supplier terbaru di bawah kunci yang sama dengan Simpan Akun.
   if data->>'aksi'='sambungan' then
-    if not (data ? 'token') then return; end if;
     data:=jsonb_build_object('aksi','simpan','akun',akun_supplier,'token',data->'token');
     pemetaan:=null;
   end if;
