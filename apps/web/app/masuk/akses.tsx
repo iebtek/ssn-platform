@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { db, galatKoneksiCK, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
-import { alamatAmbilBarangLama, alamatCheckPoint, alamatCheckPointLama, areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, workspaces, type Workspace } from "../gaya/workspaces";
+import { alamatAmbilBarangLama, alamatCheckPoint, alamatCheckPointLama, alamatKompensasiFinanceLama, areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, workspaces, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
@@ -24,7 +24,8 @@ function areaHalaman(areas: Workspace[], pathname: string) {
     return kantor && menuItems(kantor).some((i) => i.path === "/head-office/data-karyawan/") ? kantor : undefined;
   }
   const menu = path === "/head-office/sumber-dokumen/" ? "/head-office/dokumen/"
-    : path === alamatCheckPointLama || path === alamatAmbilBarangLama ? alamatCheckPoint : path;
+    : path === alamatCheckPointLama || path === alamatAmbilBarangLama ? alamatCheckPoint
+      : path === alamatKompensasiFinanceLama ? "/head-office/transfer-karyawan/" : path;
   return areas.find((a) => menuPath(a, a.home) === menu || menuItems(a).some((i) => i.path === menu));
 }
 

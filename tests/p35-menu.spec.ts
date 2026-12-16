@@ -100,9 +100,9 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
       await expect(main.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
       const sidebar = await bukaSidebar(page, "Menu Head Office");
       for (const [jalur, , izin] of [...menuHrd, ...tujuan]) {
-        const boleh = (izin as readonly string[]).includes(peran);
+        const tampilDiMenu = jalur !== "kompensasi" && (izin as readonly string[]).includes(peran);
         const rute = "/head-office/" + jalur + "/";
-        await expect(sidebar.locator('a[href="' + rute + '"]')).toHaveCount(boleh ? 1 : 0);
+        await expect(sidebar.locator('a[href="' + rute + '"]')).toHaveCount(tampilDiMenu ? 1 : 0);
       }
       await buktiMenu(page, info, sidebar, "menu-" + peran);
       await expect(sidebar.getByRole("link", { name: "Request jemput barang", exact: true })).toHaveCount(0);

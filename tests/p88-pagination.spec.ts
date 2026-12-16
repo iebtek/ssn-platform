@@ -527,7 +527,11 @@ test("P88 BUG-44 kategori Wallet dalam kartu · owner", async ({ browser }, info
     } }));
     for (jumlah of [25, 26, 117]) {
       await page.goto("/head-office/pengaturan-wallet/");
-      await expect(page.getByRole("table", { name: "Kategori per supplier" }).getByText("Supplier Uji 1", { exact: true })).toBeAttached();
+      await page.getByRole("tab", { name: "Kategori", exact: true }).click();
+      await page.getByRole("button", { name: "Filter Jenis", exact: true }).click();
+      await page.getByRole("option", { name: "Supplier", exact: true }).click();
+      await page.keyboard.press("Escape");
+      await expect(page.getByRole("table", { name: "Kategori Wallet" }).getByText("Supplier Uji 1", { exact: true })).toBeAttached();
       const nav = page.getByRole("navigation", { name: judulNav });
       const nama = "wallet-kategori-" + jumlah;
       if (jumlah === 25) await expect(nav).toHaveCount(0);

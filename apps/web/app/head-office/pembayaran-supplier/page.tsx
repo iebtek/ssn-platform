@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { WalletTerputus } from "../../_finance/status-wallet";
+import { TautanSambunganWallet, WalletTerputus } from "../../_finance/status-wallet";
 import { KartuJatuhTempo } from "../../_finance/kartu-jatuh-tempo";
 import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
@@ -110,7 +110,7 @@ export default function PembayaranSupplier() {
 
   if (!boleh) return null;
   const galatMuat = galat !== undefined && <GalatMuat galat={galat} coba={muatUlang} ulangGalatBiasa />;
-  const tautanWallet = wallet && !wallet.tersambung && akses.peran === "owner" && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline" href="/head-office/pengaturan-wallet/">Cara menyambungkan →</Link>;
+  const tautanWallet = !wallet?.tersambung && akses.peran === "owner";
   return <section className={(terpilih.length ? formHalaman : "flex flex-1 flex-col gap-4") + " min-h-0 min-w-0"}>
     <div>
       <h1 className="text-2xl font-bold tracking-tight">Pembayaran Supplier</h1>
@@ -124,7 +124,7 @@ export default function PembayaranSupplier() {
       <div><strong>{wallet.tersambung ? "Wallet tersambung." : "Wallet belum tersambung. Pembayaran tetap bisa disimpan."}</strong>
         {!wallet.tersambung && <p>Faktur langsung Lunas dan tercatat ke Wallet otomatis setelah sambungan dipasang.</p>}
         {!!wallet.menunggu && <p>{wallet.menunggu} pembayaran menunggu.</p>}
-        {tautanWallet}
+        {tautanWallet && <TautanSambunganWallet />}
       </div>
     </Card>}
     {!!grup.size && galatMuat}

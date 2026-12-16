@@ -54,7 +54,7 @@ export const headOffice: Workspace = {
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"] },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi"] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet"] },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -132,6 +132,7 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
 export const alamatCheckPointLama = "/head-office/checkpoint-logistik/";
 export const alamatCheckPoint = "/head-office/checkpoint/";
 export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
+export const alamatKompensasiFinanceLama = "/head-office/kompensasi/";
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {

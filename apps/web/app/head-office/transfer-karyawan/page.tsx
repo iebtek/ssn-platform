@@ -212,7 +212,8 @@ function LayarTransfer() {
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
     {siapWA.galat && <GalatMuat galat={siapWA.galat} coba={siapWA.muat} ulangGalatBiasa />}
     {(tab === "tf1" || tab === "tf2") && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
-    {terputus && <WalletTerputus sejak={terputus} menunggu={sambungan.data?.menunggu} />}
+    {terputus && <WalletTerputus sejak={terputus} menunggu={sambungan.data?.menunggu}
+      tautan={peran === "owner"} />}
     {pesan && <PesanInduk gagal={galatSalin}>{pesan}</PesanInduk>}
     {tab === "kompensasi" && hasil.data?.galatKompensasi && <GalatMuat galat={hasil.data.galatKompensasi} coba={hasil.muat} ulangGalatBiasa />}
     <Tabs value={tab} onValueChange={(nilai) => {
