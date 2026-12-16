@@ -240,7 +240,7 @@ test("P105 · nama satu kata tersimpan lewat formulir Freelance", async ({ brows
     await kameraTiruan(page);
     await page.goto(alamat);
     await page.getByRole("button", { name: "Daftar freelance baru" }).click();
-    const nama = registri.penyaring;
+    const nama = "Mononama" + registri.penyaring.toLowerCase();
     await page.getByRole("textbox", { name: "Nama lengkap", exact: true }).fill(nama);
     await page.getByRole("textbox", { name: "No. WhatsApp", exact: true }).fill(registri.waBaru);
     await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
@@ -257,6 +257,8 @@ test("P105 · nama satu kata tersimpan lewat formulir Freelance", async ({ brows
     await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(nama);
     const tabel = page.getByRole("table", { name: "Freelance", exact: true });
     await expect(tabel.getByRole("cell", { name: nama, exact: true })).toBeVisible();
+    await expect(tabel.locator("tbody tr")).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
     if (process.env.P105_BUKTI && info.project.name.startsWith("chromium")) {
       const folder = "docs/modul/hrd/qa-screenshot/p105";
       await mkdir(folder, { recursive: true });
