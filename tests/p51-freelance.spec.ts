@@ -234,6 +234,9 @@ test("P105 · nama satu kata tersimpan lewat formulir Freelance", async ({ brows
   const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
   try {
     const page = await context.newPage();
+    const width = page.viewportSize()!.width;
+    await page.setViewportSize({ width, height: 720 });
+    await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
     await kameraTiruan(page);
     await page.goto(alamat);
     await page.getByRole("button", { name: "Daftar freelance baru" }).click();
@@ -249,13 +252,14 @@ test("P105 · nama satu kata tersimpan lewat formulir Freelance", async ({ brows
     const hasil = await respons;
     expect(hasil.status()).toBe(200);
     expect(await hasil.json()).toMatchObject({ nama });
-    await expect(page.getByRole("heading", { name: "Absen masuk freelance" })).toBeVisible();
     await expect(page.getByRole("dialog").getByRole("heading", { name: new RegExp(nama, "i") })).toBeVisible();
+    await page.goto(alamat);
+    await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(nama);
+    const tabel = page.getByRole("table", { name: "Freelance", exact: true });
+    await expect(tabel.getByRole("cell", { name: nama, exact: true })).toBeVisible();
     if (process.env.P105_BUKTI && info.project.name.startsWith("chromium")) {
       const folder = "docs/modul/hrd/qa-screenshot/p105";
       await mkdir(folder, { recursive: true });
-      const width = page.viewportSize()!.width;
-      await page.setViewportSize({ width, height: 720 });
       await page.screenshot({ path: folder + "/freelance-satu-kata-" + width + "-terang.png", animations: "disabled" });
     }
   } finally {

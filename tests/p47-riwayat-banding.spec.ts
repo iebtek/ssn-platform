@@ -212,7 +212,7 @@ for (const jumlah of [25, 26, 117]) {
       await expect(kartu.getByRole("region", { name: "Total jam" })).toContainText("36 j 0 m");
       await expect(kartu).toContainText(/2 tepat waktu.*Telat\s*1 kali · 6 mnt/);
       for (const status of ["Alpa", "Izin", "Sakit"]) {
-        await expect(kartu.locator("dl div").filter({ has: kartu.getByText(status, { exact: true }) })
+        await expect(kartu.locator("dl div").filter({ has: page.getByText(status, { exact: true }) })
           .locator("dd")).toHaveText("1");
       }
       await expect(kartu).not.toContainText("Lembur");
