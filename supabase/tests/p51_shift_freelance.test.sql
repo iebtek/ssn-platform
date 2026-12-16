@@ -271,7 +271,8 @@ select ok((select f->>'aksi' is null from jsonb_array_elements(hrd_cari_freelanc
   where f->>'id'=pg_temp.id(0)::text),'Owner Outlet lain tidak mendapat aksi pulang Freelance');
 select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(61,60,'pulang','18:10'))$$,
   'P0001','Shift berjalan tidak ditemukan di Outlet ini.','Owner tidak menutup shift lintas Outlet');
-select throws_ok($$select hrd_daftar_freelance('{}')$$,'42501',null,'Akses Owner terbatas pada pencatatan shift');
+select throws_ok($$select hrd_daftar_freelance('{}')$$,'P0001',
+  'Isi nama freelance (huruf saja, maksimal 40 karakter).','Registrasi Owner tetap mengikuti validasi nama');
 reset role;
 -- Tutup shift luar untuk menguji pencatatan baru di outlet Owner.
 update hrd.freelance_shift set pulang=masuk+interval '10 minutes' where id=pg_temp.id(60);
