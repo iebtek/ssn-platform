@@ -132,10 +132,8 @@ export function SeblakBerkah({ aktif }: { aktif: boolean }) {
 
   function bukaPengaturan() {
     setAtur(true);
-    if (!data?.pengaturan) {
-      siapkanBulan.current = periode;
-      muat.segarkan();
-    }
+    if (!data?.pengaturan) siapkanBulan.current = periode;
+    muat.segarkan();
   }
 
   function cobaLagi() {

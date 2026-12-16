@@ -20,3 +20,8 @@
 - Tarif umum mempertahankan revisi tarif awal. Per karyawan mempertahankan revisi tiap baris yang diedit. Simpan terkunci jika revisi berubah atau karyawan keluar dari cakupan periode. Batal membuka kembali nilai terbaru dan alur konfirmasi tetap memakai dialog yang ada.
 - Pembacaan ulang berjalan di luar panel `Activity` melalui `komponen-gaji/muat-panel.ts`. Data terakhir pada cakupan yang sama menjaga editor saat server gagal sementara. Simpan terkunci selama pembacaan berlangsung atau gagal. Coba lagi memeriksa data tanpa melepas draf. Kotak galat dengan aksi Coba lagi mengikuti pola Verifikasi Pengajuan.
 - Penolakan akses melepas editor. Akun, peran, izin ubah, dan periode menentukan kapan editor harus memakai state baru. RPC dan RLS tetap memeriksa hak akses dan revisi di server.
+
+## Revisi lanjutan · buka ulang Pengaturan Seblak
+
+- Tombol Pengaturan selalu membaca ulang bulan yang dipilih, termasuk setelah Batal → Buang pada bulan yang sama. Editor mengunci isian dan Simpan sampai hasil pembacaan terbaru siap.
+- Saat pengaturan sudah tersedia, pembukaan itu memakai pembacaan saja. Penyiapan bulan tetap dipakai saat pengaturan belum ada. Draf yang ditolak server tetap bisa dilihat sampai pengguna memilih Buang.

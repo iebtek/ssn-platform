@@ -510,6 +510,7 @@ test.describe("Revisi P106 · verifikasi ulang draf", () => {
     let outlet = [{ id: "01", nama: "Outlet Uji", dapat: true, bonus: true, aplikasi: "GoFood" }];
     const simpanOleh: string[] = [];
     const revisiKiriman: number[] = [];
+    const penyiapan: string[] = [];
 
     async function sambungkan(layar: Page, peran: string) {
       await contohKomponen(layar);
@@ -518,6 +519,10 @@ test.describe("Revisi P106 · verifikasi ulang draf", () => {
         audit: [], pengaturan, outlet, hasil: [],
         voucher: [{ voucher: 1, tanggal: "2026-12-11", mulai: bulan, nominal: pengaturan.nominal }],
       } }));
+      await layar.route("**/rest/v1/rpc/hrd_berkah_siapkan", async (r) => {
+        penyiapan.push(peran);
+        return r.fulfill({ status: 204 });
+      });
       await layar.route("**/rest/v1/rpc/hrd_berkah_simpan_kuota", async (r) => {
         const isi = r.request().postDataJSON();
         simpanOleh.push(peran);
@@ -578,12 +583,51 @@ test.describe("Revisi P106 · verifikasi ulang draf", () => {
 
       await draf.fill("45678");
       pengaturan = { ...pengaturan, nominal: 56789, revisi: 3 };
+      const outletTerbaru = { ...outlet[0], dapat: true, aplikasi: "GrabFood" };
+      outlet = [outletTerbaru];
       await simpan.click();
       await expect(page.getByText("Pengaturan sudah berubah. Muat ulang sebelum menyimpan.", { exact: true })).toBeVisible();
       expect(revisiKiriman).toEqual([1, 2]);
       expect(pengaturan).toMatchObject({ nominal: 56789, revisi: 3 });
-      expect(outlet[0]).toMatchObject({ dapat: false, bonus: false });
+      expect(outlet[0]).toEqual(outletTerbaru);
       await expect(draf).toHaveValue("Rp45.678");
+
+      await page.getByRole("button", { name: "Batal", exact: true }).click();
+      await page.getByRole("alertdialog").getByRole("button", { name: "Buang", exact: true }).click();
+      await expect(draf).toHaveCount(0);
+
+      let jawab: () => void = () => {};
+      const ditahan = new Promise<void>((selesai) => { jawab = selesai; });
+      let bulanDibaca: string | undefined;
+      await page.route("**/rest/v1/rpc/hrd_berkah_baca", async (r) => {
+        bulanDibaca = r.request().postDataJSON().p_bulan;
+        await ditahan;
+        await r.fallback();
+      }, { times: 1 });
+
+      try {
+        await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+        await expect(draf).toBeDisabled();
+        await expect(simpan).toBeDisabled();
+        await expect.poll(() => bulanDibaca).toBe(bulan);
+      } finally {
+        jawab();
+      }
+
+      await expect(draf).toHaveValue("Rp56.789");
+      await expect(page.getByRole("switch", { name: /Dapat Seblak Berkah/ })).toBeChecked();
+      await expect(bonus(page)).not.toBeChecked();
+      await expect(page.getByRole("combobox", { name: /Aplikasi .*Outlet Uji/ })).toContainText("GrabFood");
+      await draf.fill("67890");
+      await simpan.click();
+      await expect(page.getByText("Pengaturan Seblak Berkah tersimpan.", { exact: true })).toBeVisible();
+      await expect(draf).toHaveValue("Rp67.890");
+      await expect(simpan).toBeDisabled();
+      expect(revisiKiriman).toEqual([1, 2, 3]);
+      expect(pengaturan).toMatchObject({ nominal: 67890, revisi: 4 });
+      expect(outlet[0]).toEqual(outletTerbaru);
+      expect(penyiapan).toEqual([]);
+      await bukti(page, info, "p106-lanjut-setelah-konflik");
     } finally {
       await kedua.close();
     }
