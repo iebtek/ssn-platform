@@ -181,6 +181,12 @@ jobs:
         run: node --test scripts/ci/playwright-ci.test.mjs
       - run: pnpm typecheck
         if: steps.scope.outputs.code == 'true'
+      - name: Periksa tipe runner Playwright dan tes Node untuk Edge
+        if: steps.scope.outputs.code == 'true'
+        run: node scripts/ci/cek-tipe-tambahan.mjs
+      - name: Uji regresi pemeriksaan tipe tambahan
+        if: steps.scope.outputs.code == 'true'
+        run: node --test scripts/ci/cek-tipe-tambahan.test.mjs
       - run: pnpm lint
         if: steps.scope.outputs.code == 'true'
       - run: pnpm test

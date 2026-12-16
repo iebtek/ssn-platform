@@ -1,0 +1,16 @@
+{
+  "extends": "./tsconfig.tipe-runner.json",
+  "compilerOptions": {
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "allowImportingTsExtensions": true,
+    "types": ["node", "react", "react-dom"],
+    "typeRoots": ["../../node_modules/@types", "../../apps/web/node_modules/@types"],
+    "paths": {
+      "@ssn/domain": ["../../packages/domain/src/index.ts"],
+      "lucide-react": ["../../apps/web/node_modules/lucide-react/dist/lucide-react.d.ts"]
+    }
+  },
+  "files": ["../../apps/web/node_modules/next/types/global.d.ts"],
+  "include": ["../../tests/**/*.ts", "../../tests/**/*.tsx"]
+}
