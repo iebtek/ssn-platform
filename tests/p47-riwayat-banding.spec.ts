@@ -267,7 +267,7 @@ test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, inf
     }
     const kartu = riwayat.getByRole("region", { name: "Ringkasan rekap absen" });
     await expect(kartu).toBeVisible();
-    await expect(kartu).toContainText("Hadir");
+    await expect(kartu.getByRole("region", { name: "Hadir", exact: true })).toHaveText("Hadir0 hari");
     await expect(kartu).toContainText("Total jam");
     await expect(kartu).not.toContainText("Lembur");
     await expect(riwayat.getByRole("region", { name: "Pelanggaran atribut" })).toHaveCount(0);
