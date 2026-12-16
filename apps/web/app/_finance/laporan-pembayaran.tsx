@@ -1,11 +1,13 @@
 "use client";
 
 import { Suspense, useEffect, useEffectEvent, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Wallet } from "lucide-react";
+import { ChevronDown, Wallet } from "lucide-react";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
 import { DialogBukti, type BuktiPembayaran } from "./dialog-bukti";
 import { Button } from "@ssn/ui/components/button";
+import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
 import { Input } from "../gaya/b/_ui/input";
 import { useAkses } from "../masuk/sesi";
 import { AksiBaris } from "../central-kitchen/_bersama/aksi-baris";
@@ -24,8 +26,9 @@ import { PesanInduk } from "../central-kitchen/_bersama/induk";
 
 const metode = { qris: "QRIS", transfer: "Transfer", tunai: "Tunai" };
 const kolom = ["Nomor", "Status Wallet", "Tanggal bayar", "Supplier", "Faktur", "Metode", "Akun", "Total bayar", "Biaya admin", "Oleh"];
+type Faktur = { id: string; nomor: string };
 type Pembayaran = {
-  id: string; nomor: string; tanggal: string; supplier: string; faktur: string[];
+  id: string; nomor: string; tanggal: string; supplier: string; faktur: string[]; faktur_rincian?: Faktur[] | null;
   metode: keyof typeof metode; akun: string; total: number; peran?: Peran | null;
   nama_pembayar?: string | null;
   status_wallet: keyof typeof status; pesan_wallet?: string | null; bukti: string;
@@ -34,15 +37,62 @@ type Pembayaran = {
 const bulan = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 const muat = () => rpcPembayaran<Pembayaran[]>("fin_laporan_pembayaran");
 
+function tanggalFilter(nilai: string | null) {
+  if (!nilai || !/^\d{4}-\d{2}-\d{2}$/.test(nilai)) return "";
+  const tanggal = new Date(nilai + "T00:00:00Z");
+  return Number.isFinite(tanggal.getTime()) && tanggal.toISOString().slice(0, 10) === nilai ? nilai : "";
+}
+
+function SelFaktur({ pembayaran, laporan }: { pembayaran: Pembayaran; laporan: string }) {
+  const { faktur, faktur_rincian, nomor } = pembayaran;
+  if (!faktur.length) return "—";
+  const idPerNomor = new Map(faktur_rincian?.map((f) => [f.nomor, f.id]));
+  function isi(nomorFaktur: string) {
+    const id = idPerNomor.get(nomorFaktur);
+    if (!id) return nomorFaktur;
+    const params = new URLSearchParams({ asal: "bayar", id, laporan });
+    return <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] hover:underline"
+      href={"/central-kitchen/faktur-pembelian/?" + params}>{nomorFaktur}</Link>;
+  }
+  if (faktur.length === 1) return isi(faktur[0]);
+  return <Popover>
+    <PopoverTrigger asChild>
+      <Button type="button" variant="ghost" size="sm">{faktur.length} Faktur <ChevronDown aria-hidden /></Button>
+    </PopoverTrigger>
+    <PopoverContent align="start" aria-label={"Faktur " + nomor}
+      onOpenAutoFocus={(event) => {
+        const tautan = (event.currentTarget as HTMLElement | null)?.querySelector("a");
+        if (tautan) {
+          event.preventDefault();
+          tautan.focus();
+        }
+      }}
+      className="max-h-(--radix-popover-content-available-height) w-64 max-w-[calc(100vw-2rem)] overflow-y-auto">
+      <ul className="grid gap-2">
+        {faktur.map((nomorFaktur) => <li key={nomorFaktur}>{isi(nomorFaktur)}</li>)}
+      </ul>
+    </PopoverContent>
+  </Popover>;
+}
+
 function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: boolean }) {
   const hasil = useMuatDaftar(muat);
-  const nomor = useSearchParams().get("nomor") ?? "";
-  const [periode, aturPeriode] = useState<Periode>(() => nomor ? ["", ""] : pilihanCepatTanggal(hariIni())["Bulan Ini"]);
+  const params = useSearchParams();
+  const nomor = params.get("nomor") ?? "";
+  const [periode, aturPeriode] = useState<Periode>(() => {
+    if (params.has("mulai") || params.has("sampai")) {
+      return [tanggalFilter(params.get("mulai")), tanggalFilter(params.get("sampai"))];
+    }
+    return nomor ? ["", ""] : pilihanCepatTanggal(hariIni())["Bulan Ini"];
+  });
   const [cari, aturCari] = useState(nomor);
-  const [supplier, aturSupplier] = useState<string[]>([]);
-  const [pilihMetode, aturMetode] = useState<string[]>([]);
-  const [pilihStatus, aturStatus] = useState<string[]>([]);
-  const [halaman, aturHalaman] = useState(1);
+  const [supplier, aturSupplier] = useState(() => params.getAll("supplier"));
+  const [pilihMetode, aturMetode] = useState(() => params.getAll("metode"));
+  const [pilihStatus, aturStatus] = useState(() => params.getAll("wallet"));
+  const [halaman, aturHalaman] = useState(() => {
+    const nilai = Number(params.get("halaman"));
+    return Number.isSafeInteger(nilai) && nilai > 0 ? nilai : 1;
+  });
   const [bukti, aturBukti] = useState<BuktiPembayaran>();
   const [tindakan, aturTindakan] = useState<{ aksi: AksiWallet; sasaran?: Pembayaran }>();
   const [pesanUlang, aturPesanUlang] = useState<{ teks: string; gagal?: boolean }>();
@@ -77,12 +127,21 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
       jalankan: () => { aturPesanUlang(undefined); aturTindakan({ aksi, sasaran: r }); },
     })),
   ]]));
+  const paramsKembali = new URLSearchParams({ nomor: cari, mulai: periode[0], sampai: periode[1], halaman: String(halaman) });
+  for (const nilai of supplier) paramsKembali.append("supplier", nilai);
+  for (const nilai of pilihMetode) paramsKembali.append("metode", nilai);
+  for (const nilai of pilihStatus) paramsKembali.append("wallet", nilai);
+  const laporan = paramsKembali.toString();
   const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, aksi) => Math.max(maks, aksi.length), 0);
   return <section className="flex min-h-0 flex-1 flex-col gap-4">
-    <header><h1 className={judulHalaman}>Laporan Pembayaran</h1>
-      <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
-      {bolehUlang && <Button variant="outline" disabled={!semua.some((r) => !r.batal_pada && r.status_wallet === "gagal")}
-        onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button>}</header>
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 className={judulHalaman}>Laporan Pembayaran</h1>
+        <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
+      </div>
+      {bolehUlang && semua.some((r) => !r.batal_pada && r.status_wallet === "gagal") &&
+        <Button variant="outline" onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button>}
+    </header>
     <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />} diam memuat={!hasil.data && !hasil.galat}
       keterangan={periode[0] && periode[1] && periode[0].slice(0, 7) === periode[1].slice(0, 7)
         ? bulan.format(new Date(periode[0] + "T00:00:00Z")) : undefined}
@@ -124,7 +183,7 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
               </span>}
           </div>,
           r.tanggal.split("-").reverse().join("/"), r.supplier,
-          <span key="faktur" title={r.faktur.join(", ")}>{r.faktur.length} Faktur</span>, metode[r.metode], r.akun,
+          <SelFaktur key="faktur" pembayaran={r} laporan={laporan} />, metode[r.metode], r.akun,
           formatRupiah(r.total), formatRupiah(r.biaya_admin ?? 0),
           [r.nama_pembayar, r.peran && (labelPeran[r.peran] ?? r.peran)].filter(Boolean).join(" · ") || "—",
         ],
