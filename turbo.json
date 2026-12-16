@@ -19,7 +19,10 @@
       "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/google.ts",
         "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/google.test.ts",
         "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/siapkan-berkas.ts",
-        "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/sumber.ts"]
+        "$TURBO_ROOT$/supabase/functions/dokumen-sinkron/sumber.ts",
+        "$TURBO_ROOT$/apps/web/app/central-kitchen/_bersama/template-import.ts",
+        "$TURBO_ROOT$/apps/web/app/central-kitchen/bahan-baku/baca-impor.ts",
+        "$TURBO_ROOT$/apps/web/app/central-kitchen/acuan-produksi/baca-impor.ts"]
     },
     "typecheck": { "cache": false }
   }
