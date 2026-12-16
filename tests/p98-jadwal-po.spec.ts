@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { klikAksiBilah } from "./bilah-aksi";
-import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
+import { aksesProduksi } from "./fixture-produksi-db";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { pilihTanggal } from "./pilih-tanggal";
 import { fotoP91, sqlP91 } from "./p91-lokal";
@@ -40,6 +40,13 @@ async function bukti(target: Locator | Page, page: Page, info: TestInfo, nama: s
 
 type PO = { id: string; nomor: string };
 type Tugas = { id: string; tanggal: string; status: string; tertunda_dari: string | null };
+type OpsiJadwal = { hari_ini: string; tanggal_otomatis: string };
+const rpcJadwal = "**/rpc/hrd_pengambilan_po";
+const rpcDaftar = "**/rpc/hrd_daftar_ambil";
+
+function ruteDari(hari: string, tambahHari = 0) {
+  return sqlP91("select hrd.rute_ambil_berikutnya((d->>'hari')::date+(d->>'tambahHari')::int) from fixture", { hari, tambahHari });
+}
 
 test("PO Otomatis bergeser dan PO Manual Terlewat bisa dijadwalkan ulang", async ({ browser }, info) => {
   const kode = randomUUID().slice(0,8);
@@ -49,27 +56,29 @@ test("PO Otomatis bergeser dan PO Manual Terlewat bisa dijadwalkan ulang", async
     rpc<string>("ck_simpan_supplier",{ nama:"Supplier Uji P98 " + kode,telepon:"uji" }),
     rpc<string>("ck_simpan_bahan",{ nama:"Bahan Uji P98 " + kode,sku:"UJI-P98-" + kode,
       satuan:[{ satuan:"kg",konversi_ke_dasar:1 }] }),
-    rpc<{ tanggal_otomatis: string }>("hrd_pengambilan_po",{}),
+    rpc<OpsiJadwal>("hrd_pengambilan_po",{}),
   ]);
-  const payload = { tanggal:hariProduksi,supplier_id:supplier,baris:[{ bahan_id:bahan,satuan:"kg",qty:3,harga_satuan:5000 }] };
+  const payload = { tanggal:opsi.hari_ini,supplier_id:supplier,baris:[{ bahan_id:bahan,satuan:"kg",qty:3,harga_satuan:5000 }] };
   const [otomatis, manual] = await Promise.all([
     rpc<PO>("ck_simpan_po",{ ...payload,draf:true }),
-    rpc<PO>("ck_simpan_po",{ ...payload,draf:false,pengambilan:{ tanggal:opsi.tanggal_otomatis,tujuan:"00" } }),
+    rpc<PO>("ck_simpan_po",{ ...payload,draf:false,pengambilan:{ tanggal:ruteDari(opsi.hari_ini,1),tujuan:"00" } }),
   ]);
   const page = await browser.newPage({ ...info.project.use, storageState:storageUji(owner) });
   try {
     await terang(page,info);
+    const muatOpsi = page.waitForResponse(rpcJadwal);
     await page.goto(rutePO + "?id=" + otomatis.id);
+    const opsiForm: OpsiJadwal = await (await muatOpsi).json();
     await klikAksiBilah(page,"Ubah");
     const panel = page.getByRole("region",{ name:"Pengambilan barang",exact:true });
     await panel.getByRole("switch",{ name:"Diambil tim Logistik" }).click();
     await expect(panel.getByRole("radio",{ name:"Manual" })).toBeChecked();
-    await pilihTanggal(page,opsi.tanggal_otomatis,"Ambil kapan");
+    await pilihTanggal(page,ruteDari(opsiForm.hari_ini,1),"Ambil kapan");
     await expect(panel.getByRole("alert")).toHaveCount(0);
     await bukti(panel,page,info,"po-manual");
     await panel.getByRole("radio",{ name:"Otomatis" }).click();
     await expect(panel.getByRole("button",{ name:"Ambil kapan",exact:true })).toHaveCount(0);
-    await expect(panel.getByText("Ambil kapan · " + format(opsi.tanggal_otomatis))).toBeVisible();
+    await expect(panel.getByText("Ambil kapan · " + format(opsiForm.tanggal_otomatis))).toBeVisible();
     await bukti(panel,page,info,"po-otomatis");
     const ruteSimpan = "**/rpc/ck_simpan_po";
     const pesanKosong = "Jadwal rute Logistik kosong. Atur rute terlebih dahulu.";
@@ -91,9 +100,10 @@ test("PO Otomatis bergeser dan PO Manual Terlewat bisa dijadwalkan ulang", async
       set tanggal=(statement_timestamp() at time zone 'Asia/Jakarta')::date-1
       from fixture where a.po_id in ((d->>'otomatis')::uuid,(d->>'manual')::uuid) returning a.tanggal`,
     { otomatis:otomatis.id,manual:manual.id }).split("\n")[0];
-    const daftar = await rpc<{ daftar:Tugas[] }>("hrd_daftar_ambil",{});
+    const daftar = await rpc<{ hari_ini: string; daftar: Tugas[] }>("hrd_daftar_ambil",{});
+    // Pergeseran tugas Tertunda memakai tanggal WIB, sedangkan pratinjau Otomatis juga memakai jam tiba.
     expect(daftar.daftar).toEqual(expect.arrayContaining([
-      expect.objectContaining({ id:otomatis.id,status:"Tertunda",tanggal:opsi.tanggal_otomatis,tertunda_dari:lama }),
+      expect.objectContaining({ id:otomatis.id,status:"Tertunda",tanggal:ruteDari(daftar.hari_ini),tertunda_dari:lama }),
       expect.objectContaining({ id:manual.id,status:"Terlewat",tanggal:lama }),
     ]));
 
@@ -111,11 +121,13 @@ test("PO Otomatis bergeser dan PO Manual Terlewat bisa dijadwalkan ulang", async
     const pantau = page.getByRole("table",{ name:"Riwayat ambil barang",exact:true });
     const barisManual = pantau.getByRole("row").filter({ hasText:manual.nomor });
     await barisManual.getByRole("button",{ name:"Aksi " + manual.nomor,exact:true }).click();
+    const muatOpsiUlang = page.waitForResponse(rpcJadwal);
     await page.getByRole("menuitem",{ name:"Jadwalkan ulang",exact:true }).click();
+    const opsiUlang: OpsiJadwal = await (await muatOpsiUlang).json();
     await expect(panel.getByText("Terlewat",{ exact:true })).toBeVisible();
     await panel.getByRole("button",{ name:"Jadwalkan ulang",exact:true }).click();
     await panel.getByRole("radio",{ name:"Otomatis" }).click();
-    await expect(panel.getByText("Tanggal ambil baru · " + format(opsi.tanggal_otomatis))).toBeVisible();
+    await expect(panel.getByText("Tanggal ambil baru · " + format(opsiUlang.tanggal_otomatis))).toBeVisible();
     await bukti(panel,page,info,"po-jadwalkan-ulang");
     const [ulang] = await Promise.all([page.waitForResponse("**/rpc/hrd_jadwalkan_ulang_ambil"),
       panel.getByRole("button",{ name:"Simpan tanggal",exact:true }).click()]);
@@ -213,10 +225,10 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
     pengelola.rpc<string>("ck_simpan_supplier",{ nama:"Supplier Uji Tolak " + kode,telepon:"uji" }),
     pengelola.rpc<string>("ck_simpan_bahan",{ nama:"Bahan Uji Tolak " + kode,sku:"P98-TOLAK-" + kode,
       satuan:[{ satuan:"kg",konversi_ke_dasar:1 }] }),
-    pembuat.rpc<{ tanggal_otomatis: string }>("hrd_pengambilan_po",{}),
+    pembuat.rpc<OpsiJadwal>("hrd_pengambilan_po",{}),
   ]);
   const po = await pembuat.rpc<PO>("ck_simpan_po",{
-    tanggal:hariProduksi,supplier_id:supplier,draf:false,baris:[{ bahan_id:bahan,satuan:"kg",qty:3,harga_satuan:6000 }],
+    tanggal:opsi.hari_ini,supplier_id:supplier,draf:false,baris:[{ bahan_id:bahan,satuan:"kg",qty:3,harga_satuan:6000 }],
     pengambilan:{ mode:"otomatis",tujuan:"00" },
   });
 
@@ -224,7 +236,8 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
     browser.newPage({ ...info.project.use,storageState:storageUji(purchasing) }),
     browser.newPage({ ...info.project.use,storageState:storageUji(owner) }),
   ]);
-  const awal = opsi.tanggal_otomatis;
+  const awal = sqlP91("select pengambilan->>'tanggal' from ck.purchase_order,fixture where id=(d->>'id')::uuid", { id:po.id });
+  const tanggalPercobaan: string[] = [];
   let jadwal = awal;
   const labelTunda = "Tertunda dari " + format(awal);
   try {
@@ -233,6 +246,9 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
       expect(await pelapor.rpc("hrd_lapor_ambil",{
         id:po.id,dari_po:true,hasil:"Tidak bisa diambil",alasan,alasan_lokasi:"GPS sintetis",konfirmasi_tanggal:true,
       })).toBe("Menunggu konfirmasi");
+      const tanggalLapor = sqlP91(`select (dilaporkan_pada at time zone 'Asia/Jakarta')::date
+        from hrd.ambil_barang,fixture where po_id=(d->>'id')::uuid`, { id:po.id });
+      tanggalPercobaan.unshift(tanggalLapor);
       await page.goto(rutePO + "?id=" + po.id);
       const panel = page.getByRole("region",{ name:"Pengambilan barang",exact:true });
       await panel.getByRole("button",{ name:"Konfirmasi Tidak bisa diambil",exact:true }).click();
@@ -247,7 +263,9 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
       await expect(panel.getByText(labelTunda,{ exact:true })).toBeVisible();
       await expect(page.getByRole("status").filter({ hasText:"Konfirmasi pengambilan tersimpan." })).toHaveCount(1);
       const { pengambilan } = await pembuat.rpc<{ pengambilan: Tugas }>("hrd_pengambilan_po",{ id:po.id });
-      const berikut = sqlP91("select hrd.rute_ambil_berikutnya((d->>'hari')::date+1) from fixture",{ hari:hariProduksi });
+      const berikut = sqlP91(`select hrd.rute_ambil_berikutnya(greatest((waktu at time zone 'Asia/Jakarta')::date,(d->>'lapor')::date+1))
+        from hrd.ambil_barang_riwayat,fixture where ambil_id=(d->>'id')::uuid and aksi='Konfirmasi'
+        order by waktu desc limit 1`, { id:po.id,lapor:tanggalLapor });
       expect(pengambilan.tanggal).toBe(berikut);
       expect(pengambilan.tanggal >= jadwal).toBe(true);
       expect(pengambilan.tertunda_dari).toBe(awal);
@@ -257,8 +275,8 @@ test("dua penolakan PO Otomatis menjadwalkan rute baru dan mempertahankan riwaya
     const riwayatPO = halamanOwner.getByRole("region",{ name:"Riwayat percobaan pengambilan",exact:true });
     const percobaan = riwayatPO.getByRole("listitem");
     await expect(percobaan).toHaveCount(2);
-    await expect(percobaan.nth(0)).toContainText("Percobaan " + format(hariProduksi) + " · Tidak terambil · Ditolak oleh Owner");
-    await expect(percobaan.nth(1)).toContainText("Percobaan " + format(hariProduksi) + " · Tidak terambil · Ditolak oleh Purchasing pembuat PO");
+    await expect(percobaan.nth(0)).toContainText("Percobaan " + format(tanggalPercobaan[0]) + " · Tidak terambil · Ditolak oleh Owner");
+    await expect(percobaan.nth(1)).toContainText("Percobaan " + format(tanggalPercobaan[1]) + " · Tidak terambil · Ditolak oleh Purchasing pembuat PO");
     await bukti(halamanOwner.getByRole("region",{ name:"Pengambilan barang",exact:true }),halamanOwner,info,"po-riwayat-ditolak");
 
     await halamanOwner.goto(checkpoint + "?tab=pantau");
@@ -427,11 +445,11 @@ test("laporan PO Manual tanpa keputusan 72 jam tampil lagi dengan riwayat", asyn
     rpc<string>("ck_simpan_supplier",{ nama:"Supplier Uji 72 Jam " + kode,telepon:"uji" }),
     rpc<string>("ck_simpan_bahan",{ nama:"Bahan Uji 72 Jam " + kode,sku:"P98-72-" + kode,
       satuan:[{ satuan:"kg",konversi_ke_dasar:1 }] }),
-    rpc<{ tanggal_otomatis: string }>("hrd_pengambilan_po",{}),
+    rpc<OpsiJadwal>("hrd_pengambilan_po",{}),
   ]);
   const po = await rpc<PO>("ck_simpan_po",{
-    tanggal:hariProduksi,supplier_id:supplier,draf:false,baris:[{ bahan_id:bahan,satuan:"kg",qty:1,harga_satuan:2000 }],
-    pengambilan:{ mode:"manual",tanggal:opsi.tanggal_otomatis,tujuan:"00" },
+    tanggal:opsi.hari_ini,supplier_id:supplier,draf:false,baris:[{ bahan_id:bahan,satuan:"kg",qty:1,harga_satuan:2000 }],
+    pengambilan:{ mode:"manual",tanggal:ruteDari(opsi.hari_ini,1),tujuan:"00" },
   });
   const baru = { id:po.id,dari_po:true,hasil:"Tidak bisa diambil",alasan_lokasi:"GPS sintetis",konfirmasi_tanggal:true };
   expect(await pelapor.rpc("hrd_lapor_ambil",{ ...baru,alasan:"Supplier tutup" })).toBe("Menunggu konfirmasi");
@@ -442,12 +460,17 @@ test("laporan PO Manual tanpa keputusan 72 jam tampil lagi dengan riwayat", asyn
   const page = await browser.newPage({ ...info.project.use,storageState:storageUji(logistik) });
   try {
     await terang(page,info);
+    const muatDaftar = page.waitForResponse(rpcDaftar);
     await page.goto(checkpoint);
+    const daftar: { daftar: Tugas[] } = await (await muatDaftar).json();
+    const tugas = daftar.daftar.find(({ id }) => id === po.id)!;
+    expect(tugas.status).toBe("Tertunda");
+    expect(tugas.tanggal > asal).toBe(true);
     await page.getByRole("searchbox",{ name:"Cari PO, faktur, atau supplier" }).fill(po.nomor);
     const tabel = page.getByRole("table",{ name:"Ambil barang",exact:true });
     const baris = tabel.getByRole("row").filter({ hasText:po.nomor });
     await expect(labelTertundaDiTabel(baris,page,asal)).toBeVisible({ timeout:8000 });
-    await expect(baris.getByText(format(opsi.tanggal_otomatis),{ exact:true })).toBeVisible();
+    await expect(baris.getByText(format(tugas.tanggal),{ exact:true })).toBeVisible();
     await baris.getByRole("button",{ name:"Aksi " + po.nomor,exact:true }).click();
     await page.getByRole("menuitem",{ name:"Lihat barang dan bukti",exact:true }).click();
     const rincian = page.getByRole("dialog",{ name:"Barang · " + po.nomor,exact:true });
