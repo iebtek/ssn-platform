@@ -59,6 +59,9 @@ for (const aksi of ["Final", "Void"]) {
         expect(respons.ok()).toBe(true);
         expect(respons.request().postDataJSON().data).not.toHaveProperty("pengambilan");
         await expect(panel.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", "/head-office/checkpoint/?tab=pantau&ambil=" + po.id);
+
+        await expect(panel.getByText("Terlewat", { exact: true })).toBeVisible();
+        await panel.getByRole("button", { name: "Jadwalkan ulang", exact: true }).click();
         await expect(aturUlang).toBeVisible();
       } else {
         await expect(aturUlang).toBeVisible();

@@ -8,6 +8,7 @@ import {
 } from "@ssn/ui/components/dialog";
 import { Card } from "../../gaya/b/_ui/card";
 import { Switch } from "@ssn/ui/components/switch";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { useAkses } from "../../masuk/sesi";
 import { bucketFotoLogistik } from "../../head-office/checkpoint/bukti";
@@ -18,20 +19,29 @@ import { formatTanggal } from "../_bersama/isian";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { Pilihan } from "../_bersama/pilihan";
-import { Status } from "../_bersama/status";
+import { RiwayatStatus, Status } from "../_bersama/status";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 
-export type IsianAmbil = { tanggal: string; tujuan: string; alamat: string | null; catatan: string };
+type ModeJadwal = "manual" | "otomatis";
+type JadwalAmbil = { mode?: ModeJadwal; tanggal: string };
+export type IsianAmbil = JadwalAmbil & { tujuan: string; alamat: string | null; catatan: string };
 export type BarangAmbil = { nama: string; jumlah: number; satuan: string };
-type DokumenAmbil = IsianAmbil & {
+export type PercobaanAmbil = {
+  id: number | null; tanggal: string; waktu: string; hasil: string; status: string;
+  peran_penolak: "owner" | "purchasing" | null; ditolak: boolean; penutup?: string | null;
+};
+type DokumenAmbil = Omit<IsianAmbil,"tanggal"> & {
+  percobaan?: PercobaanAmbil[];
+  tanggal: string | null; tertunda_dari?: string | null; boleh_jadwal_ulang?: boolean;
   id: string; faktur_id: string | null; po_id: string | null; nomor: string; supplier: string | null; barang: BarangAmbil[];
-  status: string; perlu_dicek: boolean; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string;
+  status: string; perlu_dicek: boolean; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string | null;
   foto: string | null; lintang: number | null; bujur: number | null;
 };
 export type OpsiAmbil = {
   boleh_atur: boolean;
   boleh_putus: boolean;
   hari_ini: string;
+  tanggal_otomatis: string | null;
   hari: number[];
   tujuan: { id: string; nama: string }[];
   pengecualian: Record<string,string>;
@@ -42,17 +52,36 @@ const waktuWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", da
 const muatPengambilan = (faktur: boolean, id?: string, po?: string) =>
   rpcLogistik<OpsiAmbil>(faktur ? "hrd_pengambilan_faktur" : "hrd_pengambilan_po", { id, po_id: po });
 
-const pesanTanggal = "Pilih tanggal hari rute Logistik.";
+const pesanTanggal = {
+  kosong: "Jadwal rute Logistik kosong. Atur rute terlebih dahulu.",
+  pilih: "Pilih tanggal pengambilan.",
+  lewat: "Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.",
+  batal: "Tanggal pengambilan dibatalkan oleh Jadwal Khusus (Tidak jalan).",
+  diganti: "Tanggal pengambilan diganti oleh Jadwal Khusus (Diganti).",
+  bukanRute: "Tanggal ini bukan hari rute Logistik.",
+};
+
+export function pesanGalatTanggalAmbil(galat?: { code?: string; message?: string }) {
+  if (galat?.code === "P0001" && Object.values(pesanTanggal).includes(galat.message ?? "")) return galat.message;
+}
+
 function galatTanggalAmbil(tanggal: string, opsi: OpsiAmbil) {
-  if (tanggal && tanggal < opsi.hari_ini) return "Tanggal pengambilan sudah lewat. Pilih hari rute mulai hari ini.";
+  if (!tanggal) return pesanTanggal.pilih;
+  if (tanggal < opsi.hari_ini) return pesanTanggal.lewat;
   const pengecualian = opsi.pengecualian[tanggal];
-  const hari = new Date(tanggal + "T00:00:00Z").getUTCDay();
-  return !!tanggal && pengecualian !== "Tidak jalan" && pengecualian !== "Diganti" &&
-    (pengecualian === "Tambah rute" || opsi.hari.includes(hari === 0 ? 7 : hari)) ? "" : pesanTanggal;
+  if (pengecualian === "Tidak jalan") return pesanTanggal.batal;
+  if (pengecualian === "Diganti") return pesanTanggal.diganti;
+  const hari = new Date(tanggal + "T00:00:00Z").getUTCDay() || 7;
+  if (pengecualian === "Tambah rute" || opsi.hari.includes(hari)) return "";
+  return opsi.tanggal_otomatis === null ? pesanTanggal.kosong : pesanTanggal.bukanRute;
+}
+
+function galatJadwalAmbil(nilai: JadwalAmbil, opsi: OpsiAmbil) {
+  return nilai.mode === "otomatis" ? (opsi.tanggal_otomatis ? "" : pesanTanggal.kosong) : galatTanggalAmbil(nilai.tanggal,opsi);
 }
 
 function galatPengambilan(nilai: IsianAmbil, opsi: OpsiAmbil) {
-  const tanggal = galatTanggalAmbil(nilai.tanggal,opsi);
+  const tanggal = galatJadwalAmbil(nilai,opsi);
   if (tanggal) return tanggal;
   if (nilai.tujuan === "lain") return nilai.alamat?.trim() ? "" : "Isi alamat tujuan pengambilan.";
   return opsi.tujuan.some((t) => t.id === nilai.tujuan) ? "" : "Pilih tujuan pengantaran.";
@@ -66,10 +95,12 @@ export function usePengambilan(faktur: boolean, aktif: boolean, id: string, baca
   const asal = aktif ? id + (bacaSaja ? ":detail" : ":form") : "";
   const [edit, setEdit] = useState<{ asal: string; nilai?: IsianAmbil | null }>({ asal });
   if (edit.asal !== asal) setEdit({ asal });
-  const tersimpan = hasil.data?.pengambilan ?? null;
+  const pengambilan = hasil.data?.pengambilan;
+  const tersimpan = pengambilan ? { ...pengambilan, tanggal: pengambilan.tanggal ?? "" } : null;
   const nilaiEdit = aktif && !bacaSaja && edit.asal === asal ? edit.nilai : undefined;
   const sama = nilaiEdit === null ? tersimpan === null && !!hasil.data : nilaiEdit && tersimpan &&
-    nilaiEdit.tanggal === tersimpan.tanggal && nilaiEdit.tujuan === tersimpan.tujuan &&
+    (nilaiEdit.mode ?? "manual") === (tersimpan.mode ?? "manual") &&
+    (nilaiEdit.mode === "otomatis" || nilaiEdit.tanggal === tersimpan.tanggal) && nilaiEdit.tujuan === tersimpan.tujuan &&
     nilaiEdit.alamat === tersimpan.alamat && nilaiEdit.catatan === tersimpan.catatan;
   const perubahan = sama ? undefined : nilaiEdit;
   return { aktif, hasil, bacaSaja, perubahan, faktur,
@@ -102,7 +133,7 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses, memuatRingkas }: 
   return <>
     <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk} faktur={pengambilan.faktur}
       konfirmasi={bolehKonfirmasi && laporan ? () => setKonfirmasi(laporan.id) : undefined}
-      aturUlang={bolehKonfirmasi && bacaSaja && laporan?.status === "Perlu atur ulang" &&
+      aturUlang={bolehKonfirmasi && laporan?.boleh_jadwal_ulang &&
         <JadwalkanUlang key={laporan.id} opsi={hasil.data} laporan={laporan} selesai={() => {
           hasil.muat();
           sukses("Tanggal pengambilan diperbarui.");
@@ -127,7 +158,6 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
   aturUlang?: React.ReactNode;
 }) {
   const id = useId();
-  const [galatTanggal, setGalatTanggal] = useState("");
   const akses = useAkses();
   const bisaPantau = akses.status === "aktif" && ["owner","manager"].includes(akses.peran);
   const idTugas = opsi.pengambilan?.id;
@@ -140,30 +170,26 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
     {!bacaSaja && <div className="grid gap-1">
       <label className="flex items-center gap-2 text-sm font-medium">
         <Switch checked={nilai !== null} disabled={disabled || !opsi.boleh_atur} onCheckedChange={(aktif) => {
-          setGalatTanggal("");
-          ubah(aktif ? { tanggal:"", tujuan:"00", alamat:null, catatan:"" } : null);
+          ubah(aktif ? { mode:"manual", tanggal:"", tujuan:"00", alamat:null, catatan:"" } : null);
         }} />Diambil tim Logistik
       </label>
       <p className="text-sm text-muted-foreground">Aktif bila Logistik yang menjemput dari supplier.</p>
     </div>}
     {nilai && (bacaSaja ? <dl className="grid gap-3 sm:grid-cols-2">
-      <div><dt className="text-sm text-muted-foreground">Ambil kapan</dt><dd>{formatTanggal(nilai.tanggal)}</dd></div>
+      <div><dt className="text-sm text-muted-foreground">Ambil kapan</dt>
+        <dd>{nilai.tanggal ? formatTanggal(nilai.tanggal) : "Belum ada rute Logistik"}</dd>
+        {(!faktur || opsi.pengambilan?.po_id) &&
+          <dd className="text-sm text-muted-foreground">{nilai.mode === "otomatis" ? "Otomatis" : "Manual"}</dd>}
+      </div>
       <div><dt className="text-sm text-muted-foreground">Diantar ke</dt><dd className="break-words">
         {nilai.tujuan === "lain" ? nilai.alamat : tujuan.find((t) => t.value === nilai.tujuan)?.label}
       </dd></div>
       {nilai.catatan && <div><dt className="text-sm text-muted-foreground">Catatan untuk Logistik</dt><dd className="break-words">{nilai.catatan}</dd></div>}
     </dl> : <>
+      <PilihanModeJadwal mode={nilai.mode} disabled={disabled} ubah={(mode) => ubah({ ...nilai, mode, tanggal:"" })} />
       <div className="grid items-start gap-4 sm:grid-cols-2">
-        <div className="grid gap-1">
-          <label htmlFor={id} className="text-sm font-medium">Ambil kapan</label>
-          <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => {
-            const galat = galatTanggalAmbil(tanggal,opsi);
-            setGalatTanggal(galat);
-            if (!galat) ubah({...nilai,tanggal});
-          }} />
-          <p className="text-sm text-muted-foreground">Hari rute Logistik atau hari tambahan dari Atur rute.</p>
-          {galatTanggal && <p role="alert" className="text-sm text-warning-foreground">{galatTanggal}</p>}
-        </div>
+        <IsianJadwalAmbil key={nilai.mode ?? "manual"} opsi={opsi} nilai={nilai} disabled={disabled}
+          ubah={(jadwal) => ubah({ ...nilai, ...jadwal })} />
         <div className="grid gap-1">
           <label htmlFor={id + "-tujuan"} className="text-sm font-medium">Diantar ke</label>
           <Pilihan id={id + "-tujuan"} label="Diantar ke" value={nilai.tujuan} disabled={disabled} opsi={[...tujuan,{value:"lain",label:"Alamat lain…"}]}
@@ -180,34 +206,97 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
       </label>
     </>)}
     {bacaSaja && opsi.pengambilan?.id && <div className="flex flex-wrap items-center gap-2">
-      <Status nilai={opsi.pengambilan.status} varian={opsi.pengambilan.status === "Terambil" ? "Selesai" :
-        opsi.pengambilan.status === "Dibatalkan" ? "Void" : "Menunggu"} />
+      <Status nilai={opsi.pengambilan.tertunda_dari ? "Tertunda dari " + formatTanggal(opsi.pengambilan.tertunda_dari) : opsi.pengambilan.status}
+        varian={opsi.pengambilan.status === "Terambil" ? "Selesai" : opsi.pengambilan.status === "Dibatalkan" ? "Void" :
+          opsi.pengambilan.status === "Terlewat" ? "Gagal" : "Menunggu"} />
       {opsi.pengambilan.perlu_dicek && <Status nilai="Perlu dicek" />}
       {tautanTugas && <Link className="text-sm text-primary hover:underline" href={tautanTugas}>Lihat tugas</Link>}
     </div>}
     {bacaSaja && opsi.pengambilan?.status === "Menunggu konfirmasi" && konfirmasi &&
       <TombolAksi aksi="setujui" onClick={konfirmasi}>Konfirmasi Tidak bisa diambil</TombolAksi>}
     {aturUlang}
+    {bacaSaja && <RiwayatPercobaanAmbil percobaan={opsi.pengambilan?.percobaan} />}
   </Card>;
 }
 
-function JadwalkanUlang({ opsi, laporan, selesai }: { opsi: OpsiAmbil; laporan: DokumenAmbil; selesai: () => void }) {
+export function RiwayatPercobaanAmbil({ percobaan }: { percobaan?: PercobaanAmbil[] }) {
+  if (!percobaan?.length) return null;
+  const baris = percobaan.map((laporan) => {
+    const penolak = laporan.peran_penolak === "owner" ? "Owner" :
+      laporan.peran_penolak === "purchasing" ? "Purchasing pembuat PO" : "";
+    const status = laporan.ditolak ? "Ditolak" : laporan.status === "Terambil" ? "Selesai" :
+      laporan.status === "Menunggu konfirmasi" ? "Menunggu" : laporan.status;
+    return {
+      id: laporan.id ?? "laporan-aktif",
+      waktu: laporan.waktu,
+      status,
+      catatan: [
+        laporan.hasil,
+        "Percobaan " + formatTanggal(laporan.tanggal),
+        laporan.ditolak && laporan.status,
+        penolak && "Ditolak oleh " + penolak,
+        laporan.penutup,
+      ].filter(Boolean).join(" · "),
+    };
+  });
+  return <section aria-label="Riwayat percobaan pengambilan"><RiwayatStatus baris={baris} /></section>;
+}
+
+function PilihanModeJadwal({ mode, ubah, disabled }: {
+  mode?: ModeJadwal; ubah: (mode: ModeJadwal) => void; disabled?: boolean;
+}) {
+  return <ToggleGroup type="single" variant="outline" aria-label="Cara menjadwalkan pengambilan"
+    value={mode ?? "manual"} disabled={disabled} className="flex-wrap" onValueChange={(mode) => {
+      if (mode === "manual" || mode === "otomatis") ubah(mode);
+    }}>
+    <ToggleGroupItem value="otomatis">Otomatis</ToggleGroupItem>
+    <ToggleGroupItem value="manual">Manual</ToggleGroupItem>
+  </ToggleGroup>;
+}
+
+function IsianJadwalAmbil({ opsi, nilai, ubah, label = "Ambil kapan", disabled }: {
+  opsi: OpsiAmbil; nilai: JadwalAmbil; ubah: (nilai: JadwalAmbil) => void;
+  label?: string; disabled?: boolean;
+}) {
   const id = useId();
-  const [tanggal,setTanggal] = useState("");
+  const [galat, setGalat] = useState("");
+  const otomatis = nilai.mode === "otomatis";
+  return <div className="grid gap-1">
+    {otomatis ? (opsi.tanggal_otomatis
+      ? <p className="text-sm">{label} · {formatTanggal(opsi.tanggal_otomatis)}</p>
+      : <p role="alert" className="text-sm text-warning-foreground">{pesanTanggal.kosong}</p>
+    ) : <>
+      <label htmlFor={id} className="text-sm font-medium">{label}</label>
+      <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => {
+        const pesan = galatTanggalAmbil(tanggal,opsi);
+        setGalat(pesan);
+        if (!pesan) ubah({ ...nilai, tanggal });
+      }} />
+      <p className="text-sm text-muted-foreground">Hari rute Logistik atau hari tambahan dari Atur rute.</p>
+      {galat && <p role="alert" className="text-sm text-warning-foreground">{galat}</p>}
+    </>}
+  </div>;
+}
+
+function JadwalkanUlang({ opsi, laporan, selesai }: { opsi: OpsiAmbil; laporan: DokumenAmbil; selesai: () => void }) {
+  const perluAtur = laporan.status === "Perlu atur ulang";
+  const [terbuka,setTerbuka] = useState(perluAtur);
+  const [jadwal,setJadwal] = useState<JadwalAmbil>({ mode: "manual", tanggal: "" });
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
+  const manualSaja = !laporan.po_id || laporan.status === "Tidak terambil";
+  if (!terbuka) return <TombolAksi aksi="ubah" onClick={() => setTerbuka(true)}>Jadwalkan ulang</TombolAksi>;
   return <div className="grid gap-2">
-    <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Jadwal pengambilan perlu diatur ulang.</p>
-    <label htmlFor={id} className="text-sm font-medium">Tanggal ambil baru</label>
-    <PilihTanggal id={id} nilai={tanggal} disabled={sibuk} ubah={(nilai) => {
-      const pesan = galatTanggalAmbil(nilai,opsi);
-      setGalat(pesan);
-      if (!pesan) setTanggal(nilai);
-    }} />
+    {perluAtur && <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Jadwal pengambilan perlu diatur ulang.</p>}
+    {!manualSaja && <PilihanModeJadwal mode={jadwal.mode} disabled={sibuk} ubah={(mode) => {
+      setJadwal({ mode, tanggal:"" }); setGalat("");
+    }} />}
+    <IsianJadwalAmbil key={jadwal.mode} opsi={opsi} nilai={jadwal} label="Tanggal ambil baru" disabled={sibuk}
+      ubah={(nilai) => { setJadwal(nilai); setGalat(""); }} />
     {galat && <p role="alert" className="text-sm text-warning-foreground">{galat}</p>}
-    <TombolAksi aksi="simpan" className="w-fit" disabled={sibuk || !tanggal} onClick={async () => {
+    <TombolAksi aksi="simpan" className="w-fit" disabled={sibuk || !!galatJadwalAmbil(jadwal,opsi)} onClick={async () => {
       setSibuk(true); setGalat("");
-      try { await rpcLogistik("hrd_jadwalkan_ulang_ambil",{id:laporan.id,dari_po:!!laporan.po_id,tanggal}); selesai(); }
+      try { await rpcLogistik("hrd_jadwalkan_ulang_ambil",{id:laporan.id,dari_po:!!laporan.po_id,...jadwal}); selesai(); }
       catch (e) { setGalat(pesanLogistik(e)); }
       finally { setSibuk(false); }
     }}>Simpan tanggal</TombolAksi>
@@ -223,7 +312,9 @@ export function KonfirmasiPengambilan({ data, tutup, selesai }: {
   async function putuskan(keputusan: "Terima" | "Tolak") {
     setGalat(""); setSibuk(true);
     try {
-      await rpcLogistik("hrd_konfirmasi_ambil",{ id:data.id,dari_po:!!data.po_id,keputusan });
+      await rpcLogistik("hrd_konfirmasi_ambil",{
+        id:data.id,dari_po:!!data.po_id,keputusan,dilaporkan_pada:data.dilaporkan_pada,
+      });
       selesai();
     } catch (e) { setGalat(pesanLogistik(e)); }
     finally { setSibuk(false); }
@@ -232,7 +323,9 @@ export function KonfirmasiPengambilan({ data, tutup, selesai }: {
     <DialogContent className="max-h-[85dvh] overflow-y-auto">
       <DialogHeader>
         <DialogTitle>Konfirmasi · {data.nomor}</DialogTitle>
-        <DialogDescription>Terima laporan atau tandai pengambilan gagal.</DialogDescription>
+        <DialogDescription>{data.mode === "otomatis"
+          ? "Jika laporan ditolak, pengambilan dijadwalkan lagi pada hari rute berikutnya."
+          : "Terima laporan atau tandai pengambilan gagal."}</DialogDescription>
       </DialogHeader>
       <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
         <dt>Supplier</dt><dd>{data.supplier ?? "—"}</dd>
@@ -240,7 +333,7 @@ export function KonfirmasiPengambilan({ data, tutup, selesai }: {
         <dt>Alasan</dt><dd>{data.alasan || "—"}</dd>
         {data.alasan_lokasi && <><dt>Alasan lokasi</dt><dd className="break-words">{data.alasan_lokasi}</dd></>}
         <dt>Keterangan</dt><dd className="break-words">{data.keterangan || "—"}</dd>
-        <dt>Dilaporkan</dt><dd>{waktuWib.format(new Date(data.dilaporkan_pada))}</dd>
+        {data.dilaporkan_pada && <><dt>Dilaporkan</dt><dd>{waktuWib.format(new Date(data.dilaporkan_pada))}</dd></>}
         {data.lintang !== null && data.bujur !== null && <><dt>Lokasi</dt><dd>{data.lintang}, {data.bujur}</dd></>}
       </dl>
       {data.foto && (tautan ? <a href={tautan} target="_blank" rel="noreferrer" className="underline">Buka foto bukti</a> :
