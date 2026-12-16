@@ -1,6 +1,6 @@
 # DEV P112 · Pemeriksaan tipe server dan tes
 
-Dasar evaluasi `3a8a610f`. Cabang berangkat dari `0ce294bc`, yaitu `origin/main` yang sudah memuat brief. P112 menambah satu langkah di job `check` saat pemilih yang ada menandai perubahan kode.
+Dasar evaluasi `3a8a610f`. Cabang berangkat dari `0ce294bc`, yaitu `origin/main` yang sudah memuat brief. P112 menambah dua langkah di job `check` saat pemilih yang ada menandai perubahan kode.
 
 ## Cara menjalankan
 
@@ -14,7 +14,9 @@ Dasar evaluasi `3a8a610f`. Cabang berangkat dari `0ce294bc`, yaitu `origin/main`
 
 Cek lokal memakai Node 26.15.0, pnpm 12.23.0, dan `tsc` 7.0.2 yang sudah terpasang. CI memasang Node 26 dan mengambil pnpm serta TypeScript dari paket dan lockfile yang ada. Pemeriksaan mewarisi `strict` dan `noEmit` dari konfigurasi dasar. Konfigurasi runner memakai tipe Node. Audit Playwright menambah DOM, JSX React, dan deklarasi CSS milik Next. Impor JavaScript pada cek TypeScript memakai inferensi dari kode yang ada. Audit Edge juga memeriksa JavaScript secara eksplisit untuk tes Nota.
 
-CI memanggil mode bawaan satu kali setelah `pnpm typecheck`. Mode itu meneruskan status gagal dari kompiler. Audit yang masih gagal tersedia sebagai perintah lokal. Daftar tes Node untuk Edge menyebut tiga titik masuk pada batas lingkungan Node dan mengikuti impor masing-masing.
+Setelah `pnpm typecheck`, CI menjalankan pemeriksa nyata runner dan Edge satu kali, lalu memanggil `node --test scripts/ci/cek-tipe-tambahan.test.mjs` satu kali sebagai langkah terpisah. Pemeriksa meneruskan status gagal dari kompiler. Kegagalan asersi membuat `node --test` keluar dengan kode 1 dan menggagalkan langkah CI. Empat kompilasi di dalam tes memakai salinan sementara untuk membuktikan kondisi bersih awal, galat pada implementasi server, galat pada tes, dan kondisi bersih setelah pemulihan. Pada revisi ini, pemeriksa nyata memerlukan 0,90 dtk dan langkah regresi menambah 0,92 dtk waktu lokal.
+
+Audit yang masih gagal tersedia sebagai perintah lokal. Daftar tes Node untuk Edge menyebut tiga titik masuk pada batas lingkungan Node dan mengikuti impor masing-masing.
 
 Laptop tidak menemukan CLI Deno atau pustaka tipe Deno yang lengkap. Image Edge Runtime lokal v1.79.5 menyediakan `start`, `bundle`, dan `unbundle`, tanpa perintah cek tipe. Konfigurasi CI saat ini juga tidak menyiapkan CLI Deno. Diagnostik Node/Web hanya menunjukkan galat yang bisa dilihat dengan lingkungan itu. Validasi fungsi sebagai Deno masih terbuka.
 
@@ -40,7 +42,7 @@ Jumlah dari daftar berkas program TypeScript, dipetakan ke berkas yang tercatat 
 | `supabase/functions/periode-gaji` | 0/3 | 2/3 | 3/3 |
 | `supabase/functions/wallet-kirim` | 0/3 | 0/3 | 3/3 |
 
-Total cek wajib naik dari 477 ke 487 dari 730 berkas yang dihitung. Dari 313 TSX, 312 sudah tercakup di paket web/UI dan satu masuk audit Playwright. Di Edge, cek wajib mencakup 5 implementasi dan 3 tes. Audit menambahkan 11 implementasi dan 2 tes, termasuk satu tes MJS.
+Total cek wajib naik dari 477 ke 487 dari 730 berkas yang dihitung. Dari 313 TSX, 312 sudah tercakup di paket web/UI dan satu masuk audit Playwright. Di Edge, cek wajib mencakup 5 implementasi dan 3 tes. Audit menambahkan 11 implementasi dan 2 tes, termasuk satu tes MJS. Simulasi regresi membuktikan penolakan galat pada cakupan Edge yang sudah lulus, sehingga jumlah cek wajib tetap 487 berkas.
 
 ## Sisa untuk PM
 
