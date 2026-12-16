@@ -10,7 +10,7 @@ import subprocess
 import tempfile
 import unittest
 
-PATCH = Path(__file__).with_name("gabung-identitas.patch")
+PATCH = Path(__file__).resolve().with_name("gabung-identitas.patch")
 SHA_SUMBER = "fd5e441f8cb4b71949ce25cfb98ff914fedbc7fb5b78062dfdb4f94c4980c27a"
 GIT = shutil.which("git")
 BASH = shutil.which("bash")
@@ -175,6 +175,28 @@ class GabungIdentitas(unittest.TestCase):
         self.git("config", "committer.email", EMAIL_LAIN)
         self.pastikan_batal(self.gabung())
 
+    def test_metadata_author_berbeda_setelah_pra_cek(self):
+        mailmap = self.root / "mailmap"
+        mailmap.write_text(f"{NAMA} <{EMAIL}> {NAMA_LAIN} <{EMAIL_LAIN}>\n")
+        self.git("config", "mailmap.file", str(mailmap))
+        self.pastikan_batal(self.gabung(P107_GANTI_SAAT_MERGE="author"), b"metadata commit")
+
+    def test_metadata_committer_berbeda_setelah_pra_cek(self):
+        self.pastikan_batal(self.gabung(P107_GANTI_SAAT_MERGE="committer"), b"metadata commit")
+
+    def test_tanpa_commit_baru(self):
+        self.git("push", "origin", self.kepala.decode() + ":refs/heads/main")
+        self.pastikan_batal(self.gabung(), b"tidak ada commit gabungan baru", tip=self.kepala)
+
+    def test_push_objek_yang_dicek_meski_head_bergeser(self):
+        hasil = self.gabung(P107_GESER_HEAD=self.awal.decode())
+        self.assertTrue(hasil.returncode == 0, "Push commit terverifikasi gagal.")
+        tip = self.tip_remote()
+        self.assertNotEqual(tip, self.awal)
+        self.assertTrue(tip + b":refs/heads/main\n" in self.jejak.read_bytes())
+        singkat = self.git("rev-parse", "--short", tip.decode()).strip()
+        self.assertTrue(singkat in hasil.stdout, "Laporan tidak merujuk commit yang dikirim.")
+
     def test_cek_tanpa_merge_atau_push(self):
         self.git("config", "--local", "--unset", "user.email")
         hasil = self.gabung("--cek", P107_TOLAK_MUTASI="1")
@@ -197,8 +219,17 @@ if [[ "$*" == 'worktree add '* ]]; then
     exit
   fi
 fi
+if [[ "${1:-}" == "-C" && "${3:-}" == "merge" ]]; then
+  case "${P107_GANTI_SAAT_MERGE:-}" in
+    author) export GIT_AUTHOR_NAME="$P107_NAMA_LAIN" GIT_AUTHOR_EMAIL="$P107_EMAIL_LAIN" ;;
+    committer) export GIT_COMMITTER_NAME="$P107_NAMA_LAIN" GIT_COMMITTER_EMAIL="$P107_EMAIL_LAIN" ;;
+  esac
+fi
 if [[ "${1:-}" == "-C" && "${3:-}" == "push" ]]; then
   printf '%s\n' "$@" >> "$P107_JEJAK"
+  if [[ -n "${P107_GESER_HEAD:-}" ]]; then
+    "$P107_GIT" -C "$2" update-ref HEAD "$P107_GESER_HEAD"
+  fi
 fi
 exec "$P107_GIT" "$@"
 '''
