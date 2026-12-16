@@ -60,9 +60,12 @@ const langkah = [
 ];
 
 type DataWallet = Awaited<ReturnType<typeof muat>>;
+type PesanForm = { teks: string; gagal?: boolean };
 type PropertiForm = {
   data: DataWallet;
   sibuk: boolean;
+  pesan?: PesanForm;
+  aturPesan: (pesan?: PesanForm) => void;
   simpanPengaturan: (aksi: () => Promise<void>) => Promise<void>;
 };
 
@@ -70,27 +73,24 @@ function akunDiizinkan(data: Pengaturan) {
   return data.akun.filter((akun) => akun.diizinkan).map((akun) => akun.id);
 }
 
-function FormWallet({ data, sibuk, simpanPengaturan }: PropertiForm) {
+function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: PropertiForm) {
   const [konfirmasiPutus, aturKonfirmasiPutus] = useState(false);
-  const [pesan, aturPesan] = useState("");
-  const [galat, aturGalat] = useState("");
   async function simpan(aksi: "simpan" | "putuskan", form?: HTMLFormElement) {
     const token = form ? String(new FormData(form).get("token") ?? "").trim() : "";
     if (sibuk) return;
-    aturPesan("");
-    aturGalat("");
     try {
       await simpanPengaturan(() => rpcPembayaran<void>("hrd_m2_wallet_simpan", {
         aksi, akun: akunDiizinkan(data), ...(token ? { token } : {}),
       }));
       form?.reset();
       aturKonfirmasiPutus(false);
-      aturPesan(aksi === "simpan" ? "Pengaturan Wallet tersimpan." : "Sambungan Wallet diputuskan.");
+      aturPesan({ teks: aksi === "putuskan" ? "Sambungan Wallet diputuskan."
+        : token ? "Token Wallet tersimpan." : "Pengaturan sambungan tersimpan." });
     } catch (e) {
       const pesan = e instanceof Error ? e.message : "";
-      aturGalat(["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid.",
+      aturPesan({ gagal: true, teks: ["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid.",
         "Pilih akun outlet yang tersedia dan terpisah dari akun supplier.", "Tiap outlet harus memakai akun Wallet yang berbeda."].includes(pesan)
-        ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi.");
+        ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi." });
     }
   }
   return <Card id="sambungan" className={kartuIsian}>
@@ -113,8 +113,7 @@ function FormWallet({ data, sibuk, simpanPengaturan }: PropertiForm) {
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />
         </Isian>
         <p className="text-sm text-muted-foreground">Token yang sudah disimpan bisa diganti atau diputuskan.</p>
-        {pesan && <PesanInduk>{pesan}</PesanInduk>}
-        {galat && <PesanInduk gagal>{galat}</PesanInduk>}
+        {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" disabled={sibuk || !data.ada_token} onClick={() => aturKonfirmasiPutus(true)}>Putuskan</Button>
           <Button type="submit" disabled={sibuk}>Simpan</Button>
@@ -149,7 +148,7 @@ const namaTransfer: Record<string, string> = {
 const tidakAda = "Tidak ada di Wallet";
 const keteranganAdmin = "Sama dengan transaksinya";
 
-function PengaturanTabel({ data, sibuk, simpanPengaturan }: PropertiForm) {
+function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan }: PropertiForm) {
   const [tab, pilihTab] = useState("akun");
   const [cari, aturCari] = useState("");
   const [filterJenis, aturJenis] = useState<string[]>([]);
@@ -159,7 +158,6 @@ function PengaturanTabel({ data, sibuk, simpanPengaturan }: PropertiForm) {
   const [ubahTransfer, aturTransfer] = useState<Record<string, string>>({});
   const [ubahOutlet, aturOutlet] = useState<Record<string, string>>({});
   const [ubahAkun, aturAkun] = useState<string[]>();
-  const [pesan, aturPesan] = useState<{ teks: string; gagal?: boolean }>();
   const akun = ubahAkun ?? akunDiizinkan(data);
   const pemetaan = Object.fromEntries(data.outlet.map(({ outlet, akun }) => [outlet, ubahOutlet[outlet] ?? akun ?? ""]));
   const akunOutlet = Object.values(pemetaan);
@@ -173,7 +171,6 @@ function PengaturanTabel({ data, sibuk, simpanPengaturan }: PropertiForm) {
 
   async function simpanTab() {
     if (sibuk || !adaPerubahan) return;
-    aturPesan(undefined);
     let supplierTersimpan = false;
     try {
       await simpanPengaturan(async () => {
@@ -300,9 +297,11 @@ function PengaturanTabel({ data, sibuk, simpanPengaturan }: PropertiForm) {
 
 function WalletOwner() {
   const hasil = useMuatDaftar(muat);
+  const [pesan, aturPesan] = useState<(PesanForm & { asal: "sambungan" | "tabel" })>();
   const [tahapSimpan, aturTahapSimpan] = useState<"simpan" | "muat-ulang">();
   if (tahapSimpan === "muat-ulang" && !hasil.menyegarkan) aturTahapSimpan(undefined);
   async function simpanPengaturan(aksi: () => Promise<void>) {
+    aturPesan(undefined);
     aturTahapSimpan("simpan");
     try { await aksi(); }
     finally {
@@ -322,8 +321,15 @@ function WalletOwner() {
     <header><h1 className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
     {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} menunggu={hasil.data.menunggu} />}
     {hasil.galat && <GalatMuat galat="Pengaturan Wallet belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
-    {hasil.data ? <><FormWallet data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan} />
-      <PengaturanTabel data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan} /></> : !hasil.galat && <GarisMemuat />}
+    {hasil.data ? <>
+      <FormWallet data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
+        pesan={pesan?.asal === "sambungan" ? pesan : undefined}
+        aturPesan={(isi) => aturPesan(isi && { ...isi, asal: "sambungan" })} />
+      <PengaturanTabel data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
+        pesan={pesan?.asal === "tabel" ? pesan : undefined}
+        aturPesan={(isi) => aturPesan((lama) => isi ? { ...isi, asal: "tabel" }
+          : lama?.asal === "tabel" ? undefined : lama)} />
+    </> : !hasil.galat && <GarisMemuat />}
   </section>;
 }
 

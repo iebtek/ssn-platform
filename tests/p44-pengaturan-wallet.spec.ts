@@ -39,8 +39,8 @@ async function fixture(page: Page) {
   await page.route("**/rpc/hrd_m2_wallet_simpan", (r) => {
     const data = r.request().postDataJSON().data;
     tersimpan.push(data);
-    for (const a of akun) a.diizinkan = data.akun.includes(a.id);
-    outlet[0].akun = data.outlet["00"];
+    if (data.akun) for (const a of akun) a.diizinkan = data.akun.includes(a.id);
+    if (data.outlet) outlet[0].akun = data.outlet["00"];
     return r.fulfill({ status: 204 });
   });
   await page.route("**/rpc/fin_simpan_kategori_wallet", (r) => {
@@ -83,6 +83,34 @@ test("P102 · polling Wallet tidak mengunci isian token", async ({ page }) => {
   } finally {
     lepasPolling();
   }
+});
+
+test("P102 · pesan simpan mengikuti formulir Wallet yang terakhir dipakai", async ({ page }) => {
+  const { tersimpan } = await fixture(page);
+  await page.goto(pengaturan);
+  const token = page.getByLabel("Token Wallet", { exact: true });
+  const simpanToken = page.getByRole("form", { name: "Sambungan" }).getByRole("button", { name: "Simpan", exact: true });
+  const pesanToken = page.getByText("Token Wallet tersimpan.", { exact: true });
+  const pesanAkun = page.getByText("Pengaturan Wallet tersimpan.", { exact: true });
+  const akun = page.getByRole("switch", { name: "Akun Supplier Uji", exact: true });
+
+  await akun.click();
+  await token.fill("contoh-uji");
+  await simpanToken.click();
+  await expect(pesanToken).toHaveCount(1);
+  await expect(pesanAkun).toHaveCount(0);
+  expect(tersimpan[0]).toEqual({ aksi: "simpan", akun: ["supplier", "supplier-dua"], token: "contoh-uji" });
+  await expect(akun).not.toBeChecked();
+
+  await page.getByRole("button", { name: "Simpan", exact: true }).last().click();
+  await expect(pesanAkun).toHaveCount(1);
+  await expect(pesanToken).toHaveCount(0);
+  expect(tersimpan[1]).toEqual({ aksi: "simpan", akun: ["supplier-dua"] });
+
+  await token.fill("contoh-uji");
+  await simpanToken.click();
+  await expect(pesanToken).toHaveCount(1);
+  await expect(pesanAkun).toHaveCount(0);
 });
 
 test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page }, info) => {
