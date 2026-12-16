@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -179,6 +179,60 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
   }
 });
 
+async function gulirMentok(tabel: Locator) {
+  await tabel.evaluate((el) => {
+    for (let wadah = el.parentElement; wadah; wadah = wadah.parentElement) {
+      if (/^(auto|scroll)$/.test(getComputedStyle(wadah).overflowY)) {
+        wadah.scrollTo({ top: wadah.scrollHeight, behavior: "instant" });
+      }
+    }
+    window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" });
+  });
+}
+
+async function ukurPagination(nav: Locator, info: TestInfo, tahap: string) {
+  await expect(nav).toHaveCount(1);
+  const hasil = await nav.evaluate((el) => {
+    const viewport = { kiri: 0, atas: 0, kanan: document.documentElement.clientWidth, bawah: innerHeight };
+    const wadah = [];
+    for (let induk = el.parentElement; induk; induk = induk.parentElement) {
+      const gaya = getComputedStyle(induk);
+      const potongX = /^(auto|scroll|hidden|clip|overlay)$/.test(gaya.overflowX);
+      const potongY = /^(auto|scroll|hidden|clip|overlay)$/.test(gaya.overflowY);
+      if (!potongX && !potongY) continue;
+      const kotak = induk.getBoundingClientRect();
+      const kiri = kotak.left + induk.clientLeft;
+      const atas = kotak.top + induk.clientTop;
+      wadah.push({
+        elemen: induk.getAttribute("data-slot") ?? induk.tagName.toLowerCase(),
+        potongX, potongY, kiri, atas, kanan: kiri + induk.clientWidth, bawah: atas + induk.clientHeight,
+      });
+    }
+    const batas = wadah.reduce((b, w) => ({
+      kiri: w.potongX ? Math.max(b.kiri, w.kiri) : b.kiri,
+      kanan: w.potongX ? Math.min(b.kanan, w.kanan) : b.kanan,
+      atas: w.potongY ? Math.max(b.atas, w.atas) : b.atas,
+      bawah: w.potongY ? Math.min(b.bawah, w.bawah) : b.bawah,
+    }), viewport);
+    const kontrol = Array.from(el.querySelectorAll("button,[role=combobox]"), (tombol) => {
+      const { left, top, right, bottom, width, height } = tombol.getBoundingClientRect();
+      return { label: tombol.getAttribute("aria-label"), left, top, right, bottom, width, height,
+        terpotong: Math.max(batas.kiri - left, batas.atas - top, right - batas.kanan, bottom - batas.bawah, 0) };
+    });
+    return { viewport, wadah, batas, kontrol, jarakBawah: batas.bawah - el.getBoundingClientRect().bottom };
+  });
+  await info.attach("pagination-" + tahap, { body: JSON.stringify(hasil), contentType: "application/json" });
+  expect(hasil.wadah.length, tahap).toBeGreaterThan(0);
+  expect(hasil.kontrol, tahap).toHaveLength(5);
+  for (const { label, width, height, terpotong } of hasil.kontrol) {
+    expect(width, tahap + " · " + label).toBeGreaterThan(0);
+    expect(height, tahap + " · " + label).toBeGreaterThan(0);
+    expect(terpotong, tahap + " · " + label).toBeLessThanOrEqual(0.5);
+  }
+  // Toleransi setengah piksel untuk pembulatan batas subpiksel di browser.
+  expect(hasil.jarakBawah, tahap).toBeGreaterThanOrEqual(15.5);
+}
+
 for (const jumlah of [25, 26, 117]) {
   test(`P105 · kartu kehadiran dan pagination Riwayat absen untuk ${jumlah} baris`, async ({ browser }, info) => {
     const konteks = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
@@ -220,7 +274,10 @@ for (const jumlah of [25, 26, 117]) {
       await expect(page.getByRole("button", { name: "Periode", exact: true })).toContainText("Desember 2026");
       await expect(barisTabel).toHaveCount(25);
       if (jumlah === 25) await expect(pagination).toHaveCount(0);
-      else await expect(pagination).toContainText("1 dari " + Math.ceil(jumlah / 25));
+      else {
+        await expect(pagination).toContainText("1 dari " + Math.ceil(jumlah / 25));
+        await ukurPagination(pagination, info, "awal");
+      }
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
       if (lebar === 360) {
         expect(await tabel.locator("..").evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
@@ -234,10 +291,34 @@ for (const jumlah of [25, 26, 117]) {
           await page.screenshot({ path: `${folder}/riwayat-${jumlah}-${lebar}-${tema}.png`, animations: "disabled" });
         }
       }
-      if (jumlah > 25) {
-        await pagination.getByRole("button", { name: "Halaman terakhir", exact: true }).click();
-        await expect(barisTabel).toHaveCount(jumlah % 25);
-        await expect(kartu.getByRole("region", { name: "Hadir" })).toContainText("3 hari");
+      await gulirMentok(tabel);
+      if (jumlah === 25) {
+        await expect(pagination).toHaveCount(0);
+        return;
+      }
+      await ukurPagination(pagination, info, "mentok");
+      const terakhir = pagination.getByRole("button", { name: "Halaman terakhir", exact: true });
+      await terakhir.click();
+      await expect(barisTabel).toHaveCount(jumlah % 25);
+      await expect(kartu.getByRole("region", { name: "Hadir" })).toContainText("3 hari");
+      await ukurPagination(pagination, info, "terakhir-25");
+
+      const pemilih = pagination.getByRole("combobox", { name: "Baris per halaman" });
+      await pemilih.click();
+      await page.getByRole("option", { name: "50", exact: true }).click();
+      await expect(pemilih).toContainText("50");
+      await expect(pagination).toContainText("1 dari " + Math.ceil(jumlah / 50));
+      await expect(barisTabel).toHaveCount(Math.min(jumlah, 50));
+      await ukurPagination(pagination, info, "ukuran-50");
+      if (jumlah > 50) {
+        await terakhir.click();
+        await expect(barisTabel).toHaveCount(jumlah % 50);
+        await ukurPagination(pagination, info, "terakhir-50");
+        await pagination.getByRole("button", { name: "Halaman pertama", exact: true }).click();
+        await expect(barisTabel).toHaveCount(50);
+        await ukurPagination(pagination, info, "kembali-50");
+      } else {
+        await expect(terakhir).toBeDisabled();
       }
     } finally {
       await konteks.close();
