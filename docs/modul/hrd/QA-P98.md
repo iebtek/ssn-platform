@@ -112,3 +112,10 @@ Playwright **60/60 lulus** pada Chrome 360, Chrome 1280, dan WebKit 360. Angka i
 
 - Chrome 360 dan 1280 gagal saat tes P91 menemukan dua label **Perlu dicek** pada halaman Checkpoint. Dengan satu PO lampau sintetis di tabel Ambil barang, Chrome 360 lokal mereproduksi kegagalan yang sama sebelum perbaikan. Setelah pemeriksaan dibatasi ke form **Catat di luar jadwal**, tes memverifikasi label tetap ada di tabel dan di form, lalu melanjutkan pemeriksaan alasan GPS.
 - Tes cepat P91 lulus **5/5**. Skenario yang diperbaiki dan dua regresi P98 lulus **9/9** di Chrome 360, Chrome 1280, dan WebKit 360. Typecheck, lint, unit, dan build lulus setelah menyusul perubahan P97 dari main. Lint mencatat tiga peringatan lama. CI baru ditangani pemantau setelah push.
+
+### Tindak lanjut CI 49673908303 dan urutan migrasi
+
+- Merge `origin/main` membawa perbaikan fixture tes P99 untuk Payslip saya dan Laporan outlet ini. [Commit 23c83260](https://github.com/iebtek/ssn-platform/commit/23c83260)
+- Basis data lokal baru menerapkan `20261221010300` dari P103, lalu ketujuh migrasi P98 `20261221010400`–`20261221010406` secara berurutan. Isi ketujuh berkas SQL identik dan semua **118/118** pemeriksaan pgTAP P98 lulus. Pencarian rujukan lama di tes SQL dan catatan P98 bersih.
+- Typecheck, lint, unit, dan build lulus. Lint mencatat tiga peringatan lama.
+- Playwright **96/96 lulus**, masing-masing 32 di Chrome 360, Chrome 1280, dan WebKit 360. Cakupan meliputi P98, alur pengambilan P38/P91, dan seluruh `p99-tabel-kosong`. Kedua skenario yang gagal di CI sebelumnya lulus di WebKit. CI untuk commit baru menunggu pemantau.
