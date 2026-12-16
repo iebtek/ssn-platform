@@ -119,3 +119,14 @@ Playwright **60/60 lulus** pada Chrome 360, Chrome 1280, dan WebKit 360. Angka i
 - Basis data lokal baru menerapkan `20261221010300` dari P103, lalu ketujuh migrasi P98 `20261221010400`–`20261221010406` secara berurutan. Isi ketujuh berkas SQL identik dan semua **118/118** pemeriksaan pgTAP P98 lulus. Pencarian rujukan lama di tes SQL dan catatan P98 bersih.
 - Typecheck, lint, unit, dan build lulus. Lint mencatat tiga peringatan lama.
 - Playwright **96/96 lulus**, masing-masing 32 di Chrome 360, Chrome 1280, dan WebKit 360. Cakupan meliputi P98, alur pengambilan P38/P91, dan seluruh `p99-tabel-kosong`. Kedua skenario yang gagal di CI sebelumnya lulus di WebKit. CI untuk commit baru menunggu pemantau.
+
+### Performa RPC daftar ambil
+
+Pengukuran memakai Supabase lokal jalur 2 dan profil Owner sintetis yang sudah ada. Tiap ukuran memuat tepat 500 atau 2.000 PO sintetis, masing-masing dengan lima baris barang. Data tersebar pada 29 tanggal, memakai Manual dan Otomatis, dan seperempat laporan sudah lewat 72 jam. Kalender uji berisi dua rute reguler dan satu Tambah rute. Fixture dibuat dalam transaksi yang dibatalkan. Waktu diukur oleh `psql` selama lima panggilan `hrd_daftar_ambil` per ukuran dan mencakup pembentukan respons JSON.
+
+| Jumlah PO | Sebelum, median (rentang) | Sesudah, median (rentang) |
+| --- | --- | --- |
+| 500 | 6,18 detik (5,33–6,41 detik) | 59 ms (58–80 ms) |
+| 2.000 | 29,14 detik (22,07–49,24 detik) | 229 ms (215–238 ms) |
+
+Migrasi menghitung rute efektif sekali per tanggal tugas, rute lanjutan sekali per tanggal awal pencarian, dan jadwal laporan lewat 72 jam sekali per panggilan. Aturan status dan izin digunakan bersama oleh daftar dan rincian. Semua 237 pemeriksaan pgTAP P98, P38, dan P91 lulus, termasuk pemeriksaan baru untuk Koreksi pada laporan yang lewat 72 jam. Patokan waktu ini mencakup RPC lokal. Waktu jaringan dan rendering tabel pada 2.000 baris belum diukur. [Migrasi performa](../../../supabase/migrations/20261221010407_hrd_hitung_rute_daftar_ambil_sekali.sql)

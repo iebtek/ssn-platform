@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(18);
+select plan(22);
 
 create function pg_temp.uid(nama text) returns uuid language sql immutable as $$
   select md5('p98-72-jam-'||nama)::uuid
@@ -25,7 +25,7 @@ select pg_temp.uid(nama),'p98-72-jam-'||nama||chr(64)||'example.test','{"provide
 from unnest(array['purchasing','logistik']) nama;
 insert into ck.purchase_order(id,nomor,tanggal,status,dibuat_oleh)
 select pg_temp.uid(nama),'P98-72-JAM-'||i,pg_temp.hari()-3,'Menunggu',pg_temp.uid('purchasing')
-from unnest(array['manual','otomatis','menunggu']) with ordinality po(nama,i);
+from unnest(array['manual','otomatis','menunggu','koreksi']) with ordinality po(nama,i);
 insert into storage.objects(bucket_id,name)
 values ('hrd-logistik',pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg');
 insert into hrd.ambil_barang(po_id,tanggal,outlet_id,status,mode_jadwal,hasil,alasan,dilaporkan_pada,dilaporkan_oleh,foto)
@@ -33,7 +33,16 @@ select pg_temp.uid(nama),pg_temp.hari()-3,'00','Menunggu konfirmasi',case when n
   'Tidak bisa diambil','Supplier tutup',
   statement_timestamp()-case when nama='menunggu' then interval '71 hours' else interval '72 hours' end,pg_temp.uid('logistik'),
   case when nama='manual' then pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg' end
-from unnest(array['manual','otomatis','menunggu']) nama;
+from unnest(array['manual','otomatis','menunggu','koreksi']) nama;
+update hrd.ambil_barang set koreksi='Tidak terambil',alasan_koreksi='Koreksi uji'
+where po_id=pg_temp.uid('koreksi');
+
+create function pg_temp.rincian(nama text) returns jsonb
+language sql stable security definer set search_path='' as $$
+  select hrd.isian_ambil(a,d)
+  from hrd.ambil_barang a join hrd.dokumen_ambil d on d.id=a.id and d.dari_po
+  where a.po_id=pg_temp.uid(nama)
+$$;
 
 select is((select hrd.status_ambil(a,'Diterima',a.dilaporkan_pada+interval '72 hours'-interval '1 microsecond')
   from hrd.ambil_barang a where po_id=pg_temp.uid('manual')),'Menunggu konfirmasi','Menunggu tepat sebelum 72 jam');
@@ -59,6 +68,10 @@ select is(pg_temp.tugas('manual')->>'tanggal',(pg_temp.hari()+2)::text,'Rute efe
 select is(pg_temp.tugas('manual')->>'tertunda_dari',(pg_temp.hari()-3)::text,'Label menyimpan tanggal rute asal');
 select is(pg_temp.tugas('manual')->>'boleh_lapor_gagal','true','Percobaan berikutnya boleh mencatat kegagalan');
 select is(pg_temp.tugas('menunggu')->>'boleh_lapor_gagal','false','Laporan yang belum 72 jam tidak tergantikan oleh gagal baru');
+select is(pg_temp.tugas('koreksi')->>'status','Tidak terambil','Koreksi tetap mengalahkan tenggat pada daftar');
+select is(pg_temp.tugas('koreksi')->>'status_sistem','Tertunda','Status tanpa koreksi tetap mencerminkan tenggat');
+select is(pg_temp.tugas('koreksi'),pg_temp.rincian('koreksi'),'Daftar dan rincian memakai hasil kalender dan izin yang sama');
+select is(pg_temp.tugas('manual'),pg_temp.rincian('manual'),'Data laporan kedaluwarsa sama pada daftar dan rincian');
 select is(pg_temp.riwayat('manual')#>>'{0,penutup}','72 jam tanpa konfirmasi Purchasing','Riwayat menjelaskan alasan jadwal ulang');
 select is(pg_temp.riwayat('manual')#>>'{0,ditolak}','false','Riwayat tidak menisbatkan penolakan kepada Purchasing');
 select set_config('request.jwt.claim.sub',pg_temp.uid('purchasing')::text,true);
