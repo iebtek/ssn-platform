@@ -7,7 +7,7 @@
     "dev": "turbo run dev",
     "typecheck": "turbo run typecheck",
     "lint": "eslint .",
-    "test": "turbo run test && node --test apps/web/app/gaya/workspaces.test.mjs scripts/lokal/image-edge.test.mjs scripts/lokal/port.test.mjs supabase/functions/logistik-retensi/retensi.test.ts supabase/functions/nota-baca/baca-claude.test.mjs tests/p13c-harian.test.mjs tests/p13e-segmen.test.mjs tests/p36-tabel-status-pilihan.test.mjs tests/p8b-aturan.test.mjs",
+    "test": "turbo run test && node --test apps/web/app/gaya/workspaces.test.mjs scripts/hrd/impor-karyawan.test.mjs scripts/hrd/uji-mundur-gaji.test.mjs scripts/lokal/image-edge.test.mjs scripts/lokal/port.test.mjs supabase/functions/logistik-retensi/retensi.test.ts supabase/functions/nota-baca/baca-claude.test.mjs tests/p13c-harian.test.mjs tests/p13e-segmen.test.mjs tests/p36-retensi-worker.test.mjs tests/p36-tabel-status-pilihan.test.mjs tests/p8b-aturan.test.mjs",
     "build": "turbo run build",
     "preview": "node scripts/lokal/jalur.mjs preview",
     "jalur": "node scripts/lokal/jalur.mjs",
