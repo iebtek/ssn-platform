@@ -4,10 +4,10 @@ set local search_path=public,extensions;
 set local timezone='America/Los_Angeles';
 select plan(14);
 
--- Gunakan tanggal laporan selama masih berlaku, lalu Selasa terdekat untuk validasi simpan.
+-- Pertahankan tanggal laporan pada cek kalender. Validasi simpan memakai Selasa yang masih akan datang.
 create function pg_temp.selasa_untuk_simpan() returns date language sql stable as $$
-  select greatest(date '2026-12-22', hari_ini+((2-extract(isodow from hari_ini)::int+7)%7))
-  from (select (statement_timestamp() at time zone 'Asia/Jakarta')::date as hari_ini) wib
+  select greatest(date '2026-12-22', mulai+((2-extract(isodow from mulai)::int+7)%7))
+  from (select (transaction_timestamp() at time zone 'Asia/Jakarta')::date + 1 as mulai) wib
 $$;
 
 delete from hrd.rute_pengecualian
