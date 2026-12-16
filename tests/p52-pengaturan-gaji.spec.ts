@@ -149,6 +149,7 @@ test.describe("P52 · Owner", () => {
     await expect(tabel(page).getByText("Tidak ada hasil yang cocok")).toBeVisible();
 
     await page.getByRole("tab", { name: "Tarif umum" }).click();
+    await expect(tabel(page)).toHaveAccessibleName("Tarif umum");
     await perKaryawan(page).click();
     await cari.fill(namaSPV);
     await expect(isian(page, "Tunjangan jabatan khusus " + namaSPV)).toHaveAttribute("placeholder", "Rp252.000 umum");

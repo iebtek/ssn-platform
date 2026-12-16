@@ -19,12 +19,14 @@ async function bukti(page: Page, info: TestInfo, nama: string) {
   await page.evaluate(() => document.documentElement.classList.remove("dark"));
 }
 
-async function contohKomponen(page: Page, jumlah = 1) {
+async function contohKomponen(page: Page, jumlah = 1, tarif: () => {
+  periode: string; boleh_ubah: boolean; per_karyawan: Record<string, unknown>;
+} = () => ({ periode: bulan, boleh_ubah: true, per_karyawan: {} })) {
   const orang = Array.from({ length: jumlah }, (_, i) => ({
     id: "P101-" + i, nama: i === 0 ? "Karyawan Uji P101" : "Karyawan Uji " + (i + 1),
   }));
   await page.route("**/rest/v1/rpc/hrd_baca_tarif_gaji", (r) => r.fulfill({ json: {
-    periode: bulan, umum: null, boleh_ubah: true, per_karyawan: {},
+    umum: null, ...tarif(),
     karyawan: orang.map((o) => ({ ...o, outlet_id: "01", outlet: "Outlet Uji", jabatan: "Staff" })),
   } }));
   await page.route("**/rest/v1/rpc/hrd_berkah_baca", (r) => r.fulfill({ json: {
@@ -169,4 +171,166 @@ test.describe("hak baca Finance", () => {
     await expect(page.getByRole("table", { name: "Transfer karyawan" }).getByText("Karyawan Uji P101")).toBeVisible();
     expect(hakServer).toBe(true);
   });
+});
+
+test.describe("P106 · draf dan riwayat Komponen Gaji", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+  const pilihan = [
+    { sub: "umum", tab: "Tarif umum", isian: "Tarif per jam Crew Outlet" },
+    { sub: "karyawan", tab: "Per karyawan", isian: "Tarif khusus Karyawan Uji P101" },
+  ] as const;
+
+  for (const { sub, tab, isian } of pilihan) {
+    test(`draf ${tab} dan Pengaturan Seblak bertahan ketika berpindah`, async ({ page }, info) => {
+      await contohKomponen(page);
+      const simpan: string[] = [];
+      await page.route(/\/rest\/v1\/rpc\/hrd_(simpan_tarif_gaji|berkah_simpan_kuota|berkah_siapkan)$/, async (r) => {
+        simpan.push(new URL(r.request().url()).pathname);
+        await r.fulfill({ json: null });
+      });
+      const atas = page.getByRole("tablist", { name: "Komponen Gaji" });
+      const tarif = atas.getByRole("tab", { name: "Tarif gaji" });
+      const berkah = atas.getByRole("tab", { name: "Seblak Berkah" });
+      await page.goto(komponen);
+      if (sub === "karyawan") await page.getByRole("tab", { name: tab, exact: true }).click();
+      const nominal = page.getByRole("textbox", { name: isian, exact: true });
+      await nominal.fill("4321");
+      await expect(page.getByRole("button", { name: "Simpan", exact: true })).toHaveCount(1);
+      await bukti(page, info, "p106-tarif-" + sub);
+      await berkah.click();
+      await expect(nominal).toHaveCount(0);
+      const isianTersembunyi = page.getByRole("textbox", { name: isian, exact: true, includeHidden: true });
+      expect(await isianTersembunyi.evaluate((input) => {
+        (input as HTMLElement).focus();
+        return document.activeElement === input;
+      })).toBe(false);
+      await expect(page.getByRole("table", { name: "Seblak Berkah" })).toBeVisible();
+      if (sub === "umum") await bukti(page, info, "p106-daftar-seblak");
+      await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+      const voucher = page.getByRole("textbox", { name: "Nominal per voucher" });
+      await voucher.fill("23456");
+      if (sub === "umum") await bukti(page, info, "p106-pengaturan-seblak");
+      await tarif.click();
+      await expect(nominal).toHaveValue("Rp4.321");
+      await expect(voucher).toHaveCount(0);
+      await expect(page).toHaveURL(komponen + "?tab=tarif-gaji&sub=" + sub);
+      await page.goBack();
+      await expect(voucher).toHaveValue("Rp23.456");
+      await page.goForward();
+      await expect(nominal).toHaveValue("Rp4.321");
+      expect(simpan).toEqual([]);
+
+      await page.getByRole("button", { name: "Batal", exact: true }).click();
+      const dialog = page.getByRole("alertdialog");
+      await dialog.getByRole("button", { name: "Buang", exact: true }).click();
+      await expect(nominal).toHaveValue("");
+      await berkah.click();
+      await expect(voucher).toHaveValue("Rp23.456");
+      await page.getByRole("button", { name: "Batal", exact: true }).click();
+      await dialog.getByRole("button", { name: "Buang", exact: true }).click();
+      await page.getByRole("button", { name: "Pengaturan", exact: true }).click();
+      await expect(voucher).toHaveValue("Rp20.000");
+      expect(simpan).toEqual([]);
+    });
+  }
+
+  test("alamat lama, muat ulang, konfirmasi dan riwayat sub-tab", async ({ page }) => {
+    await contohKomponen(page);
+    const umum = page.getByRole("tab", { name: "Tarif umum" });
+    const karyawan = page.getByRole("tab", { name: "Per karyawan" });
+    const nominal = page.getByRole("textbox", { name: pilihan[1].isian, exact: true });
+    const dialog = page.getByRole("alertdialog");
+    await page.goto("/head-office/pengaturan-gaji/?sub=karyawan");
+    await expect(page).toHaveURL(komponen + "?tab=tarif-gaji&sub=karyawan");
+    await expect(karyawan).toHaveAttribute("aria-selected", "true");
+    await page.reload();
+    await expect(karyawan).toHaveAttribute("aria-selected", "true");
+    await nominal.fill("4321");
+    const panjang = await page.evaluate(() => history.length);
+    await umum.click();
+    await dialog.getByRole("button", { name: "Lanjut mengubah" }).click();
+    await expect(page).toHaveURL(komponen + "?tab=tarif-gaji&sub=karyawan");
+    await expect(nominal).toHaveValue("Rp4.321");
+    expect(await page.evaluate(() => history.length)).toBe(panjang);
+
+    await umum.click();
+    await dialog.getByRole("button", { name: "Buang", exact: true }).click();
+    await expect(page).toHaveURL(komponen + "?tab=tarif-gaji&sub=umum");
+    await page.goBack();
+    await expect(nominal).toHaveValue("");
+    await nominal.fill("9876");
+    await page.goForward();
+    await expect(umum).toHaveAttribute("aria-selected", "true");
+    await expect(dialog).toHaveCount(0);
+    await page.goBack();
+    await expect(nominal).toHaveValue("Rp9.876");
+
+    await page.goto(komponen + "?tab=tarif-gaji&sub=tidak-valid");
+    await expect(umum).toHaveAttribute("aria-selected", "true");
+  });
+
+  test("Simpan memberi satu permintaan dan draf bulan lama tidak dipakai", async ({ page }) => {
+    let periode = bulan;
+    let nilai: number | null = null;
+    const kiriman: string[] = [];
+    await contohKomponen(page, 1, () => ({
+      periode, boleh_ubah: true, per_karyawan: nilai === null ? {} : {
+        "P101-0": { tarif_jam_khusus: nilai, revisi: 1 },
+      },
+    }));
+    await page.route("**/rest/v1/rpc/hrd_simpan_tarif_gaji", (r) => {
+      const { data } = r.request().postDataJSON();
+      kiriman.push(data.periode);
+      if (data.periode !== periode) return r.fulfill({ status: 400, json: {
+        code: "P0001", message: "Bulan gaji sudah berganti. Muat ulang sebelum menyimpan.",
+      } });
+      nilai = data.perubahan["P101-0"].tarif_jam_khusus;
+      return r.fulfill({ json: null });
+    });
+
+    await page.goto(komponen + "?tab=tarif-gaji&sub=karyawan");
+    const nominal = page.getByRole("textbox", { name: pilihan[1].isian, exact: true });
+    const simpan = page.getByRole("button", { name: "Simpan", exact: true });
+    const tabs = page.getByRole("tablist", { name: "Komponen Gaji" });
+    const berkah = tabs.getByRole("tab", { name: "Seblak Berkah" });
+    const tarif = tabs.getByRole("tab", { name: "Tarif gaji" });
+
+    await nominal.fill("4321");
+    await simpan.dblclick();
+    await expect(page.getByText("Pengaturan gaji tersimpan.", { exact: true })).toHaveCount(1);
+    await expect(simpan).toBeDisabled();
+    expect(kiriman).toEqual([bulan]);
+
+    await nominal.fill("9876");
+    await berkah.click();
+    periode = "2027-01-01";
+    nilai = null;
+    const dimuat = page.waitForResponse("**/rest/v1/rpc/hrd_baca_tarif_gaji");
+    await tarif.click();
+    expect(await (await dimuat).json()).toMatchObject({ periode });
+    await expect(nominal).toHaveValue("");
+    await expect(simpan).toBeDisabled();
+    expect(kiriman).toEqual([bulan]);
+  });
+
+  test("draf Owner tidak terbawa saat sesi HRD masuk di halaman yang sama", async ({ page }) => {
+    const sesiLain = await storagePeran("hrd");
+    const penyimpanan = sesiLain.origins[0].localStorage[0];
+    await contohKomponen(page);
+    await page.goto(komponen + "?tab=tarif-gaji&sub=karyawan");
+    const nominal = page.getByRole("textbox", { name: pilihan[1].isian, exact: true });
+    await nominal.fill("4321");
+    await expect(nominal).toHaveValue("Rp4.321");
+
+    await page.evaluate(({ name, value }) => {
+      localStorage.setItem(name, value);
+      const pembaruan = new BroadcastChannel(name);
+      pembaruan.postMessage({ event: "SIGNED_IN", session: JSON.parse(value) });
+      pembaruan.close();
+    }, penyimpanan);
+    await expect(nominal).toHaveValue("");
+    await expect(page.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
+  });
+
 });

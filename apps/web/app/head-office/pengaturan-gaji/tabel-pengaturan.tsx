@@ -11,12 +11,12 @@ import { simpanPengaturanGaji, type SimpanTarif } from "./data";
 
 export type TabGaji = SimpanTarif["tab"];
 export type PropertiPengaturan = {
-  tab: TabGaji; pilihTab: (tab: TabGaji) => void; bolehUbah: boolean;
+  aktif: boolean; tab: TabGaji; pilihTab: (tab: TabGaji) => void; bolehUbah: boolean;
   menyegarkan: boolean; segarkan: () => void;
 };
 
 export function TabelPengaturan({
-  tab, pilihTab, bolehUbah, menyegarkan, segarkan, berubah, ringkasan, buang, siapkanSimpan, tabel,
+  aktif, tab, pilihTab, bolehUbah, menyegarkan, segarkan, berubah, ringkasan, buang, siapkanSimpan, tabel,
 }: PropertiPengaturan & {
   berubah: boolean; ringkasan: ReactNode; buang: () => void; siapkanSimpan: () => SimpanTarif;
   tabel: (sibuk: boolean) => Omit<ComponentProps<typeof TabelCK>, "tab">;
@@ -63,9 +63,9 @@ export function TabelPengaturan({
         </div>,
       }} />
     </Tabs>
-    {bolehUbah && <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">{ringkasan}</p>}
+    {aktif && bolehUbah && <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">{ringkasan}</p>}
       sekunder={[{ aksi: "batal", label: "Batal", disabled: blokir || !berubah, jalankan: batal }]}
       utama={<TombolAksi aksi="simpan" utama disabled={blokir || !berubah} onClick={() => void simpan()}>Simpan</TombolAksi>} />}
-    {konfirmasi.dialog}
+    {aktif && konfirmasi.dialog}
   </>;
 }

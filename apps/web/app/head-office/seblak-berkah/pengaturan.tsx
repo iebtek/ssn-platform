@@ -35,8 +35,8 @@ export function selOutlet(outlet: OutletBerkah, terkunci: boolean, ubah?: (nilai
 
 export const kolomOutlet = ["Outlet", "Dapat Seblak Berkah", "Bonus checkpoint", "Aplikasi", "E-wallet"];
 
-export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segarkan, menyegarkan }: {
-  data: DataBerkah; pengaturan: Aturan; pilihBulan: (bulan: string) => void;
+export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali, segarkan, menyegarkan }: {
+  aktif: boolean; data: DataBerkah; pengaturan: Aturan; pilihBulan: (bulan: string) => void;
   kembali: () => void; segarkan: () => void; menyegarkan: boolean;
 }) {
   const [jumlah, setJumlah] = useState<JumlahVoucherBerkah>();
@@ -147,10 +147,10 @@ export function PengaturanBerkah({ data, pengaturan, pilihBulan, kembali, segark
         <li>Alpa dapat menghanguskan hingga dua voucher per bulan.</li>
       </ul>
     </section>
-    {masihAda && <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">
+    {aktif && masihAda && <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">
       {depan ? "Berlaku mulai " + formatTanggal(bulan) : pengaturanPertama ? "Berlaku untuk voucher bulan ini" : "Berlaku untuk voucher berikutnya"}
     </p>} sekunder={[{ aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => pergi(kembali) }]}
       utama={<TombolAksi aksi="simpan" utama disabled={blokir || !bolehSimpan} onClick={() => void simpan()}>Simpan</TombolAksi>} />}
-    {konfirmasi.dialog}
+    {aktif && konfirmasi.dialog}
   </>;
 }
