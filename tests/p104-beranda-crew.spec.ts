@@ -144,6 +144,8 @@ for (const tema of ["light", "dark"] as const) {
           await expect(popup.getByText("Teman Uji", { exact: true })).toBeVisible();
           await expect(popup.getByText(pengumuman.judul, { exact: true })).toBeVisible();
           await expect(popup.getByRole("link")).toHaveCount(0);
+          await expect(popup).toContainText("pilih Hubungkan akun saat masuk dan hubungi HRD bila perlu");
+          await expect(popup).toContainText("lewat akunnya sendiri");
           await expect(popup.getByRole("button")).toHaveText(["Mengerti"]);
           await page.setViewportSize(viewport);
         }

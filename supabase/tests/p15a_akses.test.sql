@@ -183,6 +183,35 @@ select ok(hrd_pengumuman(jsonb_build_object('id',md5('p104-pemulihan')::uuid)) @
 select is(hrd_m2_konteks(jsonb_build_object('tanggal_banding',
   (statement_timestamp() at time zone 'Asia/Jakarta')::date-1))#>>'{banding,bagian_kosong}',
   'pulang','Jika pulang belum tercatat, Riwayat menyediakan konteks Banding Pulang kosong setelah tanggal absen');
+-- Cabang Banding membuktikan koreksi yang berlaku sambil membiarkan pengumuman belum dikonfirmasi.
+-- Pulihkan kondisi uji agar skenario kirim ulang sesudah konfirmasi dapat berjalan terpisah.
+savepoint p104_banding;
+select lives_ok($$
+  select hrd_m2_ajukan(jsonb_build_object('jenis','banding','rincian','lupa_absen','absen_kosong','pulang',
+    'tanggal',(statement_timestamp() at time zone 'Asia/Jakarta')::date-1,'alasan','Jam pulang belum tercatat'))
+$$,'Crew mengirim Banding Pulang kosong setelah tanggal absen berganti WIB');
+select is((select r->>'status' from jsonb_array_elements(hrd_m2_daftar('{"lingkup":"sendiri"}')) r
+  where r->>'rincian'='lupa_absen' and r->>'absen_kosong'='pulang'),
+  'Menunggu HRD','Crew melihat Banding Pulang kosong menunggu putusan');
+select set_config('p104.banding_id',(select r->>'id' from jsonb_array_elements(hrd_m2_daftar('{"lingkup":"sendiri"}')) r
+  where r->>'rincian'='lupa_absen' and r->>'absen_kosong'='pulang'),true);
+select pg_temp.hrd_login('hrd');
+select lives_ok($$select hrd_m2_putuskan(jsonb_build_object('id',current_setting('p104.banding_id'),
+  'putusan','Disetujui'))$$,'HRD menyetujui melalui putusan pengajuan yang berlaku');
+select pg_temp.hrd_login('penghubung');
+select is((select r->>'status' from jsonb_array_elements(hrd_m2_daftar('{"lingkup":"sendiri"}')) r
+  where r->>'id'=current_setting('p104.banding_id')),
+  'Disetujui','Crew menerima putusan Banding Pulang kosong');
+select ok(hrd_pengumuman(jsonb_build_object('id',md5('p104-pemulihan')::uuid)) @> '[{"wajib":true,"dikonfirmasi":null}]',
+  'Putusan Banding tidak mengonfirmasi pengumuman');
+select pg_temp.hrd_login('owner');
+select throws_ok($$select hrd_catat_absen(pg_temp.kiriman_p104('pulang'))$$,
+  'P4601','Teman belum mengonfirmasi pengumuman wajib melalui akunnya.','Gerbang pulang tetap menahan kiriman setelah putusan Banding');
+reset role;
+select is((select count(*) from hrd.absen_kejadian where subjek_id='UJI-P15A-01' and jenis='pulang'),
+  0::bigint,'Putusan Banding tidak membuat kejadian kamera');
+rollback to savepoint p104_banding;
+release savepoint p104_banding;
 select lives_ok($$select hrd_baca_broadcast(jsonb_build_object('id',md5('p104-pemulihan')::uuid,'konfirmasi',true))$$,
   'Crew yang baru ditautkan mengonfirmasi pengumumannya sendiri');
 select pg_temp.hrd_login('owner');

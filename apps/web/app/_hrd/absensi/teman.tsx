@@ -103,7 +103,7 @@ export function DialogPengumumanPulang({ pengumuman, teman, tutup, fokusKembali 
           {pengumuman.jumlah > 1 && <dd className="col-start-2 text-muted-foreground">+{pengumuman.jumlah - 1} pengumuman lain</dd>}
         </dl>
         <DialogDescription>{teman
-          ? "Teman ini belum mengonfirmasi pengumuman wajib. Dia harus mengonfirmasinya lewat akunnya sendiri sebelum bisa diabsenkan pulang. Kamu tetap bisa mengabsenkan kru lain."
+          ? "Teman ini belum mengonfirmasi pengumuman wajib. Dia harus mengonfirmasinya lewat akunnya sendiri sebelum bisa diabsenkan pulang. Jika belum punya akun aktif, pilih Hubungkan akun saat masuk dan hubungi HRD bila perlu. Kamu tetap bisa mengabsenkan kru lain."
           : "Baca dan konfirmasi pengumuman ini sebelum absen pulang."}</DialogDescription>
       </div>
       <DialogFooter className={teman ? "border-t pt-3" : kakiKeputusan}>

@@ -43,3 +43,10 @@ Nomor disesuaikan agar P104 diterapkan setelah P98 dan P105. Isi ketiga berkas S
 
 - Beranda menyembunyikan tombol teman selama langkah onboarding 1–4 belum tuntas. Ini mengikuti mockup yang disetujui. Setelah menu Absen dihapus, Crew onboarding tidak punya pintasan terlihat ke Pilih teman. Alamat lama `/outlet/absen/?pilih=teman` masih bisa dibuka oleh Crew yang berhak.
 - Opsi A, rekomendasi, pertahankan mockup dan gunakan rute langsung bila perlu. Opsi B, setelah persetujuan tampilan, tampilkan satu tombol outline Absenkan teman / freelance setelah kartu progres. Tidak ada perubahan tampilan onboarding untuk membuka pintu itu pada revisi ini.
+
+## Integrasi P105 dan tindak lanjut pemulihan
+
+- Cabang ini menggabungkan head P105 `0e65087e`. Konflik Design hub diselesaikan dengan mempertahankan bagian Beranda Crew dan Kartu ringkasan kehadiran. Tes Freelance gabungan mencakup nama satu kata P105 serta shift Owner P104. Revisi ini memakai validasi dan peran pendaftaran yang sudah ditetapkan P105.
+- Simulasi gabung P98 `0f7f17e7`, P102 `19b03859`, P105, lalu P104 berhasil tanpa konflik tambahan. Nomor migrasi P104 tetap `20261221010600`–`20261221010603`.
+- Popup wakil memberi petunjuk Crew untuk memilih Hubungkan akun saat masuk dan menghubungi HRD bila perlu. Tombol tunggal Mengerti menutup popup. Crew penerima tetap mengonfirmasi lewat akun sendiri.
+- Setelah tanggal berganti WIB, Crew tertaut dapat mengirim Banding Pulang kosong dalam fase yang diizinkan. HRD memutus lewat Verifikasi pengajuan. Putusan tidak mengisi kejadian kamera atau mengonfirmasi pengumuman. Rute langsung Pilih teman saat onboarding tetap `/outlet/absen/?pilih=teman`. Beranda onboarding mengikuti layout mockup yang sudah disetujui.

@@ -2,7 +2,7 @@
 
 **Tujuan:** Crew melihat dan mengerjakan semua hal harian (jadwal, absen, pengumuman wajib, tim, pengajuan) dari satu Beranda; layar Absen, kartu onboarding, hari Libur, dan penahanan Absen pulang oleh pengumuman wajib berperilaku jelas dan tidak ambigu.
 
-**Keputusan Owner yang dipakai (16 Des 2026):** jawaban 1 A–6 A pada grill gelombang 2 (sesudah LOCK P97 P98 P99); mockup Beranda Crew disetujui Owner ("sudah sesuai", 16 Des) beserta revisinya: kartu pengumuman Beranda tetap **satu tautan** seperti aplikasi sekarang (tanpa tombol "Baca"), tombol "Absenkan teman / freelance" tetap, dan **popup Absenkan teman tanpa tombol "Buka pengumuman"** (teman mengonfirmasi lewat akunnya sendiri; tombol tunggal "Mengerti"). Lock: balasan Owner `LOCK P104`.
+**Keputusan Owner yang dipakai (16 Des 2026):** jawaban 1 A–6 A pada grill gelombang 2 (sesudah LOCK P97 P98 P99); mockup Beranda Crew disetujui Owner ("sudah sesuai", 16 Des) beserta revisinya: kartu pengumuman Beranda memakai tombol sekunder **Baca** 36 px, tombol **Absenkan teman / freelance** mengikuti ukuran standar Design hub, dan **popup Absenkan teman tanpa tombol "Buka pengumuman"** (teman mengonfirmasi lewat akunnya sendiri; tombol tunggal "Mengerti"). Lock: balasan Owner `LOCK P104`.
 
 ## Butir (urut, satu commit per butir)
 
@@ -11,9 +11,9 @@
 Di `apps/web/app/outlet/page.tsx` (`Beranda`/`BerandaCrew`), tampilan sesudah langkah onboarding 1–4 tuntas (kondisi `baru` yang sudah ada menjadi tidak berlaku; tampil **otomatis**, tanpa tombol pindah):
 
 - Judul "Halo, <nama>", baris tanggal · outlet (sudah ada).
-- Pengumuman wajib: `PengumumanBeranda` (`_hrd/pengingat.tsx`) dipakai apa adanya: satu tautan bergaris bawah di dalam Card.
+- Pengumuman wajib memakai `PengumumanBeranda` (`_hrd/pengingat.tsx`), dengan ikon megafon, judul tebal, keterangan HRD · Wajib dikonfirmasi, dan tombol **Baca** outline standar 36 px.
 - Kartu **Jam kerja hari ini** (`KartuRingkasHariIni`, gradasi standar): jam kerja, status (`Status`), skala 08–20 dengan penanda jam sekarang (WIB), dan **tombol Absen masuk/pulang di dalam kartu**. Pindahkan isi `AbsenDepan` (`_hrd/absensi/depan.tsx`) ke komponen yang dipakai bersama oleh Beranda ini; jangan menyalin dua versi. Alur kamera/stepper `/outlet/absen/` tetap sama.
-- **Satu** tombol "Absenkan teman / freelance" (menggantikan dua tombol "Absenkan teman" dan "Freelance"). Tombol ini membuka halaman Pilih teman yang sudah ada; tautan **Freelance** berpindah ke halaman Pilih teman (di bawah tabel, seperti mockup popup teman).
+- **Satu** tombol outline standar Design hub "Absenkan teman / freelance" (36 px, ikon Users 14 px), menggantikan dua tombol terpisah. Tombol ini membuka halaman Pilih teman yang sudah ada; tautan **Freelance** berpindah ke halaman Pilih teman (di bawah tabel, seperti mockup popup teman).
 - **Tim hari ini**: avatar dengan status (Masuk jam / Telat jam / Jadwal jam / Libur), legenda hitungan, tautan "Absen tim →" ke Pilih teman. Butuh fungsi baca server baru (butir 6).
 - **Pengajuan saya**: tiga pengajuan terbaru (garis waktu seperti mockup), tautan "Semua →" ke `/outlet/pengajuan-saya/`; bila kosong pakai `IsiTabelKosong` (`central-kitchen/_bersama/tabel.tsx`), sama seperti tabel lain.
 - Menu: hapus "Absen" dari grup Absensi Crew di `apps/web/app/gaya/workspaces.ts` (baris ~27) sehingga Absensi hanya berisi Riwayat absen dan Jadwal. **Alamat `/outlet/absen/` tetap hidup** (tautan lama, alur kamera); cari semua pemakai nama dan alamat menu "Absen" (kode, tes, PRD `docs/modul/hrd/`, pemberitahuan, Design hub) dan perbarui yang menunjuk menu itu; tulis daftarnya di `DEV-P104.md`.
