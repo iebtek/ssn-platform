@@ -254,7 +254,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(akun).toHaveURL(outlet);
     await expect(akun.getByRole("heading", { name: "Selamat bergabung, " + namaPanggilan, exact: true })).toBeVisible();
     await expect(akun.getByText(/04-Pare/)).toBeVisible();
-    await expect(akun.getByRole("link", { name: "Absen (Apps Script)" })).toHaveAttribute("href", process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL!);
+    await expect(akun.getByText("Absen (Apps Script)", { exact: true })).toHaveCount(0);
     await akun.goto(outlet + "data-diri/");
     await expect(akun.getByRole("heading", { name: "Data diri", exact: true }).first()).toBeVisible();
     await expect(akun.getByText(nama,{ exact: true })).toBeVisible();

@@ -24,7 +24,7 @@ export const outlet: Workspace = {
   home: "Beranda Crew",
   bolehFreelance: true,
   groups: [
-    { name: "Absensi", children: ["Absen", "Riwayat absen", "Jadwal"] },
+    { name: "Absensi", children: ["Riwayat absen", "Jadwal"] },
     { name: "Panduan" },
     { name: "Pengajuan", children: ["Pengajuan saya", "Perizinan", "Banding", "Kompensasi"] },
     { name: "Lapor kerusakan" },
@@ -100,6 +100,9 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
   }
   // Rute detail dan pengalihan tetap memakai penjaga akses, tanpa masuk menu pencarian.
   const grupAbsen = space.slug === outlet.slug && space.groups.find((group) => group.name === "Absensi");
+  if (sertakanAcuan && grupAbsen) {
+    items.push({ name: "Absen", path: "/outlet/absen/", group: grupAbsen });
+  }
   if (sertakanAcuan && space.bolehFreelance && grupAbsen) {
     items.push({ name: "Freelance", path: "/outlet/freelance/", group: grupAbsen });
   }
@@ -135,12 +138,16 @@ export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
 export const alamatKompensasiFinanceLama = "/head-office/kompensasi/";
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
+export function bolehWakilAbsen(peran: string) {
+  return peran === "crew" || peran === "owner";
+}
+
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
   const crew = peran === "crew";
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
   const team = {
     ...outlet,
-    bolehFreelance: crew,
+    bolehFreelance: crew || (peran === "owner" && teamOutlet),
     groups: pengelola || teamOutlet || crew ? outlet.groups.filter((g) => {
       if (crew || peran === "owner") return true;
       if (g.name === "Lapor kerusakan") return false;

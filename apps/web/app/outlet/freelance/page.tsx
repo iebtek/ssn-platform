@@ -15,6 +15,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { formHalaman, judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { useAkses } from "../../masuk/sesi";
+import { bolehWakilAbsen } from "../../gaya/workspaces";
 import { bacaHariAbsen, jamTampil, labelAbsen } from "../../_hrd/absensi/data";
 import { bacaFreelance, type HasilFreelance, type SubjekFreelance } from "./data";
 import { FormulirFreelance, LangkahFreelance } from "./formulir";
@@ -24,7 +25,7 @@ import { LabelShiftFreelance, statusFreelance } from "./status";
 
 const filterStatus = ["Belum dicatat", ...Object.values(statusFreelance).map(([label]) => label), "Tertunda"];
 
-function DaftarFreelance() {
+function DaftarFreelance({ bolehDaftar }: { bolehDaftar: boolean }) {
   const router = useRouter();
   const muat = useMuatDaftar(bacaFreelance);
   const hari = useMuatDaftar(bacaHariAbsen);
@@ -57,7 +58,7 @@ function DaftarFreelance() {
     const shift = lokal?.shift_id ?? orang.shift_id;
     const tindakan = jenis && (jenis === "masuk" || shift) ? [{
       nama: labelAbsen(jenis), ikon: jenis === "masuk" ? LogIn : LogOut,
-      disabled: antre.sibuk || !akun || (jenis === "pulang" && !!hari.data?.pengumuman),
+      disabled: antre.sibuk || !akun,
       jalankan: () => {
         setBaru(false);
         setSubjek({ id: orang.id, nama: orang.nama, jenis, shift_id: jenis === "pulang" ? shift ?? undefined : undefined });
@@ -108,7 +109,7 @@ function DaftarFreelance() {
   }
   if (hasil) return <FreelanceTercatat hasil={hasil} kembali={() => setHasil(undefined)} />;
 
-  const tombolDaftar = <TombolAksi aksi="tambah" utama disabled={!muat.data || !!muat.galat}
+  const tombolDaftar = bolehDaftar && <TombolAksi aksi="tambah" utama disabled={!muat.data || !!muat.galat}
         onClick={() => setFormulir(true)}>Daftar freelance baru</TombolAksi>;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <KembaliInduk judul="Absen" href="/outlet/absen/" kembali={() => router.push("/outlet/absen/")} />
@@ -123,7 +124,7 @@ function DaftarFreelance() {
       <TombolAksi aksi="batal" size="sm" onClick={() => void antre.tutup(a.id)}>Tutup pemberitahuan</TombolAksi>
     </PesanInduk>)}
     <TabelCK judul="Freelance" kolom={["Nama", "Status", "Outlet terdaftar", "Masuk", "Pulang", "Tanggal daftar"]}
-      kosong={{ judul: "Belum ada freelance", catatan: "Daftarkan freelance yang bekerja di Outlet ini.", aksi: tombolDaftar,
+      kosong={{ judul: "Belum ada freelance", catatan: "Daftarkan freelance yang bekerja di Outlet ini.", aksi: tombolDaftar || undefined,
         reset: !!(cari.trim() || status.length) && (() => { setCari(""); setStatus([]); setPage(1); }) }}
       rows={rows} aksi page={page} setPage={setPage} memuat={!muat.data && !muat.galat}
       menyegarkan={!!muat.data && muat.menyegarkan}
@@ -137,6 +138,6 @@ function DaftarFreelance() {
 
 export default function Freelance() {
   const akses = useAkses();
-  if (akses.status !== "aktif" || String(akses.peran) !== "crew" || !akses.teamOutlet) return null;
-  return <DaftarFreelance />;
+  if (akses.status !== "aktif" || !bolehWakilAbsen(akses.peran) || !akses.teamOutlet) return null;
+  return <DaftarFreelance bolehDaftar={String(akses.peran) === "crew"} />;
 }

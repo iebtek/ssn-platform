@@ -8,7 +8,7 @@ function kunciSubjekHari(item: KirimanAbsen) {
   return item.subjek_id + ":" + tanggalWibAbsen.format(item.waktuHP);
 }
 
-export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasil: HasilAbsen) => void) {
+export function useAntreanAbsen(akun: string, selesai: (hasil: HasilAbsen) => void) {
   const [online, setOnline] = useState(true);
   const [antrean, setAntrean] = useState<KirimanAbsen[]>([]);
   const [galat, setGalat] = useState("");
@@ -40,7 +40,7 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
       for (const item of daftar) {
         if (!navigator.onLine) break;
         const kunci = kunciSubjekHari(item);
-        if (item.ditolak || (item.jenis === "pulang" && (pengumuman || masukMenunggu.has(kunci)))) continue;
+        if (item.ditolak || (item.jenis === "pulang" && masukMenunggu.has(kunci))) continue;
         try {
           const tercatat = await kirimAbsen(akun, { ...item, offline: true });
           await hapusAntreanAbsen(akun, item.id);
@@ -48,11 +48,11 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
           setGalat("");
         } catch (e) {
           if (e instanceof GalatAbsen && e.kode === "P4601") {
-            setGalat(e.message);
+            await antreAbsen(akun, { ...item, tahan_pulang: e.tahanPulang ?? { pesan: e.message } });
             continue;
           }
           if (e instanceof GalatAbsen) {
-            await antreAbsen(akun, { ...item, foto: new Blob(), ditolak: e.message });
+            await antreAbsen(akun, { ...item, foto: new Blob(), ditolak: e.message, tahan_pulang: undefined });
             continue;
           }
           if (e instanceof GalatLayananAbsen) {
@@ -69,9 +69,9 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
       mengirim.current = false;
       setSibuk(false);
     }
-  }, [akun, pengumuman]);
+  }, [akun]);
 
-  const adaTertunda = antrean.some((item) => !item.ditolak && (item.jenis !== "pulang" || !pengumuman));
+  const adaTertunda = antrean.some((item) => !item.ditolak);
   useEffect(() => {
     const mulai = window.setTimeout(() => { void kirimUlang((nilai) => sesudahKirim(nilai)); }, 0);
     return () => window.clearTimeout(mulai);
@@ -99,6 +99,10 @@ export function useAntreanAbsen(akun: string, pengumuman: number, selesai: (hasi
         await hapusAntreanAbsen(akun, kiriman.id);
         return diterima;
       } catch (e) {
+        if (e instanceof GalatAbsen && e.kode === "P4601") {
+          await antreAbsen(akun, { ...kiriman, offline: true, tahan_pulang: e.tahanPulang ?? { pesan: e.message } });
+          return "tertunda";
+        }
         if (e instanceof GalatAbsen) {
           await hapusAntreanAbsen(akun, kiriman.id);
           throw e;

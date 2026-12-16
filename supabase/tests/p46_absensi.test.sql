@@ -70,10 +70,25 @@ reset role;
 insert into hrd.broadcast(id,judul,isi,wajib,pengirim_peran,target,batas)
 values (md5('p46-wajib')::uuid,'Pengumuman uji','Isi pengumuman uji',true,'hrd','semua',(statement_timestamp() at time zone 'Asia/Jakarta')::date);
 insert into hrd.broadcast_penerima(broadcast_id,karyawan_id)
-values (md5('p46-wajib')::uuid,'P46-crew');
+values (md5('p46-wajib')::uuid,'P46-crew'),(md5('p46-wajib')::uuid,'P46-teman');
 set local role authenticated;
+select ok(hrd_absen_hari()->'tahan_pulang' @> '{"jumlah":1,"judul":"Pengumuman uji"}',
+  'Dialog akun sendiri menerima jumlah dan judul pengumuman');
+select ok(hrd_absen_hari()->'teman' @> '[{"id":"P46-teman","tahan_pulang":{"jumlah":1,"judul":"Pengumuman uji"}}]',
+  'Dialog teman menerima jumlah dan judul pengumuman milik subjek');
+select ok(not exists (select 1 from jsonb_array_elements(hrd_absen_hari()->'teman') teman
+  where (teman->'tahan_pulang') ? 'id'),'Respons teman tidak membawa tautan untuk membuka pengumuman milik teman');
 select throws_ok($$select hrd_catat_absen(pg_temp.absen(3,'teman','pulang','21:45','{"alasan_wakil":"Perangkat rusak"}'))$$,
-  'P4601','Konfirmasi pengumuman wajib sebelum absen pulang.','Wajib konfirmasi berlaku pada pelaku yang mewakili');
+  'P4601','Teman belum mengonfirmasi pengumuman wajib melalui akunnya.','Pulang wakil ditahan jika subjek belum konfirmasi');
+select throws_ok($$select hrd_catat_absen(pg_temp.absen(3,'crew','pulang','21:45'))$$,
+  'P4601','Konfirmasi pengumuman wajib sebelum absen pulang.','Pulang sendiri ditahan jika belum konfirmasi');
+reset role;
+update hrd.broadcast_penerima set dikonfirmasi=now()
+where broadcast_id=md5('p46-wajib')::uuid and karyawan_id='P46-teman';
+set local role authenticated;
+select is(hrd_catat_absen(pg_temp.absen(4,'teman','pulang','21:00',
+  '{"alasan_wakil":"Perangkat rusak","sebab_cepat":"Sakit"}'))->>'jenis','pulang',
+  'Pulang wakil boleh saat teman sudah konfirmasi walau pelaku belum');
 reset role;
 update hrd.broadcast_penerima set dikonfirmasi=now() where broadcast_id=md5('p46-wajib')::uuid;
 set local role authenticated;
@@ -81,8 +96,6 @@ select throws_ok($$select hrd_catat_absen(pg_temp.absen(3,'crew','pulang','21:44
   'P4603','Pilih Sakit atau Izin. Untuk Izin, isi alasan minimal 3 karakter.','Pulang cepat Izin wajib alasan');
 select is(hrd_catat_absen(pg_temp.absen(3,'crew','pulang','21:45'))->>'jenis',
   'pulang','Tepat pada batas 30 menit tidak butuh alasan');
-select is(hrd_catat_absen(pg_temp.absen(4,'teman','pulang','21:00',
-  '{"alasan_wakil":"Perangkat rusak","sebab_cepat":"Sakit"}'))->>'jenis','pulang','Sakit cukup pilih jenis');
 
 select set_config('request.jwt.claim.sub',pg_temp.uid('ck')::text,true);
 select is(hrd_absen_hari()->'jam_kerja'->>'batas_pulang_cepat_menit','0','CK membaca ambang 0 menit');
@@ -126,6 +139,38 @@ values ('00',date '2100-01-01','08:00','16:00',5,0,'per_jam',6500);
 set local role authenticated;
 select is(hrd_jam_kerja_efektif('00',date '2099-12-31')->>'jam_masuk','07:00:00','Versi lama tetap efektif sebelum tanggal baru');
 select is(hrd_jam_kerja_efektif('00',date '2100-01-01')->>'jam_masuk','08:00:00','Versi baru berlaku mulai tanggal tersebut');
+
+reset role;
+with versi as (
+  insert into hrd.jadwal_outlet_versi(outlet_id,berlaku_mulai,alasan,peran_penyimpan)
+  values ('03',(pg_temp.perangkat(time '11:00') at time zone 'Asia/Jakarta')::date,'Jadwal uji P104','hrd')
+  returning id
+)
+insert into hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+select id,urutan,'P46-'||kode,nama,'Staff','03',true,'0000000' from versi
+cross join (values (1,'crew','Crew Uji P46'),(2,'teman','Crew Teman P46')) anggota(urutan,kode,nama);
+update hrd.karyawan set nama_panggilan='Teman Uji P46' where id='P46-teman';
+update hrd.karyawan set nama_panggilan='Lain Uji P46' where id='P46-lain';
+select ok(not has_function_privilege('anon','public.hrd_tim_hari_ini()','execute'),'Tim hari ini tidak tersedia untuk anon');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select is(hrd_absen_hari()->>'libur','true','Absen hari membaca Libur berdasarkan jadwal efektif');
+select ok(hrd_tim_hari_ini() @> '[{"nama":"Teman Uji P46","status":"libur"}]',
+  'Tim hari ini menampilkan nama panggilan dan status Libur rekan satu outlet');
+select ok(not (hrd_tim_hari_ini() @> '[{"nama":"Lain Uji P46"}]') and
+  not exists (select 1 from jsonb_array_elements(hrd_tim_hari_ini()) t where t-array['nama','status','jam']<>'{}'::jsonb),
+  'Tim hari ini terbatas pada outlet sendiri dan tiga kolom ringkasan');
+select ok((select (r->>'perlu_dicek')::boolean from jsonb_array_elements(
+  hrd_riwayat_absen(to_char(pg_temp.perangkat(time '11:00') at time zone 'Asia/Jakarta','YYYY-MM'))->'baris'
+) r where r->>'tanggal'=(pg_temp.perangkat(time '11:00') at time zone 'Asia/Jakarta')::date::text),
+  'Absen lengkap pada Libur perlu dicek di Riwayat');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select throws_ok($$select hrd_tim_hari_ini()$$,'42501','AKSES_DITOLAK','HRD tanpa tautan tidak membaca tim outlet');
+select ok((select (r->>'perlu_dicek')::boolean and (r->'sebab') ? 'di_luar_jadwal' from jsonb_array_elements(
+  hrd_p48_rekap(date_trunc('month',pg_temp.perangkat(time '11:00') at time zone 'Asia/Jakarta')::date,'03','P46-crew')->'orang'->0->'hari'
+) r where r->>'tanggal'=(pg_temp.perangkat(time '11:00') at time zone 'Asia/Jakarta')::date::text),
+  'Absen lengkap pada Libur perlu dicek di Rekap dengan sebab di luar jadwal');
 
 select * from finish();
 rollback;

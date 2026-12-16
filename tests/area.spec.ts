@@ -158,27 +158,17 @@ async function ujiAbsen(browser: Browser, info: TestInfo) {
   try {
     const page = await context.newPage();
     await page.goto("/outlet/");
-    const alamat = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL;
-    if (alamat) {
-      const absen = page.getByRole("link", { name: "Absen (Apps Script)" });
-      await expect(absen).toHaveAttribute("href", alamat);
-      await context.route(alamat, (r) => r.fulfill({ body: "Aplikasi lama contoh" }));
-      const [popup] = await Promise.all([page.waitForEvent("popup"), absen.click()]);
-      await expect(popup).toHaveURL(alamat);
-      await popup.close();
-    } else {
-      await expect(page.getByRole("button", { name: "Absen (Apps Script)" })).toBeDisabled();
-      await expect(page.locator("main a[target=_blank][href]")).toHaveCount(0);
-    }
+    await expect(page.getByRole("heading", { name: /^Halo, / })).toBeVisible();
+    await expect(page.getByText("Absen (Apps Script)", { exact: true })).toHaveCount(0);
   } finally { await context.close(); }
 }
 
-test("Absen memakai alamat lama yang ditetapkan saat build", async ({ browser }, info) => {
+test("Beranda tanpa tombol Apps Script saat alamat lama disetel", async ({ browser }, info) => {
   test.skip(!process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL, "Dijalankan dengan build beralamat.");
   await ujiAbsen(browser, info);
 });
 
-test("alamat kosong menonaktifkan tombol Absen", async ({ browser }, info) => {
+test("Beranda tanpa tombol Apps Script saat alamat kosong", async ({ browser }, info) => {
   test.skip(Boolean(process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL), "Dijalankan dengan build tanpa alamat.");
   await ujiAbsen(browser, info);
 });

@@ -127,7 +127,7 @@ test("P28 · banner perubahan dan progres onboarding baru/lama", async ({ page }
   await expect(kartu.getByRole("button", { name: /Buka atau tutup/ })).toHaveCount(0);
   await expect(kartu.getByRole("list").first().getByRole("listitem")).toHaveCount(4);
   await expect(kartu.getByRole("list").first()).toBeVisible();
-  await expect(kartu.getByText("Diurus HRD (info saja)")).toBeVisible();
+  await expect(kartu.getByText("Hubungi HRD untuk follow up item di bawah ini")).toBeVisible();
   await expect(kartu.getByRole("link", { name: /Baca SOP Outlet/ })).toHaveAttribute("href", "/outlet/panduan/?id=sop-uji");
   await expect(kartu.getByRole("link", { name: /^Tanda tangan SPK/ })).toHaveAttribute("href", "/outlet/spk/");
   await bukti(page, info, "onboarding-baru");
@@ -142,7 +142,7 @@ test("P28 · banner perubahan dan progres onboarding baru/lama", async ({ page }
   await expect(kartu.getByText("/ 3 tugas", { exact: true })).toBeVisible();
   await expect(kartu.getByRole("img", { name: "1 selesai, 2 belum selesai" })).toBeVisible();
   await expect(kartu.getByRole("link", { name: /Baca SOP Shift Pagi/ })).toBeVisible();
-  await expect(kartu.getByText("Diurus HRD (info saja)")).toHaveCount(0);
+  await expect(kartu.getByText("Hubungi HRD untuk follow up item di bawah ini")).toHaveCount(0);
   await expect(kartu.getByRole("link", { name: /Tanda tangan SPK · Perjanjian Kerja Contoh/ })).toBeVisible();
   await bukti(page, info, "onboarding-lama");
   tuntas = true;

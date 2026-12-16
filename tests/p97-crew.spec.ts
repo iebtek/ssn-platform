@@ -16,24 +16,28 @@ async function buktiAbsensi(page: Page, nama: string) {
   await page.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + "-terang.png", animations: "disabled" });
 }
 
-for (const peran of ["owner", "manager"] as const) {
-  test(`${peran} tertaut membuka Absen dan Pengajuan dari menu Crew`, async ({ browser }, info) => {
+for (const peran of ["owner", "manager", "hrd"] as const) {
+  test(`${peran} tertaut membuka absen dari Beranda dan Pengajuan dari menu Crew`, async ({ browser }, info) => {
+    test.setTimeout(25_000);
     const kode = randomUUID().slice(0, 8);
     const akun = await sesiUji("qa-p97-crew-" + kode, peran, true);
     sqlP91(`insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
       select 'P97-'||(d->>'kode'), (d->>'uid')::uuid,'03','Karyawan Contoh','Staff',true from fixture`, { kode, uid: akun.user.id });
     const page = await browser.newPage({ ...info.project.use, storageState: storageUji(akun) });
     try {
+      const respons = page.waitForResponse("**/rpc/hrd_absen_hari");
       await page.goto("/outlet/");
       const tombolMenu = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
       const menu = page.getByRole("navigation", { name: "Menu Crew", exact: true });
       const absensi = menu.getByRole("button", { name: "Absensi", exact: true });
       if (await absensi.getAttribute("aria-expanded") === "false") await absensi.click();
-      const respons = page.waitForResponse("**/rpc/hrd_absen_hari");
-      await menu.getByRole("link", { name: "Absen", exact: true }).click();
+      await expect(menu.getByRole("link", { name: "Absen", exact: true })).toHaveCount(0);
       expect((await (await respons).json()).id).toBe("P97-" + kode);
-      await expect(page.getByRole("heading", { name: "Absen", exact: true })).toBeVisible();
+      const laci = page.getByRole("dialog", { name: "Menu workspace" });
+      if (await laci.isVisible()) await laci.getByRole("button", { name: "Tutup menu", exact: true }).click();
+      await expect(page.getByRole("region", { name: "Jam kerja hari ini" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Absenkan teman / freelance", exact: true })).toHaveCount(peran === "owner" ? 1 : 0);
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
       const pengajuan = menu.getByRole("button", { name: "Pengajuan", exact: true });
       if (await pengajuan.getAttribute("aria-expanded") === "false") await pengajuan.click();
@@ -44,6 +48,7 @@ for (const peran of ["owner", "manager"] as const) {
       await expect(menu.getByRole("link", { name: "Lapor kerusakan", exact: true })).toHaveCount(peran === "owner" ? 1 : 0);
       await page.goto("/outlet/perizinan/");
       await expect(page.getByRole("heading", { name: "Perizinan baru", exact: true })).toBeVisible();
+      if (await laci.isVisible()) await laci.getByRole("button", { name: "Tutup menu", exact: true }).click();
       if (peran === "owner") {
         await page.keyboard.press("Control+k");
         const cari = page.getByRole("dialog", { name: "Cari menu" });
@@ -52,7 +57,12 @@ for (const peran of ["owner", "manager"] as const) {
         await expect(page.getByRole("table", { name: "Jadwal Outlet" })).toBeVisible();
       }
       await page.goto("/outlet/freelance/");
-      await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      if (peran === "owner") {
+        await expect(page.getByRole("table", { name: "Freelance" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Daftar freelance baru" })).toHaveCount(0);
+      } else {
+        await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      }
     } finally {
       await page.context().close();
       sqlP91("delete from hrd.karyawan where id='P97-'||(select d->>'kode' from fixture)", { kode });

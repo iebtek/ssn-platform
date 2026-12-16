@@ -3,7 +3,10 @@ import { cekGalatKantorPusat } from "../../outlet/akses-absensi";
 import type { AlasanCepat, JenisAbsen, StatusLokasi } from "../../../../../packages/domain/src/hrd/absensi";
 
 export type PosisiAbsen = { lintang: number; bujur: number; akurasi: number };
-export type TemanAbsen = { id: string; nama: string; jabatan: string; jenis: JenisAbsen };
+export type PengumumanTahan = { jumlah: number; judul: string; id?: string };
+export type TemanAbsen = {
+  id: string; nama: string; jabatan: string; jenis: JenisAbsen; tahan_pulang?: PengumumanTahan | null;
+};
 export type JamKerja = { jam_masuk: string; jam_pulang: string; batas_pulang_cepat_menit: number };
 export type HariAbsen = {
   sekarang: string;
@@ -13,8 +16,11 @@ export type HariAbsen = {
   outlet: string;
   outlet_id: string;
   jam_kerja: JamKerja | null;
+  libur?: boolean;
   titik: { lintang: number; bujur: number; radius_meter: number } | null;
+  // Pemakai lama membaca angka ini sebagai penahanan oleh pelaku. Aturan itu sudah pensiun.
   pengumuman: number;
+  tahan_pulang?: PengumumanTahan | null;
   masuk: string | null;
   pulang: string | null;
   teman: TemanAbsen[];
@@ -24,15 +30,20 @@ export type HasilAbsen = {
   nama_subjek?: string | null;
   diterima_pada: string; offline: boolean; lokasi: StatusLokasi; masuk: string | null;
 };
+export type TahananKirimanAbsen = {
+  pesan: string; judul?: string; idPengumuman?: string; teman?: string;
+};
+
 export type KirimanAbsen = {
   id: string; jenis: JenisAbsen; subjek_id: string; foto: Blob;
   waktuHP: number; offline: boolean; gps: PosisiAbsen | null;
   alasan_lokasi: string; alasan_wakil: string; sebab_cepat: AlasanCepat | null; alasan_cepat: string;
   ditolak?: string;
+  tahan_pulang?: TahananKirimanAbsen;
 };
 
 export class GalatAbsen extends Error {
-  constructor(message: string, readonly kode: string) { super(message); }
+  constructor(message: string, readonly kode: string, readonly tahanPulang?: TahananKirimanAbsen) { super(message); }
 }
 
 export class GalatLayananAbsen extends Error {}
@@ -48,7 +59,31 @@ export async function bacaHariAbsen(periksaHO = false): Promise<HariAbsen> {
   const { data, error } = await db().rpc("hrd_absen_hari");
   await cekGalatKantorPusat(error, periksaHO);
   if (error) throw new GalatAbsen("Data absen belum bisa dibuka.", error.code);
-  return data as unknown as HariAbsen;
+  return { ...(data as unknown as HariAbsen), pengumuman: 0 };
+}
+
+export type AnggotaTimHariIni = { nama: string; status: "masuk" | "telat" | "belum" | "libur"; jam: string | null };
+
+export async function bacaTimHariIni(): Promise<AnggotaTimHariIni[]> {
+  const { data, error } = await db().rpc("hrd_tim_hari_ini" as never);
+  if (error) throw new Error("Tim hari ini belum bisa dimuat.");
+  return data as unknown as AnggotaTimHariIni[];
+}
+
+function tahanPulang(pesan: string, details: string): TahananKirimanAbsen {
+  try {
+    const data: unknown = JSON.parse(details);
+    if (!data || typeof data !== "object") return { pesan };
+    const { id, judul, teman } = data as Record<string, unknown>;
+    return {
+      pesan,
+      judul: typeof judul === "string" ? judul : undefined,
+      teman: typeof teman === "string" ? teman : undefined,
+      idPengumuman: typeof id === "string" && typeof teman !== "string" ? id : undefined,
+    };
+  } catch {
+    return { pesan };
+  }
 }
 
 export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<HasilAbsen> {
@@ -69,6 +104,7 @@ export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<H
   } });
   if (error) {
     if (error.code === "42501") throw new GalatAbsen("Aksi absen ini tidak tersedia untuk akunmu.", error.code);
+    if (error.code === "P4601") throw new GalatAbsen(error.message, error.code, tahanPulang(error.message, error.details));
     if (error.code === "P0001" || error.code.startsWith("P46")) throw new GalatAbsen(error.message, error.code);
     throw galatKiriman(status, "Kiriman absen belum diterima server.");
   }

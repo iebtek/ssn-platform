@@ -73,7 +73,16 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
 select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00')||
   jsonb_build_object('waktu_hp',statement_timestamp()-interval '72 hours 1 second'))$$,
   'P0001','Absen pulang offline sudah lewat 3 hari. Hubungi HRD untuk mengisi jam pulang manual.','Pesan pulang kedaluwarsa sesuai fitur HRD');
-select is(hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00'))->>'status','menunggu_hrd','Pulang mengubah status menjadi Menunggu HRD');
+reset role;
+insert into hrd.broadcast(id,judul,isi,wajib,pengirim_peran,target,batas)
+values (md5('p104-freelance')::uuid,'Pengumuman uji Freelance','Baca pengumuman ini.',true,'hrd','semua',
+  (statement_timestamp() at time zone 'Asia/Jakarta')::date);
+insert into hrd.broadcast_penerima(broadcast_id,karyawan_id)
+values (md5('p104-freelance')::uuid,'P51-S-crew');
+set local role authenticated;
+select ok(hrd_absen_hari()->'tahan_pulang' @> '{"jumlah":1}','Crew pencatat masih memiliki pengumuman yang belum dikonfirmasi');
+select is(hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00'))->>'status','menunggu_hrd',
+  'Freelance pulang walau Crew pencatat belum konfirmasi');
 select is(hrd_catat_freelance(pg_temp.kirim(5,5,'masuk','17:00'))->>'status','berjalan','Setelah pulang, pencatatan bisa membuka shift baru');
 select is(hrd_catat_freelance(pg_temp.kirim(6,5,'pulang','17:30'))->>'status','menunggu_hrd','Shift baru dapat ditutup secara mandiri');
 
@@ -249,6 +258,35 @@ select is(hrd_catat_freelance(pg_temp.irisan(52,52,'masuk','11:00'))->>'status',
 select is(hrd_catat_freelance(pg_temp.irisan(57,52,'pulang','12:00'))->>'status','menunggu_hrd',
   'Shift ditolak tidak memblokir rentang shift pengganti');
 reset role;
+
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+values ('P104-owner-shift',pg_temp.uid('owner'),'04','Owner Uji Shift','Staff',true),
+  ('P104-manager-shift',pg_temp.uid('manager'),'04','Manager Uji Shift','Staff',true),
+  ('P104-hrd-shift',pg_temp.uid('hrd'),'04','HRD Uji Shift','Staff',true);
+insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk)
+values (pg_temp.id(60),pg_temp.id(0),'03',((statement_timestamp() at time zone 'Asia/Jakarta')::date-1+time '18:00') at time zone 'Asia/Jakarta');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select ok((select f->>'aksi' is null from jsonb_array_elements(hrd_cari_freelance()) f
+  where f->>'id'=pg_temp.id(0)::text),'Owner Outlet lain tidak mendapat aksi pulang Freelance');
+select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(61,60,'pulang','18:10'))$$,
+  'P0001','Shift berjalan tidak ditemukan di Outlet ini.','Owner tidak menutup shift lintas Outlet');
+select throws_ok($$select hrd_daftar_freelance('{}')$$,'42501',null,'Akses Owner terbatas pada pencatatan shift');
+reset role;
+-- Tutup shift luar untuk menguji pencatatan baru di outlet Owner.
+update hrd.freelance_shift set pulang=masuk+interval '10 minutes' where id=pg_temp.id(60);
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
+select lives_ok($$insert into storage.objects(bucket_id,name) values
+  ('hrd-absensi',auth.uid()||'/freelance/'||pg_temp.id(62)||'.jpg'),
+  ('hrd-absensi',auth.uid()||'/freelance/'||pg_temp.id(63)||'.jpg')$$,
+  'Owner dapat mengunggah foto shift pada folder akunnya');
+select is(hrd_catat_freelance(pg_temp.kirim(62,62,'masuk','19:00'))->>'outlet_id','04','Shift Owner masuk di Outlet sesi');
+select is(hrd_catat_freelance(pg_temp.kirim(63,62,'pulang','20:00'))->>'status','menunggu_hrd','Owner menutup shift di Outlet sesi');
+select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
+select throws_ok($$select hrd_cari_freelance()$$,'42501',null,'Manager tertaut tetap tidak mengakses catat shift');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(64,64,'masuk','21:00'))$$,'42501',null,'HRD tertaut tetap tidak mencatat shift Crew');
 
 select * from finish();
 rollback;
