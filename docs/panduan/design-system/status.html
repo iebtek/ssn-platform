@@ -6,4 +6,14 @@
 <span class="st kuning">Menghapus di Wallet…</span><span class="st merah">Gagal hapus</span>
 <span class="st kuning">Hapus manual di Wallet</span><span class="st abu">Dibatalkan</span></div>
 <p>Label di aplikasi memakai ikon. Aksi Coba lagi, Batalkan pembayaran, dan penandaan manual berada di menu Aksi. Status bayar Kompensasi tetap di kolom tersendiri.</p>
+<h2 id="status-ambil-po">Status pengambilan PO</h2>
+<div class="kotak row">
+  <span class="st kuning"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>Tertunda dari 21/12/26</span>
+  <span class="st merah"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/></svg>Terlewat</span>
+</div>
+<p>Di tabel Checkpoint, Tertunda memakai <code>Status</code> varian Menunggu dengan ikon jam kuning. Terlewat memakai varian Gagal dengan ikon segitiga merah. <a href="../../modul/hrd/qa-screenshot/p98/ambil-pagination-25-1280.png">Contoh tabel laptop</a>.</p>
+<h3 id="status-tertunda-hp">Tanggal asal Tertunda di HP</h3>
+<p>Di bawah <code>sm</code>, <code>StatusTertundaTabel</code> menampilkan tombol “Tertunda 21/12” dengan varian yang sama. Pil memakai <code>px-1</code> dan <code>gap-0.5</code> agar muat di kolom Status. Ketuk untuk membuka <code>Popover</code> bernama “Tanggal asal pengambilan” yang berisi “Tertunda dari 21/12/2026”. Nama tombol bagi pembaca layar juga memakai tanggal lengkap. Di laptop, tanggal singkat tampil langsung pada pil. <a href="../../modul/hrd/qa-screenshot/p98/ambil-pagination-25-360.png">Contoh tabel HP</a>.</p>
+<h3 id="riwayat-percobaan-ambil">Riwayat percobaan pengambilan</h3>
+<p><code>RiwayatPercobaanAmbil</code> memakai <code>RiwayatStatus</code> pada rincian PO dan Checkpoint. Setiap baris memuat waktu WIB, label status, hasil, dan tanggal percobaan. Tambahkan peran penolak atau alasan penutupan bila tersedia. Laporan yang menunggu konfirmasi memakai label Menunggu dan laporan terambil memakai Selesai. Bagian riwayat muncul bila ada percobaan. <a href="../../modul/hrd/qa-screenshot/p98/po-riwayat-ditolak-1280.png">Contoh rincian PO</a> · <a href="../../modul/hrd/qa-screenshot/p98/ambil-riwayat-72-jam-360.png">Contoh rincian Checkpoint</a>.</p>
 <h2>Mockup sumber</h2><p><a href="../referensi-kartu/desain-kartu-ringkasan.html">Kartu ringkasan (memakai label status)</a> · <a href="../../modul/produksi-ck/referensi-gaya/palet-p0c.html">Palet P0c</a></p></main></body>
