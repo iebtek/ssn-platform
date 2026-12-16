@@ -1,9 +1,15 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
+import { koneksiDockerLokal, proyekUji } from "./p92-docker-lokal.mjs";
 
-const kontainer = process.argv[2];
-assert.match(kontainer ?? "", /^supabase_db_ssn-ck-jalur-(?:[1-6]|ci2?)$/);
+const kontainer = process.argv[2] ?? "";
+const proyek = /^supabase_db_ssn-ck-jalur-ci2?$/.test(kontainer)
+  ? proyekUji(kontainer, process.env)
+  : `ssn-ck-jalur-${process.env.SSN_JALUR}-p111`;
+assert.match(proyek, /^ssn-ck-jalur-(?:[1-6]-p111|ci2?)$/, "Pilih jalur uji P111 atau CI aktif.");
+assert.equal(kontainer, `supabase_db_${proyek}`, "Kontainer harus milik jalur uji P111 atau CI aktif.");
+const { docker, env, idKontainer } = koneksiDockerLokal(kontainer, proyek);
 const direktori = new URL("../supabase/migrations/", import.meta.url);
 const p54 = readFileSync(new URL("20261218005400_hrd_periode_gaji.sql", direktori), "utf8");
 const masukan = p54.match(/create function hrd\.p54_masukan\(p_bulan date\)[\s\S]*?\n\$\$;/)?.[0];
@@ -17,9 +23,18 @@ const migrasi = [
 
 const sql = `
 begin;
+set local lock_timeout='5s';
+set local statement_timeout='30s';
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 select plan(13);
+
+-- Simpan definisi aktif agar data yang dimigrasi juga diuji lewat fungsi mutakhir.
+create temporary table p55_fungsi_mutakhir on commit drop as
+select pg_get_functiondef(fungsi) isi from unnest(array[
+  'hrd.p54_masukan(date)'::regprocedure,
+  'public.hrd_p55_simpan(date,jsonb,jsonb)'::regprocedure
+]) fungsi;
 
 -- Kembalikan hanya objek P55 ke bentuk awal P54 selama transaksi tes.
 drop function public.hrd_p55_simpan(date,jsonb,jsonb);
@@ -64,6 +79,8 @@ create temporary table p55_sebelum on commit drop as
 
 ${migrasi}
 
+select isi from p55_fungsi_mutakhir \\gexec
+
 select is((select count(*) from hrd.p54_penyesuaian n join p55_sebelum s using(bulan)
   where n.karyawan_id='P55-UP' and to_jsonb(n)-array['catatan','revisi']=s.nilai),2::bigint,
   'Nominal lama persis seperti P54 di kedua periode, termasuk di atas batas dan tepat di batas P55');
@@ -100,9 +117,12 @@ select * from finish();
 rollback;
 `;
 
-const hasil = execFileSync("docker", ["exec", "-i", kontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres"],
-  { input: sql, encoding: "utf8" });
-const pemeriksaan = hasil.split("\n").filter((baris) => /^(?:1\.\.|(?:not )?ok )/.test(baris));
-console.log(pemeriksaan.join("\n"));
-assert.doesNotMatch(hasil, /^not ok /m);
-assert.equal(pemeriksaan.length, 14);
+const argumen = [...docker, "exec", "-i", idKontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"];
+const hasil = execFileSync("docker", argumen, { input: sql, encoding: "utf8", env });
+const [rencana, ...pemeriksaan] = hasil.split("\n").filter((baris) => /^(?:1\.\.|(?:not )?ok )/.test(baris));
+console.log([rencana, ...pemeriksaan].join("\n"));
+assert.equal(rencana, "1..13");
+assert.equal(pemeriksaan.length, 13);
+for (const [i, baris] of pemeriksaan.entries()) {
+  assert.ok(baris.startsWith(`ok ${i + 1} - `) && !/ # (SKIP|TODO)\b/i.test(baris), baris);
+}

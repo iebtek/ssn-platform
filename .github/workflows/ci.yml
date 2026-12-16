@@ -206,6 +206,9 @@ jobs:
       - name: Uji konflik simpan penyesuaian gaji P55
         if: steps.scope.outputs.db == 'true'
         run: node tests/p55-kunci-bersamaan.mjs "supabase_db_$SUPABASE_CI_PROJECT"
+      - name: Uji migrasi penyesuaian gaji P54 ke P55
+        if: steps.scope.outputs.db == 'true'
+        run: node tests/p55-upgrade.mjs "supabase_db_$SUPABASE_CI_PROJECT"
       - name: Uji otorisasi Edge Periode gaji
         if: steps.scope.outputs.code == 'true'
         run: node --test supabase/functions/periode-gaji/handler.test.ts
