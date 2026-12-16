@@ -66,8 +66,8 @@ export function OnboardingBeranda({ data }: { data?: OnboardingSaya | null }) {
       { label: "belum selesai", jumlah: total - tuntas, warna: "muted" }]}>
     <p className="text-sm text-muted-foreground">Berikutnya: {namaTugas(berikutnya, judulSPK)}</p>
     <ol className="grid gap-2">{milikKaryawan.map(baris)}</ol>
-    {!lama && <section className="grid gap-2 rounded-lg border bg-muted p-3">
-      <h3 className="text-sm font-semibold text-muted-foreground">Diurus HRD (info saja)</h3>
+    {!lama && <section className="mt-3 grid gap-2 border-t pt-3">
+      <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">Hubungi HRD untuk follow up item di bawah ini</h3>
       <ol className="grid gap-2">{data.langkah.filter((l) => l.langkah >= 5).map(baris)}</ol>
     </section>}
   </KartuRingkasHariIni>;

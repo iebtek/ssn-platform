@@ -3,9 +3,7 @@
 import { formatNamaOrang } from "@ssn/domain";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { ArrowRight, ArrowUpRight, Circle } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
-import { alamatLama } from "../gaya/workspaces";
+import { ArrowRight, Circle } from "lucide-react";
 import { useAkses, type Akses } from "../masuk/sesi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { namaOutlet, type Karyawan } from "../head-office/data-karyawan/data";
@@ -38,13 +36,10 @@ function Beranda({ nama, lokasi, crew, onboarding, kartu, pilihTeman }: {
         ? [lokasi ?? onboarding.outlet, onboarding.jabatan, "mulai " + tanggalOnboarding.format(new Date(dataDiri.mulai))].join(" · ")
         : hari.format(new Date()) + (lokasi ? " · " + lokasi : "")}</p>
     </header>
-    {(!crew || baru) && (alamatLama ? <Button asChild variant="outline">
-      <a href={alamatLama} target="_blank" rel="noopener noreferrer">Absen (Apps Script)<ArrowUpRight aria-hidden /></a>
-    </Button> : <Button disabled variant="outline">Absen (Apps Script)<ArrowUpRight aria-hidden /></Button>)}
     <div data-pengumuman-team-outlet>{crew && <PengumumanBeranda />}</div>
-    <div data-onboarding-team-outlet>{crew && <OnboardingBeranda data={onboarding} />}</div>
+    {crew && kartu}
+    {crew && <div data-onboarding-team-outlet><OnboardingBeranda data={onboarding} /></div>}
     {crew && !baru && <>
-      {kartu}
       {pilihTeman && <TombolPilihTeman pilih={pilihTeman} />}
       {onboarding !== undefined && <PengajuanBeranda />}
     </>}

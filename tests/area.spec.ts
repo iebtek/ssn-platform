@@ -158,18 +158,8 @@ async function ujiAbsen(browser: Browser, info: TestInfo) {
   try {
     const page = await context.newPage();
     await page.goto("/outlet/");
-    const alamat = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL;
-    if (alamat) {
-      const absen = page.getByRole("link", { name: "Absen (Apps Script)" });
-      await expect(absen).toHaveAttribute("href", alamat);
-      await context.route(alamat, (r) => r.fulfill({ body: "Aplikasi lama contoh" }));
-      const [popup] = await Promise.all([page.waitForEvent("popup"), absen.click()]);
-      await expect(popup).toHaveURL(alamat);
-      await popup.close();
-    } else {
-      await expect(page.getByRole("button", { name: "Absen (Apps Script)" })).toBeDisabled();
-      await expect(page.locator("main a[target=_blank][href]")).toHaveCount(0);
-    }
+    await expect(page.getByRole("heading", { name: /^Halo, / })).toBeVisible();
+    await expect(page.getByText("Absen (Apps Script)", { exact: true })).toHaveCount(0);
   } finally { await context.close(); }
 }
 
