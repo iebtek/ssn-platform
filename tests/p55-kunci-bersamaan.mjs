@@ -100,6 +100,7 @@ async function ujiTab(idB, akhir, pesan) {
     await assert.rejects(upayaB, pesan);
 
     const terakhir = JSON.parse(jalankan(salin("periksa") + "; " + baca + "; rollback;"));
+    assert.deepEqual(terakhir.nilai[pertama], berhasil.nilai[pertama]);
     assert.deepEqual(terakhir.pembagian[kunci], berhasil.pembagian[kunci]);
     assert.equal(terakhir.pembagian[kunci].revisi, awalRencana.revisi + 1);
     assert.equal(terakhir.pembagian[kunci].total, akhir.total);
