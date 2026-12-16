@@ -1,6 +1,6 @@
 "use client";
 
-import { Activity, Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
@@ -47,14 +47,10 @@ function KomponenGaji() {
         </TabsList>
       </div>
       <TabsContent forceMount value="tarif-gaji" className="min-h-0 min-w-0 data-[state=inactive]:hidden data-[state=active]:flex data-[state=active]:flex-col">
-        <Activity mode={tab === "tarif-gaji" ? "visible" : "hidden"}>
-          <TarifGaji aktif={tab === "tarif-gaji"} tab={sub} pilihTab={pilihSub} />
-        </Activity>
+        <TarifGaji aktif={tab === "tarif-gaji"} tab={sub} pilihTab={pilihSub} />
       </TabsContent>
       <TabsContent forceMount value="seblak-berkah" className="min-h-0 min-w-0 data-[state=inactive]:hidden data-[state=active]:flex data-[state=active]:flex-col">
-        <Activity mode={tab === "seblak-berkah" ? "visible" : "hidden"}>
-          <SeblakBerkah aktif={tab === "seblak-berkah"} />
-        </Activity>
+        <SeblakBerkah aktif={tab === "seblak-berkah"} />
       </TabsContent>
     </Tabs>
   </section>;

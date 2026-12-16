@@ -13,3 +13,10 @@
 - Klik sub-tab memakai konfirmasi yang sudah ada sebelum melepas draf dan mereset filter tab yang ditinggal. Kembali/Maju serta perpindahan tab atas menyimpan draf pada halaman yang sama. Simpan dan Batal mengakhiri draf melalui alur yang sudah ada.
 - Pergantian akun atau peran membuat panel baru. Periode data menjadi bagian kunci editor. Kembali ke tab memuat kembali periode dan server tetap menolak periode yang sudah lewat. Penyiapan bulan Seblak berjalan dari tindakan Pengaturan, memilih bulan depan, atau mencoba lagi, sesuai pilihan pengguna.
 - Owner dan HRD dapat menyunting tarif. Manager membacanya dan tetap memakai Pengaturan Seblak sesuai P101. Finance memperoleh daftar terkait di Transfer karyawan. Tes mencakup peran, alamat lama, riwayat, satu kiriman simpan, pergantian periode dan sesi.
+
+## Revisi peninjau kedua
+
+- Pengaturan Seblak menyimpan revisi, nominal, kuota, dan pengaturan Outlet saat edit dimulai. Jika penyunting lain sudah menyimpan, editor memberi tahu bahwa pengaturan sudah berubah, mempertahankan isian, dan mengunci Simpan hingga pengguna membatalkan draf. RPC tetap memeriksa revisi awal bila data berubah setelah pembacaan terakhir.
+- Tarif umum mempertahankan revisi tarif awal. Per karyawan mempertahankan revisi tiap baris yang diedit. Simpan terkunci jika revisi berubah atau karyawan keluar dari cakupan periode. Batal membuka kembali nilai terbaru dan alur konfirmasi tetap memakai dialog yang ada.
+- Pembacaan ulang berjalan di luar panel `Activity` melalui `komponen-gaji/muat-panel.ts`. Data terakhir pada cakupan yang sama menjaga editor saat server gagal sementara. Simpan terkunci selama pembacaan berlangsung atau gagal. Coba lagi memeriksa data tanpa melepas draf. Kotak galat dengan aksi Coba lagi mengikuti pola Verifikasi Pengajuan.
+- Penolakan akses melepas editor. Akun, peran, izin ubah, dan periode menentukan kapan editor harus memakai state baru. RPC dan RLS tetap memeriksa hak akses dan revisi di server.

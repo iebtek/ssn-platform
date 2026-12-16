@@ -102,7 +102,10 @@ export function PerKaryawan({ data, ...properti }: PropertiPengaturan & { data: 
     return kunciKolom.some((k) => (draf?.nilai[k] ?? teks(awal?.[k] ?? null)).trim() !== "");
   }).length;
 
-  return <TabelPengaturan {...properti} berubah={Object.keys(isian).length > 0} buang={() => setIsian({})}
+  const konflik = Object.entries(isian).some(([id, draf]) =>
+    draf.awal?.revisi !== data.per_karyawan[id]?.revisi || !data.karyawan.some((orang) => orang.id === id))
+    ? "Tarif karyawan sudah diubah. Gunakan Batal untuk melihat data terbaru." : undefined;
+  return <TabelPengaturan {...properti} berubah={Object.keys(isian).length > 0} konflik={konflik} buang={() => setIsian({})}
     siapkanSimpan={siapkanSimpan}
     ringkasan={formatNumber(daftar.length) + " karyawan · " + formatNumber(jumlahKhusus) + " diisi khusus"}
     tabel={(sibuk) => ({

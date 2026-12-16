@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=extensions,public,pg_catalog;
-select plan(99);
+select plan(102);
 
 create or replace function hrd.berkah_hari() returns date
 language sql stable set search_path='' as $$ select current_setting('p56.hari')::date $$;
@@ -86,6 +86,19 @@ select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','202
 set local p56.peran='manager';
 select lives_ok($$select public.hrd_berkah_siapkan('2027-02-01')$$,'Manager boleh membuka salinan');
 select lives_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',3,28000,2,'[]')$$,'Manager boleh mengubah pengaturan');
+set local p56.peran='owner';
+select set_config('request.jwt.claim.sub',md5('p88-owner-alpa')::uuid::text,true);
+select throws_ok($$select public.hrd_berkah_simpan_kuota('2027-02-01',3,29000,2,
+  '[{"id":"P56","dapat":false,"bonus":false,"aplikasi":null}]')$$,
+  'P0001','Pengaturan sudah berubah. Muat ulang sebelum menyimpan.','Draf Owner dengan revisi lama ditolak setelah penyunting lain simpan');
+select is(public.hrd_berkah_baca('2027-02-01')#>>'{pengaturan,nominal}','28000',
+  'Simpan draf lama tidak menimpa nominal hasil simpan terbaru');
+select ok((select x.dapat and x.bonus and x.aplikasi='GoFood'
+  from jsonb_to_recordset(public.hrd_berkah_baca('2027-02-01')->'outlet')
+    x(id text,dapat boolean,bonus boolean,aplikasi text) where x.id='P56'),
+  'Simpan draf lama tidak menimpa pengaturan Outlet');
+set local "request.jwt.claim.sub"='00000000-0000-4000-8000-000000000056';
+set local p56.peran='manager';
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','konfirmasi','Koreksi fiktif')$$,
   '42501','AKSES_DITOLAK','Manager dilarang mengonfirmasi alpa');
 select throws_ok($$select public.hrd_berkah_putus_alpa('2027-01-01','P56-A','2026-12-28','batalkan','Koreksi fiktif')$$,

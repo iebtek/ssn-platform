@@ -13,6 +13,7 @@ import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { AksesKomponenGajiDitolak } from "../komponen-gaji/muat-panel";
 import { simpanBerkah, type DataBerkah, type OutletBerkah, type PengaturanBerkah as Aturan } from "./data";
 import { namaBulan, namaOutlet, PilihanBulan } from "./tampilan";
 
@@ -35,19 +36,32 @@ export function selOutlet(outlet: OutletBerkah, terkunci: boolean, ubah?: (nilai
 
 export const kolomOutlet = ["Outlet", "Dapat Seblak Berkah", "Bonus checkpoint", "Aplikasi", "E-wallet"];
 
-export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali, segarkan, menyegarkan }: {
+type DrafPengaturan = {
+  awal: Aturan;
+  outletAwal: OutletBerkah[];
+  jumlah?: JumlahVoucherBerkah;
+  nominal?: string;
+  outlet: Record<string, Partial<OutletBerkah>>;
+};
+
+export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali, segarkan, menyegarkan, gagalMuat, cabutAkses }: {
   aktif: boolean; data: DataBerkah; pengaturan: Aturan; pilihBulan: (bulan: string) => void;
-  kembali: () => void; segarkan: () => void; menyegarkan: boolean;
+  kembali: () => void; segarkan: () => void; menyegarkan: boolean; gagalMuat: boolean;
+  cabutAkses: (galat: AksesKomponenGajiDitolak) => void;
 }) {
-  const [jumlah, setJumlah] = useState<JumlahVoucherBerkah>();
-  const [nominal, setNominal] = useState<string>();
-  const [outlet, setOutlet] = useState<Record<string, Partial<OutletBerkah>>>({});
+  const [draf, setDraf] = useState<DrafPengaturan>();
   const [halaman, setHalaman] = useState(1);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState<{ teks: string; gagal?: boolean }>();
   const konfirmasi = useBatalUbah();
 
-  const jumlahTampil = jumlah ?? pengaturan.jumlah_voucher;
+  function ubahDraf(ubah: (lama: DrafPengaturan) => DrafPengaturan) {
+    setDraf((lama) => ubah(lama ?? { awal: pengaturan, outletAwal: data.outlet, outlet: {} }));
+  }
+
+  const awal = draf?.awal ?? pengaturan;
+  const outletAwal = draf?.outletAwal ?? data.outlet;
+  const jumlahTampil = draf?.jumlah ?? awal.jumlah_voucher;
   const bulan = pengaturan.bulan;
   const depan = bulan > data.aktif;
   const jadwal = data.voucher;
@@ -56,14 +70,16 @@ export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali,
   const masihAda = pengaturanPertama || depan || jadwal.some((v) => v.tanggal > data.hari)
     || (jadwal.length === 1 && jumatKeempat > data.hari);
   const terkunci2 = !pengaturanPertama && jadwal.some((v) => v.voucher === 2 && v.tanggal <= data.hari);
-  const blokir = sibuk || menyegarkan || !masihAda;
-  const nominalTampil = nominal ?? formatNumber(pengaturan.nominal);
-  const outletTampil = data.outlet.map((o) => ({ ...o, ...outlet[o.id] }));
-  const berubah = jumlahTampil !== pengaturan.jumlah_voucher
-    || parseNonNegativeNumber(nominalTampil) !== pengaturan.nominal
+  const blokir = sibuk || menyegarkan || gagalMuat || !masihAda;
+  const konflik = !!draf && awal.revisi !== pengaturan.revisi;
+  const pesanKonflik = konflik && !menyegarkan && !gagalMuat;
+  const nominalTampil = draf?.nominal ?? formatNumber(awal.nominal);
+  const outletTampil = outletAwal.map((o) => ({ ...o, ...draf?.outlet[o.id] }));
+  const berubah = jumlahTampil !== awal.jumlah_voucher
+    || parseNonNegativeNumber(nominalTampil) !== awal.nominal
     || outletTampil.some((o, i) => {
-      const awal = data.outlet[i];
-      return o.dapat !== awal.dapat || o.bonus !== awal.bonus || (o.dapat && o.aplikasi !== awal.aplikasi);
+      const asal = outletAwal[i];
+      return o.dapat !== asal.dapat || o.bonus !== asal.bonus || (o.dapat && o.aplikasi !== asal.aplikasi);
     });
 
   const bolehSimpan = pengaturanPertama ? outletTampil.length > 0 : berubah;
@@ -73,7 +89,7 @@ export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali,
   }
 
   async function simpan() {
-    if (blokir || !bolehSimpan) return;
+    if (!aktif || blokir || konflik || !bolehSimpan) return;
     const nilai = parseNonNegativeNumber(nominalTampil);
     if (!nilai || !Number.isInteger(nilai) || nilai > 2_147_483_647) {
       setPesan({ teks: "Isi nominal rupiah bulat yang lebih besar dari nol.", gagal: true });
@@ -82,14 +98,13 @@ export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali,
     setSibuk(true);
     setPesan(undefined);
     try {
-      await simpanBerkah({ ...pengaturan, nominal: nilai, jumlah_voucher: jumlahTampil }, outletTampil);
-      setJumlah(undefined);
-      setNominal(undefined);
-      setOutlet({});
+      await simpanBerkah({ ...awal, nominal: nilai, jumlah_voucher: jumlahTampil }, outletTampil);
+      setDraf(undefined);
       setPesan({ teks: "Pengaturan Seblak Berkah tersimpan." });
       segarkan();
     } catch (e) {
-      setPesan({ teks: e instanceof Error ? e.message : "Pengaturan belum tersimpan.", gagal: true });
+      if (e instanceof AksesKomponenGajiDitolak) cabutAkses(e);
+      else setPesan({ teks: e instanceof Error ? e.message : "Pengaturan belum tersimpan.", gagal: true });
     } finally {
       setSibuk(false);
     }
@@ -108,17 +123,20 @@ export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali,
       Berlaku mulai {formatTanggal(bulan)}.
     </PesanInduk>}
     {pengaturanPertama && <PesanInduk menunggu>Simpan pengaturan Outlet untuk mulai menghitung kelayakan voucher.</PesanInduk>}
-    {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
+    {pesanKonflik ? <PesanInduk gagal>Pengaturan sudah berubah. Gunakan Batal untuk melihat data terbaru.</PesanInduk>
+      : pesan && !gagalMuat && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
     <section className="min-w-0 space-y-3 rounded-lg border bg-card p-4">
       <h2 className="font-semibold">Umum</h2>
       <div className="grid gap-3 sm:grid-cols-2">
         <Isian label="Nominal per voucher"><InputAngka aria-label="Nominal per voucher" value={nominalTampil ? "Rp" + nominalTampil : ""}
-          uang desimal={0} disabled={blokir} ubah={setNominal} /></Isian>
+          uang desimal={0} disabled={blokir} ubah={(nominal) => ubahDraf((lama) => ({ ...lama, nominal }))} /></Isian>
         <Isian label="Voucher per bulan">
           <ToggleGroup type="single" variant="outline" value={String(jumlahTampil)} aria-label="Voucher per bulan"
             disabled={blokir || terkunci2} onValueChange={(nilai) => {
-              if (nilai === "1") setJumlah(1);
-              if (nilai === "2") setJumlah(2);
+              if (nilai === "1" || nilai === "2") {
+                const jumlah = nilai === "1" ? 1 : 2;
+                ubahDraf((lama) => ({ ...lama, jumlah }));
+              }
             }}>
             <ToggleGroupItem value="1" aria-label="1 voucher">1</ToggleGroupItem>
             <ToggleGroupItem value="2" aria-label="2 voucher" disabled={!pengaturanPertama && jumatKeempat <= data.hari}>2</ToggleGroupItem>
@@ -133,7 +151,9 @@ export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali,
       <h2 className="font-semibold">Per Outlet · {namaBulan(bulan)}</h2>
       <TabelCK judul="Pengaturan per Outlet" kolom={kolomOutlet} toolbar={null} page={halaman} setPage={setHalaman}
         menyegarkan={menyegarkan} rows={outletTampil.map((o) => ({
-          id: o.id, sel: selOutlet(o, blokir, (nilai) => setOutlet((lama) => ({ ...lama, [o.id]: { ...lama[o.id], ...nilai } }))),
+          id: o.id, sel: selOutlet(o, blokir, (nilai) => ubahDraf((lama) => ({
+            ...lama, outlet: { ...lama.outlet, [o.id]: { ...lama.outlet[o.id], ...nilai } },
+          }))),
         }))} />
       <p className="text-sm text-muted-foreground">Bonus checkpoint hanya dapat menyala saat Outlet menerima Seblak Berkah.</p>
     </section>
@@ -150,7 +170,7 @@ export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali,
     {aktif && masihAda && <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">
       {depan ? "Berlaku mulai " + formatTanggal(bulan) : pengaturanPertama ? "Berlaku untuk voucher bulan ini" : "Berlaku untuk voucher berikutnya"}
     </p>} sekunder={[{ aksi: "batal", label: "Batal", disabled: sibuk, jalankan: () => pergi(kembali) }]}
-      utama={<TombolAksi aksi="simpan" utama disabled={blokir || !bolehSimpan} onClick={() => void simpan()}>Simpan</TombolAksi>} />}
+      utama={<TombolAksi aksi="simpan" utama disabled={blokir || konflik || !bolehSimpan} onClick={() => void simpan()}>Simpan</TombolAksi>} />}
     {aktif && konfirmasi.dialog}
   </>;
 }

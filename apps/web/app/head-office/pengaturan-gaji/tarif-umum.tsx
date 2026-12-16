@@ -68,7 +68,9 @@ export function TarifUmum({ data, ...properti }: PropertiPengaturan & { data: Da
     return { tab: "umum", periode: data.periode, revisi: umum?.revisi ?? null, outlet, ck };
   }
 
-  return <TabelPengaturan {...properti} berubah={!!draf} buang={() => aturDraf(undefined)}
+  const konflik = draf && draf.awal?.revisi !== data.umum?.revisi
+    ? "Tarif umum sudah diubah. Gunakan Batal untuk melihat data terbaru." : undefined;
+  return <TabelPengaturan {...properti} berubah={!!draf} konflik={konflik} buang={() => aturDraf(undefined)}
     siapkanSimpan={siapkanSimpan} ringkasan={"Berlaku mulai bulan " + bulanKerja} tabel={(sibuk) => ({
       judul: "Tarif umum", kolom: ["Komponen", "Crew Outlet", "Crew CK", "Keterangan"], kolomAngka: ["Crew Outlet", "Crew CK"],
       toolbar: null, page: 1, setPage: () => {},
