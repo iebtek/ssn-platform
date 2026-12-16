@@ -45,6 +45,7 @@ const tanggal = "2026-12-05T00:00:00+07:00";
 const checkpoint = "/head-office/checkpoint/";
 const penyesuaian = "/head-office/tunjangan-penyesuaian/";
 const absen = "/outlet/absen/";
+const berandaCrew = "/outlet/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const utama = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true }).last();
 const rpc = (page: Page, nama: string, json: unknown) =>
@@ -69,6 +70,20 @@ async function buka(page: Page, path: string) {
   if (path.startsWith("/outlet/")) {
     await rpc(page, "peran_saya", "crew");
     await rpc(page, "hrd_team_outlet", true);
+    if (path === absen || path === berandaCrew) {
+      await rpc(page, "hrd_pengumuman", []);
+      await rpc(page, "hrd_onboarding_saya", null);
+      await rpc(page, "hrd_data_diri", { id: kode, nama_lengkap: "Karyawan Uji", outlet_id: "03", outlet: "Outlet Uji" });
+      await rpc(page, "hrd_m2_daftar", []);
+      await rpc(page, "hrd_tim_hari_ini", []);
+      await rpc(page, "hrd_absen_hari", {
+        sekarang: tanggal, tanggal: "2026-12-05", id: kode, nama: "Karyawan Uji", outlet: "Outlet Uji", outlet_id: "03",
+        jam_kerja: { jam_masuk: "10:00", jam_pulang: "18:00", batas_pulang_cepat_menit: 15 },
+        titik: null, masuk: null, pulang: null, teman: [],
+      });
+      await page.goto(path);
+      return;
+    }
     if (["/outlet/banding/", "/outlet/kompensasi/", "/outlet/perizinan/"].includes(path)) {
       await rpc(page, "hrd_boleh_ajukan_kompensasi", true);
       await rpc(page, "hrd_m2_konteks", {
@@ -278,6 +293,12 @@ for (const path of daftar) {
       return;
     }
     await buka(page, path);
+    if (path === absen || path === berandaCrew) {
+      const kartu = page.getByRole("region", { name: "Jam kerja hari ini" });
+      await expect(kartu.getByRole("button", { name: "Absen masuk", exact: true })).toBeVisible();
+      await expect(utama(page)).toHaveCount(0);
+      return;
+    }
     if (path === "/gaya/") {
       await expect(page.getByRole("region", { name: "Tombol bawah" }).getByRole("button", { name: "Batal" })).toBeVisible();
       return;

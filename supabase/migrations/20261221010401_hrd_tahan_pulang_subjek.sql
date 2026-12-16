@@ -29,7 +29,7 @@ begin
     'pulang',(select a.waktu from hrd.absen_kejadian a where a.subjek_id=pelaku.id and a.tanggal=hari and a.jenis='pulang'),
     'teman',coalesce((select jsonb_agg(jsonb_build_object('id',k.id,'nama',k.nama_lengkap,'jabatan',k.jabatan,
       'jenis',case when m.id is null then 'masuk' else 'pulang' end,
-      'tahan_pulang',case when m.id is not null then hrd.p104_pengumuman_wajib(k.id)-'id' end) order by k.nama_lengkap,k.id)
+      'tahan_pulang',hrd.p104_pengumuman_wajib(k.id)-'id') order by k.nama_lengkap,k.id)
       from hrd.karyawan k
       left join hrd.absen_kejadian m on m.subjek_id=k.id and m.tanggal=hari and m.jenis='masuk'
       where public.peran_saya()='crew' and k.outlet_id=pelaku.outlet_id and k.id<>pelaku.id and k.tampil_di_web

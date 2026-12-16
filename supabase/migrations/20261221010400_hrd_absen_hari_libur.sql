@@ -1,4 +1,4 @@
-create or replace function public.hrd_absen_hari()returns jsonb
+create or replace function public.hrd_absen_hari() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
   pelaku hrd.karyawan := hrd.p97_pelaku_absen();

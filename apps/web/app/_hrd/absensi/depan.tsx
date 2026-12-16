@@ -26,8 +26,8 @@ import { DialogKonfirmasi } from "../../central-kitchen/_bersama/dialog-konfirma
 
 type Tahap = "depan" | "teman" | "kamera" | "izin" | "ringkasan" | "hasil";
 
-export function LayarAbsen({ periksaHO, bolehWakil, beranda }: {
-  periksaHO: boolean; bolehWakil: boolean;
+export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
+  periksaHO: boolean; bolehWakil: boolean; langsungTeman?: boolean;
   beranda?: (kartu: ReactNode, pilihTeman?: () => void) => ReactNode;
 }) {
   const muatAbsen = useCallback(async () => {
@@ -37,7 +37,7 @@ export function LayarAbsen({ periksaHO, bolehWakil, beranda }: {
   const muat = useMuatDaftar(muatAbsen);
   const data = muat.data;
   const [akun, setAkun] = useState("");
-  const [tahap, setTahap] = useState<Tahap>("depan");
+  const [tahap, setTahap] = useState<Tahap>(langsungTeman && bolehWakil ? "teman" : "depan");
   const [subjek, setSubjek] = useState<SubjekAbsen>();
   const [foto, setFoto] = useState<Blob>();
   const [gps, setGps] = useState<PosisiAbsen | null>();
@@ -82,14 +82,14 @@ export function LayarAbsen({ periksaHO, bolehWakil, beranda }: {
 
   if (!data) {
     const isi = <>
-    {muat.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
-      judul="Absen tidak tersedia"
-      catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Absen melalui aplikasi hanya untuk tim Outlet dan Central Kitchen."
-      aksi={<Button asChild variant="outline"><Link href="/outlet/pengajuan-saya/">Buka Pengajuan saya</Link></Button>} /></Card> : muat.galat ? <>
-      <PesanInduk gagal>{muat.galat}</PesanInduk>
-      <BilahAksi label="Aksi absen" utama={<Button data-utama onClick={muat.muat}><RotateCcw aria-hidden />Coba lagi</Button>} />
-    </> : <GarisMemuat />}
-  </>;
+      {muat.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
+        judul="Absen tidak tersedia"
+        catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Absen melalui aplikasi hanya untuk tim Outlet dan Central Kitchen."
+        aksi={<Button asChild variant="outline"><Link href="/outlet/pengajuan-saya/">Buka Pengajuan saya</Link></Button>} /></Card> : muat.galat ? <>
+        <PesanInduk gagal>{muat.galat}</PesanInduk>
+        <BilahAksi label="Aksi absen" utama={<Button data-utama onClick={muat.muat}><RotateCcw aria-hidden />Coba lagi</Button>} />
+      </> : <GarisMemuat />}
+    </>;
     return beranda ? beranda(isi) : <section className={formHalaman}><h1 className={judulHalaman}>Absen</h1>{isi}</section>;
   }
 
@@ -257,29 +257,33 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
     : masuk ? <Status nilai={"Masuk " + jamTampil(masuk)} varian="Berjalan" />
     : masukTertunda ? <Status nilai="Masuk tertunda" varian="Menunggu" />
     : <Status nilai="Belum absen" varian="Belum dicatat" />;
-  return <><KartuRingkasHariIni kunci="jam-kerja-crew" judul="Jam kerja hari ini" ikon={<Clock aria-hidden />}
-    nilai={0} formatNilai={() => jamKerja} satuan="" segmen={[]}
-    selaluTerbuka aksi={jenis && <div className="grid gap-1.5">
-      <Button ref={tombol} data-utama size="lg" className="min-h-11"
-        onClick={() => {
-          if (jenis === "masuk" && libur) setKonfirmasiLibur(true);
-          else if (tertahan) setKonfirmasiPengumuman(true);
-          else mulai(jenis);
-        }}
-        disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>
-      {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
-      {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Tetap absen akan ditandai Perlu dicek</p>}
-    </div>}>
-    <div className="grid gap-2">
-      <div>{status}</div>
-      {jadwal && !libur && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
+  return <>
+    {/* Skala waktu menggantikan bilah kosong bawaan kartu ringkasan. */}
+    <div className="[&_div:has(>[role=img][aria-label=''])]:hidden">
+      <KartuRingkasHariIni kunci="jam-kerja-crew" judul="Jam kerja hari ini" ikon={<Clock aria-hidden />}
+        nilai={0} formatNilai={() => jamKerja} satuan="" segmen={[]}
+        selaluTerbuka aksi={jenis && <div className="grid gap-1.5">
+          <Button ref={tombol} data-utama size="lg" className="min-h-11"
+            onClick={() => {
+              if (jenis === "masuk" && libur) setKonfirmasiLibur(true);
+              else if (tertahan) setKonfirmasiPengumuman(true);
+              else mulai(jenis);
+            }}
+            disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>
+          {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
+          {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Tetap absen akan ditandai Perlu dicek</p>}
+        </div>}>
+        <div className="grid gap-2">
+          <div>{status}</div>
+          {jadwal && !libur && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
+        </div>
+      </KartuRingkasHariIni>
     </div>
-  </KartuRingkasHariIni>
-  <DialogKonfirmasi open={konfirmasiLibur} judul="Jadwalmu libur, tetap absen?"
-    deskripsi="Akan ditandai Perlu dicek" labelAksi="Tetap absen"
-    tutup={() => setKonfirmasiLibur(false)} fokusKembali={() => tombol.current?.focus()}
-    konfirmasi={() => { setKonfirmasiLibur(false); mulai("masuk"); }} />
-  {konfirmasiPengumuman && tertahan && <DialogPengumumanPulang pengumuman={tertahan}
-    tutup={() => setKonfirmasiPengumuman(false)} fokusKembali={() => tombol.current?.focus()} />}
+    <DialogKonfirmasi open={konfirmasiLibur} judul="Jadwalmu libur, tetap absen?"
+      deskripsi="Akan ditandai Perlu dicek" labelAksi="Tetap absen"
+      tutup={() => setKonfirmasiLibur(false)} fokusKembali={() => tombol.current?.focus()}
+      konfirmasi={() => { setKonfirmasiLibur(false); mulai("masuk"); }} />
+    {konfirmasiPengumuman && tertahan && <DialogPengumumanPulang pengumuman={tertahan}
+      tutup={() => setKonfirmasiPengumuman(false)} fokusKembali={() => tombol.current?.focus()} />}
   </>;
 }

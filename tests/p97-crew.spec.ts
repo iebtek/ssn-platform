@@ -16,8 +16,9 @@ async function buktiAbsensi(page: Page, nama: string) {
   await page.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + "-terang.png", animations: "disabled" });
 }
 
-for (const peran of ["owner", "manager"] as const) {
+for (const peran of ["owner", "manager", "hrd"] as const) {
   test(`${peran} tertaut membuka absen dari Beranda dan Pengajuan dari menu Crew`, async ({ browser }, info) => {
+    test.setTimeout(25_000);
     const kode = randomUUID().slice(0, 8);
     const akun = await sesiUji("qa-p97-crew-" + kode, peran, true);
     sqlP91(`insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
@@ -33,7 +34,8 @@ for (const peran of ["owner", "manager"] as const) {
       if (await absensi.getAttribute("aria-expanded") === "false") await absensi.click();
       await expect(menu.getByRole("link", { name: "Absen", exact: true })).toHaveCount(0);
       expect((await (await respons).json()).id).toBe("P97-" + kode);
-      if (page.viewportSize()!.width < 768) await tombolMenu.click();
+      const laci = page.getByRole("dialog", { name: "Menu workspace" });
+      if (await laci.isVisible()) await laci.getByRole("button", { name: "Tutup menu", exact: true }).click();
       await expect(page.getByRole("region", { name: "Jam kerja hari ini" })).toBeVisible();
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
       const pengajuan = menu.getByRole("button", { name: "Pengajuan", exact: true });
@@ -45,6 +47,7 @@ for (const peran of ["owner", "manager"] as const) {
       await expect(menu.getByRole("link", { name: "Lapor kerusakan", exact: true })).toHaveCount(peran === "owner" ? 1 : 0);
       await page.goto("/outlet/perizinan/");
       await expect(page.getByRole("heading", { name: "Perizinan baru", exact: true })).toBeVisible();
+      if (await laci.isVisible()) await laci.getByRole("button", { name: "Tutup menu", exact: true }).click();
       if (peran === "owner") {
         await page.keyboard.press("Control+k");
         const cari = page.getByRole("dialog", { name: "Cari menu" });

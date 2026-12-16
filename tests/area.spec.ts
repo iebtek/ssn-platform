@@ -163,12 +163,12 @@ async function ujiAbsen(browser: Browser, info: TestInfo) {
   } finally { await context.close(); }
 }
 
-test("Absen memakai alamat lama yang ditetapkan saat build", async ({ browser }, info) => {
+test("Beranda tanpa tombol Apps Script saat alamat lama disetel", async ({ browser }, info) => {
   test.skip(!process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL, "Dijalankan dengan build beralamat.");
   await ujiAbsen(browser, info);
 });
 
-test("alamat kosong menonaktifkan tombol Absen", async ({ browser }, info) => {
+test("Beranda tanpa tombol Apps Script saat alamat lama kosong", async ({ browser }, info) => {
   test.skip(Boolean(process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL), "Dijalankan dengan build tanpa alamat.");
   await ujiAbsen(browser, info);
 });

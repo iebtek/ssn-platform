@@ -73,7 +73,16 @@ select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
 select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00')||
   jsonb_build_object('waktu_hp',statement_timestamp()-interval '72 hours 1 second'))$$,
   'P0001','Absen pulang offline sudah lewat 3 hari. Hubungi HRD untuk mengisi jam pulang manual.','Pesan pulang kedaluwarsa sesuai fitur HRD');
-select is(hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00'))->>'status','menunggu_hrd','Pulang mengubah status menjadi Menunggu HRD');
+reset role;
+insert into hrd.broadcast(id,judul,isi,wajib,pengirim_peran,target,batas)
+values (md5('p104-freelance')::uuid,'Pengumuman uji Freelance','Baca pengumuman ini.',true,'hrd','semua',
+  (statement_timestamp() at time zone 'Asia/Jakarta')::date);
+insert into hrd.broadcast_penerima(broadcast_id,karyawan_id)
+values (md5('p104-freelance')::uuid,'P51-S-crew');
+set local role authenticated;
+select ok(hrd_absen_hari()->'tahan_pulang' @> '{"jumlah":1}','Crew pencatat masih memiliki pengumuman yang belum dikonfirmasi');
+select is(hrd_catat_freelance(pg_temp.kirim(2,1,'pulang','16:00'))->>'status','menunggu_hrd',
+  'Freelance pulang walau Crew pencatat belum konfirmasi');
 select is(hrd_catat_freelance(pg_temp.kirim(5,5,'masuk','17:00'))->>'status','berjalan','Setelah pulang, pencatatan bisa membuka shift baru');
 select is(hrd_catat_freelance(pg_temp.kirim(6,5,'pulang','17:30'))->>'status','menunggu_hrd','Shift baru dapat ditutup secara mandiri');
 

@@ -57,6 +57,14 @@ export async function bacaHariAbsen(periksaHO = false): Promise<HariAbsen> {
   return { ...(data as unknown as HariAbsen), pengumuman: 0 };
 }
 
+export type AnggotaTimHariIni = { nama: string; status: "masuk" | "telat" | "belum" | "libur"; jam: string | null };
+
+export async function bacaTimHariIni(): Promise<AnggotaTimHariIni[]> {
+  const { data, error } = await db().rpc("hrd_tim_hari_ini" as never);
+  if (error) throw new Error("Tim hari ini belum bisa dimuat.");
+  return data as unknown as AnggotaTimHariIni[];
+}
+
 export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<HasilAbsen> {
   const jalur = akun + "/" + kiriman.id + ".jpg";
   const { error: unggah } = await db().storage.from("hrd-absensi").upload(jalur, kiriman.foto, {

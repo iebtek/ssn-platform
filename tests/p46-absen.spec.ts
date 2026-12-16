@@ -144,10 +144,9 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
     await page.unroute(rpcHari);
     await bilah.getByRole("button", { name: "Coba lagi" }).click();
     const masuk = page.getByRole("button", { name: "Absen masuk", exact: true });
-    await expect(bilah.getByRole("button", { name: "Absen masuk", exact: true })).toBeEnabled();
-    await ukurBilah(bilah);
-    await bukti(page, info, "bilah-depan", true);
-    await expect(page.getByRole("link", { name: "Freelance", exact: true })).toHaveAttribute("href", "/outlet/freelance/");
+    const kartuShift = page.getByRole("region", { name: "Jam kerja hari ini" });
+    await expect(kartuShift.getByRole("button", { name: "Absen masuk", exact: true })).toBeEnabled();
+    await bukti(page, info, "bilah-depan");
     await expect(page.getByText("Sinyal hilang.")).toHaveCount(0);
     await bukti(page, info, "absen");
     await masuk.click();
@@ -169,8 +168,7 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
     await page.getByRole("button", { name: "Kirim", exact: true }).click();
     await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
     await page.getByRole("link", { name: "Kembali ke Absen" }).click();
-    await expect(bilah.getByRole("button", { name: "Absen pulang", exact: true })).toBeEnabled();
-    await ukurBilah(bilah);
+    await expect(kartuShift.getByRole("button", { name: "Absen pulang", exact: true })).toBeEnabled();
     await bukti(page, info, "absen-pulang");
 
     const id = randomUUID();
@@ -179,10 +177,11 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
       insert into hrd.broadcast_penerima(broadcast_id,karyawan_id) values('${id}','${uji.crew}');`);
     await page.reload();
     await page.getByRole("dialog", { name: "Pengumuman uji P46" }).getByRole("button", { name: "Nanti" }).click();
-    await expect(page.getByRole("button", { name: "Absen pulang", exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Konfirmasi pengumuman" });
+    await expect(dialog).toContainText("Pengumuman uji P46");
     await bukti(page, info, "pulangtahan");
-    await page.getByRole("link", { name: "Buka Pengumuman" }).click();
-    await page.getByRole("link", { name: "Pengumuman uji P46" }).click();
+    await dialog.getByRole("link", { name: "Buka pengumuman" }).click();
     await page.getByRole("button", { name: "Saya sudah membaca" }).click();
     await expect(page.getByText(/konfirmasi tercatat/)).toBeVisible();
     await page.goto(alamat);

@@ -162,6 +162,7 @@ test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async 
   try {
     const page = await context.newPage();
     await page.goto("/outlet/absen/");
+    await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
     await page.getByRole("link", { name: "Freelance", exact: true }).click();
     await expect(page).toHaveURL(/\/outlet\/freelance\/$/);
     const tabel = page.getByRole("table", { name: "Freelance" });

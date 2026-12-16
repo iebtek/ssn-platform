@@ -11,7 +11,7 @@ import { StatusKonfirmasi } from "../komunikasi-ui";
 import { alamatPengumuman } from "../pengingat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { Input } from "../../gaya/b/_ui/input";
-import { TabelCK, Status, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { TabelCK, Status, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
 import { jamJadwal, labelAbsen, namaOutletAbsen, type HariAbsen, type KirimanAbsen, type PengumumanTahan, type TemanAbsen } from "./data";
@@ -63,7 +63,7 @@ export function DaftarTemanAbsen({ data, antrean, kembali, dariBeranda, pilih }:
       </TooltipTrigger><TooltipContent>{aksi}</TooltipContent></Tooltip>,
     };
   });
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section className={formHalaman}>
     <KembaliInduk judul={dariBeranda ? "Beranda Crew" : "Absen"} href={dariBeranda ? "/outlet/" : "/outlet/absen/"} kembali={kembali} />
     <h1 className={judulHalaman}>Absenkan teman</h1>
     <LangkahTeman aktif={0} />
@@ -84,7 +84,6 @@ export function DaftarTemanAbsen({ data, antrean, kembali, dariBeranda, pilih }:
       teman={formatNamaOrang(temanTertahan.nama)} tutup={() => setTemanTertahan(undefined)} fokusKembali={() => pemicu.current?.focus()} />}
   </section>;
 }
-
 
 export function DialogPengumumanPulang({ pengumuman, teman, tutup, fokusKembali }: {
   pengumuman: PengumumanTahan; teman?: string; tutup: () => void; fokusKembali: () => void;
