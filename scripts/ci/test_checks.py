@@ -146,7 +146,6 @@ class BranchChecksTest(unittest.TestCase):
         cases = (
             ([tarif], True, gaji),
             (["apps/web/app/head-office/pengaturan-gaji/tarif-gaji.tsx"], False, gaji),
-            (["apps/web/app/head-office/komponen-gaji/muat-panel.ts"], False, gaji),
             ([antrean], False, checkpoint),
             (["apps/web/app/head-office/checkpoint/bukti.tsx"], False, checkpoint),
             ([tarif, antrean, "docs/QA.md"], True, gaji | checkpoint),
@@ -159,6 +158,27 @@ class BranchChecksTest(unittest.TestCase):
                 self.assertEqual(pilih_spec(paths, nama_spec), expected)
                 with patch("checks.diff", return_value=paths), patch("checks.Path.glob", return_value=tersedia):
                     self.assertEqual(select("refs/heads/codex/p109"), (True, db, True, False, expected))
+
+    def test_komponen_gaji_tetap_memilih_browser_penuh(self):
+        halaman = "apps/web/app/head-office/komponen-gaji/page.tsx"
+        panel = "apps/web/app/head-office/komponen-gaji/muat-panel.ts"
+        pengaturan = "apps/web/app/head-office/pengaturan-gaji/tarif-gaji.tsx"
+        tarif = "packages/domain/src/hrd/tarif-gaji.ts"
+        tersedia = sorted((Path(__file__).resolve().parents[2] / "tests").glob("*.spec.ts"))
+        nama_spec = {path.name for path in tersedia}
+        for paths, db in (
+            ([halaman], False),
+            ([panel], False),
+            ([pengaturan, halaman], False),
+            ([panel, tarif], True),
+        ):
+            with self.subTest(paths=paths), patch("checks.diff", return_value=paths), patch(
+                "checks.Path.glob", return_value=tersedia,
+            ):
+                self.assertEqual(
+                    (pilih_spec(paths, nama_spec), select("refs/heads/codex/p109")),
+                    ([], (True, db, True, False, [])),
+                )
 
     def test_regresi_cakupan_ci_p109(self):
         wallet = "supabase/functions/wallet-kirim/kirim.ts"

@@ -57,7 +57,6 @@ AREA = {
     HO + "atur-rute/": CHECKPOINT,
     HO + "broadcast/": ("p15b-", "p21f-", "p35-lonceng"),
     HO + "checkpoint/": CHECKPOINT,
-    HO + "komponen-gaji/": GAJI,
     HO + "data-karyawan/": KARYAWAN,
     HO + "dokumen/": DOKUMEN,
     HO + "kompensasi/": PENGAJUAN + WALLET,
