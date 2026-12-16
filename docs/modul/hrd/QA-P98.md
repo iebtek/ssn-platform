@@ -130,3 +130,9 @@ Pengukuran memakai Supabase lokal jalur 2 dan profil Owner sintetis yang sudah a
 | 2.000 | 29,14 detik (22,07–49,24 detik) | 229 ms (215–238 ms) |
 
 Migrasi menghitung rute efektif sekali per tanggal tugas, rute lanjutan sekali per tanggal awal pencarian, dan jadwal laporan lewat 72 jam sekali per panggilan. Aturan status dan izin digunakan bersama oleh daftar dan rincian. Semua 237 pemeriksaan pgTAP P98, P38, dan P91 lulus, termasuk pemeriksaan baru untuk Koreksi pada laporan yang lewat 72 jam. Patokan waktu ini mencakup RPC lokal. Waktu jaringan dan rendering tabel pada 2.000 baris belum diukur. [Migrasi performa](../../../supabase/migrations/20261221010407_hrd_hitung_rute_daftar_ambil_sekali.sql)
+
+### Header Dokumen
+
+Kolom pertama berjudul **Dokumen** pada Ambil barang (Catat) dan Riwayat ambil barang (Pantau). Tes tiga aksi memeriksa urutan Dokumen lalu Status dan jarak label Terlewat ke kolom Aksi. Skenario pagination 25, 26, dan 117 tugas juga menguji popover tanggal asal di HP dan jarak Status ke Aksi. Bukti terbaru [HP 360](qa-screenshot/p98/ambil-pagination-25-360.png) dan [laptop 1280 × 720](qa-screenshot/p98/ambil-pagination-25-1280.png).
+
+Playwright P98/P99 lulus 69/69 setelah merge P101 di Chrome 360, Chrome 1280, dan WebKit 360. Typecheck, lint, unit, dan build lulus. Lint mencatat tiga peringatan lama.

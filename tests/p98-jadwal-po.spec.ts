@@ -179,7 +179,7 @@ for (const jumlah of [25,26,117]) {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
       if (jumlah === 25) {
         await expect(nav).toHaveCount(0);
-        await tabel.getByRole("columnheader",{ name:"Nomor",exact:true }).scrollIntoViewIfNeeded();
+        await tabel.getByRole("columnheader",{ name:"Dokumen",exact:true }).scrollIntoViewIfNeeded();
       } else {
         const halaman = Math.ceil(jumlah/25);
         await expect(nav.getByText("1 dari " + halaman,{ exact:true })).toBeVisible();
@@ -347,6 +347,7 @@ test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ 
     ]) {
       await page.getByRole("tab",{ name:kasus.tab,exact:true }).click();
       const tabel = page.getByRole("table",{ name:kasus.tabel,exact:true });
+      await expect(tabel.getByRole("columnheader").first()).toHaveText("Dokumen");
       await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
       const baris = tabel.getByRole("row").filter({ hasText:nomor });
       const status = baris.getByText("Terlewat",{ exact:true });
@@ -363,7 +364,7 @@ test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ 
         .toHaveAttribute("href",rutePO + "?id=" + id);
       await page.keyboard.press("Escape");
       if (kasus.tab === "Catat") {
-        await tabel.getByRole("columnheader",{ name:"Nomor",exact:true }).scrollIntoViewIfNeeded();
+        await tabel.getByRole("columnheader",{ name:"Dokumen",exact:true }).scrollIntoViewIfNeeded();
         await bukti(page,page,info,"ambil-manual-tiga-aksi");
       }
     }

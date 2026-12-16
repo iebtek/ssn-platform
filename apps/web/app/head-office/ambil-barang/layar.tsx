@@ -238,7 +238,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
         reset: !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]) && (() => {
           setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1);
         }) }}
-      kolom={["Nomor","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
+      kolom={["Dokumen","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
       memuat={!hasil.data && hasil.menyegarkan} menyegarkan={!!hasil.data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       cari={<Input type="search" aria-label="Cari PO, faktur, atau supplier" placeholder="Cari PO, faktur, atau supplier…" value={cari}
