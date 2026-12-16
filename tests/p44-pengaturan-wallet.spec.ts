@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { expect, test, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 const pengaturan = "/head-office/pengaturan-wallet/";
@@ -18,7 +18,7 @@ async function gambar(page: Page, info: TestInfo, nama: string) {
   await expect(html).not.toHaveClass(/\bdark\b/);
 }
 
-async function fixture(page: Page, gagalTransferSekali = false) {
+async function fixture(page: Page | BrowserContext, gagalTransferSekali = false) {
   const tersimpan: unknown[] = [];
   const sambungan = { status: "tersambung", ada_token: true, terputus_pada: null as string | null };
   const akun = [
@@ -103,7 +103,7 @@ test("P102 · pesan simpan mengikuti formulir Wallet yang terakhir dipakai", asy
   await simpanToken.click();
   await expect(pesanToken).toHaveCount(1);
   await expect(pesanAkun).toHaveCount(0);
-  expect(tersimpan[0]).toEqual({ aksi: "simpan", akun: ["supplier", "supplier-dua"], token: "contoh-uji" });
+  expect(tersimpan[0]).toEqual({ aksi: "sambungan", token: "contoh-uji" });
   await expect(akun).not.toBeChecked();
 
   await page.getByRole("button", { name: "Simpan", exact: true }).last().click();
@@ -142,7 +142,10 @@ test("P102 · simpan token menunggu data terbaru jika muat ulang akun gagal", as
   await sambungan.evaluate((form: HTMLFormElement) => form.requestSubmit());
   expect(tersimpan).toEqual([{ aksi: "simpan", akun: ["supplier-dua"] }]);
 
-  await galat.getByRole("button", { name: "Coba lagi" }).click();
+  const coba = galat.getByRole("button", { name: "Coba lagi" });
+  await coba.focus();
+  await coba.press("Enter");
+  await expect(page.getByRole("heading", { name: "Pengaturan Wallet", exact: true })).toBeFocused();
   await expect(simpanToken).toBeEnabled();
   await expect(galat).toHaveCount(0);
   await expect(akun).not.toBeChecked();
@@ -151,8 +154,43 @@ test("P102 · simpan token menunggu data terbaru jika muat ulang akun gagal", as
   await expect(page.getByText("Token Wallet tersimpan.", { exact: true })).toBeVisible();
   expect(tersimpan).toEqual([
     { aksi: "simpan", akun: ["supplier-dua"] },
-    { aksi: "simpan", akun: ["supplier-dua"], token: "contoh-uji" },
+    { aksi: "sambungan", token: "contoh-uji" },
   ]);
+});
+
+test("P102 · Sambungan dari tampilan lama tidak mengubah akun yang disimpan tampilan lain", async ({ page, context }) => {
+  const { tersimpan } = await fixture(context);
+  const baru = await context.newPage();
+  try {
+    await page.clock.install();
+    await page.goto(pengaturan);
+    const akunLama = page.getByRole("switch", { name: "Akun Supplier Uji", exact: true });
+    await expect(akunLama).toBeChecked();
+    await baru.goto(pengaturan);
+    const akunBaru = baru.getByRole("switch", { name: "Akun Supplier Uji", exact: true });
+    await akunBaru.click();
+    await baru.getByRole("button", { name: "Simpan", exact: true }).last().click();
+    await expect(baru.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
+    await expect(akunBaru).not.toBeChecked();
+
+    await expect(akunLama).toBeChecked();
+    const token = page.getByLabel("Token Wallet", { exact: true });
+    const simpanToken = page.getByRole("form", { name: "Sambungan" }).getByRole("button", { name: "Simpan", exact: true });
+    await simpanToken.click();
+    expect(tersimpan).toEqual([{ aksi: "simpan", akun: ["supplier-dua"] }]);
+    await token.fill("contoh-uji");
+    await simpanToken.click();
+    await expect(page.getByText("Token Wallet tersimpan.", { exact: true })).toBeVisible();
+    await expect(akunLama).not.toBeChecked();
+    expect(tersimpan).toEqual([
+      { aksi: "simpan", akun: ["supplier-dua"] },
+      { aksi: "sambungan", token: "contoh-uji" },
+    ]);
+    await baru.reload();
+    await expect(akunBaru).not.toBeChecked();
+  } finally {
+    await baru.close();
+  }
 });
 
 test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page }, info) => {

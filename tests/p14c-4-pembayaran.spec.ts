@@ -101,6 +101,7 @@ test("Pengaturan Wallet membedakan galat teknis dari aturan", async ({ page }) =
   await page.route("**/rpc/hrd_m2_wallet_pengaturan", (r) => r.fulfill({ json: [] }));
   await page.route("**/rpc/hrd_m2_wallet_simpan", (r) => r.fulfill(sqlError(teknis)), { times: 1 });
   await page.goto("/head-office/pengaturan-wallet/");
+  await page.getByLabel("Token Wallet", { exact: true }).fill("contoh-uji");
   await page.getByRole("form", { name: "Sambungan" }).getByRole("button", { name: "Simpan" }).click();
   await expect(page.locator("main").getByRole("alert")).toHaveText("Pengaturan Wallet belum tersimpan. Coba lagi.");
   const aturan = "Akun Wallet tidak dikenal.";

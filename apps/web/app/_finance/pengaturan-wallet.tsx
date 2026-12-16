@@ -77,15 +77,13 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
   const [konfirmasiPutus, aturKonfirmasiPutus] = useState(false);
   async function simpan(aksi: "simpan" | "putuskan", form?: HTMLFormElement) {
     const token = form ? String(new FormData(form).get("token") ?? "").trim() : "";
-    if (sibuk) return;
+    if (sibuk || (aksi === "simpan" && !token)) return;
     try {
-      await simpanPengaturan(() => rpcPembayaran<void>("hrd_m2_wallet_simpan", {
-        aksi, akun: akunDiizinkan(data), ...(token ? { token } : {}),
-      }));
+      await simpanPengaturan(() => rpcPembayaran<void>("hrd_m2_wallet_simpan",
+        aksi === "putuskan" ? { aksi } : { aksi: "sambungan", token }));
       form?.reset();
       aturKonfirmasiPutus(false);
-      aturPesan({ teks: aksi === "putuskan" ? "Sambungan Wallet diputuskan."
-        : token ? "Token Wallet tersimpan." : "Pengaturan sambungan tersimpan." });
+      aturPesan({ teks: aksi === "putuskan" ? "Sambungan Wallet diputuskan." : "Token Wallet tersimpan." });
     } catch (e) {
       const pesan = e instanceof Error ? e.message : "";
       aturPesan({ gagal: true, teks: ["Pengaturan Wallet tidak valid.", "Akun Wallet tidak dikenal.", "Token Wallet belum valid.",
@@ -109,7 +107,7 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
           {langkah.map((teks) => <li key={teks}>{teks}</li>)}
         </ol>
         <Isian label="Token Wallet">
-          <Input type="password" name="token" autoComplete="off" maxLength={4096} disabled={sibuk}
+          <Input type="password" name="token" autoComplete="off" maxLength={4096} required disabled={sibuk}
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />
         </Isian>
         <p className="text-sm text-muted-foreground">Token yang sudah disimpan bisa diganti atau diputuskan.</p>
@@ -297,6 +295,7 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Pr
 
 function WalletOwner() {
   const hasil = useMuatDaftar(muat);
+  const judul = useRef<HTMLHeadingElement>(null);
   const [pesan, aturPesan] = useState<(PesanForm & { asal: "sambungan" | "tabel" })>();
   const [tahapSimpan, aturTahapSimpan] = useState<"simpan" | "muat-ulang">();
   const menungguDataSimpan = tahapSimpan === "muat-ulang";
@@ -332,9 +331,12 @@ function WalletOwner() {
     ? pesan.teks + " Pengaturan Wallet belum bisa dimuat. Muat ulang sebelum menyimpan lagi."
     : "Pengaturan Wallet belum bisa dimuat.";
   return <section className="grid gap-4">
-    <header><h1 className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
+    <header><h1 ref={judul} tabIndex={-1} className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
     {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} menunggu={hasil.data.menunggu} />}
-    {hasil.galat && <GalatMuat galat={pesanMuat} coba={hasil.segarkan} ulangGalatBiasa />}
+    {hasil.galat && <GalatMuat galat={pesanMuat} coba={() => {
+      judul.current?.focus();
+      hasil.segarkan();
+    }} ulangGalatBiasa />}
     {hasil.data ? <>
       <FormWallet data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
         pesan={!menungguDataSimpan && pesan?.asal === "sambungan" ? pesan : undefined}
