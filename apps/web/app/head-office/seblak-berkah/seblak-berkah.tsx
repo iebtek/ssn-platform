@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { Activity, useCallback, useRef, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Settings } from "lucide-react";
 import { formatNamaOrang, formatRupiah } from "@ssn/domain";
@@ -9,13 +9,13 @@ import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
-import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { formHalaman, judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Input } from "../../gaya/b/_ui/input";
 import { bolehKelolaSeblakBerkah } from "../../gaya/workspaces";
 import { useAkses } from "../../masuk/sesi";
+import { useMuatPanel } from "../komponen-gaji/muat-panel";
 import { bacaBerkah, siapkanBerkah, type DataBerkah, type Hasil } from "./data";
 import { alpaVoucher, DialogAlpa, DialogReview } from "./koreksi";
 import { PengaturanBerkah } from "./pengaturan";
@@ -24,8 +24,8 @@ import { LabelBerkah, labelKelayakan, namaOutlet, PilihanBulan } from "./tampila
 
 const filterStatus = ["Layak", "Hangus", "Tidak layak", "Perlu dicek"];
 
-function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bolehKoreksi, bolehReview, segarkan }: {
-  data: DataBerkah; bulan: string; pilihBulan: (bulan: string) => void; menyegarkan: boolean; bukaPengaturan?: () => void;
+function DaftarBerkah({ aktif, data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bolehKoreksi, bolehReview, segarkan }: {
+  aktif: boolean; data: DataBerkah; bulan: string; pilihBulan: (bulan: string) => void; menyegarkan: boolean; bukaPengaturan?: () => void;
   bolehKoreksi: boolean; bolehReview: boolean; segarkan: () => void;
 }) {
   const [voucher, setVoucher] = useState<number>();
@@ -95,53 +95,71 @@ function DaftarBerkah({ data, bulan, pilihBulan, menyegarkan, bukaPengaturan, bo
           opsi={data.voucher.map((v) => ({ value: String(v.voucher), label: "Voucher " + v.voucher }))}
           ubah={(nilai) => { setVoucher(Number(nilai)); setHalaman(1); }} />}
       </>} />
-    {dialog?.jenis === "alpa" && <DialogAlpa bulan={bulan} hasil={dialog.hasil} data={data}
+    {aktif && dialog?.jenis === "alpa" && <DialogAlpa bulan={bulan} hasil={dialog.hasil} data={data}
       tutup={() => setDialog(undefined)} selesai={selesai} />}
-    {dialog?.jenis === "review" && <DialogReview hasil={dialog.hasil}
+    {aktif && dialog?.jenis === "review" && <DialogReview hasil={dialog.hasil}
       tutup={() => setDialog(undefined)} selesai={selesai} />}
   </>;
 }
 
-export function SeblakBerkah() {
+export function SeblakBerkah({ aktif }: { aktif: boolean }) {
   const akses = useAkses();
   const [bulan, pilihBulan] = useState<string>();
   const [atur, setAtur] = useState(false);
+  const siapkanBulan = useRef<string>(undefined);
   const bolehUbah = akses.status === "aktif" && bolehKelolaSeblakBerkah(akses.peran);
   const bolehKoreksi = akses.status === "aktif" && (akses.peran === "hrd" || akses.peran === "owner");
   const ambil = useCallback(async () => {
-    if (!bolehUbah) return;
     const data = await bacaBerkah(bulan);
     const periode = bulan ?? data.aktif;
-    if ((atur || periode > data.aktif) && periode >= data.aktif && !data.pengaturan) {
-      await siapkanBerkah(periode);
-      return bacaBerkah(periode);
-    }
-    return data;
-  }, [atur, bulan, bolehUbah]);
-  const muat = useMuatDaftar(ambil);
+    if (siapkanBulan.current !== periode) return data;
+    siapkanBulan.current = undefined;
+    if (periode < data.aktif || data.pengaturan) return data;
+    await siapkanBerkah(periode);
+    return bacaBerkah(periode);
+  }, [bulan]);
+  const muat = useMuatPanel(aktif && bolehUbah, ambil, bulan);
   const data = muat.data;
   const periode = bulan ?? data?.aktif ?? "";
   const tampilAtur = !!data && periode >= data.aktif && (atur || periode > data.aktif);
   if (!bolehUbah) return null;
 
   function pilih(periode: string) {
+    if (data && periode > data.aktif) siapkanBulan.current = periode;
     pilihBulan(periode);
     if (data && periode < data.aktif) setAtur(false);
   }
 
-  const kelas = tampilAtur && data?.pengaturan && !muat.galat
+  function bukaPengaturan() {
+    setAtur(true);
+    if (!data?.pengaturan) siapkanBulan.current = periode;
+    muat.segarkan();
+  }
+
+  function cobaLagi() {
+    if (muat.aksesDitolak) {
+      siapkanBulan.current = undefined;
+      pilihBulan(undefined);
+      setAtur(false);
+    } else if (atur || bulan) siapkanBulan.current = periode;
+    muat.segarkan();
+  }
+
+  const kelas = tampilAtur && data?.pengaturan
     ? formHalaman + " min-w-0" : "flex min-h-0 min-w-0 flex-1 flex-col gap-4";
-  return <section className={kelas}>
-    {muat.galat ? <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa />
-      : data && tampilAtur && data.pengaturan ? <PengaturanBerkah key={periode}
+  return <Activity mode={aktif ? "visible" : "hidden"}><section className={kelas}>
+    {muat.galat && <PesanInduk gagal>
+      {muat.galat}<Button type="button" variant="link" onClick={cobaLagi}>Coba lagi</Button>
+    </PesanInduk>}
+    {data && tampilAtur && data.pengaturan ? <PengaturanBerkah key={periode} aktif={aktif}
         data={data} pengaturan={data.pengaturan} pilihBulan={pilih}
         kembali={() => { pilihBulan(data.aktif); setAtur(false); }}
-        segarkan={muat.segarkan} menyegarkan={muat.menyegarkan} />
+        segarkan={muat.segarkan} menyegarkan={muat.menyegarkan} gagalMuat={!!muat.galat} cabutAkses={muat.cabutAkses} />
       : data && periode < data.aktif ? <RiwayatBerkah key={periode}
         data={data} bulan={periode} pilihBulan={pilih} menyegarkan={muat.menyegarkan} />
-      : data ? <DaftarBerkah key={periode} data={data} bulan={periode} pilihBulan={pilih}
-        menyegarkan={muat.menyegarkan} segarkan={muat.segarkan} bolehKoreksi={bolehKoreksi && periode === data.aktif}
-        bolehReview={periode === data.aktif} bukaPengaturan={periode === data.aktif ? () => setAtur(true) : undefined} />
-      : <PesanInduk menunggu>Memuat Seblak Berkah…</PesanInduk>}
-  </section>;
+      : data ? <DaftarBerkah key={periode} aktif={aktif} data={data} bulan={periode} pilihBulan={pilih}
+        menyegarkan={muat.menyegarkan || !!muat.galat} segarkan={muat.segarkan} bolehKoreksi={bolehKoreksi && periode === data.aktif}
+        bolehReview={periode === data.aktif} bukaPengaturan={periode === data.aktif && !muat.galat ? bukaPengaturan : undefined} />
+      : !muat.galat && <PesanInduk menunggu>Memuat Seblak Berkah…</PesanInduk>}
+  </section></Activity>;
 }

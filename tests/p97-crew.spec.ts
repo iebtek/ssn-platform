@@ -59,9 +59,11 @@ for (const peran of ["owner", "manager", "hrd"] as const) {
       await page.goto("/outlet/freelance/");
       if (peran === "owner") {
         await expect(page.getByRole("table", { name: "Freelance" })).toBeVisible();
-        await expect(page.getByRole("button", { name: "Daftar freelance baru" })).toHaveCount(0);
+        await expect(page.getByRole("button", { name: "Daftar freelance baru" }).first()).toBeEnabled();
       } else {
         await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+        await page.goto("/head-office/freelance/");
+        await expect(page.getByRole("heading", { name: "Freelance", exact: true })).toBeVisible();
       }
     } finally {
       await page.context().close();
@@ -87,6 +89,8 @@ test("Owner tanpa tautan tetap bisa membuka menu yang membutuhkan karyawan", asy
         if (info.project.name.startsWith("chromium")) await buktiAbsensi(page, "absen-belum-tertaut");
       }
     }
+    await page.goto("/outlet/freelance/");
+    await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
   } finally { await page.context().close(); }
 });
 
@@ -120,6 +124,33 @@ for (const [rute, peran, judul, catatan] of [
     } finally {
       await page.context().close();
       sqlP91("delete from hrd.karyawan where id='P97-HO-'||(select d->>'kode' from fixture)", { kode });
+    }
+  });
+}
+
+for (const outlet of ["HO", "nonaktif"] as const) {
+  test("P106 · Owner " + outlet + " tidak bisa mendaftar dari Outlet", async ({ browser }, info) => {
+    const kode = "P106-" + randomUUID().slice(0, 8);
+    const akun = await sesiUji("qa-" + kode.toLowerCase(), "owner", true);
+    if (outlet === "nonaktif") sqlP91(`insert into hrd.outlet(id,nama,aktif)
+      select d->>'kode','Outlet Uji '||(d->>'kode'),false from fixture`, { kode });
+    sqlP91(`insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+      select d->>'kode',(d->>'uid')::uuid,case when d->>'outlet'='HO' then 'HO' else d->>'kode' end,
+        'Owner Uji','Staff',true from fixture`, { kode, uid: akun.user.id, outlet });
+    const page = await browser.newPage({ ...info.project.use, storageState: storageUji(akun) });
+    try {
+      await page.goto("/outlet/absen/");
+      await expect(page.getByRole("heading", { name: "Absen", exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Absenkan teman / freelance", exact: true })).toHaveCount(0);
+      const dicek = page.waitForResponse("**/rpc/hrd_cari_freelance");
+      await page.goto("/outlet/freelance/");
+      expect((await dicek).status()).toBe(403);
+      await expect(page.getByRole("alert").filter({ hasText: "Daftar freelance belum berhasil dimuat." })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Daftar freelance baru", exact: true })).toBeDisabled();
+    } finally {
+      await page.context().close();
+      sqlP91("delete from hrd.karyawan where id=(select d->>'kode' from fixture)", { kode });
+      if (outlet === "nonaktif") sqlP91("delete from hrd.outlet where id=(select d->>'kode' from fixture)", { kode });
     }
   });
 }

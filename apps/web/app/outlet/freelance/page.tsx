@@ -139,5 +139,5 @@ function DaftarFreelance({ bolehDaftar }: { bolehDaftar: boolean }) {
 export default function Freelance() {
   const akses = useAkses();
   if (akses.status !== "aktif" || !bolehWakilAbsen(akses.peran) || !akses.teamOutlet) return null;
-  return <DaftarFreelance bolehDaftar={String(akses.peran) === "crew"} />;
+  return <DaftarFreelance bolehDaftar={String(akses.peran) === "crew" || akses.peran === "owner"} />;
 }

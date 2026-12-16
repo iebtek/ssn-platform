@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(22);
+select plan(37);
 
 create function pg_temp.akun(kode text) returns text language sql immutable as $$
   select 'qa-p51-'||kode||chr(64)||'example.test'
@@ -11,13 +11,23 @@ create function pg_temp.uid(kode text) returns uuid language sql immutable as $$
 $$;
 insert into public.undangan(alamat,peran)
 select pg_temp.akun(kode), peran::public.peran
-from (values ('crew','crew'), ('lain','crew'), ('hrd','hrd'), ('finance','finance')) as akun(kode,peran);
+from (values ('crew','crew'), ('lain','crew'), ('hrd','hrd'), ('finance','finance'), ('p106-owner','owner'), ('p106-manager','manager'),
+  ('p106-lepas','owner'), ('p106-ho','owner'), ('p106-outlet-nonaktif','owner'), ('p106-akun-nonaktif','owner')) as akun(kode,peran);
 insert into auth.users(id,email,raw_app_meta_data)
 select md5(alamat)::uuid, alamat, '{"provider":"google"}'
-from public.undangan where alamat in (pg_temp.akun('crew'), pg_temp.akun('lain'), pg_temp.akun('hrd'), pg_temp.akun('finance'));
+from public.undangan where alamat in (pg_temp.akun('crew'), pg_temp.akun('lain'), pg_temp.akun('hrd'), pg_temp.akun('finance'))
+   or alamat like pg_temp.akun('p106-%');
+insert into hrd.outlet(id,nama,aktif) values ('P106X','Outlet P106 Uji',false);
+update public.undangan set aktif=false where alamat=pg_temp.akun('p106-akun-nonaktif');
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
 values ('P51-crew',pg_temp.uid('crew'),'03','Crew Uji P51','Staff',true),
-  ('P51-lain',pg_temp.uid('lain'),'04','Crew Lain P51','Staff',true);
+  ('P51-lain',pg_temp.uid('lain'),'04','Crew Lain P51','Staff',true),
+  ('P106-owner',pg_temp.uid('p106-owner'),'03','Owner Uji','Staff',true),
+  ('P106-manager',pg_temp.uid('p106-manager'),'03','Manager Uji','Staff',true),
+  ('P106-hrd',pg_temp.uid('hrd'),'03','HRD Uji','Staff',true),
+  ('P106-ho',pg_temp.uid('p106-ho'),'HO','Owner HO Uji','Staff',true),
+  ('P106-outlet-nonaktif',pg_temp.uid('p106-outlet-nonaktif'),'P106X','Owner Outlet Uji','Staff',true),
+  ('P106-akun-nonaktif',pg_temp.uid('p106-akun-nonaktif'),'03','Owner Uji Nonaktif','Staff',true);
 
 create function pg_temp.formulir(nama text, wa text, rekening text) returns jsonb language sql immutable as $$
   select jsonb_build_object('nama', nama, 'nomor_whatsapp', wa, 'bank', 'Bank Uji',
@@ -89,6 +99,51 @@ select ok(hrd_daftar_freelance(pg_temp.formulir('Dompet Ejaan','08'||repeat('8',
 select is(hrd_daftar_freelance(pg_temp.formulir('Dompet Spasi','08'||repeat('9',9),'628'||repeat('8',9))
   ||'{"bank":"Shopee Pay"}')->'duplikat','["nomor_rekening"]'::jsonb,
   'Ejaan Shopee Pay juga menormalkan nomor untuk deteksi ganda');
+
+-- P106 memastikan data lama Crew tetap tercatat sebelum isian sintetis yang sama dipakai Owner.
+reset role;
+select is((select pelaku_daftar_id from hrd.freelance where nama='Subjek Fiktif'),
+  'P51-crew','Registrasi Crew menyimpan pelaku asli');
+delete from hrd.freelance where nama='Subjek Fiktif';
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('p106-owner')::text,true);
+select lives_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama() ||
+  '{"nama":"Ujina","pelaku_daftar_id":"P51-lain"}')$$,'Owner dapat mendaftarkan nama satu kata');
+select is((select f->>'aksi' from jsonb_array_elements(hrd_cari_freelance()) f where f->>'nama'='Ujina'),
+  'masuk','Registrasi Owner menyediakan aksi masuk');
+select is(hrd_daftar_freelance(pg_temp.formulir_utama())->'duplikat',
+  '["nomor_whatsapp","nomor_rekening"]'::jsonb,
+  'Registrasi Owner mempertahankan deteksi nomor yang sama');
+reset role;
+select is((select pelaku_daftar_id from hrd.freelance where nama='Ujina'),
+  'P106-owner','Pelaku Owner berasal dari sesi');
+select is((select outlet_daftar_id from hrd.freelance where nama='Ujina'),
+  '03','Outlet Owner berasal dari sesi');
+select is((select count(*) from hrd.freelance_shift s join hrd.freelance f on f.id=s.freelance_id
+  where f.nama='Ujina'),0::bigint,'Registrasi tidak otomatis mencatat shift');
+
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('p106-manager')::text,true);
+select throws_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama())$$,
+  '42501','AKSES_DITOLAK','Manager tertaut tidak dapat mendaftar');
+select throws_ok($$select hrd_catat_freelance('{}')$$,'42501','AKSES_DITOLAK','Manager tertaut tidak dapat mencatat');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select throws_ok($$select hrd_cari_freelance()$$,'42501','AKSES_DITOLAK','HRD tertaut tidak dapat mencari dari Outlet');
+select set_config('request.jwt.claim.sub',pg_temp.uid('finance')::text,true);
+select throws_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama())$$,
+  '42501','AKSES_DITOLAK','Finance tidak dapat mendaftar');
+select set_config('request.jwt.claim.sub',pg_temp.uid('p106-lepas')::text,true);
+select throws_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama())$$,
+  '42501','AKSES_DITOLAK','Owner tanpa tautan tidak dapat mendaftar');
+select set_config('request.jwt.claim.sub',pg_temp.uid('p106-ho')::text,true);
+select throws_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama())$$,
+  '42501','AKSES_DITOLAK','Owner HO tidak dapat mendaftar dari Outlet');
+select set_config('request.jwt.claim.sub',pg_temp.uid('p106-outlet-nonaktif')::text,true);
+select throws_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama())$$,
+  '42501','AKSES_DITOLAK','Owner Outlet nonaktif tidak dapat mendaftar');
+select set_config('request.jwt.claim.sub',pg_temp.uid('p106-akun-nonaktif')::text,true);
+select throws_ok($$select hrd_daftar_freelance(pg_temp.formulir_utama())$$,
+  '42501','AKSES_DITOLAK','Owner dengan akun nonaktif tidak dapat mendaftar');
 
 select * from finish();
 rollback;

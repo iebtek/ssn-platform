@@ -231,44 +231,70 @@ test("HRD tidak membuka halaman registri Crew", async ({ browser }, info) => {
   }
 });
 
-test("P105 · nama satu kata tersimpan lewat formulir Freelance", async ({ browser, registri }, info) => {
-  const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
-  try {
-    const page = await context.newPage();
-    const width = page.viewportSize()!.width;
-    await page.setViewportSize({ width, height: 720 });
-    await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
-    await kameraTiruan(page);
-    await page.goto(alamat);
-    await page.getByRole("button", { name: "Daftar freelance baru" }).click();
-    const nama = "Mononama" + registri.penyaring.toLowerCase();
-    await page.getByRole("textbox", { name: "Nama lengkap", exact: true }).fill(nama);
-    await page.getByRole("textbox", { name: "No. WhatsApp", exact: true }).fill(registri.waBaru);
-    await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
-    await page.getByRole("option", { name: "DANA", exact: true }).click();
-    await page.getByRole("textbox", { name: "No. rekening / e-wallet", exact: true }).fill(registri.rekeningBaru);
-    await page.getByRole("textbox", { name: "Atas nama", exact: true }).fill(nama);
-    const respons = page.waitForResponse("**/rest/v1/rpc/hrd_daftar_freelance");
-    await page.getByRole("button", { name: "Lanjut ke selfie" }).click();
-    const hasil = await respons;
-    expect(hasil.status()).toBe(200);
-    expect(await hasil.json()).toMatchObject({ nama });
-    await expect(page.getByRole("dialog").getByRole("heading", { name: new RegExp(nama, "i") })).toBeVisible();
-    await page.goto(alamat);
-    await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(nama);
-    const tabel = page.getByRole("table", { name: "Freelance", exact: true });
-    await expect(tabel.getByRole("cell", { name: nama, exact: true })).toBeVisible();
-    await expect(tabel.locator("tbody tr")).toHaveCount(1);
-    await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
-    if (process.env.P105_BUKTI && info.project.name.startsWith("chromium")) {
-      const folder = "docs/modul/hrd/qa-screenshot/p105";
-      await mkdir(folder, { recursive: true });
-      await page.screenshot({ path: folder + "/freelance-satu-kata-" + width + "-terang.png", animations: "disabled" });
+for (const peran of ["crew", "owner"] as const) {
+  test("P106 · " + peran + " mendaftarkan Freelance satu kata", async ({ browser, registri }, info) => {
+    const owner = peran === "owner" ? await sesiUji("qa-p106-owner-" + randomUUID(), "owner", true) : undefined;
+    const idOwner = owner ? "P106-" + owner.user.id.slice(0, 12) : undefined;
+    if (owner) sql(`insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+      values('${idOwner}','${owner.user.id}','${registri.outletId}','Owner Uji P106','Staff',true)`);
+    const context = await browser.newContext({
+      ...opsiContext(info), storageState: owner ? storageUji(owner) : registri.storageState,
+    });
+    try {
+      const page = await context.newPage();
+      const width = page.viewportSize()!.width;
+      await page.setViewportSize({ width, height: 720 });
+      await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+      await kameraTiruan(page);
+      await page.goto("/outlet/absen/");
+      await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
+      await page.getByRole("link", { name: "Freelance", exact: true }).click();
+      const tombol = page.getByRole("button", { name: "Daftar freelance baru", exact: true });
+      await expect(tombol).toBeEnabled();
+      await page.route("**/rest/v1/rpc/hrd_cari_freelance", (r) => r.fulfill({ json: [] }), { times: 1 });
+      await page.reload();
+      await expect(page.getByText("Belum ada freelance", { exact: true })).toBeVisible();
+      await expect(tombol).toHaveCount(2);
+      await tombol.last().click();
+      const nama = "Mononama" + registri.penyaring.toLowerCase();
+      await page.getByRole("textbox", { name: "Nama lengkap", exact: true }).fill(nama);
+      await page.getByRole("textbox", { name: "No. WhatsApp", exact: true }).fill(registri.waBaru);
+      await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
+      await page.getByRole("option", { name: "DANA", exact: true }).click();
+      await page.getByRole("textbox", { name: "No. rekening / e-wallet", exact: true }).fill(registri.rekeningBaru);
+      await page.getByRole("textbox", { name: "Atas nama", exact: true }).fill(nama);
+      const respons = page.waitForResponse("**/rest/v1/rpc/hrd_daftar_freelance");
+      await page.getByRole("button", { name: "Lanjut ke selfie" }).click();
+      const hasil = await respons;
+      expect(hasil.status()).toBe(200);
+      expect(await hasil.json()).toMatchObject({ nama });
+      await expect(page.getByRole("dialog").getByRole("heading", { name: new RegExp(nama, "i") })).toBeVisible();
+      const pelaku = owner ? owner.user.id : registri.akunId;
+      expect(sql(`select k.akun_id::text,f.outlet_daftar_id,count(s.id)
+        from hrd.freelance f join hrd.karyawan k on k.id=f.pelaku_daftar_id
+        left join hrd.freelance_shift s on s.freelance_id=f.id where f.nama='${nama}'
+        group by k.akun_id,f.outlet_daftar_id`)).toBe([pelaku, registri.outletId, 0].join("|"));
+      await page.goto(alamat);
+      await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(nama);
+      const tabel = page.getByRole("table", { name: "Freelance", exact: true });
+      await expect(tabel.getByRole("cell", { name: nama, exact: true })).toBeVisible();
+      await expect(tabel.locator("tbody tr")).toHaveCount(1);
+      await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
+      if (process.env.P106_BUKTI && info.project.name.startsWith("chromium")) {
+        const folder = process.env.P106_BUKTI;
+        await mkdir(folder, { recursive: true });
+        for (const tema of ["terang", "gelap"]) {
+          await page.evaluate((gelap) => document.documentElement.classList.toggle("dark", gelap), tema === "gelap");
+          await page.screenshot({ path: folder + "/freelance-" + peran + "-" + width + "-" + tema + ".png", animations: "disabled" });
+        }
+      }
+    } finally {
+      await context.close();
+      if (owner) sql(`delete from hrd.freelance where pelaku_daftar_id='${idOwner}';
+        delete from hrd.karyawan where id='${idOwner}'`);
     }
-  } finally {
-    await context.close();
-  }
-});
+  });
+}
 
 test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", async ({ browser, registri }, info) => {
   const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
@@ -738,7 +764,7 @@ test("P104 · Owner mencatat shift Freelance pada outlet tertaut", async ({ brow
     await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
     await page.getByRole("link", { name: "Freelance", exact: true }).click();
     await expect(page.getByRole("table", { name: "Freelance" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Daftar freelance baru", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Daftar freelance baru", exact: true })).toBeEnabled();
     const cari = page.getByRole("searchbox", { name: "Cari nama freelance" });
     const luar = sql(`select f.nama from hrd.freelance f join hrd.freelance_shift s on s.freelance_id=f.id
       where f.nama like '% ${registri.penyaring}' and s.outlet_id<>'${registri.outletId}' and s.pulang is null limit 1`);
