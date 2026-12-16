@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarCheck, Clock3, FilePenLine, LockKeyhole, Timer } from "lucide-react";
+import { FilePenLine, LockKeyhole } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
 import { formatNumber } from "@ssn/domain";
@@ -10,16 +10,16 @@ import { AksesKaryawanCrew } from "../akses-karyawan";
 import { Card } from "../../gaya/b/_ui/card";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
+import { KartuRingkasKehadiran } from "../../central-kitchen/_bersama/kartu-ringkas-kehadiran";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { IsiTabelKosong, judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { opsiBandingHari } from "../../../../../packages/domain/src/hrd/pengajuan";
-import { angkaHari, riwayatAbsen, type BarisAbsen, type KalenderAbsen } from "./data";
+import { ringkasBulanAbsen } from "../../../../../packages/domain/src/hrd/rekap-absen";
+import { angkaHari, riwayatAbsen, type BarisAbsen } from "./data";
 
 const judul = "Riwayat absen";
 const tanggalID = new Intl.DateTimeFormat("id-ID", { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" });
-const bulanPendek = new Intl.DateTimeFormat("id-ID", { month: "short", timeZone: "UTC" });
 const batasWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 const durasi = (menit: number) => formatNumber(Math.floor(menit / 60)) + " j " + formatNumber(menit % 60) + " m";
 const labelTanggal = (tanggal: string) => tanggalID.format(new Date(tanggal + "T00:00:00Z"));
@@ -65,49 +65,6 @@ function AksiBanding({ baris, hariIni }: { baris: BarisAbsen; hariIni: string })
     tindakan={[{ nama: "Banding", ikon: FilePenLine, href: "/outlet/banding/?" + query }]} />;
 }
 
-function keteranganPeriode({ bulan, hari_ini }: KalenderAbsen) {
-  const akhir = new Date(bulan + "-01T00:00:00Z");
-  akhir.setUTCMonth(akhir.getUTCMonth() + 1, 0);
-  const hariAkhir = hari_ini.startsWith(bulan) ? Number(hari_ini.slice(-2)) : akhir.getUTCDate();
-  return "periode 1–" + hariAkhir + " " + bulanPendek.format(akhir);
-}
-
-function Ringkasan({ daftar, kalender, memuat }: {
-  daftar: { baris: BarisAbsen; angka: AngkaHari }[];
-  kalender?: KalenderAbsen;
-  memuat: boolean;
-}) {
-  const total = daftar.reduce((r, { angka: { hitungan } }) => {
-    if (!hitungan?.hadir) return r;
-    r.hadir++;
-    if (hitungan.menitTelat > 0) r.telat++;
-    r.menitTelat += hitungan.menitTelat;
-    r.hariLembur += hitungan.hariLembur;
-    r.menitLembur += hitungan.menitLembur;
-    r.menitDihitung += hitungan.jamDihitung * 60;
-    return r;
-  }, { hadir: 0, telat: 0, menitTelat: 0, hariLembur: 0, menitLembur: 0, menitDihitung: 0 });
-  const lemburHari = total.hariLembur > 0 || !daftar.some(({ baris }) => baris.jam?.mode_lembur === "per_jam");
-  // Kalender dari server sudah diurutkan dari tanggal terbaru.
-  const lemburTerakhir = daftar.find(({ angka: { hitungan } }) => hitungan?.hariLembur || hitungan?.menitLembur)?.baris;
-  const keteranganLembur = [
-    lemburTerakhir && labelTanggal(lemburTerakhir.tanggal),
-    lemburHari && total.menitLembur > 0 && formatNumber(total.menitLembur) + " mnt CK",
-  ].filter(Boolean).join(" · ");
-  const metrik = [
-    { judul: "Hadir", ikon: CalendarCheck, nilai: total.hadir, satuan: "hari",
-      keterangan: kalender && keteranganPeriode(kalender) },
-    { judul: "Telat", ikon: Clock3, nilai: total.telat, satuan: "kali", keterangan: formatNumber(total.menitTelat) + " mnt seluruhnya" },
-    { judul: "Lembur", ikon: Timer, nilai: lemburHari ? total.hariLembur : total.menitLembur, satuan: lemburHari ? "hari" : "mnt",
-      keterangan: keteranganLembur },
-    { judul: "Total jam", ikon: Clock3, nilai: Math.round(total.menitDihitung), satuan: "", formatNilai: durasi, keterangan: "yang sudah dihitung" },
-  ];
-  return <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 [&>*:last-child]:col-span-2" aria-label="Ringkasan absensi">
-    {metrik.map(({ judul, ikon: Ikon, keterangan, ...isi }) => <KartuRingkasHariIni key={judul} kunci={"riwayat-absen:" + judul}
-      judul={judul} ikon={<Ikon />} memuat={memuat} diam segmen={[]} keterangan={isi.nilai > 0 ? keterangan : undefined} {...isi} />)}
-  </div>;
-}
-
 function Riwayat() {
   const query = useSearchParams();
   const parameterBulan = query.get("bulan") ?? "";
@@ -130,13 +87,18 @@ function Riwayat() {
   const bulanTersedia = kalender?.pilihan_bulan ?? pilihanBulan;
   const pilihan = bulan || kalender?.bulan || bulanTersedia[0];
   const daftar = (kalender?.baris ?? []).map((baris) => ({ baris, angka: angkaHari(baris) }));
+  // Riwayat masih mengirim penolakan lama beserta banding yang mengesahkannya.
+  const hariRekap = daftar.map(({ baris, angka }) => baris.penolakan && angka.penolakan
+    ? { ...baris, penolakan: null, perlu_dicek: false }
+    : baris);
+  const total = ringkasBulanAbsen(hariRekap, kalender?.bulan ?? "", kalender?.hari_ini ?? "");
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
     {nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) && <PesanInduk>Banding terkirim · {nomor}</PesanInduk>}
     {data.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
       judul="Riwayat absen tidak tersedia"
       catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Riwayat absen di halaman ini hanya untuk tim Outlet dan Central Kitchen." /></Card> : <>
-    <Ringkasan daftar={daftar} kalender={kalender} memuat={data.menyegarkan && !kalender} />
+    <KartuRingkasKehadiran total={total} memuat={data.menyegarkan && !kalender} />
     <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual"]} kolomAngka={["Jam aktual"]}
       kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini.",
         reset: !!bulan && bulan !== bulanTersedia[0] && (() => { setBulan(""); setPage(1); }) }}

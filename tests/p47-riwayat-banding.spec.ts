@@ -129,13 +129,12 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(tabel.getByText("Alpa", { exact: true })).toHaveCount(0);
     await expect(tabel.getByText("Apron")).toHaveCount(0);
     await expect(navigasi).toBeVisible();
-    const hadir = page.getByRole("region", { name: "Hadir" });
-    const lembur = page.getByRole("region", { name: "Lembur" });
-    await expect(hadir.getByText("periode 1–29 Des", { exact: true })).toBeVisible();
+    const kartu = page.getByRole("region", { name: "Ringkasan rekap absen" });
+    const hadir = kartu.getByRole("region", { name: "Hadir" });
     await expect(hadir).toContainText("2 hari");
-    await expect(lembur.getByText("Jum, 25 Des", { exact: true })).toBeVisible();
-    await expect(lembur).not.toContainText("mnt CK");
-    await expect(page.getByRole("region", { name: "Total jam" })).toContainText("24 j 0 m");
+    await expect(kartu.getByRole("region", { name: "Total jam" })).toContainText("24 j 0 m");
+    await expect(kartu).not.toContainText("Lembur");
+    await expect(tabel.getByRole("row", { name: /25 Des.*Lembur/ })).toBeVisible();
     const ukuran = await tabel.locator("..").evaluate((el) => ({ luar: el.clientWidth, isi: el.scrollWidth }));
     if (page.viewportSize()!.width === 360) expect(ukuran.isi).toBeGreaterThan(ukuran.luar);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
@@ -147,9 +146,9 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(tabel.getByLabel("Lewat batas banding")).toBeVisible();
     await expect(navigasi).toHaveCount(0);
     await expect(tabel.getByRole("link", { name: /Banding/ })).toHaveCount(0);
-    await expect(hadir.getByText("periode 1–30 Nov", { exact: true })).toBeVisible();
-    await expect(lembur.getByText("Sab, 28 Nov · 40 mnt CK", { exact: true })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Telat" })).toHaveText("Telat0 kali");
+    await expect(hadir).toContainText("2 hari");
+    await expect(kartu).toContainText(/Telat\s*0 kali/);
+    await expect(tabel.getByRole("row", { name: /28 Nov.*Lembur/ })).toBeVisible();
     await foto(page, "riwayat-lewat-batas");
 
     await page.getByRole("button", { name: "Periode" }).click();
@@ -180,6 +179,72 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
   }
 });
 
+for (const jumlah of [25, 26, 117]) {
+  test(`P105 · kartu kehadiran dan pagination Riwayat absen untuk ${jumlah} baris`, async ({ browser }, info) => {
+    const konteks = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
+    try {
+      const page = await konteks.newPage();
+      const lebar = page.viewportSize()!.width;
+      await page.setViewportSize({ width: lebar, height: 720 });
+      await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+      const baris = Array.from({ length: jumlah }, (_, i): BarisAbsen => ({
+        ...dasar, tanggal: new Date(Date.UTC(2026, 11, 31 - i)).toISOString().slice(0, 10),
+        jadwal: "libur",
+      }));
+      Object.assign(baris[0], { jadwal: "masuk", masuk: "09:45", pulang: "21:45", lembur: true });
+      Object.assign(baris[1], { jadwal: "masuk", masuk: "09:51", pulang: "21:45" });
+      Object.assign(baris[2], { jadwal: "masuk", bagian_kosong: "keduanya" });
+      Object.assign(baris[3], { jadwal: "masuk", izin_hari: "pribadi" });
+      Object.assign(baris[4], { jadwal: "masuk", izin_hari: "sakit" });
+      Object.assign(baris[5], { jadwal: "masuk", masuk: "09:45", pulang: "21:45", perlu_dicek: true,
+        penolakan: "foto_ditolak", banding: [
+          { id: "p105-banding", nomor, status: "Disetujui", rincian: "penolakan_absen", tf2: false },
+        ],
+      });
+      const kalender = { bulan: "2026-12", hari_ini: "2026-12-31", pilihan_bulan: ["2026-12"], baris };
+      await rpc(page, "hrd_riwayat_absen", kalender);
+      await page.goto("/outlet/riwayat-absen/");
+      const kartu = page.getByRole("region", { name: "Ringkasan rekap absen", exact: true });
+      const tabel = page.getByRole("table", { name: "Riwayat absen", exact: true });
+      const barisTabel = tabel.locator("tbody tr");
+      const pagination = page.getByRole("navigation", { name: "Pagination tabel", exact: true });
+      await expect(kartu.getByRole("region", { name: "Hadir" })).toContainText("3 hari");
+      await expect(kartu.getByRole("region", { name: "Total jam" })).toContainText("36 j 0 m");
+      await expect(kartu).toContainText(/2 tepat waktu.*Telat\s*1 kali · 6 mnt/);
+      for (const status of ["Alpa", "Izin", "Sakit"]) {
+        await expect(kartu.locator("dl div").filter({ has: kartu.getByText(status, { exact: true }) })
+          .locator("dd")).toHaveText("1");
+      }
+      await expect(kartu).not.toContainText("Lembur");
+      await expect(tabel.getByText("Lembur", { exact: true })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Periode", exact: true })).toContainText("Desember 2026");
+      await expect(barisTabel).toHaveCount(25);
+      if (jumlah === 25) await expect(pagination).toHaveCount(0);
+      else await expect(pagination).toContainText("1 dari " + Math.ceil(jumlah / 25));
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+      if (lebar === 360) {
+        expect(await tabel.locator("..").evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
+      }
+
+      if (process.env.P105_BUKTI && info.project.name.startsWith("chromium")) {
+        const folder = "docs/modul/hrd/qa-screenshot/p105";
+        await mkdir(folder, { recursive: true });
+        for (const tema of ["terang", "gelap"]) {
+          await page.evaluate((gelap) => document.documentElement.classList.toggle("dark", gelap), tema === "gelap");
+          await page.screenshot({ path: `${folder}/riwayat-${jumlah}-${lebar}-${tema}.png`, animations: "disabled" });
+        }
+      }
+      if (jumlah > 25) {
+        await pagination.getByRole("button", { name: "Halaman terakhir", exact: true }).click();
+        await expect(barisTabel).toHaveCount(jumlah % 25);
+        await expect(kartu.getByRole("region", { name: "Hadir" })).toContainText("3 hari");
+      }
+    } finally {
+      await konteks.close();
+    }
+  });
+}
+
 test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, info) => {
   const crew = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
   const inventory = await browser.newContext({ ...info.project.use, storageState: await storagePeran("inventory") });
@@ -200,9 +265,11 @@ test("P47 tepi daftar Riwayat absen mengikuti Supplier", async ({ browser }, inf
       const [t, h, f] = await Promise.all([tabel.boundingBox(), heading.boundingBox(), filter.boundingBox()]);
       return { tabel: t!.x - h!.x, filter: f!.x - h!.x };
     }
-    await expect(riwayat.getByRole("region", { name: "Hadir" })).toHaveText("Hadir0 hari");
-    await expect(riwayat.getByRole("region", { name: "Lembur" })).toHaveText("Lembur0 hari");
-    await expect(riwayat.getByRole("region", { name: "Total jam" })).not.toContainText("yang sudah dihitung");
+    const kartu = riwayat.getByRole("region", { name: "Ringkasan rekap absen" });
+    await expect(kartu).toBeVisible();
+    await expect(kartu).toContainText("Hadir");
+    await expect(kartu).toContainText("Total jam");
+    await expect(kartu).not.toContainText("Lembur");
     await expect(riwayat.getByRole("region", { name: "Pelanggaran atribut" })).toHaveCount(0);
     await expect(riwayat.getByRole("columnheader", { name: "Atribut" })).toHaveCount(0);
     const [layarRiwayat, layarSupplier] = await Promise.all([posisi(riwayat, "Riwayat absen"), posisi(supplier, "Supplier")]);
