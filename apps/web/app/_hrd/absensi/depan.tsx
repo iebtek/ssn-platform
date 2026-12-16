@@ -22,6 +22,7 @@ import { useAntreanAbsen } from "./use-antrean";
 
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
+import { DialogKonfirmasi } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 
 type Tahap = "depan" | "teman" | "kamera" | "izin" | "ringkasan" | "hasil";
 
@@ -234,6 +235,8 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
   data: HariAbsen; waktu: number; online: boolean; antrean: KirimanAbsen[]; sibuk: boolean;
   mulai: (jenis: JenisAbsen) => void;
 }) {
+  const [konfirmasiLibur, setKonfirmasiLibur] = useState(false);
+  const tombol = useRef<HTMLButtonElement>(null);
   const tanggal = online ? data.tanggal : tanggalWibAbsen.format(waktu);
   const antreanHariIni = antrean.filter((item) => item.subjek_id === data.id && !item.ditolak &&
     tanggalWibAbsen.format(item.waktuHP) === tanggal);
@@ -245,22 +248,30 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
   const jadwal = data.jam_kerja;
   const tertahan = jenis === "pulang" && data.pengumuman > 0;
   const Ikon = jenis === "masuk" ? ClockArrowUp : ClockArrowDown;
-  const jamKerja = jadwal ? jamJadwal(jadwal.jam_masuk) + " – " + jamJadwal(jadwal.jam_pulang) : "Belum diatur";
+  const libur = data.libur && tanggal === data.tanggal;
+  const jamKerja = libur ? "Libur hari ini" : jadwal ? jamJadwal(jadwal.jam_masuk) + " – " + jamJadwal(jadwal.jam_pulang) : "Belum diatur";
   const status = pulang ? <Status nilai="Pulang tercatat" varian="Selesai" />
     : pulangTertunda ? <Status nilai="Pulang tertunda" varian="Menunggu" />
     : masuk ? <Status nilai={"Masuk " + jamTampil(masuk)} varian="Berjalan" />
     : masukTertunda ? <Status nilai="Masuk tertunda" varian="Menunggu" />
     : <Status nilai="Belum absen" varian="Belum dicatat" />;
-  return <KartuRingkasHariIni kunci="jam-kerja-crew" judul="Jam kerja hari ini" ikon={<Clock aria-hidden />}
+  return <><KartuRingkasHariIni kunci="jam-kerja-crew" judul="Jam kerja hari ini" ikon={<Clock aria-hidden />}
     nilai={0} formatNilai={() => jamKerja} satuan="" segmen={[]}
     selaluTerbuka aksi={jenis && <div className="grid gap-1.5">
-      <Button data-utama size="lg" className="min-h-11" onClick={() => mulai(jenis)}
+      <Button ref={tombol} data-utama size="lg" className="min-h-11"
+        onClick={() => { if (jenis === "masuk" && libur) setKonfirmasiLibur(true); else mulai(jenis); }}
         disabled={!jadwal || sibuk || tertahan}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>
       {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
+      {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Tetap absen akan ditandai Perlu dicek</p>}
     </div>}>
     <div className="grid gap-2">
       <div>{status}</div>
-      {jadwal && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
+      {jadwal && !libur && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
     </div>
-  </KartuRingkasHariIni>;
+  </KartuRingkasHariIni>
+  <DialogKonfirmasi open={konfirmasiLibur} judul="Jadwalmu libur, tetap absen?"
+    deskripsi="Akan ditandai Perlu dicek" labelAksi="Tetap absen"
+    tutup={() => setKonfirmasiLibur(false)} fokusKembali={() => tombol.current?.focus()}
+    konfirmasi={() => { setKonfirmasiLibur(false); mulai("masuk"); }} />
+  </>;
 }
