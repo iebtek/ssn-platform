@@ -6,7 +6,7 @@ import { storagePeran } from "./local-auth.mjs";
 import { contohPagination } from "./p21f-fixture-pagination";
 import { sqlP40 } from "./p40-wallet-db";
 
-const alamat = "/head-office/pengaturan-gaji/";
+const alamat = "/head-office/komponen-gaji/?tab=tarif-gaji";
 const periode = "2026-12-01";
 const namaCK = "Staf CK Uji";
 const namaSPV = "SPV Outlet Uji";
