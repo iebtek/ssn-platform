@@ -89,6 +89,7 @@ async function ujiTab(idB, akhir, pesan) {
     const awalA = JSON.parse(await a.jalan(salin("A") + "; " + baca));
     const awalRencana = awalA.pembagian[kunci];
     assert.deepEqual(awalA, awalB);
+    assert.equal(auditAwalKedua.length, 1, "Riwayat karyawan kedua harus tepat satu sebelum konflik.");
     const berhasil = JSON.parse(await a.jalan(simpan(perubahan(pertama, awalA, akhir.nominal, akhir.catatan), akhir.total,
       { [pertama]: akhir.nominal }, awalRencana.revisi)));
     const upayaB = b.jalan(simpan(perubahan(idB, awalB, 9900, "Catatan tab B"), 9900,
