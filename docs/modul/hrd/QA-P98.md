@@ -136,3 +136,19 @@ Migrasi menghitung rute efektif sekali per tanggal tugas, rute lanjutan sekali p
 Kolom pertama berjudul **Dokumen** pada Ambil barang (Catat) dan Riwayat ambil barang (Pantau). Tes tiga aksi memeriksa urutan Dokumen lalu Status dan jarak label Terlewat ke kolom Aksi. Skenario pagination 25, 26, dan 117 tugas juga menguji popover tanggal asal di HP dan jarak Status ke Aksi. Bukti terbaru [HP 360](qa-screenshot/p98/ambil-pagination-25-360.png) dan [laptop 1280 × 720](qa-screenshot/p98/ambil-pagination-25-1280.png).
 
 Playwright P98/P99 lulus 69/69 setelah merge P101 di Chrome 360, Chrome 1280, dan WebKit 360. Typecheck, lint, unit, dan build lulus. Lint mencatat tiga peringatan lama.
+
+### Bukti pagination Catat dan Pantau · P98 / #414
+
+Tes [p98-pagination-bukti.spec.ts](../../../tests/p98-pagination-bukti.spec.ts) memakai sesi peramban sintetis dan mencegat semua permintaan Supabase. Matriks mencakup Catat dan Pantau, Owner dan Logistik, serta 25, 26, dan 117 PO pada Chrome 1280 × 720, Chrome 360 × 720, dan WebKit 360 × 720.
+
+| PO sintetis | Ukuran 25 | Setelah memilih 50 | Halaman terakhir |
+| --- | --- | --- | --- |
+| 25 | 25 baris, tanpa pagination | Pemilih tidak tampil | 25 baris, berakhir di PO-UJI-000025 |
+| 26 | 25 baris, 1 dari 2 | 26 baris, 1 dari 1 | 1 baris pada ukuran 25. Ukuran 50 memuat 26 baris. Keduanya berakhir di PO-UJI-000026 |
+| 117 | 25 baris, 1 dari 5 | 50 baris, 1 dari 3 | 17 baris pada kedua ukuran, berakhir di PO-UJI-000117 |
+
+- Pada 26 dan 117 PO, pemilih dan empat tombol utuh terhadap viewport dan semua wadah pemotong sejak layar dibuka, dengan posisi gulir masih nol. Kontrol tetap utuh setelah gulir mentok, saat pemilih dibuka, setelah ukuran berubah, dan di halaman terakhir. Keempat opsi ukuran terlihat. Jarak bawah pagination **16 px** di semua tahap. Pemeriksaan titik tengah membuktikan tombol aktif dapat dijangkau.
+- Tes menggulir tabel dan wadah halaman secara eksplisit sampai mentok, tanpa `scrollIntoViewIfNeeded`. Baris terakhir terlihat di kedua tab dan tetap berada di atas pagination. Pada 25 PO, baris terakhir terlihat tetapi bingkai tabel berakhir tepat di dasar wadah yang terlihat (**0 px**). Ini juga terjadi pada build pembanding sebelum P98, `40710375`, untuk Catat dan Pantau milik Owner pada Chrome 360 dan 1280. Dengan 117 PO, pembanding punya jarak pagination 16 px dan baris terakhir tetap terjangkau.
+- Bukti lokal [tangkapan kedua tab dan kedua peran](qa-screenshot/p98/pagination-414/) · [jumlah baris dan batas wadah](qa-screenshot/p98/pagination-414/ukuran.csv) · [koordinat tiap kontrol](qa-screenshot/p98/pagination-414/kontrol.csv). Contoh [Catat Logistik, baris ke-50 di HP](qa-screenshot/p98/pagination-414/pagination-catat-logistik-117-chromium-360-ukuran-50-mentok.png) dan [Pantau Owner, pemilih terbuka di HP](qa-screenshot/p98/pagination-414/pagination-pantau-owner-117-chromium-360-pemilih-terbuka.png). Reproduksi 25 baris [Catat pembanding](qa-screenshot/p98/pagination-414/banding-40710375-pagination-catat-owner-25-chromium-360-mentok.png) dan [Pantau pembanding](qa-screenshot/p98/pagination-414/banding-40710375-pagination-pantau-owner-25-chromium-1280-mentok.png).
+
+Playwright lulus **36/36** pada matriks utama dan **8/8** pada pembanding. Typecheck, lint, tes unit, dan build lulus. Lint mencatat tiga peringatan lama. Pemeriksaan ini memakai fixture peramban dan mencakup posisi serta interaksi pagination.
