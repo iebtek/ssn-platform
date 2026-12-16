@@ -17,7 +17,7 @@ import { jarakMeterLogistik } from "../../../../../packages/domain/src/logistik"
 import { GalatAbsen, bacaHariAbsen, jamJadwal, jamTampil, labelAbsen, namaOutletAbsen, tanggalWibAbsen, type HariAbsen, type HasilAbsen, type KirimanAbsen, type PosisiAbsen } from "./data";
 import { bacaPosisiAbsen, IzinKameraAbsen, KameraAbsen } from "./kamera";
 import { AbsenTercatat, RingkasanAbsen, type IsianAbsen, type SubjekAbsen } from "./ringkasan";
-import { DaftarTemanAbsen, LangkahTeman } from "./teman";
+import { DaftarTemanAbsen, DialogPengumumanPulang, LangkahTeman } from "./teman";
 import { useAntreanAbsen } from "./use-antrean";
 
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
@@ -46,7 +46,8 @@ export function LayarAbsen({ periksaHO, bolehWakil, beranda }: {
   const [jamHp, setJamHp] = useState(0);
   const permintaanGps = useRef(0);
   const tanggalDiminta = useRef("");
-  const antre = useAntreanAbsen(akun, data?.pengumuman ?? 0, (tercatat) => {
+  // Kirim ulang ke server agar pemeriksaan berlaku untuk subjek tiap kiriman.
+  const antre = useAntreanAbsen(akun, 0, (tercatat) => {
     setHasil(tercatat);
     setTahap((lama) => lama === "depan" || lama === "hasil" ? "hasil" : lama);
     muat.segarkan();
@@ -236,6 +237,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
   mulai: (jenis: JenisAbsen) => void;
 }) {
   const [konfirmasiLibur, setKonfirmasiLibur] = useState(false);
+  const [konfirmasiPengumuman, setKonfirmasiPengumuman] = useState(false);
   const tombol = useRef<HTMLButtonElement>(null);
   const tanggal = online ? data.tanggal : tanggalWibAbsen.format(waktu);
   const antreanHariIni = antrean.filter((item) => item.subjek_id === data.id && !item.ditolak &&
@@ -246,7 +248,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
   const pulangTertunda = antreanHariIni.some((item) => item.jenis === "pulang");
   const jenis = aksiAbsen(!!masuk || masukTertunda, !!pulang || pulangTertunda);
   const jadwal = data.jam_kerja;
-  const tertahan = jenis === "pulang" && data.pengumuman > 0;
+  const tertahan = jenis === "pulang" ? data.tahan_pulang : null;
   const Ikon = jenis === "masuk" ? ClockArrowUp : ClockArrowDown;
   const libur = data.libur && tanggal === data.tanggal;
   const jamKerja = libur ? "Libur hari ini" : jadwal ? jamJadwal(jadwal.jam_masuk) + " – " + jamJadwal(jadwal.jam_pulang) : "Belum diatur";
@@ -259,8 +261,12 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
     nilai={0} formatNilai={() => jamKerja} satuan="" segmen={[]}
     selaluTerbuka aksi={jenis && <div className="grid gap-1.5">
       <Button ref={tombol} data-utama size="lg" className="min-h-11"
-        onClick={() => { if (jenis === "masuk" && libur) setKonfirmasiLibur(true); else mulai(jenis); }}
-        disabled={!jadwal || sibuk || tertahan}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>
+        onClick={() => {
+          if (jenis === "masuk" && libur) setKonfirmasiLibur(true);
+          else if (tertahan) setKonfirmasiPengumuman(true);
+          else mulai(jenis);
+        }}
+        disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>
       {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
       {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Tetap absen akan ditandai Perlu dicek</p>}
     </div>}>
@@ -273,5 +279,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
     deskripsi="Akan ditandai Perlu dicek" labelAksi="Tetap absen"
     tutup={() => setKonfirmasiLibur(false)} fokusKembali={() => tombol.current?.focus()}
     konfirmasi={() => { setKonfirmasiLibur(false); mulai("masuk"); }} />
+  {konfirmasiPengumuman && tertahan && <DialogPengumumanPulang pengumuman={tertahan}
+    tutup={() => setKonfirmasiPengumuman(false)} fokusKembali={() => tombol.current?.focus()} />}
   </>;
 }

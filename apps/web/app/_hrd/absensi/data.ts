@@ -3,7 +3,10 @@ import { cekGalatKantorPusat } from "../../outlet/akses-absensi";
 import type { AlasanCepat, JenisAbsen, StatusLokasi } from "../../../../../packages/domain/src/hrd/absensi";
 
 export type PosisiAbsen = { lintang: number; bujur: number; akurasi: number };
-export type TemanAbsen = { id: string; nama: string; jabatan: string; jenis: JenisAbsen };
+export type PengumumanTahan = { jumlah: number; judul: string; id?: string };
+export type TemanAbsen = {
+  id: string; nama: string; jabatan: string; jenis: JenisAbsen; tahan_pulang?: PengumumanTahan | null;
+};
 export type JamKerja = { jam_masuk: string; jam_pulang: string; batas_pulang_cepat_menit: number };
 export type HariAbsen = {
   sekarang: string;
@@ -15,7 +18,9 @@ export type HariAbsen = {
   jam_kerja: JamKerja | null;
   libur?: boolean;
   titik: { lintang: number; bujur: number; radius_meter: number } | null;
+  // Pemakai lama membaca angka ini sebagai penahanan oleh pelaku. Aturan itu sudah pensiun.
   pengumuman: number;
+  tahan_pulang?: PengumumanTahan | null;
   masuk: string | null;
   pulang: string | null;
   teman: TemanAbsen[];
@@ -49,7 +54,7 @@ export async function bacaHariAbsen(periksaHO = false): Promise<HariAbsen> {
   const { data, error } = await db().rpc("hrd_absen_hari");
   await cekGalatKantorPusat(error, periksaHO);
   if (error) throw new GalatAbsen("Data absen belum bisa dibuka.", error.code);
-  return data as unknown as HariAbsen;
+  return { ...(data as unknown as HariAbsen), pengumuman: 0 };
 }
 
 export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<HasilAbsen> {

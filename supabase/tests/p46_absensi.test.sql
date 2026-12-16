@@ -70,10 +70,19 @@ reset role;
 insert into hrd.broadcast(id,judul,isi,wajib,pengirim_peran,target,batas)
 values (md5('p46-wajib')::uuid,'Pengumuman uji','Isi pengumuman uji',true,'hrd','semua',(statement_timestamp() at time zone 'Asia/Jakarta')::date);
 insert into hrd.broadcast_penerima(broadcast_id,karyawan_id)
-values (md5('p46-wajib')::uuid,'P46-crew');
+values (md5('p46-wajib')::uuid,'P46-crew'),(md5('p46-wajib')::uuid,'P46-teman');
 set local role authenticated;
 select throws_ok($$select hrd_catat_absen(pg_temp.absen(3,'teman','pulang','21:45','{"alasan_wakil":"Perangkat rusak"}'))$$,
-  'P4601','Konfirmasi pengumuman wajib sebelum absen pulang.','Wajib konfirmasi berlaku pada pelaku yang mewakili');
+  'P4601','Teman belum mengonfirmasi pengumuman wajib melalui akunnya.','Pulang wakil ditahan jika subjek belum konfirmasi');
+select throws_ok($$select hrd_catat_absen(pg_temp.absen(3,'crew','pulang','21:45'))$$,
+  'P4601','Konfirmasi pengumuman wajib sebelum absen pulang.','Pulang sendiri ditahan jika belum konfirmasi');
+reset role;
+update hrd.broadcast_penerima set dikonfirmasi=now()
+where broadcast_id=md5('p46-wajib')::uuid and karyawan_id='P46-teman';
+set local role authenticated;
+select is(hrd_catat_absen(pg_temp.absen(4,'teman','pulang','21:00',
+  '{"alasan_wakil":"Perangkat rusak","sebab_cepat":"Sakit"}'))->>'jenis','pulang',
+  'Pulang wakil boleh saat teman sudah konfirmasi walau pelaku belum');
 reset role;
 update hrd.broadcast_penerima set dikonfirmasi=now() where broadcast_id=md5('p46-wajib')::uuid;
 set local role authenticated;
@@ -81,8 +90,6 @@ select throws_ok($$select hrd_catat_absen(pg_temp.absen(3,'crew','pulang','21:44
   'P4603','Pilih Sakit atau Izin. Untuk Izin, isi alasan minimal 3 karakter.','Pulang cepat Izin wajib alasan');
 select is(hrd_catat_absen(pg_temp.absen(3,'crew','pulang','21:45'))->>'jenis',
   'pulang','Tepat pada batas 30 menit tidak butuh alasan');
-select is(hrd_catat_absen(pg_temp.absen(4,'teman','pulang','21:00',
-  '{"alasan_wakil":"Perangkat rusak","sebab_cepat":"Sakit"}'))->>'jenis','pulang','Sakit cukup pilih jenis');
 
 select set_config('request.jwt.claim.sub',pg_temp.uid('ck')::text,true);
 select is(hrd_absen_hari()->'jam_kerja'->>'batas_pulang_cepat_menit','0','CK membaca ambang 0 menit');
