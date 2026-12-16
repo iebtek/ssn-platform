@@ -7,6 +7,14 @@
 - Tim hari ini hanya membaca outlet dari akun tertaut melalui pemeriksaan P97. Data berisi nama panggilan, status, dan jam. Jika nama panggilan kosong, gunakan kata pertama nama. Telat dihitung dari menit masuk WIB, toleransi outlet, dan izin masuk sebagian yang disetujui.
 - Avatar dan garis waktu merupakan pengecualian khusus Beranda dari PM. Keduanya tercatat sebagai **DRAF untuk review** di Design hub. Keadaan kosong memakai IsiTabelKosong. Pengajuan terbaru mengikuti urutan waktu kirim dari RPC dan ditampilkan tiga baris.
 
+## Urutan migrasi
+
+1. `20261221010600_hrd_absen_hari_libur.sql`
+2. `20261221010601_hrd_tahan_pulang_subjek.sql`
+3. `20261221010602_hrd_tim_hari_ini.sql`
+
+Nomor disesuaikan agar P104 diterapkan setelah P98 dan P105. Isi ketiga berkas SQL identik dengan versi sebelumnya.
+
 ## Rujukan menu yang diperiksa
 
 - Pendaftaran layar `/outlet/absen/` tetap dipakai penjaga akses. Daftar sidebar dan pencarian menu memuat Riwayat absen dan Jadwal. Tautan Absen tim membuka Pilih teman dan mendukung dibuka di tab lain.
