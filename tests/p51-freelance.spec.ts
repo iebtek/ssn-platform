@@ -231,6 +231,45 @@ test("HRD tidak membuka halaman registri Crew", async ({ browser }, info) => {
   }
 });
 
+test("P105 · nama satu kata tersimpan lewat formulir Freelance", async ({ browser, registri }, info) => {
+  const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
+  try {
+    const page = await context.newPage();
+    const width = page.viewportSize()!.width;
+    await page.setViewportSize({ width, height: 720 });
+    await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+    await kameraTiruan(page);
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Daftar freelance baru" }).click();
+    const nama = "Mononama" + registri.penyaring.toLowerCase();
+    await page.getByRole("textbox", { name: "Nama lengkap", exact: true }).fill(nama);
+    await page.getByRole("textbox", { name: "No. WhatsApp", exact: true }).fill(registri.waBaru);
+    await page.getByRole("combobox", { name: "Bank / e-wallet", exact: true }).click();
+    await page.getByRole("option", { name: "DANA", exact: true }).click();
+    await page.getByRole("textbox", { name: "No. rekening / e-wallet", exact: true }).fill(registri.rekeningBaru);
+    await page.getByRole("textbox", { name: "Atas nama", exact: true }).fill(nama);
+    const respons = page.waitForResponse("**/rest/v1/rpc/hrd_daftar_freelance");
+    await page.getByRole("button", { name: "Lanjut ke selfie" }).click();
+    const hasil = await respons;
+    expect(hasil.status()).toBe(200);
+    expect(await hasil.json()).toMatchObject({ nama });
+    await expect(page.getByRole("dialog").getByRole("heading", { name: new RegExp(nama, "i") })).toBeVisible();
+    await page.goto(alamat);
+    await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(nama);
+    const tabel = page.getByRole("table", { name: "Freelance", exact: true });
+    await expect(tabel.getByRole("cell", { name: nama, exact: true })).toBeVisible();
+    await expect(tabel.locator("tbody tr")).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
+    if (process.env.P105_BUKTI && info.project.name.startsWith("chromium")) {
+      const folder = "docs/modul/hrd/qa-screenshot/p105";
+      await mkdir(folder, { recursive: true });
+      await page.screenshot({ path: folder + "/freelance-satu-kata-" + width + "-terang.png", animations: "disabled" });
+    }
+  } finally {
+    await context.close();
+  }
+});
+
 test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", async ({ browser, registri }, info) => {
   const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
   try {
