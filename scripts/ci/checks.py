@@ -20,6 +20,13 @@ PENGAJUAN = ("p35-", "p37-")
 MAINTENANCE = ("p36-",)
 CHECKPOINT = ("p38-", "p42-")
 WALLET = ("p14c-", "p37-wallet", "p40-", "p44-")
+WALLET_EDGE = (
+    "p14c-3-kirim-wallet.spec.ts", "p14c-5-label-wallet.spec.ts", "p37-wallet.spec.ts",
+    "p40-kompensasi-wallet.spec.ts", "p44-wallet-hapus.spec.ts", "p57-wallet.spec.ts",
+    "p58-transfer.spec.ts",
+)
+FOLDER_WALLET_EDGE = "supabase/functions/wallet-kirim/"
+WALLET_TIRUAN = "scripts/finance/wallet-tiruan.mjs"
 ACUAN = ("p8a-", "p11c-", "p9k-", "p9m-acuan", "p9o-")
 PRODUKSI = ("p8b-", "p11d-", "p11l-", "p12a-", "p13c-", "p9m-log", "p9v-", "p9y-")
 PENJUALAN = ("p8f-", "p11e-", "p12f-")
@@ -155,6 +162,8 @@ def pola_spec(path):
         return TES_SQL.get(nama, (nomor[1] + "-",) if nomor else ())
     if re.fullmatch(r"tests/[^/]+\.spec\.ts", path):
         return (path.removeprefix("tests/"),)
+    if path == WALLET_TIRUAN or path.startswith(FOLDER_WALLET_EDGE):
+        return WALLET_EDGE
     if "/_bersama/" in path:
         return ()
     for folder, awalan in AREA.items():
@@ -212,6 +221,9 @@ def select(ref, before=None):
         db |= shared or path.startswith(("supabase/", "scripts/ck/", "scripts/data-contoh/"))
         web |= shared or path.startswith(("apps/web/", "packages/", "tests/", "supabase/migrations/")) or path in {
             ".env.example", "turbo.json", "tsconfig.base.json", "playwright.config.ts", "wrangler.jsonc",
+        }
+        web |= path.startswith(FOLDER_WALLET_EDGE) or path in {
+            WALLET_TIRUAN, "scripts/lokal/port.mjs",
         }
         web |= re.fullmatch(r"supabase/tests/[^/]+\.test\.sql", path) is not None
     tersedia = {path.name for path in Path("tests").glob("*.spec.ts")}

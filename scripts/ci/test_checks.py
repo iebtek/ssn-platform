@@ -101,6 +101,39 @@ class BranchChecksTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(pilih_spec(["tests/area.spec.ts", path], tersedia), [])
 
+    def test_wallet_edge_dan_tiruan_menyalakan_browser_terkait(self):
+        wallet = {
+            "p14c-3-kirim-wallet.spec.ts", "p14c-5-label-wallet.spec.ts", "p37-wallet.spec.ts",
+            "p40-kompensasi-wallet.spec.ts", "p44-wallet-hapus.spec.ts", "p57-wallet.spec.ts",
+            "p58-transfer.spec.ts",
+        }
+        tersedia = sorted((Path(__file__).resolve().parents[2] / "tests").glob("*.spec.ts"))
+        nama_spec = {path.name for path in tersedia}
+        for path, db in (
+            ("supabase/functions/wallet-kirim/index.ts", True),
+            ("supabase/functions/wallet-kirim/kirim.ts", True),
+            ("supabase/functions/wallet-kirim/pembayaran.ts", True),
+            ("scripts/finance/wallet-tiruan.mjs", False),
+        ):
+            for tambahan in ([], ["docs/QA.md", "tests/p3-data-induk.spec.ts"]):
+                with self.subTest(path=path, tambahan=tambahan):
+                    paths = [path, *tambahan]
+                    expected = ["tests/" + f for f in sorted(set(BERSAMA) | wallet | {
+                        item.removeprefix("tests/") for item in tambahan if item.startswith("tests/")
+                    })]
+                    self.assertEqual(pilih_spec(paths, nama_spec), expected)
+                    with patch("checks.diff", return_value=paths), patch("checks.Path.glob", return_value=tersedia):
+                        self.assertEqual(select("refs/heads/codex/p109"), (True, db, True, False, expected))
+
+    def test_port_bersama_menyalakan_browser_penuh(self):
+        for paths, db in (
+            (["scripts/lokal/port.mjs"], False),
+            (["scripts/lokal/port.mjs", "supabase/functions/wallet-kirim/index.ts"], True),
+        ):
+            with self.subTest(paths=paths), patch("checks.diff", return_value=paths):
+                self.assertEqual(select("refs/heads/codex/p109"), (True, db, True, False, []))
+
+
     def test_perubahan_historis(self):
         tipe_db = "packages/db/src/database.types.generated.ts"
         workspaces = "apps/web/app/gaya/workspaces.ts"
