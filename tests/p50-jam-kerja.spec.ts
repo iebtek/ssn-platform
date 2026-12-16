@@ -51,7 +51,7 @@ test.describe("HRD · Jam kerja", () => {
     await page.getByRole("button", { name: "Ubah 01 · Outlet Uji", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: /Ubah jam kerja/ });
     await expect(dialog.getByText(/^Lembur dihitung per hari/)).toBeVisible();
-    await expect(dialog.getByRole("link", { name: "Pengaturan gaji" })).toHaveAttribute("href", "/head-office/pengaturan-gaji/");
+    await expect(dialog.getByRole("link", { name: "Komponen Gaji" })).toHaveAttribute("href", "/head-office/komponen-gaji/?tab=tarif-gaji");
     await gambar(page, info, "jam-kerja-outlet");
     await dialog.getByRole("button", { name: "Batal", exact: true }).click();
 
