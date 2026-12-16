@@ -317,6 +317,12 @@ function WalletOwner() {
     const interval = window.setInterval(() => segarkanStatus(), 15_000);
     return () => window.clearInterval(interval);
   }, []);
+  const sambunganSiap = !!hasil.data;
+  useEffect(() => {
+    if (sambunganSiap && window.location.hash === "#sambungan") {
+      document.getElementById("sambungan")?.scrollIntoView({ block: "start" });
+    }
+  }, [sambunganSiap]);
   return <section className="grid gap-4">
     <header><h1 className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
     {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} menunggu={hasil.data.menunggu} />}

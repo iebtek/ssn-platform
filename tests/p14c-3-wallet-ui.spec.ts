@@ -76,22 +76,38 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
 }
 
 test("Pembayaran Supplier dan Pengaturan Wallet menampilkan peringatan putus", async ({ page }, info) => {
+  let lepasMuat!: () => void;
+  const tahanMuat = new Promise<void>((resolve) => { lepasMuat = resolve; });
   const sejak = "2026-12-07T00:00:00Z";
   await page.route("**/rpc/fin_ringkasan_wallet", (route) => route.fulfill({ json: {
     tersambung: false, terputus_pada: sejak, menunggu: 1,
   } }));
   await page.route("**/rpc/hrd_m2_wallet_pengaturan", (route) => route.fulfill({ json: [] }));
-  await page.route("**/rpc/fin_pengaturan_wallet", (route) => route.fulfill({ json: {
-    status: "terputus", ada_token: true, terputus_pada: sejak,
-    akun: [{ id: "contoh-kasir", nama: "Kasir", diizinkan: true }],
-  } }));
+  await page.route("**/rpc/fin_pengaturan_wallet", async (route) => {
+    await tahanMuat;
+    await route.fulfill({ json: { status: "terputus", ada_token: true, terputus_pada: sejak,
+      akun: [{ id: "contoh-kasir", nama: "Kasir", diizinkan: true }],
+    } });
+  });
   await page.goto(bayar);
   await expect(page.getByRole("status").filter({ hasText: "Sambungan Wallet terputus sejak" })).toBeVisible();
   await gambar(page, info, "pembayaran-supplier");
   await page.getByRole("link", { name: /Cara menyambungkan/ }).click();
-  await expect(page).toHaveURL(new RegExp(wallet + "#sambungan$"));
+  const sambungan = page.locator("#sambungan");
+  try {
+    await expect(page).toHaveURL(new RegExp(wallet + "#sambungan$"));
+    await expect(sambungan).toHaveCount(0);
+  } finally {
+    lepasMuat();
+  }
   await expect(page.getByRole("status").filter({ hasText: "Sambungan Wallet terputus sejak" })).toBeVisible();
   await expect(page.getByLabel("Token Wallet", { exact: true })).toHaveValue("");
+  await expect.poll(() => sambungan.evaluate((kartu) => {
+    const gulir = kartu.closest(".overflow-y-auto")!;
+    const jarak = kartu.getBoundingClientRect().top - gulir.getBoundingClientRect().top;
+    const tujuan = Math.min(gulir.scrollHeight - gulir.clientHeight, gulir.scrollTop + jarak);
+    return Math.abs(gulir.scrollTop - tujuan);
+  })).toBeLessThan(4);
   await gambar(page, info, "13-pengaturan");
 });
 
@@ -129,6 +145,18 @@ test("Detail Faktur Lunas mengikuti status kiriman Wallet", async ({ page }, inf
   await expect(kartu.getByText("Tercatat", { exact: true })).toBeVisible();
   await kartu.scrollIntoViewIfNeeded();
   await gambar(page, info, "06-faktur-lunas");
+  if (page.viewportSize()!.width === 360) {
+    status = "hapus_manual";
+    await page.reload();
+    const label = kartu.getByText("Hapus manual di Wallet", { exact: true });
+    await expect(label).toBeVisible();
+    expect(await label.evaluate((elemen) => {
+      const label = elemen.getBoundingClientRect();
+      const sel = elemen.closest("dd")!.getBoundingClientRect();
+      return label.left >= sel.left && label.right <= sel.right && label.right <= innerWidth;
+    })).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+  }
   await page.unrouteAll({ behavior: "wait" });
 });
 
