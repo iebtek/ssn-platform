@@ -10,7 +10,6 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@ssn/ui/components/chart";
-import React from "react";
 
 import { formatRupiah } from "@ssn/domain";
 import { purchases } from "../demo-data";
