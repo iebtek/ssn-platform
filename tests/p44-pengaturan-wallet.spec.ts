@@ -18,7 +18,7 @@ async function gambar(page: Page, info: TestInfo, nama: string) {
   await expect(html).not.toHaveClass(/\bdark\b/);
 }
 
-async function fixture(page: Page) {
+async function fixture(page: Page, gagalTransferSekali = false) {
   const tersimpan: unknown[] = [];
   const sambungan = { status: "tersambung", ada_token: true, terputus_pada: null as string | null };
   const akun = [
@@ -46,6 +46,10 @@ async function fixture(page: Page) {
   await page.route("**/rpc/fin_simpan_kategori_wallet", (r) => {
     const data = r.request().postDataJSON().data;
     tersimpan.push(data);
+    if (data.tab === "transfer" && gagalTransferSekali) {
+      gagalTransferSekali = false;
+      return r.fulfill({ status: 400, json: { code: "P0001", message: "Pilih kategori yang masih tersedia di Wallet." } });
+    }
     if (data.tab === "supplier") supplier.kategori_id = data.perubahan[supplier.id];
     else transfer.kategori_id = data.perubahan[transfer.jenis];
     return r.fulfill({ status: 204 });
@@ -194,6 +198,37 @@ test("P102 · simpan dan baca ulang kategori transfer", async ({ page }) => {
   await page.reload();
   await tab.click();
   await expect(kategori).toContainText("Kategori Uji");
+});
+
+test("P102 · percobaan ulang kategori hanya menyimpan transfer setelah gagal sebagian", async ({ page }) => {
+  const { tersimpan } = await fixture(page, true);
+  await page.goto(pengaturan);
+  await page.getByRole("tab", { name: "Kategori", exact: true }).click();
+  const cari = page.getByRole("searchbox", { name: "Cari supplier atau jenis transfer" });
+  const simpan = page.getByRole("button", { name: "Simpan", exact: true }).last();
+  for (const [kata, nama] of [["Supplier Uji", "Kategori Wallet Supplier Uji"], ["Kompensasi", "Kategori Kompensasi"]]) {
+    await cari.fill(kata);
+    const kategori = page.getByRole("combobox", { name: nama, exact: true });
+    await kategori.click();
+    await expect(kategori).toHaveAttribute("aria-controls", /.+/);
+    const id = await kategori.getAttribute("aria-controls");
+    await page.locator(`[id="${id}"]`).getByRole("option", { name: "Kategori Uji", exact: true }).click();
+    await expect(kategori).toContainText("Kategori Uji");
+    await expect(page.getByRole("listbox")).toHaveCount(0);
+  }
+  await simpan.click();
+  const galat = page.getByRole("alert").filter({ hasText: "Kategori supplier tersimpan." });
+  await expect(galat).toHaveText("Kategori supplier tersimpan. Pilih kategori yang masih tersedia di Wallet.");
+  await expect(page.getByRole("combobox", { name: "Kategori Kompensasi" })).toContainText("Kategori Uji");
+  await expect(simpan).toBeEnabled();
+  await simpan.click();
+  await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
+  await expect(galat).toHaveCount(0);
+  const transfer = { tab: "transfer", perubahan: { kompensasi: "kat-uji" } };
+  expect(tersimpan).toEqual([{ tab: "supplier", perubahan: { "supplier-uji": "kat-uji" } }, transfer, transfer]);
+  await page.reload();
+  await page.getByRole("tab", { name: "Kategori", exact: true }).click();
+  await expect(page.getByText("Tidak ada di Wallet", { exact: true })).toHaveCount(0);
 });
 
 test("P102 · tiga keadaan sambungan dan dialog Putuskan", async ({ page }, info) => {
