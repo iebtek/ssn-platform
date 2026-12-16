@@ -11,14 +11,19 @@ CK = APP + "central-kitchen/"
 HO = APP + "head-office/"
 OUTLET = APP + "outlet/"
 ABSEN = ("p46-",)
-GAJI = ("p52-",)
+GAJI = ("p52-", "p101-")
 AKSES_AKUN = ("p59-", "akses.spec.ts", "p15a-", "p21b-")
 KARYAWAN = AKSES_AKUN + ("p15b-", "p22-", "p28-", "p32-", "p14a-")
 ONBOARDING = ("p22-", "p28-", "p15b-")
 DOKUMEN = ("p15b-", "p22b-dokumen", "p24-", "p29-", "p30-")
 PENGAJUAN = ("p35-", "p37-")
 MAINTENANCE = ("p36-",)
-CHECKPOINT = ("p38-", "p42-")
+CHECKPOINT = (
+    "p38-", "p42-", "p91-alur4.spec.ts", "p91-checkpoint-aman.spec.ts",
+    "p91-checkpoint-luar.spec.ts", "p91-lebar-rute.spec.ts", "p91-pagination.spec.ts",
+    "p91-panel-pengambilan.spec.ts", "p91-rute-benturan.spec.ts", "p91-rute-koreksi.spec.ts",
+    "p91-tujuan-checkpoint.spec.ts",
+)
 WALLET = ("p14c-", "p37-wallet", "p40-", "p44-")
 WALLET_EDGE = (
     "p14c-3-kirim-wallet.spec.ts", "p14c-5-label-wallet.spec.ts", "p37-wallet.spec.ts",
@@ -52,6 +57,7 @@ AREA = {
     HO + "atur-rute/": CHECKPOINT,
     HO + "broadcast/": ("p15b-", "p21f-", "p35-lonceng"),
     HO + "checkpoint/": CHECKPOINT,
+    HO + "komponen-gaji/": GAJI,
     HO + "data-karyawan/": KARYAWAN,
     HO + "dokumen/": DOKUMEN,
     HO + "kompensasi/": PENGAJUAN + WALLET,

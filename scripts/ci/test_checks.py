@@ -133,6 +133,51 @@ class BranchChecksTest(unittest.TestCase):
             with self.subTest(paths=paths), patch("checks.diff", return_value=paths):
                 self.assertEqual(select("refs/heads/codex/p109"), (True, db, True, False, []))
 
+    def test_tarif_dan_checkpoint_memilih_regresi_baru(self):
+        gaji = {"p52-pengaturan-gaji.spec.ts", "p101-komponen-gaji.spec.ts"}
+        checkpoint = {
+            "p38-checkpoint.spec.ts", "p38-pengambilan-faktur.spec.ts", "p42-checkpoint.spec.ts", "p91-alur4.spec.ts",
+            "p91-checkpoint-aman.spec.ts", "p91-checkpoint-luar.spec.ts", "p91-lebar-rute.spec.ts",
+            "p91-pagination.spec.ts", "p91-panel-pengambilan.spec.ts", "p91-rute-benturan.spec.ts",
+            "p91-rute-koreksi.spec.ts", "p91-tujuan-checkpoint.spec.ts",
+        }
+        tarif = "packages/domain/src/hrd/tarif-gaji.ts"
+        antrean = "apps/web/app/head-office/checkpoint/antrean.ts"
+        cases = (
+            ([tarif], True, gaji),
+            (["apps/web/app/head-office/pengaturan-gaji/tarif-gaji.tsx"], False, gaji),
+            (["apps/web/app/head-office/komponen-gaji/muat-panel.ts"], False, gaji),
+            ([antrean], False, checkpoint),
+            (["apps/web/app/head-office/checkpoint/bukti.tsx"], False, checkpoint),
+            ([tarif, antrean, "docs/QA.md"], True, gaji | checkpoint),
+        )
+        tersedia = sorted((Path(__file__).resolve().parents[2] / "tests").glob("*.spec.ts"))
+        nama_spec = {path.name for path in tersedia}
+        for paths, db, specs in cases:
+            with self.subTest(paths=paths):
+                expected = ["tests/" + f for f in sorted(set(BERSAMA) | specs)]
+                self.assertEqual(pilih_spec(paths, nama_spec), expected)
+                with patch("checks.diff", return_value=paths), patch("checks.Path.glob", return_value=tersedia):
+                    self.assertEqual(select("refs/heads/codex/p109"), (True, db, True, False, expected))
+
+    def test_regresi_cakupan_ci_p109(self):
+        wallet = "supabase/functions/wallet-kirim/kirim.ts"
+        paths = [wallet, "packages/ui/src/belum-dipetakan.ts"]
+        with patch("checks.diff", return_value=paths):
+            self.assertEqual(select("refs/heads/codex/p109"), (True, True, True, False, []))
+
+        paths = ["docs/modul/alat-pm/QA-P109.md"]
+        with patch("checks.diff", return_value=paths):
+            self.assertEqual(select("refs/heads/codex/p109"), (False, False, False, False, []))
+
+        paths = ["apps/web/app/central-kitchen/supplier/page.tsx", "docs/QA.md"]
+        tersedia = [Path(nama) for nama in (*BERSAMA, "p3-data-induk.spec.ts", "satuan-bahan.spec.ts")]
+        tersedia.extend([Path("p91-tujuan-checkpoint.spec.ts"), Path("p101-komponen-gaji.spec.ts")])
+        with patch("checks.diff", return_value=paths), patch("checks.Path.glob", return_value=tersedia):
+            self.assertEqual(select("refs/heads/codex/p109"), (
+                True, False, True, False,
+                ["tests/" + nama for nama in sorted((*BERSAMA, "p3-data-induk.spec.ts", "satuan-bahan.spec.ts"))],
+            ))
 
     def test_perubahan_historis(self):
         tipe_db = "packages/db/src/database.types.generated.ts"
@@ -159,7 +204,7 @@ class BranchChecksTest(unittest.TestCase):
                 "supabase/tests/p52_tarif_gaji.test.sql",
                 "tests/area.spec.ts", "tests/p14z-bilah-penjaga.spec.ts",
                 "tests/p52-pengaturan-gaji.spec.ts",
-            ], navigasi | {"p52-pengaturan-gaji.spec.ts"}),
+            ], navigasi | {"p52-pengaturan-gaji.spec.ts", "p101-komponen-gaji.spec.ts"}),
             "P59": ([
                 tipe_db, "apps/web/app/head-office/data-karyawan/detail.tsx",
                 "apps/web/app/head-office/pengguna/kelola.tsx",
