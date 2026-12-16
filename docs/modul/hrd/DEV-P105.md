@@ -3,7 +3,7 @@
 ## 1. Kartu Riwayat absen
 
 - Acuan tata letak adalah Head Office › Rekap absen › rincian. Riwayat absen memakai `KartuRingkasKehadiran` dan `ringkasBulanAbsen` yang dipakai layar acuan. Komponen kartu mencakup Hadir, tepat waktu dan Telat, Alpa, Izin, Sakit, serta Total jam.
-- Riwayat bisa menerima penolakan lama bersama banding yang sudah mengesahkannya. Saat menghitung kartu, halaman menyesuaikan baris tersebut agar hari sah ikut dihitung. Status harian, aksi Banding, pemilih Periode, dan keadaan akses P97 tetap mengikuti alur sebelumnya. Lembur tetap tampil pada baris tanggal yang bersangkutan.
+- Riwayat bisa menerima penolakan lama bersama banding yang sudah mengesahkannya. Saat menghitung kartu, halaman menyesuaikan baris tersebut agar hari sah ikut dihitung. Status harian, aksi Banding, pemilih Periode, dan keadaan akses P97 tetap mengikuti alur sebelumnya.
 - Design System mencatat kedua pemakai kartu kehadiran. Kartu tidak punya rincian untuk dibuka karena rincian harian sudah ada di tabel utama.
 
 ## 2. Nama Freelance
@@ -17,6 +17,11 @@
 ## 3. Jadwal Crew
 
 Tes browser membuat dua outlet, jam, dan pola hari sintetis di Supabase lokal. Crew yang sama terjadwal di kedua outlet. Setelah memeriksa perpindahan dari outlet asal ke outlet lain dan kembali, tes melepas Crew dari outlet kedua dan membuka ulang halaman. Data uji dibersihkan setelah tes.
+
+## Batas tampilan lembur
+
+- Ringkasan menit lembur CK dengan mode per jam dikeluarkan dari kartu saat Riwayat absen memakai kartu rekap.
+- Kolom Status hanya menampilkan status dengan prioritas tertinggi. Hari lembur dengan status Masuk sebagian atau Menunggu banding menampilkan status tersebut pada barisnya.
 
 ## Sisa untuk PM
 
