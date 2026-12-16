@@ -19,7 +19,7 @@ import { angkaLokal, bacaAngka } from "./data";
 import { bacaJamKerja, simpanJamKerja, type JamKerjaOutlet, type ModeLembur, type VersiJamKerja } from "./jam-kerja-data";
 import { TabelJadwal, type LayarTab, type PesanJadwal } from "./tabel-jadwal";
 
-const alamatGaji = "/head-office/pengaturan-gaji/";
+const alamatGaji = "/head-office/komponen-gaji/?tab=tarif-gaji";
 const modeLembur = (outlet: string): ModeLembur => outlet === "00" ? "per_jam" : "per_hari";
 const BATAS_ANGKA = [
   ["toleransi_telat_menit", "Toleransi telat (menit)"],
@@ -114,7 +114,7 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
             <Link href={alamatGaji} className="text-primary underline" onNavigate={(e) => {
               e.preventDefault();
               if (!sibuk) batal(JSON.stringify(draf) !== JSON.stringify(drafAwal), () => router.push(alamatGaji));
-            }}>Pengaturan gaji</Link>.
+            }}>Komponen Gaji</Link>.
           </p>
           <label className="grid gap-1 text-sm">Alasan perubahan
             <Textarea rows={2} maxLength={480} value={draf.alasan} disabled={sibuk}
