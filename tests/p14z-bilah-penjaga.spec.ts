@@ -26,7 +26,11 @@ function punyaBilah(berkas: string, tanda = new Set<string>()): boolean {
     return anak ? punyaBilah(anak, tanda) : false;
   });
 }
-const daftar = halaman.filter((f) => punyaBilah(resolve(akar, f))).map(jalur).sort();
+const komponenGaji = "/head-office/komponen-gaji/";
+const tarifGaji = komponenGaji + "?tab=tarif-gaji";
+const seblakBerkah = komponenGaji + "?tab=seblak-berkah";
+const daftar = halaman.filter((f) => punyaBilah(resolve(akar, f))).map(jalur)
+  .flatMap((path) => path === komponenGaji ? [tarifGaji, seblakBerkah] : [path]).sort();
 const pintu: Record<string, string> = {
   "/central-kitchen/acuan-packing/": "Tambah Acuan Packing",
   "/central-kitchen/acuan-produksi/": "Acuan Baru",
@@ -178,7 +182,7 @@ async function buka(page: Page, path: string) {
     await expect(bilah.getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
     return;
   }
-  if (path === "/head-office/pengaturan-gaji/") {
+  if (path === tarifGaji) {
     await page.goto(path);
     await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeVisible();
     return;
@@ -202,7 +206,7 @@ async function buka(page: Page, path: string) {
     await expect(utama(page).getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
     return;
   }
-  if (path === "/head-office/seblak-berkah/") {
+  if (path === seblakBerkah) {
     const bulan = "2026-12-01";
     const data: DataBerkah = {
       aktif: bulan, hari: "2026-12-05", bulan_tersedia: [bulan], outlet_diatur: true,

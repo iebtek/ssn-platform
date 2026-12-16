@@ -9,13 +9,12 @@ const roles = {
   Owner: ["HRD", "Maintenance", "Logistik", "Finance"],
   Manager: ["HRD", "Maintenance", "Logistik", "Finance"],
   Inventory: [],
-  HRD: ["HRD", "Finance"],
+  HRD: ["HRD"],
   Logistik: ["Maintenance", "Logistik"],
 };
 const menuFinance = {
-  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi", "Seblak Berkah"],
-  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Kompensasi", "Seblak Berkah"],
-  HRD: ["Seblak Berkah"],
+  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet", "Kompensasi"],
+  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Kompensasi"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
@@ -104,16 +103,14 @@ for (const [role, groups] of Object.entries(roles)) {
         const hrd = page.locator("main [data-slot=card]").filter({
           has: page.locator("[data-slot=card-title]").filter({ hasText: /^HRD$/ }),
         });
-        await expect(hrd.getByRole("link", { name: "Pengaturan gaji", exact: true }))
-          .toHaveAttribute("href", "/head-office/pengaturan-gaji/");
+        await expect(hrd.getByRole("link", { name: "Komponen Gaji", exact: true }))
+          .toHaveAttribute("href", "/head-office/komponen-gaji/");
       }
-      if (role === "Owner" || role === "Manager" || role === "HRD") {
+      if (role === "Owner" || role === "Manager") {
         const finance = page.locator("main [data-slot=card]").filter({
           has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
         });
         await expect(finance.getByRole("link")).toHaveText(menuFinance[role]);
-        await expect(finance.getByRole("link", { name: "Seblak Berkah", exact: true }))
-          .toHaveAttribute("href", "/head-office/seblak-berkah/");
       }
       const toggle = page.locator("header").getByRole("button", { name: "Buka atau tutup menu" });
       const mobile = page.viewportSize()!.width === 360;
