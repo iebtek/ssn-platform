@@ -24,7 +24,7 @@ export const outlet: Workspace = {
   home: "Beranda Crew",
   bolehFreelance: true,
   groups: [
-    { name: "Absensi", children: ["Absen", "Riwayat absen", "Jadwal"] },
+    { name: "Absensi", children: ["Riwayat absen", "Jadwal"] },
     { name: "Panduan" },
     { name: "Pengajuan", children: ["Pengajuan saya", "Perizinan", "Banding", "Kompensasi"] },
     { name: "Lapor kerusakan" },
@@ -100,6 +100,9 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
   }
   // Rute detail dan pengalihan tetap memakai penjaga akses, tanpa masuk menu pencarian.
   const grupAbsen = space.slug === outlet.slug && space.groups.find((group) => group.name === "Absensi");
+  if (sertakanAcuan && grupAbsen) {
+    items.push({ name: "Absen", path: "/outlet/absen/", group: grupAbsen });
+  }
   if (sertakanAcuan && space.bolehFreelance && grupAbsen) {
     items.push({ name: "Freelance", path: "/outlet/freelance/", group: grupAbsen });
   }

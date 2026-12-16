@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { Megaphone } from "lucide-react";
 import { useEffect, useEffectEvent, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogTitle } from "@ssn/ui/components/dialog";
@@ -46,7 +47,16 @@ export function PengingatWajib({ membaca }: { membaca: boolean }) {
 export function PengumumanBeranda() {
   const { data } = useMuatDaftar(daftarPengumuman);
   const wajib = data?.find((p) => p.wajib);
-  return wajib && <Card className="bg-sidebar p-4">
-    <Link className="font-semibold underline" href={alamatPengumuman(wajib.id)}>Pengumuman wajib · {wajib.judul}</Link>
+  return wajib && <Card className="flex-row items-center gap-3 bg-sidebar p-4">
+    <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-action-primary">
+      <Megaphone aria-hidden className="size-4" />
+    </span>
+    <div className="min-w-0 flex-1">
+      <p className="wrap-anywhere text-sm font-semibold">{wajib.judul}</p>
+      <p className="text-xs text-muted-foreground">HRD · Wajib dikonfirmasi</p>
+    </div>
+    <Button asChild variant="outline" size="sm">
+      <Link href={alamatPengumuman(wajib.id)}>Baca</Link>
+    </Button>
   </Card>;
 }

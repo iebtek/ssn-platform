@@ -24,8 +24,8 @@ export function LangkahTeman({ aktif }: { aktif: number }) {
   return <Stepper langkah={alurTeman} aktif={aktif} />;
 }
 
-export function DaftarTemanAbsen({ data, antrean, kembali, pilih }: {
-  data: HariAbsen; antrean: KirimanAbsen[]; kembali: () => void; pilih: (teman: TemanAbsen) => void;
+export function DaftarTemanAbsen({ data, antrean, kembali, dariBeranda, pilih }: {
+  data: HariAbsen; antrean: KirimanAbsen[]; kembali: () => void; dariBeranda: boolean; pilih: (teman: TemanAbsen) => void;
 }) {
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
@@ -54,7 +54,7 @@ export function DaftarTemanAbsen({ data, antrean, kembali, pilih }: {
   });
   const adaPulangTertahan = data.pengumuman > 0 && data.teman.some((teman) => teman.jenis === "pulang");
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-    <KembaliInduk judul="Absen" href="/outlet/absen/" kembali={kembali} />
+    <KembaliInduk judul={dariBeranda ? "Beranda Crew" : "Absen"} href={dariBeranda ? "/outlet/" : "/outlet/absen/"} kembali={kembali} />
     <h1 className={judulHalaman}>Absenkan teman</h1>
     <LangkahTeman aktif={0} />
     <h2 className="font-semibold">Pilih teman · {namaOutletAbsen(data)}</h2>
@@ -67,6 +67,9 @@ export function DaftarTemanAbsen({ data, antrean, kembali, pilih }: {
       cari={<Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={(e) => {
         setCari(e.target.value); setPage(1);
       }} />} />
+    <Button asChild variant="outline" className="w-full sm:w-fit">
+      <Link href="/outlet/freelance/">Freelance</Link>
+    </Button>
     <p className="flex items-start gap-2 rounded-lg border bg-muted p-3 text-sm">
       <Camera aria-hidden className="size-4 shrink-0" />Selfie harus memperlihatkan wajah teman yang diabsenkan. HRD dapat melihat siapa yang mengirim.
     </p>

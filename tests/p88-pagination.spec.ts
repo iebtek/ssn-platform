@@ -918,7 +918,7 @@ const daftarOutlet: DaftarTambahan[] = [
       titik: null, pengumuman: 0, masuk: null, pulang: null,
       teman: barisUji(jumlah, (i) => ({ id: "Teman-" + i, nama: "Teman Uji " + i, jabatan: "Staff", jenis: "masuk" })),
     } }),
-    buka: async (page) => { await page.getByRole("button", { name: "Absenkan teman", exact: true }).click(); },
+    buka: async (page) => { await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click(); },
   },
   {
     area: "outlet", rute: "jadwal/", judul: "Jadwal Outlet", peran: ["crew"],

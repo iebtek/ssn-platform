@@ -17,23 +17,24 @@ async function buktiAbsensi(page: Page, nama: string) {
 }
 
 for (const peran of ["owner", "manager"] as const) {
-  test(`${peran} tertaut membuka Absen dan Pengajuan dari menu Crew`, async ({ browser }, info) => {
+  test(`${peran} tertaut membuka absen dari Beranda dan Pengajuan dari menu Crew`, async ({ browser }, info) => {
     const kode = randomUUID().slice(0, 8);
     const akun = await sesiUji("qa-p97-crew-" + kode, peran, true);
     sqlP91(`insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
       select 'P97-'||(d->>'kode'), (d->>'uid')::uuid,'03','Karyawan Contoh','Staff',true from fixture`, { kode, uid: akun.user.id });
     const page = await browser.newPage({ ...info.project.use, storageState: storageUji(akun) });
     try {
+      const respons = page.waitForResponse("**/rpc/hrd_absen_hari");
       await page.goto("/outlet/");
       const tombolMenu = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
       const menu = page.getByRole("navigation", { name: "Menu Crew", exact: true });
       const absensi = menu.getByRole("button", { name: "Absensi", exact: true });
       if (await absensi.getAttribute("aria-expanded") === "false") await absensi.click();
-      const respons = page.waitForResponse("**/rpc/hrd_absen_hari");
-      await menu.getByRole("link", { name: "Absen", exact: true }).click();
+      await expect(menu.getByRole("link", { name: "Absen", exact: true })).toHaveCount(0);
       expect((await (await respons).json()).id).toBe("P97-" + kode);
-      await expect(page.getByRole("heading", { name: "Absen", exact: true })).toBeVisible();
+      if (page.viewportSize()!.width < 768) await tombolMenu.click();
+      await expect(page.getByRole("region", { name: "Jam kerja hari ini" })).toBeVisible();
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
       const pengajuan = menu.getByRole("button", { name: "Pengajuan", exact: true });
       if (await pengajuan.getAttribute("aria-expanded") === "false") await pengajuan.click();
