@@ -300,18 +300,19 @@ function PengaturanTabel({ data, sibuk, simpanPengaturan }: PropertiForm) {
 
 function WalletOwner() {
   const hasil = useMuatDaftar(muat);
-  const [menyimpan, aturMenyimpan] = useState(false);
+  const [tahapSimpan, aturTahapSimpan] = useState<"simpan" | "muat-ulang">();
+  if (tahapSimpan === "muat-ulang" && !hasil.menyegarkan) aturTahapSimpan(undefined);
   async function simpanPengaturan(aksi: () => Promise<void>) {
-    aturMenyimpan(true);
+    aturTahapSimpan("simpan");
     try { await aksi(); }
     finally {
       hasil.segarkan();
-      aturMenyimpan(false);
+      aturTahapSimpan("muat-ulang");
     }
   }
-  const sibuk = menyimpan || hasil.menyegarkan;
+  const sibuk = tahapSimpan !== undefined;
   const segarkanStatus = useEffectEvent(() => {
-    if (document.visibilityState === "visible") hasil.segarkan();
+    if (!sibuk && document.visibilityState === "visible") hasil.segarkan();
   });
   useEffect(() => {
     const interval = window.setInterval(() => segarkanStatus(), 15_000);

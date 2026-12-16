@@ -55,6 +55,36 @@ async function fixture(page: Page) {
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
+test("P102 · polling Wallet tidak mengunci isian token", async ({ page }) => {
+  const { sambungan } = await fixture(page);
+  let tandaiPolling!: () => void;
+  let lepasPolling!: () => void;
+  const polling = new Promise<void>((resolve) => { tandaiPolling = resolve; });
+  const tahan = new Promise<void>((resolve) => { lepasPolling = resolve; });
+  let bacaan = 0;
+  await page.route("**/rpc/fin_pengaturan_wallet", async (r) => {
+    if (++bacaan > 1) {
+      tandaiPolling();
+      await tahan;
+    }
+    await r.fulfill({ json: { ...sambungan, akun: [] } });
+  });
+  await page.clock.install();
+  await page.goto(pengaturan);
+  const token = page.getByLabel("Token Wallet", { exact: true });
+  try {
+    await token.fill("contoh");
+    await page.clock.fastForward(15_000);
+    await polling;
+    await expect(token).toBeEnabled({ timeout: 2_000 });
+    await expect(token).toBeFocused();
+    await page.keyboard.type("-uji");
+    await expect(token).toHaveValue("contoh-uji");
+  } finally {
+    lepasPolling();
+  }
+});
+
 test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page }, info) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 720 });
   const { tersimpan } = await fixture(page);
