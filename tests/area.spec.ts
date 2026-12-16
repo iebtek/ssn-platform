@@ -168,7 +168,7 @@ test("Beranda tanpa tombol Apps Script saat alamat lama disetel", async ({ brows
   await ujiAbsen(browser, info);
 });
 
-test("Beranda tanpa tombol Apps Script saat alamat lama kosong", async ({ browser }, info) => {
+test("Beranda tanpa tombol Apps Script saat alamat kosong", async ({ browser }, info) => {
   test.skip(Boolean(process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL), "Dijalankan dengan build tanpa alamat.");
   await ujiAbsen(browser, info);
 });
