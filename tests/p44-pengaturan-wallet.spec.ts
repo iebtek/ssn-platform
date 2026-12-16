@@ -117,6 +117,44 @@ test("P102 · pesan simpan mengikuti formulir Wallet yang terakhir dipakai", asy
   await expect(pesanAkun).toHaveCount(0);
 });
 
+test("P102 · simpan token menunggu data terbaru jika muat ulang akun gagal", async ({ page }) => {
+  const { tersimpan } = await fixture(page);
+  await page.route("**/rpc/fin_pengaturan_wallet", async (r) => {
+    if (tersimpan.length === 1) {
+      await r.fulfill({ status: 500, json: { message: "Data Wallet uji belum tersedia." } });
+    } else await r.fallback();
+  }, { times: 2 });
+  await page.goto(pengaturan);
+  const akun = page.getByRole("switch", { name: "Akun Supplier Uji", exact: true });
+  const token = page.getByLabel("Token Wallet", { exact: true });
+  const sambungan = page.getByRole("form", { name: "Sambungan" });
+  const simpanToken = sambungan.getByRole("button", { name: "Simpan", exact: true });
+  const simpanAkun = page.getByRole("button", { name: "Simpan", exact: true }).last();
+  await akun.click();
+  await simpanAkun.click();
+  const galat = page.getByRole("alert").filter({ hasText: "Pengaturan Wallet belum bisa dimuat." });
+  await expect(galat).toBeVisible();
+  await expect(simpanToken).toBeDisabled();
+  await expect(galat).toContainText("Pengaturan Wallet tersimpan.");
+  await expect(page.getByText(/^Pengaturan Wallet tersimpan\.$/)).toHaveCount(0);
+
+  // Pengiriman formulir juga harus ditolak jika dipicu lewat papan ketik.
+  await sambungan.evaluate((form: HTMLFormElement) => form.requestSubmit());
+  expect(tersimpan).toEqual([{ aksi: "simpan", akun: ["supplier-dua"] }]);
+
+  await galat.getByRole("button", { name: "Coba lagi" }).click();
+  await expect(simpanToken).toBeEnabled();
+  await expect(galat).toHaveCount(0);
+  await expect(akun).not.toBeChecked();
+  await token.fill("contoh-uji");
+  await simpanToken.click();
+  await expect(page.getByText("Token Wallet tersimpan.", { exact: true })).toBeVisible();
+  expect(tersimpan).toEqual([
+    { aksi: "simpan", akun: ["supplier-dua"] },
+    { aksi: "simpan", akun: ["supplier-dua"], token: "contoh-uji" },
+  ]);
+});
+
 test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page }, info) => {
   await page.setViewportSize({ width: page.viewportSize()!.width, height: 720 });
   const { tersimpan } = await fixture(page);

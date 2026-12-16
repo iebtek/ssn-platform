@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Switch } from "@ssn/ui/components/switch";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import {
@@ -299,7 +299,8 @@ function WalletOwner() {
   const hasil = useMuatDaftar(muat);
   const [pesan, aturPesan] = useState<(PesanForm & { asal: "sambungan" | "tabel" })>();
   const [tahapSimpan, aturTahapSimpan] = useState<"simpan" | "muat-ulang">();
-  if (tahapSimpan === "muat-ulang" && !hasil.menyegarkan) aturTahapSimpan(undefined);
+  const menungguDataSimpan = tahapSimpan === "muat-ulang";
+  if (menungguDataSimpan && !hasil.menyegarkan && !hasil.galat) aturTahapSimpan(undefined);
   async function simpanPengaturan(aksi: () => Promise<void>) {
     aturPesan(undefined);
     aturTahapSimpan("simpan");
@@ -318,21 +319,28 @@ function WalletOwner() {
     return () => window.clearInterval(interval);
   }, []);
   const sambunganSiap = !!hasil.data;
+  const tautanAwalDiperiksa = useRef(false);
   useEffect(() => {
-    if (sambunganSiap && window.location.hash === "#sambungan") {
+    if (!sambunganSiap || tautanAwalDiperiksa.current) return;
+    tautanAwalDiperiksa.current = true;
+    if (window.location.hash === "#sambungan") {
       document.getElementById("sambungan")?.scrollIntoView({ block: "start" });
     }
   }, [sambunganSiap]);
+
+  const pesanMuat = menungguDataSimpan && pesan
+    ? pesan.teks + " Pengaturan Wallet belum bisa dimuat. Muat ulang sebelum menyimpan lagi."
+    : "Pengaturan Wallet belum bisa dimuat.";
   return <section className="grid gap-4">
     <header><h1 className="text-2xl font-bold">Pengaturan Wallet</h1><p className="text-muted-foreground">BudgetBakers · hanya Owner</p></header>
     {hasil.data?.status === "terputus" && hasil.data.terputus_pada && <WalletTerputus sejak={hasil.data.terputus_pada} menunggu={hasil.data.menunggu} />}
-    {hasil.galat && <GalatMuat galat="Pengaturan Wallet belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa />}
+    {hasil.galat && <GalatMuat galat={pesanMuat} coba={hasil.segarkan} ulangGalatBiasa />}
     {hasil.data ? <>
       <FormWallet data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
-        pesan={pesan?.asal === "sambungan" ? pesan : undefined}
+        pesan={!menungguDataSimpan && pesan?.asal === "sambungan" ? pesan : undefined}
         aturPesan={(isi) => aturPesan(isi && { ...isi, asal: "sambungan" })} />
       <PengaturanTabel data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
-        pesan={pesan?.asal === "tabel" ? pesan : undefined}
+        pesan={!menungguDataSimpan && pesan?.asal === "tabel" ? pesan : undefined}
         aturPesan={(isi) => aturPesan((lama) => isi ? { ...isi, asal: "tabel" }
           : lama?.asal === "tabel" ? undefined : lama)} />
     </> : !hasil.galat && <GarisMemuat />}
