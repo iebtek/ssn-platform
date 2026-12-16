@@ -80,3 +80,10 @@ Daftar Ambil barang sekarang dapat memuat PO bertanggal lampau dengan label **Pe
 ### Urutan migrasi setelah P103
 
 Tujuh migrasi P98 memakai nomor `20261221010400`–`20261221010406`. Rentang ini mengikuti migrasi P103 `20261221010300` dan mempertahankan urutan internal P98. Perbandingan berkas memastikan isi SQL identik. Perbaikan tes Payslip saya dan Laporan outlet ini ikut masuk lewat merge `origin/main`. [Commit tes dari main](https://github.com/iebtek/ssn-platform/commit/23c83260)
+
+### Perilaku yang dipertahankan setelah tinjauan kedua
+
+- **Batas hari untuk Tertunda dan Terlewat.** Jadwal yang masih efektif dianggap lewat saat tanggalnya lebih kecil dari hari ini dalam WIB. PO Otomatis yang belum terambil tetap berstatus Menunggu setelah batas tiba terakhir pada hari yang sama, lalu menjadi Tertunda sejak tengah malam WIB. Perubahan Jadwal Khusus dan tenggat laporan 72 jam mengikuti aturan masing-masing.
+- **Tanggal Otomatis di form.** Form menampilkan tanggal hasil RPC saat dibuka. Server menghitung ulang saat simpan, termasuk saat Draf difinalisasi, sehingga tanggal tersimpan bisa berbeda bila batas tiba atau jadwal efektif berubah setelah form dibuka.
+- **Laporan sukses setelah Koreksi Manager.** Logistik dapat mencatat pengambilan sukses pada PO aktif yang Koreksinya menyatakan hasil selain Terambil. Server menyimpan Koreksi lama beserta pelaku, alasan, waktu, dan bukti yang ada di arsip percobaan, lalu menjadikan pengambilan sukses sebagai hasil aktif.
+- **PO Void.** PO yang di-Void keluar dari tab Catat dan tetap dapat dilihat sebagai Dibatalkan di Pantau.
