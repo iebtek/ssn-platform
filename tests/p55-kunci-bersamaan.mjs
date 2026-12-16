@@ -4,16 +4,22 @@ import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { createInterface } from "node:readline";
 import { setTimeout as tunggu } from "node:timers/promises";
+import { koneksiDockerLokal, proyekUji } from "./p92-docker-lokal.mjs";
 
-const kontainer = process.argv[2];
-assert.match(kontainer ?? "", /^supabase_db_ssn-ck-jalur-(?:[1-6]|ci2?)$/);
-const argumen = ["exec", "-i", kontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres"];
+const kontainer = process.argv[2] ?? "";
+const proyek = /^supabase_db_ssn-ck-jalur-ci2?$/.test(kontainer)
+  ? proyekUji(kontainer, process.env)
+  : `ssn-ck-jalur-${process.env.SSN_JALUR}-p111`;
+assert.match(proyek, /^ssn-ck-jalur-(?:[1-6]-p111|ci2?)$/, "Pilih jalur uji P111 atau CI aktif.");
+assert.equal(kontainer, `supabase_db_${proyek}`, "Kontainer harus milik jalur uji P111 atau CI aktif.");
+const { docker, env, idKontainer } = koneksiDockerLokal(kontainer, proyek);
+const argumen = [...docker, "exec", "-i", idKontainer, "psql", "-XAtq", "-v", "ON_ERROR_STOP=1", "-U", "postgres", "-d", "postgres"];
 const sql = (nilai) => "'" + String(nilai).replaceAll("'", "''") + "'";
 const json = (nilai) => sql(JSON.stringify(nilai)) + "::jsonb";
-const jalankan = (input) => execFileSync("docker", argumen, { input, encoding: "utf8" }).trim();
+const jalankan = (input) => execFileSync("docker", argumen, { input, encoding: "utf8", env }).trim();
 
 function koneksi() {
-  const proses = spawn("docker", argumen, { stdio: ["pipe", "pipe", "pipe"] });
+  const proses = spawn("docker", argumen, { env, stdio: ["pipe", "pipe", "pipe"] });
   const selesai = once(proses, "close");
   const keluaran = createInterface({ input: proses.stdout })[Symbol.asyncIterator]();
   let galat = "";
@@ -64,11 +70,18 @@ async function tungguKunci() {
   throw new Error("Tab B belum menunggu kunci transaksi bulan yang dipegang Tab A.");
 }
 
-function perubahan(id, simpanan, nominal) {
-  return { [id]: { selisih_stok: nominal, revisi: simpanan.nilai[id].revisi } };
+function perubahan(id, simpanan, nominal, catatan) {
+  return { [id]: { selisih_stok: nominal, catatan, revisi: simpanan.nilai[id].revisi } };
+}
+
+function riwayat(id) {
+  return JSON.parse(jalankan(`select coalesce(jsonb_agg(to_jsonb(r) order by r.revisi),'[]')
+    from hrd.p55_riwayat_penyesuaian r where bulan=${bulan} and karyawan_id=${sql(id)};`));
 }
 
 async function ujiTab(idB, akhir, pesan) {
+  const auditAwalA = riwayat(pertama);
+  const auditAwalKedua = riwayat(kedua);
   const a = koneksi();
   const b = koneksi();
   try {
@@ -76,9 +89,9 @@ async function ujiTab(idB, akhir, pesan) {
     const awalA = JSON.parse(await a.jalan(salin("A") + "; " + baca));
     const awalRencana = awalA.pembagian[kunci];
     assert.deepEqual(awalA, awalB);
-    const berhasil = JSON.parse(await a.jalan(simpan(perubahan(pertama, awalA, akhir.nominal), akhir.total,
+    const berhasil = JSON.parse(await a.jalan(simpan(perubahan(pertama, awalA, akhir.nominal, akhir.catatan), akhir.total,
       { [pertama]: akhir.nominal }, awalRencana.revisi)));
-    const upayaB = b.jalan(simpan(perubahan(idB, awalB, 9900), 9900,
+    const upayaB = b.jalan(simpan(perubahan(idB, awalB, 9900, "Catatan tab B"), 9900,
       { ...awalB.pembagian[kunci].manual, [idB]: 9900 }, awalB.pembagian[kunci].revisi) + "; commit");
     upayaB.catch(() => {});
     await tungguKunci();
@@ -90,34 +103,44 @@ async function ujiTab(idB, akhir, pesan) {
     assert.equal(terakhir.pembagian[kunci].revisi, awalRencana.revisi + 1);
     assert.equal(terakhir.pembagian[kunci].total, akhir.total);
     assert.deepEqual(terakhir.pembagian[kunci].manual, { [pertama]: akhir.nominal });
-    assert.deepEqual(terakhir.nilai[pertama], berhasil.nilai[pertama]);
-    assert.equal(terakhir.nilai[pertama].selisih_stok, akhir.nominal);
+    const { revisi: revisiAwal, ...sebelum } = awalA.nilai[pertama];
+    const sesudah = { ...sebelum, selisih_stok: akhir.nominal, catatan: akhir.catatan };
+    const revisi = revisiAwal + 1;
+    assert.deepEqual(terakhir.nilai[pertama], { ...sesudah, revisi });
     assert.deepEqual(terakhir.nilai[kedua], awalB.nilai[kedua]);
-    assert.equal(jalankan("select count(*) from hrd.p55_riwayat_penyesuaian where bulan="
-      + bulan + " and karyawan_id=" + sql(kedua)), "1");
+
+    const auditA = riwayat(pertama);
+    assert.deepEqual(auditA.slice(0, -1), auditAwalA);
+    const catatanAkhir = auditA.at(-1);
+    assert.equal(catatanAkhir.revisi, revisi);
+    assert.equal(catatanAkhir.pelaku, aktor);
+    assert.deepEqual(catatanAkhir.sebelum, sebelum);
+    assert.deepEqual(catatanAkhir.sesudah, sesudah);
+    assert.deepEqual(riwayat(kedua), auditAwalKedua);
   } finally {
     await Promise.all([a.lepas(), b.lepas()]);
   }
 }
 
+// Pembersihan hanya dijalankan jika transaksi fixture berhasil membuat semua ID uji.
+jalankan(`begin;
+  insert into public.undangan(id,alamat,peran) values (${sql(aktor)},${alamat},'hrd');
+  insert into auth.users(id,email,raw_app_meta_data) values (${sql(aktor)},${alamat},'{"provider":"google"}');
+  insert into hrd.outlet(id,nama) values (${sql(kode)},${sql("Outlet Uji " + kode)});
+  insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
+  select x.id,${sql(kode)},'Crew Uji '||x.id,'Staff',true,false,${bulan}-30
+  from (values (${sql(pertama)}),(${sql(kedua)})) x(id);
+  commit;`);
 try {
-  jalankan(`begin;
-    insert into public.undangan(alamat,peran) values (${alamat},'hrd');
-    insert into auth.users(id,email,raw_app_meta_data) values (${sql(aktor)},${alamat},'{"provider":"google"}');
-    insert into hrd.outlet(id,nama) values (${sql(kode)},${sql("Outlet Uji " + kode)});
-    insert into hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
-    select x.id,${sql(kode)},'Crew Uji '||x.id,'Staff',true,false,${bulan}-30
-    from (values (${sql(pertama)}),(${sql(kedua)})) x(id);
-    commit;`);
   jalankan(salin("awal") + "; " + simpan({
     [pertama]: { selisih_stok: 2001, revisi: 0 },
     [kedua]: { selisih_stok: 1000, revisi: 0 },
   }, 3001, {}, 0) + "; commit;");
 
-  await ujiTab(pertama, { nominal: 2100, total: 3001 }, /Penyesuaian sudah berubah/);
+  await ujiTab(pertama, { nominal: 2100, total: 3001, catatan: "Uji konflik nominal" }, /Penyesuaian sudah berubah/);
   console.log("P55: revisi nominal lama ditolak sesudah menunggu kunci bulan. Rencana dan nominal Tab A bertahan.");
 
-  await ujiTab(kedua, { nominal: 2300, total: 6000 }, /Pembagian sudah berubah/);
+  await ujiTab(kedua, { nominal: 2300, total: 6000, catatan: "Uji konflik pembagian" }, /Pembagian sudah berubah/);
   console.log("P55: revisi rencana lama ditolak sesudah menunggu kunci bulan. Nominal dan audit Tab B ikut batal.");
 } finally {
   jalankan(`begin;
@@ -126,7 +149,9 @@ try {
     delete from hrd.p55_pembagian where bulan=${bulan} and outlet_id=${sql(kode)};
     delete from hrd.karyawan where id in (${sql(pertama)},${sql(kedua)});
     delete from hrd.outlet where id=${sql(kode)};
+    delete from public.profil where id=${sql(aktor)} and undangan_id=${sql(aktor)};
     delete from auth.users where id=${sql(aktor)};
-    delete from public.undangan where alamat=${alamat};
+    delete from public.undangan where id=${sql(aktor)} and alamat=${alamat};
+    delete from public.hrd_riwayat_akses where undangan_id=${sql(aktor)};
     commit;`);
 }
