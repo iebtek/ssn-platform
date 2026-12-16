@@ -1,5 +1,6 @@
 "use client";
 
+import { bolehWakilAbsen } from "../../gaya/workspaces";
 import { Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { useAkses } from "../../masuk/sesi";
@@ -19,7 +20,7 @@ function AbsenLama() {
       ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong judul="Akun ini belum tertaut ke data karyawan" /></Card>
       : <PesanInduk gagal>Absen tersedia untuk akun Crew.</PesanInduk>}
   </section>;
-  return <LayarAbsen langsungTeman={langsungTeman} periksaHO={periksaKantorPusat(akses)} bolehWakil={String(akses.peran) === "crew"} />;
+  return <LayarAbsen langsungTeman={langsungTeman} periksaHO={periksaKantorPusat(akses)} bolehWakil={bolehWakilAbsen(akses.peran)} />;
 }
 
 export default function Absen() {

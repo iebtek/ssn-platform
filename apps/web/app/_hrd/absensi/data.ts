@@ -30,15 +30,20 @@ export type HasilAbsen = {
   nama_subjek?: string | null;
   diterima_pada: string; offline: boolean; lokasi: StatusLokasi; masuk: string | null;
 };
+export type TahananKirimanAbsen = {
+  pesan: string; judul?: string; idPengumuman?: string; teman?: string;
+};
+
 export type KirimanAbsen = {
   id: string; jenis: JenisAbsen; subjek_id: string; foto: Blob;
   waktuHP: number; offline: boolean; gps: PosisiAbsen | null;
   alasan_lokasi: string; alasan_wakil: string; sebab_cepat: AlasanCepat | null; alasan_cepat: string;
   ditolak?: string;
+  tahan_pulang?: TahananKirimanAbsen;
 };
 
 export class GalatAbsen extends Error {
-  constructor(message: string, readonly kode: string) { super(message); }
+  constructor(message: string, readonly kode: string, readonly tahanPulang?: TahananKirimanAbsen) { super(message); }
 }
 
 export class GalatLayananAbsen extends Error {}
@@ -65,6 +70,22 @@ export async function bacaTimHariIni(): Promise<AnggotaTimHariIni[]> {
   return data as unknown as AnggotaTimHariIni[];
 }
 
+function tahanPulang(pesan: string, details: string): TahananKirimanAbsen {
+  try {
+    const data: unknown = JSON.parse(details);
+    if (!data || typeof data !== "object") return { pesan };
+    const { id, judul, teman } = data as Record<string, unknown>;
+    return {
+      pesan,
+      judul: typeof judul === "string" ? judul : undefined,
+      teman: typeof teman === "string" ? teman : undefined,
+      idPengumuman: typeof id === "string" && typeof teman !== "string" ? id : undefined,
+    };
+  } catch {
+    return { pesan };
+  }
+}
+
 export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<HasilAbsen> {
   const jalur = akun + "/" + kiriman.id + ".jpg";
   const { error: unggah } = await db().storage.from("hrd-absensi").upload(jalur, kiriman.foto, {
@@ -83,6 +104,7 @@ export async function kirimAbsen(akun: string, kiriman: KirimanAbsen): Promise<H
   } });
   if (error) {
     if (error.code === "42501") throw new GalatAbsen("Aksi absen ini tidak tersedia untuk akunmu.", error.code);
+    if (error.code === "P4601") throw new GalatAbsen(error.message, error.code, tahanPulang(error.message, error.details));
     if (error.code === "P0001" || error.code.startsWith("P46")) throw new GalatAbsen(error.message, error.code);
     throw galatKiriman(status, "Kiriman absen belum diterima server.");
   }

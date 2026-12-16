@@ -87,8 +87,10 @@ for (const tema of ["light", "dark"] as const) {
         await expect(kartuPengumuman.getByRole("link", { name: "Baca", exact: true })).toHaveAttribute("href",
           "/outlet/pengumuman/?id=" + pengumuman.id);
         await expect(kartuPengumuman.getByText("HRD · Wajib dikonfirmasi")).toBeVisible();
+        expect((await kartuPengumuman.getByRole("link", { name: "Baca", exact: true }).boundingBox())!.height).toBe(36);
 
         if (keadaan === "onboarding") {
+          await expect(page.getByRole("button", { name: "Absenkan teman / freelance", exact: true })).toHaveCount(0);
           const progres = page.getByRole("region", { name: "Progres onboarding" });
           await expect(jam.getByRole("button", { name: "Absen masuk" })).toBeEnabled();
           await expect(progres.getByText("Hubungi HRD untuk follow up item di bawah ini")).toBeVisible();
@@ -154,6 +156,10 @@ for (const tema of ["light", "dark"] as const) {
             "-" + (tema === "light" ? "terang" : "gelap") + ".png", animations: "disabled" });
         }
 
+        if (keadaan === "onboarding") {
+          await page.goto("/outlet/absen/?pilih=teman");
+          await expect(page.getByRole("table", { name: "Pilih teman", exact: true })).toBeVisible();
+        }
         if (keadaan === "popup-teman") {
           const popup = page.getByRole("dialog", { name: judulDialog });
           await popup.getByRole("button", { name: "Mengerti" }).click();
@@ -164,7 +170,7 @@ for (const tema of ["light", "dark"] as const) {
           const masuk = jam.getByRole("button", { name: "Absen masuk" });
           await masuk.click();
           const popup = page.getByRole("alertdialog", { name: "Jadwalmu libur, tetap absen?" });
-          await expect(popup.getByText("Akan ditandai Perlu dicek")).toBeVisible();
+          await expect(popup.getByText(/Akan ditandai Perlu dicek setelah masuk dan pulang tercatat, kecuali lembur disetujui/)).toBeVisible();
           await popup.getByRole("button", { name: "Batal" }).click();
           await expect(masuk).toBeFocused();
           await masuk.click();

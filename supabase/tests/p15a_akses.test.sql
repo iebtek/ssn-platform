@@ -136,6 +136,35 @@ select throws_ok($$select public.hrd_akses_karyawan('{}')$$,'42501',null,'Invent
 select throws_ok($$select public.hrd_impor_karyawan('[]')$$,'42501',null,'Inventory tidak bisa impor');
 
 reset role;
+-- Crew tanpa akun tetap memakai ID karyawan saat diabsenkan oleh wakil.
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+values ('P104-owner',md5('p15a-owner')::uuid,'03','Owner Uji Pemulihan','Staff',true);
+insert into hrd.broadcast(id,judul,isi,target,wajib,batas,pengirim_peran)
+values (md5('p104-pemulihan')::uuid,'Pengumuman pemulihan','Isi sintetis.','semua',true,
+  (statement_timestamp() at time zone 'Asia/Jakarta')::date,'hrd');
+insert into hrd.broadcast_penerima(broadcast_id,karyawan_id)
+values (md5('p104-pemulihan')::uuid,'UJI-P15A-01');
+create function pg_temp.kiriman_p104(jenis text) returns jsonb language sql stable as $$
+  select jsonb_build_object('id',md5('p104-pemulihan-'||jenis)::uuid,'jenis',jenis,
+    'subjek_id','UJI-P15A-01','offline',true,'alasan_wakil','Perangkat tidak tersedia','alasan_lokasi','Lokasi sintetis',
+    'waktu_hp',((statement_timestamp() at time zone 'Asia/Jakarta')::date-1+
+      case when jenis='masuk' then time '11:00' else time '22:50' end) at time zone 'Asia/Jakarta')
+$$;
+insert into storage.objects(bucket_id,name)
+select 'hrd-absensi',md5('p15a-owner')::uuid||'/'||md5('p104-pemulihan-'||jenis)::uuid||'.jpg'
+from unnest(array['masuk','pulang']) jenis;
+set local role authenticated;
+select pg_temp.hrd_login('owner');
+select ok(hrd_absen_hari()->'teman' @> '[{"id":"UJI-P15A-01","jenis":"masuk"}]',
+  'Owner melihat subjek satu outlet walau Crew belum punya akun');
+select throws_ok($$select hrd_catat_absen(pg_temp.kiriman_p104('masuk') || '{"subjek_id":"UJI-P15A-05"}')$$,
+  '42501','AKSES_DITOLAK','Owner tetap ditolak jika mewakili subjek outlet lain');
+select is(hrd_catat_absen(pg_temp.kiriman_p104('masuk'))->>'jenis','masuk','Owner bisa mencatat masuk bagi Crew tanpa akun');
+select throws_ok($$select hrd_catat_absen(pg_temp.kiriman_p104('pulang'))$$,
+  'P4601','Teman belum mengonfirmasi pengumuman wajib melalui akunnya.','Pulang Crew tanpa akun ditahan oleh kewajiban subjek');
+select throws_ok($$select hrd_baca_broadcast(jsonb_build_object('id',md5('p104-pemulihan')::uuid,'konfirmasi',true,
+  'karyawan_id','UJI-P15A-01'))$$,'42501','AKSES_DITOLAK','Owner tidak dapat mengonfirmasi atas nama Crew');
+reset role;
 select set_config('p15a.hubung',(select id::text from hrd.pengajuan_data where jenis='hubungkan_akun' and pengaju_id=md5('p15a-penghubung')::uuid),true);
 select set_config('p15a.baru',(select id::text from hrd.pengajuan_data where jenis='daftar_baru' and pengaju_id=md5('p15a-pelamar')::uuid),true);
 set local role authenticated;
@@ -148,6 +177,25 @@ select throws_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',c
   'P0001','Pilih karyawan dari outlet pengajuan.','HRD tidak bisa mengganti target pendaftar');
 select is(public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.hubung'),'setuju',true,'karyawan_id','UJI-P15A-01')),
   'UJI-P15A-01','HRD bisa menghubungkan akun yang benar');
+select pg_temp.hrd_login('penghubung');
+select ok(hrd_pengumuman(jsonb_build_object('id',md5('p104-pemulihan')::uuid)) @> '[{"wajib":true,"dikonfirmasi":null}]',
+  'Setelah penautan, akun Crew menerima kewajiban pada catatan karyawan yang sama');
+select is(hrd_m2_konteks(jsonb_build_object('tanggal_banding',
+  (statement_timestamp() at time zone 'Asia/Jakarta')::date-1))#>>'{banding,bagian_kosong}',
+  'pulang','Jika pulang belum tercatat, Riwayat menyediakan konteks Banding Pulang kosong setelah tanggal absen');
+select lives_ok($$select hrd_baca_broadcast(jsonb_build_object('id',md5('p104-pemulihan')::uuid,'konfirmasi',true))$$,
+  'Crew yang baru ditautkan mengonfirmasi pengumumannya sendiri');
+select pg_temp.hrd_login('owner');
+select is(hrd_catat_absen(pg_temp.kiriman_p104('pulang'))->>'id',md5('p104-pemulihan-pulang')::uuid::text,
+  'Kiriman wakil semula dapat dicatat setelah akun subjek mengonfirmasi');
+select is(hrd_catat_absen(pg_temp.kiriman_p104('pulang'))->>'id',md5('p104-pemulihan-pulang')::uuid::text,
+  'Percobaan berikutnya dengan ID yang sama mengembalikan satu catatan');
+reset role;
+select is((select count(*)::integer from hrd.absen_kejadian where subjek_id='UJI-P15A-01'
+  and pelaku_id='P104-owner' and jenis='pulang' and akun_pelaku=md5('p15a-owner')::uuid),1,
+  'Catatan pulang tunggal mempertahankan identitas Owner sebagai pelaku');
+set local role authenticated;
+select pg_temp.hrd_login('hrd');
 select results_eq($$
   select r.aksi,r.peran_pelaku::text
     from public.hrd_riwayat_akses r join public.hrd_terakhir_masuk() m on m.undangan_id=r.undangan_id

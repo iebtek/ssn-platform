@@ -55,7 +55,7 @@ export function PengumumanBeranda() {
       <p className="wrap-anywhere text-sm font-semibold">{wajib.judul}</p>
       <p className="text-xs text-muted-foreground">HRD · Wajib dikonfirmasi</p>
     </div>
-    <Button asChild variant="outline" size="sm">
+    <Button asChild variant="outline">
       <Link href={alamatPengumuman(wajib.id)}>Baca</Link>
     </Button>
   </Card>;

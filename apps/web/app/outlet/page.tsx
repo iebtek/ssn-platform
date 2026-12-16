@@ -1,5 +1,6 @@
 "use client";
 
+import { bolehWakilAbsen } from "../gaya/workspaces";
 import { formatNamaOrang } from "@ssn/domain";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -141,7 +142,7 @@ function BerandaCrew({ akses }: { akses: Extract<Akses, { status: "aktif" }> }) 
   const hasil = useMuatDaftar(dataDiri);
   const onboarding = useMuatDaftar(onboardingSaya);
   const data = hasil.data;
-  return <LayarAbsen periksaHO={periksaKantorPusat(akses)} bolehWakil={String(akses.peran) === "crew"}
+  return <LayarAbsen periksaHO={periksaKantorPusat(akses)} bolehWakil={bolehWakilAbsen(akses.peran)}
     beranda={(kartu, pilihTeman) => <>
       <Beranda crew onboarding={onboarding.data} nama={formatNamaOrang(data?.nama_panggilan || data?.nama_lengkap || onboarding.data?.nama || akses.nama)}
         lokasi={data ? namaOutlet({ id: data.outlet_id, nama: data.outlet }) : undefined}

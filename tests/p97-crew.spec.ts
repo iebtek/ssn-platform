@@ -37,6 +37,7 @@ for (const peran of ["owner", "manager", "hrd"] as const) {
       const laci = page.getByRole("dialog", { name: "Menu workspace" });
       if (await laci.isVisible()) await laci.getByRole("button", { name: "Tutup menu", exact: true }).click();
       await expect(page.getByRole("region", { name: "Jam kerja hari ini" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Absenkan teman / freelance", exact: true })).toHaveCount(peran === "owner" ? 1 : 0);
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
       const pengajuan = menu.getByRole("button", { name: "Pengajuan", exact: true });
       if (await pengajuan.getAttribute("aria-expanded") === "false") await pengajuan.click();
@@ -56,7 +57,12 @@ for (const peran of ["owner", "manager", "hrd"] as const) {
         await expect(page.getByRole("table", { name: "Jadwal Outlet" })).toBeVisible();
       }
       await page.goto("/outlet/freelance/");
-      await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      if (peran === "owner") {
+        await expect(page.getByRole("table", { name: "Freelance" })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Daftar freelance baru" })).toHaveCount(0);
+      } else {
+        await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      }
     } finally {
       await page.context().close();
       sqlP91("delete from hrd.karyawan where id='P97-'||(select d->>'kode' from fixture)", { kode });

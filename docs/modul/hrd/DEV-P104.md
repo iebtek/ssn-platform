@@ -25,3 +25,21 @@ Nomor disesuaikan agar P104 diterapkan setelah P98 dan P105. Isi ketiga berkas S
 
 - `apps/web/app/outlet/freelance/page.tsx:114` masih berisi Kembali ke Absen. PM juga dapat membersihkan pembacaan angka lama di baris 60 bersama perubahan halaman tersebut.
 - `docs/modul/hrd/PRD-M0-M1.md:68` dan `:124` mencatat Apps Script sebagai rute peralihan sampai M4. Rujukan menu pada `docs/modul/hrd/DEV-P88.md:135`, `:147`, dan `docs/modul/hrd/DEV-P97.md:15` mencatat pengujian versi lama.
+
+## Revisi tinjauan PM
+
+- Owner tertaut bisa membuka Pilih teman dari Beranda dan rute Absen lama, serta mencatat masuk dan pulang teman satu outlet. Catatan tetap menyimpan akun dan karyawan Owner sebagai pelaku. Manager dan HRD tertaut hanya bisa mencatat absen sendiri.
+- Owner tertaut dapat melihat pilihan shift Freelance, mengambil selfie dan mencatat masuk/pulang pada outlet sesi. Shift aktif dari outlet lain tidak menawarkan aksi. Pendaftaran tetap memakai hak Crew dan aturan nama P105. Migrasi tambahan `20261221010603_hrd_owner_absen_dan_antrean.sql` berlaku sesudah tiga migrasi P104.
+- Jika server menahan kiriman pulang, perangkat menyimpan alasan bersama ID dan foto kiriman dalam IndexedDB. Akun sendiri menerima judul dan tautan pengumuman yang wajib dikonfirmasi. Wakil menerima nama teman, judul, dan keterangan bahwa teman harus mengonfirmasi lewat akunnya sendiri. Antrean menggunakan ID semula setiap kali mengirim ulang.
+- Tombol Baca memakai outline standar 36 px. Teks Libur menyebut bahwa Perlu dicek tampil setelah masuk dan pulang tercatat, dengan pengecualian lembur disetujui. Aturan Riwayat dan Rekap tetap memakai perhitungan yang sudah ada.
+
+### Crew tanpa akun aktif
+
+- Daftar teman dan catatan masuk memakai ID karyawan. Keduanya tersedia bagi karyawan satu outlet yang aktif dan tampil di web walau belum punya akun. Pengumuman wajib juga terikat ke ID karyawan. Pelaku wakil, termasuk Owner, tidak dapat mengonfirmasi atas nama subjek.
+- Jika profil Crew belum tertaut, Crew memilih namanya lewat Hubungkan akun dan HRD menyetujui pengajuan yang cocok. Pengumuman tetap muncul setelah akun diaktifkan karena ID karyawan sama. Jika akses Crew sebelumnya dicabut, gunakan alur akun karyawan yang berlaku di Data Karyawan, termasuk Aktifkan kembali bila status karyawan sudah keluar. Pemeriksaan P59 mencatat perubahan akses.
+- Setelah Crew mengonfirmasi sendiri, kiriman wakil yang masih berlaku dapat dikirim ulang. Jika hari sudah berganti dan jam pulang kosong, Banding Pulang kosong tersedia untuk akun Crew sesuai fase dan tenggat Banding. Persetujuan HRD berlaku pada koreksi perhitungan kehadiran menurut aturan Banding. Jalur ini tidak mengonfirmasi pengumuman dan tidak mencatat ulang kejadian kamera. Acuan `PRD-M0-M1.md` §3.3, `PRD-M2.md` §4, dan `DEV-P59.md`.
+
+### Pilih teman saat onboarding
+
+- Beranda menyembunyikan tombol teman selama langkah onboarding 1–4 belum tuntas. Ini mengikuti mockup yang disetujui. Setelah menu Absen dihapus, Crew onboarding tidak punya pintasan terlihat ke Pilih teman. Alamat lama `/outlet/absen/?pilih=teman` masih bisa dibuka oleh Crew yang berhak.
+- Opsi A, rekomendasi, pertahankan mockup dan gunakan rute langsung bila perlu. Opsi B, setelah persetujuan tampilan, tampilkan satu tombol outline Absenkan teman / freelance setelah kartu progres. Tidak ada perubahan tampilan onboarding untuk membuka pintu itu pada revisi ini.

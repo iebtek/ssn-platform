@@ -19,6 +19,7 @@ import { bacaPosisiAbsen, IzinKameraAbsen, KameraAbsen } from "./kamera";
 import { AbsenTercatat, RingkasanAbsen, type IsianAbsen, type SubjekAbsen } from "./ringkasan";
 import { DaftarTemanAbsen, DialogPengumumanPulang, LangkahTeman } from "./teman";
 import { useAntreanAbsen } from "./use-antrean";
+import { alamatPengumuman } from "../pengingat";
 
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -47,7 +48,7 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
   const permintaanGps = useRef(0);
   const tanggalDiminta = useRef("");
   // Kirim ulang ke server agar pemeriksaan berlaku untuk subjek tiap kiriman.
-  const antre = useAntreanAbsen(akun, 0, (tercatat) => {
+  const antre = useAntreanAbsen(akun, (tercatat) => {
     setHasil(tercatat);
     setTahap((lama) => lama === "depan" || lama === "hasil" ? "hasil" : lama);
     muat.segarkan();
@@ -162,14 +163,20 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
       batal={batalKamera} gagal={() => setTahap("izin")} ambilUlang={bacaUlangGpsJikaGagal} pakai={(gambar) => { setFoto(gambar); setTahap("ringkasan"); }} />}
   </>;
   if (tahap === "izin") return <IzinKameraAbsen kembali={batalKamera} coba={() => setTahap("kamera")} />;
-  if (tahap === "teman") return <DaftarTemanAbsen data={data} antrean={antre.antrean}
-    kembali={() => setTahap("depan")} dariBeranda={!!beranda} pilih={mulaiAbsen} />;
-  if (tahap === "hasil" && hasil) return <AbsenTercatat data={hasil} kembali={() => setTahap("depan")} />;
-  const pilihTeman = bolehWakil ? () => setTahap("teman") : undefined;
-  const kartu = <>
+  const pesanAntrean = <>
     {antre.galat && <PesanInduk gagal>{antre.galat}</PesanInduk>}
     <PesanAntrean online={antre.online} antrean={antre.antrean} sibuk={antre.sibuk}
       ulang={() => { void antre.ulang(); }} tutupDitolak={(id) => { void antre.hapusDitolak(id); }} />
+  </>;
+  if (tahap === "teman") return <DaftarTemanAbsen data={data} antrean={antre.antrean} pesanAntrean={pesanAntrean}
+    kembali={() => setTahap("depan")} dariBeranda={!!beranda} pilih={mulaiAbsen} />;
+  if (tahap === "hasil" && hasil) return <>
+    <AbsenTercatat data={hasil} kembali={() => setTahap("depan")} />
+    {antre.antrean.some((item) => item.tahan_pulang) && pesanAntrean}
+  </>;
+  const pilihTeman = bolehWakil ? () => setTahap("teman") : undefined;
+  const kartu = <>
+    {pesanAntrean}
     <KartuJamKerja data={data} online={antre.online} antrean={antre.antrean} waktu={jam}
       sibuk={!akun || antre.sibuk} mulai={mulaiSendiri} />
   </>;
@@ -185,14 +192,22 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
 function PesanAntrean({ online, antrean, sibuk, ulang, tutupDitolak }: {
   online: boolean; antrean: KirimanAbsen[]; sibuk: boolean; ulang: () => void; tutupDitolak: (id: string) => void;
 }) {
-  const adaTertunda = antrean.some((item) => !item.ditolak);
+  const tertahan = antrean.filter((item) => item.tahan_pulang && !item.ditolak);
+  const sedangAntre = antrean.some((item) => !item.ditolak && !item.tahan_pulang);
   return <>
     {!online && <p role="status" className="flex items-start gap-2 rounded-lg border bg-muted p-3 text-sm">
       <Radio aria-hidden className="size-4 shrink-0" /><span><strong>Sinyal hilang.</strong> Absen disimpan di HP dan dikirim otomatis saat online, maksimal 3 hari.</span>
     </p>}
-    {adaTertunda && <div className="flex flex-wrap items-center gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
-      <span role="status">Absen tertunda sampai server menerima kiriman.</span>
-      {online && <Button size="sm" variant="outline" disabled={sibuk} onClick={ulang}>Coba kirim ulang</Button>}
+    {(sedangAntre || tertahan.length > 0) && <div className="grid gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+      {sedangAntre && <p role="status">Absen tertunda sampai server menerima kiriman.</p>}
+      {tertahan.map(({ id, waktuHP, tahan_pulang }) => tahan_pulang && <div key={id} role="status" className="space-y-1">
+        <p className="font-semibold">Absen pulang tertahan · {tahan_pulang.teman ? formatNamaOrang(tahan_pulang.teman) : "Akun sendiri"} · {formatTanggal(tanggalWibAbsen.format(waktuHP))}, {jamTampil(waktuHP)} WIB</p>
+        <p>{tahan_pulang.pesan}</p>
+        {tahan_pulang.judul && <p>Pengumuman wajib · {tahan_pulang.judul}</p>}
+        {tahan_pulang.idPengumuman && <Link className="font-semibold underline"
+          href={alamatPengumuman(tahan_pulang.idPengumuman)}>Buka pengumuman</Link>}
+      </div>)}
+      {online && <Button className="w-fit" size="sm" variant="outline" disabled={sibuk} onClick={ulang}>Coba kirim ulang</Button>}
     </div>}
     {antrean.filter((a) => a.ditolak).map((a) => <div key={a.id} role="alert" className="flex flex-wrap items-center gap-2 rounded-lg border border-destructive/35 bg-card p-3 text-sm">
       <span>{labelAbsen(a.jenis)} gagal. {a.ditolak}</span>
@@ -271,7 +286,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
             }}
             disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>
           {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
-          {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Tetap absen akan ditandai Perlu dicek</p>}
+          {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Tetap absen akan ditandai Perlu dicek setelah masuk dan pulang tercatat, kecuali lembur disetujui.</p>}
         </div>}>
         <div className="grid gap-2">
           <div>{status}</div>
@@ -280,7 +295,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
       </KartuRingkasHariIni>
     </div>
     <DialogKonfirmasi open={konfirmasiLibur} judul="Jadwalmu libur, tetap absen?"
-      deskripsi="Akan ditandai Perlu dicek" labelAksi="Tetap absen"
+      deskripsi="Akan ditandai Perlu dicek setelah masuk dan pulang tercatat, kecuali lembur disetujui." labelAksi="Tetap absen"
       tutup={() => setKonfirmasiLibur(false)} fokusKembali={() => tombol.current?.focus()}
       konfirmasi={() => { setKonfirmasiLibur(false); mulai("masuk"); }} />
     {konfirmasiPengumuman && tertahan && <DialogPengumumanPulang pengumuman={tertahan}

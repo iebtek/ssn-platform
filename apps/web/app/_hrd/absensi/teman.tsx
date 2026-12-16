@@ -1,7 +1,7 @@
 "use client";
 
 import { formatNamaOrang } from "@ssn/domain";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Camera, LogIn, LogOut } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -28,8 +28,8 @@ export function LangkahTeman({ aktif }: { aktif: number }) {
   return <Stepper langkah={alurTeman} aktif={aktif} />;
 }
 
-export function DaftarTemanAbsen({ data, antrean, kembali, dariBeranda, pilih }: {
-  data: HariAbsen; antrean: KirimanAbsen[]; kembali: () => void; dariBeranda: boolean; pilih: (teman: TemanAbsen) => void;
+export function DaftarTemanAbsen({ data, antrean, pesanAntrean, kembali, dariBeranda, pilih }: {
+  data: HariAbsen; antrean: KirimanAbsen[]; pesanAntrean?: ReactNode; kembali: () => void; dariBeranda: boolean; pilih: (teman: TemanAbsen) => void;
 }) {
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
@@ -68,6 +68,7 @@ export function DaftarTemanAbsen({ data, antrean, kembali, dariBeranda, pilih }:
     <h1 className={judulHalaman}>Absenkan teman</h1>
     <LangkahTeman aktif={0} />
     <h2 className="font-semibold">Pilih teman · {namaOutletAbsen(data)}</h2>
+    {pesanAntrean}
     <TabelCK judul="Pilih teman" kolom={["Nama", "Status", "Jam Outlet"]} rows={rows} aksi page={page} setPage={setPage} toolbar={null}
       kosong={{ judul: "Belum ada teman yang bisa dipilih", catatan: "Teman yang bisa diabsenkan akan muncul di sini.",
         reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}

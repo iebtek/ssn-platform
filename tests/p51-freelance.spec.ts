@@ -6,7 +6,7 @@ import { expect, test as dasar, type Locator, type Page, type TestInfo } from "@
 import { areaPeran, menuItems } from "../apps/web/app/gaya/workspaces";
 import { hitungBayarFreelance } from "../packages/domain/src/hrd/freelance";
 import { portJalur } from "../scripts/lokal/port.mjs";
-import { alamatUji, storagePeran, storageUji } from "./local-auth.mjs";
+import { alamatUji, sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { contohPagination } from "./p21f-fixture-pagination";
 
 const alamat = "/outlet/freelance/";
@@ -659,7 +659,7 @@ test("Menu gabungan menjaga akses Jadwal P49 dan Freelance P51 per peran", ({}, 
   test.skip(info.project.name !== "chromium-360", "Menguji daftar rute yang dipakai semua browser.");
   const kasus = [
     ["crew", true, ["/outlet/jadwal/"], ["/outlet/freelance/"]],
-    ["owner", true, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], []],
+    ["owner", true, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], ["/outlet/freelance/"]],
     ["owner", false, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], []],
     ["manager", true, ["/head-office/freelance/", "/head-office/jadwal/", "/outlet/jadwal/"], []],
     ["manager", false, ["/head-office/freelance/", "/head-office/jadwal/"], []],
@@ -678,5 +678,54 @@ test("Menu gabungan menjaga akses Jadwal P49 dan Freelance P51 per peran", ({}, 
       .filter((path) => /\/(jadwal|freelance)\/$/.test(path)).sort();
     expect(rute(false), label + " · menu").toEqual([...menu]);
     expect(rute(true), label + " · rute yang diizinkan").toEqual([...menu, ...pintasan].sort());
+  }
+});
+
+
+test("P104 · Owner mencatat shift Freelance pada outlet tertaut", async ({ browser, registri }, info) => {
+  const sesi = await sesiUji("qa-p104-owner-shift-" + randomUUID(), "owner", true);
+  const idOwner = "P104-" + sesi.user.id.slice(0, 12);
+  sql(`insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
+    values('${idOwner}','${sesi.user.id}','${registri.outletId}','Owner Uji Shift','Staff',true);
+    insert into hrd.freelance_shift(id,freelance_id,outlet_id,masuk)
+    select gen_random_uuid(),id,outlet_daftar_id,now()-interval '1 hour'
+    from hrd.freelance where outlet_daftar_id<>'${registri.outletId}' and nama like '% ${registri.penyaring}'
+      and nama<>'${registri.namaPertama}' order by nama limit 1;`);
+  const context = await browser.newContext({ ...opsiContext(info), storageState: storageUji(sesi) });
+  try {
+    const page = await context.newPage();
+    await kameraTiruan(page);
+    await page.goto("/outlet/");
+    await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
+    await page.getByRole("link", { name: "Freelance", exact: true }).click();
+    await expect(page.getByRole("table", { name: "Freelance" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Daftar freelance baru", exact: true })).toHaveCount(0);
+    const cari = page.getByRole("searchbox", { name: "Cari nama freelance" });
+    const luar = sql(`select f.nama from hrd.freelance f join hrd.freelance_shift s on s.freelance_id=f.id
+      where f.nama like '% ${registri.penyaring}' and s.outlet_id<>'${registri.outletId}' and s.pulang is null limit 1`);
+    expect(luar).toBeTruthy();
+    await cari.fill(luar);
+    const barisLuar = page.getByRole("row").filter({ hasText: luar });
+    await expect(barisLuar).toHaveCount(1);
+    await expect(barisLuar.getByRole("button", { name: /Absen (masuk|pulang)/ })).toHaveCount(0);
+
+    for (const jenis of ["masuk", "pulang"]) {
+      await cari.fill(registri.namaPertama);
+      await page.getByRole("button", { name: "Absen " + jenis + " " + registri.namaPertama, exact: true }).click();
+      await selfie(page, registri.namaPertama);
+      await page.getByRole("textbox", { name: /Alasan:/ }).fill("Lokasi uji");
+      await page.getByRole("button", { name: "Kirim absen " + jenis }).click();
+      await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+      if (jenis === "masuk") await page.getByRole("button", { name: "Ke daftar freelance", exact: true }).click();
+    }
+    expect(sql(`select string_agg(a.jenis,',' order by a.jenis)
+      from hrd.freelance_absen a join hrd.freelance_shift s on s.id=a.shift_id
+      join hrd.freelance f on f.id=s.freelance_id
+      where f.nama='${registri.namaPertama}' and s.outlet_id='${registri.outletId}'
+        and a.akun_pelaku='${sesi.user.id}' and a.pelaku_id='${idOwner}'`)).toBe("masuk,pulang");
+  } finally {
+    await context.close();
+    sql(`delete from hrd.freelance_absen where pelaku_id='${idOwner}';
+      delete from hrd.karyawan where id='${idOwner}' and akun_id='${sesi.user.id}';`);
   }
 });

@@ -137,12 +137,16 @@ export const alamatCheckPoint = "/head-office/checkpoint/";
 export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
+export function bolehWakilAbsen(peran: string) {
+  return peran === "crew" || peran === "owner";
+}
+
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
   const crew = peran === "crew";
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
   const team = {
     ...outlet,
-    bolehFreelance: crew,
+    bolehFreelance: crew || (peran === "owner" && teamOutlet),
     groups: pengelola || teamOutlet || crew ? outlet.groups.filter((g) => {
       if (crew || peran === "owner") return true;
       if (g.name === "Lapor kerusakan") return false;
