@@ -165,6 +165,20 @@ select is_empty($$select 1 from ck_kartu_stok where dokumen_id=pg_temp.simpan_id
 select is_empty($$select 1 from ck_stok_saldo s left join ck_kartu_stok k using(jenis_item,item_id)
   group by s.jenis_item,s.item_id,s.saldo having s.saldo<>coalesce(sum(k.perubahan),0)$$,'saldo sama dengan jumlah kartu');
 
+-- P115: satu Log Produksi dengan patokan opname final berbeda untuk bahan dan hasil.
+reset role;
+insert into ck.bahan(id,sku,nama,harga_modal_awal) values
+  (pg_temp.id('p115-bahan'),'P115-B','Bahan Uji P115',5);
+insert into ck.bahan_satuan(bahan_id,urutan,satuan,konversi_ke_dasar,sku) values
+  (pg_temp.id('p115-bahan'),1,'g',1,'P115-B-G');
+insert into ck.stok_saldo(jenis_item,item_id,saldo,harga_modal) values
+  ('bahan',pg_temp.id('p115-bahan'),200,5);
+insert into ck.produk(id,kode,nama,jenis_produk,satuan_hasil) values
+  (pg_temp.id('p115-produk'),'P115-P','Produk Hasil Uji P115','Produk','g');
+insert into ck.stok_saldo(jenis_item,item_id,saldo,harga_modal) values
+  ('produk',pg_temp.id('p115-produk'),80,0);
+set local role authenticated;
+
 -- P11d: PIC boleh kosong hanya selama Draf.
 insert into simpan values ('draf-pic',ck_simpan_rencana(jsonb_build_object(
   'tanggal',pg_temp.hari()+4,'draf',true,'baris',
