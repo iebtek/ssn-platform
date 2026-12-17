@@ -224,9 +224,9 @@ test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page
   await expect(page.getByRole("table")).toHaveCount(1);
   await expect(tabel.getByText("Tidak ada di Wallet", { exact: true })).toHaveCount(2);
   await expect(tabel.getByRole("cell", { name: "Biaya admin" })).toBeVisible();
-  await page.getByRole("searchbox", { name: "Cari supplier atau jenis transfer" }).fill("Kompensasi");
+  await page.getByRole("searchbox", { name: "Cari supplier atau jenis pembayaran" }).fill("Kompensasi");
   await expect(tabel.getByRole("cell", { name: "Supplier Uji" })).toHaveCount(0);
-  await page.getByRole("searchbox", { name: "Cari supplier atau jenis transfer" }).clear();
+  await page.getByRole("searchbox", { name: "Cari supplier atau jenis pembayaran" }).clear();
   await page.getByRole("button", { name: "Filter Jenis" }).click();
   await page.getByRole("option", { name: "Supplier", exact: true }).click();
   await page.keyboard.press("Escape");
@@ -258,7 +258,7 @@ test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page
 test("P102 · simpan dan baca ulang kategori transfer", async ({ page }) => {
   const { tersimpan } = await fixture(page);
   const tab = page.getByRole("tab", { name: "Kategori", exact: true });
-  const cari = page.getByRole("searchbox", { name: "Cari supplier atau jenis transfer" });
+  const cari = page.getByRole("searchbox", { name: "Cari supplier atau jenis pembayaran" });
   const kategori = page.getByRole("combobox", { name: "Kategori Kompensasi", exact: true });
   await page.goto(pengaturan);
   await tab.click();
@@ -280,7 +280,7 @@ test("P102 · percobaan ulang kategori hanya menyimpan transfer setelah gagal se
   const { tersimpan } = await fixture(page, true);
   await page.goto(pengaturan);
   await page.getByRole("tab", { name: "Kategori", exact: true }).click();
-  const cari = page.getByRole("searchbox", { name: "Cari supplier atau jenis transfer" });
+  const cari = page.getByRole("searchbox", { name: "Cari supplier atau jenis pembayaran" });
   const simpan = page.getByRole("button", { name: "Simpan", exact: true }).last();
   for (const [kata, nama] of [["Supplier Uji", "Kategori Wallet Supplier Uji"], ["Kompensasi", "Kategori Kompensasi"]]) {
     await cari.fill(kata);

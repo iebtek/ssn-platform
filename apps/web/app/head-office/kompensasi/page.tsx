@@ -1,15 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useRouter } from "next/navigation";
+import { alamatPembayaranKaryawan } from "../../gaya/workspaces";
 
 export default function Page() {
   const router = useRouter();
-  const query = useSearchParams();
   useEffect(() => {
-    const params = new URLSearchParams(query.toString());
+    const params = new URLSearchParams(window.location.search);
     params.set("tab", "kompensasi");
-    router.replace("/head-office/transfer-karyawan/?" + params);
-  }, [query, router]);
+    router.replace(alamatPembayaranKaryawan + "?" + params);
+  }, [router]);
   return null;
 }

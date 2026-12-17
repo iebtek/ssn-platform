@@ -90,7 +90,7 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
         on conflict (outlet_id) do update set akun=excluded.akun;
       commit;`);
     try {
-      await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+      await dialog.getByRole("button", { name: "Bayar", exact: true }).click();
       await expect(barisPengajuan(kasir, nomor)).toContainText("Sudah dibayar");
     } finally {
       sqlP40(`begin;

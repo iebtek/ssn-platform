@@ -116,40 +116,34 @@ export async function muatKompensasiAktif(id: string) {
 
 export const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 
-export function hitungTagihanGajiBelumDibayar(gaji?: PeriodeGajiTersaji): RingkasanTagihanGaji {
-  const hasil = { total: 0, tf1: 0, tf2: 0 };
-  for (const orang of gaji?.orang ?? []) {
-    for (const tahap of [1, 2] as const) {
-      const kunci = tahap === 1 ? "tf1" : "tf2";
-      const nominal = orang.nominal?.[kunci];
-      const pembayaran = gaji?.bayar.find((item) => item.karyawan_id === orang.id && item.tahap === tahap);
-      if (nominal == null || nominal <= 0 || pembayaran?.status === "dibayar") continue;
-      hasil.total++;
-      hasil[kunci]++;
+export async function muatTagihanGajiBulanLalu(bulan: string): Promise<RingkasanTagihanGaji> {
+  try {
+    const [bacaan, gaji] = await Promise.all([
+      rpcTransfer<Bacaan>("hrd_p57_baca", { bulan }),
+      muatPeriode(bulan),
+    ]);
+    const hasil = { total: 0, tf1: 0, tf2: 0 };
+    for (const baris of susunDaftar(bacaan, [], gaji)) {
+      if ((baris.jenis === "tf1" || baris.jenis === "tf2") && !baris.resmi && baris.nominal !== null && baris.nominal > 0) {
+        hasil[baris.jenis]++;
+        hasil.total++;
+      }
     }
+    return hasil;
+  } catch {
+    throw new Error("Tagihan gaji bulan lalu belum bisa dimuat.");
   }
-  return hasil;
 }
 
-function bulanSebelum(bulan: string) {
-  return new Date(Date.UTC(Number(bulan.slice(0, 4)), Number(bulan.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7) + "-01";
-}
-
-export async function muatTransfer(bulan: string, bulanBerjalan?: string) {
-  const muatGaji = (periode: string) => muatPeriode(periode).then((data) => ({ data, galat: "" }))
-    .catch(() => ({ data: undefined, galat: "Tagihan gaji belum bisa dimuat." }));
-  const butuhBanner = bulanBerjalan === bulan;
-  const [bacaan, gaji, kompensasi, gajiBulanLalu] = await Promise.all([
+export async function muatTransfer(bulan: string) {
+  const [bacaan, gaji, kompensasi] = await Promise.all([
     rpcTransfer<Bacaan>("hrd_p57_baca", { bulan }),
-    muatGaji(bulan),
+    muatPeriode(bulan).then((data) => ({ data, galat: "" }))
+      .catch(() => ({ data: undefined, galat: "Tagihan gaji belum bisa dimuat." })),
     rpcTransfer<Kompensasi[]>("hrd_p57_kompensasi", { bulan }).then((data) => ({ data, galat: "" }))
       .catch(() => ({ data: [], galat: "Tagihan Kompensasi belum bisa dimuat." })),
-    butuhBanner ? muatGaji(bulanSebelum(bulan)) : Promise.resolve({ data: undefined, galat: "" }),
   ]);
-  const tagihanBulanLalu = hitungTagihanGajiBelumDibayar(gajiBulanLalu.data);
-  return { daftar: susunDaftar(bacaan, kompensasi.data, gaji.data), galatGaji: gaji.galat,
-    galatKompensasi: kompensasi.galat, tagihanBulanLalu: butuhBanner ? tagihanBulanLalu : undefined,
-    galatGajiBulanLalu: butuhBanner ? gajiBulanLalu.galat : "" };
+  return { daftar: susunDaftar(bacaan, kompensasi.data, gaji.data), galatGaji: gaji.galat, galatKompensasi: kompensasi.galat };
 }
 
 export async function muatKirimPayslip(bulan: string) {

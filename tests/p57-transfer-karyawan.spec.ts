@@ -1,4 +1,5 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
+import { createRequire } from "node:module";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
@@ -53,30 +54,43 @@ async function fixtureP119(page: Page) {
   const zero = { ...tujuan, id: "P119-zero", nama: "Freelance Nol", jabatan: "Freelance", outlet_id: "02", outlet: "Outlet 02",
     mulai: "2025-03-02T08:00:00Z", nominal: 0, dibayar_pada: null };
   const positive = { ...zero, id: "P119-positive", nama: "Freelance Positif", nominal: 35000 };
+  let keadaan: "ada" | "kosong" | "galat" = "ada";
   await page.route("**/functions/v1/periode-gaji", (r) => {
     const bulan = r.request().postDataJSON().bulan;
-    if (bulan === "2025-02-01") return r.fulfill({ json: {
-      bulan, orang: [
-        { ...kini, id: "P119-lalu-1", nominal: { tf1: 100000, tf2: 0 } },
-        { ...kini, id: "P119-lalu-2", nominal: { tf1: 0, tf2: 50000 } },
-      ], bayar: [{ karyawan_id: "P119-lalu-1", tahap: 1, status: "menunggu" },
-        { karyawan_id: "P119-lalu-2", tahap: 2, status: "dibayar" }],
-    } });
+    if (bulan === "2024-12-01") {
+      if (keadaan === "galat") return r.fulfill({ status: 503, json: { pesan: "Galat sintetis" } });
+      return r.fulfill({ json: { bulan, orang: keadaan === "kosong" ? [] : [
+        { ...kini, id: "P119-lalu-1", nama: "Karyawan Lama Uji", nominal: { tf1: 100000, tf2: 50000 } },
+        { ...kini, id: "P119-lalu-2", nama: "Karyawan Lunas Uji", nominal: { tf1: 0, tf2: 50000 } },
+      ], bayar: [{ karyawan_id: "P119-lalu-1", tahap: 1, status: "menunggu" }] } });
+    }
     return r.fulfill({ json: { bulan, orang: [kini], bayar: [] } });
   });
   await page.route("**/rest/v1/rpc/hrd_p57_baca", (r) => r.fulfill({ json: {
-    rekening: [{ id: kini.id, ...tujuan }], voucher: [], freelance: [zero, positive], transfer: [],
+    rekening: [{ id: kini.id, ...tujuan }], voucher: [], freelance: [zero, positive],
+    transfer: r.request().postDataJSON().data.bulan === "2024-12-01" ? [{ ...pembayaran, karyawan_id: "P119-lalu-2" }] : [],
   } }));
   await page.route("**/rest/v1/rpc/hrd_p57_kompensasi", (r) => r.fulfill({ json: [] }));
   await page.route("**/rest/v1/rpc/fin_ringkasan_wallet", (r) => r.fulfill({ json: { menunggu: 0, terputus_pada: null } }));
-  return { zero, positive };
+  return { zero, positive, ubah: (nilai: typeof keadaan) => { keadaan = nilai; } };
 }
 
 async function gambar(page: Page, layar: string) {
   if (!process.env.P57_GAMBAR) return;
-  await page.screenshot({ path: process.env.P57_GAMBAR + "/" + layar + "-" + page.viewportSize()?.width + ".png",
-    animations: "disabled" });
+  const ukuran = page.viewportSize()!;
+  try {
+    for (const gelap of [false, true]) {
+      await page.evaluate((nilai) => document.documentElement.classList.toggle("dark", nilai), gelap);
+      await page.screenshot({ path: `${process.env.P57_GAMBAR}/${layar}-${ukuran.width}x${ukuran.height}-${gelap ? "gelap" : "terang"}.png`,
+        animations: "disabled" });
+    }
+  } finally { await page.evaluate(() => document.documentElement.classList.remove("dark")); }
 }
+
+test.beforeEach(async ({ page }) => {
+  const width = page.viewportSize()!.width;
+  await page.setViewportSize({ width, height: width === 360 ? 800 : 720 });
+});
 
 test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => {
   await fixture(page);
@@ -140,7 +154,7 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   await page.getByRole("menuitem", { name: "Bayar" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("heading", { name: "Bayar" })).toBeVisible();
-  await expect(dialog.getByRole("button", { name: "Simpan" })).toBeDisabled();
+  await expect(dialog.getByRole("button", { name: "Bayar", exact: true })).toBeDisabled();
   await gambar(page, "transfer-unggah");
 
   await dialog.getByRole("button", { name: "Batal", exact: true }).click();
@@ -179,24 +193,155 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   expect(Math.abs(tepiTransfer!.x - (await utama.getByRole("table").boundingBox())!.x)).toBeLessThanOrEqual(2);
 });
 
-test("P119 bulan berjalan, banner tagihan lama dan Freelance Rp0", async ({ page }) => {
-  await page.clock.setFixedTime(new Date("2025-03-15T06:00:00Z"));
+test("P119 bulan berjalan, banner tagihan lama dan Freelance Rp0", async ({ page }, info) => {
+  await page.clock.setFixedTime(new Date("2024-12-31T18:00:00Z"));
   const data = await fixtureP119(page);
-  await page.goto("/head-office/transfer-karyawan/?tab=tf1");
-  await expect(page.getByText("1 tagihan gaji bulan lalu belum dibayar", { exact: true })).toBeVisible();
-  await page.getByRole("link", { name: "Lihat Februari 2025", exact: true }).click();
-  await expect(page).toHaveURL(/bulan=2025-02&tab=tf1&status=belum_dibayar/);
+  await page.goto("/head-office/transfer-karyawan/");
+  const bulan = page.getByRole("button", { name: "Bulan periode" });
+  for (const tab of [/Gaji TF 1/, /Freelance/, /Seblak Berkah/, /Kompensasi/, /Gaji TF 2/]) {
+    const pilih = page.getByRole("tab", { name: tab });
+    await pilih.click();
+    await expect(pilih).toHaveAttribute("aria-selected", "true");
+    await expect(bulan).toContainText("Januari 2025");
+    expect(new URL(page.url()).searchParams.has("bulan")).toBe(false);
+  }
+  const banner = page.getByText("2 tagihan gaji bulan lalu belum dibayar", { exact: true });
+  await expect(banner).toBeVisible();
+  await gambar(page, "p119-banner");
+  await page.getByRole("searchbox", { name: "Cari nama", exact: true }).fill("Tidak ada");
+  await expect(banner).toBeVisible();
+  await page.getByRole("link", { name: "Lihat Desember", exact: true }).click();
+  await expect(page).toHaveURL(/bulan=2024-12&tab=tf2&status=belum_dibayar/);
   await expect(page.getByRole("button", { name: "Filter Status bayar 1", exact: true })).toBeVisible();
-  await expect(page.getByRole("table", { name: "Pembayaran karyawan" }).getByText("Karyawan Uji P119", { exact: true })).toHaveCount(0);
+  const tabel = page.getByRole("table", { name: "Pembayaran karyawan" });
+  await expect(tabel.getByText("Karyawan Lama Uji", { exact: true })).toBeVisible();
+  await expect(tabel.getByText("Karyawan Lunas Uji", { exact: true })).toHaveCount(0);
+  await page.getByRole("tab", { name: /Gaji TF 1/ }).click();
+  await expect(bulan).toContainText("Desember 2024");
+  await expect(tabel.getByText("Karyawan Lama Uji", { exact: true })).toBeVisible();
 
+  data.ubah("galat");
   await page.goto("/head-office/transfer-karyawan/?tab=freelance");
+  const galat = page.getByRole("alert").filter({ hasText: "Tagihan gaji bulan lalu belum bisa dimuat" });
+  await expect(galat).toBeVisible();
+  await expect(banner).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /Freelance/ })).toHaveAttribute("aria-selected", "true");
+  await gambar(page, "p119-tanpa-banner");
+  data.ubah("kosong");
+  await galat.getByRole("button", { name: "Coba lagi" }).click();
+  await expect(galat).toHaveCount(0);
+  await expect(banner).toHaveCount(0);
   const nol = page.getByRole("row").filter({ hasText: data.zero.nama });
   await expect(nol.getByRole("button", { name: "Bayar " + data.zero.nama, exact: true })).toBeDisabled();
   await expect(nol.getByText("Nominal Rp0", { exact: true })).toBeVisible();
+  await gambar(page, "p119-freelance-nol");
   const positif = page.getByRole("row").filter({ hasText: data.positive.nama });
   await positif.getByRole("button", { name: "Aksi " + data.positive.nama, exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Bayar", exact: true })).toBeVisible();
+  expect(await page.getByRole("main").evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  await info.attach("periode-WIB", { body: "31 Desember 18.00 UTC = 1 Januari WIB, tagihan ditarik dari Desember.", contentType: "text/plain" });
 });
+
+test("P119 pemilih bukti Bayar dapat dipakai di dialog HP pendek", async ({ page }) => {
+  await fixture(page);
+  let kiriman = 0;
+  let ukuranFoto = 0;
+  let lanjut!: () => void;
+  const tertahan = new Promise<void>((resolve) => { lanjut = resolve; });
+  await page.route("**/storage/v1/object/hrd-bukti-transfer/**", (r) => {
+    ukuranFoto = r.request().postDataBuffer()?.length ?? 0;
+    return r.fulfill({ json: { Key: "bukti-uji" } });
+  });
+  await page.route("**/rest/v1/rpc/hrd_p57_bayar_freelance", async (r) => {
+    kiriman++;
+    await tertahan;
+    await r.fulfill({ json: null });
+  });
+  await page.goto(awal + "&tab=freelance");
+  await page.getByRole("button", { name: "Aksi " + shift.nama }).click();
+  await page.getByRole("menuitem", { name: "Bayar", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: "Bayar" });
+  const pilih = dialog.getByRole("button", { name: "Pilih berkas" });
+  const bayar = dialog.getByRole("button", { name: "Bayar", exact: true });
+  const input = dialog.locator('input[type="file"]');
+  await expect(input).toBeHidden();
+  await expect(dialog.getByText(shift.nama, { exact: true })).toBeVisible();
+  await expect(dialog.getByText("Rp35.000", { exact: true })).toBeVisible();
+  await expect(bayar).toBeDisabled();
+  await gambar(page, "p119-bukti-kosong");
+  await input.setInputFiles({ name: "contoh.txt", mimeType: "text/plain", buffer: Buffer.from("uji") });
+  await expect(dialog.getByRole("alert")).toContainText("JPG, PNG, WebP, atau PDF");
+  await expect(bayar).toBeDisabled();
+  await gambar(page, "p119-bukti-galat");
+  await input.setInputFiles({ name: "besar.pdf", mimeType: "application/pdf", buffer: Buffer.alloc(4_194_305) });
+  await expect(dialog.getByRole("alert")).toContainText("maksimal 4 MB");
+  const nama = "bukti-pembayaran-freelance-sintetis-dengan-nama-berkas-panjang.pdf";
+  const pdf = { name: nama, mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nBukti uji") };
+  await pilih.focus();
+  const pemilih = page.waitForEvent("filechooser");
+  await pilih.press("Enter");
+  await (await pemilih).setFiles(pdf);
+  await expect(bayar).toBeEnabled();
+  await input.dispatchEvent("cancel");
+  const pilihan = dialog.getByRole("button", { name: nama, exact: true });
+  await expect(pilihan).toBeVisible();
+  await pilihan.click();
+  if (await pilihan.evaluate((el) => el.scrollWidth > el.clientWidth))
+    await expect(page.getByRole("tooltip")).toContainText(nama);
+  await gambar(page, "p119-bukti-terpilih");
+  await dialog.getByRole("button", { name: "Hapus berkas" }).click();
+  await expect(pilih).toBeFocused();
+  await expect(bayar).toBeDisabled();
+  await input.setInputFiles(pdf);
+  await expect(bayar).toBeEnabled();
+  if (page.viewportSize()?.width === 360) await page.setViewportSize({ width: 360, height: 520 });
+  await expect(bayar).toBeInViewport();
+  const png = Buffer.from(await page.evaluate(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 32;
+    canvas.height = 32;
+    return canvas.toDataURL("image/png").split(",")[1];
+  }), "base64");
+  await input.setInputFiles({ name: "foto-uji.png", mimeType: "image/png", buffer: Buffer.concat([png, Buffer.alloc(4_194_304)]) });
+  await expect(bayar).toBeEnabled();
+  await bayar.click();
+  try {
+    await expect.poll(() => kiriman).toBe(1);
+    expect(ukuranFoto).toBeGreaterThan(0);
+    expect(ukuranFoto).toBeLessThan(4_194_304);
+    await expect(pilih).toBeDisabled();
+    await expect(bayar).toBeDisabled();
+    await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeDisabled();
+    await gambar(page, "p119-bukti-sibuk");
+  } finally { lanjut(); }
+  await expect(dialog).toHaveCount(0);
+});
+
+for (const peran of ["finance", "manager"] as const) {
+  test.describe("P119 · " + peran, () => {
+    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran)) });
+    test("izin aksi pembayaran dan pembatalan", async ({ page }) => {
+      await fixture(page);
+      await page.goto(awal + "&tab=tf2");
+      await page.getByRole("button", { name: "Aksi " + pegawai[0].nama, exact: true }).click();
+      await expect(page.getByRole("menuitem", { name: "Lihat bukti", exact: true })).toBeVisible();
+      await expect(page.getByRole("menuitem", { name: "Ganti bukti", exact: true })).toHaveCount(peran === "finance" ? 1 : 0);
+      await expect(page.getByRole("menuitem", { name: "Batalkan transfer", exact: true })).toHaveCount(peran === "manager" ? 1 : 0);
+      await gambar(page, "p119-aksi-" + peran);
+      await page.keyboard.press("Escape");
+      await page.getByRole("tab", { name: /Freelance/ }).click();
+      const aksi = page.getByRole("button", { name: "Aksi " + shift.nama, exact: true });
+      if (peran === "finance") {
+        await aksi.click();
+        await page.getByRole("menuitem", { name: "Bayar", exact: true }).click();
+        await expect(page.getByRole("dialog", { name: "Bayar" })).toBeVisible();
+        await gambar(page, "p119-bayar-finance");
+      } else {
+        await expect(aksi).toHaveCount(0);
+      }
+    });
+  });
+}
 
 for (const kasus of [
   { tab: "tf1", label: "Gaji", aksi: pegawai[0].nama, nominal: 100000, simpan: "**/functions/v1/wallet-kirim" },
@@ -245,6 +390,17 @@ for (const kasus of [
       unggahan++;
       return r.fulfill({ json: { Key: "bukti-uji" } });
     });
+    if (gaji) {
+      const { PDFDocument } = createRequire(process.cwd() + "/apps/web/package.json")("pdf-lib") as typeof import("../apps/web/node_modules/pdf-lib");
+      const pdf = await PDFDocument.create();
+      pdf.addPage([300, 400]).drawText("Bukti sintetis");
+      const isiPdf = Buffer.from(await pdf.save());
+      await page.route("**/storage/v1/object/sign/hrd-bukti-transfer/**", (r) =>
+        r.fulfill({ json: { signedURL: "/object/sign/hrd-bukti-transfer/bukti-uji.pdf?uji=1" } }));
+      await page.route("**/storage/v1/object/sign/hrd-bukti-transfer/bukti-uji.pdf?uji=1", (r) => r.fulfill({
+        contentType: "application/pdf", headers: { "Access-Control-Allow-Origin": "*" }, body: isiPdf,
+      }));
+    }
     await page.route("**/functions/v1/periode-gaji", (r) => r.fulfill({ json: {
       bulan: "2025-02-01", orang: [pegawai[0]], bayar: [],
     } }));
@@ -278,22 +434,32 @@ for (const kasus of [
     await menu.click();
     await page.getByRole("menuitem", { name: "Bayar", exact: true }).click();
     const dialog = page.getByRole("dialog");
+    const bayar = dialog.getByRole("button", { name: "Bayar", exact: true });
     const simpan = dialog.getByRole("button", { name: "Simpan", exact: true });
     async function berkas(nama: string) {
-      await dialog.getByLabel("Berkas bukti").setInputFiles({
+      await dialog.locator('input[type="file"]').setInputFiles({
         name: nama + ".pdf", mimeType: "application/pdf", buffer: Buffer.from("%PDF-1.7\nBukti uji"),
       });
     }
     await berkas("awal");
-    await simpan.click();
-    await expect(simpan).toBeEnabled();
+    await bayar.click();
+    await expect(bayar).toBeEnabled();
     expect(diterima).toHaveLength(1);
     expect(diterima[0].nominal_tampil).toBe(kasus.nominal);
-    await simpan.click();
+    await bayar.click();
     await expect(dialog).toHaveCount(0);
     expect(diterima[1]).toEqual(diterima[0]);
     expect(unggahan).toBe(1);
 
+    if (gaji) {
+      await menu.click();
+      await page.getByRole("menuitem", { name: "Lihat bukti", exact: true }).click();
+      const bukti = page.getByRole("dialog", { name: "Bukti pembayaran" });
+      await expect(bukti).toBeVisible();
+      await expect(bukti.getByText(kasus.aksi, { exact: false })).toBeVisible();
+      await expect(bukti.getByRole("img", { name: "Halaman PDF 1" })).toBeVisible();
+      await bukti.getByRole("button", { name: "Tutup bukti" }).click();
+    }
     await menu.click();
     await page.getByRole("menuitem", { name: "Ganti bukti", exact: true }).click();
     if (komp) {
