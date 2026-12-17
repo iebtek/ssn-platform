@@ -245,7 +245,7 @@ test.describe("navigasi Owner", () => {
   test.use({ storageState: async ({}, pakai) => pakai(storageUji(await sesiUji("qa-p124-owner-tujuan", "owner", true))) });
 
   test("keempat tombol membuka filter atau tab yang tepat dan keenam pintasan bisa dibuka", async ({ page }) => {
-    const judulTujuan = ["Verifikasi pengajuan", "Maintenance", "Checkpoint Logistik", "Transfer karyawan"];
+    const judulTujuan = ["Verifikasi pengajuan", "Maintenance", "Checkpoint Logistik", "Pembayaran karyawan"];
     for (const [i, [nama, aksi, href]] of kartu.entries()) {
       await page.goto("/head-office/");
       await wilayah(page, nama).getByRole("link", { name: aksi }).click();
@@ -258,7 +258,7 @@ test.describe("navigasi Owner", () => {
       if (i === 2) await expect(page.getByRole("tab", { name: "Pantau", exact: true })).toHaveAttribute("aria-selected", "true");
       if (i === 3) await expect(page.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");
     }
-    const judulPintasan = ["Beranda HRD", "Data Karyawan", "Periode gaji", "Pembayaran Supplier", "Transfer karyawan", "Pengaturan Wallet"];
+    const judulPintasan = ["Beranda HRD", "Data Karyawan", "Periode gaji", "Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"];
     for (const [i, [label, href]] of pintasan.entries()) {
       await page.goto("/head-office/");
       await page.getByRole("navigation", { name: "Akses lainnya" }).getByRole("link", { name: label }).click();

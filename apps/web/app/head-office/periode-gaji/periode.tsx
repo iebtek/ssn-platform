@@ -47,7 +47,7 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
     { label: "Periksa foto", ket: "Foto absen belum diperiksa HRD", satuan: "foto" },
     { label: "Verifikasi pengajuan", ket: "Banding belum diverifikasi HRD", satuan: "pengajuan" },
     { label: "Verifikasi pengajuan", ket: "Izin belum diverifikasi HRD", satuan: "pengajuan" },
-    { label: "Transfer karyawan", ket: "Pembayaran berstatus menunggu", satuan: "orang" },
+    { label: "Pembayaran karyawan", ket: "Pembayaran berstatus menunggu", satuan: "orang" },
     { label: "Data Karyawan", ket: "Otomatis Tidak tampil saat periode ditutup · pemulihan oleh HRD belum tersedia di Data Karyawan", satuan: "orang" },
   ];
   const jenisTemuan = temuan.filter((t) => t.jumlah).length;
@@ -92,7 +92,7 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
           return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-20 text-xs font-normal text-muted-foreground md:max-w-[min(34vw,32rem)]" bukaSaatDiketuk>{ket}</TeksSel>,
             sel: [jumlah === null ? "Belum tersedia"
               : <Status nilai={formatNumber(jumlah) + " " + satuan} varian={jumlah ? "Menunggu" : "Selesai"} />],
-            aksi: href ? <AksiKartuRingkas href={href} label={"Buka sumber " + nama}>
+            aksi: href ? <AksiKartuRingkas href={href} label={label === "Pembayaran karyawan" ? "Buka Pembayaran karyawan untuk pembayaran menunggu" : "Buka sumber " + nama}>
               {label}<ChevronRight aria-hidden className="size-3.5" />
             </AksiKartuRingkas> : undefined };
         })} />
@@ -128,9 +128,9 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
     { judul: "Batas banding", keterangan: batasBanding,
       penjelasan: "Banding absensi ditutup otomatis " + batasBanding + "." },
     { judul: "TF 1", keterangan: "Dibayar " + labelHari(periode.tf1),
-      penjelasan: "Finance mengunggah bukti per karyawan di Transfer karyawan. Setelah dibayar, TF 1 dibekukan. Selisih dikoreksi lewat Potongan lain di Tunjangan/Penyesuaian." },
+      penjelasan: "Finance mencatat pembayaran per karyawan di Pembayaran karyawan. Setelah dibayar, TF 1 dibekukan. Selisih dikoreksi lewat Potongan lain di Tunjangan/Penyesuaian." },
     { judul: "TF 2", keterangan: "Dibayar " + labelHari(periode.tf2) + " · Payslip terbit per orang",
-      penjelasan: "Finance mengunggah bukti TF 2 per karyawan di Transfer karyawan. Payslip terbit setelah pembayaran tiap karyawan dicatat." },
+      penjelasan: "Finance mencatat pembayaran TF 2 per karyawan di Pembayaran karyawan. Payslip terbit setelah pembayaran tiap karyawan dicatat." },
     { judul: "Tutup periode · angka dikunci", keterangan: "Manual · disarankan sekitar " + labelHari(periode.anjuranTutup),
       penjelasan: "Owner, Manager, atau HRD dapat menutup periode dan mengunci angka." },
   ];
@@ -182,7 +182,7 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
             <Link href={urlPeriode(bulan, "rekap")}>Buka Rekap gaji</Link>
           </Button>
           {langkah > 0 && aksesTransfer && <Button variant={sedangTransfer ? "default" : "outline"} asChild>
-            <Link href={tujuan}>Buka Transfer karyawan</Link>
+            <Link href={tujuan}>Buka Pembayaran karyawan</Link>
           </Button>}
           {langkah === 0 && aksesAbsen && <Button variant="outline" asChild>
             <Link href={"/head-office/rekap-absen/?bulan=" + bulan.slice(0, 7) + "&tab=perlu-dicek"}>Buka Perlu dicek</Link>
@@ -205,8 +205,10 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
     {bulanValid(riwayat) && <p role="status" className="rounded-lg border p-3">
       Periode {labelBulan(riwayat)} ditutup. <Link href={urlPeriode(riwayat + "-01")} className="text-primary underline">Buka riwayat</Link>
     </p>}
-    {aksi}
-    {data && <RingkasanPeriode data={data} aksesAbsen={aksesAbsen} aksesTransfer={aksesTransfer} batasBanding={batasBanding} />}
+    {data && <>
+      {aksi}
+      <RingkasanPeriode data={data} aksesAbsen={aksesAbsen} aksesTransfer={aksesTransfer} batasBanding={batasBanding} />
+    </>}
     {data && bolehTutup && <TutupPeriode data={data} buka={bukaTutup} ubah={aturBukaTutup} segarkan={segarkan}
       selesai={() => {
         aturBukaTutup(false);

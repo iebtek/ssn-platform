@@ -72,6 +72,10 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
   const page = await browser.newPage({ ...info.project.use, storageState: storageUji(purchasing) });
   const catat = await browser.newPage({ ...info.project.use, storageState: storageUji(logistik) });
   const ownerPage = await browser.newPage({ ...info.project.use, storageState: storageUji(owner) });
+  for (const halaman of [page, catat, ownerPage]) {
+    const lebar = halaman.viewportSize()!.width;
+    await halaman.setViewportSize({ width: lebar, height: lebar === 360 ? 800 : 720 });
+  }
   const daftar = async () => (await petugas.rpc<Daftar>("hrd_daftar_ambil", {})).daftar.filter((item) => item.id === draf.id);
   async function gambar(halaman: Page, nama: string) {
     await buktiVisualP91(halaman, info, nama);
@@ -198,6 +202,17 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(page.getByRole("switch", { name: "Diambil tim Logistik" })).toHaveCount(0);
     await expect(page.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", PO + "?id=" + draf.id);
     await gambar(page, "faktur");
+    await catat.route("**/rpc/hrd_daftar_ambil", async (route) => {
+      const respons = await route.fetch();
+      if (!respons.ok()) { await route.fulfill({ response: respons }); return; }
+      const data = await respons.json();
+      const tugas = data.daftar.find((item: { id: string }) => item.id === draf.id);
+      if (tugas) tugas.barang.push(...Array.from({ length: 12 }, (_, i) => ({
+        nama: "Barang sintetis " + (i + 2) + " dengan nama panjang untuk pengujian dialog",
+        jumlah: i + 2, satuan: "kg",
+      })));
+      await route.fulfill({ response: respons, json: data });
+    });
     await catat.goto("/head-office/ambil-barang/");
     await expect(catat).toHaveURL(new RegExp(checkpoint + "$"));
     await catat.evaluate(() => {
@@ -215,6 +230,45 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
       expect(status && aksi).toBeTruthy();
       expect(status!.x + status!.width).toBeLessThanOrEqual(aksi!.x + 1);
     }
+    const bukaSudahDiambil = barisAmbil.getByRole("button", { name: "Sudah diambil " + draf.nomor, exact: true });
+    await bukaSudahDiambil.click();
+    const sudah = catat.getByRole("dialog", { name: "Sudah diambil · " + draf.nomor });
+    const batalAmbil = sudah.getByRole("button", { name: "Batal", exact: true });
+    const simpanAmbil = sudah.getByRole("button", { name: "Simpan", exact: true });
+    await expect(batalAmbil).toBeFocused();
+    await expect(sudah.getByRole("columnheader")).toHaveText(["Nama barang", "Jumlah", "Satuan"]);
+    await expect(simpanAmbil).toBeDisabled();
+    await sudah.getByLabel("Foto barang", { exact: true }).setInputFiles(fotoP91);
+    await expect(sudah.getByText(/Ganti foto/)).toBeVisible();
+    await expect(simpanAmbil).toBeDisabled();
+    await sudah.getByRole("checkbox").check();
+    await expect(simpanAmbil).toBeEnabled();
+    const areaBarang = sudah.getByRole("table", { name: "Barang" }).locator("..");
+    await areaBarang.evaluate((elemen) => { elemen.scrollTop = 0; });
+    await buktiVisualP91(catat, info, "dialog-sudah-diambil");
+    await sudah.getByRole("button", { name: "Tutup", exact: true }).focus();
+    await catat.keyboard.press("Shift+Tab");
+    await expect(simpanAmbil).toBeFocused();
+    await catat.keyboard.press("Tab");
+    await expect(sudah.getByRole("button", { name: "Tutup", exact: true })).toBeFocused();
+    if (catat.viewportSize()!.width === 360) {
+      await catat.setViewportSize({ width: 360, height: 520 });
+      await sudah.getByLabel("Keterangan").fill("Keterangan sintetis panjang. ".repeat(17));
+      await expect.poll(() => simpanAmbil.evaluate((elemen) => elemen.getBoundingClientRect().bottom)).toBeLessThanOrEqual(520);
+      const jarakTombol = () => simpanAmbil.evaluate((elemen) =>
+        elemen.closest("[role=dialog]")!.getBoundingClientRect().bottom - elemen.getBoundingClientRect().bottom);
+      const jarakSebelum = await jarakTombol();
+      expect(await areaBarang.evaluate((elemen) => elemen.scrollHeight)).toBeGreaterThan(await areaBarang.evaluate((elemen) => elemen.clientHeight));
+      await areaBarang.evaluate((elemen) => { elemen.scrollTop = elemen.scrollHeight; });
+      expect(await areaBarang.evaluate((elemen) => elemen.scrollTop)).toBeGreaterThan(0);
+      await expect.poll(() => simpanAmbil.evaluate((elemen) => elemen.getBoundingClientRect().bottom)).toBeLessThanOrEqual(520);
+      expect(await jarakTombol()).toBeCloseTo(jarakSebelum, 0);
+      await buktiVisualP91(catat, info, "dialog-sudah-diambil-520-gulir");
+      await catat.setViewportSize({ width: 360, height: 800 });
+    }
+    await sudah.getByRole("button", { name: "Tutup", exact: true }).click();
+    await expect(bukaSudahDiambil).toBeFocused();
+    await expect.poll(daftar).toEqual([expect.objectContaining({ status: "Terlewat" })]);
     await barisAmbil.getByRole("button", { name: "Tidak bisa diambil " + draf.nomor, exact: true }).click();
     const laporan = catat.getByRole("dialog", { name: "Tidak bisa diambil · " + draf.nomor });
     await laporan.getByRole("radio", { name: "Supplier tutup" }).click();
@@ -237,6 +291,14 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     const barisRiwayat = riwayat.getByRole("row").filter({ hasText: draf.nomor });
     await expect(barisRiwayat.getByRole("cell", { name: /Menunggu konfirmasi/ })).toBeVisible();
     await expect(barisRiwayat).toContainText("Perlu dicek");
+    await barisRiwayat.getByRole("button", { name: "Lihat barang dan bukti " + draf.nomor, exact: true }).click();
+    const barangDialog = ownerPage.getByRole("dialog", { name: "Barang · " + draf.nomor });
+    await expect(barangDialog.getByRole("button", { name: "Tutup", exact: true })).toBeFocused();
+    await expect(barangDialog.getByRole("columnheader")).toHaveText(["Nama barang", "Jumlah", "Satuan"]);
+    await expect(barangDialog.getByText("Catatan untuk Logistik", { exact: true })).toBeVisible();
+    await buktiVisualP91(ownerPage, info, "dialog-barang");
+    await ownerPage.keyboard.press("Escape");
+    await expect(barangDialog).toBeHidden();
     await gambar(ownerPage, "pantau");
     await page.getByRole("button", { name: /^Pengumuman/ }).click();
     await page.getByRole("link", { name: /Tidak bisa diambil.*Konfirmasi laporan/ })

@@ -7,6 +7,13 @@
 - Permintaan memakai sesi yang sama saat izin diperiksa. Supabase menerapkan izin server yang sudah ada. Beranda menyimpan angka agregat dan waktu keberhasilan terakhir selama halaman dibuka. Pergantian sesi membersihkan hasil dan membatalkan permintaan lama. Kartu yang gagal dapat tetap membuka layar tujuan.
 - Layar yang berubah hanya Beranda Head Office. Navigasi memakai label Dashboard Head Office.
 
+## Penyelarasan dengan main
+
+- Gabungkan `origin/main` pada `24837b39` setelah P119 dan P121. Konflik P102 selesai dengan menguji kartu Finance dari Beranda menuju tab Kompensasi, label Pembayaran karyawan di Akses lainnya, pencarian dan breadcrumb, serta pengalihan alamat lama termasuk parameter bulan dan tahap.
+- Judul tujuan di tes P124 mengikuti label Pembayaran karyawan dari P119. Uji P57 mencakup aksi Bayar dan dialognya.
+
+- Typecheck, lint, dan build lulus. Chromium 360 mencatat 72 lulus dan satu skenario dilewati pada P102, P124, Area, P35, P101 dan P57. Skenario yang dilewati menguji build dengan URL aplikasi lama kosong. Build ini memakai URL contoh.
+
 ## Sisa untuk PM
 
 - Tinjau bukti browser dan uji Owner di Staging. Regresi dan batas uji lokal tercatat di [QA P124](QA-P124.md).

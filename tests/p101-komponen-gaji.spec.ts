@@ -71,11 +71,11 @@ for (const peran of [...peranGaji, "finance"] as const) {
       const baru = menu.getByRole("link", { name: "Komponen Gaji", exact: true });
       if (peran === "finance") {
         await expect(baru).toHaveCount(0);
-        await expect(menu.getByRole("link", { name: "Transfer karyawan", exact: true })).toBeVisible();
+        await expect(menu.getByRole("link", { name: "Pembayaran karyawan", exact: true })).toBeVisible();
       } else {
         await expect(baru).toHaveAttribute("href", komponen);
       }
-      const fokus = peran === "finance" ? menu.getByRole("link", { name: "Transfer karyawan", exact: true }) : baru;
+      const fokus = peran === "finance" ? menu.getByRole("link", { name: "Pembayaran karyawan", exact: true }) : baru;
       await fokus.scrollIntoViewIfNeeded();
       await bukti(page, info, "menu-" + peran);
 
@@ -154,7 +154,7 @@ test.describe("alamat dan tab", () => {
 test.describe("hak baca Finance", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("finance")) });
 
-  test("Transfer karyawan tetap menampilkan daftar voucher per karyawan", async ({ page }) => {
+  test("Pembayaran karyawan tetap menampilkan daftar voucher per karyawan", async ({ page }) => {
     let hakServer = false;
     await page.route("**/rest/v1/rpc/hrd_p57_baca", async (route) => {
       const response = await route.fetch();
@@ -169,7 +169,7 @@ test.describe("hak baca Finance", () => {
     });
     await page.goto("/head-office/transfer-karyawan/?bulan=2026-12&tab=seblak_berkah");
     await expect(page.getByRole("tab", { name: /^Seblak Berkah/ })).toHaveAttribute("aria-selected", "true");
-    await expect(page.getByRole("table", { name: "Transfer karyawan" }).getByText("Karyawan Uji P101")).toBeVisible();
+    await expect(page.getByRole("table", { name: "Pembayaran karyawan" }).getByText("Karyawan Uji P101")).toBeVisible();
     expect(hakServer).toBe(true);
   });
 });

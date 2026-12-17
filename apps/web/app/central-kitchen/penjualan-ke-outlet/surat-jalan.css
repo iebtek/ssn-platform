@@ -1,16 +1,19 @@
 .surat-jalan-cetak { display: none; }
 
+body:has([data-lampiran-penjualan]) [data-slot="dialog-content"]:has(input[name$="-lampiran"]) button[data-slot="button"] {
+  min-height: 0;
+  height: calc(var(--spacing) * 9);
+}
+
 @media print {
-  @page ck-surat-jalan { size: 100mm 150mm; margin: 0; }
   body:has(> .surat-jalan-cetak) > :not(.surat-jalan-cetak) { display: none !important; }
   body:has(> .surat-jalan-cetak) { margin: 0; background: white; }
   .surat-jalan-cetak { display: block; page: ck-surat-jalan; }
   .surat-jalan-lembar {
     display: block;
-    width: 100mm;
-    height: 150mm;
+    width: 80mm;
+    height: auto;
     break-inside: avoid;
     background: white;
   }
-  .surat-jalan-lembar + .surat-jalan-lembar { break-before: page; }
 }
