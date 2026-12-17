@@ -12,7 +12,7 @@ import { Input } from "../gaya/b/_ui/input";
 import { AksiBaris } from "../central-kitchen/_bersama/aksi-baris";
 import { ikonAksi } from "../central-kitchen/_bersama/tombol-aksi";
 import { TeksSel } from "../central-kitchen/_bersama/tabel-dasar";
-import { TabelCK } from "../central-kitchen/_bersama/tabel";
+import { TabelCK, judulHalaman } from "../central-kitchen/_bersama/tabel";
 import { RentangTanggal, pilihanCepatTanggal, type Periode } from "../central-kitchen/_bersama/rentang-tanggal";
 import { ProductFilter } from "../central-kitchen/_bersama/filter";
 import { formatRupiah } from "../central-kitchen/_bersama/isian";
@@ -147,8 +147,6 @@ export function LaporanPembayaran({ bolehUlang, bolehBatal, navigasi, banner }: 
   function isiRingkasan(tabel: ReactNode) {
     return <>
       {banner}
-      {bolehUlang && semua.some((r) => !r.batal_pada && r.status_wallet === "gagal") &&
-        <div><Button variant="outline" onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button></div>}
       <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />} diam memuat={!hasil.data && !hasil.galat}
         keterangan={periode[0] && periode[1] && periode[0].slice(0, 7) === periode[1].slice(0, 7)
           ? bulan.format(new Date(periode[0] + "T00:00:00Z")) : undefined}
@@ -209,5 +207,15 @@ export function LaporanPembayaran({ bolehUlang, bolehBatal, navigasi, banner }: 
         ],
         aksi: <AksiBaris nama={r.nomor} jumlahMaks={jumlahMaks} tindakan={aksiPerBaris.get(r.id) ?? []} />,
       }))} />
-  return navigasi ? tabel : <section className="flex min-h-0 flex-1 flex-col gap-4">{isiRingkasan(tabel)}</section>;
+  return <section className="flex min-h-0 flex-1 flex-col gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 className={judulHalaman}>Pembayaran Supplier</h1>
+        <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
+      </div>
+      {bolehUlang && semua.some((r) => !r.batal_pada && r.status_wallet === "gagal") &&
+        <Button variant="outline" onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button>}
+    </header>
+    {navigasi ? tabel : isiRingkasan(tabel)}
+  </section>;
 }

@@ -219,10 +219,10 @@ function HalamanSupplier() {
   const owner = akses.peran === "owner";
   const banner = <BannerSupplierWallet owner={owner} tampil={!laporan || owner} />;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-    <header>
+    {!laporan && <header>
       <h1 className="text-2xl font-bold tracking-tight">Pembayaran Supplier</h1>
-      <p className="text-muted-foreground">{laporan ? "Pembayaran supplier yang sudah disimpan" : "Faktur yang harganya sudah dicek, siap dibayar"}</p>
-    </header>
+      <p className="text-muted-foreground">Faktur yang harganya sudah dicek, siap dibayar</p>
+    </header>}
     <Tabs className="min-h-0 min-w-0 flex-1" value={laporan ? "laporan" : "siap"} onValueChange={(tab) => {
       fokusTab.current = document.activeElement?.getAttribute("role") === "tab";
       const kueri = new URLSearchParams(window.location.search);
