@@ -57,6 +57,10 @@ for (const peran of ["owner", "finance", "manager"] as const) {
     });
 
     test("Kompensasi tetap bisa dibuka lewat tab dan alamat lama", async ({ page }) => {
+      if (process.env.P57_GAMBAR) {
+        await page.route("**/functions/v1/periode-gaji", (route) =>
+          route.fulfill({ json: { bulan: route.request().postDataJSON().bulan, orang: [], bayar: [] } }));
+      }
       await page.goto("/head-office/");
       const grup = page.locator("main [data-slot=card]").filter({
         has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
@@ -67,6 +71,22 @@ for (const peran of ["owner", "finance", "manager"] as const) {
       await page.getByRole("option", { name: "Pembayaran karyawan", exact: true }).click();
       await expect(page).toHaveURL(new RegExp(transfer + "$"));
       await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toContainText("Pembayaran karyawan");
+      if (process.env.P57_GAMBAR) {
+        const width = page.viewportSize()!.width;
+        await page.setViewportSize({ width, height: width === 360 ? 800 : 720 });
+        const toggle = page.getByRole("button", { name: "Buka atau tutup menu" });
+        if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+        const menu = page.getByRole("navigation", { name: "Menu Head Office" });
+        const finance = menu.getByRole("button", { name: "Finance", exact: true });
+        if (await finance.getAttribute("aria-expanded") === "false") await finance.click();
+        await menu.getByRole("link", { name: "Pembayaran karyawan" }).scrollIntoViewIfNeeded();
+        for (const gelap of [false, true]) {
+          await page.evaluate((nilai) => document.documentElement.classList.toggle("dark", nilai), gelap);
+          await page.screenshot({ path: `${process.env.P57_GAMBAR}/p119-menu-${peran}-${width}-${gelap ? "gelap" : "terang"}.png`,
+            animations: "disabled" });
+        }
+        await page.evaluate(() => document.documentElement.classList.remove("dark"));
+      }
       await expect(grup.getByRole("link", { name: "Kompensasi", exact: true })).toHaveCount(0);
       await page.goto(alamatLama);
       await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
