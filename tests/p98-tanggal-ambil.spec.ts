@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 import { pilihTanggal } from "./pilih-tanggal";
+import { buktiVisualP91 } from "./p91-bukti-visual";
 
 const tanggalSelasa = "2026-12-22";
 
@@ -20,7 +21,9 @@ const skenario = [
 ];
 
 for (const { nama, hari, khusus, pesan } of skenario) {
-  test(`PO 22 Des 2026 · ${nama}`, async ({ page }) => {
+  test(`PO 22 Des 2026 · ${nama}`, async ({ page }, info) => {
+    const lebar = page.viewportSize()!.width;
+    await page.setViewportSize({ width: lebar, height: lebar === 360 ? 800 : 720 });
     await page.route("**/rpc/hrd_pengambilan_po", (route) => route.fulfill({ json: {
       boleh_atur: true,
       boleh_putus: false,
@@ -36,7 +39,20 @@ for (const { nama, hari, khusus, pesan } of skenario) {
     await page.goto("/central-kitchen/purchase-order/");
     await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
     const panel = page.getByRole("region", { name: "Pengambilan barang", exact: true });
+    await expect(panel.getByRole("combobox", { name: "Diantar ke" })).toHaveCount(0);
+    if (khusus === null && hari.includes(2)) await buktiVisualP91(page, info, "form-nonaktif");
     await panel.getByRole("switch", { name: "Diambil tim Logistik" }).click();
+    await panel.getByRole("radio", { name: "Otomatis", exact: true }).click();
+    if (hari.length || khusus === "Tambah rute") {
+      await expect(panel.getByText("Dihitung dari hari rute Logistik.")).toBeVisible();
+      await expect(panel.getByText(/(?:Selasa|Jumat), \d+ Desember 2026/)).toBeVisible();
+      if (khusus === null && hari.includes(2)) await buktiVisualP91(page, info, "form-otomatis");
+    } else {
+      await expect(panel.getByRole("alert")).toHaveText("Jadwal rute Logistik kosong. Atur rute terlebih dahulu.");
+      if (khusus === null) await buktiVisualP91(page, info, "form-otomatis-kosong");
+    }
+    await panel.getByRole("radio", { name: "Manual", exact: true }).click();
+    await expect(panel.getByText("Hari rute Logistik atau hari tambahan dari Atur rute.")).toBeVisible();
     await page.clock.setFixedTime(new Date("2026-12-16T10:00:00+07:00"));
     await pilihTanggal(page, tanggalSelasa, "Ambil kapan");
 
@@ -44,9 +60,11 @@ for (const { nama, hari, khusus, pesan } of skenario) {
     if (!pesan) {
       await expect(tanggal).toContainText(/22 Des/);
       await expect(panel.getByRole("alert")).toHaveCount(0);
+      if (khusus === null && hari.includes(2)) await buktiVisualP91(page, info, "form-manual");
     } else {
       await expect(tanggal).toHaveText("Tanggal");
       await expect(panel.getByRole("alert")).toHaveText(pesan);
+      if (hari.includes(5)) await buktiVisualP91(page, info, "form-manual-galat");
     }
   });
 }

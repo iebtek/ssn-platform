@@ -50,6 +50,8 @@ export type OpsiAmbil = {
 };
 
 const waktuWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+const tanggalLengkap = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", dateStyle: "full" });
+const formatTanggalAmbil = (tanggal: string) => tanggalLengkap.format(new Date(tanggal + "T00:00:00Z"));
 const muatPengambilan = (faktur: boolean, id?: string, po?: string) =>
   rpcLogistik<OpsiAmbil>(faktur ? "hrd_pengambilan_faktur" : "hrd_pengambilan_po", { id, po_id: po });
 
@@ -176,16 +178,18 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
       </label>
       <p className="text-sm text-muted-foreground">Aktif bila Logistik yang menjemput dari supplier.</p>
     </div>}
-    {nilai && (bacaSaja ? <dl className="grid gap-3 sm:grid-cols-2">
+    {nilai && (bacaSaja ? <dl className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       <div><dt className="text-sm text-muted-foreground">Ambil kapan</dt>
-        <dd className="flex items-center gap-2">{nilai.tanggal && <CalendarDays className="size-4 shrink-0" aria-hidden />}{nilai.tanggal ? formatTanggal(nilai.tanggal) : "Belum ada rute Logistik"}</dd>
-        {(!faktur || opsi.pengambilan?.po_id) &&
-          <dd className="text-sm text-muted-foreground">{nilai.mode === "otomatis" ? "Otomatis" : "Manual"}</dd>}
+        <dd>{nilai.tanggal ? formatTanggalAmbil(nilai.tanggal) : "Belum ada rute Logistik"}</dd>
       </div>
-      <div><dt className="text-sm text-muted-foreground">Diantar ke</dt><dd className="break-words">
+      {(!faktur || opsi.pengambilan?.po_id) && <div>
+        <dt className="text-sm text-muted-foreground">Mode</dt>
+        <dd>{nilai.mode === "otomatis" ? "Otomatis" : "Manual"}</dd>
+      </div>}
+      <div className="max-sm:col-span-full"><dt className="text-sm text-muted-foreground">Diantar ke</dt><dd className="wrap-anywhere">
         {nilai.tujuan === "lain" ? nilai.alamat : tujuan.find((t) => t.value === nilai.tujuan)?.label}
       </dd></div>
-      {nilai.catatan && <div><dt className="text-sm text-muted-foreground">Catatan untuk Logistik</dt><dd className="break-words">{nilai.catatan}</dd></div>}
+      {nilai.catatan && <div className="col-span-full"><dt className="text-sm text-muted-foreground">Catatan untuk Logistik</dt><dd className="whitespace-pre-wrap wrap-anywhere">{nilai.catatan}</dd></div>}
     </dl> : <>
       <PilihanModeJadwal mode={nilai.mode} disabled={disabled} ubah={(mode) => ubah({ ...nilai, mode, tanggal:"" })} />
       <div className="grid items-start gap-4 sm:grid-cols-2">
@@ -206,12 +210,12 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
           onChange={(e) => ubah({...nilai,catatan:e.target.value})} />
       </label>
     </>)}
-    {bacaSaja && opsi.pengambilan?.id && <div className="flex flex-wrap items-center gap-2">
+    {bacaSaja && opsi.pengambilan?.id && <div className="flex flex-wrap items-center gap-2 border-t pt-3">
       <Status nilai={opsi.pengambilan.tertunda_dari ? "Tertunda dari " + formatTanggal(opsi.pengambilan.tertunda_dari) : opsi.pengambilan.status}
         varian={opsi.pengambilan.status === "Terambil" ? "Selesai" : opsi.pengambilan.status === "Dibatalkan" ? "Void" :
           opsi.pengambilan.status === "Terlewat" ? "Gagal" : "Menunggu"} />
       {opsi.pengambilan.perlu_dicek && <Status nilai="Perlu dicek" />}
-      {tautanTugas && <Link className="text-sm text-primary hover:underline" href={tautanTugas}>Lihat tugas</Link>}
+      {tautanTugas && <Link className="text-sm text-action-primary hover:underline" href={tautanTugas}>Lihat tugas</Link>}
     </div>}
     {bacaSaja && opsi.pengambilan?.status === "Menunggu konfirmasi" && konfirmasi &&
       <TombolAksi aksi="setujui" onClick={konfirmasi}>Konfirmasi Tidak bisa diambil</TombolAksi>}
@@ -264,7 +268,13 @@ function IsianJadwalAmbil({ opsi, nilai, ubah, label = "Ambil kapan", disabled }
   const otomatis = nilai.mode === "otomatis";
   return <div className="grid gap-1">
     {otomatis ? (opsi.tanggal_otomatis
-      ? <div className="rounded-lg border bg-card p-3"><p className="flex items-center gap-2 text-sm font-medium"><CalendarDays className="size-4 shrink-0" aria-hidden />{label}</p><p className="mt-1 text-base font-semibold">{formatTanggal(opsi.tanggal_otomatis)}</p><p className="text-sm text-muted-foreground">Dihitung dari hari rute Logistik.</p></div>
+      ? <div className="flex items-start gap-2 rounded-lg border bg-card p-3">
+        <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />
+        <div><p className="text-sm font-medium">{label}</p>
+          <p className="text-base font-semibold">{formatTanggalAmbil(opsi.tanggal_otomatis)}</p>
+          <p className="text-sm text-muted-foreground">Dihitung dari hari rute Logistik.</p>
+        </div>
+      </div>
       : <p role="alert" className="flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground"><CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />{pesanTanggal.kosong}</p>
     ) : <>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
