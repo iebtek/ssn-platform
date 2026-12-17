@@ -206,3 +206,52 @@ Keempatnya hijau pada percobaan 2. Hasil ini belum membuktikan tes tidak stabil.
 
 - #49818575424 (SHA `3a8a610f`, gabung P108) dan #49972073272 (`92dc4a2b`, gabung P115) sama-sama run penuh. Waktu tunggunya 1.933 dan 1.401 detik, sedangkan jumlah waktu job 4.963 dan 5.098 detik. Di antara keduanya P109 mengubah pemilihan tes cabang, P111 menambah dua langkah uji P55, dan P112 menambah dua langkah cek tipe (`ci.yml:184-189,212-217`). Jumlah kerja naik 135 detik. Selisih waktu tunggu berasal dari job check (1.813 dan 1.300 detik, dengan uji browser 1.303 dan 918 detik), yang masih berada di rentang 748–1.303 detik. Ini bukan bukti percepatan.
 - #49986341335 dan #49992669834 adalah run dokumen dengan waktu tunggu 24 dan 25 detik serta waktu job 80 dan 81 detik. Lima job hanya melakukan checkout dan memilih cakupan.
+
+## 6. Biaya perawatan
+
+**Terukur.**
+
+- Jumlah waktu job dari 30 run adalah 88.763 detik (sekitar 24,7 jam), terdiri dari run penuh 84.991 detik, dokumen 935 detik, dan tak terklasifikasi 2.837 detik. Job yang dijalankan ulang menambah sekitar 2.572 detik.
+- Endpoint `timing` untuk #49818575424, #49972073272, dan #49992669834 mencatat `billable` 0 ms untuk UBUNTU dan MACOS. Ini tiga sampel metadata, bukan data tagihan.
+- Ada 112 artefak dengan total 303.478.911 byte di 19 run (18 run penuh dan #49726099428). Retensinya 7 hari (`ci.yml:252,403`) dan belum ada yang kedaluwarsa saat dicek. Setiap run penuh menyimpan 6 artefak berukuran total 15,7–16,8 MB. Blob Chromium berjumlah 37 artefak (122.741.638 byte), blob WebKit 56 artefak (60.137.812 byte), dan laporan gabungan `playwright-hosted` 19 artefak (120.599.461 byte). Laporan gabungan dibuat dari blob yang sama, sehingga isinya tumpang tindih.
+- Setiap run penuh punya lima job yang masing-masing memasang dependensi, menyalakan Supabase, dan membangun aplikasi sendiri. Job check membangun dua kali (`ci.yml:222,260`).
+- Dari 3a8a610f ke b8eadb67, 13 commit menyentuh `.github`, `scripts/ci`, atau `turbo.json`, dan 9 berkas CI serta konfigurasi (termasuk `package.json`) bertambah 285 baris.
+
+**Asumsi.**
+
+- Setup berulang per run penuh sekitar 580 detik dari median 4.637 detik waktu job (sekitar 12%). Dasarnya median build 26–28 detik di 5 job, Supabase 42,5 + 61,5 + 3 × 57 detik, dan pasang browser 44 + 3 × 42 detik. Pasang browser Chromium 1280 bermedian di bawah 20 detik dan tidak dihitung. Rentang 450–750 detik memakai rentang langkah yang sama. Build kedua di langkah alamat kosong tidak dipisahkan.
+- Pada 4 run yang diulang, waktu dari dibuat sampai hijau mencapai 25–52 menit. Angka ini memuat jeda manusia sebelum menekan ulang, yang tidak bisa dipisahkan dari metadata.
+- **Biaya rupiah belum terukur.** Tarif dan pemakaian penagihan yang sah tidak dibaca. Listrik runner laptop, kuota Codex, dan waktu Owner juga belum diukur.
+
+## 7. Rapor engineering 3a8a610f → b8eadb67
+
+| Aspek | 3a8a610f | b8eadb67 | Bukti |
+| --- | --- | --- | --- |
+| Perilaku dan tes | Kode aplikasi sama | Kode aplikasi sama. P109 memilih tes Wallet, Pengaturan Gaji, dan CheckPoint di cabang. P111 menambah uji konflik simpan dan upgrade P55. P112 menambah cek tipe runner Playwright dan tes Edge. P115 menambah regresi pgTAP Log dua patokan | `git diff --name-only`, `ci.yml:184-189,212-217`, `checks.py:14,21-34` |
+| Data dan akses | Tidak berubah | Tidak berubah, tanpa migrasi baru | `git diff --name-only` |
+| Struktur | Impor relatif ke Domain sudah ada | Sama, 63 berkas Web memintas `exports` | §2 |
+| Kebersihan | 844 Markdown dan 3.509 jalur gambar | 865 Markdown dan gambar yang sama | §1 |
+| Biaya | #49818575424: 1.933 detik tunggu, 4.963 detik job | #49972073272: 1.401 detik tunggu, 5.098 detik job | Satu sampel di tiap sisi, tidak dibaca sebagai tren |
+
+Rapor tidak memakai skor karena buktinya tidak setara. Ukuran besar, jalur ganda, dan celah bukti di atas belum tentu bug.
+
+## 8. Kandidat lanjutan
+
+Urutan memakai manfaat operasional, biaya total, lalu risiko kehilangan bukti. Semua kandidat butuh brief dan Lock sendiri.
+
+| # | Kandidat | Dampak | Biaya perawatan | Tes pelindung | Kriteria lulus dan gagal |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Baca step summary Playwright dari 4 run yang diulang dan 2 run gagal, baca-saja | Memisahkan tes flaky dari masalah infrastruktur sebelum mengubah apa pun. Pengulangan menunda 25–52 menit | Kecil, tanpa kode | — | Lulus bila setiap kegagalan punya penyebab dan nama spec. Bila ringkasan tidak tersedia, laporkan batasnya |
+| 2 | Ukur muatan browser dengan rancangan §3 | Patokan ukuran sebelum optimasi | Sedang, satu brief pengukuran | Aplikasi tidak diubah | Lulus bila setiap angka mencantumkan SHA, rute, browser, kondisi cache, kompresi, dan tiga ulangan |
+| 3 | Kurangi setup berulang di CI, misalnya build sekali lalu dibagi ke job browser | Perkiraan hemat 450–750 detik waktu job per run penuh. Waktu tunggu hampir tidak berubah karena job berjalan paralel | Sedang, menambah artefak antar-job dan risiko hasil basi | SHA build dicocokkan, jumlah kasus Playwright per profil tetap | Lulus bila median waktu job turun minimal 5% pada minimal 10 run penuh tanpa kenaikan gagal dan jumlah kasus sama |
+| 4 | Tambah awalan P102 dan P103 ke pemilih Wallet cabang (P116) | Cakupan tes cabang lebih tepat | Kecil | `scripts/ci/test_checks.py` | Lulus bila perubahan `pengaturan-wallet/` memilih kedua spec |
+| 5 | Tambah ekspor Domain untuk modul yang kini diimpor relatif | Batas paket jelas | Sedang, menyentuh 63 berkas Web | typecheck, tes Domain, build | Lulus bila Web tidak lagi mengimpor `packages/domain/src` secara relatif dan hasil build setara |
+| 6 | Periksa fontsource DM Sans dan Inter di CSS hasil build | Kecil, ukuran instalasi | Kecil | build dan `tests/gaya.spec.ts` | Lulus bila CSS hasil tidak memuat keduanya sebelum deklarasi dihapus |
+| 7 | Persingkat retensi blob setelah laporan digabung | Sekitar 183 MB per 7 hari, nilai rupiah belum terukur | Kecil | Laporan gabungan tetap ada | Prioritas rendah karena bukti per shard bisa hilang |
+| 8 | Tinjau 283 jalur gambar tanpa rujukan | Tidak mengecilkan riwayat atau clone | Sedang | — | Paling rendah. Risiko kehilangan bukti tinggi, sehingga penghapusan tidak disarankan |
+
+## 9. Sisa untuk PM
+
+- Belum terukur: ukuran transfer clone, muatan per rute, header HTTP Cloudflare, ukuran `out/` dan `aset-pdf`, hit/miss cache pnpm, Turbo, dan data CK, penyebab pengulangan, serta biaya rupiah.
+- Kandidat §8 menunggu brief dan Lock sendiri.
+- P117 tidak mengubah aplikasi, tes, skema, migrasi, dependensi, lockfile, workflow, UI, akses, data, Staging, maupun Production.
