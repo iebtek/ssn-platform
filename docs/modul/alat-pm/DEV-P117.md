@@ -106,3 +106,31 @@ UI tidak mengimpor Web, DB, atau Domain. Di dalam Domain, hanya satu berkas yang
 - **Peer**: UI meminta `react` dan `react-dom`. `react-is` dideklarasikan UI karena `recharts@3.11.1` memintanya sebagai peer (`pnpm-lock.yaml:3676`). Paket ini dibutuhkan walaupun tidak ada impor langsung.
 - **Deklarasi tanpa impor yang ditemukan**: `@fontsource-variable/dm-sans` dan `@fontsource-variable/inter` (`packages/ui/package.json:14,16`) sejak `848a9a5f` (fondasi tiga opsi gaya, 26 Nov). `packages/ui/src/theme.css:1` hanya mengimpor Geist. Statusnya **calon tinjau**, karena pencarian nama belum cukup dan perlu bukti dari CSS hasil build.
 - **Impor dinamis**: Web 26 titik `lazy` atau `import()`, Domain 7 di berkas tes, scripts 4, Edge 1, dan tests 8.
+
+## 3. Muatan browser
+
+**Fakta sumber.**
+
+- `apps/web/next.config.ts:4-6` memakai ekspor statis (`output: "export"`, `trailingSlash`). `wrangler.jsonc` melayani `./apps/web/out` sebagai aset Workers dengan `force-trailing-slash` dan `404-page`. Repo tidak melacak berkas `_headers`, sehingga header cache HTTP mengikuti bawaan Cloudflare yang belum diperiksa.
+- `apps/web/siapkan-pdf.mjs:12-17` menyalin `pdf.min.mjs`, worker, `cmaps`, `standard_fonts`, `wasm`, `iccs`, dan LICENSE dari `pdfjs-dist` ke `public/aset-pdf/<versi>/` setiap `dev` dan `build` (`apps/web/package.json:5,8`). Folder itu diabaikan Git, sehingga ukurannya hanya ada di keluaran build.
+- Penampil bukti PDF dimuat setelah aksi. `app/_finance/dialog-bukti.tsx:12` memuat `pdf-bukti` lewat `lazy`. `app/_finance/pdf-bukti.tsx:27` memuat modul dari `/aset-pdf/` saat dialog bukti dibuka dan memasang worker di `:30`.
+- `pdf-lib` hanya diimpor statis oleh `central-kitchen/_bersama/pdf-cetak.ts:1` dan `central-kitchen/penjualan-ke-outlet/pdf-surat-jalan.ts:1`. Keduanya dipanggil lewat `import()` saat unduh slip (`app/_hrd/gaji/unduh-payslip.tsx:33`) dan surat jalan (`central-kitchen/penjualan-ke-outlet/page.tsx:227,240`).
+- Pembaca XLSX, grafik Beranda, kalender, form dan impor Bahan, cek harga Faktur, isian PO dan Stok, kompres foto, dan Sentry juga dimuat dinamis.
+- Prefetch rute CK saat senggang (P11p) menambah transfer setelah Beranda siap.
+
+**Bukti yang sudah ada.**
+
+| Sumber | Isi | Setara dengan b8eadb67? |
+| --- | --- | --- |
+| `docs/modul/produksi-ck/DEV-P11p.md:69-82` (commit `0d3d48e8`, 30 Nov) | Transfer 12 detik senggang untuk Owner dan Inventory naik dari 120,7 ke 409,4 KiB. Sisa JS setelah klik turun dari 89–109 ke 26–39 KiB. Chromium 360, build produksi lokal, Resource Timing `transferSize` | Tidak. SHA, penyaji statis lokal, kompresi, dan peran berbeda, sehingga hanya menjadi konteks sejarah |
+| `docs/modul/finance/QA-P14c-4.md:18` | Alasan aset legacy PDF disalin | Tidak memuat ukuran |
+
+**Belum terukur pada b8eadb67**: ukuran `out/` per jenis, ukuran `aset-pdf`, transfer dan jumlah permintaan per rute, perbandingan muat awal dengan setelah aksi, serta pengaruh kompresi Cloudflare. Ukuran artefak Playwright di §6 bukan muatan aplikasi.
+
+**Rancangan pengukuran lokal yang aman** (perlu brief terpisah):
+
+1. Siapkan worktree bersih di b8eadb67, jalankan `pnpm install --frozen-lockfile` dan `pnpm jalur build` dengan env contoh. Catat `du -b` `apps/web/out` per ekstensi dan `out/aset-pdf`.
+2. Sajikan `out/` lewat `pnpm jalur preview` di jalur agent. Pakai Playwright Chromium 360 dan 1280 dengan konteks baru (cache dingin), lalu kunjungan kedua (cache hangat), memakai akun data contoh lokal.
+3. Untuk setiap rute (Beranda tiap workspace, Supplier, Purchase Order, Penjualan, Periode gaji), catat jumlah permintaan, `transferSize`, `encodedBodySize`, dan `decodedBodySize` dari Resource Timing, dipisah per dokumen, JS, CSS, font, gambar, dan REST.
+4. Setelah aksi (buka bukti PDF, unduh slip, impor XLSX), catat hanya permintaan baru.
+5. Ulangi tiga kali dan laporkan median serta rentang beserta SHA dan versi browser. Catat bahwa kompresi penyaji lokal berbeda dari Cloudflare. Pengukuran di Staging hanya dilakukan bila brief mengizinkan.
