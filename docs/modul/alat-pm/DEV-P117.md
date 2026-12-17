@@ -150,3 +150,59 @@ UI tidak mengimpor Web, DB, atau Domain. Di dalam Domain, hanya satu berkas yang
 **Cakupan Wallet P102/P103 (lanjutan P116).** `WALLET` di `scripts/ci/checks.py:27` hanya berisi awalan `p14c-`, `p37-wallet`, `p40-`, dan `p44-`. Perubahan `head-office/pengaturan-wallet/` atau `head-office/laporan-pembayaran/` di cabang Codex tidak memilih `p102-wallet-menu.spec.ts` dan `p103-coba-lagi.spec.ts`. Di `main`, `select()` (`checks.py:203-213`) selalu menjalankan suite penuh atau melewati semua langkah untuk perubahan dokumen saja. Celah ini karena itu hanya berlaku di cabang.
 
 **Input lintas paket G1.** Input tambahan `@ssn/domain#test` mencakup empat berkas `supabase/functions/dokumen-sinkron/` dan tiga berkas Excel di `apps/web/app/central-kitchen/` (`turbo.json:19-25`). Di CI hosted, input ini tidak memengaruhi hasil karena cache Turbo selalu kosong. Dampaknya terasa di laptop agent yang menyimpan `.turbo/cache`.
+
+## 5. Stabilitas dan durasi CI
+
+**Jendela sampel.** Sampel berisi 30 run workflow CI di cabang `main` yang dibuat antara 15 Des 22.22 WIB (#49574894748) dan 17 Des 13.31 WIB (#49992669834), diurutkan menurut waktu dibuat tanpa menyaring hasil. Semua run dipicu `push` dan semua job yang jalan memakai runner hosted `ubuntu-24.04`. `pilih-runner` dan `WebKit (laptop)` dilewati di semua run. Rincian 30 run ada di QA-P117.
+
+**Klasifikasi** memakai langkah yang benar-benar jalan di job `check`:
+
+- **Dokumen saja**: `pnpm install` dan uji browser dilewati. Ada 11 run.
+- **Penuh**: uji browser jalan, baik sukses maupun gagal. Ada 18 run. `main` tidak punya kelompok sempit karena `checks.py:203-213` hanya menyempitkan cabang `codex/*`.
+- **Tak terklasifikasi**: 1 run, #49726099428, gagal di `pnpm jalur test-db` sebelum uji browser.
+
+| Kelompok | n | Hasil akhir | Diulang | Waktu tunggu run, median (rentang) | Jumlah waktu job, median (rentang) |
+| --- | ---: | --- | ---: | ---: | ---: |
+| Dokumen | 11 | 11 sukses | 0 dari 11 | 26 detik (21–35) | 81 detik (72–109) |
+| Penuh, percobaan 1 saja | 14 | 13 sukses, 1 gagal | — | 1.403 detik atau 23 menit 23 detik (1.239–1.933) | 4.669 detik (4.011–5.098) |
+| Penuh, percobaan 1 sukses | 13 | 13 sukses | — | 1.401 detik (1.239–1.933) | 4.637 detik (4.011–5.098) |
+| Penuh, semua | 18 | 17 sukses, 1 gagal | 4 dari 18 | Lihat tabel pengulangan | — |
+| Tak terklasifikasi | 1 | 1 gagal | 0 | 1.418 detik | 2.837 detik |
+
+Dari 30 run, hasil akhirnya 28 sukses, 2 gagal, 0 batal, dan 0 timeout.
+
+**Cara hitung.** Waktu tunggu run adalah `updated_at − run_started_at` pada percobaan terakhir, sama dengan `run_duration_ms` dari endpoint `timing`. Jumlah waktu job adalah total `completed_at − started_at` dari job yang jalan. Antrean adalah `started_at − created_at` per job. Antrean terbesar per run bermedian 3 detik (3–6), sehingga antrean hampir nol di jendela ini.
+
+**Pengulangan (4 dari 18 run penuh, 22%).**
+
+| Run | Gagal di percobaan 1 | Dibuat → selesai | Durasi percobaan 2 |
+| --- | --- | ---: | ---: |
+| #49675692519 | WebKit 3/3, uji browser | 2.362 detik | 687 detik |
+| #49682673610 | `uji-cadangan / bukti`, `install-runner.sh` | 1.553 detik | 90 detik |
+| #49741719864 | WebKit 2/3, uji browser | 2.331 detik | 748 detik |
+| #49872322479 | Chromium 1280, uji browser dibatalkan | 3.111 detik | 1.085 detik |
+
+Keempatnya hijau pada percobaan 2. Hasil ini belum membuktikan tes tidak stabil. Daftar tes flaky ditulis reporter ke step summary (`scripts/ci/playwright-ci-reporter.ts:27-35` dan `scripts/ci/playwright-ci.mjs:65-80`), dan step summary tidak dibaca karena audit hanya memakai metadata. Retry Playwright di CI bernilai 1 (`playwright.config.ts:18`), sehingga tes yang lulus pada retry tidak menggagalkan job.
+
+**Gagal akhir.** #49668373692 gagal di uji browser job check, WebKit 3/3, dan Chromium 1280. #49726099428 gagal di `test-db` job check dan langkah `Pasang browser dan pustaka sistem Linux` di WebKit 2/3.
+
+**Langkah terlama di run penuh** (median langkah sukses, detik):
+
+| Job | Langkah | n | Median | Rentang |
+| --- | --- | ---: | ---: | ---: |
+| check | Uji browser chromium-360 | 17 | 914 | 748–1.303 |
+| Chromium (1280) | Uji browser | 17 | 927 | 857–1.182 |
+| WebKit shard | Uji browser | 53 | 441 | 299–715 |
+| Chromium (1280) | Supabase lokal dan migrasi | 18 | 61,5 | 42–76 |
+| WebKit shard | Supabase lokal dan migrasi | 54 | 57 | 40–98 |
+| check | Supabase lokal dan migrasi | 18 | 42,5 | 40–77 |
+| check | Pasang browser dan pustaka Linux | 18 | 44 | 33–107 |
+| WebKit shard | Pasang browser dan pustaka Linux | 54 | 42 | 28–112 |
+| check, Chromium, WebKit | `pnpm jalur build` | 18, 18, 54 | 26, 28, 27,5 | 22–40 |
+| check | `pnpm lint` | 18 | 27 | 25–42 |
+| check | Alamat kosong (build ulang dan uji) | 17 | 27 | 21–32 |
+
+**Contoh pembanding dari brief.**
+
+- #49818575424 (SHA `3a8a610f`, gabung P108) dan #49972073272 (`92dc4a2b`, gabung P115) sama-sama run penuh. Waktu tunggunya 1.933 dan 1.401 detik, sedangkan jumlah waktu job 4.963 dan 5.098 detik. Di antara keduanya P109 mengubah pemilihan tes cabang, P111 menambah dua langkah uji P55, dan P112 menambah dua langkah cek tipe (`ci.yml:184-189,212-217`). Jumlah kerja naik 135 detik. Selisih waktu tunggu berasal dari job check (1.813 dan 1.300 detik, dengan uji browser 1.303 dan 918 detik), yang masih berada di rentang 748–1.303 detik. Ini bukan bukti percepatan.
+- #49986341335 dan #49992669834 adalah run dokumen dengan waktu tunggu 24 dan 25 detik serta waktu job 80 dan 81 detik. Lima job hanya melakukan checkout dan memilih cakupan.
