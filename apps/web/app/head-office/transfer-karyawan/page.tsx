@@ -185,12 +185,14 @@ function DaftarPembayaran({ saringBelumDibayar }: { saringBelumDibayar: boolean 
     }
     const menu = <AksiBaris nama={b.nomor ?? b.nama} tindakan={tindakan} jumlahMaks={3} disabled={hasil.menyegarkan} />;
     if (b.jenis !== "freelance" || b.resmi || b.nominal !== 0 || !izin.catat) return menu;
+    const alasan = "nominal-nol-" + b.id;
     return <div className="flex items-center gap-2">
-      <div className="grid justify-items-start gap-1">
-        <Button type="button" variant="outline" size="sm" disabled aria-label={"Bayar " + b.nama}>
-          <ikonAksi.bayar aria-hidden />Bayar
+      <div className="grid justify-items-center gap-1">
+        <Button type="button" variant="ghost" size="icon" className="sm:w-auto sm:px-3" disabled
+          aria-label={"Bayar " + b.nama} aria-describedby={alasan}>
+          <ikonAksi.bayar aria-hidden /><span className="hidden sm:inline">Bayar</span>
         </Button>
-        <span className="text-xs text-muted-foreground">Nominal Rp0</span>
+        <span id={alasan} className="text-xs text-muted-foreground">Nominal Rp0</span>
       </div>
       {menu}
     </div>;
@@ -285,7 +287,7 @@ function DaftarPembayaran({ saringBelumDibayar }: { saringBelumDibayar: boolean 
         rows={tampil.map((b) => {
           const p = catatanWallet(b);
           return { id: b.id, sel: [
-            <div key="nama" className="grid w-28 min-w-0 sm:w-44">
+            <div key="nama" className="grid w-20 min-w-0 sm:w-44">
               <TeksSel bukaSaatDiketuk className="min-w-0">{formatNamaOrang(b.nama)}</TeksSel>
               <div className="flex min-w-0 gap-1 text-xs font-normal text-muted-foreground">
                 {b.nomor && <span className="shrink-0">{b.nomor}</span>}

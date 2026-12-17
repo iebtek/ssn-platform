@@ -226,19 +226,23 @@ test("P119 bulan berjalan, banner tagihan lama dan Freelance Rp0", async ({ page
   await expect(galat).toBeVisible();
   await expect(banner).toHaveCount(0);
   await expect(page.getByRole("tab", { name: /Freelance/ })).toHaveAttribute("aria-selected", "true");
-  await gambar(page, "p119-tanpa-banner");
+  await gambar(page, "p119-banner-galat");
   data.ubah("kosong");
   await galat.getByRole("button", { name: "Coba lagi" }).click();
   await expect(galat).toHaveCount(0);
   await expect(banner).toHaveCount(0);
+  await gambar(page, "p119-tanpa-banner");
   const nol = page.getByRole("row").filter({ hasText: data.zero.nama });
   await expect(nol.getByRole("button", { name: "Bayar " + data.zero.nama, exact: true })).toBeDisabled();
   await expect(nol.getByText("Nominal Rp0", { exact: true })).toBeVisible();
+  const status = await nol.getByText("Belum dibayar", { exact: true }).boundingBox();
+  const aksiNol = await nol.getByRole("cell").last().boundingBox();
+  expect(status!.x + status!.width).toBeLessThanOrEqual(aksiNol!.x + 1);
   await gambar(page, "p119-freelance-nol");
   const positif = page.getByRole("row").filter({ hasText: data.positive.nama });
   await positif.getByRole("button", { name: "Aksi " + data.positive.nama, exact: true }).click();
   await expect(page.getByRole("menuitem", { name: "Bayar", exact: true })).toBeVisible();
-  expect(await page.getByRole("main").evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   await info.attach("periode-WIB", { body: "31 Desember 18.00 UTC = 1 Januari WIB, tagihan ditarik dari Desember.", contentType: "text/plain" });
 });
 
