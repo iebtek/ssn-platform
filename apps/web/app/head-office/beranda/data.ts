@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { db, type Peran } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
 import { idSesi } from "../../masuk/aktivitas-sesi";
@@ -76,9 +76,18 @@ export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
   const [sesi, setSesi] = useState<string | null>(null);
   const [hasil, setHasil] = useState<Hasil>();
   const kunci = sesi && sesi + ":" + peran;
+  const berjalan = useRef<AbortController>(null);
 
   useEffect(() => {
-    const { data: { subscription } } = db().auth.onAuthStateChange((_, aktif) => setSesi(kunciSesi(aktif)));
+    let terakhir: string | null = null;
+    const { data: { subscription } } = db().auth.onAuthStateChange((_, aktif) => {
+      const berikutnya = kunciSesi(aktif);
+      if (berikutnya === terakhir) return;
+      terakhir = berikutnya;
+      berjalan.current?.abort();
+      setHasil(undefined);
+      setSesi(berikutnya);
+    });
     return () => subscription.unsubscribe();
   }, []);
 
@@ -87,6 +96,8 @@ export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
     if (!kunci || !boleh.length) return;
 
     const controller = new AbortController();
+    berjalan.current = controller;
+    const kunciAktif = kunci;
     const { signal } = controller;
     async function muat() {
       const client = db();
@@ -106,7 +117,7 @@ export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
         if (signal.aborted) return;
         const waktu = nilai === "gagal" ? undefined : Date.now();
         setHasil((lama) => ({
-          kunci: kunci!,
+          kunci: kunciAktif,
           kartu: { ...(lama?.kunci === kunci ? lama.kartu : {}), [id]: nilai },
           waktu: waktu ?? (lama?.kunci === kunci ? lama.waktu : undefined),
         }));

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useMemo } from "react";
-import { ArrowUpRight, CircleCheck, Clock, TriangleAlert } from "lucide-react";
+import { ArrowUpRight, CircleCheck, Clock, LockKeyhole, TriangleAlert } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { areaPeran, headOffice, menuItems } from "../gaya/workspaces";
 import { Badge } from "../gaya/b/_ui/badge";
@@ -37,28 +37,35 @@ function BerandaHO({ peran, teamOutlet, bolehKompensasi }: Extract<Akses, { stat
       {kartuHO.map(({ id, judul, path, query, label, deskripsi, satuan }) => {
         const boleh = tujuan.has(path);
         const nilai = hasil?.kartu[id];
-        const angka = nilai && nilai !== "gagal" ? formatAngka(nilai) : "—";
+        const alasan = "akses-ho-" + id;
+        const angka = boleh && nilai && nilai !== "gagal" ? formatAngka(nilai) : "—";
         const lencana = nilai === "gagal" ? "Gagal dimuat" : !nilai ? "Memuat"
           : id === "hrd" ? `${angka} menunggu` : id === "finance" ? `${angka} belum dibayar` : `${angka} ${satuan}`;
         const selesai = nilai && nilai !== "gagal" && (id === "logistik" ? nilai.jumlah === nilai.total : nilai.jumlah === 0);
         const Ikon = selesai ? CircleCheck : nilai === "gagal" ? TriangleAlert : Clock;
-        return <Card key={id} role="region" aria-label={judul}
+        return <Card key={id} role="region" aria-label={judul} aria-describedby={boleh ? undefined : alasan}
           className={"min-w-0 gap-2 rounded-xl p-3 shadow-md lg:p-4 " + (boleh ? gradasiKartuRingkas : "bg-muted")}>
           <div className="flex flex-wrap items-center justify-between gap-1">
             <h3 className="text-sm font-semibold">{judul}</h3>
-            {boleh && <Badge variant="secondary" className={selesai ? "bg-success text-success-foreground"
+            {boleh ? <Badge variant="secondary" className={selesai ? "bg-success text-success-foreground"
               : nilai ? "bg-warning text-warning-foreground" : undefined}>
               <Ikon aria-hidden="true" />{lencana}
+            </Badge> : <Badge variant="outline" className="text-muted-foreground">
+              <LockKeyhole aria-hidden="true" /><span className={id === "maintenance" ? "sr-only lg:not-sr-only" : undefined}>Terkunci</span>
             </Badge>}
           </div>
           <p className="flex flex-wrap items-baseline gap-x-1 text-2xl leading-tight font-semibold tabular-nums lg:text-3xl">
             {angka}{nilai && nilai !== "gagal" && <small className="text-xs font-medium text-muted-foreground">{satuan}</small>}
           </p>
-          <p className="text-xs text-muted-foreground lg:text-sm">
+          <p id={alasan} className="text-xs text-muted-foreground lg:text-sm">
             {!boleh ? "Tidak ada akses" : nilai === "gagal" ? "Data belum bisa dimuat" : nilai ? deskripsi : "Memuat data…"}
           </p>
-          {boleh && <Button variant="outline" asChild className="mt-auto h-auto min-h-9 whitespace-normal max-lg:px-1 lg:self-start">
+          {boleh ? <Button variant="outline" asChild className="mt-auto h-auto min-h-9 whitespace-normal max-lg:px-1 lg:self-start">
             <Link href={path + query} prefetch={false}>{label}<ArrowUpRight aria-hidden="true" /></Link>
+          </Button> : <Button variant="outline" disabled aria-disabled="true" aria-label={label + " · " + judul}
+            aria-describedby={alasan}
+            className="mt-auto h-auto min-h-9 bg-muted whitespace-normal text-muted-foreground disabled:opacity-100 max-lg:px-1 lg:self-start">
+            {label}<LockKeyhole aria-hidden="true" />
           </Button>}
         </Card>;
       })}
