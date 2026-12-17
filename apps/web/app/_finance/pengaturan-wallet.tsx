@@ -223,14 +223,14 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Pr
     ...Object.entries(namaTransfer).flatMap(([jenis, nama]) => {
       const r = data.kategori.transfer.find((item) => item.jenis === jenis);
       return r ? [{
-        id: "transfer-" + jenis, nama, jenis: "Transfer karyawan",
+        id: "transfer-" + jenis, nama, jenis: "Pembayaran karyawan",
         nilai: kategoriAktif(r.kategori_id)?.label ?? tidakAda,
         lama: r.kategori_nama,
         isi: pilihanKategori("Kategori " + nama, r, ubahTransfer[jenis],
           (id) => aturTransfer((lama) => ({ ...lama, [jenis]: id }))),
       }] : [];
     }),
-    { id: "transfer-admin", nama: "Biaya admin", jenis: "Transfer karyawan", nilai: keteranganAdmin, lama: "", isi: keteranganAdmin },
+    { id: "transfer-admin", nama: "Biaya admin", jenis: "Pembayaran karyawan", nilai: keteranganAdmin, lama: "", isi: keteranganAdmin },
   ];
   const kata = cari.trim().toLocaleLowerCase("id-ID");
   const hasilKategori = kategori.filter((r) =>
@@ -245,7 +245,7 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Pr
   return <Card className={kartuIsian}>
     <Tabs value={tab} onValueChange={(nilai) => { pilihTab(nilai); aturPesan(undefined); }}>
       {tabAkun ? (
-        <TabelCK judul="Akun transfer karyawan" kolom={["Outlet", "Akun Wallet"]} toolbar={null}
+        <TabelCK judul="Akun pembayaran karyawan" kolom={["Outlet", "Akun Wallet"]} toolbar={null}
           tab={{ aktif: tab, navigasi, bungkusIsi: (isi) => <>
             {isi}
             <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
@@ -269,12 +269,12 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Pr
                 && (!akunOutlet.includes(a.id) || pemetaan[outlet] === a.id)).map(({ id, nama }) => ({ value: id, label: nama }))]} />,
           ] }))} />
       ) : (
-        <TabelCK judul="Kategori Wallet" kolom={["Supplier / jenis transfer", "Jenis", "Kategori Wallet"]}
+        <TabelCK judul="Kategori Wallet" kolom={["Supplier / jenis pembayaran", "Jenis", "Kategori Wallet"]}
           tab={{ aktif: tab, navigasi }}
-          cari={<Input type="search" aria-label="Cari supplier atau jenis transfer" placeholder="Cari supplier atau jenis transfer…"
+          cari={<Input type="search" aria-label="Cari supplier atau jenis pembayaran" placeholder="Cari supplier atau jenis pembayaran…"
             value={cari} onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
           toolbar={<>
-            <ProductFilter label="Jenis" values={["Supplier", "Transfer karyawan"]} selected={filterJenis}
+            <ProductFilter label="Jenis" values={["Supplier", "Pembayaran karyawan"]} selected={filterJenis}
               onChange={(nilai) => { aturJenis(nilai); aturHalaman(1); }} />
             <ProductFilter label="Kategori" values={[...new Set(kategori.map((r) => r.nilai))].sort()} selected={filterKategori}
               onChange={(nilai) => { aturKategori(nilai); aturHalaman(1); }} />

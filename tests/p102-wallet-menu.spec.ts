@@ -57,20 +57,76 @@ for (const peran of ["owner", "finance", "manager"] as const) {
     });
 
     test("Kompensasi tetap bisa dibuka lewat tab dan alamat lama", async ({ page }) => {
+      if (process.env.P57_GAMBAR) {
+        await page.route("**/functions/v1/periode-gaji", (route) =>
+          route.fulfill({ json: { bulan: route.request().postDataJSON().bulan, orang: [], bayar: [] } }));
+      }
       await page.goto("/head-office/");
       const grup = page.locator("main [data-slot=card]").filter({
         has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
       });
-      await expect(grup.getByRole("link", { name: "Transfer karyawan", exact: true })).toBeVisible();
+      await expect(grup.getByRole("link", { name: "Pembayaran karyawan", exact: true })).toBeVisible();
+      await page.getByRole("button", { name: /Cari menu/ }).click();
+      await page.getByPlaceholder("Cari menu…").fill("Pembayaran karyawan");
+      await page.getByRole("option", { name: "Pembayaran karyawan", exact: true }).click();
+      await expect(page).toHaveURL(new RegExp(transfer + "$"));
+      await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toContainText("Pembayaran karyawan");
+      if (process.env.P57_GAMBAR) {
+        const width = page.viewportSize()!.width;
+        await page.setViewportSize({ width, height: width === 360 ? 800 : 720 });
+        const toggle = page.getByRole("button", { name: "Buka atau tutup menu" });
+        if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
+        const menu = page.getByRole("navigation", { name: "Menu Head Office" });
+        const finance = menu.getByRole("button", { name: "Finance", exact: true });
+        if (await finance.getAttribute("aria-expanded") === "false") await finance.click();
+        await menu.getByRole("link", { name: "Pembayaran karyawan" }).scrollIntoViewIfNeeded();
+        for (const gelap of [false, true]) {
+          await page.evaluate((nilai) => document.documentElement.classList.toggle("dark", nilai), gelap);
+          await page.screenshot({ path: `${process.env.P57_GAMBAR}/p119-menu-${peran}-${width}-${gelap ? "gelap" : "terang"}.png`,
+            animations: "disabled" });
+        }
+        await page.evaluate(() => document.documentElement.classList.remove("dark"));
+      }
       await expect(grup.getByRole("link", { name: "Kompensasi", exact: true })).toHaveCount(0);
       await page.goto(alamatLama);
       await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
       await expect(page.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");
+      await page.goto(alamatLama + "?bulan=2025-02&tahap=2");
+      await expect(page).toHaveURL(new RegExp(transfer + "\\?bulan=2025-02&tahap=2&tab=kompensasi$"));
+    });
+
+    if (peran === "owner") test("P119 · jenis pembayaran karyawan menyaring baris Wallet yang sama", async ({ page }) => {
+      const width = page.viewportSize()!.width;
+      await page.setViewportSize({ width, height: width === 360 ? 800 : 720 });
+      await page.route("**/rpc/fin_pengaturan_wallet", (r) => r.fulfill({ json: { status: "belum", ada_token: false, akun: [] } }));
+      await page.route("**/rpc/fin_ringkasan_wallet", (r) => r.fulfill({ json: { menunggu: 0 } }));
+      await page.route("**/rpc/hrd_m2_wallet_pengaturan", (r) => r.fulfill({ json: [] }));
+      await page.route("**/rpc/fin_kategori_wallet_pengaturan", (r) => r.fulfill({ json: {
+        pilihan: [], supplier: [{ id: "p119", nama: "Supplier Uji", kategori_id: null, kategori_nama: "Uji" }],
+        transfer: [{ jenis: "gaji", kategori_id: null, kategori_nama: "Gaji Uji" }],
+      } }));
+      await page.goto(pengaturan);
+      await expect(page.getByRole("table", { name: "Akun pembayaran karyawan" })).toBeVisible();
+      await page.getByRole("tab", { name: "Kategori" }).click();
+      await page.getByRole("button", { name: "Filter Jenis", exact: true }).click();
+      await page.getByRole("option", { name: "Pembayaran karyawan", exact: true }).click();
+      await page.keyboard.press("Escape");
+      const kategori = page.getByRole("table", { name: "Kategori Wallet" });
+      await expect(kategori.getByRole("cell", { name: "Pembayaran karyawan", exact: true })).toHaveCount(2);
+      await expect(kategori.getByRole("cell", { name: "Supplier Uji" })).toHaveCount(0);
+      await kategori.scrollIntoViewIfNeeded();
+      if (process.env.P57_GAMBAR) {
+        for (const gelap of [false, true]) {
+          await page.evaluate((nilai) => document.documentElement.classList.toggle("dark", nilai), gelap);
+          await page.screenshot({ path: `${process.env.P57_GAMBAR}/p119-wallet-${width}-${gelap ? "gelap" : "terang"}.png`,
+            animations: "disabled" });
+        }
+      }
     });
   });
 }
 
-test("alamat Kompensasi lama mengikuti penolakan akses Transfer karyawan untuk HRD", async ({ browser }) => {
+test("alamat Kompensasi lama mengikuti penolakan akses Pembayaran karyawan untuk HRD", async ({ browser }) => {
   const konteks = await browser.newContext({ storageState: await storagePeran("hrd") });
   try {
     const page = await konteks.newPage();

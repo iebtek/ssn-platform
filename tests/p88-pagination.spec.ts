@@ -452,7 +452,7 @@ for (const peran of ["owner", "manager", "finance", "hrd"] as const)
         if (peran === "hrd") continue;
         for (const tab of ["tf1", "tf2", "freelance", "seblak_berkah", "kompensasi"]) {
           await page.goto("/head-office/transfer-karyawan/?bulan=2025-02&tab=" + tab);
-          await expect(page.getByRole("table", { name: tab === "kompensasi" ? "Kompensasi" : "Transfer karyawan" })
+          await expect(page.getByRole("table", { name: tab === "kompensasi" ? "Kompensasi" : "Pembayaran karyawan" })
             .getByText("Karyawan Uji 1", { exact: true })).toBeVisible();
           await periksaAmbang(page, info, jumlah, "transfer-" + tab + "-" + peran + "-" + jumlah);
         }
