@@ -45,6 +45,33 @@ async function fixture(page: Page) {
   });
 }
 
+async function fixtureP119(page: Page) {
+  const kini = {
+    id: "P119-kini", nama: "Karyawan Uji P119", jabatan: "Staff", outlet_id: "01", outlet: "Outlet 01",
+    nominal: { tf1: 100000, tf2: 0 }, hasil: null, riwayatTransfer: false,
+  };
+  const zero = { ...tujuan, id: "P119-zero", nama: "Freelance Nol", jabatan: "Freelance", outlet_id: "02", outlet: "Outlet 02",
+    mulai: "2025-03-02T08:00:00Z", nominal: 0, dibayar_pada: null };
+  const positive = { ...zero, id: "P119-positive", nama: "Freelance Positif", nominal: 35000 };
+  await page.route("**/functions/v1/periode-gaji", (r) => {
+    const bulan = r.request().postDataJSON().bulan;
+    if (bulan === "2025-02-01") return r.fulfill({ json: {
+      bulan, orang: [
+        { ...kini, id: "P119-lalu-1", nominal: { tf1: 100000, tf2: 0 } },
+        { ...kini, id: "P119-lalu-2", nominal: { tf1: 0, tf2: 50000 } },
+      ], bayar: [{ karyawan_id: "P119-lalu-1", tahap: 1, status: "menunggu" },
+        { karyawan_id: "P119-lalu-2", tahap: 2, status: "dibayar" }],
+    } });
+    return r.fulfill({ json: { bulan, orang: [kini], bayar: [] } });
+  });
+  await page.route("**/rest/v1/rpc/hrd_p57_baca", (r) => r.fulfill({ json: {
+    rekening: [{ id: kini.id, ...tujuan }], voucher: [], freelance: [zero, positive], transfer: [],
+  } }));
+  await page.route("**/rest/v1/rpc/hrd_p57_kompensasi", (r) => r.fulfill({ json: [] }));
+  await page.route("**/rest/v1/rpc/fin_ringkasan_wallet", (r) => r.fulfill({ json: { menunggu: 0, terputus_pada: null } }));
+  return { zero, positive };
+}
+
 async function gambar(page: Page, layar: string) {
   if (!process.env.P57_GAMBAR) return;
   await page.screenshot({ path: process.env.P57_GAMBAR + "/" + layar + "-" + page.viewportSize()?.width + ".png",
@@ -150,6 +177,25 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   expect(Math.abs(cariTransfer!.width - kotakSupplier!.width)).toBeLessThanOrEqual(2);
   expect(Math.abs(judulTransfer!.x - (await judulSupplier.boundingBox())!.x)).toBeLessThanOrEqual(2);
   expect(Math.abs(tepiTransfer!.x - (await utama.getByRole("table").boundingBox())!.x)).toBeLessThanOrEqual(2);
+});
+
+test("P119 bulan berjalan, banner tagihan lama dan Freelance Rp0", async ({ page }) => {
+  await page.clock.setFixedTime(new Date("2025-03-15T06:00:00Z"));
+  const data = await fixtureP119(page);
+  await page.goto("/head-office/transfer-karyawan/?tab=tf1");
+  await expect(page.getByText("1 tagihan gaji bulan lalu belum dibayar", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Lihat Februari 2025", exact: true }).click();
+  await expect(page).toHaveURL(/bulan=2025-02&tab=tf1&status=belum_dibayar/);
+  await expect(page.getByRole("button", { name: "Filter Status bayar 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Pembayaran karyawan" }).getByText("Karyawan Uji P119", { exact: true })).toHaveCount(0);
+
+  await page.goto("/head-office/transfer-karyawan/?tab=freelance");
+  const nol = page.getByRole("row").filter({ hasText: data.zero.nama });
+  await expect(nol.getByRole("button", { name: "Bayar " + data.zero.nama, exact: true })).toBeDisabled();
+  await expect(nol.getByText("Nominal Rp0", { exact: true })).toBeVisible();
+  const positif = page.getByRole("row").filter({ hasText: data.positive.nama });
+  await positif.getByRole("button", { name: "Aksi " + data.positive.nama, exact: true }).click();
+  await expect(page.getByRole("menuitem", { name: "Bayar", exact: true })).toBeVisible();
 });
 
 for (const kasus of [
