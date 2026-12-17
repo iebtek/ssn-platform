@@ -2,7 +2,7 @@
 
 import { formatNamaOrang } from "@ssn/domain";
 import { Suspense, useCallback, useEffect, useState, type ComponentProps } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Plus } from "lucide-react";
 import { labelPeran } from "@ssn/domain/peran";
 import { Button } from "@ssn/ui/components/button";
@@ -53,20 +53,27 @@ function RingkasanDariTautan(props: ComponentProps<typeof RingkasanKaryawan>) {
   return !dariBeranda || terapkan === dariBeranda ? <RingkasanKaryawan key={dariBeranda} {...props} /> : null;
 }
 
-export default function DataKaryawan() {
+function LayarDataKaryawan() {
   const akses = useAkses();
+  const router = useRouter();
+  const idTautan = useSearchParams().get("id");
   const peran = akses.status === "aktif" ? akses.peran : undefined;
   const bolehLihatAkun = peran === "owner" || peran === "hrd";
   const ambilWaktuAkun = useCallback(() => bolehLihatAkun ? hrd("hrd_terakhir_masuk") : Promise.resolve([]), [bolehLihatAkun]);
   const akun = useMuatDaftar(ambilWaktuAkun);
   const hasil = useMuatDaftar(muatDaftar);
   const ringkasan = useMuatDaftar(muatRingkasan);
-  const [pilih, setPilih] = useState<Dipilih>();
+  const [pilihLokal, setPilih] = useState<Dipilih>();
+  const pilih = pilihLokal ?? (idTautan ? { jenis: "karyawan", id: idTautan } as const : undefined);
   const [kelola, setKelola] = useState<AksiPengelola>();
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [filter, setFilter] = useState<Partial<Record<KolomFilter, string[]>>>({});
-  const kembali = () => { setPilih(undefined); hasil.segarkan(); ringkasan.segarkan(); akun.segarkan(); };
+  const kembali = () => {
+    setPilih(undefined);
+    if (idTautan) router.replace("/head-office/data-karyawan/");
+    hasil.segarkan(); ringkasan.segarkan(); akun.segarkan();
+  };
   const daftar = hasil.data;
   const lokasi = (id: string) => namaOutlet(daftar?.outlet.find((l) => l.id === id));
   const akunKaryawan = new Map(akun.data?.flatMap((u) => u.karyawan_id ? [[u.karyawan_id, u] as const] : []));
@@ -160,4 +167,8 @@ export default function DataKaryawan() {
         {pilih?.jenis === "pengajuan" && <Persetujuan id={pilih.id} outlet={daftar?.outlet ?? []} kembali={kembali} />}
       </>}
   </section>;
+}
+
+export default function DataKaryawan() {
+  return <Suspense><LayarDataKaryawan /></Suspense>;
 }

@@ -230,8 +230,8 @@ select results_eq($$
     from public.hrd_riwayat_akses r join public.hrd_terakhir_masuk() m on m.undangan_id=r.undangan_id
     where m.karyawan_id='UJI-P15A-01' order by r.id
 $$,$$values ('diundang','hrd')$$,'P59: satu riwayat Crew untuk undangan dan tautan yang dibuat bersamaan');
-select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')->>'email',
-  pg_temp.alamat_hrd('penghubung'),'Gmail baru menggantikan Gmail lama');
+select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')->>'email_login',
+  'uji•••'||chr(64)||'gmail.com','Gmail penghubung tertaut tampil tersamar');
 select lives_ok($$select public.hrd_periksa_pengajuan(jsonb_build_object('id',current_setting('p15a.baru'),'setuju',true))$$,
   'HRD menyetujui karyawan baru');
 select is(public.hrd_detail_karyawan('{"id":"UJI-P15A-01"}')#>>'{rahasia,nomor_rekening}','•••• 0000','Detail menyamarkan rekening');
@@ -310,7 +310,7 @@ select is((select k.tanggal_tercatat from hrd.karyawan k join hrd.pengajuan_data
   where p.id::text=current_setting('p15a.baru')),'2025-01-01'::date,'Tanggal bergabung tersimpan sesuai isian');
 select is((select k.telepon from hrd.karyawan k join hrd.pengajuan_data p on p.karyawan_id=k.id
   where p.id::text=current_setting('p15a.baru')),'08000000000','HP dinormalisasi menjadi 08');
-select is((select count(*) from hrd.karyawan_riwayat where karyawan_id='UJI-P15A-01' and aksi='Buka data rahasia'),
+select is((select count(*) from hrd.karyawan_riwayat where karyawan_id='UJI-P15A-01' and aksi='Buka data sensitif'),
   1::bigint,'Pembukaan rahasia memiliki jejak audit');
 select is((select sesudah->>'outlet_id' from hrd.karyawan_riwayat where karyawan_id='UJI-P15A-01' and aksi='Ubah data kerja'),
   '02','Perpindahan outlet tercatat');
