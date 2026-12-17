@@ -29,3 +29,8 @@ Verifikasi, Pembayaran karyawan, Wallet, status, nilai historis, dan hak transfe
 - Bilah Kompensasi memakai pengaturan tata letak `BilahAksi` yang sudah tersedia. Form Perizinan dan Banding memakai susunan yang sudah berlaku. Hub mendapat pola panel sensitif yang dipakai detail Data Karyawan dan Data diri Crew.
 - PM perlu menyelaraskan PRD M2 pada baris 14, 22, 27 dan 72 dengan aturan akun aktif tertaut dan Tampil di Web aktif tanpa syarat jabatan. Baris 46 perlu mencatat pengaju sebagai penerima awal dan aturan pesan duplikat dari server. Hak mengubah penerima saat verifikasi mengikuti jalur yang sudah berlaku.
 - Peninjauan independen aplikasi dan database, urutan migrasi saat gabung, serta verifikasi CI untuk commit yang ditinjau tetap ditangani Orchestrator.
+
+## Isolasi data uji Playwright
+
+- Fixture P122 memberi tanggal mulai kerja pada hari uji menurut WIB agar Rekap Absen tidak menghitung riwayat sebelum karyawan sintetis mulai. Setelah tiap skenario, fixture menghapus pengajuan dan riwayat yang dibuat skenario, karyawan, data sensitif yang terkait, akun, serta undangannya dengan ID yang dicatat saat membuat data. Perubahan ini ada di spesifikasi Playwright P122.
+- CI 50170261834 percobaan 1 melaporkan baris Rekap hilang pada P48 dan HTTP 500 dari RPC Rekap pada P88. Pengukuran lokal menunjukkan fixture aktif tanpa tanggal mulai menambah beban kueri. Bagian WebKit 1/3 berhenti saat port Supabase runner sudah terpakai. Konfigurasi CI tetap menjadi wilayah PM.

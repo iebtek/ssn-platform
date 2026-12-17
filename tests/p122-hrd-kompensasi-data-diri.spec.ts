@@ -1,4 +1,4 @@
-import { expect, test, type Browser, type Page, type TestInfo } from "@playwright/test";
+import { expect, test as dasar, type Browser, type Page, type TestInfo } from "@playwright/test";
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -6,6 +6,8 @@ import { portJalur } from "../scripts/lokal/port.mjs";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 type PeranUji = "crew" | "owner" | "hrd" | "manager" | "finance" | "inventory";
+type OpsiAkun = { outlet?: string; jabatan?: string; web?: boolean; taut?: boolean };
+type IdentitasUji = { uid: string; id: string };
 const nik = "NIK-CONTOH-1221";
 const rekening = "REKENING-CONTOH-1222";
 const ruteKompensasi = "/outlet/kompensasi/";
@@ -23,28 +25,56 @@ function sql(perintah: string) {
   }
 }
 
-async function akun(peran: PeranUji, opsi: { outlet?: string; jabatan?: string; web?: boolean; taut?: boolean } = {}) {
+async function siapkanAkun(catat: (identitas: IdentitasUji) => void, peran: PeranUji, opsi: OpsiAkun = {}) {
   const kode = randomUUID();
   const sesi = await sesiUji("qa-p122-" + kode, "inventory", true);
   const uid = String(sesi.user.id);
   if (!/^[a-f\d-]{36}$/.test(uid)) throw new Error("Akun uji P122 tidak valid.");
   const id = "P122-" + kode.replaceAll("-", "");
   const nama = "Contoh Uji 0" + kode.slice(0, 8);
+  catat({ uid, id });
   sql(`begin;
     update public.undangan u set peran='${peran}' from public.profil p where p.id='${uid}' and u.id=p.undangan_id;
-    ${opsi.taut === false ? "" : `insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
-      values('${id}','${uid}','${opsi.outlet ?? "03"}','${nama}','${opsi.jabatan ?? "Staff"}',${opsi.web !== false});
+    ${opsi.taut === false ? "" : `insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,tanggal_tercatat)
+      values('${id}','${uid}','${opsi.outlet ?? "03"}','${nama}','${opsi.jabatan ?? "Staff"}',${opsi.web !== false},(now() at time zone 'Asia/Jakarta')::date);
       insert into hrd.karyawan_rahasia(karyawan_id,nik,nomor_rekening) values('${id}','${nik}','${rekening}');`}
     commit;`);
   return { sesi, id, nama };
 }
+
+const test = dasar.extend<{ akun: (peran: PeranUji, opsi?: OpsiAkun) => ReturnType<typeof siapkanAkun> }>({
+  akun: async ({}, pakai) => {
+    const fixture: IdentitasUji[] = [];
+    try {
+      await pakai((peran, opsi) => siapkanAkun((identitas) => fixture.push(identitas), peran, opsi));
+    } finally {
+      if (fixture.length > 0) {
+        const karyawan = fixture.map(({ id }) => `'${id}'`).join(",");
+        const pengguna = fixture.map(({ uid }) => `'${uid}'`).join(",");
+        sql(`begin;
+          create temporary table p122_undangan on commit drop as
+            select undangan_id from public.profil where id in (${pengguna});
+          delete from hrd.pengajuan_riwayat where pengajuan_id in (
+            select id from hrd.pengajuan where pengaju in (${karyawan}));
+          delete from hrd.pengajuan_kompensasi where id in (
+            select id from hrd.pengajuan where pengaju in (${karyawan}));
+          delete from hrd.pengajuan where pengaju in (${karyawan});
+          delete from hrd.karyawan_riwayat where karyawan_id in (${karyawan});
+          delete from hrd.karyawan where id in (${karyawan});
+          delete from auth.users where id in (${pengguna});
+          delete from public.undangan where id in (select undangan_id from p122_undangan);
+          commit;`);
+      }
+    }
+  },
+});
 
 function pengaturan(info: TestInfo) {
   const lebar = info.project.use.viewport?.width ?? 360;
   return { width: lebar, height: lebar === 360 ? 800 : 720 };
 }
 
-async function buka(browser: Browser, info: TestInfo, pengguna: Awaited<ReturnType<typeof akun>>, tema = "light") {
+async function buka(browser: Browser, info: TestInfo, pengguna: Awaited<ReturnType<typeof siapkanAkun>>, tema = "light") {
   const context = await browser.newContext({ ...info.project.use, viewport: pengaturan(info), storageState: storageUji(pengguna.sesi) });
   const page = await context.newPage();
   await page.addInitScript((pilihan) => localStorage.setItem("ssn-theme", pilihan), tema);
@@ -93,9 +123,9 @@ async function cekBilah(page: Page, info: TestInfo, nama: string) {
 }
 
 for (const tema of ["light", "dark"]) {
-  test("P122 · Staff " + tema + " mengirim dari menu dan melihat pesan duplikat aman", async ({ browser }, info) => {
+  test("P122 · Staff " + tema + " mengirim dari menu dan melihat pesan duplikat aman", async ({ browser, akun }, info) => {
     const outlet = tema === "light" ? "03" : "00";
-    const [staff, rekan, pengajuLain] = await Promise.all([akun("crew", { outlet }), akun("crew", { outlet }), akun("crew", { outlet })]);
+    const [staff, rekan, pengajuLain] = [await akun("crew", { outlet }), await akun("crew", { outlet }), await akun("crew", { outlet })];
     const { page, context } = await buka(browser, info, staff, tema);
     const lain = await buka(browser, info, pengajuLain, tema);
     try {
@@ -152,8 +182,8 @@ for (const tema of ["light", "dark"]) {
 }
 
 for (const peran of ["owner", "manager", "finance", "inventory"] as const) {
-  test("P122 · cakupan pengajuan pribadi " + peran, async ({ browser }, info) => {
-    const [pengguna, rekan] = await Promise.all([akun(peran), akun("crew")]);
+  test("P122 · cakupan pengajuan pribadi " + peran, async ({ browser, akun }, info) => {
+    const [pengguna, rekan] = [await akun(peran), await akun("crew")];
     const { page, context } = await buka(browser, info, pengguna);
     try {
       await page.goto("/outlet/pengajuan-saya/");
@@ -172,8 +202,8 @@ for (const peran of ["owner", "manager", "finance", "inventory"] as const) {
   });
 }
 
-test("P122 · akun aktif yang Tampil di Web mati dan akun tanpa tautan ditolak", async ({ browser }, info) => {
-  for (const pengguna of await Promise.all([akun("manager", { web: false }), akun("inventory", { taut: false })])) {
+test("P122 · akun aktif yang Tampil di Web mati dan akun tanpa tautan ditolak", async ({ browser, akun }, info) => {
+  for (const pengguna of [await akun("manager", { web: false }), await akun("inventory", { taut: false })]) {
     const { page, context } = await buka(browser, info, pengguna);
     try {
       for (const rute of [ruteKompensasi, "/outlet/pengajuan-saya/"]) {
@@ -185,8 +215,12 @@ test("P122 · akun aktif yang Tampil di Web mati dan akun tanpa tautan ditolak",
 });
 
 async function detail(page: Page, id: string, nama: string) {
-  await page.getByRole("textbox", { name: "Cari nama atau ID" }).fill(id);
-  const baris = page.getByRole("table", { name: "Data Karyawan", exact: true }).getByRole("row").filter({ hasText: id });
+  const tabel = page.getByRole("table", { name: "Data Karyawan", exact: true });
+  await expect(tabel.getByRole("button", { name: /^(Aksi|Lihat detail) / }).first()).toBeVisible();
+  const cari = page.getByRole("textbox", { name: "Cari nama atau ID" });
+  await cari.fill(id);
+  await expect(cari).toHaveValue(id);
+  const baris = tabel.getByRole("row").filter({ hasText: id });
   await expect(baris).toBeVisible();
   const menu = baris.getByRole("button", { name: "Aksi " + nama, exact: true });
   const langsung = baris.getByRole("button", { name: "Lihat detail " + nama, exact: true });
@@ -213,7 +247,7 @@ async function ubahVisibilitas(page: Page, tersembunyi: boolean) {
 }
 
 for (const tema of ["light", "dark"]) {
-  test("P122 · Crew menyamarkan data sendiri " + tema, async ({ browser }, info) => {
+  test("P122 · Crew menyamarkan data sendiri " + tema, async ({ browser, akun }, info) => {
     const pengguna = await akun("crew");
     const { page, context } = await buka(browser, info, pengguna, tema);
     try {
@@ -245,8 +279,8 @@ for (const tema of ["light", "dark"]) {
 
 for (const peran of ["owner", "hrd", "manager"] as const) {
   for (const tema of ["light", "dark"]) {
-    test("P122 · detail " + peran + " " + tema + " membatasi panel dan mencatat pembukaan", async ({ browser }, info) => {
-      const [petugas, subjek, berikutnya] = await Promise.all([akun(peran), akun("crew"), akun("crew")]);
+    test("P122 · detail " + peran + " " + tema + " membatasi panel dan mencatat pembukaan", async ({ browser, akun }, info) => {
+      const [petugas, subjek, berikutnya] = [await akun(peran), await akun("crew"), await akun("crew")];
       const { page, context } = await buka(browser, info, petugas, tema);
       try {
         if (peran !== "manager") await page.clock.install();
