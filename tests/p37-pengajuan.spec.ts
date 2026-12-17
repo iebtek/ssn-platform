@@ -152,8 +152,8 @@ test("P37 Finance wajib menyiapkan bukti transfer", async ({ browser },info) => 
       await page.screenshot({ path: `${process.env.P44_GAMBAR}/komp-${page.viewportSize()?.width}.png`, animations: "disabled" });
     await foto(page,"kompensasi-finance");
     await page.getByRole("button",{ name:"Aksi " + kp.nomor,exact:true }).click();
-    await page.getByRole("menuitem",{ name:"Unggah bukti",exact:true }).click();
-    const transfer = page.getByRole("dialog",{ name:"Unggah bukti" });
+    await page.getByRole("menuitem",{ name:"Bayar",exact:true }).click();
+    const transfer = page.getByRole("dialog",{ name:"Bayar" });
     await expect(transfer.getByRole("button",{ name:"Simpan",exact:true })).toBeDisabled();
     await expect(transfer.getByLabel("Berkas bukti")).toBeVisible();
     await expect(transfer.getByText("Wallet · Wallet Outlet Contoh",{ exact:true })).toBeVisible();

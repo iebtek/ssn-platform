@@ -51,13 +51,13 @@ function LayarTransfer() {
   const izin = peranTransfer(peran);
   const kini = hariIni().slice(0, 7);
   const bulanQuery = query.get("bulan");
-  const bulanGaji = new Date(Date.UTC(Number(kini.slice(0, 4)), Number(kini.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
+  const statusQuery = query.get("status");
   const tab = tabTransfer.find(({ id }) => id === query.get("tab"))?.id ?? (query.get("tahap") === "2" ? "tf2" : "tf1");
   const bulan = bulanValid(bulanQuery) && bulanQuery >= "1900-01" && bulanQuery <= kini
-    ? bulanQuery : tab === "tf1" || tab === "tf2" ? bulanGaji : kini;
+    ? bulanQuery : kini;
   const [kata, setKata] = useState("");
   const [outlet, setOutlet] = useState<string[]>([]);
-  const [bayar, setBayar] = useState<string[]>([]);
+  const [bayar, setBayar] = useState<string[]>(() => statusQuery === "belum_dibayar" ? ["Belum dibayar"] : []);
   const [wallet, setWallet] = useState<string[]>([]);
   const [voucher, setVoucher] = useState<string[]>([]);
   const [halaman, setHalaman] = useState(1);
@@ -70,7 +70,7 @@ function LayarTransfer() {
   const [wa, setWA] = useState<DokumenWA>();
   const [memuatWA, setMemuatWA] = useState(false);
   const [galatSalin, setGalatSalin] = useState(false);
-  const ambil = useCallback(() => muatTransfer(bulan + "-01"), [bulan]);
+  const ambil = useCallback(() => muatTransfer(bulan + "-01", kini + "-01"), [bulan, kini]);
   const hasil = useMuatDaftar(ambil);
   const sambungan = useMuatDaftar(ringkasanWallet);
   const adaTf2 = hasil.data?.daftar.some((b) => b.jenis === "tf2" && b.resmi);
@@ -97,12 +97,21 @@ function LayarTransfer() {
     && (!wallet.length || wallet.includes(labelWallet(b)))
     && (tab !== "seblak_berkah" || b.jenis !== tab || !voucher.length || voucher.includes(nomorVoucher(b))));
   const tampil = baris.filter((b) => b.jenis === tab);
+  const tagihanBulanLalu = hasil.data?.tagihanBulanLalu;
+  const bannerTab = tab === "tf1" && tagihanBulanLalu?.tf1 ? "tf1"
+    : tab === "tf2" && tagihanBulanLalu?.tf2 ? "tf2" : tagihanBulanLalu?.tf1 ? "tf1" : "tf2";
+  const bulanBulanLalu = new Date(Date.UTC(Number(kini.slice(0, 4)), Number(kini.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7);
   const totalAdmin = tampil.reduce((total, b) => total + (b.pembayaran?.biaya_admin ?? 0), 0);
 
   function pindah(tujuanBulan: string, tujuanTab: string) {
     setHalaman(1);
     router.replace("/head-office/transfer-karyawan/?" + new URLSearchParams({ bulan: tujuanBulan, tab: tujuanTab }));
   }
+
+  useEffect(() => {
+    setBayar(statusQuery === "belum_dibayar" ? ["Belum dibayar"] : []);
+    setHalaman(1);
+  }, [bulan, statusQuery]);
 
   function reset() {
     setKata(""); setOutlet([]); setBayar([]); setWallet([]); setVoucher([]); setHalaman(1);
@@ -143,13 +152,19 @@ function LayarTransfer() {
     const tindakan: TindakanBaris[] = [];
     const bukaUnggah = (ganti: boolean) => { setPesan(""); setUnggah({ baris: b, ganti }); };
     const pembayaran = b.pembayaran;
+    if (b.jenis === "freelance" && !b.resmi && b.nominal === 0 && izin.catat) {
+      return <div className="grid justify-items-start gap-1">
+        <Button type="button" variant="outline" size="sm" disabled aria-label={"Bayar " + b.nama}>Bayar</Button>
+        <span className="text-xs text-muted-foreground">Nominal Rp0</span>
+      </div>;
+    }
     if (b.kompensasi_id) {
       const id = b.kompensasi_id;
       tindakan.push({ nama: "Lihat detail pengajuan", ikon: ikonAksi.lihat, disabled: memuatDetail,
         jalankan: () => void lihatPengajuan(id) });
     }
-    if (!b.resmi && b.lengkap && izin.catat && b.nominal && b.nominal > 0) {
-      tindakan.push({ nama: "Unggah bukti", ikon: ikonAksi.import, jalankan: () => bukaUnggah(false) });
+    if (!b.resmi && b.lengkap && izin.catat && b.nominal !== null && b.nominal > 0) {
+      tindakan.push({ nama: "Bayar", ikon: ikonAksi.import, jalankan: () => bukaUnggah(false) });
     }
     if (pembayaran?.bukti) {
       tindakan.push({ nama: "Lihat bukti", ikon: ikonAksi.lihat, jalankan: () => setLihat({ pembayaran, nama: formatNamaOrang(b.nama) }) });
@@ -214,10 +229,17 @@ function LayarTransfer() {
     {(tab === "tf1" || tab === "tf2") && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
     {terputus && <WalletTerputus sejak={terputus} menunggu={sambungan.data?.menunggu}
       tautan={peran === "owner"} />}
+    {hasil.data?.galatGajiBulanLalu && <GalatMuat galat={hasil.data.galatGajiBulanLalu} coba={hasil.muat} ulangGalatBiasa />}
+    {tagihanBulanLalu?.total ? <div role="status" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
+      <span>{formatNumber(tagihanBulanLalu.total)} tagihan gaji bulan lalu belum dibayar</span>
+      <Link className="text-primary underline underline-offset-2" href={`/head-office/transfer-karyawan/?bulan=${bulanBulanLalu}&tab=${bannerTab}&status=belum_dibayar`}>
+        Lihat {labelBulan(bulanBulanLalu)}
+      </Link>
+    </div> : null}
     {pesan && <PesanInduk gagal={galatSalin}>{pesan}</PesanInduk>}
     {tab === "kompensasi" && hasil.data?.galatKompensasi && <GalatMuat galat={hasil.data.galatKompensasi} coba={hasil.muat} ulangGalatBiasa />}
     <Tabs value={tab} onValueChange={(nilai) => {
-      pindah(bulanQuery ? bulan : nilai === "tf1" || nilai === "tf2" ? bulanGaji : kini, nilai);
+      pindah(bulan, nilai);
     }} className="min-h-0 flex-1">
       <TabelCK judul={tab === "kompensasi" ? "Kompensasi" : "Pembayaran karyawan"} kolom={semuaKolom} kolomAngka={["Nominal", "Biaya admin"]}
         kolomTersembunyiAwal={["Akun Wallet"]} aksi page={halaman} setPage={setHalaman}

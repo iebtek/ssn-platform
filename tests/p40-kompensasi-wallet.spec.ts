@@ -79,8 +79,8 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     await expect(detail.getByRole("button", { name: /^Lihat bukti/ })).toHaveCount(0);
     await detail.getByRole("button", { name: "Tutup", exact: true }).click();
     await menu.click();
-    await kasir.getByRole("menuitem", { name: "Unggah bukti", exact: true }).click();
-    const dialog = kasir.getByRole("dialog", { name: "Unggah bukti" });
+    await kasir.getByRole("menuitem", { name: "Bayar", exact: true }).click();
+    const dialog = kasir.getByRole("dialog", { name: "Bayar" });
     await dialog.locator('input[type="file"]').setInputFiles({ name: "bukti-uji.png", mimeType: "image/png", buffer: pngUji });
     const akunSebelum = sqlP40(`select coalesce(akun,'') from hrd.wallet_outlet where outlet_id='${outlet}'`);
     const akunSQL = "'" + akunSebelum.replaceAll("'", "''") + "'";

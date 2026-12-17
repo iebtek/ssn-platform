@@ -6,11 +6,11 @@ import { formatNamaOrang, formatRupiah, parseNonNegativeNumber } from "@ssn/doma
 import { Button } from "@ssn/ui/components/button";
 import { biayaAdminTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
-import { Input } from "../../gaya/b/_ui/input";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
+import { PilihBerkas } from "../../central-kitchen/_bersama/pilih-berkas";
 import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { galatTransfer, GalatTransferTersimpan, rpcTransfer, type BarisTransfer } from "./data";
@@ -31,6 +31,17 @@ async function unggahBukti(file: File, kompensasi: boolean) {
   return jalur;
 }
 
+async function validasiBukti(file: File) {
+  if (!ekstensi[file.type]) return "Pilih bukti dalam format JPG, PNG, WebP, atau PDF.";
+  if (file.type === "application/pdf") return file.size > 4_194_304 ? "Ukuran bukti maksimal 4 MB." : undefined;
+  try {
+    await kecilkanFoto(file);
+  } catch {
+    return "Foto bukti belum bisa diproses. Pilih foto lain.";
+  }
+  return undefined;
+}
+
 export function DialogUnggah({ baris, bulan, ganti, tutup, selesai, bukaGanti }: {
   baris: BarisTransfer; bulan: string; ganti: boolean; tutup: () => void; selesai: () => void; bukaGanti: () => Promise<void>;
 }) {
@@ -47,7 +58,7 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai, bukaGanti }:
   const terkunci = useRef(false);
   const biayaAdmin = parseNonNegativeNumber(biaya || "0");
   const sah = biayaAdmin !== undefined && biayaAdminTransfer(biayaAdmin);
-  const judul = ganti ? "Ganti bukti" : "Unggah bukti";
+  const judul = ganti ? "Ganti bukti" : "Bayar";
   async function simpan() {
     if (!file || !tanggal || !sah || tersimpan || terkunci.current) return;
     terkunci.current = true;
@@ -100,9 +111,8 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai, bukaGanti }:
         <DialogDescription>{baris.nomor && baris.nomor + " · "}{formatNamaOrang(baris.nama)} · {formatRupiah(baris.nominal ?? 0)}</DialogDescription>
       </DialogHeader>
       {kompensasi && <p className="text-sm">Wallet · {baris.akun ?? "Belum diatur"}</p>}
-      <Isian label="Berkas bukti"><Input type="file" aria-label="Berkas bukti"
-        accept="application/pdf,image/jpeg,image/png,image/webp" disabled={sibuk || !!tersimpan}
-        onChange={(e) => setFile(e.target.files?.[0])} /></Isian>
+      <PilihBerkas value={file} ubah={setFile} label="Berkas bukti"
+        accept="application/pdf,image/jpeg,image/png,image/webp" validasi={validasiBukti} disabled={sibuk || !!tersimpan} />
       <Isian label="Tanggal TF"><PilihTanggal id="p57-tanggal-tf" nilai={tanggal} ubah={setTanggal} disabled={sibuk || !!tersimpan} /></Isian>
       <Isian label="Biaya admin"><InputAngka aria-label="Biaya admin" value={biaya} ubah={setBiaya}
         uang desimal={0} disabled={sibuk || !!tersimpan} /></Isian>
@@ -114,7 +124,7 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai, bukaGanti }:
         <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
         {tersimpan
           ? <Button type="button" disabled={sibuk} onClick={() => void pulihkan()}>Buka Ganti bukti</Button>
-          : <Button type="button" disabled={sibuk || !file || !sah || !tanggal} onClick={() => void simpan()}>Simpan</Button>}
+          : <Button type="button" disabled={sibuk || !file || !sah || !tanggal} onClick={() => void simpan()}>{ganti ? "Simpan" : "Bayar"}</Button>}
       </DialogFooter>
     </DialogContent>
   </Dialog>;

@@ -25,6 +25,7 @@ export type BarisTransfer = Rekening & Penerima & {
 type Bacaan = { rekening: (Rekening & { id: string })[]; voucher: Voucher[]; freelance?: Shift[]; transfer: Pembayaran[] };
 
 export type TransferTersimpan = { tanggal: string; biaya_admin: number };
+export type RingkasanTagihanGaji = { total: number; tf1: number; tf2: number };
 
 export class GalatTransferTersimpan extends Error {
   constructor(pesan: string, readonly tersimpan: TransferTersimpan) { super(pesan); }
@@ -115,15 +116,40 @@ export async function muatKompensasiAktif(id: string) {
 
 export const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
 
-export async function muatTransfer(bulan: string) {
-  const [bacaan, gaji, kompensasi] = await Promise.all([
+export function hitungTagihanGajiBelumDibayar(gaji?: PeriodeGajiTersaji): RingkasanTagihanGaji {
+  const hasil = { total: 0, tf1: 0, tf2: 0 };
+  for (const orang of gaji?.orang ?? []) {
+    for (const tahap of [1, 2] as const) {
+      const kunci = tahap === 1 ? "tf1" : "tf2";
+      const nominal = orang.nominal?.[kunci];
+      const pembayaran = gaji?.bayar.find((item) => item.karyawan_id === orang.id && item.tahap === tahap);
+      if (nominal == null || nominal <= 0 || pembayaran?.status === "dibayar") continue;
+      hasil.total++;
+      hasil[kunci]++;
+    }
+  }
+  return hasil;
+}
+
+function bulanSebelum(bulan: string) {
+  return new Date(Date.UTC(Number(bulan.slice(0, 4)), Number(bulan.slice(5, 7)) - 2, 1)).toISOString().slice(0, 7) + "-01";
+}
+
+export async function muatTransfer(bulan: string, bulanBerjalan?: string) {
+  const muatGaji = (periode: string) => muatPeriode(periode).then((data) => ({ data, galat: "" }))
+    .catch(() => ({ data: undefined, galat: "Tagihan gaji belum bisa dimuat." }));
+  const butuhBanner = bulanBerjalan === bulan;
+  const [bacaan, gaji, kompensasi, gajiBulanLalu] = await Promise.all([
     rpcTransfer<Bacaan>("hrd_p57_baca", { bulan }),
-    muatPeriode(bulan).then((data) => ({ data, galat: "" }))
-      .catch(() => ({ data: undefined, galat: "Tagihan gaji belum bisa dimuat." })),
+    muatGaji(bulan),
     rpcTransfer<Kompensasi[]>("hrd_p57_kompensasi", { bulan }).then((data) => ({ data, galat: "" }))
       .catch(() => ({ data: [], galat: "Tagihan Kompensasi belum bisa dimuat." })),
+    butuhBanner ? muatGaji(bulanSebelum(bulan)) : Promise.resolve({ data: undefined, galat: "" }),
   ]);
-  return { daftar: susunDaftar(bacaan, kompensasi.data, gaji.data), galatGaji: gaji.galat, galatKompensasi: kompensasi.galat };
+  const tagihanBulanLalu = hitungTagihanGajiBelumDibayar(gajiBulanLalu.data);
+  return { daftar: susunDaftar(bacaan, kompensasi.data, gaji.data), galatGaji: gaji.galat,
+    galatKompensasi: kompensasi.galat, tagihanBulanLalu: butuhBanner ? tagihanBulanLalu : undefined,
+    galatGajiBulanLalu: butuhBanner ? gajiBulanLalu.galat : "" };
 }
 
 export async function muatKirimPayslip(bulan: string) {

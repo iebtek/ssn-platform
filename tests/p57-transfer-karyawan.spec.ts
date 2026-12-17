@@ -110,9 +110,9 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   await expect(kosong.getByRole("button", { name: /^Aksi / })).toHaveCount(0);
   await gambar(page, "transfer-berkah");
   await tabel.getByRole("button", { name: "Aksi " + pegawai[0].nama }).click();
-  await page.getByRole("menuitem", { name: "Unggah bukti" }).click();
+  await page.getByRole("menuitem", { name: "Bayar" }).click();
   const dialog = page.getByRole("dialog");
-  await expect(dialog.getByRole("heading", { name: "Unggah bukti" })).toBeVisible();
+  await expect(dialog.getByRole("heading", { name: "Bayar" })).toBeVisible();
   await expect(dialog.getByRole("button", { name: "Simpan" })).toBeDisabled();
   await gambar(page, "transfer-unggah");
 
@@ -230,7 +230,7 @@ for (const kasus of [
     const row = page.getByRole("row").filter({ has: page.getByRole("button", { name: "Aksi " + kasus.aksi, exact: true }) });
     const menu = row.getByRole("button", { name: "Aksi " + kasus.aksi, exact: true });
     await menu.click();
-    await page.getByRole("menuitem", { name: "Unggah bukti", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Bayar", exact: true }).click();
     const dialog = page.getByRole("dialog");
     const simpan = dialog.getByRole("button", { name: "Simpan", exact: true });
     async function berkas(nama: string) {
