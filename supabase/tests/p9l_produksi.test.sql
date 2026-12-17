@@ -182,6 +182,11 @@ select ck_aktifkan_resep(jsonb_build_object('alasan_perubahan','P115 regresi dua
   ck_simpan_draf_resep(jsonb_build_object('produk_id',pg_temp.id('p115-produk'),'hasil_standar',12,
     'biaya_tambahan_pct',0,'baris',jsonb_build_array(jsonb_build_object(
       'jenis_item','bahan','item_id',pg_temp.id('p115-bahan'),'takaran',30))))));
+select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-2,'baris',jsonb_build_array(
+  jsonb_build_object('item_id',pg_temp.id('p115-bahan'),'rincian_satuan',jsonb_build_object('g',240)))));
+select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-1,'baris',jsonb_build_array(
+  jsonb_build_object('jenis_item','produk','item_id',pg_temp.id('p115-produk'),
+    'rincian_satuan',jsonb_build_object('g',90)))));
 
 -- P11d: PIC boleh kosong hanya selama Draf.
 insert into simpan values ('draf-pic',ck_simpan_rencana(jsonb_build_object(
