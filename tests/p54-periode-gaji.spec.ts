@@ -205,7 +205,7 @@ for (const peran of ["hrd", "finance"] as const) {
         const transfer = langkah.getByRole("link", { name: "Buka Pembayaran karyawan" });
         await expect(langkah.getByRole("heading", { name: new RegExp("^TF " + tahap) })).toBeVisible();
         const temuan = page.getByRole("table", { name: "Temuan periode" });
-        const pembayaran = temuan.getByRole("link", { name: "Buka sumber Pembayaran menunggu" });
+        const pembayaran = temuan.getByRole("link", { name: "Buka Pembayaran karyawan untuk pembayaran menunggu" });
         const absen = temuan.getByRole("row").filter({ hasText: "Absen kosong" });
         await expect(absen).toContainText(batas + " · 23.59 WIB");
         await expect(temuan.getByRole("row").filter({ hasText: "Karyawan tanpa absen" }))
@@ -245,6 +245,42 @@ test.describe("P54 · pembatasan Finance", () => {
     await expect(page.getByRole("heading", { name: "Periode gaji", exact: true })).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka Rekap gaji" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Tutup periode", exact: true })).toHaveCount(0);
+  });
+
+  test("kartu langkah dan Temuan muncul bersama setelah periode siap", async ({ page }, info) => {
+    const width = page.viewportSize()!.width;
+    await page.setViewportSize({ width, height: width === 360 ? 800 : 720 });
+    const gerbang = new Map<string, () => void>();
+    await page.route("**/functions/v1/periode-gaji", async (route) => {
+      const { bulan } = route.request().postDataJSON();
+      await new Promise<void>((resolve) => { gerbang.set(bulan, resolve); });
+      await route.fulfill({ json: { ...contoh(), bulan, orang: bulan === "2026-10-01" ? [] : contoh().orang } });
+    });
+    await page.clock.setFixedTime(new Date("2026-12-13T00:00:00Z"));
+    const langkah = page.getByRole("region", { name: "Langkah aktif" });
+    const ringkasan = page.getByRole("region", { name: "Ringkasan periode" });
+    const temuan = page.getByRole("table", { name: "Temuan periode" });
+    await page.goto(awal);
+    for (const periode of ["2026-11-01", "2026-10-01"]) {
+      await expect.poll(() => gerbang.has(periode)).toBe(true);
+      for (const bagian of [langkah, ringkasan, temuan]) await expect(bagian).toHaveCount(0);
+      gerbang.get(periode)!();
+      for (const bagian of [langkah, ringkasan, temuan]) await expect(bagian).toBeVisible();
+      if (periode === "2026-11-01") {
+        if (process.env.P57_GAMBAR && info.project.name.startsWith("chromium")) {
+          for (const gelap of [false, true]) {
+            await page.evaluate((nilai) => document.documentElement.classList.toggle("dark", nilai), gelap);
+            await page.screenshot({ path: `${process.env.P57_GAMBAR}/p119-periode-finance-${width}-${gelap ? "gelap" : "terang"}.png`,
+              animations: "disabled" });
+          }
+          await page.evaluate(() => document.documentElement.classList.remove("dark"));
+        }
+        await page.getByRole("button", { name: "Bulan periode" }).click();
+        await page.getByRole("button", { name: "Oktober 2026", exact: true }).click();
+      } else {
+        await expect(page.getByText(/0 karyawan/, { exact: false })).toBeVisible();
+      }
+    }
   });
   test("Finance melihat nominal resmi setelah tutup tanpa mengubah angka hitung atau slip terbit", async ({ page }, info) => {
     await page.emulateMedia({ colorScheme: "light" });

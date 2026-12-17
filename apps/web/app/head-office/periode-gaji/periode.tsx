@@ -92,7 +92,7 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
           return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-20 text-xs font-normal text-muted-foreground md:max-w-[min(34vw,32rem)]" bukaSaatDiketuk>{ket}</TeksSel>,
             sel: [jumlah === null ? "Belum tersedia"
               : <Status nilai={formatNumber(jumlah) + " " + satuan} varian={jumlah ? "Menunggu" : "Selesai"} />],
-            aksi: href ? <AksiKartuRingkas href={href} label={"Buka sumber " + nama}>
+            aksi: href ? <AksiKartuRingkas href={href} label={label === "Pembayaran karyawan" ? "Buka Pembayaran karyawan untuk pembayaran menunggu" : "Buka sumber " + nama}>
               {label}<ChevronRight aria-hidden className="size-3.5" />
             </AksiKartuRingkas> : undefined };
         })} />
@@ -205,8 +205,10 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
     {bulanValid(riwayat) && <p role="status" className="rounded-lg border p-3">
       Periode {labelBulan(riwayat)} ditutup. <Link href={urlPeriode(riwayat + "-01")} className="text-primary underline">Buka riwayat</Link>
     </p>}
-    {aksi}
-    {data && <RingkasanPeriode data={data} aksesAbsen={aksesAbsen} aksesTransfer={aksesTransfer} batasBanding={batasBanding} />}
+    {data && <>
+      {aksi}
+      <RingkasanPeriode data={data} aksesAbsen={aksesAbsen} aksesTransfer={aksesTransfer} batasBanding={batasBanding} />
+    </>}
     {data && bolehTutup && <TutupPeriode data={data} buka={bukaTutup} ubah={aturBukaTutup} segarkan={segarkan}
       selesai={() => {
         aturBukaTutup(false);
