@@ -178,6 +178,10 @@ insert into ck.produk(id,kode,nama,jenis_produk,satuan_hasil) values
 insert into ck.stok_saldo(jenis_item,item_id,saldo,harga_modal) values
   ('produk',pg_temp.id('p115-produk'),80,0);
 set local role authenticated;
+select ck_aktifkan_resep(jsonb_build_object('alasan_perubahan','P115 regresi dua patokan','versi_id',
+  ck_simpan_draf_resep(jsonb_build_object('produk_id',pg_temp.id('p115-produk'),'hasil_standar',12,
+    'biaya_tambahan_pct',0,'baris',jsonb_build_array(jsonb_build_object(
+      'jenis_item','bahan','item_id',pg_temp.id('p115-bahan'),'takaran',30))))));
 
 -- P11d: PIC boleh kosong hanya selama Draf.
 insert into simpan values ('draf-pic',ck_simpan_rencana(jsonb_build_object(
