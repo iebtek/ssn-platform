@@ -60,3 +60,49 @@ Tiga folder `qa-screenshot` teratas memuat 2.817 jalur (80%) dan 209.207.019 byt
 - Pencocokan nama berkas longgar karena nama umum seperti `360.png` bisa cocok dengan berkas lain. Angka 3.226 adalah batas atas rujukan, sedangkan 283 jalur adalah daftar calon tinjau. Rujukan dari PR, chat, dan riwayat Git tidak diperiksa.
 
 **Aset `apps/web/public`.** Ada 6 berkas terlacak dengan total 314.347 byte pada kedua patokan. `brand/logo.png` berukuran 251.564 byte (80%). Folder `aset-pdf/` hanya berisi `.gitignore` dan diisi saat build (lihat §3).
+
+## 2. Dependensi dan batas paket
+
+Manifest pada b8eadb67 (**fakta sumber**):
+
+| Paket | Isi | Ekspor |
+| --- | --- | --- |
+| Akar `package.json` | 10 devDependencies alat, yaitu Turbo, ESLint, `eslint-config-next`, Playwright, axe, Supabase CLI, `serve`, `@types/node`, `typescript` (alias `npm:@typescript/typescript6@6.0.2`), dan `typescript-native` (alias `npm:typescript@7.0.2`) | — |
+| `@ssn/web` | 17 dependencies dan 4 devDependencies | Aplikasi |
+| `@ssn/ui` | 11 dependencies, peer `react` dan `react-dom` ^19, dev `@types/react` | `./components/*`, `./theme.css`, `./utils`, tanpa ekspor `.` |
+| `@ssn/db` | `@supabase/supabase-js` | `.` |
+| `@ssn/domain` | dev `vitest` | `.`, `./peran`, `./impor`, dan alias internal `#domain/*` |
+
+`pnpm-workspace.yaml` memuat `apps/*`, `packages/*`, dan 6 pengecualian `minimumReleaseAgeExclude`. `pnpm-lock.yaml` berformat 9.0, berisi 8.153 baris dan 304.883 byte, terdiri dari dua dokumen YAML (baris 2 untuk `pnpm@12.23.0` dari `packageManager` dan baris 178 untuk workspace), lima importer, 745 entri `packages`, dan 1.253 entri `snapshots`. Manifest tidak berubah antara kedua patokan selain skrip `test` akar.
+
+**Impor nyata (terukur).** Semua berkas JS, TS, dan CSS di luar `docs/` dipindai untuk impor statis, `import()`, `require`, dan `@import`.
+
+| Asal → tujuan | Jumlah | Keterangan |
+| --- | ---: | --- |
+| Web → `@ssn/ui` | 167 berkas | 224 impor `components/*`, 26 `utils`, 1 `theme.css` |
+| Web → `@ssn/domain` | 136 berkas | 126 impor akar, 17 `peran`, 2 `impor` |
+| Web → `@ssn/db` | 80 berkas | Impor akar |
+| Web → `packages/domain/src` relatif | 63 berkas, 88 impor | Memintas `exports` |
+| Web → `packages/db/src` relatif | 2 berkas | Memintas `exports` |
+| tests → `packages/domain/src` relatif | 20 berkas, 23 impor | — |
+| scripts → `packages/domain/src` relatif | 8 berkas, 9 impor | — |
+| tests → `apps/web/node_modules/{xlsx,pdf-lib}` | 6 spec | Contoh `tests/p11c-acuan.spec.ts:180` dan `tests/p14c-2-finance.spec.ts:172` |
+
+UI tidak mengimpor Web, DB, atau Domain. Di dalam Domain, hanya satu berkas yang mengimpor `@ssn/domain`.
+
+**Lanjutan DEV-P116 §4.**
+
+- CheckPoint `apps/web/app/head-office/checkpoint/layar.tsx:5` mengimpor `@ssn/domain`, lalu `:24-27` mengimpor `../../../../../packages/domain/src/logistik`. PO `apps/web/app/central-kitchen/purchase-order/daftar.tsx:21` mengimpor `@ssn/domain`, lalu `:19` mengimpor `packages/domain/src/termin-supplier`. Kedua berkas memakai paket yang sama lewat dua jalur. Pola ini ada di 63 berkas Web, termasuk banyak layar HRD.
+- Modul `logistik`, `termin-supplier`, dan modul `hrd/*` tidak termasuk ekspor Domain, sehingga impor relatif adalah satu-satunya jalur yang tersedia saat ini. `apps/web/next.config.ts:6` memasukkan ketiga paket ke `transpilePackages`.
+- **Hipotesis**, belum diukur: modul tercatat ganda di bundle, atau hash cache Turbo tidak mencerminkan semua sumber Domain yang dipakai Web.
+- Arah Web → UI dan Web → DB memakai `exports` kecuali dua impor relatif ke `packages/db/src`.
+
+**Kategori dependensi (fakta sumber).**
+
+- **Runtime browser**: Web memakai `next`, `react`, `react-dom`, `@base-ui/react`, `@base-ui/utils` (`app/gaya/b/_ui/faceted.tsx:5-6`), `lucide-react`, `@tabler/icons-react`, `cmdk`, `recharts`, `class-variance-authority`, `@sentry/browser` (dimuat dinamis di `app/_galat/pantau.tsx:27`), `pdf-lib`, `pdfjs-dist`, dan `xlsx` dari tarball CDN SheetJS. UI memakai `radix-ui`, `clsx`, `tailwind-merge`, dan fontsource. DB memakai `@supabase/supabase-js`.
+- **Build**: `tailwindcss` dan `@tailwindcss/postcss` dipakai lewat `apps/web/postcss.config.mjs:1` sebagai konfigurasi, ditambah Turbo dan TypeScript.
+- **Tes**: Playwright, axe, Vitest, dan `serve`. Tes Web `apps/web/dialog-seragam.test.mjs:6` dan `apps/web/isian-angka-satu-pintu.test.mjs:6` mengimpor `typescript`, yang tidak dideklarasikan Web dan terselesaikan dari `node_modules` akar. Enam spec Playwright memuat `xlsx` dan `pdf-lib` dari `apps/web/node_modules`, sehingga bergantung pada tata letak instalasi Web.
+- **Tipe**: `@types/react` di Web dan UI, `@types/react-dom`, dan `@types/node`.
+- **Peer**: UI meminta `react` dan `react-dom`. `react-is` dideklarasikan UI karena `recharts@3.11.1` memintanya sebagai peer (`pnpm-lock.yaml:3676`). Paket ini dibutuhkan walaupun tidak ada impor langsung.
+- **Deklarasi tanpa impor yang ditemukan**: `@fontsource-variable/dm-sans` dan `@fontsource-variable/inter` (`packages/ui/package.json:14,16`) sejak `848a9a5f` (fondasi tiga opsi gaya, 26 Nov). `packages/ui/src/theme.css:1` hanya mengimpor Geist. Statusnya **calon tinjau**, karena pencarian nama belum cukup dan perlu bukti dari CSS hasil build.
+- **Impor dinamis**: Web 26 titik `lazy` atau `import()`, Domain 7 di berkas tes, scripts 4, Edge 1, dan tests 8.
