@@ -1,10 +1,15 @@
 "use client";
 
 import { useEffect } from "react";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 
 export default function Page() {
   const router = useRouter();
-  useEffect(() => { router.replace("/head-office/transfer-karyawan/?tab=kompensasi"); }, [router]);
+  const query = useSearchParams();
+  useEffect(() => {
+    const params = new URLSearchParams(query.toString());
+    params.set("tab", "kompensasi");
+    router.replace("/head-office/transfer-karyawan/?" + params);
+  }, [query, router]);
   return null;
 }

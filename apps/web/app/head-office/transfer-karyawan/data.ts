@@ -48,7 +48,7 @@ export async function rpcTransfer<T>(nama: string, data: object) {
     const { code, message, hint, details } = hasil.error;
     if (hint === "P57_SUDAH_TERSIMPAN" && details) throw galatTransfer(message, JSON.parse(details));
     throw new Error(code === "P0001" ? message
-      : code === "42501" ? "Akses ditolak." : "Transfer karyawan belum bisa diproses.");
+      : code === "42501" ? "Akses ditolak." : "Pembayaran karyawan belum bisa diproses.");
   }
   return hasil.data;
 }

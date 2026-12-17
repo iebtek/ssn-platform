@@ -69,7 +69,7 @@ test.describe("P54 · alur Owner", () => {
     const langkah = page.getByRole("region", { name: "Langkah aktif" });
     await expect(langkah.getByText("Langkah 3 dari 4", { exact: true })).toBeVisible();
     await expect(langkah.getByText("Menunggu · Finance", { exact: true })).toBeVisible();
-    await expect(langkah.getByRole("link", { name: "Buka Transfer karyawan" })).toHaveAttribute("href", /tahap=2/);
+    await expect(langkah.getByRole("link", { name: "Buka Pembayaran karyawan" })).toHaveAttribute("href", /tahap=2/);
     await expect(page.getByText(/Peringatan, tidak menahan langkah/)).toBeVisible();
     await expect(page.getByRole("link", { name: "Buka sumber Absen perlu dicek" })).toHaveAttribute("href", /bulan=2026-11&tab=perlu-dicek/);
     await expect(page.getByRole("region", { name: "Total TF 1" })).toContainText("Rp7.028.000");
@@ -202,7 +202,7 @@ for (const peran of ["hrd", "finance"] as const) {
         await page.goto("/head-office/periode-gaji/?bulan=" + periode);
         const langkah = page.getByRole("region", { name: "Langkah aktif" });
         const rekap = langkah.getByRole("link", { name: "Buka Rekap gaji" });
-        const transfer = langkah.getByRole("link", { name: "Buka Transfer karyawan" });
+        const transfer = langkah.getByRole("link", { name: "Buka Pembayaran karyawan" });
         await expect(langkah.getByRole("heading", { name: new RegExp("^TF " + tahap) })).toBeVisible();
         const temuan = page.getByRole("table", { name: "Temuan periode" });
         const pembayaran = temuan.getByRole("link", { name: "Buka sumber Pembayaran menunggu" });

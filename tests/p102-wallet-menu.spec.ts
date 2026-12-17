@@ -61,7 +61,7 @@ for (const peran of ["owner", "finance", "manager"] as const) {
       const grup = page.locator("main [data-slot=card]").filter({
         has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
       });
-      await expect(grup.getByRole("link", { name: "Transfer karyawan", exact: true })).toBeVisible();
+      await expect(grup.getByRole("link", { name: "Pembayaran karyawan", exact: true })).toBeVisible();
       await expect(grup.getByRole("link", { name: "Kompensasi", exact: true })).toHaveCount(0);
       await page.goto(alamatLama);
       await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
@@ -70,7 +70,7 @@ for (const peran of ["owner", "finance", "manager"] as const) {
   });
 }
 
-test("alamat Kompensasi lama mengikuti penolakan akses Transfer karyawan untuk HRD", async ({ browser }) => {
+test("alamat Kompensasi lama mengikuti penolakan akses Pembayaran karyawan untuk HRD", async ({ browser }) => {
   const konteks = await browser.newContext({ storageState: await storagePeran("hrd") });
   try {
     const page = await konteks.newPage();

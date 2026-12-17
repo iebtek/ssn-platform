@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { biayaAdminTransfer, perluTindakanTransfer, peranTransfer } from "./transfer-karyawan";
 
-describe("Transfer karyawan", () => {
+describe("Pembayaran karyawan", () => {
   it("membedakan pencatatan dan pembatalan", () => {
     expect(peranTransfer("owner")).toEqual({ baca: true, catat: true, batal: true });
     expect(peranTransfer("finance")).toEqual({ baca: true, catat: true, batal: false });

@@ -200,7 +200,7 @@ function LayarTransfer() {
   if (!izin.baca) return null;
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-      <h1 className={judulHalaman}>Transfer karyawan</h1>
+      <h1 className={judulHalaman}>Pembayaran karyawan</h1>
       {peran === "owner" && <Button asChild variant="outline">
         <Link href="/head-office/pengaturan-wallet/"><Settings aria-hidden />Pengaturan Wallet</Link>
       </Button>}
@@ -219,7 +219,7 @@ function LayarTransfer() {
     <Tabs value={tab} onValueChange={(nilai) => {
       pindah(bulanQuery ? bulan : nilai === "tf1" || nilai === "tf2" ? bulanGaji : kini, nilai);
     }} className="min-h-0 flex-1">
-      <TabelCK judul={tab === "kompensasi" ? "Kompensasi" : "Transfer karyawan"} kolom={semuaKolom} kolomAngka={["Nominal", "Biaya admin"]}
+      <TabelCK judul={tab === "kompensasi" ? "Kompensasi" : "Pembayaran karyawan"} kolom={semuaKolom} kolomAngka={["Nominal", "Biaya admin"]}
         kolomTersembunyiAwal={["Akun Wallet"]} aksi page={halaman} setPage={setHalaman}
         memuat={!hasil.data && hasil.menyegarkan} menyegarkan={hasil.menyegarkan}
         kosong={{ judul: "Belum ada tagihan", reset: kata || outlet.length || bayar.length || wallet.length ||
@@ -238,7 +238,7 @@ function LayarTransfer() {
             onChange={(v) => { setVoucher(v); setHalaman(1); }} />}
         </>}
         tab={{ aktif: tab, navigasi: <div className="overflow-x-auto border-b">
-          <TabsList variant="line" aria-label="Jenis Transfer karyawan">
+          <TabsList variant="line" aria-label="Jenis Pembayaran karyawan">
             {tabTransfer.map(({ id, label }) => {
               const jumlah = baris.filter((b) => b.jenis === id && (perluTindakanTransfer(b.resmi, catatanWallet(b)?.status_wallet ?? null) ||
                 b.pemulihan.some((p) => perluTindakanTransfer(true, p.status_wallet)))).length;

@@ -54,8 +54,8 @@ async function gambar(page: Page, layar: string) {
 test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => {
   await fixture(page);
   await page.goto(awal + "&tahap=1");
-  const tabel = page.getByRole("table", { name: "Transfer karyawan" });
-  const filter = page.getByRole("toolbar", { name: "Pencarian dan filter Transfer karyawan" });
+  const tabel = page.getByRole("table", { name: "Pembayaran karyawan" });
+  const filter = page.getByRole("toolbar", { name: "Pencarian dan filter Pembayaran karyawan" });
   const cari = filter.getByRole("searchbox", { name: "Cari nama" });
   await expect(tabel.getByText(pegawai[0].nama)).toBeVisible();
   await expect(page.getByRole("tab", { name: "Gaji TF 1 27" })).toHaveAttribute("aria-selected", "true");
@@ -137,7 +137,7 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   await detail.getByRole("button", { name: "Tutup", exact: true }).click();
   await page.getByRole("tab", { name: /Gaji TF 1/ }).click();
   await expect(tabel.getByText(pegawai[0].nama)).toBeVisible();
-  const judulTransfer = await page.getByRole("heading", { name: "Transfer karyawan", exact: true }).boundingBox();
+  const judulTransfer = await page.getByRole("heading", { name: "Pembayaran karyawan", exact: true }).boundingBox();
   const cariTransfer = await cari.boundingBox();
   const tepiTransfer = await tabel.boundingBox();
   await page.goto("/central-kitchen/supplier/");
