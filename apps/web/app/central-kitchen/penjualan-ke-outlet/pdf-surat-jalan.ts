@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { logoSuratJalan } from "./cetak-surat-jalan";
-import { lebarSJ, logoTinggi, tinggiSJ, type LembarSJ } from "./surat-jalan";
+import { lebarSJ, logoTinggi, type LembarSJ } from "./surat-jalan";
 
 export async function pdfSuratJalan(lembar: LembarSJ[], nama: string) {
   const pdf = await PDFDocument.create();
@@ -11,17 +11,18 @@ export async function pdfSuratJalan(lembar: LembarSJ[], nama: string) {
   ]);
   if (!respons.ok) throw new Error("Logo Surat Jalan tidak tersedia.");
   const logo = await pdf.embedPng(await respons.arrayBuffer());
-  for (const { isi } of lembar) {
-    const halaman = pdf.addPage([lebarSJ, tinggiSJ]);
+  for (const { isi, tinggi } of lembar) {
+    const halaman = pdf.addPage([lebarSJ, tinggi]);
     for (const item of isi) {
       if (item.jenis === "garis") {
-        halaman.drawLine({ start: { x: item.x, y: tinggiSJ - item.y }, end: { x: item.sampai, y: tinggiSJ - item.y }, thickness: item.tebal });
+        halaman.drawLine({ start: { x: item.x, y: tinggi - item.y }, end: { x: item.sampai, y: tinggi - item.y },
+          thickness: item.tebal, dashArray: item.putus ? [3, 2] : undefined });
       } else if (item.jenis === "logo") {
         const height = logoTinggi(item.lebar);
-        halaman.drawImage(logo, { x: item.x, y: tinggiSJ - item.y - height, width: item.lebar, height });
+        halaman.drawImage(logo, { x: item.x, y: tinggi - item.y - height, width: item.lebar, height });
       } else {
         const font = item.tebal ? tebal : biasa;
-        const y = tinggiSJ - item.y;
+        const y = tinggi - item.y;
         try {
           const x = item.kanan ? item.x - font.widthOfTextAtSize(item.nilai, item.ukuran) : item.x;
           halaman.drawText(item.nilai, { x, y, font, size: item.ukuran, color: rgb(0, 0, 0) });

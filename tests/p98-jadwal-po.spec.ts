@@ -15,6 +15,10 @@ function format(iso: string) {
   return tanggalID.format(new Date(iso + "T00:00:00Z"));
 }
 
+function formatLengkap(iso: string) {
+  return new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: "UTC" }).format(new Date(iso + "T00:00:00Z"));
+}
+
 function labelTertundaDiTabel(baris: Locator, page: Page, iso: string) {
   if (page.viewportSize()!.width === 360) {
     return baris.getByRole("button",{ name:"Tertunda dari " + format(iso),exact:true });
@@ -78,7 +82,9 @@ test("PO Otomatis bergeser dan PO Manual Terlewat bisa dijadwalkan ulang", async
     await bukti(panel,page,info,"po-manual");
     await panel.getByRole("radio",{ name:"Otomatis" }).click();
     await expect(panel.getByRole("button",{ name:"Ambil kapan",exact:true })).toHaveCount(0);
-    await expect(panel.getByText("Ambil kapan · " + format(opsiForm.tanggal_otomatis))).toBeVisible();
+    await expect(panel.getByText("Ambil kapan", { exact: true })).toBeVisible();
+    await expect(panel.getByText(formatLengkap(opsiForm.tanggal_otomatis), { exact: true })).toBeVisible();
+    await expect(panel.getByText("Dihitung dari hari rute Logistik.")).toBeVisible();
     await bukti(panel,page,info,"po-otomatis");
     const ruteSimpan = "**/rpc/ck_simpan_po";
     const pesanKosong = "Jadwal rute Logistik kosong. Atur rute terlebih dahulu.";
@@ -127,7 +133,9 @@ test("PO Otomatis bergeser dan PO Manual Terlewat bisa dijadwalkan ulang", async
     await expect(panel.getByText("Terlewat",{ exact:true })).toBeVisible();
     await panel.getByRole("button",{ name:"Jadwalkan ulang",exact:true }).click();
     await panel.getByRole("radio",{ name:"Otomatis" }).click();
-    await expect(panel.getByText("Tanggal ambil baru · " + format(opsiUlang.tanggal_otomatis))).toBeVisible();
+    await expect(panel.getByText("Tanggal ambil baru", { exact: true })).toBeVisible();
+    await expect(panel.getByText(formatLengkap(opsiUlang.tanggal_otomatis), { exact: true })).toBeVisible();
+    await expect(panel.getByText("Dihitung dari hari rute Logistik.")).toBeVisible();
     await bukti(panel,page,info,"po-jadwalkan-ulang");
     const [ulang] = await Promise.all([page.waitForResponse("**/rpc/hrd_jadwalkan_ulang_ambil"),
       panel.getByRole("button",{ name:"Simpan tanggal",exact:true }).click()]);
