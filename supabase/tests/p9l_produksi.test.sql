@@ -167,70 +167,86 @@ select is_empty($$select 1 from ck_stok_saldo s left join ck_kartu_stok k using(
 
 -- P115: satu Log Produksi dengan patokan opname final berbeda untuk bahan dan hasil.
 reset role;
+create temp table p115_keadaan as select mulai from ck.aturan_stok_produksi;
+update ck.aturan_stok_produksi set mulai=null;
 insert into ck.bahan(id,sku,nama,harga_modal_awal) values
   (pg_temp.id('p115-bahan'),'P115-B','Bahan Uji P115',5);
 insert into ck.bahan_satuan(bahan_id,urutan,satuan,konversi_ke_dasar,sku) values
   (pg_temp.id('p115-bahan'),1,'g',1,'P115-B-G');
-insert into ck.stok_saldo(jenis_item,item_id,saldo,harga_modal) values
-  ('bahan',pg_temp.id('p115-bahan'),200,5);
 insert into ck.produk(id,kode,nama,jenis_produk,satuan_hasil) values
-  (pg_temp.id('p115-produk'),'P115-P','Produk Hasil Uji P115','Produk','g');
-insert into ck.stok_saldo(jenis_item,item_id,saldo,harga_modal) values
-  ('produk',pg_temp.id('p115-produk'),80,0);
+  (pg_temp.id('p115-produk'),'P115-P','Produk Hasil Uji P115','Sub Produk','g');
 set local role authenticated;
+insert into simpan values ('p115-awal',ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-3,'baris',jsonb_build_array(
+  jsonb_build_object('item_id',pg_temp.id('p115-bahan'),'rincian_satuan',jsonb_build_object('g',200)),
+  jsonb_build_object('jenis_item','produk','item_id',pg_temp.id('p115-produk'),
+    'rincian_satuan',jsonb_build_object('g',80))))));
+select results_eq($$select jenis_item::text,item_id,perubahan::numeric from ck_kartu_stok
+  where dokumen_id=pg_temp.simpan_id('p115-awal') and kolom_daftar='Awal' order by jenis_item$$,
+  $$values ('bahan'::text,pg_temp.id('p115-bahan'),200::numeric),
+    ('produk'::text,pg_temp.id('p115-produk'),80::numeric)$$,'P115 opname awal membentuk stok kedua item');
+select set_config('request.jwt.claim.sub',md5('p9l-owner')::uuid::text,true);
 select ck_aktifkan_resep(jsonb_build_object('alasan_perubahan','P115 regresi dua patokan','versi_id',
   ck_simpan_draf_resep(jsonb_build_object('produk_id',pg_temp.id('p115-produk'),'hasil_standar',12,
     'biaya_tambahan_pct',0,'baris',jsonb_build_array(jsonb_build_object(
       'jenis_item','bahan','item_id',pg_temp.id('p115-bahan'),'takaran',30))))));
-select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-2,'baris',jsonb_build_array(
-  jsonb_build_object('item_id',pg_temp.id('p115-bahan'),'rincian_satuan',jsonb_build_object('g',240)))));
-select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-1,'baris',jsonb_build_array(
+select set_config('request.jwt.claim.sub',md5('p9l-inventory')::uuid::text,true);
+insert into simpan values ('p115-opname-bahan',ck_simpan_opname(jsonb_build_object(
+  'tanggal',pg_temp.hari()-2,'baris',jsonb_build_array(
+  jsonb_build_object('item_id',pg_temp.id('p115-bahan'),'rincian_satuan',jsonb_build_object('g',240))))));
+insert into simpan values ('p115-opname-hasil',ck_simpan_opname(jsonb_build_object(
+  'tanggal',pg_temp.hari()-1,'baris',jsonb_build_array(
   jsonb_build_object('jenis_item','produk','item_id',pg_temp.id('p115-produk'),
-    'rincian_satuan',jsonb_build_object('g',90)))));
+    'rincian_satuan',jsonb_build_object('g',90))))));
+select results_eq($$select tanggal,status from ck_stok_opname
+  where id in (pg_temp.simpan_id('p115-opname-bahan'),pg_temp.simpan_id('p115-opname-hasil')) order by tanggal$$,
+  $$values (pg_temp.hari()-2,'Tersimpan'::text),(pg_temp.hari()-1,'Tersimpan'::text)$$,
+  'P115 kedua opname patokan final pada tanggal berbeda sebelum Log');
 insert into simpan values ('p115-log',ck_simpan_log_masak(jsonb_build_object(
   'produk_id',pg_temp.id('p115-produk'),'tanggal',pg_temp.hari()-2,'batch',1,'hasil_real',12)));
-select isnt(pg_temp.hari()-2,pg_temp.hari()-1,'P115 memakai dua tanggal opname yang berbeda');
-select is((select count(*)::integer from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input'),1,
-  'Telat Input bahan menghasilkan satu kartu pada Log yang sama');
-select is((select dokumen_id from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input' limit 1),
-  pg_temp.simpan_id('p115-log'),'Telat Input bahan menunjuk dokumen Log yang sama');
-select is((select perubahan::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input' limit 1),30::numeric,
-  'Telat Input bahan bertanda plus sebesar pemakaian resep');
-select is((select tanggal from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input' limit 1),pg_temp.hari()-2,
-  'Telat Input bahan memakai tanggal opname bahan D1');
-select is((select count(*)::integer from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input'),1,
-  'Telat Input hasil menghasilkan satu kartu pada Log yang sama');
-select is((select dokumen_id from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input' limit 1),
-  pg_temp.simpan_id('p115-log'),'Telat Input hasil menunjuk dokumen Log yang sama');
-select is((select perubahan::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input' limit 1),-12::numeric,
-  'Telat Input hasil bertanda minus sebesar hasil Log');
-select is((select tanggal from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input' limit 1),pg_temp.hari()-1,
-  'Telat Input hasil memakai tanggal opname hasil D2');
+select results_eq($$select posisi_id,tanggal,jenis_mutasi,perubahan::numeric from ck_kartu_stok
+  where dokumen_id=pg_temp.simpan_id('p115-log') and jenis_item='bahan'
+    and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input'$$,
+  $$values (pg_temp.simpan_id('p115-opname-bahan'),pg_temp.hari()-2,'production-out'::text,30::numeric)$$,
+  'P115 satu kartu Telat Input bahan +30 pada patokan D1 untuk Log');
+select results_eq($$select posisi_id,tanggal,jenis_mutasi,perubahan::numeric from ck_kartu_stok
+  where dokumen_id=pg_temp.simpan_id('p115-log') and jenis_item='produk'
+    and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input'$$,
+  $$values (pg_temp.simpan_id('p115-opname-hasil'),pg_temp.hari()-1,'production-in'::text,-12::numeric)$$,
+  'P115 satu kartu Telat Input hasil -12 pada patokan D2 untuk Log');
 select is((select saldo::numeric from ck_stok_saldo where jenis_item='bahan' and item_id=pg_temp.id('p115-bahan')),
   240::numeric,'saldo fisik bahan tetap menjadi patokan setelah Log');
 select is((select saldo::numeric from ck_stok_saldo where jenis_item='produk' and item_id=pg_temp.id('p115-produk')),
   90::numeric,'saldo fisik hasil tetap menjadi patokan setelah Log');
 select ck_void_log(jsonb_build_object('id',pg_temp.simpan_id('p115-log'),'alasan_void','P115 uji balik Log'));
-select is((select coalesce(sum(perubahan),0)::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input'),0::numeric,
+select results_eq($$select posisi_id,tanggal,jenis_mutasi,perubahan::numeric from ck_kartu_stok
+  where dokumen_id=pg_temp.simpan_id('p115-log') and jenis_item='bahan'
+    and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input' order by jenis_mutasi$$,
+  $$values (pg_temp.simpan_id('p115-opname-bahan'),pg_temp.hari()-2,'production-out'::text,30::numeric),
+    (pg_temp.simpan_id('p115-opname-bahan'),pg_temp.hari()-2,'void'::text,-30::numeric)$$,
+  'P115 Void menyisakan kartu bahan +30 dan pembalik -30 pada patokan D1');
+select results_eq($$select posisi_id,tanggal,jenis_mutasi,perubahan::numeric from ck_kartu_stok
+  where dokumen_id=pg_temp.simpan_id('p115-log') and jenis_item='produk'
+    and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input' order by jenis_mutasi$$,
+  $$values (pg_temp.simpan_id('p115-opname-hasil'),pg_temp.hari()-1,'production-in'::text,-12::numeric),
+    (pg_temp.simpan_id('p115-opname-hasil'),pg_temp.hari()-1,'void'::text,12::numeric)$$,
+  'P115 Void menyisakan kartu hasil -12 dan pembalik +12 pada patokan D2');
+select is((select sum(perubahan)::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and jenis_item='bahan' and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input'),0::numeric,
   'Void Log mengembalikan Telat Input bahan menjadi nol');
-select is((select coalesce(sum(perubahan),0)::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
-  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input'),0::numeric,
+select is((select sum(perubahan)::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and jenis_item='produk' and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input'),0::numeric,
   'Void Log mengembalikan Telat Input hasil menjadi nol');
 select is((select saldo::numeric from ck_stok_saldo where jenis_item='bahan' and item_id=pg_temp.id('p115-bahan')),
   240::numeric,'saldo fisik bahan tetap setelah Void Log');
 select is((select saldo::numeric from ck_stok_saldo where jenis_item='produk' and item_id=pg_temp.id('p115-produk')),
   90::numeric,'saldo fisik hasil tetap setelah Void Log');
-select is((select status from ck.log_produksi where id=pg_temp.simpan_id('p115-log')),'Void',
+select is((ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('p115-log')))->0->>'status'),'Void',
   'status Log menjadi Void sesuai kontrak');
+reset role;
+update ck.aturan_stok_produksi set mulai=(select mulai from p115_keadaan);
+select is((select mulai from ck.aturan_stok_produksi),pg_temp.hari(),
+  'P115 memulihkan batas mulai stok untuk skenario berikutnya');
+set local role authenticated;
 
 -- P11d: PIC boleh kosong hanya selama Draf.
 insert into simpan values ('draf-pic',ck_simpan_rencana(jsonb_build_object(
