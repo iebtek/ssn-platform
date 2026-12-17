@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 import { Switch } from "@ssn/ui/components/switch";
-import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
@@ -10,6 +10,9 @@ import {
 import { ProductFilter } from "../central-kitchen/_bersama/filter";
 import { Status } from "../central-kitchen/_bersama/status";
 import { TabelCK } from "../central-kitchen/_bersama/tabel";
+import Link from "next/link";
+import { alamatLaporanPembayaran } from "./alamat-pembayaran-supplier";
+import { BilahAksi } from "../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../central-kitchen/_bersama/tombol-aksi";
 import { Button } from "@ssn/ui/components/button";
 import { useAkses } from "../masuk/sesi";
@@ -48,15 +51,9 @@ async function muat() {
 const status = { belum: "Belum tersambung", terputus: "Terputus", tersambung: "Tersambung" };
 const varianSambungan = { belum: "Nonaktif", terputus: "Menipis", tersambung: "Final" } as const;
 const tanggalWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone: "Asia/Jakarta" });
-const keadaan = [
-  { kunci: "belum", teks: "Pembayaran tetap disimpan dan Faktur menjadi Lunas. Laporan menampilkan Belum tercatat." },
-  { kunci: "tersambung", teks: "Token sudah disimpan. Pembayaran dikirim ke Wallet secara otomatis." },
-  { kunci: "terputus", teks: "Pembayaran tetap disimpan. Owner dapat mengganti token untuk menyambungkan kembali." },
-] as const;
 const langkah = [
   "Buka aplikasi Wallet → Pengaturan → REST API → Buat token, lalu salin tokennya.",
   "Tempel token di bawah lalu klik Simpan. Token disimpan terenkripsi di server.",
-  "Pembayaran tertunda dikirim otomatis. Periksa hasilnya di Laporan Pembayaran.",
 ];
 
 type DataWallet = Awaited<ReturnType<typeof muat>>;
@@ -91,9 +88,7 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
         ? pesan : "Pengaturan Wallet belum tersimpan. Coba lagi." });
     }
   }
-  return <Card id="sambungan" className={kartuIsian}>
-    <h2 className="font-semibold">Sambungan</h2>
-    <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_minmax(0,0.75fr)]">
+  return <div id="sambungan" className="grid min-w-0 gap-4">
     <form aria-label="Sambungan" className="grid min-w-0 gap-4" onSubmit={(e) => {
       e.preventDefault();
       void simpan("simpan", e.currentTarget);
@@ -103,19 +98,24 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
           {data.status === "terputus" && data.terputus_pada &&
             <span className="text-muted-foreground">Sejak {tanggalWIB.format(new Date(data.terputus_pada))}</span>}
         </div>
+        <h2 className="font-semibold">Cara menyambungkan</h2>
         <ol className="grid list-decimal gap-3 pl-5 marker:font-semibold">
           {langkah.map((teks) => <li key={teks}>{teks}</li>)}
+          <li>Pembayaran tertunda dikirim otomatis. Periksa hasilnya di{" "}
+            <Link className="text-action-primary underline" href={alamatLaporanPembayaran()}>Laporan Pembayaran Supplier</Link>.
+          </li>
         </ol>
         <Isian label="Token Wallet">
           <Input type="password" name="token" autoComplete="off" maxLength={4096} required disabled={sibuk}
             placeholder={data.ada_token ? "••••••••" : "Tempel token dari Wallet di sini"} />
         </Isian>
         <p className="text-sm text-muted-foreground">Token yang sudah disimpan bisa diganti atau diputuskan.</p>
-        {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" disabled={sibuk || !data.ada_token} onClick={() => aturKonfirmasiPutus(true)}>Putuskan</Button>
-          <Button type="submit" disabled={sibuk}>Simpan</Button>
-        </div>
+        {pesan && !(pesan.teks === "Sambungan Wallet diputuskan." && data.status === "terputus") &&
+          <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
+        <BilahAksi jenis="acuan" className="static" pisahkanAksi label="Aksi sambungan"
+          sekunder={[data.status === "tersambung" && { aksi: "putuskan", label: "Putuskan",
+            jalankan: () => aturKonfirmasiPutus(true), disabled: sibuk, merusak: true }]}
+          utama={<TombolAksi utama aksi="simpan" type="submit" disabled={sibuk}>Simpan</TombolAksi>} />
     </form>
     <AlertDialog open={konfirmasiPutus} onOpenChange={(buka) => { if (!sibuk) aturKonfirmasiPutus(buka); }}>
       <AlertDialogContent>
@@ -129,16 +129,7 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>
-    <div className="grid gap-2">
-      <h2 className="font-semibold">Tiga keadaan sambungan</h2>
-      <p className="text-sm text-muted-foreground">Yang dilihat Finance dan Owner</p>
-      {keadaan.map(({ kunci, teks }) => <div key={kunci} className="grid justify-items-start gap-2 rounded-lg border bg-card p-3 text-sm">
-        <Status nilai={status[kunci]} varian={varianSambungan[kunci]} />
-        <p className="text-muted-foreground">{teks}</p>
-      </div>)}
-    </div>
-    </div>
-  </Card>;
+  </div>;
 }
 const namaTransfer: Record<string, string> = {
   gaji: "Gaji TF 1 / TF 2", freelance: "Freelance", seblak_berkah: "Seblak Berkah", kompensasi: "Kompensasi",
@@ -146,11 +137,13 @@ const namaTransfer: Record<string, string> = {
 const tidakAda = "Tidak ada di Wallet";
 const keteranganAdmin = "Sama dengan transaksinya";
 
-function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan }: PropertiForm) {
-  const [tab, pilihTab] = useState("akun");
+function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab }: PropertiForm & { tab: string }) {
+  const [jenisAkun, pilihJenisAkun] = useState("");
+  const [jenisKategori, pilihJenisKategori] = useState("supplier");
   const [cari, aturCari] = useState("");
-  const [filterJenis, aturJenis] = useState<string[]>([]);
-  const [filterKategori, aturKategori] = useState<string[]>([]);
+  const [filterPerJenis, aturFilterPerJenis] = useState<Record<string, string[]>>({});
+  const filterKategori = filterPerJenis[jenisKategori] ?? [];
+  const aturKategori = (nilai: string[]) => aturFilterPerJenis((lama) => ({ ...lama, [jenisKategori]: nilai }));
   const [halaman, aturHalaman] = useState(1);
   const [ubahSupplier, aturSupplier] = useState<Record<string, string>>({});
   const [ubahTransfer, aturTransfer] = useState<Record<string, string>>({});
@@ -235,66 +228,74 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Pr
   const kata = cari.trim().toLocaleLowerCase("id-ID");
   const hasilKategori = kategori.filter((r) =>
     [r.nama, r.nilai, r.lama].some((teks) => teks.toLocaleLowerCase("id-ID").includes(kata))
-    && (!filterJenis.length || filterJenis.includes(r.jenis))
+    && r.jenis === (jenisKategori === "supplier" ? "Supplier" : "Pembayaran karyawan")
     && (!filterKategori.length || filterKategori.includes(r.nilai)));
-  const navigasi = <TabsList aria-label="Tabel Wallet" variant="line">
-    <TabsTrigger value="akun" disabled={sibuk} className="after:bg-primary">Akun</TabsTrigger>
-    <TabsTrigger value="kategori" disabled={sibuk} className="after:bg-primary">Kategori</TabsTrigger>
-  </TabsList>;
+  const jenisKategoriAktif = jenisKategori === "supplier" ? "Supplier" : "Pembayaran karyawan";
+  const tombol = <BilahAksi jenis="acuan" className="static" label="Aksi pengaturan"
+    utama={<TombolAksi utama aksi="simpan" type="button" disabled={sibuk || !adaPerubahan}
+      onClick={() => void simpanTab()}>Simpan</TombolAksi>} />;
 
-  return <Card className={kartuIsian}>
-    <Tabs value={tab} onValueChange={(nilai) => { pilihTab(nilai); aturPesan(undefined); }}>
-      {tabAkun ? (
+  return <>
+    {tabAkun ? <Tabs value={jenisAkun} onValueChange={pilihJenisAkun}>
+      <TabsList aria-label="Jenis akun pembayaran" variant="line">
+        <TabsTrigger value="supplier" disabled={sibuk} className="after:bg-primary">Pembayaran Supplier</TabsTrigger>
+        <TabsTrigger value="karyawan" disabled={sibuk} className="after:bg-primary">Pembayaran Karyawan</TabsTrigger>
+      </TabsList>
+      {!jenisAkun && <p className="text-sm text-muted-foreground">Pilih jenis pembayaran dulu</p>}
+      <TabsContent value="supplier" className="grid gap-4">
+        <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
+        <div className="grid min-w-0 grid-cols-2 gap-2">
+          {data.akun.filter((a) => !akunOutlet.includes(a.id)).map((a) => (
+            <label key={a.id} className="inline-flex min-w-0 items-center gap-2 py-1">
+              <Switch aria-label={a.nama} checked={akun.includes(a.id)} disabled={sibuk}
+                onCheckedChange={(pilih) => aturAkun(pilih ? [...akun, a.id] : akun.filter((id) => id !== a.id))} />
+              <span className="min-w-0 wrap-anywhere">{a.nama}</span>
+            </label>
+          ))}
+        </div>
+        <p className="text-sm text-muted-foreground">Hanya akun yang aktif di sini muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
+      </TabsContent>
+      <TabsContent value="karyawan" className="grid gap-4">
         <TabelCK judul="Akun pembayaran karyawan" kolom={["Outlet", "Akun Wallet"]} toolbar={null}
-          tab={{ aktif: tab, navigasi, bungkusIsi: (isi) => <>
-            {isi}
-            <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
-            <div className="grid min-w-0 grid-cols-2 gap-2">
-              {data.akun.filter((a) => !akunOutlet.includes(a.id)).map((a) => (
-                <label key={a.id} className="inline-flex min-w-0 items-center gap-2 py-1">
-                  <Switch aria-label={a.nama} checked={akun.includes(a.id)} disabled={sibuk}
-                    onCheckedChange={(pilih) => aturAkun(pilih ? [...akun, a.id] : akun.filter((id) => id !== a.id))} />
-                  <span className="min-w-0 wrap-anywhere">{a.nama}</span>
-                </label>
-              ))}
-            </div>
-            <p className="text-sm text-muted-foreground">Hanya akun yang aktif di sini muncul di dialog Bayar. Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.</p>
-            <p className="text-sm text-muted-foreground">Tiap Outlet memakai akun berbeda yang terpisah dari akun supplier.</p>
-          </> }}
-          page={1} setPage={() => {}} rows={data.outlet.map(({ outlet, nama }) => ({ id: outlet, sel: [
+          page={halaman} setPage={aturHalaman} rows={data.outlet.map(({ outlet, nama }) => ({ id: outlet, sel: [
             outlet + " · " + nama,
             <Pilihan key={outlet} label={"Wallet outlet " + outlet} value={pemetaan[outlet]} disabled={sibuk}
               ubah={(nilai) => aturOutlet((lama) => ({ ...lama, [outlet]: nilai }))}
               opsi={[{ value: "", label: "Belum dipilih" }, ...data.akun.filter((a) => !akun.includes(a.id)
                 && (!akunOutlet.includes(a.id) || pemetaan[outlet] === a.id)).map(({ id, nama }) => ({ value: id, label: nama }))]} />,
           ] }))} />
-      ) : (
-        <TabelCK judul="Kategori Wallet" kolom={["Supplier / jenis pembayaran", "Jenis", "Kategori Wallet"]}
-          tab={{ aktif: tab, navigasi }}
-          cari={<Input type="search" aria-label="Cari supplier atau jenis pembayaran" placeholder="Cari supplier atau jenis pembayaran…"
+        <p className="text-sm text-muted-foreground">Tiap Outlet memakai akun berbeda yang terpisah dari akun supplier.</p>
+      </TabsContent>
+    </Tabs> :
+      <Tabs value={jenisKategori} onValueChange={(nilai) => { pilihJenisKategori(nilai); aturHalaman(1); }}>
+        <TabelCK judul="Kategori Wallet" kolom={[jenisKategoriAktif, "Kategori Wallet"]}
+          tab={{ aktif: jenisKategori, navigasi: <TabsList aria-label="Jenis kategori pembayaran" variant="line">
+            <TabsTrigger value="supplier" disabled={sibuk} className="after:bg-primary">Supplier</TabsTrigger>
+            <TabsTrigger value="karyawan" disabled={sibuk} className="after:bg-primary">Karyawan</TabsTrigger>
+          </TabsList> }}
+          cari={<Input type="search" aria-label="Cari supplier atau jenis pembayaran" placeholder="Cari kategori…"
             value={cari} onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
-          toolbar={<>
-            <ProductFilter label="Jenis" values={["Supplier", "Pembayaran karyawan"]} selected={filterJenis}
-              onChange={(nilai) => { aturJenis(nilai); aturHalaman(1); }} />
-            <ProductFilter label="Kategori" values={[...new Set(kategori.map((r) => r.nilai))].sort()} selected={filterKategori}
-              onChange={(nilai) => { aturKategori(nilai); aturHalaman(1); }} />
-          </>}
+          toolbar={<ProductFilter label="Kategori" values={[...new Set(kategori.filter((r) => r.jenis === jenisKategoriAktif).map((r) => r.nilai))].sort()}
+            selected={filterKategori} onChange={(nilai) => { aturKategori(nilai); aturHalaman(1); }} />}
           page={halaman} setPage={aturHalaman}
-          rows={hasilKategori.map((r) => ({ id: r.id, sel: [r.nama, r.jenis, r.isi] }))}
-          kosong={{ judul: "Tidak ada kategori yang cocok", reset: !!(cari || filterJenis.length || filterKategori.length) && (() => {
-            aturCari(""); aturJenis([]); aturKategori([]); aturHalaman(1);
+          rows={hasilKategori.map((r) => ({ id: r.id, sel: [r.nama, r.isi] }))}
+          kosong={{ judul: "Tidak ada kategori yang cocok", reset: !!(cari || filterKategori.length) && (() => {
+            aturCari(""); aturKategori([]); aturHalaman(1);
           }) }} />
-      )}
-    </Tabs>
+      </Tabs>}
     {pesan && <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-    <div className="flex justify-end">
-      <TombolAksi aksi="simpan" disabled={sibuk || !adaPerubahan} onClick={() => void simpanTab()}>Simpan</TombolAksi>
-    </div>
-  </Card>;
+    {adaPerubahan && <p className="text-sm text-muted-foreground">
+      {tabAkun
+        ? "Simpan menerapkan perubahan akun " + (ubahAkun && adaUbahOutlet ? "Supplier dan Karyawan." : ubahAkun ? "Supplier." : "Karyawan.")
+        : "Simpan menerapkan perubahan kategori " + (adaUbahSupplier && adaUbahTransfer ? "Supplier dan Karyawan." : adaUbahSupplier ? "Supplier." : "Karyawan.")}
+    </p>}
+    {tombol}
+  </>;
 }
 
 function WalletOwner() {
   const hasil = useMuatDaftar(muat);
+  const [tab, pilihTab] = useState("sambungan");
   const judul = useRef<HTMLHeadingElement>(null);
   const [pesan, aturPesan] = useState<(PesanForm & { asal: "sambungan" | "tabel" })>();
   const [tahapSimpan, aturTahapSimpan] = useState<"simpan" | "muat-ulang">();
@@ -318,13 +319,21 @@ function WalletOwner() {
     return () => window.clearInterval(interval);
   }, []);
   const sambunganSiap = !!hasil.data;
-  const tautanAwalDiperiksa = useRef(false);
   useEffect(() => {
-    if (!sambunganSiap || tautanAwalDiperiksa.current) return;
-    tautanAwalDiperiksa.current = true;
-    if (window.location.hash === "#sambungan") {
-      document.getElementById("sambungan")?.scrollIntoView({ block: "start" });
+    if (!sambunganSiap) return;
+    let frame = 0;
+    function bukaSambungan() {
+      if (window.location.hash !== "#sambungan") return;
+      pilihTab("sambungan");
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => document.getElementById("sambungan")?.scrollIntoView({ block: "start" }));
     }
+    bukaSambungan();
+    window.addEventListener("hashchange", bukaSambungan);
+    return () => {
+      window.removeEventListener("hashchange", bukaSambungan);
+      cancelAnimationFrame(frame);
+    };
   }, [sambunganSiap]);
 
   const pesanMuat = menungguDataSimpan && pesan
@@ -337,15 +346,27 @@ function WalletOwner() {
       judul.current?.focus();
       hasil.segarkan();
     }} ulangGalatBiasa />}
-    {hasil.data ? <>
-      <FormWallet data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
-        pesan={!menungguDataSimpan && pesan?.asal === "sambungan" ? pesan : undefined}
-        aturPesan={(isi) => aturPesan(isi && { ...isi, asal: "sambungan" })} />
-      <PengaturanTabel data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
-        pesan={!menungguDataSimpan && pesan?.asal === "tabel" ? pesan : undefined}
-        aturPesan={(isi) => aturPesan((lama) => isi ? { ...isi, asal: "tabel" }
-          : lama?.asal === "tabel" ? undefined : lama)} />
-    </> : !hasil.galat && <GarisMemuat />}
+    {hasil.data ? <Card className={kartuIsian}>
+      <Tabs value={tab} onValueChange={(nilai) => { pilihTab(nilai); aturPesan(undefined); }}>
+        <TabsList aria-label="Pengaturan Wallet" variant="line">
+          <TabsTrigger value="sambungan" disabled={sibuk} className="after:bg-primary">Sambungan</TabsTrigger>
+          <TabsTrigger value="akun" disabled={sibuk} className="after:bg-primary">Akun</TabsTrigger>
+          <TabsTrigger value="kategori" disabled={sibuk} className="after:bg-primary">Kategori</TabsTrigger>
+        </TabsList>
+        <TabsContent value="sambungan">
+          <FormWallet data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
+            pesan={!menungguDataSimpan && pesan?.asal === "sambungan" ? pesan : undefined}
+            aturPesan={(isi) => aturPesan(isi && { ...isi, asal: "sambungan" })} />
+        </TabsContent>
+        <TabsContent value={tab === "sambungan" ? "akun" : tab} forceMount hidden={tab === "sambungan"}
+          className="min-w-0 gap-4 not-hidden:grid">
+          <PengaturanTabel tab={tab} data={hasil.data} sibuk={sibuk} simpanPengaturan={simpanPengaturan}
+            pesan={!menungguDataSimpan && pesan?.asal === "tabel" ? pesan : undefined}
+            aturPesan={(isi) => aturPesan((lama) => isi ? { ...isi, asal: "tabel" }
+              : lama?.asal === "tabel" ? undefined : lama)} />
+        </TabsContent>
+      </Tabs>
+    </Card> : !hasil.galat && <GarisMemuat />}
   </section>;
 }
 
