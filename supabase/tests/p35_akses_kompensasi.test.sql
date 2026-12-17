@@ -28,8 +28,8 @@ begin
   return is(public.hrd_boleh_ajukan_kompensasi(),boleh,'akses kompensasi '||pengguna);
 end $$;
 select pg_temp.cek(n,boleh) from (values
-  ('spv',true),('wakil',true),('staff',false),('kasir',false),
-  ('keluar',false),('manager',false),('tidak-tercatat',false)
+  ('spv',true),('wakil',true),('staff',true),('kasir',true),
+  ('keluar',false),('manager',true),('tidak-tercatat',false)
 ) t(n,boleh);
 reset role;
 set local role anon;

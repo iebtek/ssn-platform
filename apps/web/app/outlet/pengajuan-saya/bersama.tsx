@@ -126,8 +126,8 @@ async function daftarFinance() {
   return ajuan.map((a) => ({ ...a,...wallet[a.id] }));
 }
 
-export function DaftarM2({ mode, judul, kepala, aksi, filterAwal }: {
-  mode: "crew" | "verifikasi" | "finance"; judul: string; kepala?: ReactNode;
+export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }: {
+  mode: "crew" | "verifikasi" | "finance"; judul: string; kepala?: ReactNode; jenisPribadi?: string[];
   aksi?: (ajuan: Pengajuan, segarkan: () => void) => TindakanBaris[];
   filterAwal?: { jenis: string[]; status: string[]; bulan: string };
 }) {
@@ -195,7 +195,7 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal }: {
       cari={<Input type="search" aria-label={crew ? "Cari nomor" : "Cari nama atau nomor"} placeholder="Cari…"
         value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       toolbar={<>
-        {!finance && <ProductFilter label="Jenis" values={Object.values(labelJenisPengajuan)} selected={jenis}
+        {!finance && <ProductFilter label="Jenis" values={jenisPribadi ?? Object.values(labelJenisPengajuan)} selected={jenis}
           onChange={(v) => { setJenis(v); setRincian([]); setPage(1); }} />}
         {mode === "verifikasi" && <ProductFilter label="Rincian" values={[...new Set(filterRincian.map(namaRincian))]}
           selected={rincian} onChange={(v) => { setRincian(v); setPage(1); }} />}
