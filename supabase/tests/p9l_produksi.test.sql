@@ -189,6 +189,48 @@ select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-1,'baris',js
     'rincian_satuan',jsonb_build_object('g',90)))));
 insert into simpan values ('p115-log',ck_simpan_log_masak(jsonb_build_object(
   'produk_id',pg_temp.id('p115-produk'),'tanggal',pg_temp.hari()-2,'batch',1,'hasil_real',12)));
+select isnt(pg_temp.hari()-2,pg_temp.hari()-1,'P115 memakai dua tanggal opname yang berbeda');
+select is((select count(*)::integer from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input'),1,
+  'Telat Input bahan menghasilkan satu kartu pada Log yang sama');
+select is((select dokumen_id from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input' limit 1),
+  pg_temp.simpan_id('p115-log'),'Telat Input bahan menunjuk dokumen Log yang sama');
+select is((select perubahan::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input' limit 1),30::numeric,
+  'Telat Input bahan bertanda plus sebesar pemakaian resep');
+select is((select tanggal from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input' limit 1),pg_temp.hari()-2,
+  'Telat Input bahan memakai tanggal opname bahan D1');
+select is((select count(*)::integer from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input'),1,
+  'Telat Input hasil menghasilkan satu kartu pada Log yang sama');
+select is((select dokumen_id from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input' limit 1),
+  pg_temp.simpan_id('p115-log'),'Telat Input hasil menunjuk dokumen Log yang sama');
+select is((select perubahan::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input' limit 1),-12::numeric,
+  'Telat Input hasil bertanda minus sebesar hasil Log');
+select is((select tanggal from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input' limit 1),pg_temp.hari()-1,
+  'Telat Input hasil memakai tanggal opname hasil D2');
+select is((select saldo::numeric from ck_stok_saldo where jenis_item='bahan' and item_id=pg_temp.id('p115-bahan')),
+  240::numeric,'saldo fisik bahan tetap menjadi patokan setelah Log');
+select is((select saldo::numeric from ck_stok_saldo where jenis_item='produk' and item_id=pg_temp.id('p115-produk')),
+  90::numeric,'saldo fisik hasil tetap menjadi patokan setelah Log');
+select ck_void_log(jsonb_build_object('id',pg_temp.simpan_id('p115-log'),'alasan_void','P115 uji balik Log'));
+select is((select coalesce(sum(perubahan),0)::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-bahan') and kolom_daftar='Telat Input'),0::numeric,
+  'Void Log mengembalikan Telat Input bahan menjadi nol');
+select is((select coalesce(sum(perubahan),0)::numeric from ck_kartu_stok where dokumen_id=pg_temp.simpan_id('p115-log')
+  and item_id=pg_temp.id('p115-produk') and kolom_daftar='Telat Input'),0::numeric,
+  'Void Log mengembalikan Telat Input hasil menjadi nol');
+select is((select saldo::numeric from ck_stok_saldo where jenis_item='bahan' and item_id=pg_temp.id('p115-bahan')),
+  240::numeric,'saldo fisik bahan tetap setelah Void Log');
+select is((select saldo::numeric from ck_stok_saldo where jenis_item='produk' and item_id=pg_temp.id('p115-produk')),
+  90::numeric,'saldo fisik hasil tetap setelah Void Log');
+select is((select status from ck.log_produksi where id=pg_temp.simpan_id('p115-log')),'Void',
+  'status Log menjadi Void sesuai kontrak');
 
 -- P11d: PIC boleh kosong hanya selama Draf.
 insert into simpan values ('draf-pic',ck_simpan_rencana(jsonb_build_object(
