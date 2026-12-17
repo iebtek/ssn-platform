@@ -128,16 +128,19 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
   </Dialog>;
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={mode === "Barang"} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+    <DialogContent showCloseButton={false} onOpenAutoFocus={(event) => { event.preventDefault(); if (mode !== "Barang") (event.currentTarget as HTMLElement).querySelector<HTMLButtonElement>("[data-fokus-awal]")?.focus(); }} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
       <DialogHeader className="border-b pb-4 text-left">
-        <DialogTitle>{mode} · {item.nomor}</DialogTitle>
+        <div className="flex items-start justify-between gap-3"><DialogTitle>{mode} · {item.nomor}</DialogTitle><button type="button" data-fokus-awal={mode === "Barang" ? "true" : undefined} className="shrink-0 rounded-md border px-2 py-1 text-sm" onClick={tutup}>Tutup</button></div>
         <DialogDescription>{item.supplier || "Supplier"} · {item.antar_ke}</DialogDescription>
       </DialogHeader>
       <div className="grid gap-4 overflow-y-auto">
         {mode === "Koreksi" ? <>
           <div className="flex flex-wrap items-center gap-2 text-sm">Status sistem {statusAmbil(item.status_sistem,item.tertunda_dari)}</div>
           <Pilihan label="Status akhir" value={akhir} ubah={setAkhir} opsi={statusAkhir.map((s) => ({label:s,value:s}))} />
-        </> : <ul className="grid gap-1 text-sm">{item.barang.map((b,i) => <li key={i}>{namaBarang(b)}</li>)}</ul>}
+        </> : <div className="grid gap-0 text-sm" role="table" aria-label="Barang">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto_auto] gap-x-3 border-b px-1 pb-2 font-medium" role="row"><span>Nama barang</span><span>Jumlah</span><span>Satuan</span></div>
+          {item.barang.map((b,i) => <div key={i} className="grid grid-cols-[minmax(0,1fr)_auto_auto] items-start gap-x-3 border-b py-2" role="row"><span className="min-w-0 break-words" role="cell">{b.nama}</span><span role="cell">{angka.format(b.jumlah)}</span><span role="cell">{b.satuan}</span></div>)}
+        </div>}
         {laporan && bedaHari && <label className="flex gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
           <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={konfirmasi}
             onChange={(e) => setKonfirmasi(e.target.checked)} />Saya mengonfirmasi pengambilan {item.tanggal ? "di luar jadwal " + formatTanggal(item.tanggal) : "yang belum punya jadwal"}.
@@ -179,7 +182,7 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
       </div>
       {mode !== "Barang" && <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
-        <TombolAksi aksi="batal" disabled={sibuk} onClick={tutup}>Batal</TombolAksi>
+        <TombolAksi aksi="batal" data-fokus-awal={mode === "Barang" ? undefined : "true"} disabled={sibuk} onClick={tutup}>Batal</TombolAksi>
         <TombolAksi aksi={mode === "Tidak bisa diambil" ? "kirim" : "simpan"} utama disabled={sibuk || !siap}
           onClick={() => void simpan()}>{mode === "Tidak bisa diambil" ? "Kirim laporan" : "Simpan"}</TombolAksi>
       </DialogFooter>}

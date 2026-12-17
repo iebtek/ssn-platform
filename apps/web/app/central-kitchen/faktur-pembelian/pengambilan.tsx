@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCallback, useId, useState } from "react";
+import { CalendarDays } from "lucide-react";
 import { db } from "@ssn/db";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
@@ -177,7 +178,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
     </div>}
     {nilai && (bacaSaja ? <dl className="grid gap-3 sm:grid-cols-2">
       <div><dt className="text-sm text-muted-foreground">Ambil kapan</dt>
-        <dd>{nilai.tanggal ? formatTanggal(nilai.tanggal) : "Belum ada rute Logistik"}</dd>
+        <dd className="flex items-center gap-2">{nilai.tanggal && <CalendarDays className="size-4 shrink-0" aria-hidden />}{nilai.tanggal ? formatTanggal(nilai.tanggal) : "Belum ada rute Logistik"}</dd>
         {(!faktur || opsi.pengambilan?.po_id) &&
           <dd className="text-sm text-muted-foreground">{nilai.mode === "otomatis" ? "Otomatis" : "Manual"}</dd>}
       </div>
@@ -263,8 +264,8 @@ function IsianJadwalAmbil({ opsi, nilai, ubah, label = "Ambil kapan", disabled }
   const otomatis = nilai.mode === "otomatis";
   return <div className="grid gap-1">
     {otomatis ? (opsi.tanggal_otomatis
-      ? <p className="text-sm">{label} · {formatTanggal(opsi.tanggal_otomatis)}</p>
-      : <p role="alert" className="text-sm text-warning-foreground">{pesanTanggal.kosong}</p>
+      ? <div className="rounded-lg border bg-card p-3"><p className="flex items-center gap-2 text-sm font-medium"><CalendarDays className="size-4 shrink-0" aria-hidden />{label}</p><p className="mt-1 text-base font-semibold">{formatTanggal(opsi.tanggal_otomatis)}</p><p className="text-sm text-muted-foreground">Dihitung dari hari rute Logistik.</p></div>
+      : <p role="alert" className="flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground"><CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />{pesanTanggal.kosong}</p>
     ) : <>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => {
