@@ -1,6 +1,7 @@
 import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { expect, test, type Page } from "@playwright/test";
 import { portJalur } from "../scripts/lokal/port.mjs";
@@ -9,16 +10,31 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 const { PDFDocument, decodePDFRawStream, PDFRawStream, PDFArray } = createRequire(
   process.cwd() + "/apps/web/package.json",
 )("pdf-lib") as typeof import("../apps/web/node_modules/pdf-lib");
-const contoh = JSON.parse(readFileSync("docs/modul/produksi-ck/referensi-surat-jalan/contoh-35-barang.json", "utf8")) as {
-  nomor: string; tanggal: string; pembeli: string; catatan_pengiriman: string;
-  barang: { no: number; nama: string; varian: string; jumlah: number; satuan: string }[];
-};
+type BarangUji = { no: number; nama: string; varian: string; jumlah: number; satuan: string };
+const tanggal = "2026-12-17";
+const namaPembeli = "Outlet Contoh";
 const alamat = "/central-kitchen/penjualan-ke-outlet/";
 const hargaUji = 98765;
 const petik = (s: string) => "'" + s.replaceAll("'", "''") + "'";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
-async function fixture() {
+const satu = [{ no: 1, nama: "Mie segar kemasan", varian: "", jumlah: 11, satuan: "bungkus" }];
+const banyak = [...satu, ...[
+  ["Saus cabai botol", 8, "botol"], ["Kaldu ayam pekat", 2.5, "kg"], ["Bawang goreng renyah", 4, "stoples"],
+  ["Pangsit isi ayam beku", 20, "buah"], ["Minyak bawang", 1.5, "liter"], ["Tepung bumbu serbaguna", 3, "kg"],
+  ["Bumbu kuah rempah", 12, "saset"], ["Kecap manis isi ulang", 3, "kantong"], ["Daun bawang iris", 750, "gram"],
+  ["Sambal bawang pedas kemasan besar untuk persediaan outlet", 6, "kemasan"], ["Dumpling sayur beku", 10, "pak"],
+].map(([nama, jumlah, satuan], i) => ({ no: i + 2, nama: String(nama), jumlah: Number(jumlah), satuan: String(satuan), varian: "" }))];
+const panjang = [{ no: 1, varian: "", jumlah: 1234.567, satuan: "kilogram",
+  nama: "Pangsit kukus isi ayam, jamur, dan sayuran bumbu rempah untuk paket makanan beku kemasan besar edisi persediaan dapur outlet RASAISTIMEWAKEMASANBESARUNTUKPENYIMPANANBEKU" }];
+const catatan = "Simpan di lemari pendingin saat diterima.";
+const kasus = [
+  { nama: "satu", barang: satu, tinggi: 118 },
+  { nama: "dua-belas", barang: banyak, tinggi: 216 },
+  { nama: "panjang", barang: panjang, tinggi: 161 },
+] as const;
+
+async function fixture(barang: BarangUji[]) {
   const jalur = portJalur();
   if (process.env.NEXT_PUBLIC_SUPABASE_URL !== "http://127.0.0.1:" + (jalur.api ?? 54321)) {
     throw new Error("Fixture Surat Jalan membutuhkan database lokal pada jalur tes.");
@@ -31,21 +47,21 @@ async function fixture() {
   const sesi = await sesiUji("qa-p12f-" + kode, "inventory", true);
   const pembeli = randomUUID();
   const id = randomUUID();
-  const nomor = contoh.nomor + "-" + kode;
-  const produk = contoh.barang.map((b) => ({ ...b, induk: randomUUID(), id: randomUUID() }));
+  const nomor = "PJ-P121-" + kode;
+  const produk = barang.map((b) => ({ ...b, induk: randomUUID(), id: randomUUID(), namaJual: [b.nama, b.varian].filter(Boolean).join(" ") }));
   const produkSQL = produk.flatMap((b) => [
     "(" + [petik(b.induk), petik("P12F-" + kode + "-I" + b.no), petik(b.nama), "'Produk'", "null", "'g'", "null"].join(",") + ")",
-    "(" + [petik(b.id), petik("P12F-" + kode + "-V" + b.no), petik(b.nama + " " + b.varian), "'Varian'", petik(b.induk), petik(b.satuan), petik(b.varian)].join(",") + ")",
+    "(" + [petik(b.id), petik("P12F-" + kode + "-V" + b.no), petik(b.namaJual), "'Varian'", petik(b.induk), petik("g"), petik(b.varian || "Uji")].join(",") + ")",
   ]);
   sql(`begin;
     insert into ck.produk(id,kode,nama,jenis_produk,produk_induk_id,satuan_hasil,kemasan) values ${produkSQL.join(",")};
     insert into ck.pembeli(id,nama,telepon) values (${petik(pembeli)},${petik("Pembeli Uji " + kode)},'uji');
     insert into ck.penjualan(id,nomor,tanggal,pembeli_id,pembeli_nama,status,catatan,total,dibuat_oleh,peran_pembuat)
-    values (${petik(id)},${petik(nomor)},${petik(contoh.tanggal)},${petik(pembeli)},${petik(contoh.pembeli)},'Final',
-      ${petik(contoh.catatan_pengiriman)},${produk.reduce((sum, b) => sum + b.jumlah * hargaUji, 0)},${petik(sesi.user.id)},'inventory');
+    values (${petik(id)},${petik(nomor)},${petik(tanggal)},${petik(pembeli)},${petik(namaPembeli)},'Final',
+      ${petik(catatan)},${produk.reduce((sum, b) => sum + b.jumlah * hargaUji, 0)},${petik(sesi.user.id)},'inventory');
     insert into ck.penjualan_baris(penjualan_id,urutan,jenis_item,item_id,nama_barang,satuan,konversi,qty,qty_dasar,harga_jual_master,harga,subtotal,harga_diubah)
     values ${produk.map((b) => "(" + [
-      petik(id), b.no, "'produk'", petik(b.id), petik(b.nama + " " + b.varian), petik(b.satuan), 1, b.jumlah, b.jumlah,
+      petik(id), b.no, "'produk'", petik(b.id), petik(b.namaJual), petik(b.satuan), 1, b.jumlah, b.jumlah,
       hargaUji, hargaUji, b.jumlah * hargaUji, "false",
     ].join(",") + ")").join(",")};
     commit;`);
@@ -65,27 +81,57 @@ function cekUkuran(pdf: Awaited<ReturnType<typeof PDFDocument.load>>, jumlah: nu
   }
 }
 
-function teksPdf(pdf: Awaited<ReturnType<typeof PDFDocument.load>>) {
+function cekSurat(pdf: Awaited<ReturnType<typeof PDFDocument.load>>, tinggi: number) {
+  cekUkuran(pdf, 1, 80, tinggi);
+  const halaman = pdf.getPage(0);
+  expect(halaman.getCropBox()).toEqual(halaman.getMediaBox());
+}
+
+function instruksiPdf(pdf: Awaited<ReturnType<typeof PDFDocument.load>>) {
   return pdf.getPages().map((p) => {
     const aliran = p.node.Contents();
     const daftar = aliran instanceof PDFArray ? aliran.asArray().map((ref) => pdf.context.lookup(ref)) : [aliran];
     return daftar.flatMap((isi) => {
       if (!(isi instanceof PDFRawStream)) return [];
-      const instruksi = Buffer.from(decodePDFRawStream(isi).decode()).toString("latin1");
-      return Array.from(instruksi.matchAll(/<([0-9A-F]+)> Tj/g),
-        ([, hex]) => Buffer.from(hex, "hex").toString("latin1"));
-    });
+      return Buffer.from(decodePDFRawStream(isi).decode()).toString("latin1");
+    }).join("\n");
   });
 }
 
-test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A4", async ({ browser, baseURL, browserName }, info) => {
+function teksPdf(pdf: Awaited<ReturnType<typeof PDFDocument.load>>) {
+  return instruksiPdf(pdf).map((teks) => Array.from(teks.matchAll(/<([0-9A-F]+)> Tj/g),
+    ([, hex]) => Buffer.from(hex, "hex").toString("latin1")));
+}
+
+function cekLogoPdf(pdf: Awaited<ReturnType<typeof PDFDocument.load>>) {
+  const [teks] = instruksiPdf(pdf);
+  const logo = teks.match(/1 0 0 1 ([\d.]+) ([\d.]+) cm\n(?:1 0 0 1 0 0 cm\n)?([\d.]+) 0 0 ([\d.]+) 0 0 cm\n(?:1 0 0 1 0 0 cm\n)?\/Image[^\s]+ Do/);
+  expect(logo).not.toBeNull();
+  expect(Number(logo![1]) * 25.4 / 72).toBeCloseTo(1, 3);
+  expect(Number(logo![3]) * 25.4 / 72).toBeCloseTo(22, 3);
+  expect(Number(logo![4]) / Number(logo![3])).toBeCloseTo(268 / 720, 5);
+}
+
+for (const skenario of kasus) test("Surat Jalan " + skenario.nama + " dari daftar, detail, cetak dan WA; Nota tetap A4", async ({ browser, baseURL, browserName }, info) => {
   const bukti = Boolean(process.env.P12F_GAMBAR) && browserName === "chromium";
-  const f = await fixture();
+  const f = await fixture(skenario.barang);
   const context = await browser.newContext({
-    ...info.project.use, baseURL, storageState: f.storageState, colorScheme: "light", acceptDownloads: true,
+    ...info.project.use, viewport: { width: info.project.use.viewport!.width, height: info.project.use.viewport!.width === 360 ? 800 : 720 },
+    baseURL, storageState: f.storageState, colorScheme: "light", acceptDownloads: true,
   });
   try {
     const page = await context.newPage();
+    const folder = "docs/modul/produksi-ck/qa-screenshot/p121";
+    if (bukti) await mkdir(folder, { recursive: true });
+    async function gambar(nama: string) {
+      if (!bukti) return;
+      for (const gelap of [false, true]) {
+        await page.evaluate((gelap) => document.documentElement.classList.toggle("dark", gelap), gelap);
+        await page.screenshot({ path: folder + "/" + nama + "-" + skenario.nama + "-" + page.viewportSize()!.width +
+          "-" + (gelap ? "gelap" : "terang") + ".png", animations: "disabled", scale: "css" });
+      }
+      await page.evaluate(() => document.documentElement.classList.remove("dark"));
+    }
     await page.addInitScript(() => {
       // page.pdf() juga memicu afterprint. Hanya tombol Cetak yang menutup dialog dalam skenario ini.
       window.addEventListener("afterprint", (e) => {
@@ -102,7 +148,7 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
           nama: files?.[0].name, bytes: Array.from(new Uint8Array(await files![0].arrayBuffer())),
         });
       };
-      Object.defineProperty(navigator, "canShare", { value: () => true });
+      Object.defineProperty(navigator, "canShare", { value: () => document.documentElement.dataset.tanpaBagikan !== "true" });
       Object.defineProperty(navigator, "share", { value: simpan });
     });
     await page.goto(alamat);
@@ -113,10 +159,17 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     const isi = () => lembar.evaluateAll((nodes) => nodes.map((n) => Array.from(n.querySelectorAll("text"), (t) => t.textContent!)));
     const dialog = page.getByRole("alertdialog", { name: "Cetak " + f.nomor });
     const lanjut = dialog.getByRole("button", { name: "Ya, Lanjutkan" });
+    async function cekTombolPopup(popup: ReturnType<Page["getByRole"]>, utama: string) {
+      for (const nama of ["Batal", utama]) {
+        const ukuran = await popup.getByRole("button", { name: nama, exact: true }).boundingBox();
+        expect(ukuran?.height).toBeCloseTo(36, 0);
+      }
+    }
     const pilihSurat = async () => {
       await expect(dialog.getByRole("radio", { name: /Nota Penjualan/ })).toBeChecked();
       await dialog.getByRole("radio", { name: /Surat Jalan/ }).check();
-      await expect(dialog).toContainText("Perkiraan 4 lembar");
+      await expect(dialog).toContainText("Xprinter XP-D4601B");
+      await expect(dialog).toContainText("tanpa Fit to page");
       await expect(lanjut).toBeEnabled();
       await expect(page.locator(".nota-outlet")).toHaveCount(0);
     };
@@ -124,29 +177,46 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     await bukaAksi();
     await menu("Cetak").click();
     await pilihSurat();
+    await cekTombolPopup(dialog, "Ya, Lanjutkan");
     const dariDaftar = await isi();
-    expect(dariDaftar.map((h) => h.filter((s) => /^\d\d$/.test(s)))).toEqual([
-      ["01", "02", "03", "04", "05", "06", "07", "08"],
-      ["09", "10", "11", "12", "13", "14", "15", "16", "17", "18"],
-      ["19", "20", "21", "22", "23", "24", "25", "26", "27", "28"],
-      ["29", "30", "31", "32", "33", "34", "35"],
-    ]);
+    expect(dariDaftar).toHaveLength(1);
     expect(dariDaftar.flat().filter((s) => s === "Pembeli" || s === "Dibuat oleh")).toHaveLength(2);
-    expect(dariDaftar[0]).toEqual(expect.arrayContaining(["Pembeli", "Dibuat oleh", "Inventory", contoh.pembeli]));
-    expect(dariDaftar[3]).toEqual(expect.arrayContaining(["Diterima", "Diserahkan", contoh.catatan_pengiriman]));
+    expect(dariDaftar[0]).toEqual(expect.arrayContaining(["Pembeli", "Dibuat oleh", "Inventory", namaPembeli]));
+    expect(dariDaftar[0]).toEqual(expect.arrayContaining(["Diterima", "Diserahkan", "Garis potong"]));
+    expect(dariDaftar[0].join(" ")).toContain(catatan);
     expect(dariDaftar.flat().join(" ")).not.toMatch(/\bRp|98\.765|98765/);
-    for (const b of contoh.barang) {
-      const lokasi = dariDaftar.find((h) => h.includes(String(b.no).padStart(2, "0")))!;
-      expect(lokasi).toEqual(expect.arrayContaining([b.nama, b.varian]));
+    const isiTanpaSpasi = dariDaftar[0].join("").replace(/\s/g, "");
+    for (const b of skenario.barang) {
+      expect(isiTanpaSpasi).toContain(b.nama.replace(/\s/g, ""));
+      expect(isiTanpaSpasi).toContain(b.satuan);
     }
+    const tinggi = await lembar.evaluate((svg) => Number(svg.getAttribute("viewBox")?.split(" ").at(-1)) * 25.4 / 72);
+    expect(Math.abs(tinggi - skenario.tinggi), "tinggi " + tinggi + " mm").toBeLessThanOrEqual(12);
+    if (bukti) console.log("P121 " + skenario.nama + " · tinggi tata letak " + Math.round(tinggi) + " mm");
+    await expect(dialog).toContainText("Perkiraan panjang " + Math.round(tinggi) + " mm");
 
     if (browserName === "chromium") {
       await page.emulateMedia({ media: "print" });
       const pdf = await PDFDocument.load(await page.pdf({ preferCSSPageSize: true }));
-      cekUkuran(pdf, 4, 100, 150);
+      cekSurat(pdf, Math.round(tinggi) + 1);
+      const geometri = await lembar.evaluate((svg) => {
+        const gambar = svg.querySelector("image")!;
+        const garis = svg.querySelector("line")!;
+        return { logo: gambar.width.baseVal.value, href: gambar.href.baseVal, kiri: garis.x1.baseVal.value, kanan: garis.x2.baseVal.value,
+          lebarLayar: svg.getBoundingClientRect().width };
+      });
+      expect(geometri.logo * 25.4 / 72).toBeCloseTo(22, 3);
+      expect(geometri.href).toBe("/logo-snara-struk.png");
+      expect(geometri.kiri * 25.4 / 72).toBeCloseTo(1, 3);
+      expect((geometri.kanan - geometri.kiri) * 25.4 / 72).toBeCloseTo(78, 3);
+      expect(geometri.lebarLayar * 25.4 / 96).toBeCloseTo(80, 1);
+      const keluarBatas = await lembar.locator("text").evaluateAll((elemen) => elemen.filter((teks) => {
+        const batas = (teks as SVGGraphicsElement).getBBox();
+        return batas.x < 72 / 25.4 - 1 || batas.x + batas.width > 79 * 72 / 25.4 + 1;
+      }).map((teks) => teks.textContent));
+      expect(keluarBatas).toEqual([]);
       if (bukti && info.project.name === "chromium-1280") {
-        await lembar.first().screenshot({ path: "/tmp/p12f/hasil1.png", scale: "css" });
-        await lembar.last().screenshot({ path: "/tmp/p12f/hasil4.png", scale: "css" });
+        await lembar.screenshot({ path: folder + "/pratinjau-" + skenario.nama + ".png", scale: "css" });
       }
       await page.emulateMedia({ media: "screen" });
     }
@@ -156,32 +226,42 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     await tombol(page, "Cetak").click();
     await pilihSurat();
     expect(await isi()).toEqual(dariDaftar);
-    if (bukti) await page.screenshot({
-      path: "docs/modul/produksi-ck/qa-screenshot/p12f/pilih-cetak-" + page.viewportSize()!.width + ".png",
-      animations: "disabled", scale: "css",
-    });
+    if (skenario.nama === "satu") await gambar("cetak");
     const hp = await page.evaluate(() => matchMedia("(pointer: coarse)").matches);
     await lanjut.click();
     if (hp) {
       await expect(page.locator("html")).toHaveAttribute("data-uji-bagikan", /Surat-Jalan/);
       const bagikan = JSON.parse((await page.locator("html").getAttribute("data-uji-bagikan"))!);
       const pdfHP = await PDFDocument.load(Uint8Array.from(bagikan.bytes));
-      cekUkuran(pdfHP, 4, 100, 150);
+      cekSurat(pdfHP, tinggi);
+      cekLogoPdf(pdfHP);
       expect(teksPdf(pdfHP)).toEqual(dariDaftar);
     } else {
       await expect(page.locator("html")).toHaveAttribute("data-uji-cetak", "surat");
     }
     await expect(dialog).toBeHidden();
+    if (hp) {
+      await page.evaluate(() => { document.documentElement.dataset.tanpaBagikan = "true"; });
+      await tombol(page, "Cetak").click();
+      await pilihSurat();
+      await lanjut.click();
+      await expect(page.locator("html")).toHaveAttribute("data-uji-cetak", "surat");
+      await expect(dialog).toBeHidden();
+      await page.evaluate(() => { delete document.documentElement.dataset.tanpaBagikan; });
+    }
 
     await tombol(page, "Kirim ke WA").click();
     const wa = page.getByRole("dialog", { name: "Kirim Nota ke WhatsApp" });
     await expect(wa.getByRole("radio", { name: "Nota A4" })).toBeChecked();
     await expect(wa.getByLabel("Pesan")).toHaveValue(/total Rp/);
+    await expect(wa.getByRole("status")).toContainText("A4 · ");
     await wa.getByText("Surat Jalan", { exact: true }).click();
     await expect(wa.getByRole("radio", { name: "Surat Jalan" })).toBeChecked();
     await expect(wa.getByText("Surat-Jalan-" + f.nomor + ".pdf")).toBeVisible();
-    await expect(wa.getByRole("status")).toHaveText("100 × 150 mm · 4 halaman · tanpa harga");
-    await expect(wa.getByLabel("Pesan")).toHaveValue(/Surat Jalan .*35 barang dikirim/);
+    await expect(wa.getByRole("status")).toHaveText("80 mm · isi 78 mm · 1 halaman · tanpa harga");
+    await cekTombolPopup(wa, "Kirim ke WA");
+    if (skenario.nama === "satu") await gambar("wa");
+    await expect(wa.getByLabel("Pesan")).toHaveValue(new RegExp("Surat Jalan .*" + skenario.barang.length + " barang dikirim"));
     let bytes: Uint8Array;
     if (hp) {
       await page.evaluate(() => delete document.documentElement.dataset.ujiBagikan);
@@ -198,7 +278,8 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
       bytes = readFileSync((await unduh.path())!);
     }
     const pdfWA = await PDFDocument.load(bytes);
-    cekUkuran(pdfWA, 4, 100, 150);
+    cekSurat(pdfWA, tinggi);
+    cekLogoPdf(pdfWA);
     expect(teksPdf(pdfWA)).toEqual(dariDaftar);
 
     await tombol(page, "Cetak").click();
@@ -210,14 +291,32 @@ test("Surat Jalan sama dari daftar, detail, cetak, dan lampiran WA; Nota tetap A
     await page.emulateMedia({ media: "print" });
     const nota = page.locator(".nota-outlet");
     await expect(nota.getByRole("img", { name: "Logo Snara Food" })).toBeVisible();
+    await expect(nota.getByRole("img", { name: "Logo Snara Food" })).toHaveAttribute("src", "/brand/logo-snara-food.png");
     await expect(nota).toContainText("Rp98.765");
+    await expect(nota).toContainText("Total");
     if (browserName === "chromium") {
       const pdf = await PDFDocument.load(await page.pdf({ preferCSSPageSize: true }));
       cekUkuran(pdf, pdf.getPageCount(), 210, 297);
     }
     await page.emulateMedia({ media: "screen" });
+    if (skenario.nama === "satu") {
+      const berikut = await fixture(banyak);
+      try {
+        await page.goto(alamat);
+        await page.getByRole("searchbox", { name: "Cari penjualan" }).fill(berikut.nomor);
+        await tombol(page, "Aksi " + berikut.nomor).click();
+        await menu("Cetak").click();
+        const dialogBerikut = page.getByRole("alertdialog", { name: "Cetak " + berikut.nomor });
+        await expect(dialogBerikut.getByRole("radio", { name: /Nota Penjualan/ })).toBeChecked();
+        await dialogBerikut.getByRole("radio", { name: /Surat Jalan/ }).check();
+        await expect(dialogBerikut.getByRole("button", { name: "Ya, Lanjutkan" })).toBeEnabled();
+        const tinggiBerikut = await lembar.evaluate((svg) => svg.getAttribute("viewBox")!.split(" ").at(-1));
+        expect(Number(tinggiBerikut) * 25.4 / 72).toBeGreaterThan(tinggi + 80);
+        await dialogBerikut.getByRole("button", { name: "Batal" }).click();
+        await expect(lembar).toHaveCount(0);
+      } finally { berikut.bersihkan(); }
+    }
   } finally {
-    await context.close();
-    f.bersihkan();
+    try { await context.close(); } finally { f.bersihkan(); }
   }
 });

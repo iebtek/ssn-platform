@@ -37,7 +37,7 @@ import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { RentangTanggal, type Periode } from "../_bersama/rentang-tanggal";
 import { RiwayatStatus, Status } from "../_bersama/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
-import { formHalaman, judulHalaman, TabelCK, tombolUtamaHP } from "../_bersama/tabel";
+import { formHalaman, judulHalaman, TabelCK } from "../_bersama/tabel";
 import { hariIni } from "../_bersama/tanggal-ck";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { Angka } from "../bahan-baku/angka";
@@ -45,7 +45,7 @@ import { Kembali } from "../inventori-stok/tampilan";
 import { CetakNota } from "./cetak";
 import { CetakSuratJalan, dataSuratJalan, logoSuratJalan, pengukurSuratJalan } from "./cetak-surat-jalan";
 import { PilihCetakan, type JenisCetakPenjualan } from "./pilih-cetakan";
-import { tataSuratJalan, type LembarSJ } from "./surat-jalan";
+import { mmKePt, tataSuratJalan, type LembarSJ } from "./surat-jalan";
 import { angka, barangBaris, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, subtotal, total, type Baris, type Barang, type Nota } from "./nota";
 
 import { kunciKatalogPenjualan, useKatalogPenjualan } from "./sesi";
@@ -452,7 +452,7 @@ export default function Penjualan() {
     [d.nomor, d.pembeli, ...d.barang].some((nilai) => nilai.toLocaleLowerCase("id").includes(kueri)));
 
   const konfirmasi = target && (<>
-    {notaWA && <LampiranWhatsApp tutup={tutupKonfirmasi} dokumen={{
+    {notaWA && <><span data-lampiran-penjualan hidden /><LampiranWhatsApp tutup={tutupKonfirmasi} dokumen={{
           judul: "Kirim Nota ke WhatsApp",
           namaPenerima: notaWA.pembeli,
           telepon: notaWA.telepon,
@@ -465,28 +465,28 @@ export default function Penjualan() {
             pesan: "Surat Jalan " + notaWA.nomor + ", " + tanggalPesanWA(notaWA.tanggal) + ". " + notaWA.baris.length +
               " barang dikirim, mohon dicek saat diterima.\n— Snara Food Central Kitchen",
             buatPdf: buatLampiranSurat,
-            format: "100 × 150 mm",
+            format: "80 mm · isi 78 mm",
           } },
-        }} />}
+        }} /></>}
     <DialogVoid open={aksi === "void"} nama="Nota Penjualan"
       deskripsi="Pembatalan dicatat di riwayat dan mengembalikan stok."
       alasan={alasan} isiAlasan={setAlasan} tutup={tutupKonfirmasi} konfirmasi={jalankan} labelAksi="Void dokumen" />
     <DialogHapus open={aksi === "hapus"} nama="draf Nota Penjualan"
       deskripsi="Draf ini akan dihapus permanen." tutup={tutupKonfirmasi} konfirmasi={jalankan} />
     <AlertDialog open={aksi === "final" || aksi === "cetak"} onOpenChange={(buka) => { if (!buka) tutupKonfirmasi(); }}>
-      <AlertDialogContent>
+      <AlertDialogContent className={aksi === "cetak" ? "max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden" : undefined}>
         <AlertDialogHeader>
           <AlertDialogTitle>{aksi === "cetak" ? "Cetak " + target.nomor : "Finalkan " + (target.nomor || "penjualan baru") + "?"}</AlertDialogTitle>
           <AlertDialogDescription>{aksi === "cetak" ? "Pilih dokumen yang akan dicetak."
             : "Stok CK berkurang sesuai jumlah." + (minusKonfirmasi.length ? " Ada barang yang stoknya tidak cukup:" : "")}</AlertDialogDescription>
         </AlertDialogHeader>
-        {aksi === "cetak" && <PilihCetakan nilai={jenisCetak} ubah={(jenis) => {
+        {aksi === "cetak" && <div className="grid content-start gap-2 overflow-y-auto p-1"><PilihCetakan nilai={jenisCetak} ubah={(jenis) => {
           setGalatBagikan("");
           setJenisCetak(jenis);
-        }} lembar={lembarSurat?.length} />}
+        }} panjang={lembarSurat?.[0] ? Math.round(lembarSurat[0].tinggi / mmKePt) : undefined} />
         {cetakSurat && (siapCetakSurat?.galat || galatBagikan) && <p role="alert" className="text-sm text-destructive">
           {galatBagikan || "Surat Jalan belum bisa disiapkan. Pilih ulang untuk mencoba lagi."}
-        </p>}
+        </p>}</div>}
         {aksi === "final" && minusKonfirmasi.length > 0 && <>
           <div className="min-w-0 overflow-hidden rounded-lg border">
             <Table aria-label="Stok kurang" className="table-fixed">
@@ -504,8 +504,8 @@ export default function Penjualan() {
           <p className="rounded-lg bg-warning p-3 text-warning-foreground">Stok minus perlu dikoreksi lewat Log Produksi atau Stok Opname.</p>
         </>}
         <AlertDialogFooter className={aksi === "cetak" ? "max-sm:grid max-sm:grid-cols-2" : undefined}>
-          <AlertDialogCancel className={aksi === "cetak" ? tombolUtamaHP : undefined}>Batal</AlertDialogCancel>
-          <AlertDialogAction className={aksi === "cetak" ? tombolUtamaHP : undefined}
+          <AlertDialogCancel>Batal</AlertDialogCancel>
+          <AlertDialogAction
             disabled={cetakSurat && (!siapCetakSurat || siapCetakSurat.galat)} onClick={(e) => {
               // Biarkan dialog Nota menutup seperti biasa agar portal cetak kembali terbaca.
               if (cetakSurat) e.preventDefault();

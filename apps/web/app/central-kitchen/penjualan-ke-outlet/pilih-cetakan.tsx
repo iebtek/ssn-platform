@@ -2,11 +2,11 @@ export type JenisCetakPenjualan = "nota" | "surat";
 
 const pilihan = [
   ["nota", "Nota Penjualan", "A4 · dengan harga dan total"],
-  ["surat", "Surat Jalan", "Struk 100 × 150 mm · tanpa harga"],
+  ["surat", "Surat Jalan", "Kertas menerus 80 mm · isi 78 mm · tanpa harga"],
 ] as const;
 
-export function PilihCetakan({ nilai, ubah, lembar }: {
-  nilai: JenisCetakPenjualan; ubah: (nilai: JenisCetakPenjualan) => void; lembar?: number;
+export function PilihCetakan({ nilai, ubah, panjang }: {
+  nilai: JenisCetakPenjualan; ubah: (nilai: JenisCetakPenjualan) => void; panjang?: number;
 }) {
   return <>
     <fieldset className="grid gap-2.5">
@@ -21,8 +21,8 @@ export function PilihCetakan({ nilai, ubah, lembar }: {
       </label>)}
     </fieldset>
     {nilai === "surat" && <div className="space-y-1 rounded-lg bg-muted p-3 text-xs text-muted-foreground">
-      <p><strong>Printer Xprinter XP-420B</strong> · 100 × 150 mm · skala 100%</p>
-      <p>Perkiraan {lembar ?? "—"} lembar</p>
+      <p><strong>Xprinter XP-D4601B</strong> · kertas menerus 80 mm · skala 100% (Ukuran asli)</p>
+      <p>Perkiraan panjang {panjang ?? "—"} mm · tanpa Fit to page</p>
       <p className="sm:hidden">Pilih aplikasi printer di menu bagikan PDF.</p>
     </div>}
   </>;
