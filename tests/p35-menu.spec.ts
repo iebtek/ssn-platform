@@ -20,7 +20,7 @@ const menuHrd = [
 const tujuan = [
   ["verifikasi-pengajuan", "Verifikasi pengajuan", ["owner", "manager", "hrd"]],
   ["kompensasi", "Kompensasi", ["owner", "manager", "finance"]],
-  ["transfer-karyawan", "Transfer karyawan", ["owner", "manager", "finance"]],
+  ["transfer-karyawan", "Pembayaran karyawan", ["owner", "manager", "finance"]],
   ["maintenance", "Maintenance", ["owner", "manager"]],
   ["tugas-maintenance", "Tugas maintenance", ["owner", "logistik"]],
   ["checkpoint", "Checkpoint Logistik", ["owner", "manager", "logistik"]],
@@ -110,7 +110,7 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
       for (const [jalur, label, izin] of tujuan) {
         const boleh = (izin as readonly string[]).includes(peran);
         await page.goto("/head-office/" + jalur + "/");
-        const heading = jalur === "kompensasi" ? "Transfer karyawan" : label;
+        const heading = jalur === "kompensasi" ? "Pembayaran karyawan" : label;
         await expect(main.getByRole("heading", { name: boleh ? heading : "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
         if (!boleh) continue;
         if (jalur === "kompensasi") {

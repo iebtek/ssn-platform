@@ -25,6 +25,7 @@ export type BarisTransfer = Rekening & Penerima & {
 type Bacaan = { rekening: (Rekening & { id: string })[]; voucher: Voucher[]; freelance?: Shift[]; transfer: Pembayaran[] };
 
 export type TransferTersimpan = { tanggal: string; biaya_admin: number };
+export type RingkasanTagihanGaji = { total: number; tf1: number; tf2: number };
 
 export class GalatTransferTersimpan extends Error {
   constructor(pesan: string, readonly tersimpan: TransferTersimpan) { super(pesan); }
@@ -48,7 +49,7 @@ export async function rpcTransfer<T>(nama: string, data: object) {
     const { code, message, hint, details } = hasil.error;
     if (hint === "P57_SUDAH_TERSIMPAN" && details) throw galatTransfer(message, JSON.parse(details));
     throw new Error(code === "P0001" ? message
-      : code === "42501" ? "Akses ditolak." : "Transfer karyawan belum bisa diproses.");
+      : code === "42501" ? "Akses ditolak." : "Pembayaran karyawan belum bisa diproses.");
   }
   return hasil.data;
 }
@@ -114,6 +115,25 @@ export async function muatKompensasiAktif(id: string) {
 }
 
 export const tanggalWIB = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" });
+
+export async function muatTagihanGajiBulanLalu(bulan: string): Promise<RingkasanTagihanGaji> {
+  try {
+    const [bacaan, gaji] = await Promise.all([
+      rpcTransfer<Bacaan>("hrd_p57_baca", { bulan }),
+      muatPeriode(bulan),
+    ]);
+    const hasil = { total: 0, tf1: 0, tf2: 0 };
+    for (const baris of susunDaftar(bacaan, [], gaji)) {
+      if ((baris.jenis === "tf1" || baris.jenis === "tf2") && !baris.resmi && baris.nominal !== null && baris.nominal > 0) {
+        hasil[baris.jenis]++;
+        hasil.total++;
+      }
+    }
+    return hasil;
+  } catch {
+    throw new Error("Tagihan gaji bulan lalu belum bisa dimuat.");
+  }
+}
 
 export async function muatTransfer(bulan: string) {
   const [bacaan, gaji, kompensasi] = await Promise.all([

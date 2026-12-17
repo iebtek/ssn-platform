@@ -54,7 +54,7 @@ export const headOffice: Workspace = {
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"] },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet"] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pembayaran karyawan", "Pengaturan Wallet"] },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -70,6 +70,7 @@ export function menuPath(space: Workspace, name: string) {
   if (space.slug === headOffice.slug && name === "Beranda HRD") return "/head-office/dashboard-hrd/";
   if (space.slug === headOffice.slug && name === menuPenyesuaian) return "/head-office/tunjangan-penyesuaian/";
   if (space.slug === headOffice.slug && name === "Checkpoint Logistik") return alamatCheckPoint;
+  if (space.slug === headOffice.slug && name === "Pembayaran karyawan") return alamatPembayaranKaryawan;
   return "/" + space.slug + "/" + slug(name) + "/";
 }
 export function namaMenuGrup(group: MenuGroup): string[] {
@@ -136,6 +137,7 @@ export const alamatCheckPointLama = "/head-office/checkpoint-logistik/";
 export const alamatCheckPoint = "/head-office/checkpoint/";
 export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
 export const alamatKompensasiFinanceLama = "/head-office/kompensasi/";
+export const alamatPembayaranKaryawan = "/head-office/transfer-karyawan/";
 
 export const alamatLama = process.env.NEXT_PUBLIC_APLIKASI_LAMA_URL?.trim();
 export function bolehWakilAbsen(peran: string) {

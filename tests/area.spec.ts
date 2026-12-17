@@ -13,8 +13,8 @@ const roles = {
   Logistik: ["Maintenance", "Logistik"],
 };
 const menuFinance = {
-  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan", "Pengaturan Wallet"],
-  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Transfer karyawan"],
+  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Pembayaran karyawan", "Pengaturan Wallet"],
+  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Pembayaran karyawan"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);

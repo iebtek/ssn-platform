@@ -24,7 +24,7 @@ const layar: Layar[] = [
   { id: "penyesuaian", rute: "head-office/tunjangan-penyesuaian/?bulan=2026-12", label: "Bulan periode", peran: ["owner", "hrd"],
     sumber: "gaji", tabel: "Tunjangan/Penyesuaian", kalender: true },
   { id: "transfer", rute: "head-office/transfer-karyawan/?bulan=2026-12&tab=tf1", label: "Bulan periode", peran: transfer,
-    sumber: "gaji", tabel: "Transfer karyawan", kalender: true },
+    sumber: "gaji", tabel: "Pembayaran karyawan", kalender: true },
   { id: "kompensasi", rute: "head-office/kompensasi/", label: "Bulan periode", peran: transfer,
     sumber: "gaji", tabel: "Kompensasi", kalender: true },
   { id: "checkpoint", rute: "head-office/laporan-checkpoint/", label: "Bulan", peran: ["owner", "manager"],
