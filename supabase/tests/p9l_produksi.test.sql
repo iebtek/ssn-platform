@@ -187,6 +187,8 @@ select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-2,'baris',js
 select ck_simpan_opname(jsonb_build_object('tanggal',pg_temp.hari()-1,'baris',jsonb_build_array(
   jsonb_build_object('jenis_item','produk','item_id',pg_temp.id('p115-produk'),
     'rincian_satuan',jsonb_build_object('g',90)))));
+insert into simpan values ('p115-log',ck_simpan_log_masak(jsonb_build_object(
+  'produk_id',pg_temp.id('p115-produk'),'tanggal',pg_temp.hari()-2,'batch',1,'hasil_real',12)));
 
 -- P11d: PIC boleh kosong hanya selama Draf.
 insert into simpan values ('draf-pic',ck_simpan_rencana(jsonb_build_object(
