@@ -136,5 +136,5 @@ test("Foto bukti terlihat di dialog dengan ringkasan pembayaran", async ({ page 
   await dialog.getByRole("button", { name: "Tutup bukti", exact: true }).click();
   await expect(dialog).toHaveCount(0);
   expect(asetPdf).toEqual([]);
-  await expect(page).toHaveURL(/laporan-pembayaran\/$/);
+  await expect(page).toHaveURL(/pembayaran-supplier\/\?tab=laporan$/);
 });

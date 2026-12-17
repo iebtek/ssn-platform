@@ -77,7 +77,8 @@ for (const peran of ["owner", "manager", "purchasing"] as const) {
 
 for (const langsung of [false, true]) {
   test("Pengaturan Wallet menggulir ke Sambungan " + (langsung ? "dari URL langsung" : "dari Pembayaran Supplier"), async ({ page }, info) => {
-    await page.setViewportSize({ width: page.viewportSize()!.width, height: 720 });
+    // Kartu tunggal muat pada laptop 720 px. Gunakan jendela pendek untuk benar-benar menguji gulir.
+    await page.setViewportSize({ width: page.viewportSize()!.width, height: 520 });
     let lepasMuat!: () => void;
     const tahanMuat = new Promise<void>((resolve) => { lepasMuat = resolve; });
     let menunggu = 1;
@@ -99,7 +100,8 @@ for (const langsung of [false, true]) {
       await page.goto(bayar);
       await expect(page.getByRole("status").filter({ hasText: "Sambungan Wallet terputus sejak" })).toBeVisible();
       await gambar(page, info, "pembayaran-supplier");
-      await page.getByRole("link", { name: /Cara menyambungkan/ }).click();
+      await page.getByRole("button", { name: "Cara menyambungkan" }).click();
+      await page.getByRole("link", { name: "Buka Pengaturan Wallet" }).click();
     }
     const sambungan = page.locator("#sambungan");
     let posisiAwal: number;
