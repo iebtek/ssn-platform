@@ -58,11 +58,11 @@ for (const peran of ["owner", "finance", "manager"] as const) {
 
     test("Kompensasi tetap bisa dibuka lewat tab dan alamat lama", async ({ page }) => {
       await page.goto("/head-office/");
-      const grup = page.locator("main [data-slot=card]").filter({
-        has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
-      });
-      await expect(grup.getByRole("link", { name: "Transfer karyawan", exact: true })).toBeVisible();
-      await expect(grup.getByRole("link", { name: "Kompensasi", exact: true })).toHaveCount(0);
+      const grup = page.getByRole("region", { name: "Finance", exact: true });
+      await expect(grup.getByRole("link")).toHaveCount(1);
+      await grup.getByRole("link", { name: "Buka pembayaran" }).click();
+      await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
+      await expect(page.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");
       await page.goto(alamatLama);
       await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
       await expect(page.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");

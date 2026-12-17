@@ -51,7 +51,7 @@ for (const peran of [...peranGaji, "finance"] as const) {
 
     test("menu dan izin Komponen Gaji", async ({ page }, info) => {
       await page.goto("/head-office/");
-      await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
       const toggle = page.getByRole("button", { name: "Buka atau tutup menu" });
       if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
       const menu = page.getByRole("navigation", { name: "Menu Head Office" });

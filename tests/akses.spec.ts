@@ -77,7 +77,7 @@ test(
       owner,
     );
     await page.reload();
-    await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
     if (page.viewportSize()!.width === 360)
       await page.getByRole("button", { name: "Buka atau tutup menu" }).click();
     await expect(page.getByRole("navigation", { name: "Menu Head Office" })
@@ -136,7 +136,7 @@ test(
     try {
       const hrd = await context.newPage();
       await hrd.goto("/head-office/");
-      await expect(hrd.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+      await expect(hrd.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
 
       if (hrd.viewportSize()!.width === 360)
         await hrd.getByRole("button", { name: "Buka atau tutup menu" }).click();
@@ -280,7 +280,7 @@ for (const [alamat, judul] of [
 }
 
 for (const [alamat, peran, tujuan, judul, label] of [
-  ["/", "hrd", "/head-office/", "Dashboard Head Office", "HRD"],
+  ["/", "hrd", "/head-office/", "Beranda Head Office", "HRD"],
   ["/central-kitchen/", "inventory", "/central-kitchen/", "Beranda Central Kitchen", "Inventory"],
   ["/central-kitchen/", "purchasing", "/central-kitchen/", "Beranda Central Kitchen", "Purchasing"],
 ] as const) {
