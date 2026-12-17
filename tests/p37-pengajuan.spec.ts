@@ -172,10 +172,12 @@ test("P37 Crew ditolak dari Head Office dan membaca hasil pengajuan lewat loncen
   try {
     const page = await crew.newPage();
     await rpc(page,"hrd_pengumuman",[]);
-    for (const path of ["/head-office/","/head-office/verifikasi-pengajuan/","/head-office/kompensasi/","/outlet/kompensasi/"]) {
+    for (const path of ["/head-office/","/head-office/verifikasi-pengajuan/","/head-office/kompensasi/"]) {
       await page.goto(path);
       await expect(page.getByRole("heading",{ name:"Halaman ini bukan untuk peranmu" })).toBeVisible();
     }
+    await page.goto("/outlet/kompensasi/");
+    await expect(page.getByRole("heading", { name: "Kompensasi", exact: true })).toBeVisible();
     await page.goto("/outlet/perizinan/");
     await page.getByLabel("Keterangan").fill("Keterangan fiktif untuk uji lonceng");
     const [hasilKirim] = await Promise.all([
