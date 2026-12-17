@@ -39,6 +39,27 @@ async function gambar(page: Page, info: TestInfo, nama: string) {
   }
 }
 
+async function gambarPeriodeP119(page: Page, info: TestInfo, peran: string) {
+  const folder = process.env.P57_GAMBAR;
+  if (!folder || !info.project.name.startsWith("chromium")) return;
+  const ukuran = page.viewportSize()!;
+  await page.setViewportSize({ width: ukuran.width, height: ukuran.width === 360 ? 800 : 720 });
+  try {
+    for (const [bagian, nama] of [["region", "Langkah aktif"], ["table", "Temuan periode"]] as const) {
+      await page.getByRole(bagian, { name: nama }).scrollIntoViewIfNeeded();
+      for (const gelap of [false, true]) {
+        await page.evaluate((nilai) => document.documentElement.classList.toggle("dark", nilai), gelap);
+        const layar = bagian === "region" ? "langkah" : "temuan";
+        await page.screenshot({ path: `${folder}/p119-periode-${peran}-${layar}-${ukuran.width}-${gelap ? "gelap" : "terang"}.png`,
+          animations: "disabled" });
+      }
+    }
+  } finally {
+    await page.evaluate(() => document.documentElement.classList.remove("dark"));
+    await page.setViewportSize(ukuran);
+  }
+}
+
 test.describe("P54 · alur Owner", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
@@ -77,6 +98,7 @@ test.describe("P54 · alur Owner", () => {
     expect(await angka.evaluate((p) => p.scrollWidth <= p.clientWidth)).toBe(true);
     expect(await page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
     await gambar(page, info, "periode");
+    await gambarPeriodeP119(page, info, "owner");
     if (process.env.P54_GAMBAR && info.project.name.startsWith("chromium")) {
       await langkah.scrollIntoViewIfNeeded();
       await gambar(page, info, "periode-langkah");
@@ -183,7 +205,7 @@ test.describe("P54 · alur Owner", () => {
 
 });
 
-for (const peran of ["hrd", "finance"] as const) {
+for (const peran of ["hrd", "finance", "manager"] as const) {
   test.describe("P84 · aksi Periode gaji untuk " + peran, () => {
     test.use({ storageState: async ({}, pakai) => pakai(await storagePeran(peran)) });
 
@@ -231,6 +253,7 @@ for (const peran of ["hrd", "finance"] as const) {
           await expect(transfer).toHaveAttribute("href", new RegExp("bulan=" + periode + "&tahap=" + tahap));
           await expect(pembayaran).toHaveAttribute("href", "/head-office/transfer-karyawan/?bulan=" + periode);
         }
+        if (tahap === 2) await gambarPeriodeP119(page, info, peran);
       }
     });
   });
