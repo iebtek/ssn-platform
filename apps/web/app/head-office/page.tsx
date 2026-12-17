@@ -15,6 +15,15 @@ import { formatAngka, kartuHO, useAngkaHO } from "./beranda/data";
 const wib = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", hourCycle: "h23", timeZone: "Asia/Jakarta" });
 const tanggalLengkap = new Intl.DateTimeFormat("id-ID", { dateStyle: "full", timeZone: "UTC" });
 
+const pintasanHO = [
+  { label: "Beranda HRD", path: "/head-office/dashboard-hrd/" },
+  { label: "Data Karyawan", path: "/head-office/data-karyawan/" },
+  { label: "Periode gaji", path: "/head-office/periode-gaji/" },
+  { label: "Pembayaran Supplier", path: "/head-office/pembayaran-supplier/" },
+  { label: "Pembayaran karyawan", path: "/head-office/transfer-karyawan/" },
+  { label: "Pengaturan Wallet", path: "/head-office/pengaturan-wallet/" },
+];
+
 function BerandaHO({ peran, teamOutlet, bolehKompensasi }: Extract<Akses, { status: "aktif" }>) {
   const tujuan = useMemo(() => {
     const kantor = areaPeran(peran, teamOutlet, bolehKompensasi).find(({ slug }) => slug === headOffice.slug);
@@ -70,6 +79,25 @@ function BerandaHO({ peran, teamOutlet, bolehKompensasi }: Extract<Akses, { stat
         </Card>;
       })}
     </div>
+    <nav aria-labelledby="akses-lainnya-ho" className="grid gap-2">
+      <h2 id="akses-lainnya-ho" className="text-base font-semibold">Akses lainnya</h2>
+      <ul className="grid grid-cols-2 gap-2 lg:grid-cols-6">
+        {pintasanHO.map(({ label, path }) => {
+          const href = path === "/head-office/pembayaran-supplier/" && peran === "purchasing" ? path + "?tab=laporan" : path;
+          return <li key={path} className="min-w-0">
+            {tujuan.has(path) ?
+              <Button variant="outline" asChild className="h-full min-h-9 w-full justify-between gap-1 px-2 text-left text-xs whitespace-normal">
+                <Link href={href} prefetch={false}>{label}<ArrowUpRight aria-hidden="true" /></Link>
+              </Button> :
+              <Button variant="outline" disabled aria-disabled="true" aria-describedby="alasan-pintasan-ho"
+                className="h-full min-h-9 w-full justify-between gap-1 bg-muted px-2 text-left text-xs whitespace-normal text-muted-foreground disabled:opacity-100">
+                {label}<LockKeyhole aria-hidden="true" />
+              </Button>}
+          </li>;
+        })}
+      </ul>
+      <span id="alasan-pintasan-ho" className="sr-only">Tidak ada akses</span>
+    </nav>
   </section>;
 }
 
