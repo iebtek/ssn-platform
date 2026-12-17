@@ -148,7 +148,7 @@ test("P12h · Penjualan Final, menu WA, Draf tersimpan dan Draf baru", async ({ 
   await tombol(page, "Kirim ke WA").click();
   await expect(wa.getByRole("radio", { name: "Nota A4" })).toBeChecked();
   await wa.getByText("Surat Jalan", { exact: true }).click();
-  await expect(wa.getByRole("status")).toContainText(/100 × 150 mm.*tanpa harga/);
+  await expect(wa.getByRole("status")).toHaveText("80 mm · isi 78 mm · 1 halaman · tanpa harga");
   await wa.getByRole("button", { name: "Batal", exact: true }).click();
   await page.getByRole("link", { name: "Kembali ke Penjualan", exact: true }).click();
 

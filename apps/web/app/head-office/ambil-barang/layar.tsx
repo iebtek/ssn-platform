@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
+import { Button } from "@ssn/ui/components/button";
 import { db } from "@ssn/db";
 import { Input } from "@ssn/ui/components/input";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
@@ -66,8 +67,9 @@ function RiwayatBarangAmbil({ id }: { id: string }) {
   return <RiwayatPercobaanAmbil percobaan={hasil.data} />;
 }
 
-function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
+function DialogAmbil({ item, mode, hariIni, tutup, selesai, pulihkanFokus }: {
   item: Ambil; mode: Mode; hariIni: string; tutup: () => void; selesai: (pesan: string) => void;
+  pulihkanFokus: (event: Event) => void;
 }) {
   const [foto,setFoto] = useState<Blob | null>(null);
   const [perluAlasanLokasi,setPerluAlasanLokasi] = useState(false);
@@ -79,6 +81,9 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
   const [sibuk,setSibuk] = useState(false);
   const [galat,setGalat] = useState("");
   const [tautan,setTautan] = useState("");
+  const fokusAwal = useRef<HTMLButtonElement>(null);
+  const dialogBarang = mode === "Barang";
+  const dialogSudah = mode === "Sudah diambil";
   const bedaHari = item.tanggal !== hariIni;
   const laporan = mode === "Sudah diambil" || mode === "Tidak bisa diambil";
   const siap = mode === "Koreksi" ? akhir && keterangan.trim() :
@@ -113,7 +118,7 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
   }
 
   if (perluAlasanLokasi) return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) setPerluAlasanLokasi(false); }}>
-    <DialogContent showCloseButton={false}>
+    <DialogContent showCloseButton={false} onCloseAutoFocus={pulihkanFokus}>
       <DialogHeader><DialogTitle>Lokasi tidak terbaca</DialogTitle>
         <DialogDescription>Isi alasan untuk mengirim laporan dengan tanda Perlu dicek.</DialogDescription></DialogHeader>
       <label className="grid gap-1 text-sm">Alasan lokasi
@@ -128,16 +133,32 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
   </Dialog>;
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={mode === "Barang"} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+    <DialogContent showCloseButton={false} onOpenAutoFocus={(event) => {
+      if (!fokusAwal.current) return;
+      event.preventDefault();
+      fokusAwal.current.focus();
+    }} onCloseAutoFocus={pulihkanFokus} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden max-sm:p-4">
       <DialogHeader className="border-b pb-4 text-left">
-        <DialogTitle>{mode} · {item.nomor}</DialogTitle>
+        <div className="flex items-start justify-between gap-3">
+          <DialogTitle className="min-w-0 wrap-anywhere leading-tight">{mode} · {item.nomor}</DialogTitle>
+          {(dialogBarang || dialogSudah) && <Button ref={dialogBarang ? fokusAwal : undefined} type="button" variant="outline"
+            className="shrink-0" disabled={sibuk} onClick={tutup}>Tutup</Button>}
+        </div>
         <DialogDescription>{item.supplier || "Supplier"} · {item.antar_ke}</DialogDescription>
       </DialogHeader>
-      <div className="grid gap-4 overflow-y-auto">
+      <div className="grid min-w-0 content-start gap-4 overflow-y-auto">
         {mode === "Koreksi" ? <>
           <div className="flex flex-wrap items-center gap-2 text-sm">Status sistem {statusAmbil(item.status_sistem,item.tertunda_dari)}</div>
           <Pilihan label="Status akhir" value={akhir} ubah={setAkhir} opsi={statusAkhir.map((s) => ({label:s,value:s}))} />
-        </> : <ul className="grid gap-1 text-sm">{item.barang.map((b,i) => <li key={i}>{namaBarang(b)}</li>)}</ul>}
+        </> : dialogBarang || dialogSudah ? <table aria-label="Barang" className="w-full table-fixed text-left text-sm [&_td]:border-b [&_td]:py-2 [&_th]:border-b [&_th]:pb-2">
+          <colgroup><col /><col className="w-1/4" /><col className="w-1/4" /></colgroup>
+          <thead><tr><th scope="col">Nama barang</th><th scope="col" className="px-2 text-right">Jumlah</th><th scope="col">Satuan</th></tr></thead>
+          <tbody>{item.barang.map((b,i) => <tr key={i} className="align-top">
+            <td className="wrap-anywhere">{b.nama}</td>
+            <td className="wrap-anywhere px-2 text-right tabular-nums">{angka.format(b.jumlah)}</td>
+            <td className="wrap-anywhere">{b.satuan}</td>
+          </tr>)}</tbody>
+        </table> : <ul className="grid gap-1 text-sm">{item.barang.map((b,i) => <li key={i}>{namaBarang(b)}</li>)}</ul>}
         {laporan && bedaHari && <label className="flex gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
           <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={konfirmasi}
             onChange={(e) => setKonfirmasi(e.target.checked)} />Saya mengonfirmasi pengambilan {item.tanggal ? "di luar jadwal " + formatTanggal(item.tanggal) : "yang belum punya jadwal"}.
@@ -158,7 +179,8 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
           <p className="text-sm text-muted-foreground">Lokasi diambil otomatis saat dikirim.</p>
         </>}
         {mode === "Barang" && <>
-          {item.catatan && <p className="whitespace-pre-wrap break-words text-sm">{item.catatan}</p>}
+          {item.catatan && <div className="text-sm"><p className="font-medium">Catatan untuk Logistik</p>
+            <p className="whitespace-pre-wrap wrap-anywhere">{item.catatan}</p></div>}
           {item.hasil && <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
             <dt>Hasil</dt><dd>{item.hasil}{item.di_luar_jadwal && " · Di luar jadwal"}</dd>
             {item.alasan && <><dt>Alasan</dt><dd>{item.alasan}</dd></>}
@@ -179,8 +201,9 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai }: {
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
       </div>
       {mode !== "Barang" && <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
-        <TombolAksi aksi="batal" disabled={sibuk} onClick={tutup}>Batal</TombolAksi>
-        <TombolAksi aksi={mode === "Tidak bisa diambil" ? "kirim" : "simpan"} utama disabled={sibuk || !siap}
+        <TombolAksi ref={dialogSudah ? fokusAwal : undefined} className={dialogSudah ? "min-h-0" : undefined}
+          aksi="batal" disabled={sibuk} onClick={tutup}>Batal</TombolAksi>
+        <TombolAksi aksi={mode === "Tidak bisa diambil" ? "kirim" : "simpan"} className={dialogSudah ? "min-h-0" : undefined} utama disabled={sibuk || !siap}
           onClick={() => void simpan()}>{mode === "Tidak bisa diambil" ? "Kirim laporan" : "Simpan"}</TombolAksi>
       </DialogFooter>}
     </DialogContent>
@@ -197,6 +220,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
   const [periode,setPeriode] = useState<[string,string]>(["",""]);
   const [pesan,setPesan] = useState("");
   const [fokusDitutup, setFokusDitutup] = useState("");
+  const pemicu = useRef<HTMLElement | null>(null);
   const semua = hasil.data?.daftar ?? [];
   const dituju = !catat && fokus && fokusDitutup !== fokus ? semua.find((item) => item.id === fokus) : undefined;
   const dialog = pilih ?? (dituju ? { item: dituju, mode: "Barang" as const } : undefined);
@@ -204,7 +228,21 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
     setPilih(undefined);
     if (fokus) setFokusDitutup(fokus);
   }
-  const buka = (item: Ambil, mode: Mode) => { setPesan(""); setPilih({item,mode}); };
+  function buka(item: Ambil, mode: Mode) {
+    const aktif = document.activeElement;
+    pemicu.current = aktif instanceof HTMLElement && aktif.matches("button") ? aktif :
+      Array.from(document.querySelectorAll<HTMLButtonElement>("tbody button"))
+        .find((tombol) => ["Aksi " + item.nomor, mode + " " + item.nomor,
+          mode === "Barang" ? "Lihat barang dan bukti " + item.nomor : ""
+        ].includes(tombol.getAttribute("aria-label") ?? " ")) ?? null;
+    setPesan("");
+    setPilih({item,mode});
+  }
+  function pulihkanFokus(event: Event) {
+    if (!pemicu.current?.isConnected || document.querySelector("[role='dialog'][data-state='open']")) return;
+    event.preventDefault();
+    pemicu.current.focus();
+  }
   const lokasi = (item: Ambil) => item.tujuan === "lain" ? "Alamat lain" : item.antar_ke;
   const hariIni = hasil.data?.hari_ini;
   const tampilDiCatat = (item: Ambil) => item.po_id
@@ -266,7 +304,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
         <TeksSel key="tujuan" bukaSaatDiketuk>{item.antar_ke}</TeksSel>],
         aksi:aksiAmbil(item),
       }))} />
-    {dialog && hasil.data && <DialogAmbil key={dialog.item.id + dialog.mode} {...dialog} hariIni={hasil.data.hari_ini} tutup={tutup}
+    {dialog && hasil.data && <DialogAmbil key={dialog.item.id + dialog.mode} {...dialog} hariIni={hasil.data.hari_ini} tutup={tutup} pulihkanFokus={pulihkanFokus}
       selesai={(v) => { setPesan(v); tutup(); hasil.segarkan(); }} />}
   </section>;
 }
