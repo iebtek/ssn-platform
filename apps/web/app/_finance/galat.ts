@@ -15,6 +15,8 @@ const aturan = new Set([
   "Daftar metode pembayaran tidak valid.",
   "Metode pembayaran tidak valid.",
   "Pilih jenis metode pembayaran.",
+  "Pilih jenis metode pembayaran yang belum ada.",
+  "Metode pembayaran sudah berubah. Muat ulang sebelum menyimpan.",
   "Isi penyedia, nomor, dan atas nama untuk Transfer.",
   "Unggah foto QRIS terlebih dahulu.",
   "Pengaturan Wallet tidak valid.",

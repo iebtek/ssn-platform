@@ -23,7 +23,7 @@ export function Pilihan({
   label?: string;
   value: string;
   ubah: (nilai: string) => void;
-  opsi: { label: string; value: string }[];
+  opsi: { label: string; value: string; disabled?: boolean }[];
   disabled?: boolean;
   placeholder?: string;
   labelledBy?: string;
@@ -40,7 +40,7 @@ export function Pilihan({
       </Select.SelectTrigger>
       <Select.SelectContent alignItemWithTrigger={false} wadah={wadahPopup}>
         {opsi.map((o) => (
-          <Select.SelectItem key={o.value} value={o.value}>{o.label}</Select.SelectItem>
+          <Select.SelectItem key={o.value} value={o.value} disabled={o.disabled}>{o.label}</Select.SelectItem>
         ))}
       </Select.SelectContent>
     </Select.Select>

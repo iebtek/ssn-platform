@@ -12,7 +12,7 @@ import { Button } from "@ssn/ui/components/button";
 import { kategoriWalletBawaan, labelTermin, terminSupplier } from "../../../../../packages/domain/src/termin-supplier";
 import { rpcPembayaran } from "../../_finance/rpc";
 import { Pilihan } from "../_bersama/pilihan";
-import { MetodeSupplier, type Metode, type RincianMetode } from "./metode";
+import { MetodeSupplier, metodeGandaBaru, pesanMetodeGanda, pesanMetodeUsang, type Metode, type RincianMetode } from "./metode";
 import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { formHalaman } from "../_bersama/kelas-tabel";
@@ -57,10 +57,11 @@ export default function Page() {
   const [termin, aturTermin] = useState(1);
   const [kategori, aturKategori] = useState("");
   const [metode, aturMetode] = useState<Metode[]>();
+  const [dasarMetode, aturDasarMetode] = useState<RincianMetode>();
   const id = bolehAtur ? edit?.id : undefined;
   const muatMetode = useCallback(() => id
     ? rpcPembayaran<RincianMetode>("ck_rincian_metode_supplier", { supplier: id })
-    : Promise.resolve({ metode: [], riwayat: [] }), [id]);
+    : Promise.resolve({ revisi: 0, metode: [], riwayat: [] }), [id]);
   const rincian = useMuatDaftar(muatMetode);
   const muatKategori = useCallback(() => bolehAtur && edit !== undefined ? muatKategoriWallet() : Promise.resolve([]),
     [bolehAtur, edit]);
@@ -89,6 +90,10 @@ export default function Page() {
       e.currentTarget.querySelector<HTMLInputElement>("[name=telepon]")?.focus();
       return;
     }
+    if (metode && metodeGandaBaru(metode, dasarMetode?.metode ?? [])) {
+      setError(pesanMetodeGanda);
+      return;
+    }
     setSibuk(true);
     setError("");
     try {
@@ -105,7 +110,7 @@ export default function Page() {
         await rpcPembayaran("ck_simpan_supplier", { ...isian, termin_hari: termin,
           ...(pilihanKategori.some((opsi) => opsi.id === idKategori)
             ? { kategori_wallet_id: idKategori } : { kategori_wallet: namaKategori }),
-          ...(metode ? { metode_bayar: metode } : {}) });
+          ...(metode ? { metode_bayar: metode, revisi_metode_bayar: dasarMetode?.revisi ?? 0 } : {}) });
       } else await jalankanCK("ck_simpan_supplier", isian);
       setEdit(undefined);
       setPesan("Supplier tersimpan.");
@@ -137,6 +142,7 @@ export default function Page() {
           aturTermin(r?.termin_hari ?? 1);
           aturKategori("");
           aturMetode(undefined);
+          aturDasarMetode(undefined);
           setAktif(r?.status !== "nonaktif");
           setPesan("");
           setError("");
@@ -156,7 +162,12 @@ export default function Page() {
         identitas={edit?.nama ?? "Data baru"}
         kembali={<KembaliInduk judul="Supplier" kembali={() => setEdit(undefined)} />} />
       {daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
-      {error && <PesanInduk gagal>{error}</PesanInduk>}
+      {error === pesanMetodeUsang ? <GalatMuat galat={error} ulangGalatBiasa coba={() => {
+        aturMetode(undefined);
+        aturDasarMetode(undefined);
+        setError("");
+        rincian.muat();
+      }} /> : error && <PesanInduk gagal>{error}</PesanInduk>}
       <form noValidate className="flex flex-1 flex-col gap-4" onSubmit={simpan}>
         <Card className={kartu}>
           <h2 className="text-base font-semibold">{edit ? "Ubah" : "Buat"} supplier</h2>
@@ -202,7 +213,10 @@ export default function Page() {
         </Card>
         {bolehAtur && <>
           {rincian.galat && <GalatMuat galat="Metode bayar belum bisa dimuat." coba={rincian.segarkan} ulangGalatBiasa />}
-          <MetodeSupplier data={metode ?? rincian.data?.metode ?? []} ubah={aturMetode}
+          <MetodeSupplier data={metode ?? rincian.data?.metode ?? []} ubah={(nilai) => {
+            if (!metode) aturDasarMetode(rincian.data);
+            aturMetode(nilai);
+          }}
             siap={!id || !!rincian.data} riwayat={rincian.data?.riwayat ?? []} boleh sibuk={sibuk} />
         </>}
         <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
