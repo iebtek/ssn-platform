@@ -12,7 +12,7 @@ import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../.
 import { DialogBukti } from "../../_finance/dialog-bukti";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { aksiUntukWallet, DialogTindakanWallet, labelAksiWallet, type AksiWallet } from "../../_finance/dialog-tindakan-wallet";
-import { StatusWallet, WalletTerputus, labelStatusWallet } from "../../_finance/status-wallet";
+import { BantuanSambunganWallet, StatusWallet, WalletTerputus, labelStatusWallet } from "../../_finance/status-wallet";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -240,7 +240,7 @@ function DaftarPembayaran({ saringBelumDibayar }: { saringBelumDibayar: boolean 
     {siapWA.galat && <GalatMuat galat={siapWA.galat} coba={siapWA.muat} ulangGalatBiasa />}
     {(tab === "tf1" || tab === "tf2") && hasil.data?.galatGaji && <GalatMuat galat={hasil.data.galatGaji} coba={hasil.muat} ulangGalatBiasa />}
     {terputus && <WalletTerputus sejak={terputus} menunggu={sambungan.data?.menunggu}
-      tautan={peran === "owner"} />}
+      bantuan={peran === "owner" && <BantuanSambunganWallet />} />}
     {hasilBulanLalu.galat && <GalatMuat galat={hasilBulanLalu.galat} coba={hasilBulanLalu.muat} ulangGalatBiasa />}
     {tagihanBulanLalu?.total ? <div role="status" className="flex items-start gap-2 rounded-lg border bg-muted/50 px-3 py-2 text-sm">
       <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
