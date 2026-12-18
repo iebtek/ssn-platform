@@ -125,9 +125,12 @@ test.describe("pengaturan Owner", () => {
     await page.setViewportSize({ width: lebar, height: lebar === 360 ? 800 : 720 });
     let keadaan = "belum";
     let jumlahPutuskan = 0;
-    await page.route("**/rpc/hrd_m2_wallet_simpan", (r) => {
+    let lanjutPutuskan!: () => void;
+    const tungguPutuskan = new Promise<void>((selesai) => { lanjutPutuskan = selesai; });
+    await page.route("**/rpc/hrd_m2_wallet_simpan", async (r) => {
       expect(r.request().postDataJSON().data).toEqual({ aksi: "putuskan" });
       jumlahPutuskan++;
+      await tungguPutuskan;
       keadaan = "terputus";
       return r.fulfill({ status: 204 });
     });
@@ -177,6 +180,12 @@ test.describe("pengaturan Owner", () => {
         await page.getByRole("menuitem", { name: "Putuskan" }).click();
       } else await putuskan.click();
       await dialog.getByRole("button", { name: "Putuskan", exact: true }).click();
+      try {
+        await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeDisabled();
+        await expect(dialog.getByRole("button", { name: "Tutup", exact: true })).toHaveCount(0);
+      } finally {
+        lanjutPutuskan();
+      }
       await expect(page.getByText(/Sambungan Wallet terputus sejak/)).toHaveCount(1);
     }
     expect(jumlahPutuskan).toBe(1);

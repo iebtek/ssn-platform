@@ -52,6 +52,10 @@ Perizinan baru menguji tiga kartu. Banding mempertahankan dua jenis sesuai keput
 
 Pola kepala, isi bergulir, dan kaki Sudah diambil mengikuti dialog keputusan Pengajuan. Radix dan pemakai Base UI berbagi ukuran X. AlertDialog menjaga fokus ke pilihan aman. Detail Pengajuan saya adalah contoh hanya-lihat. X, Escape dan Batal memakai jalur penutupan yang sudah ada. Pengajuan saya membawa tombol baris pemicu secara eksplisit agar fokus kembali juga setelah ketukan WebKit. Dialog yang memproses penyimpanan tetap menutup setelah aksi selesai.
 
+### Revisi tinjauan PM
+
+Konfirmasi Putuskan Wallet, simpan atau selesaikan Log Produksi, dan Batalkan rencana di Riwayat Jadwal memakai `showCloseButton={!sibuk}` mengikuti penjaga penutupan masing-masing. Dialog Void dan Hapus sudah memakai kondisi yang sama. Konfirmasi PO, Stok Opname, dan Penjualan ke Outlet tetap memakai X ketika dialog dapat dibatalkan. Tes Wallet menahan respons Putuskan dan memeriksa X hilang saat Batal sudah nonaktif.
+
 ### Inventaris popup
 
 | Pemakai | Jenis dan kontrol |
@@ -59,7 +63,7 @@ Pola kepala, isi bergulir, dan kaki Sudah diambil mengikuti dialog keputusan Pen
 | `apps/web/app/_finance/dialog-bukti.tsx:33` | Hanya-lihat. Bukti pembayaran. X dengan label Tutup bukti. |
 | `apps/web/app/_finance/dialog-tindakan-wallet.tsx:82` | Formulir atau keputusan. X, aksi kaki, dan Escape. Tahan X selama proses. |
 | `apps/web/app/_finance/laporan-pembayaran.tsx:63` | Popover. Escape dan pemicu tetap menjadi kontrol penutupan. |
-| `apps/web/app/_finance/pengaturan-wallet.tsx:121` | Konfirmasi. X, pilihan aman, dan Escape. |
+| `apps/web/app/_finance/pengaturan-wallet.tsx:121` | Konfirmasi. X, pilihan aman, dan Escape. X disembunyikan saat proses berjalan. |
 | `apps/web/app/_finance/status-wallet.tsx:41` | Popover. Escape dan pemicu tetap menjadi kontrol penutupan. |
 | `apps/web/app/_hrd/absensi/kamera.tsx:87` | Kamera. Kontrol Tutup kamera milik layar penuh. |
 | `apps/web/app/_hrd/absensi/teman.tsx:93` | Formulir atau keputusan. Konfirmasi pengumuman. X, aksi kaki, dan Escape. |
@@ -86,7 +90,7 @@ Pola kepala, isi bergulir, dan kaki Sudah diambil mengikuti dialog keputusan Pen
 | `apps/web/app/central-kitchen/faktur-pembelian/foto-nota.tsx:74` | Hanya-lihat atau pemilih. X dan Escape. |
 | `apps/web/app/central-kitchen/faktur-pembelian/pengambilan.tsx:334` | Hanya-lihat atau pemilih. X dan Escape. |
 | `apps/web/app/central-kitchen/inventori-stok/kolom.tsx:45` | Popover. Escape dan pemicu tetap menjadi kontrol penutupan. |
-| `apps/web/app/central-kitchen/log-produksi/form-log.tsx:651` | Konfirmasi. X, pilihan aman, dan Escape. |
+| `apps/web/app/central-kitchen/log-produksi/form-log.tsx:651` | Konfirmasi. X, pilihan aman, dan Escape. X disembunyikan saat proses berjalan. |
 | `apps/web/app/central-kitchen/penjualan-ke-outlet/page.tsx:72` | Formulir atau keputusan. Atur Barang. X, aksi kaki, dan Escape. |
 | `apps/web/app/central-kitchen/penjualan-ke-outlet/page.tsx:477` | Konfirmasi. X, pilihan aman, dan Escape. |
 | `apps/web/app/central-kitchen/purchase-order/isian-pembelian.tsx:726` | Formulir atau keputusan. X, aksi kaki, dan Escape. |
@@ -122,7 +126,7 @@ Pola kepala, isi bergulir, dan kaki Sudah diambil mengikuti dialog keputusan Pen
 | `apps/web/app/head-office/freelance/page.tsx:111` | Formulir atau keputusan. Isi jam pulang manual. X, aksi kaki, dan Escape. Tahan X selama proses. |
 | `apps/web/app/head-office/jadwal/dialog-pola.tsx:29` | Formulir atau keputusan. Pakai pola contoh. X, aksi kaki, dan Escape. |
 | `apps/web/app/head-office/jadwal/riwayat.tsx:182` | Hanya-lihat atau pemilih. X dan Escape. |
-| `apps/web/app/head-office/jadwal/riwayat.tsx:195` | Konfirmasi. X, pilihan aman, dan Escape. |
+| `apps/web/app/head-office/jadwal/riwayat.tsx:195` | Konfirmasi. X, pilihan aman, dan Escape. X disembunyikan saat proses berjalan. |
 | `apps/web/app/head-office/jadwal/tabel-pola.tsx:44` | Popover. Escape dan pemicu tetap menjadi kontrol penutupan. |
 | `apps/web/app/head-office/jadwal/tambah-orang.tsx:44` | Formulir atau keputusan. X, aksi kaki, dan Escape. |
 | `apps/web/app/head-office/laporan-checkpoint/dialog.tsx:28` | Komponen popup. X, fokus awal, dan fokus kembali melalui komponen. Tahan X selama proses. |

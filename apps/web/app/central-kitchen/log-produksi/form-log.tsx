@@ -648,7 +648,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
     <DialogVoid sibuk={sibuk} open={dialog === "void"} nama="Log Produksi" deskripsi="Log tetap terlihat dengan status Void."
       alasan={alasan} isiAlasan={setAlasan} tutup={() => setDialog(undefined)} konfirmasi={konfirmasi} labelAksi="Void Log" />
     <AlertDialog open={!!dialog && dialog !== "void"} onOpenChange={(open) => { if (!open && !sibuk) setDialog(undefined); }}>
-      <AlertDialogContent>
+      <AlertDialogContent showCloseButton={!sibuk}>
         <AlertDialogTitle>{dialog === "selesai" ? "Selesaikan Log " + log?.nomor + "?" :
           dialog === "packing" ? "Simpan packing?" : "Simpan hasil masak?"}</AlertDialogTitle>
         <AlertDialogDescription>{dialog === "selesai" ? (subProduk ? "Hasil layak " + qty(hasilLayak) + " tercatat sebagai stok Sub Produk. Setelah selesai, hasil masak tidak bisa dikoreksi."

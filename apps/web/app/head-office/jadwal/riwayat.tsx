@@ -192,7 +192,7 @@ export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, 
       </DialogContent>
     </Dialog>}
     {batal && <AlertDialog open onOpenChange={(buka) => { if (!buka && !sibuk) aturBatal(undefined); }}>
-      <AlertDialogContent className="max-h-[85dvh] overflow-y-auto"
+      <AlertDialogContent showCloseButton={!sibuk} className="max-h-[85dvh] overflow-y-auto"
         onOpenAutoFocus={(event) => { event.preventDefault(); kembaliDialog.current?.focus(); }}
         onCloseAutoFocus={(event) => { event.preventDefault(); batal.pemicu?.focus(); }}>
         <AlertDialogHeader className="text-left">

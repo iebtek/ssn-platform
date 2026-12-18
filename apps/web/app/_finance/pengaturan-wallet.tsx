@@ -118,7 +118,7 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
           utama={<TombolAksi utama aksi="simpan" type="submit" disabled={sibuk}>Simpan</TombolAksi>} />
     </form>
     <AlertDialog open={konfirmasiPutus} onOpenChange={(buka) => { if (!sibuk) aturKonfirmasiPutus(buka); }}>
-      <AlertDialogContent>
+      <AlertDialogContent showCloseButton={!sibuk}>
         <AlertDialogHeader>
           <AlertDialogTitle>Putuskan sambungan Wallet?</AlertDialogTitle>
           <AlertDialogDescription>Pembayaran tetap bisa disimpan. Kiriman tertahan dikirim setelah Wallet tersambung kembali.</AlertDialogDescription>
