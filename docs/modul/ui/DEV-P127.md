@@ -41,3 +41,7 @@ Pakai contoh tabel Supplier, Stepper Absenkan teman, KembaliInduk dan AksiBaris.
 ## BUG-74 · Data yang dikirim saat mencari freelance
 
 Migrasi `20261222000002_p127_batasi_data_absen_freelance.sql` melanjutkan `20261222000001`. Pencarian Outlet dipanggil dari `outlet/freelance/data.ts` dan tipe turunan aplikasi sekarang hanya memuat data registrasi dan aksi. Definisi RPC generik di paket DB tetap memakai JSON. Pencarian menjaga penjaga akses yang sama. Crew mendapat tujuh kunci. Owner tetap punya data lengkap sesuai keputusan PM. Head Office memakai fungsi terpisah `hrd_baca_shift_freelance` melalui `head-office/freelance/data.ts`. Respons hasil pencatatan milik pelaku sendiri tetap dipakai untuk layar Freelance tercatat. Tidak ada perubahan RLS.
+
+## BUG-75 · Kartu pilihan dan segmen
+
+Perizinan baru menguji tiga kartu. Banding mempertahankan dua jenis sesuai keputusan PM dan menampilkan pilihan yang sah untuk tanggal itu. Kartu terkunci tetap terbaca. Segmen kecil memakai rel dan centang dari komponen bersama. Bentuk ini dipakai pada Absen pulang cepat, Berlaku untuk Dokumen, Pengambilan Faktur Pembelian, Termin Supplier, Alasan Ambil barang, dialog pola Jadwal, Laporan Checkpoint (Koreksi dan Barang lengkap), Pelaksana Maintenance, Voucher Seblak Berkah, Jenis Tunjangan, serta Alasan Perizinan.
