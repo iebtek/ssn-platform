@@ -388,10 +388,25 @@ test("P123 · alasan Pulang cepat di Absen dan pintasan Beranda", async ({ brows
           const kanvas = document.createElement("canvas");
           kanvas.width = 320;
           kanvas.height = 480;
-          const stream = kanvas.captureStream(8);
           const gambar = kanvas.getContext("2d")!;
           gambar.fillStyle = "#666";
-          gambar.fillRect(0, 0, 320, 480);
+          gambar.fillRect(0, 0, kanvas.width, kanvas.height);
+          const stream = kanvas.captureStream(8);
+          const [track] = stream.getVideoTracks();
+          let frame = 0;
+          let posisi = 0;
+          // WebKit di CI perlu bingkai baru sampai video memicu onPlaying.
+          function lukis() {
+            gambar.fillStyle = "#666";
+            gambar.fillRect(0, 0, kanvas.width, kanvas.height);
+            gambar.fillStyle = "#888";
+            gambar.fillRect(posisi, 0, 32, 32);
+            posisi = (posisi + 4) % (kanvas.width - 32);
+            frame = requestAnimationFrame(lukis);
+          }
+          const stop = track.stop.bind(track);
+          track.stop = () => { cancelAnimationFrame(frame); stop(); };
+          lukis();
           return stream;
         },
       } });
@@ -405,10 +420,15 @@ test("P123 · alasan Pulang cepat di Absen dan pintasan Beranda", async ({ brows
     });
     for (const [alamat, bukti] of [["/outlet/absen/", "absen-pulang-cepat"], ["/outlet/", "beranda-pulang-cepat"]]) {
       await page.goto(alamat);
-      await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
-      const kamera = page.getByRole("dialog");
-      await kamera.getByRole("button", { name: "Potret", exact: true }).click();
-      await kamera.getByRole("button", { name: "Pakai foto", exact: true }).click();
+      await test.step("Ambil foto dari " + alamat, async () => {
+        await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
+        const kamera = page.getByRole("dialog", { name: "Absen pulang", exact: true });
+        const potret = kamera.getByRole("button", { name: "Potret", exact: true });
+        await expect(potret).toBeEnabled();
+        await potret.click();
+        await expect(kamera.getByRole("img", { name: "Pratinjau selfie" })).toBeVisible();
+        await kamera.getByRole("button", { name: "Pakai foto", exact: true }).click();
+      });
       const grup = page.getByRole("radiogroup", { name: "Jenis alasan pulang cepat" });
       const izin = grup.getByRole("radio", { name: "Izin", exact: true });
       const sakit = grup.getByRole("radio", { name: "Sakit", exact: true });

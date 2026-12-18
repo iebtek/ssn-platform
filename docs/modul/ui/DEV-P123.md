@@ -12,6 +12,10 @@ Hub mendokumentasikan ToggleGroup dan memperlihatkan tema terang dan gelap. Bagi
 
 Pada giliran awal progres sempat ditulis ke `/tmp/ssn-pantau/C1.json`. Progres P123 kini tercatat di C#6. Semua penulisan repo untuk P123 dibatasi ke worktree `.worktrees/p8`. Pemeriksaan baca saja menemukan perubahan DEV/QA P112 di worktree `.worktrees/p6`. Berkas itu milik pekerjaan P112 dan sesi P123 tidak menulisnya.
 
+## Perbaikan fixture kamera setelah CI
+
+Laporan WebKit percobaan pertama menunjukkan tombol Potret masih nonaktif dan kamera masih menunggu pada kedua percobaan. Fixture P123 semula menggambar sekali. Kini kanvas kamera menerbitkan bingkai yang berubah sampai aliran dihentikan. Tes menunggu tombol Potret aktif dan pratinjau selfie terlihat sebelum memakai foto, lalu tetap memeriksa warna pilihan Pulang cepat di Absen dan Beranda. Pola bingkai berulang mengikuti fixture P46. Kode aplikasi tidak berubah.
+
 ## Sisa untuk PM
 
 Langkah uji Faktur pada brief menyebut dua mode untuk Faktur yang merujuk tugas PO. Pada baseline, server memberi hasil baca untuk rujukan tersebut dan aksi jadwal ulang tetap di PO. Faktur lama dengan pengambilan miliknya sendiri memakai pemilih tanggal Manual saja. Rujukan perilaku ada di `20261221009108_hrd_hak_bukti_pengambilan.sql` dan `faktur-pembelian/pengambilan.tsx`. PM perlu menyelaraskan langkah uji Owner dengan kondisi ini. Uji HP asli dijalankan Owner.
