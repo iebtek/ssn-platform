@@ -153,6 +153,10 @@ Konfirmasi Putuskan Wallet, simpan atau selesaikan Log Produksi, dan Batalkan re
 | `packages/ui/src/components/command.tsx:47` | Pencarian perintah. X pada pencarian menu, dengan fokus awal di isian. |
 | `packages/ui/src/components/sidebar.tsx:194` | Lembar navigasi HP. X 36 px berlabel Tutup menu dan Escape. |
 
+## Tindak lanjut CI 50263016804
+
+Tes lama diperbarui untuk memeriksa ikon bantuan Wallet, pilihan awal Freelance, dan X pada konfirmasi Hapus. Layar pilihan Freelance kembali menonaktifkan pendaftaran sampai daftar berhasil dimuat dan menampilkan galat bila pencarian ditolak. Penjaga rute dan izin server tetap mengikuti keputusan PM.
+
 ## Sisa untuk PM
 
 Tinjau bukti QA, jalankan CI pada SHA akhir, dan lanjutkan peninjauan kedua aplikasi dan database sesuai urutan integrasi Staging.

@@ -58,8 +58,10 @@ for (const peran of ["owner", "manager", "hrd"] as const) {
       }
       await page.goto("/outlet/freelance/");
       if (peran === "owner") {
-        await expect(page.getByRole("table", { name: "Freelance" })).toBeVisible();
-        await expect(page.getByRole("button", { name: "Daftar freelance baru" }).first()).toBeEnabled();
+        await expect(page.getByRole("heading", { name: "Absen freelance", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Belum pernah terdaftar", exact: true })).toBeEnabled();
+        await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
+        await expect(page.getByRole("table", { name: "Freelance", exact: true })).toBeVisible();
       } else {
         await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
         await page.goto("/head-office/freelance/");
@@ -146,7 +148,9 @@ for (const outlet of ["HO", "nonaktif"] as const) {
       await page.goto("/outlet/freelance/");
       expect((await dicek).status()).toBe(403);
       await expect(page.getByRole("alert").filter({ hasText: "Daftar freelance belum berhasil dimuat." })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Daftar freelance baru", exact: true })).toBeDisabled();
+      await expect(page.getByRole("button", { name: "Belum pernah terdaftar", exact: true })).toBeDisabled();
+      await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "Daftar freelance belum berhasil dimuat." })).toBeVisible();
     } finally {
       await page.context().close();
       sqlP91("delete from hrd.karyawan where id=(select d->>'kode' from fixture)", { kode });

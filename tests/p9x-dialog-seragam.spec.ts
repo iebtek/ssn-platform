@@ -129,7 +129,9 @@ test("P9x · Hapus tertolak karena stok dan membuka detail bahan yang tepat", as
   await expect(dialog).toContainText(nama + " tidak bisa dihapus karena masih dipakai:");
   await expect(dialog.getByRole("listitem")).toContainText(/Stok masih 1 Galon/i);
   await expect(hapus).toHaveCount(0);
-  await expect(dialog.getByRole("button")).toHaveText("Batal");
+  await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button")).toHaveCount(2);
   const stok = dialog.getByRole("link", { name: "Lihat Detail Stok" });
   await expect(stok).toHaveAttribute("href", ck + "inventori-stok/?stok=" + item_id);
   await gambar(page, info, "hapus-ditolak");
@@ -159,7 +161,9 @@ test("P9x · Hapus supplier tertolak dengan tautan PO dan Faktur draf", async ({
   const fakturDraf = dialog.getByRole("listitem").filter({ hasText: "Faktur Draf " + faktur.nomor });
   await expect(poDraf.getByRole("link", { name: "Buka PO" })).toHaveAttribute("href", ck + "purchase-order/?id=" + po.id);
   await expect(fakturDraf.getByRole("link", { name: "Buka Faktur" })).toHaveAttribute("href", ck + "faktur-pembelian/?id=" + faktur.id);
-  await expect(dialog.getByRole("button")).toHaveText("Batal");
+  await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button")).toHaveCount(2);
 });
 
 test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum dimasak", async ({ page }, info) => {
@@ -202,5 +206,7 @@ test("P9x · Acuan Produksi yang sudah dipakai bisa dinonaktifkan sekali", async
   await klikAksiBilah(page, "Hapus");
   await dialog.getByRole("button", { name: "Hapus produk", exact: true }).click();
   await expect(dialog).toContainText("Produk sudah nonaktif.");
-  await expect(dialog.getByRole("button")).toHaveText(["Batal"]);
+  await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
+  await expect(dialog.getByRole("button")).toHaveCount(2);
 });

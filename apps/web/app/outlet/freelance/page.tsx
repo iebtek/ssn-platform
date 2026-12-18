@@ -104,6 +104,7 @@ function DaftarFreelance({ bolehDaftar }: { bolehDaftar: boolean }) {
   if (hasil) return <FreelanceTercatat hasil={hasil} kembali={() => setHasil(undefined)} />;
 
   const halamanAwal = pilihan === "awal";
+  const daftarBaruNonaktif = !muat.data || !!muat.galat;
   const cariTerdaftar = () => {
     setCari("");
     setPage(1);
@@ -125,13 +126,15 @@ function DaftarFreelance({ bolehDaftar }: { bolehDaftar: boolean }) {
         <Info aria-hidden className="size-4 shrink-0" />
         Untuk siapa pun yang tidak ada di daftar nama outlet ini, termasuk Crew outlet lain yang membantu. Dibayar per jam lewat HRD.
       </p>
+      {muat.galat && <GalatMuat galat={muat.galat} coba={muat.muat} ulangGalatBiasa />}
       <div className="grid gap-3 sm:grid-cols-2">
         <KartuNavigasi judul="Sudah pernah terdaftar" keterangan="Cari nama di daftar freelance." ikon={Search} onClick={cariTerdaftar} />
-        {bolehDaftar && <KartuNavigasi judul="Belum pernah terdaftar" keterangan="Isi biodata baru, cukup sekali." ikon={Plus} sekunder onClick={() => setPilihan("baru")} />}
+        {bolehDaftar && <KartuNavigasi judul="Belum pernah terdaftar" keterangan="Isi biodata baru, cukup sekali." ikon={Plus}
+          sekunder disabled={daftarBaruNonaktif} onClick={() => setPilihan("baru")} />}
       </div>
     </> : <TabelCK judul="Freelance" kolom={["Nama", "Outlet terdaftar", "Tanggal daftar"]}
       kosong={{ judul: "Belum ada freelance", catatan: "Daftarkan freelance yang bekerja di Outlet ini.",
-        aksi: bolehDaftar ? <TombolAksi aksi="tambah" onClick={() => setPilihan("baru")}>Belum pernah terdaftar</TombolAksi> : undefined,
+        aksi: bolehDaftar ? <TombolAksi aksi="tambah" disabled={daftarBaruNonaktif} onClick={() => setPilihan("baru")}>Belum pernah terdaftar</TombolAksi> : undefined,
         reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}
       rows={rows} aksi page={page} setPage={setPage} memuat={!muat.data && !muat.galat}
       menyegarkan={!!muat.data && muat.menyegarkan}
