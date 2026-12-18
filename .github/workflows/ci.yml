@@ -302,7 +302,9 @@ jobs:
     outputs:
       web: ${{ steps.scope.outputs.web }}
     # Profil laptop pernah tersisa saat kedua Chromium berbagi batas 35 menit.
-    timeout-minutes: 24
+    # Run sukses 16-22 menit. P122 dibatalkan pada menit ke-24,5.
+    # Beri ruang bagi suite Chromium yang bertambah.
+    timeout-minutes: 40
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
       PW_CI_PART: chromium-1280
