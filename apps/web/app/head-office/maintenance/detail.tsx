@@ -107,8 +107,7 @@ function Validasi({ r, aturan, selesai, kembali, riwayat }: {
               <div className="grid gap-2"><span id="pelaksana-maintenance">Pelaksana</span>
                 <ToggleGroup type="single" variant="outline" aria-labelledby="pelaksana-maintenance" value={pelaksana}
                   onValueChange={(v) => { if (v) setPelaksana(v as PelaksanaMaintenance); }} disabled={sibuk}>
-                  {pelaksanaMaintenance.map((v) => <ToggleGroupItem key={v} value={v}
-                    className="data-[state=on]:bg-foreground data-[state=on]:text-background">{v}</ToggleGroupItem>)}
+                  {pelaksanaMaintenance.map((v) => <ToggleGroupItem key={v} value={v}>{v}</ToggleGroupItem>)}
                 </ToggleGroup>
               </div>
               <div className="grid gap-2"><label htmlFor="tanggal-maintenance">Jatuh tempo SLA</label>
