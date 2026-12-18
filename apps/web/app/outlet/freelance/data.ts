@@ -10,9 +10,6 @@ export type FreelanceTerdaftar = {
   outlet_daftar: string;
   tanggal_daftar: string;
   shift_id: string | null;
-  status: StatusFreelance | null;
-  masuk: string | null;
-  pulang: string | null;
   aksi: JenisAbsen | null;
 };
 

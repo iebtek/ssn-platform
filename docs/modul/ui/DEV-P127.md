@@ -37,3 +37,7 @@ PilihTanggal dan kalender bersama menerima batas atas opsional. Form Kompensasi 
 ## BUG-73 · Absen freelance di Outlet
 
 Pakai contoh tabel Supplier, Stepper Absenkan teman, KembaliInduk dan AksiBaris. Pola navigasi lebar dan pasangan kartu mengikuti persetujuan konsep A. Gaya teks aksi laptop aktif hanya di daftar Freelance. Pendaftaran nama ganda menerjemahkan galat server ke galat isian dan membuka daftar dengan nama terisi. Deduplikasi nomor, selfie dan antrean tetap melalui alur yang sama. Penjaga rute, peran dan fungsi yang memberi izin tidak diubah, sesuai jawaban PM.
+
+## BUG-74 · Data yang dikirim saat mencari freelance
+
+Migrasi `20261222000002_p127_batasi_data_absen_freelance.sql` melanjutkan `20261222000001`. Pencarian Outlet dipanggil dari `outlet/freelance/data.ts` dan tipe turunan aplikasi sekarang hanya memuat data registrasi dan aksi. Definisi RPC generik di paket DB tetap memakai JSON. Pencarian menjaga penjaga akses yang sama. Crew mendapat tujuh kunci. Owner tetap punya data lengkap sesuai keputusan PM. Head Office memakai fungsi terpisah `hrd_baca_shift_freelance` melalui `head-office/freelance/data.ts`. Respons hasil pencatatan milik pelaku sendiri tetap dipakai untuk layar Freelance tercatat. Tidak ada perubahan RLS.
