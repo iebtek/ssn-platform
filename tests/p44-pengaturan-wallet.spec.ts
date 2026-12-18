@@ -300,6 +300,7 @@ test("P102 · percobaan ulang kategori hanya menyimpan transfer setelah gagal se
     await bukaKategori(page, jenis);
     await cari.fill(kata);
     const kategori = page.getByRole("combobox", { name: nama, exact: true });
+    await expect(page.getByRole("row").filter({ has: kategori }).getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
     await kategori.click();
     await expect(kategori).toHaveAttribute("aria-controls", /.+/);
     const id = await kategori.getAttribute("aria-controls");
@@ -318,8 +319,38 @@ test("P102 · percobaan ulang kategori hanya menyimpan transfer setelah gagal se
   const transfer = { tab: "transfer", perubahan: { kompensasi: "kat-uji" } };
   expect(tersimpan).toEqual([{ tab: "supplier", perubahan: { "supplier-uji": "kat-uji" } }, transfer, transfer]);
   await page.reload();
-  await page.getByRole("tab", { name: "Kategori", exact: true }).click();
-  await expect(page.getByText("Tidak ada di Wallet", { exact: true })).toHaveCount(0);
+  for (const jenis of ["Supplier", "Karyawan"] as const) {
+    await bukaKategori(page, jenis);
+    await expect(page.getByRole("table", { name: "Kategori Wallet" }).getByText("Tidak ada di Wallet", { exact: true })).toHaveCount(0);
+  }
+});
+
+test("P102 · Sambungan menolak pengiriman kedua saat permintaan pertama ditahan", async ({ page }) => {
+  const { tersimpan } = await fixture(page);
+  const tahan = Promise.withResolvers<void>();
+  const mulai = Promise.withResolvers<void>();
+  await page.route("**/rpc/hrd_m2_wallet_simpan", async (r) => {
+    mulai.resolve();
+    await tahan.promise;
+    await r.fallback();
+  }, { times: 1 });
+  await page.goto(pengaturan);
+  const form = page.getByRole("form", { name: "Sambungan" });
+  const token = form.getByLabel("Token Wallet", { exact: true });
+  const simpan = form.getByRole("button", { name: "Simpan", exact: true });
+  await token.fill("nilai-uji-sintetis");
+  try {
+    await simpan.click();
+    await mulai.promise;
+    await expect(simpan).toBeDisabled();
+    await expect(token).toBeDisabled();
+    await form.evaluate((el: HTMLFormElement) => el.requestSubmit());
+    expect(tersimpan).toHaveLength(0);
+  } finally {
+    tahan.resolve();
+  }
+  await expect(page.getByText("Token Wallet tersimpan.", { exact: true })).toHaveCount(1);
+  expect(tersimpan).toEqual([{ aksi: "sambungan", token: "nilai-uji-sintetis" }]);
 });
 
 test("P102 · tiga keadaan sambungan dan dialog Putuskan", async ({ page }, info) => {

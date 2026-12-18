@@ -1,0 +1,201 @@
+import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
+import { storagePeran } from "./local-auth.mjs";
+
+test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+const pilihan = { id: "p120-kategori", nama: "Kategori uji", kategori_nama: "Kategori uji" };
+const supplier = (i: number) => "Pemasok uji " + String(i).padStart(3, "0");
+const akun = (i: number) => "Akun uji " + String(i).padStart(2, "0");
+const simpanWallet = "**/rpc/hrd_m2_wallet_simpan";
+const simpanKategori = "**/rpc/fin_simpan_kategori_wallet";
+
+async function fixture(page: Page) {
+  const tersimpan: unknown[] = [];
+  const rekam = (pola: string) => page.route(pola, (r) => {
+    tersimpan.push(r.request().postDataJSON().data);
+    return r.fulfill({ status: 204 });
+  });
+  await Promise.all([
+    rekam(simpanWallet),
+    rekam(simpanKategori),
+    page.route("**/rpc/fin_pengaturan_wallet", (r) => r.fulfill({ json: {
+      status: "tersambung", ada_token: true, terputus_pada: null,
+      akun: Array.from({ length: 48 }, (_, i) => ({ id: "a" + i, nama: akun(i), diizinkan: false })),
+    } })),
+    page.route("**/rpc/fin_ringkasan_wallet", (r) => r.fulfill({ json: { menunggu: 0 } })),
+    page.route("**/rpc/hrd_m2_wallet_pengaturan", (r) => r.fulfill({ json:
+      ["00", "01", "02", "03", "04", "05", "HO"].map((outlet) => ({ outlet, nama: "Outlet uji " + outlet, akun: null })),
+    })),
+    page.route("**/rpc/fin_kategori_wallet_pengaturan", (r) => r.fulfill({ json: {
+      pilihan: [pilihan],
+      supplier: Array.from({ length: 117 }, (_, i) => ({
+        id: "s" + (i + 1), nama: supplier(i + 1), kategori_id: null, kategori_nama: "Kategori lama uji",
+      })),
+      transfer: ["gaji", "freelance", "seblak_berkah", "kompensasi"].map((jenis) => ({
+        jenis, kategori_id: null, kategori_nama: "Kategori lama uji",
+      })),
+    } })),
+  ]);
+  return tersimpan;
+}
+
+function ukur(tombol: Locator) {
+  return tombol.evaluate((el) => {
+    const bilah = el.closest("[data-bilah-aksi]")!;
+    const kartu = bilah.closest("[data-slot=card]")!;
+    const kotak = el.getBoundingClientRect();
+    const batas = { kiri: 0, atas: 0, kanan: document.documentElement.clientWidth, bawah: innerHeight };
+    const wadah = [];
+    for (let induk = el.parentElement; induk; induk = induk.parentElement) {
+      const gaya = getComputedStyle(induk);
+      const x = /^(auto|scroll|hidden|clip|overlay)$/.test(gaya.overflowX);
+      const y = /^(auto|scroll|hidden|clip|overlay)$/.test(gaya.overflowY);
+      if (!x && !y) continue;
+      const r = induk.getBoundingClientRect();
+      const kiri = r.left + induk.clientLeft;
+      const atas = r.top + induk.clientTop;
+      const kanan = kiri + induk.clientWidth;
+      const bawah = atas + induk.clientHeight;
+      wadah.push({ kiri, atas, kanan, bawah, gulir: induk.scrollTop });
+      if (x) { batas.kiri = Math.max(batas.kiri, kiri); batas.kanan = Math.min(batas.kanan, kanan); }
+      if (y) { batas.atas = Math.max(batas.atas, atas); batas.bawah = Math.min(batas.bawah, bawah); }
+    }
+    const potong = Math.max(0, batas.kiri - kotak.left, kotak.right - batas.kanan, batas.atas - kotak.top, kotak.bottom - batas.bawah);
+    const titik = { x: (kotak.left + kotak.right) / 2, y: (kotak.top + kotak.bottom) / 2 };
+    const bisaDiklik = [
+      [titik.x, titik.y], [kotak.left + 8, kotak.top + 8], [kotak.right - 8, kotak.top + 8],
+      [kotak.left + 8, kotak.bottom - 8], [kotak.right - 8, kotak.bottom - 8],
+    ].every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+    return { kotak: kotak.toJSON(), batas, wadah, potong, titik, bisaDiklik, posisi: getComputedStyle(bilah).position,
+      jarakKartu: kartu.getBoundingClientRect().bottom - bilah.getBoundingClientRect().bottom };
+  });
+}
+
+async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGulir: boolean) {
+  const tombol = page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true });
+  await expect(tombol).toHaveCount(1);
+  const ambil = async (saat: string) => {
+    const hasil = await ukur(tombol);
+    await info.attach(tahap + "-" + saat, { body: JSON.stringify(hasil, null, 2), contentType: "application/json" });
+    expect(hasil.posisi).toBe("static");
+    expect(hasil.jarakKartu).toBeGreaterThanOrEqual(0);
+    expect(hasil.jarakKartu).toBeLessThanOrEqual(25);
+    return hasil;
+  };
+  const awal = await ambil("awal");
+  if (wajibGulir) expect(awal.potong, tahap).toBeGreaterThan(1);
+  if (awal.potong > 0.5) {
+    // Gulir wadah halaman yang memotong kartu. Tabel memiliki wadah gulir sendiri.
+    await tombol.evaluate((el) => {
+      const kartu = el.closest("[data-slot=card]")!;
+      for (let wadah = kartu.parentElement; wadah; wadah = wadah.parentElement) {
+        if (/^(auto|scroll)$/.test(getComputedStyle(wadah).overflowY) && wadah.scrollHeight > wadah.clientHeight) {
+          wadah.scrollBy({ top: wadah.scrollHeight, behavior: "instant" });
+        }
+      }
+      window.scrollBy({ top: document.documentElement.scrollHeight, behavior: "instant" });
+    });
+  }
+  const akhir = await ambil("setelah-gulir");
+  if (wajibGulir) expect(akhir.wadah.some((w, i) => w.gulir > awal.wadah[i]?.gulir)).toBe(true);
+  expect(akhir.potong, tahap + " " + JSON.stringify(akhir)).toBeLessThanOrEqual(0.5);
+  if (await tombol.isEnabled()) expect(akhir.bisaDiklik).toBe(true);
+  return { tombol, akhir, ambil };
+}
+
+async function klikSimpan(page: Page, info: TestInfo, tahap: string, tersimpan: unknown[], jumlah: number) {
+  const { tombol, akhir, ambil } = await ukurDanGulir(page, info, tahap, true);
+  await expect(tombol).toBeEnabled();
+  await page.mouse.click(akhir.titik.x, akhir.titik.y);
+  await expect.poll(() => tersimpan.length).toBe(jumlah);
+  await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
+  await expect(tombol).toBeDisabled();
+  await ambil("sesudah-klik");
+  await ukurDanGulir(page, info, tahap + "-sesudah-klik", false);
+}
+
+async function aturViewport(page: Page, tinggiLaptop = 720, tinggiHP = 800) {
+  const width = page.viewportSize()!.width;
+  await page.setViewportSize({ width, height: width === 360 ? tinggiHP : tinggiLaptop });
+}
+
+async function gulirKeAtas(tombol: Locator) {
+  await tombol.evaluate((el) => {
+    for (let wadah = el.parentElement; wadah; wadah = wadah.parentElement) {
+      if (/^(auto|scroll)$/.test(getComputedStyle(wadah).overflowY)) wadah.scrollTop = 0;
+    }
+  });
+}
+
+const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
+
+test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", async ({ page }, info) => {
+  await aturViewport(page, 400, 520);
+  const tersimpan = await fixture(page);
+  await page.goto("/head-office/pengaturan-wallet/");
+  await expect(tab(page, "Sambungan")).toHaveAttribute("aria-selected", "true");
+  const token = page.getByLabel("Token Wallet", { exact: true });
+  await expect(token).toHaveValue("");
+  await token.evaluate((el: HTMLInputElement) => { el.value = "nilai-uji-sintetis"; });
+  const { akhir, ambil } = await ukurDanGulir(page, info, "sambungan", true);
+  const sebelum = await ambil("sebelum-klik");
+  expect(sebelum.potong).toBeLessThanOrEqual(0.5);
+  expect(sebelum.bisaDiklik).toBe(true);
+  expect(sebelum.titik).toEqual(akhir.titik);
+  await page.mouse.click(sebelum.titik.x, sebelum.titik.y);
+  await expect.poll(() => tersimpan.length).toBe(1);
+  await expect(page.getByText("Token Wallet tersimpan.", { exact: true })).toBeVisible();
+  await ukurDanGulir(page, info, "sambungan-sesudah-klik", false);
+});
+
+test("Akun Supplier dan Karyawan menyimpan dari bilah dasar kartu", async ({ page }, info) => {
+  await aturViewport(page, 480, 600);
+  const tersimpan = await fixture(page);
+  await page.goto("/head-office/pengaturan-wallet/");
+  await tab(page, "Akun").click();
+  await tab(page, "Pembayaran Supplier").click();
+  await page.getByRole("switch", { name: akun(0), exact: true }).click();
+  await klikSimpan(page, info, "akun-supplier", tersimpan, 1);
+  expect(tersimpan[0]).toEqual({ aksi: "simpan", akun: ["a0"] });
+  await tab(page, "Pembayaran Karyawan").click();
+  await page.getByRole("combobox", { name: "Wallet outlet 00" }).click();
+  await page.getByRole("option", { name: akun(1), exact: true }).click();
+  await klikSimpan(page, info, "akun-karyawan", tersimpan, 2);
+  expect(tersimpan[1]).toMatchObject({ aksi: "outlet", outlet: { "00": "a1" } });
+});
+
+test("Kategori menyimpan dari bilah setelah ganti ukuran dan dari halaman Supplier terakhir", async ({ page }, info) => {
+  await aturViewport(page);
+  const tersimpan = await fixture(page);
+  await page.goto("/head-office/pengaturan-wallet/");
+  await tab(page, "Kategori").click();
+  const tabel = page.getByRole("table", { name: "Kategori Wallet" });
+  const nav = page.getByRole("navigation", { name: "Pagination tabel" });
+  const ukuran = nav.getByRole("combobox", { name: "Baris per halaman" });
+  await expect(nav.getByText("1 dari 5", { exact: true })).toBeVisible();
+  await ukurDanGulir(page, info, "kategori-25", true);
+  await ukuran.click();
+  await page.getByRole("option", { name: "50", exact: true }).click();
+  await expect(nav.getByText("1 dari 3", { exact: true })).toBeVisible();
+  await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
+  await ukurDanGulir(page, info, "kategori-50", true);
+  await nav.getByRole("button", { name: "Halaman terakhir" }).click();
+  await expect(nav.getByText("3 dari 3", { exact: true })).toBeVisible();
+  await expect(tabel.getByRole("cell", { name: supplier(117), exact: true })).toBeVisible();
+  const baris = tabel.getByRole("row", { name: new RegExp(supplier(101)) });
+  await expect(baris.getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
+  await baris.getByRole("combobox").click();
+  await page.getByRole("option", { name: pilihan.nama, exact: true }).click();
+  await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
+  await klikSimpan(page, info, "kategori-supplier-halaman-terakhir", tersimpan, 1);
+  expect(tersimpan[0]).toEqual({ tab: "supplier", perubahan: { s101: pilihan.id } });
+  await aturViewport(page, 420, 520);
+  await tab(page, "Karyawan").click();
+  const kompensasi = tabel.getByRole("row", { name: /Kompensasi/ });
+  await expect(kompensasi.getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
+  await kompensasi.getByRole("combobox").click();
+  await page.getByRole("option", { name: pilihan.nama, exact: true }).click();
+  await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
+  await klikSimpan(page, info, "kategori-karyawan", tersimpan, 2);
+  expect(tersimpan[1]).toEqual({ tab: "transfer", perubahan: { kompensasi: pilihan.id } });
+});
