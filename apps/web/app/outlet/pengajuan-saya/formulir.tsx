@@ -138,7 +138,7 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKo
             {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
           </fieldset>}
           {rujukan && <p className="text-sm">Pengaju · {formatNamaOrang(data.nama)}</p>}
-          <Isian label="Tanggal"><PilihTanggal nilai={tanggal} disabled={!!rujukan} ubah={(nilai) => {
+          <Isian label="Tanggal"><PilihTanggal nilai={tanggal} maks={jenis === "kompensasi" ? data.hari_ini : undefined} disabled={!!rujukan} ubah={(nilai) => {
             setTanggal(nilai);
             if (banding) { setPilihanBanding(undefined); setGalat(""); }
           }} /></Isian>

@@ -7,3 +7,29 @@ Pembayaran karyawan mengikuti Pembayaran Supplier dan menggunakan `BantuanSambun
 ## BUG-72 · Jam kerja hari ini
 
 Kartu Jam kerja memakai pola kepala dan kartu tanpa tab dari `KartuRingkasHariIni` dan memakai opsi tata letak yang menempatkan aksi di samping seluruh isi. Opsi dipakai pada Beranda Crew dan Absen melalui komponen Absen yang sama. Pemakai dengan susunan bawaan ialah Jatuh tempo Pembayaran Supplier, Laporan Pembayaran, progres onboarding Crew dan HO, pemeriksaan Faktur Pembelian, Log Produksi, Purchase Order, Stok Opname, Checkpoint, Laporan Checkpoint, Analisa Jadwal, Maintenance dan Tugas Maintenance.
+
+## BUG-76 · Batas tanggal Kompensasi
+
+PilihTanggal dan kalender bersama menerima batas atas opsional. Form Kompensasi memakai hari_ini dari server. P122 mengatur akses pengajuan untuk karyawan aktif tertaut, termasuk Owner. Validasi server tetap berlaku.
+
+### Inventaris pemakai PilihTanggal
+
+- `apps/web/app/central-kitchen/_bersama/dokumen.tsx`
+- `apps/web/app/central-kitchen/_bersama/pilih-tanggal.tsx`
+- `apps/web/app/central-kitchen/faktur-pembelian/pengambilan.tsx`
+- `apps/web/app/central-kitchen/log-produksi/form-log.tsx`
+- `apps/web/app/central-kitchen/penjualan-ke-outlet/page.tsx`
+- `apps/web/app/central-kitchen/purchase-order/isian-pembelian.tsx`
+- `apps/web/app/central-kitchen/rencana-produksi/form-rencana.tsx`
+- `apps/web/app/central-kitchen/stok-opname/isian-stok.tsx`
+- `apps/web/app/head-office/atur-rute/layar.tsx`
+- `apps/web/app/head-office/broadcast/page.tsx`
+- `apps/web/app/head-office/data-karyawan/isian.tsx`
+- `apps/web/app/head-office/freelance/page.tsx`
+- `apps/web/app/head-office/jadwal/page.tsx`
+- `apps/web/app/head-office/maintenance/detail.tsx`
+- `apps/web/app/head-office/pembayaran-supplier/dialog-bayar.tsx`
+- `apps/web/app/head-office/pengaturan-jadwal/jam-kerja.tsx`
+- `apps/web/app/head-office/pengaturan-jadwal/tanggal-merah.tsx`
+- `apps/web/app/head-office/transfer-karyawan/dialog-unggah.tsx`
+- `apps/web/app/outlet/pengajuan-saya/formulir.tsx`

@@ -54,6 +54,7 @@ export function PemilihKalender({
   satuTanggal = false,
   pilihTahun = false,
   min,
+  maks,
   id,
   disabled,
   classNamePemicu,
@@ -65,6 +66,7 @@ export function PemilihKalender({
   satuTanggal?: boolean;
   pilihTahun?: boolean;
   min?: string;
+  maks?: string;
   id?: string;
   disabled?: boolean;
   classNamePemicu?: string;
@@ -82,6 +84,7 @@ export function PemilihKalender({
     aturTerbuka(buka);
   }
   function terapkan(rentang: Periode) {
+    if (maks && rentang.some((hari) => hari > maks)) return;
     ubah(...rentang);
     aturTerbuka(false);
   }
@@ -113,7 +116,7 @@ export function PemilihKalender({
           {Object.entries(pilihanCepatTanggal(hariIni())).map(([nama, rentang]) => {
             const aktif = draft[0] === rentang[0] && draft[1] === rentang[1];
             return (
-              <Button key={nama} type="button" size="sm" variant="ghost" aria-pressed={aktif}
+              <Button key={nama} type="button" size="sm" variant="ghost" aria-pressed={aktif} disabled={!!maks && rentang[1] > maks}
                 className="shrink-0 justify-start aria-pressed:bg-primary/15"
                 onClick={() => {
                   aturDraft(rentang);
@@ -130,12 +133,12 @@ export function PemilihKalender({
             <ChevronLeft />
           </Button>
           <Button type="button" variant="outline" size="icon" className="absolute top-0 right-0 size-6"
-            aria-label="Bulan berikutnya" onClick={() => aturBulan(bulan(bulanAwal, 1))}>
+            aria-label="Bulan berikutnya" disabled={!!maks && bulanAwal >= bulan(maks, 0)} onClick={() => aturBulan(bulan(bulanAwal, 1))}>
             <ChevronRight />
           </Button>
           <Suspense fallback={<p>Memuat kalender…</p>}>
             {(hp || satuTanggal ? [bulanAwal] : [bulanAwal, bulan(bulanAwal, 1)]).map((m) => (
-              <Kalender key={m} awal={m} rentang={draft} min={min} pilih={(hari) => {
+              <Kalender key={m} awal={m} rentang={draft} min={min} maks={maks} pilih={(hari) => {
                 if (satuTanggal) terapkan([hari, hari]);
                 else if (!draft[0] || draft[1]) aturDraft([hari, ""]);
                 else aturDraft(hari < draft[0] ? [hari, draft[0]] : [draft[0], hari]);
