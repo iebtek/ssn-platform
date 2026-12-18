@@ -80,11 +80,11 @@ test("P21b · daftar, detail, privasi, dan aktifkan kembali", async ({ browser }
     await ambilGambar(peran, page, "peran");
     await tombol(peran, "Batal").click();
     await tombol(page.getByRole("alertdialog", { name: "Buang perubahan?" }), "Buang").click();
-    await tombol(page, "Buka data rahasia").click();
+    await tombol(page, "Tampilkan data sensitif").click();
     await expect(page.getByText(repeatNik(), { exact: true })).toBeVisible();
-    await tombol(page, "Samarkan data rahasia").click();
-    await tombol(page, "Buka data rahasia").click();
-    await expect(page.getByText("Buka data rahasia (2×)", { exact: true })).toBeVisible();
+    await tombol(page, "Samarkan data sensitif").click();
+    await tombol(page, "Tampilkan data sensitif").click();
+    await expect(page.getByText("Buka data sensitif", { exact: true })).toHaveCount(2);
     await tombol(page, "Buka foto KTP").click();
     await expect(page.getByText("Buka foto KTP", { exact: true })).toBeVisible();
     await expect(tombol(page, "Perbesar foto ktp")).toBeVisible();

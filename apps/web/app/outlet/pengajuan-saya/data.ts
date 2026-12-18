@@ -52,8 +52,8 @@ export async function rpcPengajuan<T>(nama: Exclude<RpcM2, "hrd_m2_boleh_foto">,
 export const daftarPengajuan = () => rpcPengajuan<Pengajuan[]>("hrd_m2_daftar");
 export const daftarPengajuanSendiri = () => rpcPengajuan<Pengajuan[]>("hrd_m2_daftar", { lingkup: "sendiri" });
 export const konteksPengajuan = () => rpcPengajuan<Konteks>("hrd_m2_konteks");
-export const bolehKompensasi = (jabatan: string) => jabatan === "SPV" || jabatan === "Wakil SPV";
-
+export const konteksKompensasi = () => rpcPengajuan<KonteksKompensasi>("hrd_m2_konteks", { jenis: "kompensasi" });
+export type KonteksKompensasi = Pick<Konteks, "id" | "nama" | "hari_ini" | "rekan">;
 export function namaRincian(a: Pengajuan) {
   const rincian = rincianPengajuan[a.rincian];
   if (a.sebab) return rincian + (a.sebab === "sakit" ? " · Sakit" : " · Izin pribadi");

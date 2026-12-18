@@ -226,7 +226,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
           }
           const teamOutlet = tim.data === true;
           let bolehKompensasi = false;
-          if (String(peran) === "crew" && teamOutlet) {
+          if (teamOutlet) {
             const kompensasi = await client.rpc("hrd_boleh_ajukan_kompensasi");
             if (!alive) return;
             if (kompensasi.error && (kompensasi.status === 0 || kompensasi.status >= 500)) {

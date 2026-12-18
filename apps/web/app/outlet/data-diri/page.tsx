@@ -10,6 +10,7 @@ import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { hrd, namaOutlet, type Isi, type Karyawan } from "../../head-office/data-karyawan/data";
 import { Bagian, diri, Nilai, rekening } from "../../head-office/data-karyawan/isian";
+import { PanelSensitif } from "../../head-office/data-karyawan/panel-sensitif";
 import { FormPengajuan } from "../../head-office/data-karyawan/form-pengajuan";
 import { useAkses } from "../../masuk/sesi";
 
@@ -21,7 +22,7 @@ const muat = async () => {
   return { data, status };
 };
 
-function DataDiriCrew() {
+function DataDiriTertaut({ crew }: { crew: boolean }) {
   const hasil = useMuatDaftar(muat);
   const [edit, setEdit] = useState(false);
   const data = hasil.data?.data;
@@ -47,9 +48,11 @@ function DataDiriCrew() {
       <p>Alasan: {status.catatan}</p>
     </div></PesanInduk>}
     <div className="grid gap-4 lg:grid-cols-2">
-      <Bagian judul="Data diri"><Nilai daftar={["nama_lengkap","nama_panggilan",...diri]} data={{ ...data, ...data.rahasia }} /></Bagian>
-      <Bagian judul="Rekening"><Nilai daftar={rekening} data={{ ...data, ...data.rahasia }} /></Bagian>
+      <Bagian judul="Data diri"><Nilai daftar={["nama_lengkap","nama_panggilan",...diri.filter((k) => !crew || k !== "nik")]} data={{ ...data, ...data.rahasia }} /></Bagian>
+      <Bagian judul="Rekening"><Nilai daftar={rekening.filter((k) => !crew || k !== "nomor_rekening")} data={{ ...data, ...data.rahasia }} /></Bagian>
     </div>
+    {crew && <PanelSensitif key={data.id} samar={{ ...data.rahasia, email_login: data.email_login ?? null }}
+      ambil={() => hrd("hrd_buka_data_diri")} />}
     <SalinanSPKDataDiri />
     <BilahAksi ringkasan={<p className="text-sm text-muted-foreground">Perubahan rekening/NIK diperiksa HRD</p>}
       utama={<TombolAksi aksi="ubah" disabled={status?.status === "Menunggu"} onClick={() => setEdit(true)}>Ajukan perubahan</TombolAksi>} />
@@ -57,7 +60,7 @@ function DataDiriCrew() {
 }
 export default function DataDiri() {
   const akses = useAkses();
-  return akses.status === "aktif" && akses.teamOutlet ? <DataDiriCrew /> : <section className="space-y-2">
+  return akses.status === "aktif" && akses.teamOutlet ? <DataDiriTertaut crew={String(akses.peran) === "crew"} /> : <section className="space-y-2">
     <h1 className="text-2xl font-semibold">Data diri</h1><p>{akses.status === "aktif" && akses.peran === "owner"
       ? "Akun ini belum tertaut ke data karyawan" : "Data diri tersedia untuk akun yang terhubung ke data karyawan."}</p>
   </section>;

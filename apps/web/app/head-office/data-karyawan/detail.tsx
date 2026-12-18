@@ -20,13 +20,14 @@ import { Status } from "../../central-kitchen/_bersama/status";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { useJejakDetail } from "../../_kerangka/workspace-shell";
-import { hrd, namaOutlet, namaPeran, samarkanGmail, statusKaryawan, type Isi, type Karyawan, type Outlet, type WaktuAkun } from "./data";
+import { hrd, namaOutlet, namaPeran, statusKaryawan, type Isi, type Karyawan, type Outlet, type WaktuAkun } from "./data";
+import { labelSensitif, PanelSensitif, useNilaiSementara } from "./panel-sensitif";
 import { detailOnboarding, namaLangkah } from "../../_hrd/onboarding-data";
 import { LangkahOnboarding } from "./langkah-onboarding";
 import { Bagian, bidang, GridIsian, IsianBidang, IsianHrd, Nilai, rekening, type Kunci, tampilkan } from "./isian";
 
 const kerja = ["nama_lengkap","nama_panggilan","outlet_id","jabatan","tanggal_tercatat","catatan"] as const;
-const dataDiri = ["nik","telepon","tempat_lahir","tanggal_lahir","jenis_kelamin","ukuran_seragam","provinsi","kota","alamat","kode_pos"] as const;
+const dataDiri = ["telepon","tempat_lahir","tanggal_lahir","jenis_kelamin","ukuran_seragam","provinsi","kota","alamat","kode_pos"] as const;
 function tanggalBerikutnya(tanggal: string) {
   const hari = new Date(tanggal + "T00:00:00Z");
   hari.setUTCDate(hari.getUTCDate() + 1);
@@ -52,6 +53,8 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
   const rows = baris.slice((halaman - 1) * 5, halaman * 5).map((r) => {
     const onboarding = ["Centang onboarding", "Batalkan centang onboarding", "Tandai tidak perlu pengganti"].includes(r.aksi);
     const pelakuPemulihan = r.aksi === "Aktifkan kembali" && r.sesudah?.peran_pelaku;
+    const jenisDibuka = Array.isArray(r.sesudah?.jenis) ? r.sesudah.jenis.map((k) =>
+      labelSensitif[k as keyof typeof labelSensitif] ?? bidang[k as Kunci]).filter(Boolean) : [];
     const perubahan = Object.keys(r.sesudah ?? {}).filter((k) => k in bidang && r.sebelum && r.sebelum[k] !== r.sesudah?.[k]);
     return {
       id: String(r.id),
@@ -62,9 +65,10 @@ function Riwayat({ riwayat }: { riwayat: NonNullable<Karyawan["riwayat"]> }) {
           {onboarding && <p>{[typeof r.sesudah?.langkah === "number" ? namaLangkah[r.sesudah.langkah - 1] : undefined,
             r.peran ? namaPeran(r.peran as Karyawan["peran"]) : undefined].filter(Boolean).join(" · ")}</p>}
           {pelakuPemulihan && <p>Oleh {namaPeran(pelakuPemulihan as Karyawan["peran"])}</p>}
+          {Array.isArray(r.sesudah?.jenis) && <p>{[namaPeran(r.peran as Karyawan["peran"]), ...jenisDibuka].join(" · ")}</p>}
           {r.sesudah?.peran_baru && <p>Peran: {namaPeran(r.sesudah.peran_baru as Karyawan["peran"])}</p>}
           {perubahan.map((k) => <p key={k}>{bidang[k as Kunci]}: {tampilkan(r.sebelum?.[k], k as Kunci)} → {tampilkan(r.sesudah?.[k], k as Kunci)}</p>)}
-          {!onboarding && !pelakuPemulihan && !r.sesudah?.peran_baru && !perubahan.length && "—"}
+          {!onboarding && !pelakuPemulihan && !r.sesudah?.peran_baru && !perubahan.length && !Array.isArray(r.sesudah?.jenis) && "—"}
         </div>,
         <p key="catatan" className="max-w-56 whitespace-normal wrap-break-word">{r.sesudah?.alasan || "—"}</p>,
       ],
@@ -139,7 +143,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
   const [tanggal, setTanggal] = useState("");
   const [alasan, setAlasan] = useState("");
   const [ktp, setKtp] = useState<string>();
-  const [rahasia, setRahasia] = useState<Isi>();
+  const kontak = useNilaiSementara(() => hrd("hrd_buka_rahasia", { id, bagian: "kontak" }), hasil.segarkan);
   const [sibuk, setSibuk] = useState(false);
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
@@ -153,7 +157,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
   const peranAkun = infoAkun?.peran ?? k.peran;
   const ubah = (kode: string, nilai: Isi[string]) => setEdit((v) => ({ ...v, [kode]: nilai }));
   const isian = { ...k, ...edit } as Isi;
-  async function jalankan(aksi: "simpan" | "resign" | "kirim_ulang" | "rahasia" | "foto_ktp" | "aktifkan_kembali") {
+  async function jalankan(aksi: "simpan" | "resign" | "kirim_ulang" | "foto_ktp" | "aktifkan_kembali") {
     if (aksi === "resign" && !tanggal) { setGalat("Isi tanggal keluar."); return; }
     setGalat("");
     setPesan("");
@@ -166,8 +170,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
         }
         await hrd("hrd_ubah_karyawan", { id, ...isi });
         setEdit({});
-      } else if (aksi === "rahasia") setRahasia(await hrd("hrd_buka_rahasia", { id }) ?? undefined);
-      else if (aksi === "foto_ktp") setKtp(await hrd("hrd_buka_foto_ktp", { id }) ?? undefined);
+      } else if (aksi === "foto_ktp") setKtp(await hrd("hrd_buka_foto_ktp", { id }) ?? undefined);
       else await hrd("hrd_akses_karyawan", { id, aksi,
         ...(aksi === "resign" ? { tanggal_keluar: tanggal, jenis_resign: resign } : {}),
         ...(aksi === "aktifkan_kembali" ? { alasan } : {}) });
@@ -207,7 +210,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
         {k.tanggal_keluar && !resignEfektif && <p className="text-sm text-muted-foreground">
           Resign efektif {formatTanggal(k.tanggal_keluar)}. Akses ditutup setelah tanggal itu.
         </p>}
-        <Rincian daftar={ubahAkses ? [["Gmail", infoAkun?.alamat_samar ?? samarkanGmail(k.email)], ["Peran", namaPeran(peranAkun)]]
+        <Rincian daftar={ubahAkses ? [["Gmail", infoAkun?.alamat_samar ?? k.email ?? "—"], ["Peran", namaPeran(peranAkun)]]
           : [["Peran", namaPeran(peranAkun)]]} />
         {ubahAkses && <>
           {owner && <TombolAksi aksi="ubah" disabled={sibuk || resignEfektif || belumTertaut || !peranAkun} onClick={() => setDialog("peran")}>Ganti peran</TombolAksi>}
@@ -221,7 +224,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
       </Bagian>
       {ubahAkses && <>
         <Bagian judul="Data diri">
-          <div className="[&>dl]:grid-cols-2"><Nilai daftar={dataDiri} data={{ ...k, ...k.rahasia, ...rahasia,
+          <div className="[&>dl]:grid-cols-2"><Nilai daftar={dataDiri} data={{ ...k, ...kontak.nilai,
             tanggal_lahir: k.tanggal_lahir ? formatTanggal(String(k.tanggal_lahir)) : undefined }} /></div>
           <div className="grid gap-3 sm:grid-cols-2">
             <FotoHrd label="Foto karyawan" jalur={k.foto} />
@@ -230,14 +233,17 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
           </div>
         </Bagian>
         <Bagian judul="Rekening">
-          <Rincian daftar={rekening.map((kolom) => [bidang[kolom], tampilkan({ ...k, ...k.rahasia, ...rahasia }[kolom])])} />
-          <TombolAksi aksi="lihat" disabled={sibuk} onClick={() => rahasia ? setRahasia(undefined) : void jalankan("rahasia")}>
-            {rahasia ? "Samarkan data rahasia" : "Buka data rahasia"}
+          <Rincian daftar={rekening.filter((kolom) => kolom !== "nomor_rekening").map((kolom) =>
+            [bidang[kolom], tampilkan({ ...k, ...k.rahasia, ...kontak.nilai }[kolom])])} />
+          <TombolAksi aksi="lihat" disabled={sibuk} onClick={() => void kontak.alihkan()}>
+            {kontak.nilai || kontak.menunggu ? "Samarkan kontak dan e-wallet" : "Tampilkan kontak dan e-wallet"}
           </TombolAksi>
-          <p className="text-sm text-muted-foreground">Membuka NIK, No. HP, dan nomor rekening penuh tercatat di Riwayat.</p>
+          {kontak.galat && <PesanInduk gagal>Kontak dan e-wallet belum bisa dibuka. Coba lagi.</PesanInduk>}
         </Bagian>
       </>}
     </div>
+    {ubahAkses && <PanelSensitif samar={{ ...k.rahasia, email_login: k.email_login ?? null }}
+      ambil={() => hrd("hrd_buka_rahasia", { id })} selesai={hasil.segarkan} terakhir={k.terakhir_buka_rahasia ?? null} />}
     <Bagian judul="Riwayat"><Riwayat riwayat={k.riwayat ?? []} /></Bagian>
     {onboarding.data?.selesai && langkah}
     {ubahAkses && <>
@@ -253,7 +259,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
     </>}
     {batalUbah.dialog}
     {dialog === "peran" && owner && peranAkun && <KelolaAkun
-      edit={{ aksi: "Akses akun", id, peran: peranAkun, alamat: k.email, akun: infoAkun, bisaUbah: true }} tutup={() => setDialog(undefined)}
+      edit={{ aksi: "Akses akun", id, peran: peranAkun, akun: infoAkun, bisaUbah: true }} tutup={() => setDialog(undefined)}
       selesai={() => { setDialog(undefined); setPesan("Peran karyawan tersimpan."); hasil.segarkan(); segarkanAkun(); }} />}
     <Dialog open={dialog === "resign" || dialog === "banding" || dialog === "aktifkan_kembali"}
       onOpenChange={(buka) => { if (!buka && !sibuk) { setDialog(undefined); setGalat(""); } }}>

@@ -74,9 +74,11 @@ select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('putusan','Disetuju
 select throws_ok($$select hrd_m2_putuskan(jsonb_build_object('putusan','Ditolak','catatan','Catatan uji','id',
   hrd_m2_daftar('{"lingkup":"sendiri"}')->0->>'id'))$$,
   'P0001','Pengajuan sendiri tidak bisa ditolak.','Manager tidak menolak pengajuan sendiri');
-select throws_ok($$select hrd_m2_ajukan(jsonb_build_object('jenis','kompensasi','absen','P97-crew',
+select lives_ok($$select hrd_m2_ajukan(jsonb_build_object('jenis','kompensasi','absen','P97-crew',
   'tanggal',(statement_timestamp() at time zone 'Asia/Jakarta')::date,'alasan','Kompensasi fiktif'))$$,
-  '42501','AKSES_DITOLAK','Manager tidak dapat membuat Kompensasi');
+  'Manager aktif tertaut dapat membuat Kompensasi untuk dirinya');
+select ok(hrd_m2_daftar('{"lingkup":"sendiri"}') @> '[{"jenis":"kompensasi","pengaju":"P97-manager","status":"Menunggu HRD"}]',
+  'Kompensasi Manager masuk ke daftar pribadinya');
 select ok(hrd_m2_boleh_foto('ajuan/'||pg_temp.uid('manager')||'/foto.jpg',true),'Manager boleh mengunggah bukti sendiri');
 select ok(not hrd_m2_boleh_foto('ajuan/'||pg_temp.uid('crew')||'/foto.jpg',true),'Bukti milik akun lain ditolak');
 select pg_temp.sebagai('hrd');

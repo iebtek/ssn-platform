@@ -8,7 +8,6 @@ import { Input } from "@ssn/ui/components/input";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
-import { formatRupiah } from "../../central-kitchen/_bersama/isian";
 import { Isian, KembaliInduk, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
@@ -19,7 +18,7 @@ import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { AksesKaryawanCrew } from "../akses-karyawan";
 import { aturanIzin, jamMasukSebagianSah, opsiBandingHari, tanggalPengajuan, type RincianBanding } from "../../../../../packages/domain/src/hrd/pengajuan";
-import { bolehKompensasi, konteksPengajuan, daftarSaya, opsiKaryawan, rpcPengajuan, unggahBukti, type JenisPengajuan, type Konteks } from "./data";
+import { konteksKompensasi, konteksPengajuan, daftarSaya, opsiKaryawan, rpcPengajuan, unggahBukti, type JenisPengajuan, type Konteks, type KonteksKompensasi } from "./data";
 
 const jenisIzin = [
   { value: "tidak_masuk", label: "Tidak masuk", info: "Sakit atau izin pribadi" },
@@ -38,7 +37,7 @@ const pilihanJam = [{ value: "masuk", label: "Jam masuk" },{ value: "pulang", la
 const hariBandingWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
 type RujukanBanding = { tanggal: string; rincian?: RincianBanding };
 
-function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; rujukan?: RujukanBanding }) {
+function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKompensasi & Partial<Konteks>; rujukan?: RujukanBanding }) {
   const router = useRouter();
   const [rincian, setRincian] = useState(jenis === "izin" ? "tidak_masuk" : "lupa_absen");
   const [sebab, setSebab] = useState<"sakit" | "pribadi">("sakit");
@@ -57,7 +56,7 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
   const tidakMasuk = izin && rincian === "tidak_masuk";
   const tanggalTerpilih = tanggalPengajuan(tanggal, izin ? sampai || tanggal : tanggal);
   const bulan = tanggal.slice(0, 7);
-  const sisa = Math.max(0, data.kuota_sakit - (data.sakit[bulan] ?? 0));
+  const sisa = Math.max(0, (data.kuota_sakit ?? 0) - (data.sakit?.[bulan] ?? 0));
   const ambilBanding = useCallback(() => banding && /^\d{4}-\d{2}-\d{2}$/.test(tanggal)
     ? rpcPengajuan<Konteks>("hrd_m2_konteks", { tanggal_banding: tanggal })
     : Promise.resolve(undefined), [banding, tanggal]);
@@ -80,7 +79,7 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
     if (banding && !bisaKirimBanding) return;
     if (!alasan.trim()) { setGalat("Isi alasan pengajuan."); return; }
     if (!tanggalTerpilih.length) { setGalat("Periksa rentang tanggal."); return; }
-    if (tidakMasuk) {
+    if (tidakMasuk && data.kuota_sakit !== undefined && data.batas_sesudah !== undefined && data.batas_mendadak !== undefined) {
       const hitungan = { ...data.sakit };
       for (const hari of tanggalTerpilih) {
         const bulanHari = hari.slice(0, 7);
@@ -109,7 +108,6 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
     } catch (e) { setGalat(e instanceof Error ? e.message : "Pengajuan belum terkirim."); }
     finally { setSibuk(false); }
   }
-  if (jenis === "kompensasi" && !bolehKompensasi(data.jabatan)) return <p role="alert">Kompensasi hanya untuk SPV atau Wakil SPV.</p>;
   return <form className={formHalaman} onSubmit={(e) => { e.preventDefault(); if (!sibuk) void simpan(); }}>
     <header className="space-y-1">
       <KembaliInduk judul={rujukan ? "Riwayat absen" : "Pengajuan saya"} href={alamatKembali} kembali={kembali} />
@@ -180,15 +178,15 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: Konteks; 
         <ol className="list-decimal space-y-2 pl-5"><li>Kamu kirim</li><li>HRD memeriksa</li><li>Hasilnya tampil di Pengajuan saya</li></ol>
       </Card>}
     </div>
-    <BilahAksi ringkasan={jenis === "kompensasi" ? formatRupiah(data.nominal_kompensasi) + " per orang"
-      : izin ? "Setelah dikirim · Menunggu HRD" : fase === "tf2" ? "Koreksi masuk TF 2 jika disetujui" : batasBanding ? "Batas · " + batasBanding : undefined}
+    <BilahAksi ringkasan={izin ? "Setelah dikirim · Menunggu HRD" : fase === "tf2" ? "Koreksi masuk TF 2 jika disetujui" : batasBanding ? "Batas · " + batasBanding : undefined}
+      classNameAksi={jenis === "kompensasi" ? "md:col-span-full md:justify-between" : undefined}
       sekunder={[{ aksi:"batal",label:"Batal",jalankan:kembali,disabled:sibuk }]}
       utama={<TombolAksi aksi="kirim" type="submit" utama disabled={sibuk || (banding && !bisaKirimBanding)}>{kirim[jenis]}</TombolAksi>} />
   </form>;
 }
 
 function MuatForm({ jenis, rujukan }: { jenis: JenisPengajuan; rujukan?: RujukanBanding }) {
-  const konteks = useMuatDaftar(konteksPengajuan);
+  const konteks = useMuatDaftar<KonteksKompensasi & Partial<Konteks>>(jenis === "kompensasi" ? konteksKompensasi : konteksPengajuan);
   if (konteks.galat) return <GalatMuat galat={konteks.galat} coba={konteks.muat} />;
   if (!konteks.data) return <GarisMemuat />;
   return <Form key={rujukan?.tanggal} jenis={jenis} data={konteks.data} rujukan={rujukan} />;

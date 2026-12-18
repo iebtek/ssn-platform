@@ -13,11 +13,12 @@ import { labelJenisPengajuan, rutePengajuan, type JenisPengajuan } from "./data"
 function Saya() {
   const akses = useAkses();
   const terkirim = useSearchParams().get("terkirim");
-  const jenis: JenisPengajuan[] = ["izin","banding"];
+  const jenis: JenisPengajuan[] = akses.status === "aktif" && ["crew","owner","manager","hrd"].includes(akses.peran)
+    ? ["izin","banding"] : [];
   if (akses.status === "aktif" && akses.bolehKompensasi) jenis.push("kompensasi");
   return <>
     {terkirim && /^(?:(?:IZ|BD|KP)-\d{8}-\d{3,}(?:, )?)+$/.test(terkirim) && <PesanInduk>Pengajuan terkirim · {terkirim}</PesanInduk>}
-    <DaftarM2 judul="Pengajuan saya" mode="crew" kepala={<DropdownMenu>
+    <DaftarM2 judul="Pengajuan saya" mode="crew" jenisPribadi={jenis.map((j) => labelJenisPengajuan[j])} kepala={<DropdownMenu>
       <DropdownMenuTrigger asChild><TombolAksi aksi="tambah" utama>Buat pengajuan</TombolAksi></DropdownMenuTrigger>
       <DropdownMenuContent align="end">{jenis.map((j) => <DropdownMenuItem key={j} asChild>
         <a href={rutePengajuan[j]}>{labelJenisPengajuan[j]}</a>
@@ -27,5 +28,5 @@ function Saya() {
 }
 
 export default function Page() {
-  return <AksesKaryawanCrew judul="Pengajuan saya"><Suspense><Saya /></Suspense></AksesKaryawanCrew>;
+  return <AksesKaryawanCrew judul="Pengajuan saya" pribadi><Suspense><Saya /></Suspense></AksesKaryawanCrew>;
 }

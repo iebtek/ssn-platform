@@ -7,7 +7,9 @@ import { kecilkanFoto } from "../../central-kitchen/stok-terbuang/kompres-foto";
 export type Outlet = { id: string; nama: string };
 export type PeranKaryawan = Peran | "crew";
 export type Isi = Record<string, string | boolean | number | null>;
-type Riwayat = { id: number; aksi: string; waktu: string; peran?: string | null; pelaku_grup?: number; sebelum?: Isi; sesudah?: Isi };
+type Riwayat = { id: number; aksi: string; waktu: string; peran?: string | null; pelaku_grup?: number; sebelum?: Isi;
+  sesudah?: Record<string, Isi[string] | string[]> };
+export type BukaTerakhir = { waktu: string; peran: PeranKaryawan };
 export type Karyawan = {
   id: string; nama_lengkap: string; nama_panggilan?: string | null; outlet_id: string; outlet: string; jabatan: string;
   akun: string; tampil_di_web: boolean; wajib_absen: boolean; tanggal_tercatat?: string | null; tanggal_keluar?: string | null;
@@ -15,6 +17,7 @@ export type Karyawan = {
   tarif_jam_khusus?: number | null; setor_tunai_tetap?: number | null; skema_manual?: string | null;
   menggantikan_id?: string | null; catatan?: string | null;
   email?: string | null; peran?: PeranKaryawan | null; jenis_resign?: string | null;
+  email_login?: string | null; terakhir_buka_rahasia?: BukaTerakhir | null;
   rahasia?: Isi; riwayat?: Riwayat[];
 } & Record<string, unknown>;
 export type WaktuAkun = {
@@ -38,7 +41,8 @@ type Kontrak = {
   hrd_status_pengajuan: [undefined, StatusPengajuan | null];
   hrd_detail_karyawan: [{ id?: string }, Karyawan | null];
   hrd_detail_pengajuan: [{ id: string }, DetailPengajuan | null];
-  hrd_buka_rahasia: [{ id: string }, Isi | null];
+  hrd_buka_rahasia: [{ id: string; bagian?: "kontak" }, Isi | null];
+  hrd_buka_data_diri: [undefined, Isi];
   hrd_buka_foto_ktp: [{ id: string }, string | null];
   hrd_foto_pengajuan: [{ id: string; buka_ktp?: boolean }, { foto?: string | null; ada_foto_ktp?: boolean; gmail_lama?: string; gmail_baru?: string } | null];
   hrd_ganti_peran_karyawan: [{ id: string; peran: PeranKaryawan }, void];

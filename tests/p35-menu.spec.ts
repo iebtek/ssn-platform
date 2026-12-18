@@ -160,12 +160,11 @@ for (const jabatan of ["Staff", "SPV", "Wakil SPV"] as const) {
     const context = await browser.newContext({ ...info.project.use, baseURL, storageState: await gunakanPeran("crew", jabatan) });
     try {
       const page = await context.newPage();
-      const bolehKompensasi = jabatan !== "Staff";
       await page.goto("/outlet/");
       const sidebar = await bukaSidebar(page, "Menu Crew");
       const ruteOutlet = [
         ["pengajuan-saya", "Pengajuan saya", true], ["perizinan", "Perizinan baru", true],
-        ["banding", "Banding absensi", true], ["kompensasi", "Kompensasi", bolehKompensasi],
+        ["banding", "Banding absensi", true], ["kompensasi", "Kompensasi", true],
         ["lapor-kerusakan", "Lapor kerusakan", true],
       ] as const;
       for (const [jalur, , boleh] of ruteOutlet) {
