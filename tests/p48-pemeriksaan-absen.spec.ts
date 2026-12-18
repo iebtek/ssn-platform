@@ -38,6 +38,13 @@ async function tangkap(page: Page, info: TestInfo, nama: string, tinggiHP?: numb
   }
 }
 
+async function tungguRekap(page: Page) {
+  const tabel = page.getByRole("table",{ name:"Rekap per orang" });
+  const memuat = page.getByRole("status",{ name:"Memuat dokumen…", exact:true });
+  await expect.poll(async () => await memuat.count() === 0 || await tabel.getByRole("row").count() > 1,
+    { timeout:30_000 }).toBe(true);
+}
+
 test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ browser }, info) => {
   const kode = randomUUID().slice(0,8);
   const outlet = "P48-" + kode;
@@ -110,7 +117,8 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await page.getByRole("link",{ name:/Absensi hari ini/ }).click();
     await page.getByRole("textbox",{ name:"Cari nama" }).fill(kode);
     const belum = page.getByRole("table",{ name:"Rekap per orang" });
-    await expect(belum.getByRole("row").filter({ hasText:"Crew Belum " + kode })).toBeVisible();
+    await tungguRekap(page);
+    await expect(belum.getByRole("row").filter({ hasText:"Crew Belum " + kode })).toBeVisible({ timeout:30_000 });
     await expect(belum.getByRole("row").filter({ hasText:nama.sah })).toHaveCount(0);
     await page.goto(dashboard);
     await page.getByRole("link",{ name:"Perlu pengganti",exact:true }).click();
@@ -153,8 +161,9 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     ]);
     expect(permintaanRekap.postDataJSON()).toMatchObject({ p_outlet:outlet });
     const tabelOrang = page.getByRole("table",{ name:"Rekap per orang" });
+    await tungguRekap(page);
     const orang = tabelOrang.getByRole("row").filter({ hasText:nama.sah });
-    await expect(orang).toBeVisible();
+    await expect(orang).toBeVisible({ timeout:30_000 });
     await tangkap(page,info,"rekapabsen");
     await page.getByRole("tab",{ name:/Perlu dicek/ }).click();
     const cek = page.getByRole("table",{ name:"Perlu dicek" });

@@ -24,6 +24,13 @@ async function pantauBulan(page: Page) {
   return permintaan;
 }
 
+async function tungguRekap(page: Page) {
+  const memuat = page.getByRole("status",{ name:"Memuat dokumen…", exact:true });
+  const tabel = page.getByRole("table",{ name:"Rekap per orang" });
+  await expect.poll(async () => await memuat.count() === 0 || await tabel.getByRole("row").count() > 1,
+    { timeout:30_000 }).toBe(true);
+}
+
 test("P88 memilih Januari tahun lampau dan kembali dengan bulan yang sama", async ({ page }, info) => {
   const permintaan = await pantauBulan(page);
   const pilih = page.getByRole("button", { name: "Bulan Rekap absen" });
@@ -93,6 +100,7 @@ test("P88 URL pendek dan panjang menjaga Januari serta batas bulan Rekap", async
       await expect(pilih).toContainText(label);
       expect(respons.request().postDataJSON()).toEqual({ p_bulan: bulan });
       expect(respons.status()).toBe(200);
+      await tungguRekap(page);
     });
   }
 });
@@ -115,6 +123,7 @@ test("P88 pemilih bulan Rekap mengikuti pergantian tahun WIB dan riwayat URL", a
   await page.clock.setFixedTime(new Date("2026-12-31T17:00:00Z"));
   await page.goto(rekap + "?bulan=2026-12-01");
   await expect(pilih).toContainText("Desember 2026");
+  await tungguRekap(page);
   await expect(page.getByRole("cell", { name: "Crew Januari", exact: true })).toBeVisible();
   await pilih.click();
   await berikut.click();

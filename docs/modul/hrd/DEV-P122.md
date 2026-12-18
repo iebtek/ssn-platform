@@ -30,6 +30,11 @@ Verifikasi, Pembayaran karyawan, Wallet, status, nilai historis, dan hak transfe
 - PM perlu menyelaraskan PRD M2 pada baris 14, 22, 27 dan 72 dengan aturan akun aktif tertaut dan Tampil di Web aktif tanpa syarat jabatan. Baris 46 perlu mencatat pengaju sebagai penerima awal dan aturan pesan duplikat dari server. Hak mengubah penerima saat verifikasi mengikuti jalur yang sudah berlaku.
 - Peninjauan independen aplikasi dan database, urutan migrasi saat gabung, serta verifikasi CI untuk commit yang ditinjau tetap ditangani Orchestrator.
 
+## Penjagaan muatan Rekap
+
+- Tes P48 menunggu status aksesibilitas `Memuat dokumen…` hilang atau baris data pertama muncul sebelum mencari Crew sintetis. Asersi baris tetap ada dengan batas 30 detik. Titik Rekap kedua setelah navigasi langsung memakai helper yang sama. Tes P48 yang memakai RPC tiruan tidak diberi jeda tambahan karena responsnya sudah langsung tersedia. Tes P88 menunggu kondisi selesai setelah setiap respons RPC bulan.
+- Pengukuran jalur lokal dengan 140 karyawan sintetis tambahan mencatat RPC Rekap sekitar 1.506 ms dalam transaksi rollback. Fixture P122 dibersihkan per test dan tidak ada fixture spec lain yang ditemukan bocor pada jalur yang diuji.
+
 ## Isolasi data uji Playwright
 
 - Fixture P122 memberi tanggal mulai kerja pada hari uji menurut WIB agar Rekap Absen tidak menghitung riwayat sebelum karyawan sintetis mulai. Setelah tiap skenario, fixture menghapus pengajuan dan riwayat yang dibuat skenario, karyawan, data sensitif yang terkait, akun, serta undangannya dengan ID yang dicatat saat membuat data. Perubahan ini ada di spesifikasi Playwright P122.
