@@ -2,9 +2,7 @@
 
 import { lazy, Suspense, useEffect, useState } from "react";
 import { db } from "@ssn/db";
-import { X } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
-import { Dialog, DialogClose, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../gaya/b/_ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../gaya/b/_ui/dialog";
 import { GalatMuat } from "../central-kitchen/_bersama/muat";
 import { formatRupiah } from "../central-kitchen/_bersama/isian";
 import { galatFinance } from "./galat";
@@ -32,11 +30,9 @@ export function DialogBukti({ pembayaran, tutup, bucket = "fin-bukti-bayar" }: {
   }, [bucket, jalur, versi]);
 
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
+    <DialogContent labelTutup="Tutup bukti" className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
       <DialogHeader className="shrink-0 border-b px-4 py-4 pr-10">
         <DialogTitle>Bukti pembayaran</DialogTitle>
-        <DialogClose render={<Button type="button" variant="ghost" size="icon-sm" className="absolute top-2 right-2"
-          aria-label="Tutup bukti" />}><X aria-hidden /></DialogClose>
       </DialogHeader>
       <div className="grid min-h-0 gap-3 overflow-y-auto p-4">
         <DialogDescription className="break-words">

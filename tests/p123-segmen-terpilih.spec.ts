@@ -40,6 +40,18 @@ async function latarAktual(item: Locator) {
   });
 }
 
+async function warnaTerhitung(item: Locator, properti: "backgroundColor" | "color") {
+  return item.evaluate((el, properti) => {
+    const warna = getComputedStyle(el)[properti];
+    const gambar = document.createElement("canvas").getContext("2d")!;
+    gambar.fillStyle = getComputedStyle(el).getPropertyValue("--background").trim();
+    gambar.fillRect(0, 0, 1, 1);
+    gambar.fillStyle = warna;
+    gambar.fillRect(0, 0, 1, 1);
+    return "rgb(" + Array.from(gambar.getImageData(0, 0, 1, 1).data).slice(0, 3).join(", ") + ")";
+  }, properti);
+}
+
 async function cekSegmen(page: Page, nama: string, aktif: Locator, biasa: Locator, kartu = false) {
   const viewport = page.viewportSize()!;
   const tinggi = viewport.width === 360 ? 800 : 720;
@@ -49,20 +61,31 @@ async function cekSegmen(page: Page, nama: string, aktif: Locator, biasa: Locato
     await page.evaluate((gelap) => document.documentElement.classList.toggle("dark", gelap), mode === "gelap");
     await expect(aktif).toBeChecked();
     await expect(biasa).not.toBeChecked();
-    await expect(aktif).toHaveCSS("background-color", latar);
-    await expect(aktif).toHaveCSS("color", teks);
+    await expect(aktif.locator("[data-tanda-pilihan]")).toBeVisible();
     const latarBiasa = await latarAktual(biasa);
-    expect(kontras(latar, teks)).toBeGreaterThanOrEqual(4.5);
-    expect(kontras(latar, latarBiasa)).toBeGreaterThanOrEqual(3);
     if (kartu) {
-      await expect(aktif.locator("strong")).toHaveCSS("color", teks);
-      await expect(aktif.locator("span")).toHaveCSS("color", teks);
-      await expect(aktif).toHaveCSS("border-top-color", latar);
-      const keterangan = await biasa.locator("span").evaluate((el) => getComputedStyle(el).color);
-      expect(kontras(keterangan, latarBiasa)).toBeGreaterThanOrEqual(4.5);
+      await expect(aktif).toHaveAttribute("data-bentuk", "kartu");
+      await expect(aktif).toHaveCSS("box-shadow", /inset/);
+      await expect(aktif.locator("strong")).toHaveCSS("color", latar);
+      const warnaKartu = await warnaTerhitung(aktif, "backgroundColor");
+      expect(warnaKartu).not.toBe(latar);
+      expect(warnaKartu).not.toBe(latarBiasa);
+      for (const item of [aktif.locator("strong"), aktif.locator("[data-keterangan-pilihan]")]) {
+        expect(kontras(await warnaTerhitung(item, "color"), warnaKartu)).toBeGreaterThanOrEqual(4.5);
+      }
+      const ukuran = await aktif.locator("..").getByRole("radio").evaluateAll((elemen) =>
+        elemen.map((el) => el.getBoundingClientRect().height));
+      expect(new Set(ukuran).size).toBe(1);
+      expect(ukuran[0]).toBeGreaterThanOrEqual(72);
+    } else {
+      await expect(aktif).toHaveCSS("background-color", latar);
+      await expect(aktif).toHaveCSS("color", teks);
+      await expect(aktif).toHaveCSS("height", "36px");
+      expect(kontras(latar, teks)).toBeGreaterThanOrEqual(4.5);
+      expect(kontras(latar, latarBiasa)).toBeGreaterThanOrEqual(3);
     }
-    if (process.env.P123_GAMBAR && page.context().browser()?.browserType().name() === "chromium") {
-      const folder = "docs/modul/ui/qa-screenshot/P123";
+    if ((process.env.P123_GAMBAR || process.env.P127_GAMBAR) && page.context().browser()?.browserType().name() === "chromium") {
+      const folder = process.env.P127_GAMBAR || "docs/modul/ui/qa-screenshot/P123";
       await mkdir(folder, { recursive: true });
       await page.screenshot({ path: `${folder}/${nama}-${viewport.width}x${tinggi}-${mode}.png`, animations: "disabled", scale: "css" });
     }
@@ -194,6 +217,7 @@ test("P123 · kartu Jenis dan Alasan Perizinan untuk Crew", async ({ browser }, 
     const jenis = page.getByRole("radiogroup", { name: "Jenis", exact: true });
     const tidakMasuk = jenis.getByRole("radio", { name: /Tidak masuk/ });
     const lembur = jenis.getByRole("radio", { name: /Lembur/ });
+    await expect(jenis.getByRole("radio")).toHaveCount(3);
     await cekSegmen(page, "perizinan-jenis", tidakMasuk, lembur, true);
     const alasan = page.getByRole("radiogroup", { name: "Alasan", exact: true });
     const sakit = alasan.getByRole("radio", { name: "Sakit", exact: true });
@@ -204,7 +228,7 @@ test("P123 · kartu Jenis dan Alasan Perizinan untuk Crew", async ({ browser }, 
     await expect(page.getByText(/Keadaan darurat masuk Izin pribadi/)).toBeVisible();
     await lembur.click();
     await expect(lembur).toBeChecked();
-    await expect(lembur.locator("span")).toHaveCSS("color", tema[1].teks);
+    await expect(lembur.locator("[data-tanda-pilihan]")).toHaveCount(1);
     await expect(tidakMasuk).not.toBeChecked();
     await expect(alasan).toHaveCount(0);
 
@@ -212,13 +236,15 @@ test("P123 · kartu Jenis dan Alasan Perizinan untuk Crew", async ({ browser }, 
     await pilihTanggal(page, "2026-12-09", "Tanggal");
     const lupa = jenis.getByRole("radio", { name: /Tidak absen/ });
     const telat = jenis.getByRole("radio", { name: /Telat/ });
+    await expect(jenis.getByRole("radio")).toHaveCount(2);
     await cekSegmen(page, "banding-jenis", lupa, telat, true);
     await telat.click();
-    await expect(telat).toHaveCSS("background-color", tema[1].aktif);
+    await expect(telat).toBeChecked();
     await page.goto("/outlet/banding/?dari=riwayat&tanggal=2026-12-09&rincian=telat");
     await expect(telat).toBeDisabled();
     await expect(lupa).toBeDisabled();
-    await expect(telat).toHaveCSS("opacity", "0.5");
+    await expect(telat).toHaveCSS("opacity", "1");
+    await expect(page.getByText("Terkunci", { exact: true })).toBeVisible();
     await cekSegmen(page, "banding-rujukan", telat, lupa, true);
   } finally {
     await context.close();

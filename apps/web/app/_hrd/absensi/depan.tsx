@@ -271,29 +271,25 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
     : pulangTertunda ? <Status nilai="Pulang tertunda" varian="Menunggu" />
     : masuk ? <Status nilai={"Masuk " + jamTampil(masuk)} varian="Berjalan" />
     : masukTertunda ? <Status nilai="Masuk tertunda" varian="Menunggu" />
-    : <Status nilai="Belum absen" varian="Belum dicatat" />;
+    : libur ? null : <Status nilai="Belum absen" varian="Belum dicatat" />;
   return <>
-    {/* Skala waktu menggantikan bilah kosong bawaan kartu ringkasan. */}
-    <div className="[&_div:has(>[role=img][aria-label=''])]:hidden">
-      <KartuRingkasHariIni kunci="jam-kerja-crew" judul="Jam kerja hari ini" ikon={<Clock aria-hidden />}
+    <KartuRingkasHariIni kunci="jam-kerja-crew" judul="Jam kerja hari ini" ikon={<Clock aria-hidden />}
         nilai={0} formatNilai={() => jamKerja} satuan="" segmen={[]}
-        selaluTerbuka aksi={jenis && <div className="grid gap-1.5">
+        selaluTerbuka aksiDiSampingIsi aksi={jenis &&
           <Button ref={tombol} data-utama size="lg" className="min-h-11"
             onClick={() => {
               if (jenis === "masuk" && libur) setKonfirmasiLibur(true);
               else if (tertahan) setKonfirmasiPengumuman(true);
               else mulai(jenis);
             }}
-            disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>
-          {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
-          {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Tetap absen akan ditandai Perlu dicek setelah masuk dan pulang tercatat, kecuali lembur disetujui.</p>}
-        </div>}>
-        <div className="grid gap-2">
-          <div>{status}</div>
-          {jadwal && !libur && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
-        </div>
-      </KartuRingkasHariIni>
-    </div>
+            disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>}>
+      <div className="grid gap-2">
+        {status && <div>{status}</div>}
+        {jadwal && !libur && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
+        {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
+        {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Absen tetap tercatat. Setelah masuk dan pulang tercatat, statusnya Perlu dicek, kecuali lembur disetujui.</p>}
+      </div>
+    </KartuRingkasHariIni>
     <DialogKonfirmasi open={konfirmasiLibur} judul="Jadwalmu libur, tetap absen?"
       deskripsi="Akan ditandai Perlu dicek setelah masuk dan pulang tercatat, kecuali lembur disetujui." labelAksi="Tetap absen"
       tutup={() => setKonfirmasiLibur(false)} fokusKembali={() => tombol.current?.focus()}

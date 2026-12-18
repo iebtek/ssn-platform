@@ -27,9 +27,10 @@ export function StatusPengajuan({ nilai }: { nilai: Pengajuan["status"] }) {
   return <Status nilai={nilai} varian={varian[nilai]} />;
 }
 
-export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan, wadahPopup }: {
+export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan, wadahPopup, pemicu }: {
   ajuan: Pengajuan; tutup: () => void; judul: string; children?: ReactNode; kaki?: ReactNode;
   keputusan?: { pemicu: HTMLElement | null };
+  pemicu?: HTMLElement | null;
   wadahPopup?: (elemen: HTMLDivElement | null) => void;
 }) {
   const [galatBukti, setGalatBukti] = useState("");
@@ -45,12 +46,13 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan
     } else tab.location.replace(data.signedUrl);
   }
   const jenis = labelJenisPengajuan[ajuan.jenis] + " · " + namaRincian(ajuan);
+  const fokusKembali = keputusan?.pemicu ?? pemicu;
   const identitas = ajuan.nomor + " · " + formatNamaOrang(ajuan.nama) + " · " + formatTanggal(ajuan.tanggal);
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent ref={wadahPopup} showCloseButton={false}
-      onCloseAutoFocus={keputusan?.pemicu ? (event) => {
+    <DialogContent ref={wadahPopup}
+      onCloseAutoFocus={fokusKembali ? (event) => {
         event.preventDefault();
-        keputusan.pemicu?.focus();
+        fokusKembali.focus();
       } : undefined}
       className={keputusan
         ? wadahKeputusan
@@ -84,9 +86,7 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan
         {galatBukti && <PesanInduk gagal>{galatBukti}</PesanInduk>}
         {children}
       </div>
-      <DialogFooter className={keputusan ? kakiKeputusan : "border-t pt-4"}>
-        {kaki ?? <Button variant="outline" onClick={tutup}>Tutup</Button>}
-      </DialogFooter>
+      {kaki && <DialogFooter className={keputusan ? kakiKeputusan : "border-t pt-4"}>{kaki}</DialogFooter>}
     </DialogContent>
   </Dialog>;
 }
@@ -110,7 +110,6 @@ function BandingDariLonceng({ semua, judul, tindakan }: {
   }
   return <DetailPengajuan ajuan={ajuan} judul={judul} tutup={tutup}
     kaki={aksi.length ? <>
-      <Button variant="outline" onClick={tutup}>Tutup</Button>
       {aksi.map((item) => <Button key={item.nama} variant="outline" disabled={item.disabled} onClick={() => {
         tutup();
         item.jalankan();
@@ -132,7 +131,7 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }
   filterAwal?: { jenis: string[]; status: string[]; bulan: string };
 }) {
   const data = useMuatDaftar(mode === "finance" ? daftarFinance : mode === "crew" ? daftarPengajuanSendiri : daftarPengajuan);
-  const [lihat, setLihat] = useState<Pengajuan>();
+  const [lihat, setLihat] = useState<{ ajuan: Pengajuan; pemicu?: HTMLButtonElement }>();
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [jenis, setJenis] = useState<string[]>(filterAwal?.jenis ?? []);
@@ -170,7 +169,7 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }
     && (!outlet.length || outlet.includes(a.outlet))
     && (!bulan || a.tanggal.startsWith(bulan)));
   const aksiPerBaris = new Map(semua.map((a) => [a.id, [
-    { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => setLihat(a) }, ...(aksi?.(a, data.segarkan) ?? []),
+    { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: (pemicu?: HTMLButtonElement) => setLihat({ ajuan: a, pemicu }) }, ...(aksi?.(a, data.segarkan) ?? []),
   ]]));
   const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, tindakan) => Math.max(maks, tindakan.length), 0);
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
@@ -226,6 +225,6 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }
             tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={jumlahMaks} /> };
       })} />
     {!finance && <Suspense><BandingDariLonceng semua={semua} judul={judul} tindakan={(a) => aksi?.(a, data.segarkan) ?? []} /></Suspense>}
-    {lihat && <DetailPengajuan ajuan={lihat} judul={judul} tutup={() => setLihat(undefined)} />}
+    {lihat && <DetailPengajuan ajuan={lihat.ajuan} pemicu={lihat.pemicu} judul={judul} tutup={() => setLihat(undefined)} />}
   </section>;
 }

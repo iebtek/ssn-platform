@@ -34,7 +34,7 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
   const [catatan, aturCatatan] = useState(""), [galat, aturGalat] = useState(""), [sibuk, aturSibuk] = useState(false);
   const perluPutuskan = dok.berubah && dok.wajib && dok.status === "Tampil";
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+    <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{dok.judul}</DialogTitle>
         <DialogDescription>{dok.kategori}{dok.diperbarui && " · diperbarui " + waktu(dok.diperbarui)} · <Status nilai={statusDokumen(dok)} /></DialogDescription>
@@ -99,7 +99,7 @@ function Lihat({ dok, tutup }: { dok: Dokumen; tutup: () => void }) {
   const data = pratinjau.data;
   const kolomAsing = data && dok.template_spk ? kolomSPKTidakDikenal(data.isi) : [];
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false} className="sm:max-w-2xl">
+    <DialogContent className="sm:max-w-2xl">
       <DialogTitle>{dok.template_spk ? "Template SPK · pratinjau dengan data contoh" : dok.judul}</DialogTitle>
       <DialogDescription>{dok.template_spk ? "Sumber Template SPK" : dok.kategori}{data && " · diperbarui " + waktu(data.diperbarui)}</DialogDescription>
       {pratinjau.galat && <GalatMuat galat={pratinjau.galat} coba={pratinjau.muat} />}
@@ -114,7 +114,6 @@ function Lihat({ dok, tutup }: { dok: Dokumen; tutup: () => void }) {
         </div>}
         <div className="grid gap-3 rounded-lg border p-4"><IsiDokumen isi={data.isi} tampilkanTeks={dok.template_spk ? contohKolom : undefined} /></div>
       </div>}
-      <DialogFooter><Button onClick={tutup}>Tutup</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }

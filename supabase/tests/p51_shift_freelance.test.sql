@@ -20,13 +20,14 @@ $$;
 
 insert into public.undangan(alamat,peran)
 select pg_temp.akun(kode), peran::public.peran
-from (values ('crew','crew'),('lain','crew'),('hrd','hrd'),('finance','finance'),('manager','manager'),('owner','owner')) akun(kode,peran);
+from (values ('crew','crew'),('lain','crew'),('hrd','hrd'),('finance','finance'),('manager','manager'),('owner','owner'),('owner-baca','owner')) akun(kode,peran);
 insert into auth.users(id,email,raw_app_meta_data)
 select md5(alamat)::uuid,alamat,'{"provider":"google"}' from public.undangan
 where alamat like 'qa-p51-shift-%'||chr(64)||'example.test';
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web)
 values ('P51-S-crew',pg_temp.uid('crew'),'03','Crew Shift Uji','Staff',true),
-  ('P51-S-lain',pg_temp.uid('lain'),'04','Crew Lain Uji','Staff',true);
+  ('P51-S-lain',pg_temp.uid('lain'),'04','Crew Lain Uji','Staff',true),
+  ('P51-S-owner',pg_temp.uid('owner-baca'),'03','Owner Shift Uji','Staff',true);
 insert into hrd.freelance(id,nama,outlet_daftar_id,pelaku_daftar_id,nomor_whatsapp,bank,nomor_rekening,atas_nama)
 values (pg_temp.id(0),'Pekerja Shift Uji','04','P51-S-lain','08'||repeat('0',9),'Bank Uji',repeat('0',9),'Pemilik Uji');
 update hrd.titik_logistik set lintang=0,bujur=0,radius_meter=100 where outlet_id='03';
@@ -53,16 +54,39 @@ select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(3,3,'masuk','08:05')
   'P0001','Masih ada shift berjalan untuk freelance ini.','Pencatatan masuk ganda saat shift masih berjalan ditolak');
 select is((select f->>'aksi' from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(0)::text),
   'pulang','Crew Outlet kerja mendapat aksi pulang');
+select is((select array(select jsonb_object_keys(f) order by 1)
+  from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(0)::text),
+  array['aksi','id','nama','outlet_daftar','outlet_daftar_id','shift_id','tanggal_daftar'],
+  'Crew hanya menerima tujuh kunci registrasi dan aksi');
+select is((select f->>'shift_id' from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(0)::text),
+  pg_temp.id(1)::text,'Crew menerima ID shift yang dibutuhkan untuk pulang');
 select throws_ok($$select hrd_baca_shift_freelance()$$,'42501',null,'Crew tidak membaca verifikasi dan nominal');
 select throws_ok($$select hrd_freelance_siap_bayar()$$,'42501',null,'Crew tidak membaca antrean Finance');
 select set_config('request.jwt.claim.sub',pg_temp.uid('lain')::text,true);
-select ok((select f->>'masuk' is null and f->>'aksi' is null
+select ok((select not (f ?| array['status','masuk','pulang']) and f->>'aksi' is null
   from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(0)::text),'Crew Outlet lain tidak membaca shift aktif atau mendapat aksi pulang');
 select throws_ok($$select hrd_catat_freelance(pg_temp.kirim(4,1,'pulang','16:00'))$$,
   'P0001','Shift berjalan tidak ditemukan di Outlet ini.','RPC menolak pulang di Outlet lain');
 select ok(not hrd_boleh_baca_foto_freelance(pg_temp.uid('crew')||'/freelance/'||pg_temp.id(1)||'.jpg'),
   'Crew tidak membaca selfie yang diunggah akun lain');
 
+select set_config('request.jwt.claim.sub',pg_temp.uid('owner-baca')::text,true);
+select ok((select f ?& array['status','masuk','pulang'] and f->>'masuk' is not null
+  from jsonb_array_elements(hrd_cari_freelance()) f where f->>'id'=pg_temp.id(0)::text),
+  'Owner Outlet tetap menerima data absen lengkap');
+select ok((select f ?& array['status','masuk','pulang'] and f->>'masuk' is not null
+  from jsonb_array_elements(hrd_baca_shift_freelance()) f where f->>'id'=pg_temp.id(1)::text),
+  'Owner Head Office tetap menerima data absen lengkap');
+select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
+select ok((select f ?& array['status','masuk','pulang'] and f->>'masuk' is not null
+  from jsonb_array_elements(hrd_baca_shift_freelance()) f where f->>'id'=pg_temp.id(1)::text),
+  'HRD Head Office tetap menerima data absen lengkap');
+select throws_ok($$select hrd_cari_freelance()$$,'42501','AKSES_DITOLAK','HRD tetap tidak dapat mencari dari Outlet');
+select set_config('request.jwt.claim.sub',pg_temp.uid('manager')::text,true);
+select ok((select f ?& array['status','masuk','pulang']
+  from jsonb_array_elements(hrd_baca_shift_freelance()) f where f->>'id'=pg_temp.id(1)::text),
+  'Manager Head Office tetap menerima data absen lengkap');
+select throws_ok($$select hrd_cari_freelance()$$,'42501','AKSES_DITOLAK','Manager tetap tidak dapat mencari dari Outlet');
 select set_config('request.jwt.claim.sub',pg_temp.uid('hrd')::text,true);
 select throws_ok($$select hrd_putus_shift_freelance(pg_temp.id(1),true,'')$$,
   'P0001','Jam pulang belum tercatat.','HRD tidak menyetujui shift yang masih berjalan');

@@ -6,10 +6,9 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
 import { formatNamaOrang, formatNumber } from "@ssn/domain";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
-import { Button } from "@ssn/ui/components/button";
 import { nilaiHariAbsen, ringkasBulanAbsen } from "../../../../../../packages/domain/src/hrd/rekap-absen";
 import { useAkses } from "../../../masuk/sesi";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../../gaya/b/_ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "../../../gaya/b/_ui/dialog";
 import { AksiBaris } from "../../../central-kitchen/_bersama/aksi-baris";
 import { KartuRingkasKehadiran } from "../../../central-kitchen/_bersama/kartu-ringkas-kehadiran";
 import { GalatMuat, useMuatDaftar } from "../../../central-kitchen/_bersama/muat";
@@ -25,7 +24,7 @@ import { usePutusanHari } from "../tindakan";
 
 function DialogJejak({ row, tutup }: { row: BarisTemuan; tutup: () => void }) {
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+    <DialogContent className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>Jejak keputusan</DialogTitle>
         <DialogDescription>{formatNamaOrang(row.nama)} · {labelHari(row.tanggal)}</DialogDescription>
@@ -36,7 +35,6 @@ function DialogJejak({ row, tutup }: { row: BarisTemuan; tutup: () => void }) {
           catatan:[j.peran_pelaku === "owner" ? "Owner" : "HRD", j.jenis === "foto" ? "Foto " + (j.putusan === "ok" ? "OK" : "ditolak")
             : j.putusan === "sah" ? "Hari disahkan" : "Hari ditolak", j.alasan, labelSebab(j.sebab)].filter(Boolean).join(" · ") }))} />
       </div>
-      <DialogFooter className="border-t pt-4"><Button variant="outline" onClick={tutup}>Tutup</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }

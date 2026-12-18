@@ -18,7 +18,7 @@ export function DialogTolakAbsen({ judul, deskripsi, status, panjangAwal = "", t
   const proses = useRef(false);
   const [galat, setGalat] = useState("");
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className={wadahKeputusan}>
+    <DialogContent showCloseButton={!sibuk} className={wadahKeputusan}>
       <DialogHeader className={status ? kepalaKeputusan : "border-b pb-4 text-left"}>
         <DialogTitle>{judul}</DialogTitle>
         {status && <Status nilai={labelStatusFoto[status]} />}

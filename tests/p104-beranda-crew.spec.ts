@@ -146,7 +146,10 @@ for (const tema of ["light", "dark"] as const) {
           await expect(popup.getByRole("link")).toHaveCount(0);
           await expect(popup).toContainText("pilih Hubungkan akun saat masuk dan hubungi HRD bila perlu");
           await expect(popup).toContainText("lewat akunnya sendiri");
-          await expect(popup.getByRole("button")).toHaveText(["Mengerti"]);
+          const tutup = popup.getByRole("button", { name: "Tutup", exact: true });
+          await expect(popup.getByRole("button")).toHaveCount(1);
+          await expect(tutup).toHaveCSS("width", "36px");
+          await expect(tutup).toBeFocused();
           await page.setViewportSize(viewport);
         }
         const lebar = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
@@ -164,7 +167,8 @@ for (const tema of ["light", "dark"] as const) {
         }
         if (keadaan === "popup-teman") {
           const popup = page.getByRole("dialog", { name: judulDialog });
-          await popup.getByRole("button", { name: "Mengerti" }).click();
+          await popup.getByRole("button", { name: "Tutup", exact: true }).click();
+          await expect(page.getByRole("button", { name: "Absen pulang Teman Uji" })).toBeFocused();
           await page.getByRole("button", { name: "Absen pulang Kru Siap" }).click({ timeout: 5_000 });
           await expect(page.getByRole("heading", { name: "Izinkan kamera" })).toBeVisible();
         }

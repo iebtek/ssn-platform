@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Ellipsis, type LucideIcon } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import {
@@ -7,8 +8,8 @@ import {
 } from "@ssn/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 
-type IsiAksi = { nama: string; ikon: LucideIcon; disabled?: boolean };
-export type TindakanBaris = IsiAksi & { jalankan: () => void };
+type IsiAksi = { nama: string; ikon: LucideIcon; disabled?: boolean; teks?: string };
+export type TindakanBaris = IsiAksi & { jalankan: (pemicu?: HTMLButtonElement) => void };
 type TautanBaris = IsiAksi & { href: string };
 
 export function AksiBaris({
@@ -17,19 +18,22 @@ export function AksiBaris({
   jumlahMaks,
   disabled,
   judulMenu,
+  teksLaptop,
 }: {
   nama: string;
   tindakan: (TindakanBaris | TautanBaris)[];
   jumlahMaks: number;
   disabled?: boolean;
   judulMenu?: string;
+  teksLaptop?: boolean;
 }) {
+  const pemicuMenu = useRef<HTMLButtonElement>(null);
   if (!tindakan.length) return null;
   if (jumlahMaks > 2) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} title={judulMenu} disabled={disabled}>
+          <Button ref={pemicuMenu} type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} title={judulMenu} disabled={disabled}>
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
@@ -39,7 +43,7 @@ export function AksiBaris({
             const isi = <><Ikon aria-hidden="true" />{label}</>;
             return "href" in aksi && !mati
               ? <DropdownMenuItem key={label} asChild><a href={aksi.href} aria-label={label}>{isi}</a></DropdownMenuItem>
-              : <DropdownMenuItem key={label} disabled={mati} onSelect={"jalankan" in aksi ? aksi.jalankan : undefined}>
+              : <DropdownMenuItem key={label} disabled={mati} onSelect={"jalankan" in aksi ? () => aksi.jalankan(pemicuMenu.current ?? undefined) : undefined}>
                   {isi}
                 </DropdownMenuItem>;
           })}
@@ -50,14 +54,16 @@ export function AksiBaris({
   return (
     <div className="flex gap-1">
       {tindakan.map((aksi) => {
-        const { nama: label, ikon: Ikon, disabled: mati } = aksi;
-        const tombol = { variant: "ghost", size: "icon", className: "size-8", "aria-label": label + " " + nama } as const;
+        const { nama: label, ikon: Ikon, disabled: mati, teks = label } = aksi;
+        const tombol = { variant: "ghost", size: "icon",
+          className: teksLaptop ? "size-9 md:w-auto md:gap-1 md:px-2" : "size-8", "aria-label": label + " " + nama } as const;
+        const isi = <><Ikon aria-hidden />{teksLaptop && <span className="hidden md:inline">{teks}</span>}</>;
         return <Tooltip key={label}>
           <TooltipTrigger asChild>
             {"href" in aksi && !disabled && !mati
-              ? <Button {...tombol} asChild><a href={aksi.href}><Ikon /></a></Button>
+              ? <Button {...tombol} asChild><a href={aksi.href}>{isi}</a></Button>
               : <Button {...tombol} type="button" disabled={disabled || mati}
-                  onClick={"jalankan" in aksi ? aksi.jalankan : undefined}><Ikon /></Button>}
+                  onClick={"jalankan" in aksi ? (event) => aksi.jalankan(event.currentTarget) : undefined}>{isi}</Button>}
           </TooltipTrigger>
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>;

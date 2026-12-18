@@ -37,7 +37,7 @@ function GalatSinkron({ judul, pesan, rincian = [] }: {
       <TooltipContent className="max-w-64 whitespace-normal wrap-break-word">{ringkas}</TooltipContent>
     </Tooltip>
     {buka && <Dialog open onOpenChange={aturBuka}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader className="text-left">
           <DialogTitle>{judul}</DialogTitle>
           <DialogDescription className="wrap-break-word">{ringkas}</DialogDescription>
@@ -46,7 +46,6 @@ function GalatSinkron({ judul, pesan, rincian = [] }: {
           {rincian.map((item, i) => <li key={i}><p className="font-semibold">{teksSinkronAman(item.nama, "Dokumen")}</p>
             <p>{teksSinkronAman(item.galat)}</p></li>)}
         </ul>}
-        <DialogFooter><Button onClick={() => aturBuka(false)}>Tutup</Button></DialogFooter>
       </DialogContent>
     </Dialog>}
   </>;
@@ -111,7 +110,7 @@ function Editor({ kategori, mode, aturMode, tutup, selesai }: {
   const terlindungi = mode === "terlindungi" || (mode === "nonaktif" && kategori.template_spk);
   if (terlindungi || konfirmasi) return <Dialog key={terlindungi ? "terlindungi" : "nonaktif"} open
     onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false}>
+    <DialogContent showCloseButton={!sibuk}>
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{terlindungi ? "Tidak bisa dinonaktifkan" : `Nonaktifkan “${kategori.nama}”?`}</DialogTitle>
       </DialogHeader>
@@ -129,7 +128,7 @@ function Editor({ kategori, mode, aturMode, tutup, selesai }: {
     </DialogContent>
   </Dialog>;
   return <Dialog key="edit" open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+    <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{kategori.id ? `Ubah kategori “${kategori.nama}”` : "Tambah kategori"}</DialogTitle>
         <DialogDescription>Sumber dan aturan bawaan dokumen kategori ini.</DialogDescription>

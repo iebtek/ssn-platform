@@ -134,7 +134,19 @@ const test = dasar.extend<{ registri: RegistriUji }>({
 async function bukti(page: Page, info: TestInfo, layar: string) {
   const lebar = page.viewportSize()!.width;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
-  if (!process.env.P51_BUKTI || !info.project.name.startsWith("chromium")) return;
+  if (!info.project.name.startsWith("chromium")) return;
+  if (process.env.P127_GAMBAR && ["fl1", "fl1b", "p127-pilih-teman", "p127-pilihan", "p127-ganda"].includes(layar)) {
+    const folder = process.env.P127_GAMBAR;
+    await mkdir(folder, { recursive: true });
+    for (const gelap of [false, true]) {
+      await page.locator("html").evaluate((el, nilai) => el.classList.toggle("dark", nilai), gelap);
+      const mask = layar === "p127-ganda" ? [page.locator('input[name="nomor_whatsapp"], input[name="nomor_rekening"]')] : [];
+      await page.screenshot({ path: folder + "/freelance-" + layar + "-" + lebar + (gelap ? "-gelap.png" : "-terang.png"),
+        animations: "disabled", mask, maskColor: "#888" });
+    }
+    await page.locator("html").evaluate((el) => el.classList.remove("dark"));
+  }
+  if (!process.env.P51_BUKTI) return;
   const folder = "docs/modul/hrd/qa-screenshot/p51";
   await mkdir(folder, { recursive: true });
   await page.screenshot({ path: folder + "/" + layar + "-" + lebar + ".png", animations: "disabled" });
@@ -161,10 +173,20 @@ test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async 
   });
   try {
     const page = await context.newPage();
+    const lebar = page.viewportSize()!.width;
+    await page.setViewportSize({ width: lebar, height: lebar === 360 ? 800 : 720 });
     await page.goto("/outlet/absen/");
     await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
-    await page.getByRole("link", { name: "Freelance", exact: true }).click();
+    const kartu = page.getByRole("link", { name: "Freelance", exact: true });
+    await expect(kartu).toBeVisible();
+    const pilihTeman = page.getByRole("table", { name: "Pilih teman" });
+    expect((await kartu.boundingBox())!.y).toBeGreaterThan((await pilihTeman.boundingBox())!.y);
+    await bukti(page, info, "p127-pilih-teman");
+    await kartu.click();
     await expect(page).toHaveURL(/\/outlet\/freelance\/$/);
+    await expect(page.getByRole("button", { name: "Belum pernah terdaftar", exact: true })).toBeVisible();
+    await bukti(page, info, "p127-pilihan");
+    await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
     const tabel = page.getByRole("table", { name: "Freelance" });
     const cari = page.getByRole("searchbox", { name: "Cari nama freelance" });
     await expect(tabel.getByRole("cell", { name: registri.namaPertama, exact: true })).toBeVisible();
@@ -172,7 +194,7 @@ test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async 
     const halaman = page.getByRole("navigation", { name: "Pagination tabel" });
     await expect(halaman).toBeVisible();
     await expect(tabel.getByRole("row")).toHaveCount(26);
-    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await expect(tabel.getByRole("columnheader")).toHaveText(["Nama", "Outlet terdaftar", "Tanggal daftar", "Aksi"]);
     await expect(tabel.getByRole("columnheader").last()).toHaveText("Aksi");
     await expect(tabel).toContainText(registri.namaOutlet);
     await expect(tabel).not.toContainText(registri.wa);
@@ -181,10 +203,11 @@ test("Crew membuka pintasan, mencari lintas Outlet, dan menggulir tabel", async 
     await cari.blur();
     await bukti(page, info, "fl1");
     if (info.project.name.startsWith("chromium")) {
-      const ukuran = await ukuranDaftar(page.getByRole("heading", { name: "Freelance", exact: true }), cari, tabel, halaman);
+      const ukuran = await ukuranDaftar(page.getByRole("heading", { name: "Pilih freelance", exact: true }), cari, tabel, halaman);
       const konteksSupplier = await browser.newContext({ ...opsiContext(info), storageState: await storagePeran("inventory") });
       try {
         const supplier = await konteksSupplier.newPage();
+        await supplier.setViewportSize(page.viewportSize()!);
         await contohPagination(supplier, "supplier");
         await supplier.goto("/central-kitchen/supplier/");
         const acuan = await ukuranDaftar(supplier.getByRole("heading", { name: "Supplier", exact: true }),
@@ -249,12 +272,13 @@ for (const peran of ["crew", "owner"] as const) {
       await page.goto("/outlet/absen/");
       await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
       await page.getByRole("link", { name: "Freelance", exact: true }).click();
-      const tombol = page.getByRole("button", { name: "Daftar freelance baru", exact: true });
+      const tombol = page.getByRole("button", { name: "Belum pernah terdaftar", exact: true });
       await expect(tombol).toBeEnabled();
       await page.route("**/rest/v1/rpc/hrd_cari_freelance", (r) => r.fulfill({ json: [] }), { times: 1 });
       await page.reload();
+      await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
       await expect(page.getByText("Belum ada freelance", { exact: true })).toBeVisible();
-      await expect(tombol).toHaveCount(2);
+      await expect(tombol).toHaveCount(1);
       await tombol.last().click();
       const nama = "Mononama" + registri.penyaring.toLowerCase();
       await page.getByRole("textbox", { name: "Nama lengkap", exact: true }).fill(nama);
@@ -275,6 +299,7 @@ for (const peran of ["crew", "owner"] as const) {
         left join hrd.freelance_shift s on s.freelance_id=f.id where f.nama='${nama}'
         group by k.akun_id,f.outlet_daftar_id`)).toBe([pelaku, registri.outletId, 0].join("|"));
       await page.goto(alamat);
+      await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
       await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(nama);
       const tabel = page.getByRole("table", { name: "Freelance", exact: true });
       await expect(tabel.getByRole("cell", { name: nama, exact: true })).toBeVisible();
@@ -301,8 +326,10 @@ test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", 
   try {
     const page = await context.newPage();
     await kameraTiruan(page);
+    const lebar = page.viewportSize()!.width;
+    await page.setViewportSize({ width: lebar, height: lebar === 360 ? 800 : 720 });
     await page.goto(alamat);
-    const daftarBaru = page.getByRole("button", { name: "Daftar freelance baru" });
+    const daftarBaru = page.getByRole("button", { name: "Belum pernah terdaftar", exact: true });
     await daftarBaru.click();
     await expect(page.getByRole("heading", { name: "Daftar freelance baru" })).toBeVisible();
     await expect(page.getByRole("list", { name: "Langkah" }).locator('[aria-current="step"]')).toContainText("Data diri");
@@ -346,12 +373,21 @@ test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", 
     await expect(page.getByRole("alert").filter({ hasText: duplikat })).toHaveCount(2);
     await expect(nama).toHaveValue(registri.namaBaru);
 
-    await page.getByRole("link", { name: "Kembali ke Freelance" }).click();
+    await nama.fill(registri.namaPertama);
+    await rekening.fill(registri.rekeningBaru);
+    await wa.fill(registri.waBaru);
+    await simpan.click();
+    await expect(nama).toHaveAccessibleDescription("Nama sudah terdaftar.");
+    await expect(page.getByRole("alert").filter({ hasText: "Nama sudah terdaftar." })).toHaveCount(1);
+    await expect(nama).toBeFocused();
+    await bukti(page, info, "p127-ganda");
+    await page.getByRole("button", { name: "Pilih dari daftar", exact: true }).click();
     const cari = page.getByRole("searchbox", { name: "Cari nama freelance" });
-    await cari.fill(registri.namaPertama);
+    await expect(cari).toHaveValue(registri.namaPertama);
     const tabel = page.getByRole("table", { name: "Freelance" });
     await expect(tabel.getByRole("cell", { name: registri.namaPertama, exact: true })).toBeVisible();
 
+    await page.getByRole("link", { name: "Kembali ke Absen freelance" }).click();
     await daftarBaru.click();
     const dompetLokal = registri.waBaru;
     await nama.fill(registri.namaBaru);
@@ -398,6 +434,7 @@ test("Crew menyimpan selfie offline dan menyinkronkan shift setelah tersambung",
     const page = await context.newPage();
     await kameraTiruan(page);
     await page.goto(alamat);
+    await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
     await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(registri.namaPertama);
     const masuk = page.getByRole("button", { name: "Absen masuk " + registri.namaPertama, exact: true });
     await expect(masuk).toBeEnabled();
@@ -763,8 +800,9 @@ test("P104 · Owner mencatat shift Freelance pada outlet tertaut", async ({ brow
     await page.goto("/outlet/");
     await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
     await page.getByRole("link", { name: "Freelance", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Belum pernah terdaftar", exact: true })).toBeEnabled();
+    await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
     await expect(page.getByRole("table", { name: "Freelance" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Daftar freelance baru", exact: true })).toBeEnabled();
     const cari = page.getByRole("searchbox", { name: "Cari nama freelance" });
     const luar = sql(`select f.nama from hrd.freelance f join hrd.freelance_shift s on s.freelance_id=f.id
       where f.nama like '% ${registri.penyaring}' and s.outlet_id<>'${registri.outletId}' and s.pulang is null limit 1`);

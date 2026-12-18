@@ -84,7 +84,7 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
 
   return <>
     <Dialog open onOpenChange={(buka) => { if (!buka) mintaTutup(); }}>
-      <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+      <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
         <DialogHeader className="border-b pb-4 text-left">
           <DialogTitle>{versi ? "Ubah jam kerja" : "Atur jam kerja"} · {labelOutlet(outlet)}</DialogTitle>
           <DialogDescription>Absensi memakai jam kerja yang berlaku pada tanggal absen.</DialogDescription>

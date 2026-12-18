@@ -25,7 +25,7 @@ export function DialogCheckPoint({ item, sampling, tutup, selesai }: {
   const berubahSampling = lengkap !== undefined && lengkap !== item.barang_lengkap;
   const siap = koreksi ? !!alasan.trim() : berubahSampling;
   return <Dialog open onOpenChange={(open) => { if (!open && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+    <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{item.jenis} · {lokasi(item)} · {formatTanggal(item.tanggal)}</DialogTitle>
         <DialogDescription>Detail CheckPoint dan koreksi</DialogDescription>
@@ -96,7 +96,7 @@ export function DialogPutusan({ putusan, items, tutup, selesai }: {
   const [galat,setGalat] = useState("");
   const tolak = putusan === "Tolak";
   return <Dialog open onOpenChange={(open) => { if (!open && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+    <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{putusan} · {items.length} kejadian</DialogTitle>
         <DialogDescription>{tolak ? "Kejadian yang ditolak tidak dihitung tepat waktu." : "Status yang disetujui mengikuti jam kejadian. Di luar jadwal dihitung tepat."}</DialogDescription>

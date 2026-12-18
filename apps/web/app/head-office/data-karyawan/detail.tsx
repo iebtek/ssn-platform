@@ -263,7 +263,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
       selesai={() => { setDialog(undefined); setPesan("Peran karyawan tersimpan."); hasil.segarkan(); segarkanAkun(); }} />}
     <Dialog open={dialog === "resign" || dialog === "banding" || dialog === "aktifkan_kembali"}
       onOpenChange={(buka) => { if (!buka && !sibuk) { setDialog(undefined); setGalat(""); } }}>
-      <DialogContent showCloseButton={false} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
+      <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] overflow-y-auto sm:max-w-lg">
         <DialogTitle className="text-lg font-semibold">{dialog === "banding" ? "Bandingkan jenis resign"
           : dialog === "aktifkan_kembali" ? "Aktifkan kembali" : "Resign"}{dialog !== "banding" && " · " + formatNamaOrang(k.nama_lengkap)}</DialogTitle>
         {dialog === "banding" ? <>

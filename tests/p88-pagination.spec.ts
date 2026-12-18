@@ -933,8 +933,9 @@ const daftarOutlet: DaftarTambahan[] = [
     area: "outlet", rute: "freelance/", judul: "Freelance", peran: ["crew"], tataLetak: "panjang",
     respons: (jumlah) => ({ hrd_cari_freelance: barisUji(jumlah, (i) => ({
       id: "P88-FL-" + i, nama: "Freelance Uji " + i, outlet_daftar_id: "01", outlet_daftar: "Outlet Uji",
-      tanggal_daftar: tglUji, shift_id: null, status: null, masuk: null, pulang: null, aksi: null,
+      tanggal_daftar: tglUji, shift_id: null, aksi: null,
     })) }),
+    buka: async (page) => { await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click(); },
   },
   {
     area: "outlet", rute: "lapor-kerusakan/", judul: "Laporan outlet ini", peran: ["crew"], tataLetak: "panjang",

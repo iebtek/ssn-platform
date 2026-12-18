@@ -45,7 +45,7 @@ export function DialogFotoAbsen({ row, jenisAwal, bolehPutus, tutup, simpan, min
   const [galat, setGalat] = useState("");
   const ubah = bolehPutus && !row.terkunci;
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl">
+    <DialogContent showCloseButton={!sibuk} className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>Foto absen · {formatNamaOrang(row.nama)}</DialogTitle>
         <DialogDescription>{labelOutlet(row.outlet_id,row.outlet)} · {labelHari(row.tanggal)}</DialogDescription>
@@ -67,7 +67,7 @@ export function DialogFotoAbsen({ row, jenisAwal, bolehPutus, tutup, simpan, min
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       </div>
       <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
-        <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>{ubah ? "Batal" : "Tutup"}</Button>
+        {ubah && <Button type="button" variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>}
         {ubah && <>
           <TombolAksi aksi="batal" disabled={sibuk} onClick={() => mintaTolak(row)}>Tolak</TombolAksi>
           <TombolAksi aksi="setujui" utama className="max-sm:col-span-2" disabled={sibuk} onClick={async () => {

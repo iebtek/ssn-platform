@@ -109,7 +109,7 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     await expect(hasil.getByText(galatSinkron)).toHaveCount(0);
     expect(disinkronkan).toEqual([contohKategori.id, galatKategori.id, tanpaLink.id]);
     await expect(hasil.getByRole("button")).toHaveCount(1);
-    await expect(hasil.getByRole("button", { name: "Tutup" })).toHaveAttribute("data-variant", "default");
+    await expect(hasil.getByRole("button", { name: "Tutup" })).toHaveAttribute("data-tutup-popup", "true");
     await bukti(page, "hasil-sinkron");
     await hasil.getByRole("link", { name: "Lihat status per kategori" }).click();
     await expect(hasil).toHaveCount(0);

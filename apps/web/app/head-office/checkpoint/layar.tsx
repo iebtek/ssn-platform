@@ -429,7 +429,7 @@ export default function LayarCheckPoint() {
       }}>Kirim antrean</TombolAksi>
     </section>}
     {editAntrean && <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) setEditAntrean(undefined); }}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={!sibuk}>
         <DialogHeader><DialogTitle>Ubah keterangan CheckPoint</DialogTitle>
           <DialogDescription>{editAntrean.galatAturan}</DialogDescription></DialogHeader>
         <label className="grid gap-1 text-sm">Alasan lokasi
@@ -518,7 +518,7 @@ export default function LayarCheckPoint() {
     {detailTujuan && <DialogTujuan tujuan={detailTujuan} tutup={() => setDetailTujuan(undefined)} />}
     <DaftarAmbilBarang key={tab} catat={tab === "catat"} fokus={tautan.get("ambil") ?? undefined} />
     {buktiTertahan && <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) batalBukti(); }}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent showCloseButton={!sibuk}>
         <DialogHeader><DialogTitle>{buktiTertahan.judul}</DialogTitle>
           <DialogDescription>Isi alasan untuk mengirim catatan dengan status Perlu dicek.</DialogDescription></DialogHeader>
         <label className="grid gap-1 text-sm">Alasan lokasi

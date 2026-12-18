@@ -118,14 +118,14 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKo
         <fieldset disabled={sibuk} className="grid min-w-0 gap-4">
           {(izin || (banding && opsiBanding.length > 0)) && <fieldset>
             <legend className="mb-2 text-sm font-medium">Jenis</legend>
-            <ToggleGroup type="single" role="radiogroup" aria-label="Jenis" value={banding ? rincianBanding : rincian} disabled={!!rujukan}
+            {rujukan && <p className="mb-2 text-xs text-muted-foreground">Terkunci</p>}
+            <ToggleGroup type="single" bentuk="kartu" role="radiogroup" aria-label="Jenis" value={banding ? rincianBanding : rincian} disabled={!!rujukan}
               onValueChange={(v) => {
                 if (v && izin) setRincian(v);
                 if (v && banding) setPilihanBanding(v as RincianBanding);
-              }} className="grid w-full gap-2 sm:flex">
-              {(izin ? jenisIzin : jenisBanding.filter((j) => opsiBanding.includes(j.value))).map((item) => <ToggleGroupItem key={item.value} value={item.value}
-                className="h-auto min-h-11 w-full flex-col items-start group/jenis whitespace-normal rounded-lg! border bg-background py-2 text-left data-[state=on]:border-foreground sm:flex-1">
-                <strong>{item.label}</strong><span className="text-xs text-muted-foreground group-data-[state=on]/jenis:text-background">{item.info}</span>
+              }}>
+              {(izin ? jenisIzin : jenisBanding.filter((j) => opsiBanding.includes(j.value))).map((item) => <ToggleGroupItem key={item.value} value={item.value}>
+                <strong>{item.label}</strong><span data-keterangan-pilihan className="text-xs text-muted-foreground">{item.info}</span>
               </ToggleGroupItem>)}
             </ToggleGroup>
           </fieldset>}
@@ -138,7 +138,7 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKo
             {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
           </fieldset>}
           {rujukan && <p className="text-sm">Pengaju · {formatNamaOrang(data.nama)}</p>}
-          <Isian label="Tanggal"><PilihTanggal nilai={tanggal} disabled={!!rujukan} ubah={(nilai) => {
+          <Isian label="Tanggal"><PilihTanggal nilai={tanggal} maks={jenis === "kompensasi" ? data.hari_ini : undefined} disabled={!!rujukan} ubah={(nilai) => {
             setTanggal(nilai);
             if (banding) { setPilihanBanding(undefined); setGalat(""); }
           }} /></Isian>

@@ -104,7 +104,7 @@ export function DialogUnggah({ baris, bulan, ganti, tutup, selesai, bukaGanti }:
   }
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0" aria-busy={sibuk || undefined}>
+    <DialogContent showCloseButton={!sibuk} className="flex max-h-[90dvh] flex-col gap-0 overflow-hidden p-0" aria-busy={sibuk || undefined}>
       <DialogHeader className="shrink-0 p-4 pb-0">
         <DialogTitle>{judul}</DialogTitle>
         <DialogDescription>{tabTransfer.find(({ id }) => id === baris.jenis)?.label} · {labelBulan(bulan.slice(0, 7))}

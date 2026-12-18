@@ -3,7 +3,7 @@
 import { formatNamaOrang } from "@ssn/domain";
 import { useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
-import { Camera, LogIn, LogOut } from "lucide-react";
+import { Camera, LogIn, LogOut, Users } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
@@ -12,6 +12,7 @@ import { alamatPengumuman } from "../pengingat";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { Input } from "../../gaya/b/_ui/input";
 import { TabelCK, Status, formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
+import { KartuNavigasi } from "../../central-kitchen/_bersama/kartu-navigasi";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
 import { jamJadwal, labelAbsen, namaOutletAbsen, type HariAbsen, type KirimanAbsen, type PengumumanTahan, type TemanAbsen } from "./data";
@@ -75,9 +76,8 @@ export function DaftarTemanAbsen({ data, antrean, pesanAntrean, kembali, dariBer
       cari={<Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={(e) => {
         setCari(e.target.value); setPage(1);
       }} />} />
-    <Button asChild variant="outline" className="w-full sm:w-fit">
-      <Link href="/outlet/freelance/">Freelance</Link>
-    </Button>
+    <KartuNavigasi judul="Freelance" keterangan="Absenkan orang yang tidak ada di daftar nama outlet ini."
+      ikon={Users} href="/outlet/freelance/" />
     <p className="flex items-start gap-2 rounded-lg border bg-muted p-3 text-sm">
       <Camera aria-hidden className="size-4 shrink-0" />Selfie harus memperlihatkan wajah teman yang diabsenkan. HRD dapat melihat siapa yang mengirim.
     </p>
@@ -90,7 +90,7 @@ export function DialogPengumumanPulang({ pengumuman, teman, tutup, fokusKembali 
   pengumuman: PengumumanTahan; teman?: string; tutup: () => void; fokusKembali: () => void;
 }) {
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false} className={wadahKeputusan}
+    <DialogContent className={wadahKeputusan}
       onCloseAutoFocus={(event) => { event.preventDefault(); fokusKembali(); }}>
       <DialogHeader className={kepalaKeputusan}>
         <DialogTitle>Konfirmasi pengumuman</DialogTitle>
@@ -106,14 +106,12 @@ export function DialogPengumumanPulang({ pengumuman, teman, tutup, fokusKembali 
           ? "Teman ini belum mengonfirmasi pengumuman wajib. Dia harus mengonfirmasinya lewat akunnya sendiri sebelum bisa diabsenkan pulang. Jika belum punya akun aktif, pilih Hubungkan akun saat masuk dan hubungi HRD bila perlu. Kamu tetap bisa mengabsenkan kru lain."
           : "Baca dan konfirmasi pengumuman ini sebelum absen pulang."}</DialogDescription>
       </div>
-      <DialogFooter className={teman ? "border-t pt-3" : kakiKeputusan}>
-        {teman ? <DialogClose asChild><Button>Mengerti</Button></DialogClose> : <>
+      {!teman && <DialogFooter className={kakiKeputusan}>
           <DialogClose asChild><Button variant="outline">Batal</Button></DialogClose>
           <Button asChild><Link href={pengumuman.id ? alamatPengumuman(pengumuman.id) : "/outlet/pengumuman/"}>
             Buka pengumuman
           </Link></Button>
-        </>}
-      </DialogFooter>
+      </DialogFooter>}
     </DialogContent>
   </Dialog>;
 }

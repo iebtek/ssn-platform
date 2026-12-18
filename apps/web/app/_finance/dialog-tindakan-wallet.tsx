@@ -79,7 +79,7 @@ export function DialogTindakanWallet({ jenis, aksi, sasaran, tutup, selesai }: {
     } finally { setSibuk(false); }
   }
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false}>
+    <DialogContent showCloseButton={!sibuk}>
       <DialogHeader>
         <DialogTitle>{jenis === "karyawan" && aksi === "batal" ? "Batalkan transfer" : judul[aksi]}{sasaran ? " · " + sasaran.nomor : ""}?</DialogTitle>
         <DialogDescription>{sasaran && <>{sasaran.nama && sasaran.nama + " · "}{formatRupiah(sasaran.total)}{infoBiaya}. </>}{keterangan}</DialogDescription>

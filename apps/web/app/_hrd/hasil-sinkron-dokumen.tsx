@@ -2,8 +2,7 @@
 
 import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
-import { Button } from "@ssn/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { Status } from "../central-kitchen/_bersama/status";
 import type { HasilSinkronDokumen } from "./komunikasi-data";
 
@@ -18,7 +17,7 @@ export function DialogHasilSinkronDokumen({ hasil, sibuk, tutup, alamatKategori 
   const adaHitungan = hasil.some((item) => item.jumlah !== undefined || item.dilewati !== undefined);
   const dilewati = hasil.reduce((n, item) => n + (item.dilewati ?? 0), 0);
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false}>
+    <DialogContent showCloseButton={!sibuk}>
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>Hasil sinkron</DialogTitle>
         {!sibuk && <div className="flex flex-wrap gap-2">
@@ -40,7 +39,6 @@ export function DialogHasilSinkronDokumen({ hasil, sibuk, tutup, alamatKategori 
       {!sibuk && tidakPasti.length > 0 && <p className="text-sm text-muted-foreground">Hasil percobaan pada kategori berikut belum terverifikasi: {tidakPasti.map((item) => item.nama).join(", ")}.</p>}
       {!sibuk && <Link className="w-fit text-sm font-medium text-primary underline underline-offset-4"
         href={alamatKategori} onClick={tutup}>Lihat status per kategori</Link>}
-      <DialogFooter className="border-t pt-4"><Button disabled={sibuk} onClick={tutup}>Tutup</Button></DialogFooter>
     </DialogContent>
   </Dialog>;
 }

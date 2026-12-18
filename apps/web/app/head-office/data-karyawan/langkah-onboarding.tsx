@@ -94,7 +94,7 @@ export function LangkahOnboarding({ data, id, nama, outlet, segarkan }: {
     </div>
     {lihatSPK && <DialogSPK id={id} nama={nama} tutup={() => aturLihatSPK(false)} />}
     <Dialog open={!!konfirmasi} onOpenChange={(tampil) => { if (!tampil && !sibuk) aturKonfirmasi(undefined); }}>
-      {konfirmasi && <DialogContent showCloseButton={false} className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
+      {konfirmasi && <DialogContent showCloseButton={!sibuk} className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
         <DialogTitle>{label} {namaLangkah[konfirmasi.langkah - 1]}?</DialogTitle>
         <DialogDescription>{nama} · {outlet}. {konfirmasi.tuntas
           ? "Langkah ini kembali Belum, dan onboarding kembali Berjalan."
@@ -136,10 +136,9 @@ function DialogSPK({ id, nama, tutup }: { id: string; nama: string; tutup: () =>
           : hasil.menyegarkan ? <GarisMemuat />
           : salinan ? <><PratinjauSalinanSPK spk={salinan} /><LembarSalinanSPK spk={salinan} /></> : <p>Salinan SPK belum tersedia.</p>}
       </div>
-      <DialogFooter className="border-t bg-card p-4 sm:px-6 max-sm:grid max-sm:grid-cols-2">
-        <Button variant="outline" onClick={tutup}>Tutup</Button>
-        {salinan && <Button onClick={() => window.print()}>Cetak SPK</Button>}
-      </DialogFooter>
+      {salinan && <DialogFooter className="border-t bg-card p-4 sm:px-6">
+        <Button onClick={() => window.print()}>Cetak SPK</Button>
+      </DialogFooter>}
     </DialogContent>
   </Dialog>;
 }

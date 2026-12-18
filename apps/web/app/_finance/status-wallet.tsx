@@ -26,10 +26,6 @@ const tanggal = new Intl.DateTimeFormat("id-ID", { dateStyle: "short", timeZone:
 
 export const alamatSambunganWallet = "/head-office/pengaturan-wallet/#sambungan";
 
-export function TautanSambunganWallet() {
-  return <Link className="underline" href={alamatSambunganWallet}>Cara menyambungkan →</Link>;
-}
-
 export function BantuanSambunganWallet() {
   return <Popover>
     <Tooltip>
@@ -58,8 +54,8 @@ export function BantuanSambunganWallet() {
     </PopoverContent>
   </Popover>;
 }
-export function WalletTerputus({ sejak, menunggu, tautan, bantuan }: {
-  sejak: string; menunggu?: number; tautan?: boolean; bantuan?: ReactNode;
+export function WalletTerputus({ sejak, menunggu, bantuan }: {
+  sejak: string; menunggu?: number; bantuan?: ReactNode;
 }) {
   return <Card role="status" className="flex-row items-start gap-3 bg-warning p-3 text-sm text-warning-foreground">
     <TriangleAlert aria-hidden className="size-5 shrink-0" />
@@ -69,7 +65,7 @@ export function WalletTerputus({ sejak, menunggu, tautan, bantuan }: {
         <p>Pembayaran tetap bisa disimpan. Owner dapat menyambungkan kembali dari Pengaturan Wallet.</p>
         {menunggu !== undefined && <p>{menunggu} kiriman tertahan.</p>}
       </div>
-      {(bantuan || tautan) && <div className="shrink-0">{bantuan ?? <TautanSambunganWallet />}</div>}
+      {bantuan && <div className="shrink-0">{bantuan}</div>}
     </div>
   </Card>;
 }

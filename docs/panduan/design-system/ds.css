@@ -72,9 +72,15 @@ details ul{margin:8px 0 0;padding-left:18px;color:var(--mfg)}details li{margin:2
 /* v13 ronde 14: kotak geser (pilihan di formulir) dan popup Kirim ke WA */
 .seg-terang{--card:#FFFFFF;--bg:#FFFFFF;--fg:#0A0A0A;--muted:#F5F5F5;--mfg:#666666;--border:#E5E5E5}
 .seg-terang,.kotak.gelap{color:var(--fg)}
-.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--muted);border-radius:8px;padding:3px;gap:2px}
-.seg span{padding:6px 12px;border-radius:6px;font-weight:500;color:var(--mfg);text-align:center;white-space:nowrap}
-.seg span.on{background:var(--fg);color:var(--bg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.seg{display:inline-flex;flex-wrap:wrap;background:var(--muted);border:1px solid var(--border);border-radius:8px;padding:3px;gap:4px}
+.seg>span{display:inline-flex;align-items:center;gap:4px;min-height:36px;padding:0 12px;border-radius:6px;font-size:13px;font-weight:500;color:var(--fg);white-space:nowrap}
+.seg>span.on{background:var(--fg);color:var(--bg)}
+.kartu-pilihan-demo{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));grid-auto-rows:1fr;gap:8px}
+.kartu-pilihan-demo>div{display:flex;align-items:flex-start;gap:8px;min-height:72px;padding:10px 12px;border:1px solid var(--border);border-radius:8px;background:var(--bg);font-size:14px;line-height:20px}
+.kartu-pilihan-demo>div.on{--garis:var(--primary);border-color:var(--garis);background:color-mix(in srgb,var(--primary) 6%,var(--bg));box-shadow:inset 0 0 0 1px var(--garis)}
+.gelap .kartu-pilihan-demo>div.on,.gelap.kartu-pilihan-demo>div.on{--garis:color-mix(in srgb,var(--primary) 55%,white)}
+.kartu-pilihan-demo small{display:block;margin-top:2px;color:var(--mfg);font-size:12px;line-height:16px}
+.kartu-pilihan-demo i{width:16px;flex:none;font-style:normal;color:var(--garis)}
 .wa-dlg{display:flex;flex-direction:column;gap:8px;max-width:520px}
 .wa-dlg label{font-size:14px;font-weight:500}.wa-dlg label small{font-weight:400;color:var(--mfg);margin-left:6px}
 .wa-dlg .in{display:block;border:1px solid var(--border);border-radius:8px;padding:8px 10px;background:var(--card);font-size:14px}.wa-dlg .in.area{min-height:64px;line-height:1.5}

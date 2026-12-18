@@ -71,7 +71,7 @@ export function DialogJadwalOpname({ nilai, simpan, namaProduk }: {
       setUbah(open);
     }}>
       <DialogTrigger render={<Button variant="outline" type="button" className={produk ? "px-3.5 shadow-none" : undefined} />}>{produk ? "Atur jadwal" : "Atur frekuensi"}</DialogTrigger>
-      <DialogContent ref={namaiPenjagaFokus} showCloseButton={!produk}
+      <DialogContent ref={namaiPenjagaFokus} showCloseButton={!sibuk}
         className={produk ? "max-h-[calc(100dvh-2rem)] w-[400px] max-w-[calc(100%-3rem)] gap-3.5 overflow-y-auto bg-card p-5 shadow-lg sm:max-w-[400px]" : undefined}>
         {produk ? <div className="space-y-3">
           <DialogTitle className="text-[17px] leading-6 font-bold">Jadwal opname · {namaProduk}</DialogTitle>

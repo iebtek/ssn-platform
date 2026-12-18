@@ -47,14 +47,30 @@ function DialogOverlay({
   )
 }
 
+const kelasTutupDialog = "absolute top-2 right-2 z-10 grid size-9 place-items-center rounded-lg text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+const ruangTutupDialog = "[&>[data-slot=dialog-header]]:pr-10 [&>[data-slot=dialog-title]]:pr-10"
+
+function fokusAwalDialog(wadah: HTMLElement) {
+  const batal = Array.from(wadah.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")).find(
+    (tombol) => !tombol.closest('[data-slot="dialog-content"] [data-slot="dialog-content"]') &&
+      (tombol.dataset.aksi === "batal" || tombol.textContent?.trim() === "Batal")
+  )
+  return batal ?? wadah.querySelector<HTMLButtonElement>("[data-tutup-popup]")
+}
+
 function DialogContent({
   className,
   children,
   showCloseButton = true,
+  labelTutup = "Tutup",
+  onOpenAutoFocus,
+  onCloseAutoFocus,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
+  labelTutup?: string
 }) {
+  const pemicu = React.useRef<HTMLElement | null>(null)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -62,18 +78,36 @@ function DialogContent({
         data-slot="dialog-content"
         className={cn(
           "fixed top-[50%] left-[50%] z-50 grid w-full max-w-[calc(100%-2rem)] translate-x-[-50%] translate-y-[-50%] gap-4 rounded-lg border bg-background p-6 shadow-lg duration-200 outline-none data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=closed]:zoom-out-95 data-[state=open]:animate-in data-[state=open]:fade-in-0 data-[state=open]:zoom-in-95 sm:max-w-lg",
+          showCloseButton && ruangTutupDialog,
           className
         )}
+        onOpenAutoFocus={(event) => {
+          pemicu.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
+          onOpenAutoFocus?.(event)
+          const fokus = event.currentTarget instanceof HTMLElement ? fokusAwalDialog(event.currentTarget) : undefined
+          if (!event.defaultPrevented && fokus) {
+            event.preventDefault()
+            fokus.focus()
+          }
+        }}
+        onCloseAutoFocus={(event) => {
+          onCloseAutoFocus?.(event)
+          if (!event.defaultPrevented && pemicu.current?.isConnected && pemicu.current !== document.body) {
+            event.preventDefault()
+            pemicu.current.focus()
+          }
+        }}
         {...props}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
-            className="absolute top-4 right-4 rounded-xs opacity-70 ring-offset-background transition-opacity hover:opacity-100 focus:ring-2 focus:ring-ring focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none data-[state=open]:bg-accent data-[state=open]:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4"
+            data-tutup-popup
+            aria-label={labelTutup}
+            className={kelasTutupDialog}
           >
-            <XIcon />
-            <span className="sr-only">Close</span>
+            <XIcon aria-hidden className="size-4" />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Content>
@@ -155,4 +189,7 @@ export {
   DialogPortal,
   DialogTitle,
   DialogTrigger,
+  fokusAwalDialog,
+  kelasTutupDialog,
+  ruangTutupDialog,
 }

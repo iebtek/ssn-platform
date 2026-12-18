@@ -22,25 +22,20 @@ for (const peran of ["owner", "finance", "manager"] as const) {
         await expect(kotak).toHaveClass(/bg-warning/);
         const tautan = kotak.getByRole("link", { name: /Cara menyambungkan/ });
         const bantuan = kotak.getByRole("button", { name: "Cara menyambungkan", exact: true });
+        await expect(tautan).toHaveCount(0);
         if (peran === "owner") {
-          const pemicu = layar === "supplier" ? bantuan : tautan;
-          await expect(pemicu).toHaveCount(1);
-          if (layar === "supplier") {
-            await expect(tautan).toHaveCount(0);
-            await bantuan.click();
-            const popover = page.getByRole("dialog", { name: "Cara menyambungkan" });
-            await expect(popover.getByRole("link", { name: "Buka Pengaturan Wallet" }))
-              .toHaveAttribute("href", pengaturan + "#sambungan");
-            await page.keyboard.press("Escape");
-            await expect(popover).toBeHidden();
-            await expect(bantuan).toBeFocused();
-          } else {
-            await expect(bantuan).toHaveCount(0);
-            await expect(tautan).toHaveAttribute("href", pengaturan + "#sambungan");
-          }
+          await expect(bantuan).toHaveCount(1);
+          await bantuan.click();
+          const popover = page.getByRole("dialog", { name: "Cara menyambungkan" });
+          await expect(popover.getByRole("listitem")).toHaveCount(2);
+          await expect(popover.getByRole("link", { name: "Buka Pengaturan Wallet" }))
+            .toHaveAttribute("href", pengaturan + "#sambungan");
+          await page.keyboard.press("Escape");
+          await expect(popover).toBeHidden();
+          await expect(bantuan).toBeFocused();
           const judul = kotak.getByText(/Sambungan Wallet terputus sejak/);
           const akhir = kotak.getByText("3 kiriman tertahan.", { exact: true });
-          const posisi = (await pemicu.boundingBox())!;
+          const posisi = (await bantuan.boundingBox())!;
           if (width === 360) {
             const baris = (await akhir.boundingBox())!;
             expect(posisi.y).toBeGreaterThanOrEqual(baris.y + baris.height);
@@ -51,7 +46,6 @@ for (const peran of ["owner", "finance", "manager"] as const) {
             expect(Math.abs(posisi.y + posisi.height / 2 - kotakAtas.y - kotakAtas.height / 2)).toBeLessThan(2);
           }
         } else {
-          await expect(tautan).toHaveCount(0);
           await expect(bantuan).toHaveCount(0);
         }
 
