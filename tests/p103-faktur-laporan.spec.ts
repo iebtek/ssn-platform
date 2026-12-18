@@ -103,6 +103,9 @@ test.describe("Finance", () => {
     await tanggal.click();
     await page.getByRole("button", { name: "Bulan Lalu", exact: true }).click();
     await page.getByRole("button", { name: "Terapkan", exact: true }).click();
+    await expect(tanggal).toHaveAttribute("aria-label", new RegExp(new Intl.DateTimeFormat("id-ID", {
+      month: "short", timeZone: "UTC",
+    }).format(new Date(bulanLalu + "T00:00:00Z"))));
     const labelTanggal = await tanggal.getAttribute("aria-label");
     await pilihFilter(page, "Supplier", "Supplier Uji");
     await pilihFilter(page, "Metode", "Tunai");

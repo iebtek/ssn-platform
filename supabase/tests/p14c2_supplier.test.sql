@@ -21,16 +21,16 @@ insert into uji(k,foto) select ck_simpan_supplier('{"nama":"Pemasok termin uji",
 select is((select termin_hari from ck_supplier where id=k),1::smallint,'Bawaan termin satu hari') from uji;
 insert into storage.objects(bucket_id,name) select 'ck-supplier-qris',foto from uji;
 select is(ck_simpan_supplier(jsonb_build_object('id',k,'nama','Pemasok termin uji','telepon','uji','termin_hari',0,
-  'metode_bayar',jsonb_build_array('{"jenis":"tunai"}'::jsonb,
+  'revisi_metode_bayar',ck_rincian_metode_supplier(jsonb_build_object('supplier',k))->'revisi','metode_bayar',jsonb_build_array('{"jenis":"tunai"}'::jsonb,
     '{"jenis":"transfer","penyedia":"Bank uji","nomor":"0000","atas_nama":"Supplier uji"}'::jsonb,
     jsonb_build_object('jenis','qris','foto_qris',foto)))),k,'Purchasing menyimpan termin dan metode') from uji;
 select is((ck_rincian_metode_supplier(jsonb_build_object('supplier',k))#>>'{metode,0,jenis}'),'qris','QRIS diprioritaskan') from uji;
 select is((ck_rincian_metode_supplier(jsonb_build_object('supplier',k))#>>'{metode,1,jenis}'),'transfer','Transfer diikuti Tunai') from uji;
 select is(jsonb_array_length(ck_rincian_metode_supplier(jsonb_build_object('supplier',k))->'riwayat'),1,'Riwayat tercatat') from uji;
 select throws_ok($$select ck_simpan_supplier(jsonb_build_object('id',k,'nama','Pemasok termin uji','telepon','uji',
-  'metode_bayar','[{"jenis":"transfer"}]'::jsonb)) from uji$$,'P0001','Isi penyedia, nomor, dan atas nama untuk Transfer.','Transfer tak lengkap ditolak');
+  'revisi_metode_bayar',ck_rincian_metode_supplier(jsonb_build_object('supplier',k))->'revisi','metode_bayar','[{"jenis":"transfer"}]'::jsonb)) from uji$$,'P0001','Isi penyedia, nomor, dan atas nama untuk Transfer.','Transfer tak lengkap ditolak');
 select throws_ok($$select ck_simpan_supplier(jsonb_build_object('id',k,'nama','Pemasok termin uji','telepon','uji',
-  'metode_bayar','[{"jenis":"qris"}]'::jsonb)) from uji$$,'P0001','Unggah foto QRIS terlebih dahulu.','QRIS tanpa foto ditolak');
+  'revisi_metode_bayar',ck_rincian_metode_supplier(jsonb_build_object('supplier',k))->'revisi','metode_bayar','[{"jenis":"qris"}]'::jsonb)) from uji$$,'P0001','Unggah foto QRIS terlebih dahulu.','QRIS tanpa foto ditolak');
 select pg_temp.pakai('inventory');
 select throws_ok($$select ck_simpan_supplier(jsonb_build_object('id',k,'nama','Pemasok termin uji','telepon','uji','termin_hari',2))
   from uji$$,'42501','AKSES_DITOLAK','Inventory tidak mengubah termin');

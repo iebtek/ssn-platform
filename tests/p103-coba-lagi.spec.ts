@@ -18,7 +18,7 @@ test("P103 · Coba lagi semua hanya muncul untuk pembayaran Gagal yang aktif", a
     ...(adaGagal ? [{ ...contoh, id: "5", nomor: "BYR-UJI-5", status_wallet: "gagal" }] : []),
   ] }));
   const alamat = "/head-office/laporan-pembayaran/";
-  const judul = page.getByRole("heading", { name: "Laporan Pembayaran" });
+  const judul = page.getByRole("heading", { name: "Pembayaran Supplier" });
   const tabel = page.getByRole("table", { name: "Laporan Pembayaran" });
   const ulang = page.getByRole("button", { name: "Coba lagi semua yang gagal", exact: true });
   await page.goto(alamat);

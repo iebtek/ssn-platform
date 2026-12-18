@@ -19,9 +19,18 @@ export type Metode = {
   id?: string; jenis: Jenis; penyedia?: string; nomor?: string; atas_nama?: string;
   nama_merchant?: string; foto_qris?: string; diubah_pada?: string;
 };
-export type RincianMetode = { metode: Metode[]; riwayat: {
+export type RincianMetode = { revisi: number; metode: Metode[]; riwayat: {
   id: number; pelaku: string; peran: Peran; waktu: string; sebelum: Metode[]; sesudah: Metode[];
 }[] };
+const urutan = Object.keys(labelMetode) as Jenis[];
+export const pesanMetodeGanda = "Pilih jenis metode pembayaran yang belum ada.";
+export const pesanMetodeUsang = "Metode pembayaran sudah berubah. Muat ulang sebelum menyimpan.";
+export function metodeGandaBaru(data: Metode[], awal: Metode[]) {
+  return urutan.some((jenis) => {
+    const kelompok = data.filter((m) => m.jenis === jenis);
+    return kelompok.length > 1 && kelompok.some((m) => !m.id || !awal.some((lama) => lama.id === m.id && lama.jenis === jenis));
+  });
+}
 const storage = () => db().storage.from("ck-supplier-qris");
 const label = (m: Metode) => labelMetode[m.jenis] + (m.penyedia || m.nama_merchant ? " · " + (m.penyedia || m.nama_merchant) : "");
 const tujuan = (m: Metode) => m.jenis === "transfer" ? [m.nomor, m.atas_nama].filter(Boolean).join(" · ")
@@ -39,12 +48,18 @@ export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
   const [unggah, aturUnggah] = useState(false);
   const [pratinjau, aturPratinjau] = useState("");
   function buka(i: number) {
-    aturDraf(data[i] ?? { jenis: "qris" });
+    const kosong = urutan.find((jenis) => !data.some((m) => m.jenis === jenis));
+    aturDraf(data[i] ?? { jenis: kosong ?? "qris" });
     aturEdit(i);
     aturGalat("");
   }
+  const sudahAda = (jenis: Jenis) => data[edit ?? -1]?.jenis !== jenis && data.some((m) => m.jenis === jenis);
   function terap() {
     if (edit === undefined) return;
+    if (sudahAda(draf.jenis)) {
+      aturGalat(pesanMetodeGanda);
+      return;
+    }
     if (draf.jenis === "transfer" && ![draf.penyedia, draf.nomor, draf.atas_nama].every((x) => x?.trim())) {
       aturGalat("Isi penyedia, nomor, dan atas nama untuk Transfer.");
       return;
@@ -52,7 +67,7 @@ export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
     if (draf.jenis === "qris" && !draf.foto_qris) { aturGalat("Unggah foto QRIS terlebih dahulu."); return; }
     const hasil = [...data];
     hasil[edit] = draf;
-    ubah(hasil);
+    ubah(hasil.sort((a, b) => urutan.indexOf(a.jenis) - urutan.indexOf(b.jenis)));
     aturEdit(undefined);
   }
   async function pilihFoto(file: File) {
@@ -85,8 +100,10 @@ export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
           {m.foto_qris ? <button type="button" className="text-sm underline" onClick={() => void lihat(m.foto_qris!)}>Foto QRIS terlampir</button>
             : <p className="text-sm text-muted-foreground">{tujuan(m)}</p>}
         </div>
+        {data.filter((baris) => baris.jenis === m.jenis).length > 1 &&
+          <span className="rounded-full bg-warning px-2 py-0.5 text-xs font-medium text-warning-foreground">Ganda, hapus salah satu</span>}
         {boleh && <div className="flex flex-wrap gap-2">
-          {m.jenis !== "tunai" && <Button type="button" variant="outline" disabled={sibuk} onClick={() => buka(i)}>{m.jenis === "qris" ? "Ganti gambar" : "Ubah"}</Button>}
+          <Button type="button" variant="outline" disabled={sibuk} onClick={() => buka(i)}>{m.jenis === "qris" ? "Ganti gambar" : "Ubah"}</Button>
           <Button type="button" variant="outline" aria-label={"Hapus " + label(m)} disabled={sibuk}
             onClick={() => ubah(data.filter((_, n) => n !== i))}>Hapus</Button>
         </div>}
@@ -108,8 +125,10 @@ export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
     <Dialog open={edit !== undefined} onOpenChange={(buka) => { if (!buka && !unggah) aturEdit(undefined); }}>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogTitle>{edit === data.length ? "Tambah metode" : "Ubah metode"}</DialogTitle>
-        <Isian label="Metode bayar"><Pilihan label="Metode bayar" value={draf.jenis}
-          opsi={Object.entries(labelMetode).map(([value, label]) => ({ value, label }))}
+        <Isian label="Metode bayar"><Pilihan label="Metode bayar" value={sudahAda(draf.jenis) ? "" : draf.jenis}
+          placeholder="Pilih jenis metode"
+          opsi={urutan.map((value) => ({ value, disabled: sudahAda(value),
+            label: labelMetode[value] + (sudahAda(value) ? " · Sudah ada" : "") }))}
           ubah={(jenis) => aturDraf({ id: draf.id, jenis: jenis as Jenis })} disabled={unggah} /></Isian>
         {draf.jenis === "transfer" && ([["penyedia","Penyedia"],["nomor","Nomor"],["atas_nama","Atas nama"]] as const).map(([k, nama]) =>
           <Isian key={k} label={nama}><Input value={draf[k] ?? ""} onChange={(e) => aturDraf({ ...draf, [k]: e.target.value })} /></Isian>)}
@@ -122,7 +141,7 @@ export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
         {galat && <p role="alert">{galat}</p>}
         <div className="flex justify-end gap-2">
           <Button type="button" variant="outline" disabled={unggah} onClick={() => aturEdit(undefined)}>Batal</Button>
-          <Button type="button" disabled={unggah} onClick={terap}>Terapkan</Button>
+          <Button type="button" disabled={unggah || sudahAda(draf.jenis)} onClick={terap}>Terapkan</Button>
         </div>
       </DialogContent>
     </Dialog>

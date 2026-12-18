@@ -134,10 +134,15 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
     pengaturan.akun = pengaturan.akun.map((a) => ({ ...a, diizinkan: a.id !== "contoh-kasir" }));
     await route.fulfill({ json: null });
   });
+  const bukaAkun = async () => {
+    await page.getByRole("tab", { name: "Akun", exact: true }).click();
+    await page.getByRole("tab", { name: "Pembayaran Supplier", exact: true }).click();
+  };
   await page.goto(wallet);
   await expect(page.getByRole("heading", { name: "Pengaturan Wallet" })).toBeVisible();
-  await expect(page.getByText("Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.", { exact: false })).toBeVisible();
   await expect(page.getByRole("status").filter({ hasText: "Belum tersambung" })).toBeVisible();
+  await bukaAkun();
+  await expect(page.getByText("Pembayaran dicatat sebagai Pengeluaran dengan label sesuai metode bayar.", { exact: false })).toBeVisible();
   const akun = page.getByRole("switch", { name: "Kasir" });
   await expect(akun).toBeChecked();
   await bandingTema(page, info, 13);
@@ -149,10 +154,11 @@ test("P14c-2 · Owner melihat status Wallet dan menyimpan izin akun", async ({ p
   await expect(page.getByRole("status").filter({ hasText: /^Tersambung$/ })).toBeVisible();
   pengaturan = { ...pengaturan, status: "terputus", terputus_pada: "2026-12-07T00:00:00Z" };
   await page.reload();
-  await expect(akun).not.toBeChecked();
   await expect(page.getByRole("status").filter({ hasText: /^Terputus/ })).toBeVisible();
   await expect(page.getByLabel("Token Wallet", { exact: true })).toHaveValue("");
   await expect(page.getByLabel("Token Wallet", { exact: true })).toHaveAttribute("placeholder", "••••••••");
+  await bukaAkun();
+  await expect(akun).not.toBeChecked();
 
   const manager = await sesiUji("qa-p14c2-wallet-manager", "manager", true);
   const ditolak = await request.get(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/fin_pengaturan_wallet", {
@@ -183,7 +189,7 @@ test("P14c-2 · Laporan menampilkan metode aktual, filter dan bukti", async ({ p
     if (jalur.startsWith("/aset-pdf/")) asetPdf.add(jalur.split("/").at(-1)!);
   });
   await page.goto(laporan);
-  await expect(page.getByRole("heading", { name: "Laporan Pembayaran" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Pembayaran Supplier" })).toBeVisible();
   const qris = page.getByRole("row").filter({ hasText: "BYR-CONTOH-01" });
   const tunai = page.getByRole("row").filter({ hasText: "BYR-CONTOH-02" });
   await expect(qris).toContainText("QRIS");

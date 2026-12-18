@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { alamatLaporanPembayaran } from "../../_finance/alamat-pembayaran-supplier";
 import { Eye } from "lucide-react";
 import { DialogBukti } from "../../_finance/dialog-bukti";
 import { StatusWallet } from "../../_finance/status-wallet";
@@ -54,7 +55,7 @@ export function KartuLunas({ id, supplier }: { id: string; supplier: string }) {
         <span><StatusWallet status={info.status_wallet} />
           {info.status_wallet === "belum_tercatat" && <span className="text-muted-foreground"> · dikirim otomatis saat Wallet tersambung</span>}
           {info.pesan_wallet && <span className="text-muted-foreground"> · {info.pesan_wallet}</span>}</span>
-        {laporan && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] hover:underline" href="/head-office/laporan-pembayaran/">Laporan Pembayaran</Link>}
+        {laporan && <Link className="text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] hover:underline" href={alamatLaporanPembayaran()}>Laporan Pembayaran</Link>}
       </dd>
     </dl>
     {bukti && <DialogBukti pembayaran={{ ...info, supplier }} tutup={() => aturBukti(false)} />}

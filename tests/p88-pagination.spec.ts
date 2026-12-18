@@ -263,7 +263,7 @@ for (const peran of ["owner", "manager", "finance"] as const)
       for (jumlah of [25, 26, 117]) {
         await page.goto(jalur);
         const tabel = page.getByRole("table", { name: "Pembayaran Supplier" });
-        await expect(tabel.getByRole("link", { name: "FP-P88-001" })).toBeVisible();
+        await expect(tabel.getByRole("link", { name: "Lihat FP-P88-001" })).toBeVisible();
         const selPertama = tabel.getByRole("columnheader", { name: "Faktur" });
         await expect(selPertama).toHaveCSS("position", "sticky");
         const nav = page.getByRole("navigation", { name: judulNav });
@@ -528,9 +528,7 @@ test("P88 BUG-44 kategori Wallet dalam kartu · owner", async ({ browser }, info
     for (jumlah of [25, 26, 117]) {
       await page.goto("/head-office/pengaturan-wallet/");
       await page.getByRole("tab", { name: "Kategori", exact: true }).click();
-      await page.getByRole("button", { name: "Filter Jenis", exact: true }).click();
-      await page.getByRole("option", { name: "Supplier", exact: true }).click();
-      await page.keyboard.press("Escape");
+      await expect(page.getByRole("tab", { name: "Supplier", exact: true })).toHaveAttribute("aria-selected", "true");
       await expect(page.getByRole("table", { name: "Kategori Wallet" }).getByText("Supplier Uji 1", { exact: true })).toBeAttached();
       const nav = page.getByRole("navigation", { name: judulNav });
       const nama = "wallet-kategori-" + jumlah;

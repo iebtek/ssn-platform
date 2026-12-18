@@ -54,7 +54,7 @@ export const headOffice: Workspace = {
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
     { name: "Logistik", children: ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"] },
-    { name: "Finance", children: ["Pembayaran Supplier", "Laporan Pembayaran", "Pembayaran karyawan", "Pengaturan Wallet"] },
+    { name: "Finance", children: ["Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"] },
   ],
 };
 export const workspaces = [outlet, centralKitchen, headOffice];
@@ -133,6 +133,8 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
   return items;
 }
 
+export const alamatPembayaranSupplier = "/head-office/pembayaran-supplier/";
+export const alamatLaporanPembayaranLama = "/head-office/laporan-pembayaran/";
 export const alamatCheckPointLama = "/head-office/checkpoint-logistik/";
 export const alamatCheckPoint = "/head-office/checkpoint/";
 export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
@@ -189,6 +191,6 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
       return g;
     });
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
-  if (peran === "purchasing") groups.push({ name: "Finance", children: ["Laporan Pembayaran"] });
+  if (peran === "purchasing") groups.push({ name: "Finance", children: ["Pembayaran Supplier"] });
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }
