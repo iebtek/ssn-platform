@@ -15,7 +15,7 @@ import { Stepper } from "../../_hrd/absensi/stepper";
 import {
   adalahDompetFreelance, normalisasiRekeningFreelance, normalisasiWhatsAppFreelance, penyediaDompetFreelance,
 } from "../../../../../packages/domain/src/hrd/freelance";
-import { daftarFreelance, type IsianFreelance, type KolomNomor } from "./data";
+import { daftarFreelance, NamaFreelanceTerdaftar, type IsianFreelance, type KolomNomor } from "./data";
 
 const langkah = [{ judul: "Data diri" }, { judul: "Selfie" }, { judul: "Kirim" }];
 
@@ -29,12 +29,13 @@ const bank = ["BCA", "BRI", "BNI", "Mandiri", "BSI", "CIMB Niaga", "SeaBank", "J
 const kosong: IsianFreelance = { nama: "", nomor_whatsapp: "", bank: "", nomor_rekening: "", atas_nama: "" };
 type GalatIsian = Partial<Record<keyof IsianFreelance, string>>;
 
-export function FormulirFreelance({ kembali, selesai }: {
+export function FormulirFreelance({ kembali, selesai, pilihTerdaftar }: {
   kembali: () => void;
+  pilihTerdaftar: (nama: string) => void;
   selesai: (orang: { id: string; nama: string }) => void;
 }) {
   const form = useRef<HTMLFormElement>(null);
-  const fokusGalat = useRef<KolomNomor>(undefined);
+  const fokusGalat = useRef<KolomNomor | "nama">(undefined);
   const [data, setData] = useState(kosong);
   const [pilihanBank, setPilihanBank] = useState("");
   const [galatIsian, setGalatIsian] = useState<GalatIsian>({});
@@ -56,7 +57,7 @@ export function FormulirFreelance({ kembali, selesai }: {
     if (tujuan instanceof HTMLElement) tujuan.focus();
   }, [galatIsian, sibuk]);
 
-  function tandai(galatBaru: GalatIsian, kolom?: KolomNomor) {
+  function tandai(galatBaru: GalatIsian, kolom?: KolomNomor | "nama") {
     fokusGalat.current = kolom;
     setGalatIsian(galatBaru);
   }
@@ -86,7 +87,8 @@ export function FormulirFreelance({ kembali, selesai }: {
         selesai(hasil);
       }
     } catch (e) {
-      setGalat(e instanceof Error ? e.message : "Pendaftaran freelance belum berhasil. Coba lagi.");
+      if (e instanceof NamaFreelanceTerdaftar) tandai({ nama: e.message }, "nama");
+      else setGalat(e instanceof Error ? e.message : "Pendaftaran freelance belum berhasil. Coba lagi.");
     } finally {
       setSibuk(false);
     }
@@ -97,20 +99,27 @@ export function FormulirFreelance({ kembali, selesai }: {
       <Input {...akses} id={id} name={kolom} aria-required required disabled={sibuk}
         className={latarIsian} maxLength={maxLength} type={tipe} value={data[kolom]}
         onChange={(e) => ubah(kolom, e.target.value)}
-        onBlur={() => kolom === "nama" && ubah(kolom, formatNamaOrang(data[kolom]))}
+        onBlur={() => {
+          if (kolom === "nama") setData((lama) => ({ ...lama, nama: formatNamaOrang(lama.nama) }));
+        }}
         onKeyDown={(e) => { if (e.key === "Enter" && kolom === "nama") ubah(kolom, formatNamaOrang(data[kolom])); }} />
     )} />;
   }
 
   return <form ref={form} className={formHalaman} onSubmit={simpan}>
-    <KembaliInduk judul="Freelance" href="/outlet/freelance/" kembali={() => { if (!sibuk) kembali(); }} />
+    <KembaliInduk judul="Absen freelance" href="/outlet/freelance/" kembali={() => { if (!sibuk) kembali(); }} />
     <h1 className={judulHalaman}>Daftar freelance baru</h1>
     <LangkahFreelance aktif={0} />
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <Card className={kartuIsian + " gap-3"}>
       <h2 className="font-semibold">Data freelance</h2>
       <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-        {isian("nama", "Nama lengkap", 40)}
+        <div className="grid content-start gap-1">
+          {isian("nama", "Nama lengkap", 40)}
+          <p className="text-xs text-muted-foreground">Isi nama lengkap. Nama satu kata tetap boleh.</p>
+          {galatIsian.nama && <Button variant="link" className="h-auto w-fit p-0"
+            type="button" onClick={() => pilihTerdaftar(data.nama)}>Pilih dari daftar</Button>}
+        </div>
         {isian("nomor_whatsapp", "No. WhatsApp", 32, "tel")}
         <IsianHrd nama="Bank / e-wallet" wajib galat={penyediaKustom ? undefined : galatIsian.bank} anak={(id) =>
           <Pilihan id={id} label="Bank / e-wallet" value={pilihanBank} opsi={bank} disabled={sibuk}

@@ -30,6 +30,8 @@ export type IsianFreelance = {
   atas_nama: string;
 };
 
+export class NamaFreelanceTerdaftar extends Error {}
+
 export type KolomNomor = "nomor_whatsapp" | "nomor_rekening";
 
 export async function daftarFreelance(isian: IsianFreelance, dompet: boolean): Promise<
@@ -37,7 +39,10 @@ export async function daftarFreelance(isian: IsianFreelance, dompet: boolean): P
 > {
   const { data, error } = await db().rpc("hrd_daftar_freelance", { data: { ...isian, e_wallet: dompet } });
   if (error?.code === "42501") throw new Error("Pendaftaran hanya tersedia untuk Crew dan Owner yang tertaut ke Outlet aktif.");
-  if (error?.code === "P0001") throw new Error(error.message);
+  if (error?.code === "P0001") {
+    if (error.message === "Nama sudah terdaftar. Cari di daftar freelance.") throw new NamaFreelanceTerdaftar("Nama sudah terdaftar.");
+    throw new Error(error.message);
+  }
   if (!error && data && typeof data === "object" && !Array.isArray(data)) {
     if (typeof data.id === "string" && typeof data.nama === "string") return { id: data.id, nama: data.nama };
     if (Array.isArray(data.duplikat)) {

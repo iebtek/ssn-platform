@@ -33,3 +33,7 @@ PilihTanggal dan kalender bersama menerima batas atas opsional. Form Kompensasi 
 - `apps/web/app/head-office/pengaturan-jadwal/tanggal-merah.tsx`
 - `apps/web/app/head-office/transfer-karyawan/dialog-unggah.tsx`
 - `apps/web/app/outlet/pengajuan-saya/formulir.tsx`
+
+## BUG-73 · Absen freelance di Outlet
+
+Pakai contoh tabel Supplier, Stepper Absenkan teman, KembaliInduk dan AksiBaris. Pola navigasi lebar dan pasangan kartu mengikuti persetujuan konsep A. Gaya teks aksi laptop aktif hanya di daftar Freelance. Pendaftaran nama ganda menerjemahkan galat server ke galat isian dan membuka daftar dengan nama terisi. Deduplikasi nomor, selfie dan antrean tetap melalui alur yang sama. Penjaga rute, peran dan fungsi yang memberi izin tidak diubah, sesuai jawaban PM.

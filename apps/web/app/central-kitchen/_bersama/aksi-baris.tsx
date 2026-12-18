@@ -7,7 +7,7 @@ import {
 } from "@ssn/ui/components/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 
-type IsiAksi = { nama: string; ikon: LucideIcon; disabled?: boolean };
+type IsiAksi = { nama: string; ikon: LucideIcon; disabled?: boolean; teks?: string };
 export type TindakanBaris = IsiAksi & { jalankan: () => void };
 type TautanBaris = IsiAksi & { href: string };
 
@@ -17,12 +17,14 @@ export function AksiBaris({
   jumlahMaks,
   disabled,
   judulMenu,
+  teksLaptop,
 }: {
   nama: string;
   tindakan: (TindakanBaris | TautanBaris)[];
   jumlahMaks: number;
   disabled?: boolean;
   judulMenu?: string;
+  teksLaptop?: boolean;
 }) {
   if (!tindakan.length) return null;
   if (jumlahMaks > 2) {
@@ -50,14 +52,16 @@ export function AksiBaris({
   return (
     <div className="flex gap-1">
       {tindakan.map((aksi) => {
-        const { nama: label, ikon: Ikon, disabled: mati } = aksi;
-        const tombol = { variant: "ghost", size: "icon", className: "size-8", "aria-label": label + " " + nama } as const;
+        const { nama: label, ikon: Ikon, disabled: mati, teks = label } = aksi;
+        const tombol = { variant: "ghost", size: "icon",
+          className: teksLaptop ? "size-9 md:w-auto md:gap-1 md:px-2" : "size-8", "aria-label": label + " " + nama } as const;
+        const isi = <><Ikon aria-hidden />{teksLaptop && <span className="hidden md:inline">{teks}</span>}</>;
         return <Tooltip key={label}>
           <TooltipTrigger asChild>
             {"href" in aksi && !disabled && !mati
-              ? <Button {...tombol} asChild><a href={aksi.href}><Ikon /></a></Button>
+              ? <Button {...tombol} asChild><a href={aksi.href}>{isi}</a></Button>
               : <Button {...tombol} type="button" disabled={disabled || mati}
-                  onClick={"jalankan" in aksi ? aksi.jalankan : undefined}><Ikon /></Button>}
+                  onClick={"jalankan" in aksi ? aksi.jalankan : undefined}>{isi}</Button>}
           </TooltipTrigger>
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>;
