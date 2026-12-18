@@ -21,11 +21,26 @@ for (const peran of ["owner", "finance", "manager"] as const) {
         await expect(kotak).toBeVisible();
         await expect(kotak).toHaveClass(/bg-warning/);
         const tautan = kotak.getByRole("link", { name: /Cara menyambungkan/ });
+        const bantuan = kotak.getByRole("button", { name: "Cara menyambungkan", exact: true });
         if (peran === "owner") {
-          await expect(tautan).toHaveAttribute("href", pengaturan + "#sambungan");
+          const pemicu = layar === "supplier" ? bantuan : tautan;
+          await expect(pemicu).toHaveCount(1);
+          if (layar === "supplier") {
+            await expect(tautan).toHaveCount(0);
+            await bantuan.click();
+            const popover = page.getByRole("dialog", { name: "Cara menyambungkan" });
+            await expect(popover.getByRole("link", { name: "Buka Pengaturan Wallet" }))
+              .toHaveAttribute("href", pengaturan + "#sambungan");
+            await page.keyboard.press("Escape");
+            await expect(popover).toBeHidden();
+            await expect(bantuan).toBeFocused();
+          } else {
+            await expect(bantuan).toHaveCount(0);
+            await expect(tautan).toHaveAttribute("href", pengaturan + "#sambungan");
+          }
           const judul = kotak.getByText(/Sambungan Wallet terputus sejak/);
           const akhir = kotak.getByText("3 kiriman tertahan.", { exact: true });
-          const posisi = (await tautan.boundingBox())!;
+          const posisi = (await pemicu.boundingBox())!;
           if (width === 360) {
             const baris = (await akhir.boundingBox())!;
             expect(posisi.y).toBeGreaterThanOrEqual(baris.y + baris.height);
@@ -35,7 +50,10 @@ for (const peran of ["owner", "finance", "manager"] as const) {
             expect(posisi.x).toBeGreaterThan(judulAtas.x + judulAtas.width);
             expect(Math.abs(posisi.y + posisi.height / 2 - kotakAtas.y - kotakAtas.height / 2)).toBeLessThan(2);
           }
-        } else await expect(tautan).toHaveCount(0);
+        } else {
+          await expect(tautan).toHaveCount(0);
+          await expect(bantuan).toHaveCount(0);
+        }
 
         expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
         if (!process.env.P102_GAMBAR || !info.project.name.startsWith("chromium")) continue;
@@ -110,14 +128,17 @@ for (const peran of ["owner", "finance", "manager"] as const) {
         transfer: [{ jenis: "gaji", kategori_id: null, kategori_nama: "Gaji Uji" }],
       } }));
       await page.goto(pengaturan);
+      await page.getByRole("tab", { name: "Akun", exact: true }).click();
+      await expect(page.getByText("Pilih jenis pembayaran dulu")).toBeVisible();
+      await page.getByRole("tab", { name: "Pembayaran Karyawan", exact: true }).click();
       await expect(page.getByRole("table", { name: "Akun pembayaran karyawan" })).toBeVisible();
-      await page.getByRole("tab", { name: "Kategori" }).click();
-      await page.getByRole("button", { name: "Filter Jenis", exact: true }).click();
-      await page.getByRole("option", { name: "Pembayaran karyawan", exact: true }).click();
-      await page.keyboard.press("Escape");
+      await page.getByRole("tab", { name: "Kategori", exact: true }).click();
       const kategori = page.getByRole("table", { name: "Kategori Wallet" });
-      await expect(kategori.getByRole("cell", { name: "Pembayaran karyawan", exact: true })).toHaveCount(2);
-      await expect(kategori.getByRole("cell", { name: "Supplier Uji" })).toHaveCount(0);
+      await expect(kategori.getByRole("cell", { name: "Supplier Uji", exact: true })).toBeVisible();
+      await page.getByRole("tab", { name: "Karyawan", exact: true }).click();
+      await expect(kategori.getByRole("cell", { name: "Gaji TF 1 / TF 2", exact: true })).toBeVisible();
+      await expect(kategori.getByRole("cell", { name: "Biaya admin", exact: true })).toBeVisible();
+      await expect(kategori.getByRole("cell", { name: "Supplier Uji", exact: true })).toHaveCount(0);
       await kategori.scrollIntoViewIfNeeded();
       if (process.env.P57_GAMBAR) {
         for (const gelap of [false, true]) {

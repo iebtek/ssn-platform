@@ -26,7 +26,7 @@ const matriks = [
   { peran: "finance", kartuAktif: [3], pintasanAktif: [2, 3, 4] },
   { peran: "logistik", kartuAktif: [2], pintasanAktif: [] },
   { peran: "inventory", kartuAktif: [], pintasanAktif: [] },
-  { peran: "purchasing", kartuAktif: [], pintasanAktif: [] },
+  { peran: "purchasing", kartuAktif: [], pintasanAktif: [3] },
 ];
 
 const dataUji = [
@@ -45,13 +45,14 @@ function wilayah(page: Page, nama: string) {
 function pantau(page: Page) {
   const diminta = new Set<string>();
   page.on("request", (request) => {
-    const nama = new URL(request.url()).pathname.split("/").pop();
-    if (nama && (sumber.some((id) => nama === id) || ["hrd_p57_baca", "hrd_catat_checkpoint"].includes(nama))) diminta.add(nama);
+    const url = new URL(request.url());
+    if (url.pathname.includes("/rest/v1/rpc/")) diminta.add(url.pathname.split("/").pop()!);
   });
   return diminta;
 }
 
 async function sintetis(page: Page, ujiFungsi = false, gagal = -1) {
+  const postData: Partial<Record<(typeof sumber)[number], string | undefined>> = {};
   for (const [index, nama] of sumber.entries()) {
     await page.route("**/rest/v1/rpc/" + nama, async (route) => {
       if (index === gagal) return route.fulfill({ status: 503, json: {} });
@@ -59,13 +60,11 @@ async function sintetis(page: Page, ujiFungsi = false, gagal = -1) {
         const respons = await route.fetch();
         expect(respons.status()).toBe(200);
       }
-      if (index === 3) {
-        const wib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
-        expect(route.request().postDataJSON()).toEqual({ data: { bulan: wib.slice(0, 7) + "-01" } });
-      }
+      postData[nama] = route.request().postData();
       await route.fulfill({ json: dataUji[index] });
     });
   }
+  return postData;
 }
 
 for (const { peran, kartuAktif, pintasanAktif } of matriks) {
@@ -74,7 +73,7 @@ for (const { peran, kartuAktif, pintasanAktif } of matriks) {
 
     test("ringkasan, izin tujuan dan permintaan " + peran, async ({ page, browserName }, info) => {
       const diminta = pantau(page);
-      await sintetis(page, true);
+      const postData = await sintetis(page, true);
       const lebar = page.viewportSize()!.width;
       await page.setViewportSize({ width: lebar, height: lebar === 1280 ? 720 : 800 });
       await page.emulateMedia({ colorScheme: "light" });
@@ -101,7 +100,10 @@ for (const { peran, kartuAktif, pintasanAktif } of matriks) {
 
       const nav = main.getByRole("navigation", { name: "Akses lainnya" });
       for (const [i, [label, href]] of pintasan.entries()) {
-        if (pintasanAktif.includes(i)) await expect(nav.getByRole("link", { name: label })).toHaveAttribute("href", href);
+        if (pintasanAktif.includes(i)) {
+          const link = nav.getByRole("link", { name: label });
+          await expect(link).toHaveAttribute("href", i === 3 && peran === "purchasing" ? href + "?tab=laporan" : href);
+        }
         else {
           await expect(nav.getByRole("link", { name: label })).toHaveCount(0);
           const terkunci = nav.getByRole("button", { name: label });
@@ -109,7 +111,11 @@ for (const { peran, kartuAktif, pintasanAktif } of matriks) {
           await expect(terkunci).toHaveAccessibleDescription("Tidak ada akses");
         }
       }
-      expect([...diminta].sort()).toEqual(kartuAktif.map((i) => sumber[i]).sort());
+      const sumberDiminta = [...diminta].filter((nama) => sumber.includes(nama as (typeof sumber)[number])).sort();
+      expect(sumberDiminta).toEqual(kartuAktif.map((i) => sumber[i]).sort());
+      expect([...diminta]).not.toContain("hrd_p57_baca");
+      const wib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
+      if (kartuAktif.includes(3)) expect(JSON.parse(postData.hrd_p57_kompensasi!)).toEqual({ data: { bulan: wib.slice(0, 7) + "-01" } });
 
       if (peran === "hrd") {
         const awal = wilayah(page, "HRD").getByRole("link", { name: "Verifikasi" });
@@ -172,7 +178,7 @@ for (const { peran, kartuAktif, pintasanAktif } of matriks) {
       if (peran === "logistik" || peran === "purchasing") {
         await page.getByRole("button", { name: "Cari menu" }).click();
         const cari = page.getByRole("dialog", { name: "Cari menu" });
-        const menuAsli = peran === "logistik" ? "Tugas maintenance" : "Laporan Pembayaran";
+        const menuAsli = peran === "logistik" ? "Tugas maintenance" : "Pembayaran Supplier";
         await cari.getByRole("combobox").fill(menuAsli);
         await expect(cari.getByRole("option", { name: menuAsli, exact: true })).toBeVisible();
         await cari.getByRole("combobox").fill("Dashboard Head Office");
@@ -235,7 +241,7 @@ test("pergantian Owner ke Inventory mengosongkan angka dan mengabaikan respons l
     }
     await expect(wilayah(page, "Finance").getByText("Tidak ada akses")).toBeVisible();
     await expect(page.getByText(/diperbarui .* WIB/)).toHaveCount(0);
-    expect([...diminta]).toEqual([]);
+    expect([...diminta].filter((nama) => sumber.includes(nama as (typeof sumber)[number]))).toEqual([]);
   } finally {
     await context.close();
   }

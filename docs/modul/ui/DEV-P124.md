@@ -14,6 +14,8 @@
 
 - Typecheck, lint, dan build lulus. Chromium 360 mencatat 72 lulus dan satu skenario dilewati pada P102, P124, Area, P35, P101 dan P57. Skenario yang dilewati menguji build dengan URL aplikasi lama kosong. Build ini memakai URL contoh.
 
+- Setelah P120 terbaru masuk main, Purchasing pada Akses lainnya tetap aktif melalui **Pembayaran Supplier** dengan kueri `?tab=laporan`. Tes P124 dan P120 memeriksa tujuan Laporan tersebut. Status sesi/peran yang tidak cocok pada loader angka kini menjadi gagal sehingga kartu tidak tertahan di Memuat.
+
 ## Sisa untuk PM
 
 - Tinjau bukti browser dan uji Owner di Staging. Regresi dan batas uji lokal tercatat di [QA P124](QA-P124.md).

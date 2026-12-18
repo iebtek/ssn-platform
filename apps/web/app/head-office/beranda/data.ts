@@ -74,7 +74,7 @@ export function formatAngka({ jumlah, total }: Angka) {
 
 export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
   const [sesi, setSesi] = useState<string | null>(null);
-  const [hasil, setHasil] = useState<Hasil>();
+  const [hasil, setHasil] = useState<Hasil>({ kunci: "gagal", kartu: {} });
   const kunci = sesi && sesi + ":" + peran;
   const berjalan = useRef<AbortController>(null);
 
@@ -85,7 +85,7 @@ export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
       if (berikutnya === terakhir) return;
       terakhir = berikutnya;
       berjalan.current?.abort();
-      setHasil(undefined);
+      setHasil({ kunci: "gagal", kartu: {} });
       setSesi(berikutnya);
     });
     return () => subscription.unsubscribe();
@@ -93,7 +93,7 @@ export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
 
   useEffect(() => {
     const boleh = kartuHO.filter(({ path }) => tujuan.has(path));
-    if (!kunci || !boleh.length) return;
+    if (!boleh.length || !kunci) return;
 
     const controller = new AbortController();
     berjalan.current = controller;
@@ -103,14 +103,18 @@ export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
       const client = db();
       const { data } = await client.auth.getSession();
       const aktif = data.session;
-      if (signal.aborted || !aktif || kunciSesi(aktif) !== sesi) return;
+      if (signal.aborted) return;
+      if (!aktif || kunciSesi(aktif) !== sesi) {
+        setHasil({ kunci: kunciAktif, kartu: Object.fromEntries(boleh.map(({ id }) => [id, "gagal"])) });
+        return;
+      }
 
       // PintuSesi memeriksa peran secara asinkron. Cocokkan akses dengan sesi yang akan dipakai membaca angka.
       const periksa = await client.rpc("peran_saya").setHeader("Authorization", "Bearer " + aktif.access_token)
         .abortSignal(signal);
       if (signal.aborted) return;
       if (periksa.error) throw periksa.error;
-      if (periksa.data !== peran) return;
+      if (periksa.data !== peran) throw new Error("Sesi dan peran berubah.");
 
       await Promise.all(boleh.map(async ({ id }) => {
         const nilai = await bacaAngka(id, aktif, signal).catch(() => "gagal" as const);
@@ -129,5 +133,5 @@ export function useAngkaHO(peran: Peran, tujuan: ReadonlySet<string>) {
     return () => controller.abort();
   }, [kunci, peran, sesi, tujuan]);
 
-  return hasil?.kunci === kunci ? hasil : undefined;
+  return hasil?.kunci === kunci || (kunci === null && hasil?.kunci === "gagal") ? hasil : undefined;
 }

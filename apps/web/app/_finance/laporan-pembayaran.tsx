@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { ChevronDown, Wallet } from "lucide-react";
@@ -9,19 +9,20 @@ import { DialogBukti, type BuktiPembayaran } from "./dialog-bukti";
 import { Button } from "@ssn/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
 import { Input } from "../gaya/b/_ui/input";
-import { useAkses } from "../masuk/sesi";
 import { AksiBaris } from "../central-kitchen/_bersama/aksi-baris";
 import { ikonAksi } from "../central-kitchen/_bersama/tombol-aksi";
+import { TeksSel } from "../central-kitchen/_bersama/tabel-dasar";
 import { TabelCK, judulHalaman } from "../central-kitchen/_bersama/tabel";
 import { RentangTanggal, pilihanCepatTanggal, type Periode } from "../central-kitchen/_bersama/rentang-tanggal";
 import { ProductFilter } from "../central-kitchen/_bersama/filter";
 import { formatRupiah } from "../central-kitchen/_bersama/isian";
 import { hariIni } from "../central-kitchen/_bersama/tanggal-ck";
-import { GalatMuat, GarisMemuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
+import { GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { KartuRingkasHariIni } from "../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { rpcPembayaran } from "./rpc";
 import { aksiUntukWallet, DialogTindakanWallet, labelAksiWallet, type AksiWallet } from "./dialog-tindakan-wallet";
 import { StatusWallet, labelStatusWallet as status } from "./status-wallet";
+import { alamatLaporanPembayaran, kueriLaporanPembayaran } from "./alamat-pembayaran-supplier";
 import { PesanInduk } from "../central-kitchen/_bersama/induk";
 
 const metode = { qris: "QRIS", transfer: "Transfer", tunai: "Tunai" };
@@ -75,24 +76,39 @@ function SelFaktur({ pembayaran, laporan }: { pembayaran: Pembayaran; laporan: s
   </Popover>;
 }
 
-function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: boolean }) {
+export function LaporanPembayaran({ bolehUlang, bolehBatal, navigasi, banner }: {
+  bolehUlang: boolean; bolehBatal: boolean; navigasi: ReactNode; banner: ReactNode;
+}) {
   const hasil = useMuatDaftar(muat);
   const params = useSearchParams();
-  const nomor = params.get("nomor") ?? "";
-  const [periode, aturPeriode] = useState<Periode>(() => {
-    if (params.has("mulai") || params.has("sampai")) {
-      return [tanggalFilter(params.get("mulai")), tanggalFilter(params.get("sampai"))];
-    }
-    return nomor ? ["", ""] : pilihanCepatTanggal(hariIni())["Bulan Ini"];
-  });
-  const [cari, aturCari] = useState(nomor);
-  const [supplier, aturSupplier] = useState(() => params.getAll("supplier"));
-  const [pilihMetode, aturMetode] = useState(() => params.getAll("metode"));
-  const [pilihStatus, aturStatus] = useState(() => params.getAll("wallet"));
-  const [halaman, aturHalaman] = useState(() => {
-    const nilai = Number(params.get("halaman"));
-    return Number.isSafeInteger(nilai) && nilai > 0 ? nilai : 1;
-  });
+  const cari = params.get("nomor") ?? "";
+  const periode: Periode = params.has("mulai") || params.has("sampai")
+    ? [tanggalFilter(params.get("mulai")), tanggalFilter(params.get("sampai"))]
+    : cari ? ["", ""] : pilihanCepatTanggal(hariIni())["Bulan Ini"];
+  const supplier = params.getAll("supplier");
+  const pilihMetode = params.getAll("metode");
+  const pilihStatus = params.getAll("wallet");
+  const halamanKueri = Number(params.get("halaman"));
+  const halaman = Number.isSafeInteger(halamanKueri) && halamanKueri > 0 ? halamanKueri : 1;
+
+  function ubahKueri(ubah: (kueri: URLSearchParams) => void) {
+    const kueri = new URLSearchParams(window.location.search);
+    kueri.set("mulai", periode[0]);
+    kueri.set("sampai", periode[1]);
+    ubah(kueri);
+    window.history.replaceState(null, "", alamatLaporanPembayaran(kueri));
+  }
+  function aturHalaman(nilai: number) {
+    ubahKueri((kueri) => kueri.set("halaman", String(nilai)));
+  }
+  function filter(nama: string) {
+    return (nilai: string[]) => ubahKueri((kueri) => {
+      kueri.delete(nama);
+      for (const pilihan of nilai) kueri.append(nama, pilihan);
+      kueri.delete("halaman");
+    });
+  }
+
   const [bukti, aturBukti] = useState<BuktiPembayaran>();
   const [tindakan, aturTindakan] = useState<{ aksi: AksiWallet; sasaran?: Pembayaran }>();
   const [pesanUlang, aturPesanUlang] = useState<{ teks: string; gagal?: boolean }>();
@@ -111,9 +127,6 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
   const rows = dalamPeriode.filter((r) => [r.nomor, r.supplier, ...r.faktur].some((v) => v.toLowerCase().includes(kata))
     && (!supplier.length || supplier.includes(r.supplier)) && (!pilihMetode.length || pilihMetode.includes(metode[r.metode]))
     && (!pilihStatus.length || pilihStatus.includes(status[r.status_wallet])));
-  function filter(ubah: (pilih: string[]) => void) {
-    return (nilai: string[]) => { ubah(nilai); aturHalaman(1); };
-  }
   const dibayar = dalamPeriode.filter((r) => !r.batal_pada);
   const belum = dibayar.filter((r) => !["tercatat", "manual"].includes(r.status_wallet)).length;
   const biaya = dibayar.reduce((jumlah, r) => jumlah + (r.biaya_admin ?? 0), 0);
@@ -127,49 +140,52 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
       jalankan: () => { aturPesanUlang(undefined); aturTindakan({ aksi, sasaran: r }); },
     })),
   ]]));
-  const paramsKembali = new URLSearchParams({ nomor: cari, mulai: periode[0], sampai: periode[1], halaman: String(halaman) });
-  for (const nilai of supplier) paramsKembali.append("supplier", nilai);
-  for (const nilai of pilihMetode) paramsKembali.append("metode", nilai);
-  for (const nilai of pilihStatus) paramsKembali.append("wallet", nilai);
-  const laporan = paramsKembali.toString();
+  const laporan = kueriLaporanPembayaran(new URLSearchParams(params.toString()));
+  laporan.set("mulai", periode[0]);
+  laporan.set("sampai", periode[1]);
   const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, aksi) => Math.max(maks, aksi.length), 0);
-  return <section className="flex min-h-0 flex-1 flex-col gap-4">
-    <header className="flex flex-wrap items-center justify-between gap-2">
-      <div>
-        <h1 className={judulHalaman}>Laporan Pembayaran</h1>
-        <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
-      </div>
-      {bolehUlang && semua.some((r) => !r.batal_pada && r.status_wallet === "gagal") &&
-        <Button variant="outline" onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button>}
-    </header>
-    <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />} diam memuat={!hasil.data && !hasil.galat}
-      keterangan={periode[0] && periode[1] && periode[0].slice(0, 7) === periode[1].slice(0, 7)
-        ? bulan.format(new Date(periode[0] + "T00:00:00Z")) : undefined}
-      formatNilai={formatRupiah} nilai={dibayar.reduce((total, r) => total + r.total, 0)} satuan={dibayar.length + " pembayaran"}
-      segmen={[{ label: "belum tercatat di Wallet", jumlah: belum, warna: "warning" }]} />
-    {pesanUlang && <PesanInduk gagal={pesanUlang.gagal}>{pesanUlang.teks}</PesanInduk>}
-    <p className="text-sm text-muted-foreground">Total biaya admin periode ini <strong>{formatRupiah(biaya)}</strong></p>
-    {tindakan && <DialogTindakanWallet jenis="supplier" aksi={tindakan.aksi}
-      sasaran={target && { ...target, nama: target.supplier, jumlah: target.faktur.length }}
-      tutup={() => aturTindakan(undefined)} selesai={(teks) => {
-        aturTindakan(undefined); aturPesanUlang({ teks }); hasil.segarkan();
-      }} />}
-    {bukti && <DialogBukti pembayaran={bukti} tutup={() => aturBukti(undefined)} />}
-    <TabelCK judul="Laporan Pembayaran" kolom={kolom} aksi kolomAngka={["Total bayar", "Biaya admin"]} page={halaman} setPage={aturHalaman}
+  function isiRingkasan(tabel: ReactNode) {
+    return <>
+      {banner}
+      <KartuRingkasHariIni kunci="laporan-pembayaran" judul="Dibayar" ikon={<Wallet />} diam memuat={!hasil.data && !hasil.galat}
+        keterangan={periode[0] && periode[1] && periode[0].slice(0, 7) === periode[1].slice(0, 7)
+          ? bulan.format(new Date(periode[0] + "T00:00:00Z")) : undefined}
+        formatNilai={formatRupiah} nilai={dibayar.reduce((total, r) => total + r.total, 0)} satuan={dibayar.length + " pembayaran"}
+        segmen={[{ label: "belum tercatat di Wallet", jumlah: belum, warna: "warning" }]} />
+      {pesanUlang && <PesanInduk gagal={pesanUlang.gagal}>{pesanUlang.teks}</PesanInduk>}
+      <p className="text-sm text-muted-foreground">Total biaya admin periode ini <strong>{formatRupiah(biaya)}</strong></p>
+      {tindakan && <DialogTindakanWallet jenis="supplier" aksi={tindakan.aksi}
+        sasaran={target && { ...target, nama: target.supplier, jumlah: target.faktur.length }}
+        tutup={() => aturTindakan(undefined)} selesai={(teks) => {
+          aturTindakan(undefined); aturPesanUlang({ teks }); hasil.segarkan();
+        }} />}
+      {bukti && <DialogBukti pembayaran={bukti} tutup={() => aturBukti(undefined)} />}
+      {tabel}
+    </>;
+  }
+  const tabel = <TabelCK judul="Laporan Pembayaran" kolom={kolom} aksi kolomAngka={["Total bayar", "Biaya admin"]} page={halaman} setPage={aturHalaman}
+    tab={navigasi ? { aktif: "laporan", navigasi, bungkusIsi: isiRingkasan } : undefined}
       kosong={{ judul: "Belum ada pembayaran", catatan: "Pembayaran yang dicatat akan muncul di sini.",
         reset: !!(cari.trim() || periode[0] || periode[1] || supplier.length || pilihMetode.length || pilihStatus.length) && (() => {
-          aturCari(""); aturPeriode(["", ""]); aturSupplier([]); aturMetode([]); aturStatus([]); aturHalaman(1);
+          window.history.replaceState(null, "", alamatLaporanPembayaran(new URLSearchParams({ mulai: "", sampai: "" })));
         }) }}
       memuat={!hasil.data && !hasil.galat} menyegarkan={hasil.menyegarkan && !!hasil.data}
       pesan={hasil.galat ? <GalatMuat galat="Laporan Pembayaran belum bisa dimuat." coba={hasil.segarkan} ulangGalatBiasa /> : undefined}
-      cari={<Input type="search" aria-label="Cari nomor, supplier, atau Faktur" placeholder="Cari nomor, supplier, atau Faktur…"
-        value={cari} onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
+      cari={<Input type="search" aria-label="Cari nomor, supplier, atau Faktur" placeholder="Cari pembayaran…"
+        value={cari} onChange={(e) => ubahKueri((kueri) => {
+          kueri.set("nomor", e.target.value);
+          kueri.delete("halaman");
+        })} />}
       toolbar={<>
-        <RentangTanggal nilai={periode} ubah={(a, b) => { aturPeriode([a, b]); aturHalaman(1); }} semuaTanggal />
+        <RentangTanggal nilai={periode} ubah={(a, b) => ubahKueri((kueri) => {
+          kueri.set("mulai", a);
+          kueri.set("sampai", b);
+          kueri.delete("halaman");
+        })} semuaTanggal />
         <ProductFilter label="Supplier" values={[...new Set(semua.map((r) => r.supplier))].sort()}
-          selected={supplier} onChange={filter(aturSupplier)} />
-        <ProductFilter label="Metode" values={Object.values(metode)} selected={pilihMetode} onChange={filter(aturMetode)} />
-        <ProductFilter label="Wallet" values={Object.values(status)} selected={pilihStatus} onChange={filter(aturStatus)} />
+          selected={supplier} onChange={filter("supplier")} />
+        <ProductFilter label="Metode" values={Object.values(metode)} selected={pilihMetode} onChange={filter("metode")} />
+        <ProductFilter label="Wallet" values={Object.values(status)} selected={pilihStatus} onChange={filter("wallet")} />
       </>}
       rows={rows.map((r) => ({
         id: r.id,
@@ -178,25 +194,28 @@ function Laporan({ bolehUlang, bolehBatal }: { bolehUlang: boolean; bolehBatal: 
           <div key="wallet" className="grid gap-1">
             <StatusWallet status={r.status_wallet} />
             {(r.pesan_wallet || r.alasan_batal) &&
-              <span className="max-w-56 truncate text-xs text-muted-foreground" title={r.pesan_wallet || r.alasan_batal || undefined}>
-                {r.pesan_wallet || r.alasan_batal}
-              </span>}
+              <TeksSel bukaSaatDiketuk className="text-xs text-muted-foreground">
+                {r.pesan_wallet || r.alasan_batal || ""}
+              </TeksSel>}
           </div>,
-          r.tanggal.split("-").reverse().join("/"), r.supplier,
-          <SelFaktur key="faktur" pembayaran={r} laporan={laporan} />, metode[r.metode], r.akun,
+          r.tanggal.split("-").reverse().join("/"),
+          <TeksSel key="supplier" bukaSaatDiketuk>{r.supplier}</TeksSel>,
+          <SelFaktur key="faktur" pembayaran={r} laporan={laporan.toString()} />, metode[r.metode],
+          <TeksSel key="akun" bukaSaatDiketuk>{r.akun}</TeksSel>,
           formatRupiah(r.total), formatRupiah(r.biaya_admin ?? 0),
           [r.nama_pembayar, r.peran && (labelPeran[r.peran] ?? r.peran)].filter(Boolean).join(" · ") || "—",
         ],
         aksi: <AksiBaris nama={r.nomor} jumlahMaks={jumlahMaks} tindakan={aksiPerBaris.get(r.id) ?? []} />,
       }))} />
+  return <section className="flex min-h-0 flex-1 flex-col gap-4">
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 className={judulHalaman}>Pembayaran Supplier</h1>
+        <p className="text-muted-foreground">Pembayaran supplier yang sudah disimpan</p>
+      </div>
+      {bolehUlang && semua.some((r) => !r.batal_pada && r.status_wallet === "gagal") &&
+        <Button variant="outline" onClick={() => aturTindakan({ aksi: "ulang_semua" })}>Coba lagi semua yang gagal</Button>}
+    </header>
+    {navigasi ? tabel : isiRingkasan(tabel)}
   </section>;
-}
-
-export default function LaporanPembayaran() {
-  const akses = useAkses();
-  if (akses.status !== "aktif") return <GarisMemuat />;
-  if (!["owner", "manager", "finance", "purchasing"].includes(akses.peran)) {
-    return <h1 className={judulHalaman}>Halaman ini bukan untuk peranmu</h1>;
-  }
-  return <Suspense fallback={<GarisMemuat />}><Laporan bolehUlang={akses.peran !== "purchasing"} bolehBatal={["owner", "manager"].includes(akses.peran)} /></Suspense>;
 }

@@ -7,8 +7,8 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 test.use({ storageState: { cookies: [], origins: [] } });
 const roles = ["Owner", "Manager", "Inventory", "HRD", "Logistik"];
 const menuFinance = {
-  Owner: ["Pembayaran Supplier", "Laporan Pembayaran", "Pembayaran karyawan", "Pengaturan Wallet"],
-  Manager: ["Pembayaran Supplier", "Laporan Pembayaran", "Pembayaran karyawan"],
+  Owner: ["Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"],
+  Manager: ["Pembayaran Supplier", "Pembayaran karyawan"],
 };
 async function capture(page: Page, info: TestInfo, name: string) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);

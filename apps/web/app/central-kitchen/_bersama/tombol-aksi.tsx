@@ -14,10 +14,10 @@ export type JenisTombolAksi = keyof typeof ikonAksi;
 const tombolBahaya = "border-primary/35 text-action-primary hover:bg-primary/10";
 
 export function TombolAksi({ aksi, utama, className, children, ...props }:
-  Omit<ComponentProps<typeof Button>, "variant"> & { aksi: JenisTombolAksi; utama?: boolean }) {
-  const Ikon = ikonAksi[aksi];
+  Omit<ComponentProps<typeof Button>, "variant"> & { aksi: JenisTombolAksi | "putuskan"; utama?: boolean }) {
+  const Ikon = aksi === "putuskan" ? undefined : ikonAksi[aksi];
   return <Button {...props} variant={utama ? "default" : "outline"} data-aksi={aksi} data-utama={utama || undefined}
-    className={cn(tombolUtamaHP, "whitespace-normal", (aksi === "void" || aksi === "hapus") && tombolBahaya, className)}>
+    className={cn(tombolUtamaHP, "whitespace-normal", (aksi === "void" || aksi === "hapus" || aksi === "putuskan") && tombolBahaya, className)}>
     {Ikon && <Ikon aria-hidden="true" />}{children}
   </Button>;
 }

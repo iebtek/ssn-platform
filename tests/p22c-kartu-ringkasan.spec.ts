@@ -50,7 +50,7 @@ test.describe("Ringkasan pembayaran", () => {
     await expect(jatuh.getByRole("img").locator(":scope > span")).toHaveCount(1);
     await page.goto("/head-office/laporan-pembayaran/");
     const dibayar = page.getByRole("region", { name: "Dibayar", exact: true });
-    await expect(page.getByRole("heading", { name: "Laporan Pembayaran" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pembayaran Supplier" })).toBeVisible();
     await expect(dibayar.getByText("Rp0 0 pembayaran", { exact: true })).toBeVisible();
     await expect(dibayar.getByRole("button")).toHaveCount(0);
     await expect(dibayar.getByRole("img").locator(":scope > span")).toHaveCount(1);
