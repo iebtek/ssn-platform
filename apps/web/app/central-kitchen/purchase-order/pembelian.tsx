@@ -4,6 +4,7 @@ import { useInfoTelatInput } from "../_bersama/info-telat-input";
 
 import { GalatMuat, KerangkaMuat, useVersiSesiCK } from "../_bersama/muat";
 import Link from "next/link";
+import { alamatLaporanPembayaran } from "../../_finance/alamat-pembayaran-supplier";
 import { useRouter, useSearchParams } from "next/navigation";
 import { lazy, Suspense, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
@@ -448,7 +449,7 @@ function usePembelian({
   const asalPO = faktur && poAwal !== null;
   const dariLaporan = laporanBayar !== null;
   const kembaliKe = dariLaporan
-    ? "/head-office/laporan-pembayaran/?" + new URLSearchParams(laporanBayar)
+    ? alamatLaporanPembayaran(new URLSearchParams(laporanBayar))
     : asalBayar ? "/head-office/pembayaran-supplier/" : asalStok
     ? "/central-kitchen/inventori-stok/?stok=" + encodeURIComponent(stok!)
     : asalPO

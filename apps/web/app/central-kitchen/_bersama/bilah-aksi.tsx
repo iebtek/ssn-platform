@@ -10,7 +10,7 @@ import { ikonAksi, TombolAksi, type JenisTombolAksi } from "./tombol-aksi";
 
 type Tombol = ReactElement<{ className?: string }>;
 export type AksiSekunderBilah = {
-  aksi: JenisTombolAksi;
+  aksi: JenisTombolAksi | "putuskan";
   label: string;
   jalankan: () => void;
   disabled?: boolean;
@@ -50,7 +50,7 @@ function MenuBilahHP({ aksi, penuh }: { aksi: AksiSekunderBilah[]; penuh: boolea
     </DropdownMenuTrigger>
     <DropdownMenuContent align="end">
       {aksi.map((item) => {
-        const Ikon = ikonAksi[item.aksi];
+        const Ikon = item.aksi === "putuskan" ? undefined : ikonAksi[item.aksi];
         return <DropdownMenuItem key={item.aksi} data-aksi={item.aksi}
           variant={item.merusak ? "destructive" : "default"} disabled={item.disabled} onSelect={item.jalankan}>
           {Ikon && <Ikon aria-hidden="true" />}{item.label}
@@ -62,7 +62,7 @@ function MenuBilahHP({ aksi, penuh }: { aksi: AksiSekunderBilah[]; penuh: boolea
 
 export function BilahAksi({
   sekunder = [], utama, ringkasan, ekor, label = "Ringkasan", jenis = "ringkasan", className,
-  classNameAksi, sejajarBawah, ref, tabIndex,
+  classNameAksi, sejajarBawah, ref, tabIndex, pisahkanAksi,
 }: TindakanBilah & {
   ringkasan?: ReactNode;
   ekor?: ReactNode;
@@ -71,6 +71,7 @@ export function BilahAksi({
   className?: string;
   classNameAksi?: string;
   sejajarBawah?: boolean;
+  pisahkanAksi?: boolean;
   ref?: Ref<HTMLElement>;
   tabIndex?: number;
 }) {
@@ -85,7 +86,9 @@ export function BilahAksi({
     "grid grid-cols-2 gap-2 md:flex md:justify-end",
     jenis !== "peraga" && "md:flex-wrap sm:max-md:[&>[data-utama]]:col-span-2",
     jenis !== "peraga" && !utama && aksi.length === 1 && aksi[0].aksi === "void" && "md:col-span-full md:justify-start",
-    jenis === "produksi" && "md:col-span-full", classNameAksi,
+    jenis === "produksi" && "md:col-span-full",
+    pisahkanAksi && "md:col-span-full md:[&>[data-utama]]:ml-auto",
+    classNameAksi,
   )}>
     {aksi.map((item) => {
       const kelas = !langsung.includes(item) ? "max-sm:hidden" : !menu.length && sendiri && item === langsung.at(-1) ? barisHP : undefined;

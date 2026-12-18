@@ -29,6 +29,7 @@ function punyaBilah(berkas: string, tanda = new Set<string>()): boolean {
 const komponenGaji = "/head-office/komponen-gaji/";
 const tarifGaji = komponenGaji + "?tab=tarif-gaji";
 const seblakBerkah = komponenGaji + "?tab=seblak-berkah";
+const pengaturanWallet = "/head-office/pengaturan-wallet/";
 const daftar = halaman.filter((f) => punyaBilah(resolve(akar, f))).map(jalur)
   .flatMap((path) => path === komponenGaji ? [tarifGaji, seblakBerkah] : [path]).sort();
 const pintu: Record<string, string> = {
@@ -260,6 +261,26 @@ test.use({ storageState: async ({}, pakai, info) => {
 } });
 
 // Lapor kerusakan memakai popup, sehingga tidak masuk daftar halaman dengan BilahAksi.
+test("Bilah berada di dasar kartu Pengaturan Wallet", async ({ page }) => {
+  await rpc(page, "fin_pengaturan_wallet", { status: "tersambung", ada_token: true, terputus_pada: null, akun: [] });
+  await rpc(page, "hrd_m2_wallet_pengaturan", []);
+  await rpc(page, "fin_kategori_wallet_pengaturan", { pilihan: [], supplier: [], transfer: [] });
+  await rpc(page, "fin_ringkasan_wallet", { menunggu: 0 });
+  await page.goto(pengaturanWallet);
+  const form = page.getByRole("form", { name: "Sambungan" });
+  const bilah = form.locator("[data-bilah-aksi]");
+  const simpan = bilah.getByRole("button", { name: "Simpan", exact: true });
+  await simpan.scrollIntoViewIfNeeded();
+  await expect(simpan).toBeInViewport({ ratio: 1 });
+  await expect(bilah).toHaveCSS("position", "static");
+  const jarak = await bilah.evaluate((el) => {
+    const kartu = el.closest("[data-slot=card]");
+    return kartu ? kartu.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom : -1;
+  });
+  expect(jarak).toBeGreaterThanOrEqual(0);
+  expect(jarak).toBeLessThanOrEqual(25);
+});
+
 test("Lapor kerusakan tetap terender dengan tombol laporan", async ({ page }) => {
   await rpc(page, "peran_saya", "crew");
   await rpc(page, "hrd_team_outlet", true);
@@ -274,7 +295,7 @@ test("Lapor kerusakan tetap terender dengan tombol laporan", async ({ page }) =>
   await expect(utama(page)).toHaveCount(0);
 });
 
-for (const path of daftar) {
+for (const path of daftar.filter((path) => path !== pengaturanWallet)) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
     test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/" && path !== checkpoint && path !== absen,
       "Penjaga ukuran rute lain memakai Chromium 360 dan 1280.");

@@ -97,7 +97,7 @@ test("Finance memilih satu supplier, kembali dari detail dan membayar gabungan",
     await expect(page.getByRole("region", { name: "Ringkasan", exact: true }).locator("output")).toHaveText("Rp3.000");
     await gambar(page, info, 1);
     await gambar(page, info, 2);
-    await page.getByRole("link", { name: a.nomor, exact: true }).click();
+    await page.getByRole("link", { name: "Lihat " + a.nomor, exact: true }).click();
     await expect(tombol(page, "Bayar")).toBeVisible();
     await expect(tombol(page, "Void")).toHaveCount(0);
     await expect(tombol(page, "Cek harga")).toHaveCount(0);
@@ -129,7 +129,7 @@ test("Finance memilih satu supplier, kembali dari detail dan membayar gabungan",
     });
     await bayar(page, info, 9);
     await expect(page.getByRole("status").filter({ hasText: "2 Faktur Lunas" })).toBeVisible();
-    await expect(page.getByRole("link", { name: a.nomor, exact: true })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "Lihat " + a.nomor, exact: true })).toHaveCount(0);
     const centangLain = page.getByRole("checkbox", { name: "Pilih " + lain.nomor, exact: true });
     await expect(centangLain).toBeVisible();
     const galatMuat = page.getByRole("main").getByRole("alert").filter({ hasText: "Coba lagi" });
