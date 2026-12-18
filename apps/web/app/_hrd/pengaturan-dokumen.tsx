@@ -17,7 +17,7 @@ export function BerlakuUntukDokumen({ nilai, ubah, disabled }: {
     <ToggleGroup type="single" variant="outline" size="sm" role="radiogroup" aria-labelledby={id} value={nilai}
       className="grid w-full grid-cols-2 sm:grid-cols-4" onValueChange={(v) => { if (v) ubah(v as TargetDokumen); }}>
       {Object.entries(labelTargetDokumen).map(([kode, label]) => <ToggleGroupItem key={kode} value={kode}
-        className="h-auto min-h-9 whitespace-normal px-2 data-[state=on]:bg-foreground data-[state=on]:text-background
+        className="h-auto min-h-9 whitespace-normal px-2
           max-sm:data-[spacing=0]:nth-3:border-l max-sm:data-[spacing=0]:first:rounded-bl-none
           max-sm:data-[spacing=0]:nth-2:rounded-tr-md max-sm:data-[spacing=0]:nth-3:rounded-bl-md
           max-sm:data-[spacing=0]:last:rounded-tr-none max-sm:nth-[n+3]:border-t-0">

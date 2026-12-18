@@ -124,8 +124,8 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKo
                 if (v && banding) setPilihanBanding(v as RincianBanding);
               }} className="grid w-full gap-2 sm:flex">
               {(izin ? jenisIzin : jenisBanding.filter((j) => opsiBanding.includes(j.value))).map((item) => <ToggleGroupItem key={item.value} value={item.value}
-                className="h-auto min-h-11 w-full flex-col items-start whitespace-normal rounded-lg! border bg-background py-2 text-left data-[state=on]:border-primary data-[state=on]:bg-primary/10 sm:flex-1">
-                <strong>{item.label}</strong><span className="text-xs text-muted-foreground">{item.info}</span>
+                className="h-auto min-h-11 w-full flex-col items-start group/jenis whitespace-normal rounded-lg! border bg-background py-2 text-left data-[state=on]:border-foreground sm:flex-1">
+                <strong>{item.label}</strong><span className="text-xs text-muted-foreground group-data-[state=on]/jenis:text-background">{item.info}</span>
               </ToggleGroupItem>)}
             </ToggleGroup>
           </fieldset>}
