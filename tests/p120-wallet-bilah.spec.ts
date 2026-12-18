@@ -1,3 +1,4 @@
+import { mkdir } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -77,6 +78,17 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGuli
   const ambil = async (saat: string) => {
     const hasil = await ukur(tombol);
     await info.attach(tahap + "-" + saat, { body: JSON.stringify(hasil, null, 2), contentType: "application/json" });
+    if (process.env.P120_BILAH_GAMBAR && info.project.name.startsWith("chromium")) {
+      await mkdir("docs/modul/finance/qa-screenshot/p120", { recursive: true });
+      for (const gelap of [false, true]) {
+        await page.locator("html").evaluate((el, nilai) => el.classList.toggle("dark", nilai), gelap);
+        await page.screenshot({
+          path: `docs/modul/finance/qa-screenshot/p120/bilah-${tahap}-${saat}-${page.viewportSize()!.width}-${gelap ? "gelap" : "terang"}.png`,
+          animations: "disabled",
+        });
+      }
+      await page.locator("html").evaluate((el) => el.classList.remove("dark"));
+    }
     expect(hasil.posisi).toBe("static");
     expect(hasil.jarakKartu).toBeGreaterThanOrEqual(0);
     expect(hasil.jarakKartu).toBeLessThanOrEqual(25);
@@ -195,6 +207,7 @@ test("Kategori menyimpan dari bilah setelah ganti ukuran dan dari halaman Suppli
   await expect(kompensasi.getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
   await kompensasi.getByRole("combobox").click();
   await page.getByRole("option", { name: pilihan.nama, exact: true }).click();
+  await expect(kompensasi.getByRole("combobox")).toContainText(pilihan.nama);
   await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
   await klikSimpan(page, info, "kategori-karyawan", tersimpan, 2);
   expect(tersimpan[1]).toEqual({ tab: "transfer", perubahan: { kompensasi: pilihan.id } });

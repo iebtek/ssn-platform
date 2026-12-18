@@ -112,7 +112,7 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
         <p className="text-sm text-muted-foreground">Token yang sudah disimpan bisa diganti atau diputuskan.</p>
         {pesan && !(pesan.teks === "Sambungan Wallet diputuskan." && data.status === "terputus") &&
           <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-        <BilahAksi jenis="acuan" className="static" pisahkanAksi label="Aksi sambungan"
+        <BilahAksi jenis="acuan" className="static [margin-inline:0] [padding-inline:0] md:-mx-6 md:px-6" pisahkanAksi label="Aksi sambungan"
           sekunder={[data.status === "tersambung" && { aksi: "putuskan", label: "Putuskan",
             jalankan: () => aturKonfirmasiPutus(true), disabled: sibuk, merusak: true }]}
           utama={<TombolAksi utama aksi="simpan" type="submit" disabled={sibuk}>Simpan</TombolAksi>} />
@@ -231,7 +231,7 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab 
     && r.jenis === (jenisKategori === "supplier" ? "Supplier" : "Pembayaran karyawan")
     && (!filterKategori.length || filterKategori.includes(r.nilai)));
   const jenisKategoriAktif = jenisKategori === "supplier" ? "Supplier" : "Pembayaran karyawan";
-  const tombol = <BilahAksi jenis="acuan" className="static" label="Aksi pengaturan"
+  const tombol = <BilahAksi jenis="acuan" className="static [margin-inline:0] [padding-inline:0] md:-mx-6 md:px-6" label="Aksi pengaturan"
     utama={<TombolAksi utama aksi="simpan" type="button" disabled={sibuk || !adaPerubahan}
       onClick={() => void simpanTab()}>Simpan</TombolAksi>} />;
 

@@ -19,3 +19,7 @@ Fungsi mengunci baris Supplier sebelum memeriksa revisi terakhir dari riwayat. F
 - Koreksi PRD Finance §1, §4, dan §5.6 untuk menu dan tab aktif serta akses baca Laporan bagi Purchasing. §6 perlu mencerminkan keputusan PM bahwa Owner dapat mengubah kategori Wallet untuk Supplier dan Karyawan, sesuai P44 dan P120.
 - Periksa ulang nomor migrasi terhadap `origin/main` saat mau gabung. Nomor terakhir yang terlihat sebelum implementasi dan pemeriksaan ulang adalah `20261221010604`.
 - Ikon colokan menunggu keputusan Owner. Hub sudah mencatat usulannya.
+
+## Koreksi review P120
+
+Review menemukan `BilahAksi` Wallet memakai margin negatif bawaan komponen acuan pada HP. Akibatnya bilah tetap berada di dasar kartu, tetapi tombol Simpan keluar 4 px dari batas kiri kartu. Koreksi lokal di `_finance/pengaturan-wallet.tsx` meniadakan margin dan padding horizontal pada dua pemanggil BilahAksi Wallet di bawah breakpoint HP. Pada laptop, kelas md tetap memakai lebar kartu acuan. Komponen bersama tidak diubah.
