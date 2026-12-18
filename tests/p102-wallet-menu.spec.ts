@@ -80,10 +80,15 @@ for (const peran of ["owner", "finance", "manager"] as const) {
           route.fulfill({ json: { bulan: route.request().postDataJSON().bulan, orang: [], bayar: [] } }));
       }
       await page.goto("/head-office/");
-      const grup = page.locator("main [data-slot=card]").filter({
-        has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
-      });
-      await expect(grup.getByRole("link", { name: "Pembayaran karyawan", exact: true })).toBeVisible();
+      const pintasan = page.getByRole("navigation", { name: "Akses lainnya" });
+      await expect(pintasan.getByRole("link", { name: "Pembayaran karyawan", exact: true })).toBeVisible();
+      const grup = page.getByRole("region", { name: "Finance", exact: true });
+      await expect(grup.getByRole("link")).toHaveCount(1);
+      await expect(grup.getByRole("link", { name: "Kompensasi", exact: true })).toHaveCount(0);
+      await grup.getByRole("link", { name: "Buka pembayaran" }).click();
+      await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
+      await expect(page.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");
+      await page.goto("/head-office/");
       await page.getByRole("button", { name: /Cari menu/ }).click();
       await page.getByPlaceholder("Cari menu…").fill("Pembayaran karyawan");
       await page.getByRole("option", { name: "Pembayaran karyawan", exact: true }).click();
@@ -105,7 +110,6 @@ for (const peran of ["owner", "finance", "manager"] as const) {
         }
         await page.evaluate(() => document.documentElement.classList.remove("dark"));
       }
-      await expect(grup.getByRole("link", { name: "Kompensasi", exact: true })).toHaveCount(0);
       await page.goto(alamatLama);
       await expect(page).toHaveURL(/\/head-office\/transfer-karyawan\/\?tab=kompensasi$/);
       await expect(page.getByRole("tab", { name: /^Kompensasi/ })).toHaveAttribute("aria-selected", "true");

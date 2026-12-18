@@ -19,7 +19,7 @@ try {
   for (const { origin } of origins) {
     const page = await context.newPage();
     await page.goto(origin);
-    await page.getByRole("heading", { name: /Beranda Central Kitchen|Dashboard Head Office/ }).waitFor();
+    await page.getByRole("heading", { name: /Beranda Central Kitchen|Beranda Head Office/ }).waitFor();
   }
   const page = await context.newPage();
   await page.goto(tamu);

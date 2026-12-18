@@ -117,7 +117,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await expect(missing.getByRole("option", { name: "Data diri", exact: true })).toBeVisible();
   await page.keyboard.press("Escape");
   await switchWorkspace("Head Office");
-  await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
   await inspect();
   await expect(page.locator("main").getByRole("link", { name: "Request jemput barang" })).toHaveCount(0);
   const jemput = await searchMenu("Request jemput barang");

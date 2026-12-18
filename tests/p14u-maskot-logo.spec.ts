@@ -37,7 +37,7 @@ test.describe("P14u · Logo menu samping", () => {
 
   test("Menu samping memakai logo lengkap dan maskot ciut", async ({ page }, info) => {
     await page.goto("/head-office/");
-    await expect(page.getByRole("heading", { name: "Dashboard Head Office", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Beranda Head Office", exact: true })).toBeVisible();
     const hp = page.viewportSize()?.width === 360;
     const toggle = page.locator('[data-sidebar="trigger"]');
     const logo = page.getByRole("img", { name: "Seblak Ngambek", exact: true });

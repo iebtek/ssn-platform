@@ -15,7 +15,7 @@ test("callback tidak baku dan alamat tidak dikenal", async ({ browser }, info) =
     await page.evaluate(() => sessionStorage.setItem("ssn-kembali", "/head-office/?asal=uji"));
     await page.goto("/masuk/%2C");
     await expect(page).toHaveURL(/\/head-office\/\?asal=uji$/);
-    await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
     for (const path of ["/salah/", "/head-office/salah/", "/central-kitchen/salah/"]) {
       expect((await page.goto(path))?.status()).toBe(404);
       await expect(page.getByRole("heading", { name: "Halaman tidak ditemukan" })).toBeVisible();
@@ -59,7 +59,7 @@ test("HRD kembali ke Head Office saat halaman asal memerlukan peran lain", async
     await page.goto("/privasi/");
     await page.evaluate(() => sessionStorage.setItem("ssn-kembali", "/head-office/maintenance/"));
     await page.goto("/masuk/,");
-    await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
     await expect(page).toHaveURL(/\/head-office\/$/);
   } finally {
     await context.close();

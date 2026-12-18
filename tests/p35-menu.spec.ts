@@ -97,7 +97,7 @@ for (const peran of ["owner", "manager", "hrd", "finance", "logistik", "inventor
       const page = await context.newPage();
       await page.goto("/head-office/");
       const main = page.getByRole("main");
-      await expect(main.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+      await expect(main.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
       const sidebar = await bukaSidebar(page, "Menu Head Office");
       for (const [jalur, , izin] of [...menuHrd, ...tujuan]) {
         const tampilDiMenu = jalur !== "kompensasi" && (izin as readonly string[]).includes(peran);

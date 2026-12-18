@@ -156,7 +156,7 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     await expect(tandaTangan).toBeVisible();
     await expect(tandaTangan).toHaveAttribute("href", "/outlet/spk/");
     await page.goto("/head-office/");
-    await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
     await page.goto("/head-office/pengguna/");
     await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
 

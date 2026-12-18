@@ -5,13 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 test.use({ storageState: { cookies: [], origins: [] } });
-const roles = {
-  Owner: ["HRD", "Maintenance", "Logistik", "Finance"],
-  Manager: ["HRD", "Maintenance", "Logistik", "Finance"],
-  Inventory: [],
-  HRD: ["HRD"],
-  Logistik: ["Maintenance", "Logistik"],
-};
+const roles = ["Owner", "Manager", "Inventory", "HRD", "Logistik"];
 const menuFinance = {
   Owner: ["Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"],
   Manager: ["Pembayaran Supplier", "Pembayaran karyawan"],
@@ -67,7 +61,7 @@ test("pengunjung dan pintu Masuk", async ({ page }, info) => {
   await expect(page.locator("main").getByRole("alert")).toContainText("belum diundang");
   await capture(page, info, "masuk-galat");
 });
-for (const [role, groups] of Object.entries(roles)) {
+for (const role of roles) {
   test("area " + role, async ({ browser }, info) => {
     const peran = role.toLowerCase();
     const session = await sesiUji(
@@ -94,30 +88,35 @@ for (const [role, groups] of Object.entries(roles)) {
       expect(peranDiterima).toBe(peran);
       await expect(page).toHaveURL((url) => url.pathname === (ck ? "/central-kitchen/" : "/head-office/"));
       await expect(
-        page.getByRole("heading", { name: ck ? "Beranda Central Kitchen" : "Dashboard Head Office" }),
+        page.getByRole("heading", { name: ck ? "Beranda Central Kitchen" : "Beranda Head Office" }),
       ).toBeVisible();
       await page.goto("/head-office/");
 
-      await expect(page.locator("main [data-slot=card-title]")).toHaveText(groups);
-      if (groups.includes("HRD")) {
-        const hrd = page.locator("main [data-slot=card]").filter({
-          has: page.locator("[data-slot=card-title]").filter({ hasText: /^HRD$/ }),
-        });
-        await expect(hrd.getByRole("link", { name: "Komponen Gaji", exact: true }))
-          .toHaveAttribute("href", "/head-office/komponen-gaji/");
-      }
-      if (role === "Owner" || role === "Manager") {
-        const finance = page.locator("main [data-slot=card]").filter({
-          has: page.locator("[data-slot=card-title]").filter({ hasText: /^Finance$/ }),
-        });
-        await expect(finance.getByRole("link")).toHaveText(menuFinance[role]);
-      }
+      const utama = page.getByRole("main");
+      await expect(utama.getByRole("heading", { level: 3 })).toHaveText(["HRD", "Maintenance", "Logistik", "Finance"]);
       const toggle = page.locator("header").getByRole("button", { name: "Buka atau tutup menu" });
       const mobile = page.viewportSize()!.width === 360;
       if (role === "Owner") await capture(page, info, mobile ? "sidebar-ditutup" : "akun-ciut");
       await toggle.click();
       const account = page.locator("[data-sidebar=footer]").getByRole("button", { name: /Menu akun/ });
       await expect(account).toContainText(role);
+      const menu = page.getByRole("navigation", { name: "Menu Head Office" });
+      await expect(menu.getByRole("link", { name: "Dashboard Head Office" })).toBeVisible();
+      async function bukaGrup(nama: string) {
+        const grup = menu.getByRole("button", { name: nama, exact: true });
+        if (await grup.getAttribute("aria-expanded") === "false") await grup.click();
+      }
+      if (["Owner", "Manager", "HRD"].includes(role)) {
+        await bukaGrup("HRD");
+        await bukaGrup("Gaji");
+        await expect(menu.getByRole("link", { name: "Komponen Gaji", exact: true }))
+          .toHaveAttribute("href", "/head-office/komponen-gaji/");
+      }
+      if (role === "Owner" || role === "Manager") {
+        await bukaGrup("Finance");
+        for (const nama of menuFinance[role]) await expect(menu.getByRole("link", { name: nama, exact: true })).toBeVisible();
+        if (role === "Manager") await expect(menu.getByRole("link", { name: "Pengaturan Wallet" })).toHaveCount(0);
+      }
       if (role === "Logistik") await capture(page, info, "menu-logistik");
       await page.getByRole("button", { name: /Pilih workspace/ }).click();
       const choices = page.getByRole("menuitem");
@@ -139,7 +138,7 @@ for (const [role, groups] of Object.entries(roles)) {
           await capture(page, info, "akses-ditolak");
           await accessible(page);
           await page.getByRole("link", { name: "Kembali ke Head Office" }).click();
-          await expect(page.getByRole("heading", { name: "Dashboard Head Office" })).toBeVisible();
+          await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
           await page.goto("/head-office/maintenance/");
           await expect(
             page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" }),
