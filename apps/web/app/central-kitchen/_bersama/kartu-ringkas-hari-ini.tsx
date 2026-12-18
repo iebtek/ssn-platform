@@ -47,6 +47,7 @@ export type KartuRingkasHariIniProps = {
   keteranganBolehTurun?: boolean;
   memuat?: boolean;
   aksiKhususLaptop?: boolean;
+  aksiDiSampingIsi?: boolean;
 };
 
 export const AcuanKepalaKartu = createContext<{ judul: string; keterangan: string } | null>(null);
@@ -82,7 +83,7 @@ export function useDataKartuTerakhir<T>(simpanan: WeakMap<Akses, T>, data: T | n
 }
 
 export function KartuRingkasHariIni({
-  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, catatanKosong, children, diam, selaluTerbuka, kepalaSeragamHP, acuanKeteranganHP, keteranganBolehTurun, memuat, aksiKhususLaptop,
+  kunci, judul, ikon, keterangan, segarkan, nilai, formatNilai = formatNumber, total, satuan, segmen, tambahanLegenda, aksi, catatanKosong, children, diam, selaluTerbuka, kepalaSeragamHP, acuanKeteranganHP, keteranganBolehTurun, memuat, aksiKhususLaptop, aksiDiSampingIsi,
 }: KartuRingkasHariIniProps) {
   const acuan = useContext(AcuanKepalaKartu);
   const [pilihan, setPilihan] = useState({ kunci, buka: false });
@@ -106,8 +107,9 @@ export function KartuRingkasHariIni({
   return (
     <Card aria-label={judul} aria-busy={memuat ? true : undefined} role="region"
       className={"gap-3 px-4 py-3.5 shadow-md " + (acuan ? "" : gradasiKartuRingkas)}>
-      <div className={"grid grid-cols-[minmax(0,1fr)_auto] items-center gap-y-3 lg:gap-x-5 " +
-        (acuan ? "lg:grid-cols-[fit-content(55%)_minmax(0,1fr)_auto_2rem]" : "lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]") +
+      <div className={"grid grid-cols-[minmax(0,1fr)_auto] items-center " +
+        (aksiDiSampingIsi ? "gap-y-2 lg:gap-x-3"
+          : "gap-y-3 lg:gap-x-5 " + (acuan ? "lg:grid-cols-[fit-content(55%)_minmax(0,1fr)_auto_2rem]" : "lg:grid-cols-[auto_minmax(0,1fr)_auto_auto]")) +
         (kepalaSeragamHP ? " max-lg:grid-rows-[minmax(4rem,auto)]" : "")}>
         <div className="col-start-1 row-start-1 min-w-0">
           {/* Tab berbagi ukuran kepala tanpa bergantung pada isi tab aktif. */}
@@ -167,7 +169,7 @@ export function KartuRingkasHariIni({
             </div>}
           </div>
         </div>
-        <div className={"col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" +
+        {!aksiDiSampingIsi && <div className={"col-span-2 row-start-2 grid min-w-0 gap-2 lg:col-span-1 lg:col-start-2 lg:row-start-1" +
           (acuan ? " lg:self-start" : "")}>
           {memuat ? <div aria-hidden="true" className={bayang + " h-2.5! w-full"} />
             : <div className="flex h-2.5 gap-[3px]" role="img"
@@ -185,16 +187,18 @@ export function KartuRingkasHariIni({
             </span>)}
             {tambahanLegenda}
           </div>
-        </div>
+        </div>}
         {adaTempatLipat && <Button {...ekspansi} type="button" variant="ghost" size="icon-sm" onClick={lipat}
           aria-hidden={memuat || !bisaLipat ? true : undefined} disabled={!!memuat || !bisaLipat}
           aria-label={"Buka atau tutup " + judul} className={"col-start-2 row-start-1 self-start text-muted-foreground lg:col-start-4 lg:self-center" +
             (!bisaLipat ? " invisible" : "")}>
           <ChevronDown className={"size-[18px] transition-transform motion-reduce:transition-none" + (buka ? " rotate-180" : "")} />
         </Button>}
-        {selaluTerbuka && <div className="col-span-full row-start-3 lg:row-start-2">{children}</div>}
+        {selaluTerbuka && <div className={aksiDiSampingIsi ? "col-span-full row-start-2 min-w-0 lg:col-span-1" : "col-span-full row-start-3 lg:row-start-2"}>{children}</div>}
         {bisaLipat && <div id={id} hidden={!buka} className="col-span-full row-start-3 lg:row-start-2">{buka && (memuat ? <KerangkaIsi /> : children)}</div>}
-        {aksi && <div className={"col-span-2 row-start-4 [&_button]:w-full lg:col-span-1 lg:col-start-3 lg:row-start-1 lg:[&_button]:w-auto" + (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true"
+        {aksi && <div className={"col-span-2 [&_button]:w-full lg:col-span-1 lg:[&_button]:w-auto " +
+          (aksiDiSampingIsi ? "row-start-3 lg:col-start-2 lg:row-span-2 lg:row-start-1" : "row-start-4 lg:col-start-3 lg:row-start-1") +
+          (aksiKhususLaptop ? " hidden lg:block" : "")}>{memuat ? <span aria-hidden="true"
           className={bayang + " h-9! rounded-md lg:h-8! lg:w-32"} /> : aksi}</div>}
       </div>
     </Card>
