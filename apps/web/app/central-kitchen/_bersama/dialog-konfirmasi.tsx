@@ -76,7 +76,7 @@ export function DialogVoid({ open, nama, deskripsi, sibuk, tutup, konfirmasi, la
   const id = useId();
   return (
     <AlertDialog open={open} onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-      <AlertDialogContent>
+      <AlertDialogContent showCloseButton={!sibuk}>
         <AlertDialogHeader>
           <AlertDialogTitle>Void {nama}?</AlertDialogTitle>
           <AlertDialogDescription>{deskripsi}</AlertDialogDescription>
@@ -107,7 +107,7 @@ export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, l
 
   return (
     <AlertDialog open={open} onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-      <AlertDialogContent className="max-h-[85dvh] overflow-y-auto">
+      <AlertDialogContent showCloseButton={!sibuk} className="max-h-[85dvh] overflow-y-auto">
         <AlertDialogHeader>
           <AlertDialogTitle>Hapus {nama}?</AlertDialogTitle>
           <AlertDialogDescription aria-live="polite">{deskripsi}</AlertDialogDescription>

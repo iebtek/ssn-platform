@@ -86,7 +86,7 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
   }
 
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false}
+    <DialogContent showCloseButton={!sibuk}
       className="max-h-[90dvh] overflow-y-auto max-sm:inset-x-0 max-sm:top-auto max-sm:bottom-0 max-sm:w-full max-sm:max-w-none max-sm:translate-none max-sm:rounded-b-none max-sm:pb-[max(--spacing(4),env(safe-area-inset-bottom))] sm:max-w-[520px]">
       <div aria-hidden="true" className="mx-auto h-1 w-9 rounded-full bg-border sm:hidden" />
       <DialogTitle>{dokumen.judul}</DialogTitle>

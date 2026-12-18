@@ -1,5 +1,6 @@
 "use client";
 
+import { useRef } from "react";
 import { Ellipsis, type LucideIcon } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import {
@@ -8,7 +9,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 
 type IsiAksi = { nama: string; ikon: LucideIcon; disabled?: boolean; teks?: string };
-export type TindakanBaris = IsiAksi & { jalankan: () => void };
+export type TindakanBaris = IsiAksi & { jalankan: (pemicu?: HTMLButtonElement) => void };
 type TautanBaris = IsiAksi & { href: string };
 
 export function AksiBaris({
@@ -26,12 +27,13 @@ export function AksiBaris({
   judulMenu?: string;
   teksLaptop?: boolean;
 }) {
+  const pemicuMenu = useRef<HTMLButtonElement>(null);
   if (!tindakan.length) return null;
   if (jumlahMaks > 2) {
     return (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} title={judulMenu} disabled={disabled}>
+          <Button ref={pemicuMenu} type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} title={judulMenu} disabled={disabled}>
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
@@ -41,7 +43,7 @@ export function AksiBaris({
             const isi = <><Ikon aria-hidden="true" />{label}</>;
             return "href" in aksi && !mati
               ? <DropdownMenuItem key={label} asChild><a href={aksi.href} aria-label={label}>{isi}</a></DropdownMenuItem>
-              : <DropdownMenuItem key={label} disabled={mati} onSelect={"jalankan" in aksi ? aksi.jalankan : undefined}>
+              : <DropdownMenuItem key={label} disabled={mati} onSelect={"jalankan" in aksi ? () => aksi.jalankan(pemicuMenu.current ?? undefined) : undefined}>
                   {isi}
                 </DropdownMenuItem>;
           })}
@@ -61,7 +63,7 @@ export function AksiBaris({
             {"href" in aksi && !disabled && !mati
               ? <Button {...tombol} asChild><a href={aksi.href}>{isi}</a></Button>
               : <Button {...tombol} type="button" disabled={disabled || mati}
-                  onClick={"jalankan" in aksi ? aksi.jalankan : undefined}>{isi}</Button>}
+                  onClick={"jalankan" in aksi ? (event) => aksi.jalankan(event.currentTarget) : undefined}>{isi}</Button>}
           </TooltipTrigger>
           <TooltipContent>{label}</TooltipContent>
         </Tooltip>;

@@ -143,7 +143,7 @@ function FormLaporan({ awal, labelOutlet, owner, opsi, tutup, fokus, berhasil }:
   }
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className={wadahKeputusan}
+    <DialogContent showCloseButton={!sibuk} className={wadahKeputusan}
       onCloseAutoFocus={(event) => { event.preventDefault(); fokus(); }}>
       <DialogHeader className={kepalaKeputusan}>
         <DialogTitle>{judul}</DialogTitle>

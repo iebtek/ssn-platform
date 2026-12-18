@@ -79,7 +79,7 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
     }
   }
   if (!manual) return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className={wadahKeputusan}>
+    <DialogContent showCloseButton={!sibuk} className={wadahKeputusan}>
       <DialogHeader className={kepalaKeputusan}>
         <DialogTitle>{label} shift freelance</DialogTitle>
         <LabelShiftFreelance status={putusan.shift.status} />
@@ -108,7 +108,7 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
     </DialogContent>
   </Dialog>;
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false}>
+    <DialogContent showCloseButton={!sibuk}>
       <DialogTitle>Isi jam pulang manual</DialogTitle>
       <DialogDescription>{formatNamaOrang(putusan.shift.nama)} · {putusan.shift.outlet}
         {" · Masuk " + formatTanggal(tanggalWibAbsen.format(new Date(putusan.shift.masuk))) + " " + jamTampil(putusan.shift.masuk) + " WIB"}

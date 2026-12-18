@@ -1,7 +1,6 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { Button } from "@ssn/ui/components/button";
 import { db } from "@ssn/db";
 import { Input } from "@ssn/ui/components/input";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
@@ -118,7 +117,7 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai, pulihkanFokus }: {
   }
 
   if (perluAlasanLokasi) return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) setPerluAlasanLokasi(false); }}>
-    <DialogContent showCloseButton={false} onCloseAutoFocus={pulihkanFokus}>
+    <DialogContent showCloseButton={!sibuk} onCloseAutoFocus={pulihkanFokus}>
       <DialogHeader><DialogTitle>Lokasi tidak terbaca</DialogTitle>
         <DialogDescription>Isi alasan untuk mengirim laporan dengan tanda Perlu dicek.</DialogDescription></DialogHeader>
       <label className="grid gap-1 text-sm">Alasan lokasi
@@ -133,20 +132,16 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai, pulihkanFokus }: {
   </Dialog>;
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} onOpenAutoFocus={(event) => {
+    <DialogContent showCloseButton={!sibuk} onOpenAutoFocus={(event) => {
       if (!fokusAwal.current) return;
       event.preventDefault();
       fokusAwal.current.focus();
-    }} onCloseAutoFocus={pulihkanFokus} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden max-sm:p-4">
-      <DialogHeader className="border-b pb-4 text-left">
-        <div className="flex items-start justify-between gap-3">
-          <DialogTitle className="min-w-0 wrap-anywhere leading-tight">{mode} · {item.nomor}</DialogTitle>
-          {(dialogBarang || dialogSudah) && <Button ref={dialogBarang ? fokusAwal : undefined} type="button" variant="outline"
-            className="shrink-0" disabled={sibuk} onClick={tutup}>Tutup</Button>}
-        </div>
+    }} onCloseAutoFocus={pulihkanFokus} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] gap-3 overflow-hidden max-sm:p-4">
+      <DialogHeader className="border-b pb-3 text-left">
+        <DialogTitle className="min-w-0 wrap-anywhere leading-tight">{mode} · {item.nomor}</DialogTitle>
         <DialogDescription>{item.supplier || "Supplier"} · {item.antar_ke}</DialogDescription>
       </DialogHeader>
-      <div className="grid min-w-0 content-start gap-4 overflow-y-auto">
+      <div className="grid min-w-0 content-start gap-3 overflow-y-auto px-1 py-1">
         {mode === "Koreksi" ? <>
           <div className="flex flex-wrap items-center gap-2 text-sm">Status sistem {statusAmbil(item.status_sistem,item.tertunda_dari)}</div>
           <Pilihan label="Status akhir" value={akhir} ubah={setAkhir} opsi={statusAkhir.map((s) => ({label:s,value:s}))} />
@@ -200,7 +195,7 @@ function DialogAmbil({ item, mode, hariIni, tutup, selesai, pulihkanFokus }: {
         </>}
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
       </div>
-      {mode !== "Barang" && <DialogFooter className="border-t pt-4 max-sm:grid max-sm:grid-cols-2">
+      {mode !== "Barang" && <DialogFooter className="border-t pt-3 max-sm:grid max-sm:grid-cols-2">
         <TombolAksi ref={dialogSudah ? fokusAwal : undefined} className={dialogSudah ? "min-h-0" : undefined}
           aksi="batal" disabled={sibuk} onClick={tutup}>Batal</TombolAksi>
         <TombolAksi aksi={mode === "Tidak bisa diambil" ? "kirim" : "simpan"} className={dialogSudah ? "min-h-0" : undefined} utama disabled={sibuk || !siap}

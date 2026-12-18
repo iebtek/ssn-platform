@@ -165,7 +165,7 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
     setPilih((lama) => dicentang ? [...lama, id] : lama.filter((item) => item !== id));
   }
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={!!tabel} className={"max-h-[85dvh] min-w-0 overflow-y-auto " + (tabel ? "sm:max-w-3xl" : "")}>
+    <DialogContent className={"max-h-[85dvh] min-w-0 overflow-y-auto " + (tabel ? "sm:max-w-3xl" : "")}>
       <DialogHeader><DialogTitle>{judul}</DialogTitle><DialogDescription>Centang barang yang akan ditambahkan.</DialogDescription></DialogHeader>
       <div className="flex flex-wrap items-center gap-2">
         <Input type="search" aria-label={labelCari} placeholder={tabel ? "Cari nama barang" : labelCari}

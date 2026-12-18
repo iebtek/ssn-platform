@@ -2,7 +2,9 @@
 
 import * as React from 'react';
 import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
 
+import { fokusAwalDialog, kelasTutupDialog, ruangTutupDialog } from '@ssn/ui/components/dialog';
 import { cn } from '@ssn/ui/utils';
 import { Button } from './button';
 import { IconX } from '@tabler/icons-react';
@@ -40,10 +42,15 @@ function DialogContent({
   className,
   children,
   showCloseButton = true,
+  labelTutup = 'Tutup',
+  initialFocus,
   ...props
 }: DialogPrimitive.Popup.Props & {
   showCloseButton?: boolean;
+  labelTutup?: string;
 }) {
+  const wadah = React.useRef<HTMLDivElement>(null);
+  const ref = useMergedRefs(props.ref, wadah);
   return (
     <DialogPortal>
       <DialogOverlay />
@@ -51,18 +58,22 @@ function DialogContent({
         data-slot='dialog-content'
         className={cn(
           'fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-xl bg-popover p-4 text-sm text-popover-foreground ring-1 ring-foreground/10 duration-100 outline-none sm:max-w-sm data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95',
+          showCloseButton && ruangTutupDialog,
           className
         )}
         {...props}
+        ref={ref}
+        initialFocus={initialFocus ?? (() => wadah.current ? fokusAwalDialog(wadah.current) ?? true : true)}
       >
         {children}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot='dialog-close'
-            render={<Button variant='ghost' className='absolute top-2 right-2' size='icon-sm' />}
+            data-tutup-popup
+            aria-label={labelTutup}
+            className={kelasTutupDialog}
           >
-            <IconX />
-            <span className='sr-only'>Close</span>
+            <IconX aria-hidden className='size-4' />
           </DialogPrimitive.Close>
         )}
       </DialogPrimitive.Popup>

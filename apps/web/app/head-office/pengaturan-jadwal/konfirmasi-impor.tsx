@@ -53,7 +53,7 @@ export function KonfirmasiImpor({ daftar, semua, namaOutlet, hari, galat, sibuk,
     [...hari.values()].every(({ timpa, sama }) => timpa === 0 && sama === 0);
   const uang = (nilai: number) => formatRupiah(nilai, true);
   return <Dialog open={daftar.length > 0} onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} onCloseAutoFocus={(e) => { e.preventDefault(); kembaliFokus(); }}
+    <DialogContent showCloseButton={!sibuk} onCloseAutoFocus={(e) => { e.preventDefault(); kembaliFokus(); }}
       className="max-h-[90dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-xl max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-none max-sm:border-0 max-sm:p-4">
       <DialogHeader className="text-left">
         <DialogTitle>Konfirmasi impor omzet Majoo</DialogTitle>

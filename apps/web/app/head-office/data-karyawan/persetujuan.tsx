@@ -87,7 +87,7 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
   }
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) kembali(); }}>
     <DialogContent className="max-h-[85dvh] overflow-y-auto sm:max-w-xl"
-      showCloseButton={data?.jenis !== "daftar_baru"}>
+      showCloseButton={!sibuk}>
       <DialogHeader>
         <DialogTitle>{data?.jenis === "daftar_baru" ? (menolak ? "Tolak · " : "Setujui · ") + labelPengajuan[data.jenis]
           : data ? [labelPengajuan[data.jenis], nama].filter(Boolean).join(" · ")

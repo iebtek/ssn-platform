@@ -322,7 +322,7 @@ export default function AcuanProduksi() {
       {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
     </DialogHapus>}
     {dialog === "aktif" && <Dialog open onOpenChange={(buka) => { if (!buka) setDialog(undefined); }}>
-      <DialogContent showCloseButton={false}>
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Aktifkan resep</DialogTitle>
           <DialogDescription>{versiPertama ? "Acuan akan disimpan sebagai versi Aktif pertama."

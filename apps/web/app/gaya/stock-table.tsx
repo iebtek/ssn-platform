@@ -12,10 +12,8 @@ import {
 } from "@ssn/ui/components/dropdown-menu";
 import {
   AlertDialog,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
-  AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@ssn/ui/components/alert-dialog";
@@ -316,9 +314,6 @@ export function StockTable() {
                   selected.status}
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Tutup</AlertDialogCancel>
-          </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
     </div>

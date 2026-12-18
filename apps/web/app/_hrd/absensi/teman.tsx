@@ -90,7 +90,7 @@ export function DialogPengumumanPulang({ pengumuman, teman, tutup, fokusKembali 
   pengumuman: PengumumanTahan; teman?: string; tutup: () => void; fokusKembali: () => void;
 }) {
   return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent showCloseButton={false} className={wadahKeputusan}
+    <DialogContent className={wadahKeputusan}
       onCloseAutoFocus={(event) => { event.preventDefault(); fokusKembali(); }}>
       <DialogHeader className={kepalaKeputusan}>
         <DialogTitle>Konfirmasi pengumuman</DialogTitle>
@@ -106,14 +106,12 @@ export function DialogPengumumanPulang({ pengumuman, teman, tutup, fokusKembali 
           ? "Teman ini belum mengonfirmasi pengumuman wajib. Dia harus mengonfirmasinya lewat akunnya sendiri sebelum bisa diabsenkan pulang. Jika belum punya akun aktif, pilih Hubungkan akun saat masuk dan hubungi HRD bila perlu. Kamu tetap bisa mengabsenkan kru lain."
           : "Baca dan konfirmasi pengumuman ini sebelum absen pulang."}</DialogDescription>
       </div>
-      <DialogFooter className={teman ? "border-t pt-3" : kakiKeputusan}>
-        {teman ? <DialogClose asChild><Button>Mengerti</Button></DialogClose> : <>
+      {!teman && <DialogFooter className={kakiKeputusan}>
           <DialogClose asChild><Button variant="outline">Batal</Button></DialogClose>
           <Button asChild><Link href={pengumuman.id ? alamatPengumuman(pengumuman.id) : "/outlet/pengumuman/"}>
             Buka pengumuman
           </Link></Button>
-        </>}
-      </DialogFooter>
+      </DialogFooter>}
     </DialogContent>
   </Dialog>;
 }

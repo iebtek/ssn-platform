@@ -37,15 +37,13 @@ export function PratinjauFoto({ foto, label, nama, ganti, hapus, sibuk }: {
         {hapus && <Button type="button" variant="ghost" size="sm" disabled={sibuk} onClick={hapus}>Hapus</Button>}
       </div>}
     </div>
-    <DialogContent showCloseButton={false} className="sm:max-w-xl">
+    <DialogContent className="sm:max-w-xl">
       <DialogTitle className="wrap-anywhere">{judul}</DialogTitle>
       <DialogDescription className="sr-only">Pratinjau {label.toLowerCase()}</DialogDescription>
       {/* eslint-disable-next-line @next/next/no-img-element -- Foto lokal atau URL privat yang sudah disiapkan pemanggil. */}
       <img ref={pasangFoto} alt={label} className="max-h-[65dvh] w-full rounded-md bg-muted object-contain" />
-      <DialogFooter>
-        {ganti && <DialogClose disabled={sibuk} onClick={ganti} render={<Button type="button" variant="outline" />}>Ganti foto</DialogClose>}
-        <DialogClose render={<Button type="button" />}>Tutup</DialogClose>
-      </DialogFooter>
+      {ganti && <DialogFooter><DialogClose disabled={sibuk} onClick={ganti}
+        render={<Button type="button" variant="outline" />}>Ganti foto</DialogClose></DialogFooter>}
     </DialogContent>
   </Dialog>;
 }

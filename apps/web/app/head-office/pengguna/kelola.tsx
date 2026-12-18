@@ -99,7 +99,7 @@ export function KelolaAkun({ edit, tutup, selesai }: { edit: AksiPengelola; tutu
 
   return <>
     <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk && !cabut) tutupForm(); }}>
-      <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-cols-1 overflow-y-auto sm:max-w-lg">
+      <DialogContent showCloseButton={!sibuk && !cabut} className="max-h-[85dvh] grid-cols-1 overflow-y-auto sm:max-w-lg">
         <DialogTitle>{akses ? "Akses akun" : edit.aksi}</DialogTitle>
         <DialogDescription className="wrap-anywhere">{akses ? alamatTampil : "Gunakan alamat akun Google pribadi atau kantor."}</DialogDescription>
         <form onSubmit={kirim} className="flex min-w-0 flex-col gap-4">

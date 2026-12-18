@@ -168,7 +168,7 @@ export function Omzet(layar: LayarTab) {
     </>,
   }}>
     <Dialog open={panduan} onOpenChange={setPanduan}>
-      <DialogContent showCloseButton={false}
+      <DialogContent
         onOpenAutoFocus={(e) => { e.preventDefault(); batalPanduan.current?.focus(); }}
         onCloseAutoFocus={(e) => { e.preventDefault(); pemicuPanduan.current?.focus(); }}>
         <DialogHeader className="text-left">

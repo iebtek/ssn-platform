@@ -8,9 +8,17 @@ test("Menu CK menunjukkan menu kerja dan menyembunyikan halaman contoh", async (
   await expect(sidebar.getByRole("button", { name: "Data Utama", exact: true })).toBeVisible();
   await expect(sidebar.getByText(/Contoh gaya|Contoh komponen|Contoh stok|Contoh faktur/i)).toHaveCount(0);
   await page.keyboard.press("Escape");
-  await page.getByRole("button", { name: /Cari menu/ }).click();
+  const pemicu = page.getByRole("button", { name: /Cari menu/ });
+  await pemicu.click();
   const dialog = page.getByRole("dialog", { name: "Cari menu" });
   const pencarian = dialog.getByRole("combobox");
+  const tutup = dialog.getByRole("button", { name: "Tutup", exact: true });
+  await expect(tutup).toHaveCSS("width", "36px");
+  await expect(pencarian).toBeFocused();
+  await tutup.click();
+  await expect(dialog).toBeHidden();
+  await expect(pemicu).toBeFocused();
+  await pemicu.click();
   await pencarian.fill("Contoh");
   await expect(dialog.getByText("Menu tidak ditemukan.")).toBeVisible();
   await expect(dialog.getByRole("option")).toHaveCount(0);

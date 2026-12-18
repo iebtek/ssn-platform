@@ -120,7 +120,7 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
   }
 
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent className="flex max-h-dvh w-full flex-col gap-0 overflow-hidden p-0 max-sm:top-auto max-sm:bottom-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-lg">
+    <DialogContent showCloseButton={!sibuk} className="flex max-h-dvh w-full flex-col gap-0 overflow-hidden p-0 max-sm:top-auto max-sm:bottom-0 max-sm:translate-y-0 max-sm:rounded-b-none sm:max-w-lg">
       <DialogHeader className="shrink-0 border-b px-4 py-4 pr-10">
         <DialogTitle>Bayar {nama}</DialogTitle>
         <DialogDescription className="sr-only">Simpan pembayaran dan bukti bayar Faktur.</DialogDescription>

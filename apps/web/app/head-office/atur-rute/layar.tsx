@@ -73,7 +73,7 @@ function EditRute({ edit, data, tutup, selesai }: {
     });
   }
   return <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-    <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-lg">
+    <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden sm:max-w-lg">
       <DialogHeader className="border-b pb-4 text-left">
         <DialogTitle>{judul}</DialogTitle>
         <DialogDescription>Atur outlet dan batas waktu yang dipakai CheckPoint.</DialogDescription>

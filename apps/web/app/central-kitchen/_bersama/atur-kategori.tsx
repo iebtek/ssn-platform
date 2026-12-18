@@ -128,7 +128,7 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
       tutup();
     }}>
       <DialogContent ref={namaiPenjagaFokus} className="max-h-[85dvh] min-w-0 overflow-y-auto sm:max-w-[460px]"
-        showCloseButton={false}>
+        showCloseButton={!sibuk}>
         <DialogHeader>
           <DialogTitle>{satuan ? "Atur Satuan" : "Atur Kategori"}</DialogTitle>
           <DialogDescription>{satuan ? "Satuan kemasan untuk Acuan Packing." : "Kategori untuk " + (jenis === "bahan" ? "Bahan Baku" : "Acuan Produksi") + "."}</DialogDescription>

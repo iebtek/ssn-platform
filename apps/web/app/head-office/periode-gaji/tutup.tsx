@@ -62,7 +62,7 @@ export function TutupPeriode({ data, buka, ubah, segarkan, selesai }: {
     if (!nilai) { aturGalat(""); aturTerbaru(undefined); }
     ubah(nilai);
   }}>
-    <DialogContent showCloseButton={false} className="max-h-[90dvh] min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
+    <DialogContent showCloseButton={!sibuk} className="max-h-[90dvh] min-w-0 grid-rows-[auto_minmax(0,1fr)_auto] sm:max-w-lg">
       <DialogHeader>
         <DialogTitle>Tutup periode {labelBulan(periode.bulan.slice(0, 7))}?</DialogTitle>
         <DialogDescription>Angka gaji, absensi, dan pengajuan bulan ini dikunci.</DialogDescription>

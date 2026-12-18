@@ -93,7 +93,7 @@ export function TanggalMerahJadwal(layar: LayarTab) {
       <p className="text-sm text-muted-foreground">{rows.length} dari maks. 10 tanggal · {labelBulanJadwal(bulan)}</p>
     </TabelJadwal>
     {tambah && <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) setTambah(false); }}>
-      <DialogContent showCloseButton={false} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
+      <DialogContent showCloseButton={!sibuk} className="max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden">
         <DialogHeader className="border-b pb-4 text-left">
           <DialogTitle>Tambah tanggal merah</DialogTitle>
           <DialogDescription>Pilih tanggal di {labelBulanJadwal(bulan)}.</DialogDescription>
