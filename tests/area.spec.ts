@@ -72,7 +72,7 @@ for (const role of roles) {
     const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
     try {
       const page = await context.newPage();
-      const ck = ["Owner", "Manager", "Inventory"].includes(role);
+      const ck = role === "Inventory";
       const periksaPeran = "**/rest/v1/rpc/peran_saya";
       let peranDiterima: unknown;
       await page.route(periksaPeran, async (route) => {

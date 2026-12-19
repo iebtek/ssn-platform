@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { db, galatKoneksiCK, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
-import { alamatAmbilBarangLama, alamatCheckPoint, alamatCheckPointLama, alamatKompensasiFinanceLama, alamatLaporanPembayaranLama, alamatPembayaranSupplier, areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, workspaces, type Workspace } from "../gaya/workspaces";
+import { alamatAmbilBarangLama, alamatCheckPoint, alamatCheckPointLama, alamatKompensasiFinanceLama, alamatLaporanPembayaranLama, alamatPembayaranSupplier, areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, workspaceAwal, workspaces, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
@@ -45,7 +45,7 @@ function galatSementara(error: unknown) {
 
 function kembali(peran: Peran, teamOutlet: boolean, bolehKompensasi: boolean) {
   const areas = areaPeran(peran, teamOutlet, bolehKompensasi);
-  const pertama = areas[1] ?? outlet;
+  const pertama = workspaceAwal(areas, peran);
   let href = menuPath(pertama, pertama.home);
   const path = sessionStorage.getItem(tujuan);
   sessionStorage.removeItem(tujuan);
@@ -322,7 +322,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   if (login && akses.status !== "aktif" && akses.status !== "memeriksa") content = children;
   const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet,
     akses.status === "aktif" && akses.bolehKompensasi);
-  const pertama = areas[1] ?? outlet;
+  const pertama = workspaceAwal(areas, akses.status === "aktif" ? akses.peran : undefined);
   const awal = menuPath(pertama, pertama.home);
   useEffect(() => {
     if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(akses.status === "aktif" ? awal : "/masuk/");
