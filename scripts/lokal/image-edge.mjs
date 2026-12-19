@@ -22,6 +22,8 @@ export function siapkanImageEdge(cli, dir, jalan = execFileSync) {
     unduh();
   } catch {
     process.stderr.write("Unduhan image Edge Runtime belum selesai. Mencoba sekali lagi.\n");
+    // Beri registry waktu singkat untuk melepas pembatasan sebelum retry.
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 5_000);
     unduh();
   }
 }
