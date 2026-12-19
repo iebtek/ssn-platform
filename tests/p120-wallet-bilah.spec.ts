@@ -141,6 +141,27 @@ async function gulirKeAtas(tombol: Locator) {
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 
+test("subtab Akun langsung memilih Supplier dan seragam di HP", async ({ page }) => {
+  await fixture(page);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/head-office/pengaturan-wallet/");
+    await tab(page, "Akun").click();
+    const supplier = tab(page, "Pembayaran Supplier");
+    const karyawan = tab(page, "Pembayaran Karyawan");
+    await expect(supplier).toHaveAttribute("aria-selected", "true");
+    const kotak = await supplier.boundingBox();
+    expect(kotak).not.toBeNull();
+    expect(Math.round(kotak!.width)).toBe((width - 74) / 2);
+    expect(Math.round(kotak!.height)).toBe(50);
+    await expect(supplier).toHaveCSS("font-size", "14px");
+    await karyawan.click();
+    await tab(page, "Sambungan").click();
+    await tab(page, "Akun").click();
+    await expect(karyawan).toHaveAttribute("aria-selected", "true");
+  }
+});
+
 test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", async ({ page }, info) => {
   await aturViewport(page, 400, 520);
   const tersimpan = await fixture(page);

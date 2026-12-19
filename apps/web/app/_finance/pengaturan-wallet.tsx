@@ -138,7 +138,7 @@ const tidakAda = "Tidak ada di Wallet";
 const keteranganAdmin = "Sama dengan transaksinya";
 
 function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab }: PropertiForm & { tab: string }) {
-  const [jenisAkun, pilihJenisAkun] = useState("");
+  const [jenisAkun, pilihJenisAkun] = useState("supplier");
   const [jenisKategori, pilihJenisKategori] = useState("supplier");
   const [cari, aturCari] = useState("");
   const [filterPerJenis, aturFilterPerJenis] = useState<Record<string, string[]>>({});
@@ -237,11 +237,10 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab 
 
   return <>
     {tabAkun ? <Tabs value={jenisAkun} onValueChange={pilihJenisAkun}>
-      <TabsList aria-label="Jenis akun pembayaran" variant="line">
-        <TabsTrigger value="supplier" disabled={sibuk} className="after:bg-primary">Pembayaran Supplier</TabsTrigger>
-        <TabsTrigger value="karyawan" disabled={sibuk} className="after:bg-primary">Pembayaran Karyawan</TabsTrigger>
+      <TabsList aria-label="Jenis akun pembayaran" variant="line" className="max-sm:h-[50px] max-sm:w-full max-sm:gap-2.5">
+        <TabsTrigger value="supplier" disabled={sibuk} className="after:bg-primary max-sm:h-[50px] max-sm:min-w-0 max-sm:px-1 max-sm:text-center max-sm:text-sm max-sm:leading-5 max-sm:whitespace-normal">Pembayaran Supplier</TabsTrigger>
+        <TabsTrigger value="karyawan" disabled={sibuk} className="after:bg-primary max-sm:h-[50px] max-sm:min-w-0 max-sm:px-1 max-sm:text-center max-sm:text-sm max-sm:leading-5 max-sm:whitespace-normal">Pembayaran Karyawan</TabsTrigger>
       </TabsList>
-      {!jenisAkun && <p className="text-sm text-muted-foreground">Pilih jenis pembayaran dulu</p>}
       <TabsContent value="supplier" className="grid gap-4">
         <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
         <div className="grid min-w-0 grid-cols-2 gap-2">
