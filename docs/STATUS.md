@@ -1,12 +1,13 @@
 # STATUS — SSN Platform
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
-Terakhir diperbarui: 19 Des 2026 WIB. Mode malam OFF sejak 18 Des 12:45; C#1–C#6 Siaga; tidak ada CI berjalan atau cabang ACC tertahan. `main` = `8aee4471`. Production belum dirilis.
+Terakhir diperbarui: 19 Des 2026 WIB. Mode malam OFF. Production belum dirilis.
 
 ## Kondisi sekarang
+- **P128 Locked 19 Des, 19.36 WIB** · [Halaman awal, ikon dan bilah Simpan](brief/P128-halaman-awal-ikon-dan-bilah-simpan.md) termasuk subtab Akun HP dan Hub. Satu agent setelah brief masuk main dan CI main hijau. Bukan Passed Owner.
 - **Digabung ke `main` 18 Des (CI cabang hijau; belum ada catatan Passed Owner):** P119 Pembayaran karyawan (`24837b39`, #50169826612); P121 Pengambilan barang dan Surat Jalan 80 mm (`e606dc9c`, #50167450139); P125 batas waktu job Chromium 24→40 menit (`5ce4971b`, #50182288370); P120 Pembayaran Supplier dan Pengaturan Wallet (`4dee7b56`, #50192035454, perbaikan loader `3c9ddea3`); P122 Kompensasi dan Data diri sensitif (`6a01b812`, #50209855449); P124 Beranda Head Office (`b0e26075`, #50201754702); P123 Segmen terpilih hitam (`2550aa2d`, #50233188876); P127 paket revisi UI dan HRD BUG-70…76 (`8aee4471`, CI cabang #50268713076, CI main #50273454857 dan migrasi #50273454885 hijau).
 - **Menunggu uji Owner di Staging:** P119–P124 dan P127 (BUG-70…76). Keputusan Owner 18 Des: Kompensasi pribadi wajib Tampil di Web aktif; duplikat milik orang lain ditolak tanpa nomor pengajuan.
-- **P126** (CI: stabilkan fixture p90 dan batas unduhan image Docker) masih Draf, menunggu LOCK Owner. P112: DEV/QA di worktree belum di-commit.
+- **P126** Locked, digabung `df854440` (jeda saat unduhan dibatasi, tes P90 belum diubah). CI cabang `1e7b6f2a` hijau #50479103980, #50479396109, #50479671613. Migrasi #50479997625 dan build Staging hijau. CI main #50479997710 percobaan 2 gagal: P123 melewati 120 detik dan P90 gagal mengambil kunci tabel profil serta undangan di Chromium 1280. Verifikasi pemulihan sebelum OK teknis. P112: DEV/QA di worktree belum di-commit.
 - **Audit G1–G4 selesai teknis** (P118 `a4501505`, hanya dokumentasi). Laporan awal [Markdown](audit-g1-g4-2026-12-17.md) dan [PDF](audit-g1-g4-2026-12-17.pdf); laporan akhir before-after menunggu keputusan Owner. Tindak lanjut M1–M9 tidak dijalankan tanpa brief dan Lock baru (Owner 17 Des: fokus pengembangan sistem).
 - **CMD-01** · LOCK fase 3–4 · 21 skill global dan 8 panduan lokal terpasang. Teks awal 23.066 → 8.834 token pembanding (−61,7%); validasi perilaku sebagian. Bukti `../alat-pm/CMD-01-validasi-lokal.md`, cadangan privat di sebelahnya.
 - **P108 · Audit pasca-P106** · Digabung `3a8a610f`, review, 41/41 tes tambahan, TS ketat dan CI cabang #49812909331 hijau. Logo 1280 terverifikasi setelah gabung. Dua skenario stok tetap dilewati. CI main #49818575424, migrasi #49818575389 dan build Staging hijau.
