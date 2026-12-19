@@ -23,7 +23,12 @@ Tes sekarang memindahkan tugas ke rute valid yang sudah lewat, mengikuti pola P3
 - Butir P90: commit pertama setelah pemeriksaan lint dan diff.
 - Butir P123: commit kedua setelah pemeriksaan lint dan diff.
 
+## Bukti uji
+
+- Typecheck, lint, test, dan build proyek lulus melalui shim lokal karena binary `pnpm` tidak tersedia di PATH.
+- E2E dua spec berjalan 42/42 lulus pada Chromium 360, Chromium 1280, dan WebKit 360 di Supabase lokal jalur 4.
+
 ## Sisa untuk PM
 
 - CI cabang tiga kali berurutan dan uji penuh main belum bisa diverifikasi dari worktree ini. PM menjalankan pemeriksaan CI setelah push sesuai kriteria brief.
-- Uji browser lokal belum selesai karena sandbox sempat menolak akses Docker dan reset jalur 4 berhenti pada seed lama yang memanggil `ck_simpan_po` tanpa peran Purchasing.
+- Reset jalur 4 sempat melaporkan kegagalan seed lama saat memanggil `ck_simpan_po` tanpa peran Purchasing. E2E tetap berjalan dan lulus setelah build lokal.
