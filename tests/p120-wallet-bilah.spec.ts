@@ -89,9 +89,9 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGuli
       }
       await page.locator("html").evaluate((el) => el.classList.remove("dark"));
     }
-    expect(hasil.posisi).toBe("static");
-    expect(hasil.jarakKartu).toBeGreaterThanOrEqual(0);
-    expect(hasil.jarakKartu).toBeLessThanOrEqual(25);
+    expect(hasil.posisi).toBe("fixed");
+    expect(hasil.kotak.bottom).toBeLessThanOrEqual(innerHeight);
+    expect(hasil.kotak.bottom).toBeGreaterThan(innerHeight - 120);
     return hasil;
   };
   const awal = await ambil("awal");
