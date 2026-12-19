@@ -102,6 +102,11 @@ for (const role of roles) {
       await expect(account).toContainText(role);
       const menu = page.getByRole("navigation", { name: "Menu Head Office" });
       await expect(menu.getByRole("link", { name: "Dashboard Head Office" })).toBeVisible();
+      if (role === "Owner") {
+        await expect(menu.getByRole("button", { name: "Maintenance", exact: true }).locator("svg.lucide-wrench")).toHaveCount(1);
+        await expect(menu.getByRole("button", { name: "Logistik", exact: true }).locator("svg.lucide-route")).toHaveCount(1);
+        await expect(menu.getByRole("button", { name: "Finance", exact: true }).locator("svg.lucide-wallet")).toHaveCount(1);
+      }
       async function bukaGrup(nama: string) {
         const grup = menu.getByRole("button", { name: nama, exact: true });
         if (await grup.getAttribute("aria-expanded") === "false") await grup.click();
