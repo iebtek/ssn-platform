@@ -14,8 +14,28 @@ Setelah dua upaya akses log, gejala belum dapat dibuktikan dari log CI yang dapa
 
 ## Butir 2 · Ketahanan unduhan image
 
-Dilanjutkan setelah diagnosis butir 1. Rincian perubahan dan hasil uji akan ditambahkan setelah implementasi.
+Kondisi sebelum perubahan:
+
+- `scripts/lokal/image-edge.mjs` mencoba `docker pull` sekali lagi secara langsung setelah percobaan pertama gagal.
+- Image tetap `public.ecr.aws/supabase/edge-runtime:<versi dari Supabase CLI>`. Tidak ada nama atau versi image yang diganti.
+- Log CI pada run `50226393631` dan `50179597081` memuat `toomanyrequests: Rate exceeded` saat unduhan image Supabase.
+
+Perubahan pada commit butir 2:
+
+- Menunggu 5 detik sebelum retry kedua `docker pull` agar pembatasan registry punya jeda singkat untuk pulih.
+- Percobaan kedua tetap melempar error terakhir bila gagal. Tidak ada cache, login registry, akun, kunci, token, atau rahasia baru.
+- Hanya `scripts/lokal/image-edge.mjs` yang berubah. Workflow tidak perlu diubah karena helper itu sudah menjadi jalur unduhan yang dipakai pemeriksaan lokal/CI.
+
+Hasil uji lokal:
+
+- `node --test scripts/lokal/image-edge.test.mjs` lulus 3/3.
+- `PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s scripts/ci` lulus 22/22.
+- `git diff --check` lulus.
+
+CI branch `codex/p126` belum dapat diverifikasi pada saat dokumen ini dibuat. Tiga run CI berurutan pada SHA tugas masih menjadi pemeriksaan PM setelah push.
 
 ## Sisa untuk PM
 
 PM perlu menyediakan atau memeriksa ulang log CI yang dapat diakses untuk memastikan apakah pesan kunci P90 benar-benar berasal dari run dan job yang dicatat di `QA-P123.md`.
+
+Pemeriksaan wajib `pnpm typecheck`, `pnpm lint`, `pnpm test`, `pnpm build`, dan `pnpm test:e2e:cepat` belum dapat dijalankan karena `pnpm` tidak terpasang di sandbox. Tidak ada layar yang berubah, sehingga uji layar cepat tidak memiliki berkas tes yang relevan.
