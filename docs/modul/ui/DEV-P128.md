@@ -1,0 +1,56 @@
+# DEV P128 · Halaman awal, ikon sidebar, dan bilah Simpan
+
+## Tujuan
+Setiap peran masuk ke ruang kerja yang sesuai, grup menu mudah dikenali, dan Wallet tetap dapat disimpan dari layar pendek maupun panjang.
+
+## Perubahan per butir
+
+### Butir 1 · tujuan masuk
+
+- Menambahkan `workspaceAwal` di `apps/web/app/gaya/workspaces.ts`.
+- `apps/web/app/masuk/akses.tsx` memakai aturan yang sama untuk kembali dari login dan pembukaan `/` dengan sesi aktif.
+- Pemetaan menjadi Head Office untuk Owner, Manager, HRD, Logistik, dan Finance, Central Kitchen untuk Inventory dan Purchasing, serta Crew untuk Crew.
+- Akses area, tujuan lokal, query, fragmen, pembersihan tujuan, sesi berakhir, dan rute lain tetap memakai penjaga yang sudah ada.
+- Tes unit `apps/web/app/gaya/workspaces.test.mjs` mencakup delapan peran.
+
+Commit `ed878a4e`.
+
+### Butir 2 · ikon
+
+- `apps/web/app/gaya/navigation.tsx` memakai `Wrench`, `Route`, `Wallet`, `Database`, `Truck`, dan `TriangleAlert` untuk enam grup yang ditentukan brief.
+- Fallback `Package`, ikon lain, urutan, akses, penanda aktif, sidebar ciut, fokus, kontras, dan laci HP dipertahankan.
+- Tes area menegaskan ikon Maintenance, Logistik, dan Finance pada menu Owner.
+
+Commit `7fb8a838`.
+
+### Butir 3 · tab Akun Wallet
+
+- `apps/web/app/_finance/pengaturan-wallet.tsx` menginisialisasi subtab akun ke `supplier`, sehingga Pembayaran Supplier langsung aktif ketika Akun pertama dibuka.
+- Subtab HP memakai dua kolom selebar sama dengan tinggi 50 px, ukuran huruf 14 px, dan teks dua baris rata tengah. Aturan ini hanya diterapkan pada subtab jenis akun Wallet.
+- Saklar Supplier, tabel Karyawan, Pilihan, `Belum dipilih`, Kolom, catatan, tab tingkat utama, pencarian, filter, dan pagination tetap memakai komponen lama.
+- Tes P102 dan P120 diperbarui untuk keadaan awal baru. Tes P120 Wallet mengukur lebar 320/360/390 px dan tinggi subtab.
+
+Commit `37fe06c7`.
+
+### Butir 4 · bilah Simpan Wallet dan Hub
+
+- Bilah Sambungan, Akun, dan Kategori Wallet memakai posisi `fixed` khusus Wallet, selebar kartu setelah diukur dari DOM.
+- `ResizeObserver` dan `resize` memperbarui sisi bilah ketika kartu atau sidebar berubah lebar. Bilah diberi ruang cadangan di dasar kartu agar isi akhir tetap terbaca.
+- `BilahAksi` menerima `style`, `id`, dan meneruskan `ref` pada varian acuan. Pemakai lain tetap menggunakan bilah `sticky` bersama.
+- Audit `rg` menemukan 78 referensi JSX dalam 38 berkas, dengan 41 pemanggilan langsung di 36 berkas. Dua pemanggilan Wallet adalah satu-satunya pemakai yang diberi posisi khusus. Pemakai lain mencakup CK Bahan Baku, Supplier, Data Pembeli, Harga Produk, Head Office Jadwal, Pengaturan Jadwal, Pengaturan Gaji, Pengaturan Seblak Berkah, dan layar HRD/Crew yang terdaftar pada hasil audit.
+- Tidak ditemukan pemakai bilah lain dengan kelas `static` atau `fixed` pada bilahnya. `DuaKolom` dan `BilahAcuan` tetap memakai `BilahAksi` bersama tanpa perubahan perilaku.
+- `docs/panduan/design-system/index.html` diperbarui untuk ikon, Akun Wallet, dan pengecualian bilah Wallet. Kalimat lama yang menyatakan Akun meminta pilihan jenis dihapus.
+- Tes P120 Wallet mengharapkan posisi `fixed` dan dasar bilah berada di dalam viewport.
+
+Commit `463e806c`.
+
+## Pola yang ditiru
+
+- Bilah HP tetap melalui `BilahAksi` yang sudah dipakai Supplier dan Pengaturan Gaji.
+- Tab tingkat dua tetap mengikuti pola `TabsList variant="line"` pada Pengaturan Gaji dan Pengaturan Jadwal.
+- Tabel Akun Karyawan tetap memakai `TabelCK` dan `Pilihan` seperti implementasi Wallet sebelumnya.
+
+## Wilayah yang belum bisa dibuktikan
+
+- Render delapan layar perwakilan pada 360×800 dan 1280×720 belum menghasilkan bukti karena fixture sesi lokal mengalihkan browser ke `/masuk/` sebelum layar berwenang dimuat.
+- Tidak ada data Staging, Wallet, Production, atau data pribadi yang dipakai.
