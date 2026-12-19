@@ -34,6 +34,26 @@ function kelola(aksi: "isi" | "hapus", pg: string[]) {
   return JSON.parse(execFileSync("docker", pg, { input, encoding: "utf8", timeout: 30_000, stdio: ["pipe", "pipe", "pipe"] }));
 }
 
+function tungguKunciTransaksi(pg: string[]) {
+  execFileSync("docker", pg, {
+    input: `DO $$
+BEGIN
+  FOR i IN 1..30 LOOP
+    IF NOT EXISTS (
+      SELECT FROM pg_locks l
+      JOIN pg_class c ON c.oid = l.relation
+      JOIN pg_namespace n ON n.oid = c.relnamespace
+      WHERE l.pid <> pg_backend_pid() AND l.granted
+        AND n.nspname = 'public' AND c.relname IN ('profil', 'undangan')
+        AND l.mode IN ('RowExclusiveLock', 'ShareRowExclusiveLock', 'ExclusiveLock', 'AccessExclusiveLock')
+    ) THEN RETURN; END IF;
+    PERFORM pg_sleep(0.1);
+  END LOOP;
+END $$;\n`,
+    encoding: "utf8", timeout: 5_000, stdio: ["pipe", "pipe", "pipe"],
+  });
+}
+
 async function pilih(page: Page, label: string, nilai: string) {
   await page.getByRole("combobox", { name: label, exact: true }).click();
   await page.getByRole("option", { name: nilai, exact: true }).click();
@@ -163,9 +183,10 @@ test("P90 · Owner membuka dan memutuskan Maintenance dan CheckPoint tanpa foto"
     const siap = Promise.race([once(baris, "line"), once(kunci, "exit").then(() => [])]);
     kunci.stdin.write("SELECT 'siap' FROM pg_advisory_lock(90000, 1);\n");
     expect(await siap).toEqual(["siap"]);
-    const sesi = await sesiUji("qa-p90-owner", "owner", true);
+    tungguKunciTransaksi(pg);
     expect(kelola("isi", pg).status).toBe("terisi");
     terisi = true;
+    const sesi = await sesiUji("qa-p90-owner", "owner", true);
     const konteks = await browser.newContext({ ...info.project.use, baseURL, storageState: storageUji(sesi) });
     try {
       const page = await konteks.newPage();
@@ -176,7 +197,10 @@ test("P90 · Owner membuka dan memutuskan Maintenance dan CheckPoint tanpa foto"
     }
   } finally {
     try {
-      if (terisi) expect(kelola("hapus", pg).status).toBe("terhapus");
+      if (terisi) {
+        tungguKunciTransaksi(pg);
+        expect(kelola("hapus", pg).status).toBe("terhapus");
+      }
     } finally {
       baris.close();
       kunci.stdin.end("\\q\n");

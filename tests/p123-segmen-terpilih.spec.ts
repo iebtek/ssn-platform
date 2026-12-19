@@ -477,16 +477,23 @@ test("P123 · Logistik memilih alasan Tidak bisa diambil dari tautan tugas", asy
   const tanggal = sqlP91("select hrd.rute_ambil_berikutnya((d->>'hari')::date+1) from fixture", { hari: jadwal.hari_ini });
   const po = await rpc<{ id: string; nomor: string }>("ck_simpan_po", { tanggal: jadwal.hari_ini, supplier_id: id, draf: false,
     baris: [{ bahan_id: bahan, satuan: "kg", qty: 2, harga_satuan: 1000 }], pengambilan: { tanggal, tujuan: "00" } });
-  sqlP91("update hrd.ambil_barang a set tanggal=(d->>'hari')::date from fixture where a.po_id=(d->>'id')::uuid",
-    { hari: jadwal.hari_ini, id: po.id });
+  sqlP91(`update hrd.ambil_barang a set tanggal=(
+      select max(x.tanggal) from (select (statement_timestamp() at time zone 'Asia/Jakarta')::date-n as tanggal
+        from generate_series(1,28) n) x
+      cross join lateral hrd.rute_logistik(x.tanggal) r where cardinality(r.outlet)>0)
+      from fixture where a.po_id=(d->>'id')::uuid`, { id: po.id });
   const context = await browser.newContext({ ...info.project.use, storageState: await storagePeran("logistik") });
   try {
     const page = await context.newPage();
     await page.goto("/head-office/ambil-barang/");
     await expect(page).toHaveURL(/\/head-office\/checkpoint\//);
     await page.goto("/head-office/checkpoint/?ambil=" + po.id);
-    await page.getByRole("searchbox", { name: "Cari PO, faktur, atau supplier" }).fill(po.nomor);
-    await page.getByRole("button", { name: "Tidak bisa diambil " + po.nomor, exact: true }).click();
+    const cari = page.getByRole("searchbox", { name: "Cari PO, faktur, atau supplier" });
+    await expect(cari).toBeVisible();
+    await cari.fill(po.nomor);
+    const aksiGagal = page.getByRole("button", { name: "Tidak bisa diambil " + po.nomor, exact: true });
+    await expect(aksiGagal).toBeVisible();
+    await aksiGagal.click();
     const dialog = page.getByRole("dialog", { name: "Tidak bisa diambil · " + po.nomor });
     const siap = dialog.getByRole("radio", { name: "Barang belum siap", exact: true });
     const tutup = dialog.getByRole("radio", { name: "Supplier tutup", exact: true });
