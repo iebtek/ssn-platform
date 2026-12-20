@@ -57,7 +57,8 @@ function ukur(tombol: Locator) {
       const atas = r.top + induk.clientTop;
       const kanan = kiri + induk.clientWidth;
       const bawah = atas + induk.clientHeight;
-      wadah.push({ kiri, atas, kanan, bawah, gulir: induk.scrollTop });
+      wadah.push({ kiri, atas, kanan, bawah, gulir: induk.scrollTop,
+        scrollHeight: induk.scrollHeight, clientHeight: induk.clientHeight });
       if (x) { batas.kiri = Math.max(batas.kiri, kiri); batas.kanan = Math.min(batas.kanan, kanan); }
       if (y) { batas.atas = Math.max(batas.atas, atas); batas.bawah = Math.min(batas.bawah, bawah); }
     }
@@ -67,12 +68,14 @@ function ukur(tombol: Locator) {
       [titik.x, titik.y], [kotak.left + 8, kotak.top + 8], [kotak.right - 8, kotak.top + 8],
       [kotak.left + 8, kotak.bottom - 8], [kotak.right - 8, kotak.bottom - 8],
     ].every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+    const dokumen = document.scrollingElement;
     return { kotak: kotak.toJSON(), batas, wadah, potong, titik, bisaDiklik, posisi: getComputedStyle(bilah).position,
+      dokumen: dokumen ? { gulir: dokumen.scrollTop, scrollHeight: dokumen.scrollHeight, clientHeight: dokumen.clientHeight } : null,
       jarakKartu: kartu.getBoundingClientRect().bottom - bilah.getBoundingClientRect().bottom };
   });
 }
 
-async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGulir: boolean) {
+async function ukurDanGulir(page: Page, info: TestInfo, tahap: string) {
   const tombol = page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true });
   await expect(tombol).toHaveCount(1);
   const ambil = async (saat: string) => {
@@ -92,38 +95,48 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGuli
     expect(hasil.posisi).toBe("fixed");
     expect(hasil.kotak.bottom).toBeLessThanOrEqual(hasil.batas.bawah);
     expect(hasil.kotak.bottom).toBeGreaterThan(hasil.batas.bawah - 120);
+    expect(hasil.potong).toBeLessThanOrEqual(0.5);
+    expect(hasil.bisaDiklik).toBe(true);
     return hasil;
   };
   const awal = await ambil("awal");
-  if (wajibGulir) expect(awal.potong, tahap).toBeGreaterThan(1);
-  if (awal.potong > 0.5) {
-    // Gulir wadah halaman yang memotong kartu. Tabel memiliki wadah gulir sendiri.
+  const wadahDapatDigulir = awal.wadah.some((w) =>
+    w.scrollHeight > w.clientHeight + 1 && w.gulir < w.scrollHeight - w.clientHeight - 1);
+  const dokumenDapatDigulir = !!awal.dokumen &&
+    awal.dokumen.scrollHeight > awal.dokumen.clientHeight + 1 &&
+    awal.dokumen.gulir < awal.dokumen.scrollHeight - awal.dokumen.clientHeight - 1;
+  if (wadahDapatDigulir || dokumenDapatDigulir) {
     await tombol.evaluate((el) => {
       const kartu = el.closest("[data-slot=card]")!;
       for (let wadah = kartu.parentElement; wadah; wadah = wadah.parentElement) {
         if (/^(auto|scroll)$/.test(getComputedStyle(wadah).overflowY) && wadah.scrollHeight > wadah.clientHeight) {
-          wadah.scrollBy({ top: wadah.scrollHeight, behavior: "instant" });
+          wadah.scrollTo({ top: wadah.scrollHeight, behavior: "instant" });
         }
       }
-      window.scrollBy({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      const dokumen = document.scrollingElement;
+      if (dokumen && dokumen.scrollHeight > dokumen.clientHeight) {
+        dokumen.scrollTo({ top: dokumen.scrollHeight, behavior: "instant" });
+      }
     });
   }
   const akhir = await ambil("setelah-gulir");
-  if (wajibGulir) expect(akhir.wadah.some((w, i) => w.gulir > awal.wadah[i]?.gulir)).toBe(true);
-  expect(akhir.potong, tahap + " " + JSON.stringify(akhir)).toBeLessThanOrEqual(0.5);
-  if (await tombol.isEnabled()) expect(akhir.bisaDiklik).toBe(true);
+  if (wadahDapatDigulir || dokumenDapatDigulir) {
+    const wadahBerubah = akhir.wadah.some((w, i) => w.gulir > (awal.wadah[i]?.gulir ?? 0));
+    const dokumenBerubah = !!awal.dokumen && !!akhir.dokumen && akhir.dokumen.gulir > awal.dokumen.gulir;
+    expect(wadahBerubah || dokumenBerubah).toBe(true);
+  }
   return { tombol, akhir, ambil };
 }
 
 async function klikSimpan(page: Page, info: TestInfo, tahap: string, tersimpan: unknown[], jumlah: number) {
-  const { tombol, akhir, ambil } = await ukurDanGulir(page, info, tahap, true);
+  const { tombol, akhir, ambil } = await ukurDanGulir(page, info, tahap);
   await expect(tombol).toBeEnabled();
   await page.mouse.click(akhir.titik.x, akhir.titik.y);
   await expect.poll(() => tersimpan.length).toBe(jumlah);
   await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
   await expect(tombol).toBeDisabled();
   await ambil("sesudah-klik");
-  await ukurDanGulir(page, info, tahap + "-sesudah-klik", false);
+  await ukurDanGulir(page, info, tahap + "-sesudah-klik");
 }
 
 async function aturViewport(page: Page, tinggiLaptop = 720, tinggiHP = 800) {
@@ -179,7 +192,7 @@ test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", 
   const token = page.getByLabel("Token Wallet", { exact: true });
   await expect(token).toHaveValue("");
   await token.evaluate((el: HTMLInputElement) => { el.value = "nilai-uji-sintetis"; });
-  const { akhir, ambil } = await ukurDanGulir(page, info, "sambungan", true);
+  const { akhir, ambil } = await ukurDanGulir(page, info, "sambungan");
   const sebelum = await ambil("sebelum-klik");
   expect(sebelum.potong).toBeLessThanOrEqual(0.5);
   expect(sebelum.bisaDiklik).toBe(true);
@@ -187,7 +200,7 @@ test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", 
   await page.mouse.click(sebelum.titik.x, sebelum.titik.y);
   await expect.poll(() => tersimpan.length).toBe(1);
   await expect(page.getByText("Token Wallet tersimpan.", { exact: true })).toBeVisible();
-  await ukurDanGulir(page, info, "sambungan-sesudah-klik", false);
+  await ukurDanGulir(page, info, "sambungan-sesudah-klik");
 });
 
 test("Akun Supplier dan Karyawan menyimpan dari bilah dasar kartu", async ({ page }, info) => {
@@ -215,12 +228,12 @@ test("Kategori menyimpan dari bilah setelah ganti ukuran dan dari halaman Suppli
   const nav = page.getByRole("navigation", { name: "Pagination tabel" });
   const ukuran = nav.getByRole("combobox", { name: "Baris per halaman" });
   await expect(nav.getByText("1 dari 5", { exact: true })).toBeVisible();
-  await ukurDanGulir(page, info, "kategori-25", true);
+  await ukurDanGulir(page, info, "kategori-25");
   await ukuran.click();
   await page.getByRole("option", { name: "50", exact: true }).click();
   await expect(nav.getByText("1 dari 3", { exact: true })).toBeVisible();
   await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
-  await ukurDanGulir(page, info, "kategori-50", true);
+  await ukurDanGulir(page, info, "kategori-50");
   await nav.getByRole("button", { name: "Halaman terakhir" }).click();
   await expect(nav.getByText("3 dari 3", { exact: true })).toBeVisible();
   await expect(tabel.getByRole("cell", { name: supplier(117), exact: true })).toBeVisible();
