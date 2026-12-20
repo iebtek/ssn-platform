@@ -45,7 +45,7 @@ function ukur(tombol: Locator) {
     const bilah = el.closest("[data-bilah-aksi]")!;
     const kartu = bilah.closest("[data-slot=card]")!;
     const kotak = el.getBoundingClientRect();
-    const batas = { kiri: 0, atas: 0, kanan: document.documentElement.clientWidth, bawah: innerHeight };
+    const batas = { kiri: 0, atas: 0, kanan: document.documentElement.clientWidth, bawah: window.innerHeight };
     const wadah = [];
     for (let induk = el.parentElement; induk; induk = induk.parentElement) {
       const gaya = getComputedStyle(induk);
@@ -90,8 +90,8 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGuli
       await page.locator("html").evaluate((el) => el.classList.remove("dark"));
     }
     expect(hasil.posisi).toBe("fixed");
-    expect(hasil.kotak.bottom).toBeLessThanOrEqual(innerHeight);
-    expect(hasil.kotak.bottom).toBeGreaterThan(innerHeight - 120);
+    expect(hasil.kotak.bottom).toBeLessThanOrEqual(hasil.batas.bawah);
+    expect(hasil.kotak.bottom).toBeGreaterThan(hasil.batas.bawah - 120);
     return hasil;
   };
   const awal = await ambil("awal");
@@ -149,11 +149,20 @@ test("subtab Akun langsung memilih Supplier dan seragam di HP", async ({ page })
     await tab(page, "Akun").click();
     const supplier = tab(page, "Pembayaran Supplier");
     const karyawan = tab(page, "Pembayaran Karyawan");
+    const daftarTab = page.getByRole("tablist", { name: "Jenis akun pembayaran" });
     await expect(supplier).toHaveAttribute("aria-selected", "true");
-    const kotak = await supplier.boundingBox();
-    expect(kotak).not.toBeNull();
-    expect(Math.round(kotak!.width)).toBe((width - 74) / 2);
-    expect(Math.round(kotak!.height)).toBe(50);
+    const [kotakDaftar, kotakSupplier, kotakKaryawan] = await Promise.all([
+      daftarTab.boundingBox(), supplier.boundingBox(), karyawan.boundingBox(),
+    ]);
+    expect(kotakDaftar).not.toBeNull();
+    expect(kotakSupplier).not.toBeNull();
+    expect(kotakKaryawan).not.toBeNull();
+    expect(Math.abs(kotakSupplier!.width - kotakKaryawan!.width)).toBeLessThanOrEqual(1);
+    expect(kotakSupplier!.x).toBeGreaterThanOrEqual(kotakDaftar!.x - 1);
+    expect(kotakKaryawan!.x + kotakKaryawan!.width).toBeLessThanOrEqual(kotakDaftar!.x + kotakDaftar!.width + 1);
+    expect(kotakSupplier!.height).toBe(50);
+    expect(kotakKaryawan!.height).toBe(50);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
     await expect(supplier).toHaveCSS("font-size", "14px");
     await karyawan.click();
     await tab(page, "Sambungan").click();
