@@ -264,15 +264,18 @@ async function buka(page: Page, path: string) {
   if (path === "/central-kitchen/data-pembeli/") {
     const tabel = page.getByRole("table", { name: "Pembeli" });
     await expect(tabel).toBeVisible();
-    await tabel.getByRole("button", { name: "Tambah pembeli", exact: true }).click();
+    const kepala = page.locator("main header").filter({
+      has: page.getByRole("heading", { name: "Pembeli", exact: true }),
+    });
+    await kepala.getByRole("button", { name: pintu[path], exact: true }).click();
     return;
   }
   if (path === "/central-kitchen/acuan-packing/") {
     const tabel = page.getByRole("table", { name: "Acuan Packing" });
     await expect(tabel).toBeVisible();
-    const tambah = tabel.getByRole("button", { name: "Tambah Acuan Packing", exact: true });
-    await expect(tambah).toBeEnabled();
-    await tambah.click();
+    const kepala = page.getByRole("heading", { name: "Acuan Packing", exact: true })
+      .locator("..").locator("..");
+    await kepala.getByRole("button", { name: pintu[path], exact: true }).click();
     return;
   }
   await tombol(page, pintu[path] ?? "Buat dokumen").click();
