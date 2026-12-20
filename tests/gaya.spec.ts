@@ -57,6 +57,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     await expect(chooser).toHaveCSS("width", "36px");
     expect(await chooser.boundingBox()).toEqual(await icon.boundingBox());
     await inspect();
+    await switchWorkspace("Central Kitchen");
     await page.getByRole("button", { name: "Stok", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Inventori Stok" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -75,6 +76,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     await page.setViewportSize({ width, height: 900 });
   }
   await inspect();
+  if (mobile) await switchWorkspace("Central Kitchen");
   if (mobile) await menu.click();
   await expect(page.getByAltText("Seblak Ngambek", { exact: true })).toBeVisible();
   const stokGroup = page.getByRole("navigation", { name: "Menu Central Kitchen" })
