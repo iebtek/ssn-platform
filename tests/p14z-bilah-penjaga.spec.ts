@@ -271,13 +271,12 @@ test("Bilah berada di dasar kartu Pengaturan Wallet", async ({ page }) => {
   const simpan = bilah.getByRole("button", { name: "Simpan", exact: true });
   await simpan.scrollIntoViewIfNeeded();
   await expect(simpan).toBeInViewport({ ratio: 1 });
-  await expect(bilah).toHaveCSS("position", "static");
-  const jarak = await bilah.evaluate((el) => {
-    const kartu = el.closest("[data-slot=card]");
-    return kartu ? kartu.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom : -1;
-  });
-  expect(jarak).toBeGreaterThanOrEqual(0);
-  expect(jarak).toBeLessThanOrEqual(25);
+  await expect(bilah).toHaveCSS("position", "fixed");
+  const batas = await bilah.evaluate((el) => ({
+    bawah: el.getBoundingClientRect().bottom,
+    viewport: window.innerHeight,
+  }));
+  expect(Math.abs(batas.bawah - batas.viewport)).toBeLessThanOrEqual(1);
 });
 
 test("Lapor kerusakan tetap terender dengan tombol laporan", async ({ page }) => {
