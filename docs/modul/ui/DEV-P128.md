@@ -52,7 +52,8 @@ Commit `463e806c`.
 
 ## Wilayah yang belum bisa dibuktikan
 
-- Render delapan layar perwakilan pada 360×800 dan 1280×720 belum menghasilkan bukti karena fixture sesi lokal mengalihkan browser ke `/masuk/` sebelum layar berwenang dimuat.
+- Delapan layar perwakilan bilah non-Wallet belum seluruhnya dirender. Halaman awal/ikon, callback P1D, dan Sambungan/Akun/Kategori Wallet sudah dirender dengan fixture lokal.
+- Crew TriangleAlert belum terbukti runtime. Fixture Owner yang tersedia hanya menampilkan `Data diri` pada workspace Crew, sehingga assertion itu tidak ditambahkan.
 - Tidak ada data Staging, Wallet, Production, atau data pribadi yang dipakai.
 
 ## Revisi setelah CI #50621384969
@@ -63,3 +64,12 @@ Commit `463e806c`.
 - `tests/p1d.spec.ts` memisahkan callback Owner yang kembali ke Head Office dari uji tautan kembali Central Kitchen dengan sesi Inventory. Validasi 404 tetap dipertahankan. Commit `ad56ba9a`.
 - Tidak ada aplikasi produksi, fixture bersama, workflow, SQL, atau tes `tests/p56-seblak-berkah.spec.ts` yang diubah.
 - Build jalur lokal dengan Supabase jalur 4 berhasil dan tes terarah lokal menghasilkan 27/27 lulus pada Chromium 360, Chromium 1280, dan WebKit 360.
+
+## Bukti screenshot aktual
+
+- Flag resmi `P1B_SCREENSHOTS=1` menghasilkan 20 PNG halaman publik/area dan ikon di `docs/modul/produksi-ck/qa-screenshot/p1b/`. File terang mencakup ukuran 360×800 dan 1280×720.
+- Flag resmi `P1D_SCREENSHOTS=1` menghasilkan `docs/modul/produksi-ck/qa-screenshot/p1d/404-360.png` dan `docs/modul/produksi-ck/qa-screenshot/p1d/404-1280.png`, keduanya sesuai ukuran target.
+- Flag resmi `P120_BILAH_GAMBAR=1` menghasilkan 116 PNG di `docs/modul/finance/qa-screenshot/p120/`. Setiap file yang diperiksa berdimensi 360×800 atau 1280×720 dan memiliki tema `terang` atau `gelap`.
+- Contoh file aktual adalah `p1b/terang-360-area-owner.png`, `p1b/terang-1280-area-owner.png`, `p1d/404-360.png`, `p1d/404-1280.png`, `p120/bilah-sambungan-awal-360-terang.png`, `p120/bilah-akun-supplier-awal-1280-gelap.png`, dan `p120/bilah-kategori-25-awal-360-terang.png`.
+- Isi screenshot berasal dari fixture sintetis seperti `Akun uji`, `Pemasok uji`, dan peran aplikasi. Tidak ada token, email, nomor telepon, rekening, data Staging, atau data Production.
+- Mode screenshot P120 memakai tinggi 800/720 hanya saat flag aktif. Tinggi uji normal yang sudah ada tetap dipakai saat flag tidak aktif.
