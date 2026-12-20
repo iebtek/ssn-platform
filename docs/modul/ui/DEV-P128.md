@@ -73,3 +73,12 @@ Commit `463e806c`.
 - Contoh file aktual adalah `p1b/terang-360-area-owner.png`, `p1b/terang-1280-area-owner.png`, `p1d/404-360.png`, `p1d/404-1280.png`, `p120/bilah-sambungan-awal-360-terang.png`, `p120/bilah-akun-supplier-awal-1280-gelap.png`, dan `p120/bilah-kategori-25-awal-360-terang.png`.
 - Isi screenshot berasal dari fixture sintetis seperti `Akun uji`, `Pemasok uji`, dan peran aplikasi. Tidak ada token, email, nomor telepon, rekening, data Staging, atau data Production.
 - Mode screenshot P120 memakai tinggi 800/720 hanya saat flag aktif. Tinggi uji normal yang sudah ada tetap dipakai saat flag tidak aktif.
+
+## Revisi tinjauan akhir
+
+- Ukuran subtab Akun sebelumnya 120/140/155 px karena `gap-2.5` lokal menambah jarak. `TabsList` Wallet sekarang memakai `max-sm:gap-1`, menghasilkan acuan 123/143/158 px pada 320/360/390 tanpa mengubah `packages/ui` Tabs.
+- `tests/p120-wallet-bilah.spec.ts` mengukur keyboard ArrowLeft/ArrowRight, sisi bilah terhadap kartu, sidebar desktop ciut, perubahan scroll Kategori, posisi pagination dan baris terakhir terhadap bilah. Run final P120 lulus 12/12 pada Chromium 360/1280 dan WebKit 360.
+- `tests/area.spec.ts` menambah halaman awal dari `/` untuk Finance dan Purchasing, masing-masing lulus pada Chromium 360 dan 1280. Percobaan `sesiUji` untuk Crew menghasilkan `Peran QA tidak dikenal`, sehingga ikon TriangleAlert Crew tetap belum terbukti melalui sesi.
+- `tests/p14z-bilah-penjaga.spec.ts` memakai fixture sintetis yang sudah ada untuk merender delapan layar perwakilan pada 360×800 dan 1280×720, tema terang dan gelap. Hasil akhir 16 kasus layar lulus pada run pertama, lalu Data Pembeli diperbaiki memakai locator tabel dan lulus ulang 2/2.
+- Berkas bukti tambahan berada di `docs/modul/ui/qa-screenshot/p128/perwakilan/` dengan 32 PNG. Layar yang dirender adalah Bahan Baku, Supplier, Data Pembeli, Harga Produk, Jadwal, Pengaturan Jadwal, Pengaturan Gaji, dan Seblak Berkah.
+- Batas verifikasi tetap berlaku untuk HP fisik Samsung/iPhone, login Google sungguhan, Staging, Production, dan fixture Crew autentikasi.

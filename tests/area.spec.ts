@@ -179,6 +179,24 @@ test("Purchasing mendapat ikon Finance di Head Office", async ({ browser }, info
   }
 });
 
+for (const [peran, awal, judul] of [
+  ["finance", "/head-office/", "Beranda Head Office"],
+  ["purchasing", "/central-kitchen/", "Beranda Central Kitchen"],
+] as const) {
+  test(`${peran} membuka halaman awal dari /`, async ({ browser }, info) => {
+    const session = await sesiUji("qa-awal-" + peran + "-" + randomUUID().slice(0, 8), peran, true);
+    const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
+    try {
+      const page = await context.newPage();
+      await page.goto("/");
+      await expect(page).toHaveURL(new RegExp(awal.replaceAll("/", "\\/") + "$"));
+      await expect(page.getByRole("heading", { name: judul })).toBeVisible();
+    } finally {
+      await context.close();
+    }
+  });
+}
+
 async function ujiAbsen(browser: Browser, info: TestInfo) {
   const sesi = await sesiUji("qa-area-absen-" + randomUUID().slice(0, 8), "inventory", true);
   const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });

@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { existsSync, lstatSync, readFileSync, readdirSync } from "node:fs";
+import { mkdir } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import ts from "typescript";
 import { expect, test, type Page } from "@playwright/test";
@@ -49,6 +50,16 @@ const absen = "/outlet/absen/";
 const berandaCrew = "/outlet/";
 const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const utama = (page: Page) => page.locator("[data-bilah-aksi]").filter({ visible: true }).last();
+const perwakilan: Record<string, string> = {
+  "/central-kitchen/bahan-baku/": "bahan-baku",
+  "/central-kitchen/supplier/": "supplier",
+  "/central-kitchen/data-pembeli/": "data-pembeli",
+  "/central-kitchen/harga-produk/": "harga-produk",
+  "/head-office/jadwal/": "jadwal",
+  "/head-office/pengaturan-jadwal/": "pengaturan-jadwal",
+  [tarifGaji]: "pengaturan-gaji",
+  [seblakBerkah]: "seblak-berkah",
+};
 const rpc = (page: Page, nama: string, json: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (route) => route.fulfill({ json }));
 
@@ -250,6 +261,10 @@ async function buka(page: Page, path: string) {
     await kepala.getByRole("button", { name: pintu[path] ?? "Buat dokumen", exact: true }).click();
     return;
   }
+  if (path === "/central-kitchen/data-pembeli/") {
+    await page.getByRole("table", { name: "Pembeli" }).getByRole("button", { name: "Tambah pembeli", exact: true }).click();
+    return;
+  }
   await tombol(page, pintu[path] ?? "Buat dokumen").click();
 }
 
@@ -297,6 +312,10 @@ for (const path of daftar.filter((path) => path !== pengaturanWallet)) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
     test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/" && path !== checkpoint && path !== absen,
       "Penjaga ukuran rute lain memakai Chromium 360 dan 1280.");
+    if (process.env.P128_PERWAKILAN_GAMBAR && browserName === "chromium" && perwakilan[path]) {
+      const width = page.viewportSize()!.width;
+      await page.setViewportSize({ width, height: width === 360 ? 800 : 720 });
+    }
     if (path === checkpoint) {
       // Form Logistik langsung terbuka. Rute uji kosong dari catatan pekerja lain.
       await rpc(page, "hrd_checkpoint_hari", {
@@ -328,6 +347,18 @@ for (const path of daftar.filter((path) => path !== pengaturanWallet)) {
       return;
     }
     await ukurBilah(utama(page));
+    if (process.env.P128_PERWAKILAN_GAMBAR && browserName === "chromium" && perwakilan[path]) {
+      const folder = "docs/modul/ui/qa-screenshot/p128/perwakilan";
+      await mkdir(folder, { recursive: true });
+      for (const [tema, gelap] of [["terang", false], ["gelap", true]] as const) {
+        await page.locator("html").evaluate((el, nilai) => el.classList.toggle("dark", nilai), gelap);
+        await page.screenshot({
+          path: `${folder}/${perwakilan[path]}-${page.viewportSize()!.width}-${tema}.png`,
+          animations: "disabled",
+        });
+      }
+      await page.locator("html").evaluate((el) => el.classList.remove("dark"));
+    }
     if (path === "/outlet/data-diri/") {
       await tombol(page, "Ajukan perubahan").click();
       const bilahForm = utama(page).filter({ has: tombol(page, "Kirim data") });
