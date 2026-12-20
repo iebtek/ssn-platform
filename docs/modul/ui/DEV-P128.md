@@ -52,8 +52,7 @@ Commit `463e806c`.
 
 ## Wilayah yang belum bisa dibuktikan
 
-- Delapan layar perwakilan bilah non-Wallet belum seluruhnya dirender. Halaman awal/ikon, callback P1D, dan Sambungan/Akun/Kategori Wallet sudah dirender dengan fixture lokal.
-- Crew TriangleAlert belum terbukti runtime. Fixture Owner yang tersedia hanya menampilkan `Data diri` pada workspace Crew, sehingga assertion itu tidak ditambahkan.
+- `scrollLeft` kartu dan fokus Tab belum diuji. Keyboard ArrowLeft/ArrowRight pada subtab Wallet sudah diuji.
 - Tidak ada data Staging, Wallet, Production, atau data pribadi yang dipakai.
 
 ## Revisi setelah CI #50621384969
@@ -75,7 +74,7 @@ Commit `463e806c`.
 
 - Flag resmi `P1B_SCREENSHOTS=1` menghasilkan 20 PNG halaman publik/area dan ikon di `docs/modul/produksi-ck/qa-screenshot/p1b/`. File terang mencakup ukuran 360×800 dan 1280×720.
 - Flag resmi `P1D_SCREENSHOTS=1` menghasilkan `docs/modul/produksi-ck/qa-screenshot/p1d/404-360.png` dan `docs/modul/produksi-ck/qa-screenshot/p1d/404-1280.png`, keduanya sesuai ukuran target.
-- Flag resmi `P120_BILAH_GAMBAR=1` menghasilkan 116 PNG di `docs/modul/finance/qa-screenshot/p120/`. Setiap file yang diperiksa berdimensi 360×800 atau 1280×720 dan memiliki tema `terang` atau `gelap`.
+- Flag resmi `P120_BILAH_GAMBAR=1` menghasilkan 116 PNG berawalan `bilah-` di `docs/modul/finance/qa-screenshot/p120/`. Setiap file yang diperiksa berdimensi 360×800 atau 1280×720 dan memiliki tema `terang` atau `gelap`. Run terbaru memperbarui 15 PNG tracked, termasuk subtab Akun HP.
 - Contoh file aktual adalah `p1b/terang-360-area-owner.png`, `p1b/terang-1280-area-owner.png`, `p1d/404-360.png`, `p1d/404-1280.png`, `p120/bilah-sambungan-awal-360-terang.png`, `p120/bilah-akun-supplier-awal-1280-gelap.png`, dan `p120/bilah-kategori-25-awal-360-terang.png`.
 - Isi screenshot berasal dari fixture sintetis seperti `Akun uji`, `Pemasok uji`, dan peran aplikasi. Tidak ada token, email, nomor telepon, rekening, data Staging, atau data Production.
 - Mode screenshot P120 memakai tinggi 800/720 hanya saat flag aktif. Tinggi uji normal yang sudah ada tetap dipakai saat flag tidak aktif.
@@ -83,8 +82,14 @@ Commit `463e806c`.
 ## Revisi tinjauan akhir
 
 - Ukuran subtab Akun sebelumnya 120/140/155 px karena `gap-2.5` lokal menambah jarak. `TabsList` Wallet sekarang memakai `max-sm:gap-1`, menghasilkan acuan 123/143/158 px pada 320/360/390 tanpa mengubah `packages/ui` Tabs.
-- `tests/p120-wallet-bilah.spec.ts` mengukur keyboard ArrowLeft/ArrowRight, sisi bilah terhadap kartu, sidebar desktop ciut, perubahan scroll Kategori, posisi pagination dan baris terakhir terhadap bilah. Run final P120 lulus 12/12 pada Chromium 360/1280 dan WebKit 360.
-- `tests/area.spec.ts` menambah halaman awal dari `/` untuk Finance dan Purchasing, masing-masing lulus pada Chromium 360 dan 1280. Percobaan `sesiUji` untuk Crew menghasilkan `Peran QA tidak dikenal`, sehingga ikon TriangleAlert Crew tetap belum terbukti melalui sesi.
-- `tests/p14z-bilah-penjaga.spec.ts` memakai fixture sintetis yang sudah ada untuk merender delapan layar perwakilan pada 360×800 dan 1280×720, tema terang dan gelap. Hasil akhir 16 kasus layar lulus pada run pertama, lalu Data Pembeli diperbaiki memakai locator tabel dan lulus ulang 2/2.
+- `tests/p120-wallet-bilah.spec.ts` mengukur keyboard ArrowLeft/ArrowRight, sisi bilah terhadap kartu, sidebar desktop ciut, perubahan scroll Kategori, posisi pagination dan baris terakhir terhadap bilah. Run terbaru P120 lulus 8/8 pada Chromium 360 dan Chromium 1280. `scrollLeft` kartu dan fokus Tab belum diuji.
+- `tests/area.spec.ts` menambah halaman awal dari `/` untuk Finance dan Purchasing serta assertion runtime TriangleAlert pada Lapor kerusakan di workspace Crew menggunakan sesi Owner. Run terbaru menghasilkan 24 lulus dan 2 skip pada Chromium 360 dan 1280.
+- `tests/p14z-bilah-penjaga.spec.ts` memakai fixture sintetis yang sudah ada untuk merender delapan layar perwakilan pada 360×800 dan 1280×720, tema terang dan gelap. Hasil yang dicatat adalah 16/16 kasus, sesuai delapan layar × dua ukuran.
 - Berkas bukti tambahan berada di `docs/modul/ui/qa-screenshot/p128/perwakilan/` dengan 32 PNG. Layar yang dirender adalah Bahan Baku, Supplier, Data Pembeli, Harga Produk, Jadwal, Pengaturan Jadwal, Pengaturan Gaji, dan Seblak Berkah.
-- Batas verifikasi tetap berlaku untuk HP fisik Samsung/iPhone, login Google sungguhan, Staging, Production, dan fixture Crew autentikasi.
+- Batas verifikasi tetap berlaku untuk HP fisik Samsung/iPhone, login Google sungguhan, Staging, dan Production.
+
+## Revisi kedua tinjauan akhir
+
+- Peraga disetujui `docs/modul/ui/referensi-mockup/batch-19des/disetujui/19des-ikon-dan-wallet/mockup-ikon-sidebar-dan-bilah-simpan.html` menunjukkan bilah Wallet desktop mencapai garis bawah panel pada 720 px, sama dengan hasil screenshot. UI Wallet tidak diubah pada revisi ini.
+- `ciutkanSidebar` memakai `expect.poll` untuk menunggu lebar wrapper, tidak mengubah sidebar jika sudah ciut, dan tetap memeriksa batas akhir maksimal 100 px.
+- Run screenshot resmi P120 memakai `P120_BILAH_GAMBAR=1` pada Chromium 360 dan Chromium 1280. Screenshot HP yang diambil ulang mencakup subtab Akun Supplier/Karyawan pada tema terang dan gelap. Contoh aktual `docs/modul/finance/qa-screenshot/p120/bilah-akun-supplier-awal-360-terang.png` berukuran 360×800, dan `docs/modul/finance/qa-screenshot/p120/bilah-akun-supplier-awal-1280-terang.png` berukuran 1280×720. Isi memakai `Akun uji` dan data fixture sintetis.

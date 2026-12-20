@@ -136,13 +136,14 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string) {
 async function ciutkanSidebar(page: Page) {
   const sidebar = page.locator("[data-sidebar=sidebar]");
   const pembungkus = sidebar.locator("..");
-  const awal = await pembungkus.boundingBox();
-  if (awal && awal.width > 100) {
+  let lebarAwal = 0;
+  await expect.poll(async () => {
+    lebarAwal = (await pembungkus.boundingBox())?.width ?? 0;
+    return lebarAwal;
+  }).toBeGreaterThan(0);
+  if (lebarAwal > 100)
     await page.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
-  }
-  const akhir = await pembungkus.boundingBox();
-  expect(akhir).not.toBeNull();
-  expect(akhir!.width).toBeLessThanOrEqual(100);
+  await expect.poll(async () => (await pembungkus.boundingBox())?.width ?? Infinity).toBeLessThanOrEqual(100);
 }
 
 async function assertDiAtasBilah(page: Page, ...sasaran: Locator[]) {

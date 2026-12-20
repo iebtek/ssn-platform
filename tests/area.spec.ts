@@ -179,6 +179,22 @@ test("Purchasing mendapat ikon Finance di Head Office", async ({ browser }, info
   }
 });
 
+test("Owner workspace Crew memakai ikon TriangleAlert untuk Lapor kerusakan", async ({ browser }, info) => {
+  const session = await sesiUji("qa-owner-crew-" + randomUUID().slice(0, 8), "owner", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
+  try {
+    const page = await context.newPage();
+    await page.goto("/outlet/");
+    if (page.viewportSize()!.width === 360)
+      await page.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
+    const menu = page.getByRole("navigation", { name: "Menu Crew" });
+    await expect(menu.getByRole("link", { name: "Lapor kerusakan", exact: true })
+      .locator("svg.lucide-triangle-alert")).toHaveCount(1);
+  } finally {
+    await context.close();
+  }
+});
+
 for (const [peran, awal, judul] of [
   ["finance", "/head-office/", "Beranda Head Office"],
   ["purchasing", "/central-kitchen/", "Beranda Central Kitchen"],
