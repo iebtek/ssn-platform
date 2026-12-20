@@ -141,7 +141,8 @@ async function klikSimpan(page: Page, info: TestInfo, tahap: string, tersimpan: 
 
 async function aturViewport(page: Page, tinggiLaptop = 720, tinggiHP = 800) {
   const width = page.viewportSize()!.width;
-  await page.setViewportSize({ width, height: width === 360 ? tinggiHP : tinggiLaptop });
+  const tinggiScreenshot = process.env.P120_BILAH_GAMBAR && (width === 360 ? 800 : 720);
+  await page.setViewportSize({ width, height: tinggiScreenshot || (width === 360 ? tinggiHP : tinggiLaptop) });
 }
 
 async function gulirKeAtas(tombol: Locator) {
