@@ -262,7 +262,7 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab 
 
   return <>
     {tabAkun ? <Tabs value={jenisAkun} onValueChange={pilihJenisAkun}>
-      <TabsList aria-label="Jenis akun pembayaran" variant="line" className="max-sm:h-[50px] max-sm:w-full max-sm:gap-2.5">
+      <TabsList aria-label="Jenis akun pembayaran" variant="line" className="max-sm:h-[50px] max-sm:w-full max-sm:gap-1">
         <TabsTrigger value="supplier" disabled={sibuk} className="after:bg-primary max-sm:h-[50px] max-sm:min-w-0 max-sm:px-1 max-sm:text-center max-sm:text-sm max-sm:leading-5 max-sm:whitespace-normal">Pembayaran Supplier</TabsTrigger>
         <TabsTrigger value="karyawan" disabled={sibuk} className="after:bg-primary max-sm:h-[50px] max-sm:min-w-0 max-sm:px-1 max-sm:text-center max-sm:text-sm max-sm:leading-5 max-sm:whitespace-normal">Pembayaran Karyawan</TabsTrigger>
       </TabsList>
