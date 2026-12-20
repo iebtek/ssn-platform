@@ -54,3 +54,12 @@ Commit `463e806c`.
 
 - Render delapan layar perwakilan pada 360×800 dan 1280×720 belum menghasilkan bukti karena fixture sesi lokal mengalihkan browser ke `/masuk/` sebelum layar berwenang dimuat.
 - Tidak ada data Staging, Wallet, Production, atau data pribadi yang dipakai.
+
+## Revisi setelah CI #50621384969
+
+- CI `#50621384969` tercatat gagal pada assertion yang masih mengikuti halaman awal Owner lama, helper hit-test bilah Wallet yang memaksa gulir, dan alur callback Owner yang terkena perubahan tujuan awal.
+- `tests/gaya.spec.ts` sekarang memilih `Central Kitchen` sebelum alur menu Central Kitchen. Tiga workspace, tema, akses menu, dan ikon tetap diperiksa. Commit `150a3d5b`.
+- `tests/p120-wallet-bilah.spec.ts` sekarang menilai posisi terhadap viewport, menunggu tombol aktif sebelum hit-test, dan hanya memeriksa perubahan scroll bila wadah memang dapat digulir. Kasus Sambungan, Akun, dan Kategori tetap dijalankan. Commit `f8803d10`.
+- `tests/p1d.spec.ts` memisahkan callback Owner yang kembali ke Head Office dari uji tautan kembali Central Kitchen dengan sesi Inventory. Validasi 404 tetap dipertahankan. Commit `ad56ba9a`.
+- Tidak ada aplikasi produksi, fixture bersama, workflow, SQL, atau tes `tests/p56-seblak-berkah.spec.ts` yang diubah.
+- Build jalur lokal dengan Supabase jalur 4 berhasil dan tes terarah lokal menghasilkan 27/27 lulus pada Chromium 360, Chromium 1280, dan WebKit 360.
