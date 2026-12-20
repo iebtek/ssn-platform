@@ -65,6 +65,12 @@ Commit `463e806c`.
 - Tidak ada aplikasi produksi, fixture bersama, workflow, SQL, atau tes `tests/p56-seblak-berkah.spec.ts` yang diubah.
 - Build jalur lokal dengan Supabase jalur 4 berhasil dan tes terarah lokal menghasilkan 27/27 lulus pada Chromium 360, Chromium 1280, dan WebKit 360.
 
+## Revisi setelah CI 50671634886
+
+- CI gagal di penjaga P14z Chromium 1280 pada `buka()` Data Pembeli karena test langsung mencari tombol sebelum tabel selesai dimuat. Setelah build jalur 4 dibuat ulang dengan fixture Supabase aktif, kasus lulus.
+- `tests/p14z-bilah-penjaga.spec.ts` sekarang menunggu tabel `Pembeli` terlihat sebelum memilih `Tambah pembeli`, dan menargetkan tombol `Tambah Acuan Packing` di tabel yang benar. Tidak ada perubahan aplikasi, workflow, SQL, atau fixture bersama.
+- Run penjaga final menghasilkan 80/80 lulus pada Chromium 360 dan Chromium 1280.
+
 ## Bukti screenshot aktual
 
 - Flag resmi `P1B_SCREENSHOTS=1` menghasilkan 20 PNG halaman publik/area dan ikon di `docs/modul/produksi-ck/qa-screenshot/p1b/`. File terang mencakup ukuran 360×800 dan 1280×720.

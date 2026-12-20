@@ -262,7 +262,17 @@ async function buka(page: Page, path: string) {
     return;
   }
   if (path === "/central-kitchen/data-pembeli/") {
-    await page.getByRole("table", { name: "Pembeli" }).getByRole("button", { name: "Tambah pembeli", exact: true }).click();
+    const tabel = page.getByRole("table", { name: "Pembeli" });
+    await expect(tabel).toBeVisible();
+    await tabel.getByRole("button", { name: "Tambah pembeli", exact: true }).click();
+    return;
+  }
+  if (path === "/central-kitchen/acuan-packing/") {
+    const tabel = page.getByRole("table", { name: "Acuan Packing" });
+    await expect(tabel).toBeVisible();
+    const tambah = tabel.getByRole("button", { name: "Tambah Acuan Packing", exact: true });
+    await expect(tambah).toBeEnabled();
+    await tambah.click();
     return;
   }
   await tombol(page, pintu[path] ?? "Buat dokumen").click();
