@@ -72,7 +72,8 @@ for (const role of roles) {
     const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
     try {
       const page = await context.newPage();
-      const ck = role === "Inventory";
+      const tigaWorkspace = ["Owner", "Manager", "Inventory"].includes(role);
+      const berandaCK = role === "Inventory";
       const periksaPeran = "**/rest/v1/rpc/peran_saya";
       let peranDiterima: unknown;
       await page.route(periksaPeran, async (route) => {
@@ -86,9 +87,9 @@ for (const role of roles) {
       ]);
       expect(izin.ok()).toBe(true);
       expect(peranDiterima).toBe(peran);
-      await expect(page).toHaveURL((url) => url.pathname === (ck ? "/central-kitchen/" : "/head-office/"));
+      await expect(page).toHaveURL((url) => url.pathname === (berandaCK ? "/central-kitchen/" : "/head-office/"));
       await expect(
-        page.getByRole("heading", { name: ck ? "Beranda Central Kitchen" : "Beranda Head Office" }),
+        page.getByRole("heading", { name: berandaCK ? "Beranda Central Kitchen" : "Beranda Head Office" }),
       ).toBeVisible();
       await page.goto("/head-office/");
 
@@ -125,8 +126,8 @@ for (const role of roles) {
       if (role === "Logistik") await capture(page, info, "menu-logistik");
       await page.getByRole("button", { name: /Pilih workspace/ }).click();
       const choices = page.getByRole("menuitem");
-      await expect(choices).toHaveCount(ck ? 3 : 2);
-      await expect(choices.filter({ hasText: "Central Kitchen" })).toHaveCount(ck ? 1 : 0);
+      await expect(choices).toHaveCount(tigaWorkspace ? 3 : 2);
+      await expect(choices.filter({ hasText: "Central Kitchen" })).toHaveCount(tigaWorkspace ? 1 : 0);
       if (role === "Owner" || role === "HRD") await capture(page, info, "area-" + role.toLowerCase());
       await page.keyboard.press("Escape");
       if (role === "Owner") {
@@ -137,7 +138,7 @@ for (const role of roles) {
         await accessible(page);
       }
       if (role !== "Owner") {
-        await page.goto(ck ? "/head-office/pengaturan-wallet/" : "/gaya/b/faktur/");
+        await page.goto(tigaWorkspace ? "/head-office/pengaturan-wallet/" : "/gaya/b/faktur/");
         await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
         if (role === "HRD") {
           await capture(page, info, "akses-ditolak");
