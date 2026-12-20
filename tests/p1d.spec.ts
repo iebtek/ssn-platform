@@ -27,6 +27,20 @@ test("callback tidak baku dan alamat tidak dikenal", async ({ browser }, info) =
       await mkdir(folder, { recursive: true });
       await page.screenshot({ path: folder + "/404-" + page.viewportSize()!.width + ".png" });
     }
+    await expect(page.getByRole("link", { name: "Kembali ke Head Office" })).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("404 Central Kitchen menyediakan tautan kembali ke Central Kitchen", async ({ browser }, info) => {
+  const session = await sesiUji("qa-p1d-inventory-" + info.project.name, "inventory", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
+  try {
+    const page = await context.newPage();
+    expect((await page.goto("/central-kitchen/salah/"))?.status()).toBe(404);
+    await expect(page.getByRole("heading", { name: "Halaman tidak ditemukan" })).toBeVisible();
+    await expect(page.getByText("Halaman ini bukan untuk peranmu")).toHaveCount(0);
     await page.getByRole("link", { name: "Kembali ke Central Kitchen" }).click();
     await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
   } finally {
