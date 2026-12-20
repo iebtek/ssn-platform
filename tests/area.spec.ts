@@ -157,6 +157,28 @@ for (const role of roles) {
   });
 }
 
+test("Purchasing mendapat ikon Finance di Head Office", async ({ browser }, info) => {
+  const session = await sesiUji("qa-area-purchasing-" + randomUUID().slice(0, 8), "purchasing", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
+  try {
+    const page = await context.newPage();
+    await page.goto("/head-office/");
+    await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
+    if (page.viewportSize()!.width === 360)
+      await page.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
+    const menu = page.getByRole("navigation", { name: "Menu Head Office" });
+    const finance = menu.getByRole("button", { name: "Finance", exact: true });
+    await expect(finance.locator("svg.lucide-wallet")).toHaveCount(1);
+    await finance.click();
+    const supplier = page.getByRole("menuitem", { name: "Pembayaran Supplier", exact: true });
+    if (page.viewportSize()!.width === 360)
+      await expect(menu.getByRole("link", { name: "Pembayaran Supplier", exact: true })).toBeVisible();
+    else await expect(supplier).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
 async function ujiAbsen(browser: Browser, info: TestInfo) {
   const sesi = await sesiUji("qa-area-absen-" + randomUUID().slice(0, 8), "inventory", true);
   const context = await browser.newContext({ ...info.project.use, storageState: storageUji(sesi) });

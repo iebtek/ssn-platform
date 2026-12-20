@@ -126,6 +126,11 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await expect(jemput.getByText("Menu tidak ditemukan.")).toBeVisible();
   await page.keyboard.press("Escape");
   await switchWorkspace("Central Kitchen");
+  if (!mobile) {
+    const menuCK = page.getByRole("navigation", { name: "Menu Central Kitchen" });
+    await expect(menuCK.getByRole("button", { name: "Data Utama", exact: true }).locator("svg.lucide-database")).toHaveCount(1);
+    await expect(menuCK.getByRole("button", { name: "Penjualan", exact: true }).locator("svg.lucide-truck")).toHaveCount(1);
+  }
   const dialog = await searchMenu("Inventori Stok");
   await dialog.getByRole("option", { name: "Inventori Stok" }).click();
   await expect(page.getByRole("heading", { name: "Inventori Stok" })).toBeVisible();
