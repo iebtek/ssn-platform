@@ -42,7 +42,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     return dialog;
   }
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   const toggle = page.getByRole("button", { name: "Ganti tema terang atau gelap" });
   await toggle.click();

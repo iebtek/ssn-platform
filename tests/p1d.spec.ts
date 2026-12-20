@@ -9,8 +9,8 @@ test("callback tidak baku dan alamat tidak dikenal", async ({ browser }, info) =
     const page = await context.newPage();
     for (const path of ["/masuk/,", "/masuk/%2C", "/masuk//"]) {
       await page.goto(path);
-      await expect(page).toHaveURL(/\/central-kitchen\/$/);
-      await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
+      await expect(page).toHaveURL(/\/head-office\/$/);
+      await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
     }
     await page.evaluate(() => sessionStorage.setItem("ssn-kembali", "/head-office/?asal=uji"));
     await page.goto("/masuk/%2C");
