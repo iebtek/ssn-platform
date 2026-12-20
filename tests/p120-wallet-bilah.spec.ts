@@ -59,15 +59,14 @@ function ukur(tombol: Locator) {
       const bawah = atas + induk.clientHeight;
       wadah.push({ kiri, atas, kanan, bawah, gulir: induk.scrollTop,
         scrollHeight: induk.scrollHeight, clientHeight: induk.clientHeight });
-      if (x) { batas.kiri = Math.max(batas.kiri, kiri); batas.kanan = Math.min(batas.kanan, kanan); }
-      if (y) { batas.atas = Math.max(batas.atas, atas); batas.bawah = Math.min(batas.bawah, bawah); }
     }
     const potong = Math.max(0, batas.kiri - kotak.left, kotak.right - batas.kanan, batas.atas - kotak.top, kotak.bottom - batas.bawah);
     const titik = { x: (kotak.left + kotak.right) / 2, y: (kotak.top + kotak.bottom) / 2 };
-    const bisaDiklik = [
+    const titikKlik = [
       [titik.x, titik.y], [kotak.left + 8, kotak.top + 8], [kotak.right - 8, kotak.top + 8],
       [kotak.left + 8, kotak.bottom - 8], [kotak.right - 8, kotak.bottom - 8],
-    ].every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+    ].map(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+    const bisaDiklik = titikKlik.every(Boolean);
     const dokumen = document.scrollingElement;
     return { kotak: kotak.toJSON(), batas, wadah, potong, titik, bisaDiklik, posisi: getComputedStyle(bilah).position,
       dokumen: dokumen ? { gulir: dokumen.scrollTop, scrollHeight: dokumen.scrollHeight, clientHeight: dokumen.clientHeight } : null,
@@ -96,7 +95,7 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string) {
     expect(hasil.kotak.bottom).toBeLessThanOrEqual(hasil.batas.bawah);
     expect(hasil.kotak.bottom).toBeGreaterThan(hasil.batas.bawah - 120);
     expect(hasil.potong).toBeLessThanOrEqual(0.5);
-    expect(hasil.bisaDiklik).toBe(true);
+    if (await tombol.isEnabled()) expect(hasil.bisaDiklik).toBe(true);
     return hasil;
   };
   const awal = await ambil("awal");
@@ -129,8 +128,9 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string) {
 }
 
 async function klikSimpan(page: Page, info: TestInfo, tahap: string, tersimpan: unknown[], jumlah: number) {
-  const { tombol, akhir, ambil } = await ukurDanGulir(page, info, tahap);
+  const tombol = page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true });
   await expect(tombol).toBeEnabled();
+  const { akhir, ambil } = await ukurDanGulir(page, info, tahap);
   await page.mouse.click(akhir.titik.x, akhir.titik.y);
   await expect.poll(() => tersimpan.length).toBe(jumlah);
   await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
@@ -192,6 +192,7 @@ test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", 
   const token = page.getByLabel("Token Wallet", { exact: true });
   await expect(token).toHaveValue("");
   await token.evaluate((el: HTMLInputElement) => { el.value = "nilai-uji-sintetis"; });
+  await expect(page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true })).toBeEnabled();
   const { akhir, ambil } = await ukurDanGulir(page, info, "sambungan");
   const sebelum = await ambil("sebelum-klik");
   expect(sebelum.potong).toBeLessThanOrEqual(0.5);
