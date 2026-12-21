@@ -123,7 +123,8 @@ for (const peran of ["owner", "finance", "manager"] as const) {
       } }));
       await page.goto(pengaturan);
       await page.getByRole("tab", { name: "Akun", exact: true }).click();
-      await expect(page.getByText("Pilih jenis pembayaran dulu")).toBeVisible();
+      await expect(page.getByRole("tab", { name: "Pembayaran Supplier", exact: true })).toHaveAttribute("aria-selected", "true");
+      await expect(page.getByRole("switch")).toHaveCount(0);
       await page.getByRole("tab", { name: "Pembayaran Karyawan", exact: true }).click();
       await expect(page.getByRole("table", { name: "Akun pembayaran karyawan" })).toBeVisible();
       await page.getByRole("tab", { name: "Kategori", exact: true }).click();

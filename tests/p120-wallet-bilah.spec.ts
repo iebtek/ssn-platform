@@ -45,7 +45,9 @@ function ukur(tombol: Locator) {
     const bilah = el.closest("[data-bilah-aksi]")!;
     const kartu = bilah.closest("[data-slot=card]")!;
     const kotak = el.getBoundingClientRect();
-    const batas = { kiri: 0, atas: 0, kanan: document.documentElement.clientWidth, bawah: innerHeight };
+    const kotakBilah = bilah.getBoundingClientRect();
+    const kotakKartu = kartu.getBoundingClientRect();
+    const batas = { kiri: 0, atas: 0, kanan: document.documentElement.clientWidth, bawah: window.innerHeight };
     const wadah = [];
     for (let induk = el.parentElement; induk; induk = induk.parentElement) {
       const gaya = getComputedStyle(induk);
@@ -57,22 +59,24 @@ function ukur(tombol: Locator) {
       const atas = r.top + induk.clientTop;
       const kanan = kiri + induk.clientWidth;
       const bawah = atas + induk.clientHeight;
-      wadah.push({ kiri, atas, kanan, bawah, gulir: induk.scrollTop });
-      if (x) { batas.kiri = Math.max(batas.kiri, kiri); batas.kanan = Math.min(batas.kanan, kanan); }
-      if (y) { batas.atas = Math.max(batas.atas, atas); batas.bawah = Math.min(batas.bawah, bawah); }
+      wadah.push({ kiri, atas, kanan, bawah, gulir: induk.scrollTop,
+        scrollHeight: induk.scrollHeight, clientHeight: induk.clientHeight });
     }
     const potong = Math.max(0, batas.kiri - kotak.left, kotak.right - batas.kanan, batas.atas - kotak.top, kotak.bottom - batas.bawah);
     const titik = { x: (kotak.left + kotak.right) / 2, y: (kotak.top + kotak.bottom) / 2 };
-    const bisaDiklik = [
+    const titikKlik = [
       [titik.x, titik.y], [kotak.left + 8, kotak.top + 8], [kotak.right - 8, kotak.top + 8],
       [kotak.left + 8, kotak.bottom - 8], [kotak.right - 8, kotak.bottom - 8],
-    ].every(([x, y]) => el.contains(document.elementFromPoint(x, y)));
-    return { kotak: kotak.toJSON(), batas, wadah, potong, titik, bisaDiklik, posisi: getComputedStyle(bilah).position,
+    ].map(([x, y]) => el.contains(document.elementFromPoint(x, y)));
+    const bisaDiklik = titikKlik.every(Boolean);
+    const dokumen = document.scrollingElement;
+    return { kotak: kotak.toJSON(), kotakBilah: kotakBilah.toJSON(), kotakKartu: kotakKartu.toJSON(), batas, wadah, potong, titik, bisaDiklik, posisi: getComputedStyle(bilah).position,
+      dokumen: dokumen ? { gulir: dokumen.scrollTop, scrollHeight: dokumen.scrollHeight, clientHeight: dokumen.clientHeight } : null,
       jarakKartu: kartu.getBoundingClientRect().bottom - bilah.getBoundingClientRect().bottom };
   });
 }
 
-async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGulir: boolean) {
+async function ukurDanGulir(page: Page, info: TestInfo, tahap: string) {
   const tombol = page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true });
   await expect(tombol).toHaveCount(1);
   const ambil = async (saat: string) => {
@@ -89,46 +93,85 @@ async function ukurDanGulir(page: Page, info: TestInfo, tahap: string, wajibGuli
       }
       await page.locator("html").evaluate((el) => el.classList.remove("dark"));
     }
-    expect(hasil.posisi).toBe("static");
-    expect(hasil.jarakKartu).toBeGreaterThanOrEqual(0);
-    expect(hasil.jarakKartu).toBeLessThanOrEqual(25);
+    expect(hasil.posisi).toBe("fixed");
+    expect(hasil.kotak.bottom).toBeLessThanOrEqual(hasil.batas.bawah);
+    expect(hasil.kotak.bottom).toBeGreaterThan(hasil.batas.bawah - 120);
+    expect(hasil.potong).toBeLessThanOrEqual(0.5);
+    expect(Math.abs(hasil.kotakBilah.left - hasil.kotakKartu.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(hasil.kotakBilah.right - hasil.kotakKartu.right)).toBeLessThanOrEqual(1);
+    if (await tombol.isEnabled()) expect(hasil.bisaDiklik).toBe(true);
     return hasil;
   };
   const awal = await ambil("awal");
-  if (wajibGulir) expect(awal.potong, tahap).toBeGreaterThan(1);
-  if (awal.potong > 0.5) {
-    // Gulir wadah halaman yang memotong kartu. Tabel memiliki wadah gulir sendiri.
+  const wadahDapatDigulir = awal.wadah.some((w) =>
+    w.scrollHeight > w.clientHeight + 1 && w.gulir < w.scrollHeight - w.clientHeight - 1);
+  const dokumenDapatDigulir = !!awal.dokumen &&
+    awal.dokumen.scrollHeight > awal.dokumen.clientHeight + 1 &&
+    awal.dokumen.gulir < awal.dokumen.scrollHeight - awal.dokumen.clientHeight - 1;
+  if (wadahDapatDigulir || dokumenDapatDigulir) {
     await tombol.evaluate((el) => {
       const kartu = el.closest("[data-slot=card]")!;
       for (let wadah = kartu.parentElement; wadah; wadah = wadah.parentElement) {
         if (/^(auto|scroll)$/.test(getComputedStyle(wadah).overflowY) && wadah.scrollHeight > wadah.clientHeight) {
-          wadah.scrollBy({ top: wadah.scrollHeight, behavior: "instant" });
+          wadah.scrollTo({ top: wadah.scrollHeight, behavior: "instant" });
         }
       }
-      window.scrollBy({ top: document.documentElement.scrollHeight, behavior: "instant" });
+      const dokumen = document.scrollingElement;
+      if (dokumen && dokumen.scrollHeight > dokumen.clientHeight) {
+        dokumen.scrollTo({ top: dokumen.scrollHeight, behavior: "instant" });
+      }
     });
   }
   const akhir = await ambil("setelah-gulir");
-  if (wajibGulir) expect(akhir.wadah.some((w, i) => w.gulir > awal.wadah[i]?.gulir)).toBe(true);
-  expect(akhir.potong, tahap + " " + JSON.stringify(akhir)).toBeLessThanOrEqual(0.5);
-  if (await tombol.isEnabled()) expect(akhir.bisaDiklik).toBe(true);
-  return { tombol, akhir, ambil };
+  let benarBerubah = false;
+  if (wadahDapatDigulir || dokumenDapatDigulir) {
+    const wadahBerubah = akhir.wadah.some((w, i) => w.gulir > (awal.wadah[i]?.gulir ?? 0));
+    const dokumenBerubah = !!awal.dokumen && !!akhir.dokumen && akhir.dokumen.gulir > awal.dokumen.gulir;
+    benarBerubah = wadahBerubah || dokumenBerubah;
+    expect(benarBerubah).toBe(true);
+  }
+  return { tombol, awal, akhir, benarBerubah, ambil };
+}
+
+async function ciutkanSidebar(page: Page) {
+  const sidebar = page.locator("[data-sidebar=sidebar]");
+  const pembungkus = sidebar.locator("..");
+  let lebarAwal = 0;
+  await expect.poll(async () => {
+    lebarAwal = (await pembungkus.boundingBox())?.width ?? 0;
+    return lebarAwal;
+  }).toBeGreaterThan(0);
+  if (lebarAwal > 100)
+    await page.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
+  await expect.poll(async () => (await pembungkus.boundingBox())?.width ?? Infinity).toBeLessThanOrEqual(100);
+}
+
+async function assertDiAtasBilah(page: Page, ...sasaran: Locator[]) {
+  const bilah = await page.locator("[data-bilah-aksi]:visible").boundingBox();
+  expect(bilah).not.toBeNull();
+  for (const sasaranSatu of sasaran) {
+    const kotak = await sasaranSatu.boundingBox();
+    expect(kotak).not.toBeNull();
+    expect(kotak!.y + kotak!.height).toBeLessThanOrEqual(bilah!.y + 1);
+  }
 }
 
 async function klikSimpan(page: Page, info: TestInfo, tahap: string, tersimpan: unknown[], jumlah: number) {
-  const { tombol, akhir, ambil } = await ukurDanGulir(page, info, tahap, true);
+  const tombol = page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true });
   await expect(tombol).toBeEnabled();
+  const { akhir, ambil } = await ukurDanGulir(page, info, tahap);
   await page.mouse.click(akhir.titik.x, akhir.titik.y);
   await expect.poll(() => tersimpan.length).toBe(jumlah);
   await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
   await expect(tombol).toBeDisabled();
   await ambil("sesudah-klik");
-  await ukurDanGulir(page, info, tahap + "-sesudah-klik", false);
+  await ukurDanGulir(page, info, tahap + "-sesudah-klik");
 }
 
 async function aturViewport(page: Page, tinggiLaptop = 720, tinggiHP = 800) {
   const width = page.viewportSize()!.width;
-  await page.setViewportSize({ width, height: width === 360 ? tinggiHP : tinggiLaptop });
+  const tinggiScreenshot = process.env.P120_BILAH_GAMBAR && (width === 360 ? 800 : 720);
+  await page.setViewportSize({ width, height: tinggiScreenshot || (width === 360 ? tinggiHP : tinggiLaptop) });
 }
 
 async function gulirKeAtas(tombol: Locator) {
@@ -141,6 +184,47 @@ async function gulirKeAtas(tombol: Locator) {
 
 const tab = (page: Page, name: string) => page.getByRole("tab", { name, exact: true });
 
+test("subtab Akun langsung memilih Supplier dan seragam di HP", async ({ page }) => {
+  await fixture(page);
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/head-office/pengaturan-wallet/");
+    await tab(page, "Akun").click();
+    const supplier = tab(page, "Pembayaran Supplier");
+    const karyawan = tab(page, "Pembayaran Karyawan");
+    const daftarTab = page.getByRole("tablist", { name: "Jenis akun pembayaran" });
+    await expect(supplier).toHaveAttribute("aria-selected", "true");
+    const [kotakDaftar, kotakSupplier, kotakKaryawan] = await Promise.all([
+      daftarTab.boundingBox(), supplier.boundingBox(), karyawan.boundingBox(),
+    ]);
+    expect(kotakDaftar).not.toBeNull();
+    expect(kotakSupplier).not.toBeNull();
+    expect(kotakKaryawan).not.toBeNull();
+    expect(Math.abs(kotakSupplier!.width - kotakKaryawan!.width)).toBeLessThanOrEqual(1);
+    const lebarAcuan = ({ 320: 123, 360: 143, 390: 158 } as Record<number, number>)[width];
+    expect(Math.abs(kotakSupplier!.width - lebarAcuan)).toBeLessThanOrEqual(1);
+    expect(kotakSupplier!.x).toBeGreaterThanOrEqual(kotakDaftar!.x - 1);
+    expect(kotakKaryawan!.x + kotakKaryawan!.width).toBeLessThanOrEqual(kotakDaftar!.x + kotakDaftar!.width + 1);
+    expect(kotakSupplier!.height).toBe(50);
+    expect(kotakKaryawan!.height).toBe(50);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(supplier).toHaveCSS("font-size", "14px");
+    const bilah = page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true });
+    const ukuranBilah = await ukur(bilah);
+    expect(Math.abs(ukuranBilah.kotakBilah.left - ukuranBilah.kotakKartu.left)).toBeLessThanOrEqual(1);
+    expect(Math.abs(ukuranBilah.kotakBilah.right - ukuranBilah.kotakKartu.right)).toBeLessThanOrEqual(1);
+    await supplier.focus();
+    await page.keyboard.press("ArrowRight");
+    await expect(karyawan).toHaveAttribute("aria-selected", "true");
+    await page.keyboard.press("ArrowLeft");
+    await expect(supplier).toHaveAttribute("aria-selected", "true");
+    await karyawan.click();
+    await tab(page, "Sambungan").click();
+    await tab(page, "Akun").click();
+    await expect(karyawan).toHaveAttribute("aria-selected", "true");
+  }
+});
+
 test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", async ({ page }, info) => {
   await aturViewport(page, 400, 520);
   const tersimpan = await fixture(page);
@@ -149,7 +233,8 @@ test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", 
   const token = page.getByLabel("Token Wallet", { exact: true });
   await expect(token).toHaveValue("");
   await token.evaluate((el: HTMLInputElement) => { el.value = "nilai-uji-sintetis"; });
-  const { akhir, ambil } = await ukurDanGulir(page, info, "sambungan", true);
+  await expect(page.locator("[data-bilah-aksi]:visible").getByRole("button", { name: "Simpan", exact: true })).toBeEnabled();
+  const { akhir, ambil } = await ukurDanGulir(page, info, "sambungan");
   const sebelum = await ambil("sebelum-klik");
   expect(sebelum.potong).toBeLessThanOrEqual(0.5);
   expect(sebelum.bisaDiklik).toBe(true);
@@ -157,7 +242,7 @@ test("Sambungan mengukur Simpan sebelum gulir lalu menyimpan dari dasar kartu", 
   await page.mouse.click(sebelum.titik.x, sebelum.titik.y);
   await expect.poll(() => tersimpan.length).toBe(1);
   await expect(page.getByText("Token Wallet tersimpan.", { exact: true })).toBeVisible();
-  await ukurDanGulir(page, info, "sambungan-sesudah-klik", false);
+  await ukurDanGulir(page, info, "sambungan-sesudah-klik");
 });
 
 test("Akun Supplier dan Karyawan menyimpan dari bilah dasar kartu", async ({ page }, info) => {
@@ -180,22 +265,29 @@ test("Kategori menyimpan dari bilah setelah ganti ukuran dan dari halaman Suppli
   await aturViewport(page);
   const tersimpan = await fixture(page);
   await page.goto("/head-office/pengaturan-wallet/");
+  if (page.viewportSize()!.width !== 360) await ciutkanSidebar(page);
   await tab(page, "Kategori").click();
   const tabel = page.getByRole("table", { name: "Kategori Wallet" });
   const nav = page.getByRole("navigation", { name: "Pagination tabel" });
   const ukuran = nav.getByRole("combobox", { name: "Baris per halaman" });
   await expect(nav.getByText("1 dari 5", { exact: true })).toBeVisible();
-  await ukurDanGulir(page, info, "kategori-25", true);
+  const kategori25 = await ukurDanGulir(page, info, "kategori-25");
+  expect(kategori25.benarBerubah).toBe(true);
+  await assertDiAtasBilah(page, nav);
   await ukuran.click();
   await page.getByRole("option", { name: "50", exact: true }).click();
   await expect(nav.getByText("1 dari 3", { exact: true })).toBeVisible();
   await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
-  await ukurDanGulir(page, info, "kategori-50", true);
+  const kategori50 = await ukurDanGulir(page, info, "kategori-50");
+  expect(kategori50.benarBerubah).toBe(true);
+  await assertDiAtasBilah(page, nav);
   await nav.getByRole("button", { name: "Halaman terakhir" }).click();
   await expect(nav.getByText("3 dari 3", { exact: true })).toBeVisible();
   await expect(tabel.getByRole("cell", { name: supplier(117), exact: true })).toBeVisible();
   const baris = tabel.getByRole("row", { name: new RegExp(supplier(101)) });
   await expect(baris.getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
+  await tabel.getByRole("row").last().scrollIntoViewIfNeeded();
+  await assertDiAtasBilah(page, nav, tabel.getByRole("row").last());
   await baris.getByRole("combobox").click();
   await page.getByRole("option", { name: pilihan.nama, exact: true }).click();
   await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));

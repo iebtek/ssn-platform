@@ -42,7 +42,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     return dialog;
   }
   expect((await page.goto("/"))?.status()).toBe(200);
-  await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
   const toggle = page.getByRole("button", { name: "Ganti tema terang atau gelap" });
   await toggle.click();
@@ -57,6 +57,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     await expect(chooser).toHaveCSS("width", "36px");
     expect(await chooser.boundingBox()).toEqual(await icon.boundingBox());
     await inspect();
+    await switchWorkspace("Central Kitchen");
     await page.getByRole("button", { name: "Stok", exact: true }).click();
     await expect(page.getByRole("menuitem", { name: "Inventori Stok" })).toBeVisible();
     await page.keyboard.press("Escape");
@@ -75,6 +76,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     await page.setViewportSize({ width, height: 900 });
   }
   await inspect();
+  if (mobile) await switchWorkspace("Central Kitchen");
   if (mobile) await menu.click();
   await expect(page.getByAltText("Seblak Ngambek", { exact: true })).toBeVisible();
   const stokGroup = page.getByRole("navigation", { name: "Menu Central Kitchen" })
@@ -124,6 +126,11 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await expect(jemput.getByText("Menu tidak ditemukan.")).toBeVisible();
   await page.keyboard.press("Escape");
   await switchWorkspace("Central Kitchen");
+  if (!mobile) {
+    const menuCK = page.getByRole("navigation", { name: "Menu Central Kitchen" });
+    await expect(menuCK.getByRole("button", { name: "Data Utama", exact: true }).locator("svg.lucide-database")).toHaveCount(1);
+    await expect(menuCK.getByRole("button", { name: "Penjualan", exact: true }).locator("svg.lucide-truck")).toHaveCount(1);
+  }
   const dialog = await searchMenu("Inventori Stok");
   await dialog.getByRole("option", { name: "Inventori Stok" }).click();
   await expect(page.getByRole("heading", { name: "Inventori Stok" })).toBeVisible();

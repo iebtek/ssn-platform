@@ -190,7 +190,8 @@ test.describe("pengaturan Owner", () => {
     }
     expect(jumlahPutuskan).toBe(1);
     await page.getByRole("tab", { name: "Akun", exact: true }).click();
-    await expect(page.getByText("Pilih jenis pembayaran dulu")).toBeVisible();
+    await expect(page.getByRole("tab", { name: "Pembayaran Supplier", exact: true })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("switch", { name: "Akun contoh" })).toBeChecked();
     await bukti(page, "akun-awal");
     await page.getByRole("tab", { name: "Pembayaran Supplier", exact: true }).click();
     const akun = page.getByRole("switch", { name: "Akun contoh" });

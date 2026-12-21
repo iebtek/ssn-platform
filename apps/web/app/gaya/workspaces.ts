@@ -194,3 +194,10 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   if (peran === "purchasing") groups.push({ name: "Finance", children: ["Pembayaran Supplier"] });
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }
+
+export function workspaceAwal(areas: Workspace[], peran?: Peran | "crew") {
+  const slugAwal = peran === "inventory" || peran === "purchasing"
+    ? centralKitchen.slug
+    : peran === "crew" ? outlet.slug : headOffice.slug;
+  return areas.find(({ slug }) => slug === slugAwal) ?? areas[1] ?? areas[0] ?? outlet;
+}

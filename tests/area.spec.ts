@@ -72,7 +72,8 @@ for (const role of roles) {
     const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
     try {
       const page = await context.newPage();
-      const ck = ["Owner", "Manager", "Inventory"].includes(role);
+      const tigaWorkspace = ["Owner", "Manager", "Inventory"].includes(role);
+      const berandaCK = role === "Inventory";
       const periksaPeran = "**/rest/v1/rpc/peran_saya";
       let peranDiterima: unknown;
       await page.route(periksaPeran, async (route) => {
@@ -86,9 +87,9 @@ for (const role of roles) {
       ]);
       expect(izin.ok()).toBe(true);
       expect(peranDiterima).toBe(peran);
-      await expect(page).toHaveURL((url) => url.pathname === (ck ? "/central-kitchen/" : "/head-office/"));
+      await expect(page).toHaveURL((url) => url.pathname === (berandaCK ? "/central-kitchen/" : "/head-office/"));
       await expect(
-        page.getByRole("heading", { name: ck ? "Beranda Central Kitchen" : "Beranda Head Office" }),
+        page.getByRole("heading", { name: berandaCK ? "Beranda Central Kitchen" : "Beranda Head Office" }),
       ).toBeVisible();
       await page.goto("/head-office/");
 
@@ -102,6 +103,11 @@ for (const role of roles) {
       await expect(account).toContainText(role);
       const menu = page.getByRole("navigation", { name: "Menu Head Office" });
       await expect(menu.getByRole("link", { name: "Dashboard Head Office" })).toBeVisible();
+      if (role === "Owner") {
+        await expect(menu.getByRole("button", { name: "Maintenance", exact: true }).locator("svg.lucide-wrench")).toHaveCount(1);
+        await expect(menu.getByRole("button", { name: "Logistik", exact: true }).locator("svg.lucide-route")).toHaveCount(1);
+        await expect(menu.getByRole("button", { name: "Finance", exact: true }).locator("svg.lucide-wallet")).toHaveCount(1);
+      }
       async function bukaGrup(nama: string) {
         const grup = menu.getByRole("button", { name: nama, exact: true });
         if (await grup.getAttribute("aria-expanded") === "false") await grup.click();
@@ -120,8 +126,8 @@ for (const role of roles) {
       if (role === "Logistik") await capture(page, info, "menu-logistik");
       await page.getByRole("button", { name: /Pilih workspace/ }).click();
       const choices = page.getByRole("menuitem");
-      await expect(choices).toHaveCount(ck ? 3 : 2);
-      await expect(choices.filter({ hasText: "Central Kitchen" })).toHaveCount(ck ? 1 : 0);
+      await expect(choices).toHaveCount(tigaWorkspace ? 3 : 2);
+      await expect(choices.filter({ hasText: "Central Kitchen" })).toHaveCount(tigaWorkspace ? 1 : 0);
       if (role === "Owner" || role === "HRD") await capture(page, info, "area-" + role.toLowerCase());
       await page.keyboard.press("Escape");
       if (role === "Owner") {
@@ -132,7 +138,7 @@ for (const role of roles) {
         await accessible(page);
       }
       if (role !== "Owner") {
-        await page.goto(ck ? "/head-office/pengaturan-wallet/" : "/gaya/b/faktur/");
+        await page.goto(tigaWorkspace ? "/head-office/pengaturan-wallet/" : "/gaya/b/faktur/");
         await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
         if (role === "HRD") {
           await capture(page, info, "akses-ditolak");
@@ -145,6 +151,62 @@ for (const role of roles) {
           ).toBeVisible();
         }
       }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+test("Purchasing mendapat ikon Finance di Head Office", async ({ browser }, info) => {
+  const session = await sesiUji("qa-area-purchasing-" + randomUUID().slice(0, 8), "purchasing", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
+  try {
+    const page = await context.newPage();
+    await page.goto("/head-office/");
+    await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
+    if (page.viewportSize()!.width === 360)
+      await page.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
+    const menu = page.getByRole("navigation", { name: "Menu Head Office" });
+    const finance = menu.getByRole("button", { name: "Finance", exact: true });
+    await expect(finance.locator("svg.lucide-wallet")).toHaveCount(1);
+    await finance.click();
+    const supplier = page.getByRole("menuitem", { name: "Pembayaran Supplier", exact: true });
+    if (page.viewportSize()!.width === 360)
+      await expect(menu.getByRole("link", { name: "Pembayaran Supplier", exact: true })).toBeVisible();
+    else await expect(supplier).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test("Owner workspace Crew memakai ikon TriangleAlert untuk Lapor kerusakan", async ({ browser }, info) => {
+  const session = await sesiUji("qa-owner-crew-" + randomUUID().slice(0, 8), "owner", true);
+  const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
+  try {
+    const page = await context.newPage();
+    await page.goto("/outlet/");
+    if (page.viewportSize()!.width === 360)
+      await page.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
+    const menu = page.getByRole("navigation", { name: "Menu Crew" });
+    await expect(menu.getByRole("link", { name: "Lapor kerusakan", exact: true })
+      .locator("svg.lucide-triangle-alert")).toHaveCount(1);
+  } finally {
+    await context.close();
+  }
+});
+
+for (const [peran, awal, judul] of [
+  ["finance", "/head-office/", "Beranda Head Office"],
+  ["purchasing", "/central-kitchen/", "Beranda Central Kitchen"],
+] as const) {
+  test(`${peran} membuka halaman awal dari /`, async ({ browser }, info) => {
+    const session = await sesiUji("qa-awal-" + peran + "-" + randomUUID().slice(0, 8), peran, true);
+    const context = await browser.newContext({ ...info.project.use, storageState: storageUji(session) });
+    try {
+      const page = await context.newPage();
+      await page.goto("/");
+      await expect(page).toHaveURL(new RegExp(awal.replaceAll("/", "\\/") + "$"));
+      await expect(page.getByRole("heading", { name: judul })).toBeVisible();
     } finally {
       await context.close();
     }

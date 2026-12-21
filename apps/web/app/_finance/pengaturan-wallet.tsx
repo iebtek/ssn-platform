@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type CSSProperties } from "react";
 import { Switch } from "@ssn/ui/components/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import {
@@ -66,12 +66,36 @@ type PropertiForm = {
   simpanPengaturan: (aksi: () => Promise<void>) => Promise<void>;
 };
 
+function useUkuranBilahWallet() {
+  const id = useId();
+  const [gaya, aturGaya] = useState<CSSProperties>({ visibility: "hidden" });
+  useEffect(() => {
+    const elemen = document.getElementById(id);
+    const kartu = elemen?.closest<HTMLElement>("[data-slot=card]");
+    if (!kartu) return;
+    const ukur = () => {
+      const batas = kartu.getBoundingClientRect();
+      aturGaya({ left: batas.left, right: window.innerWidth - batas.right, visibility: "visible" });
+    };
+    ukur();
+    const pengamat = typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(ukur);
+    pengamat?.observe(kartu);
+    window.addEventListener("resize", ukur);
+    return () => {
+      pengamat?.disconnect();
+      window.removeEventListener("resize", ukur);
+    };
+  }, [id]);
+  return { id, style: gaya };
+}
+
 function akunDiizinkan(data: Pengaturan) {
   return data.akun.filter((akun) => akun.diizinkan).map((akun) => akun.id);
 }
 
 function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: PropertiForm) {
   const [konfirmasiPutus, aturKonfirmasiPutus] = useState(false);
+  const bilah = useUkuranBilahWallet();
   async function simpan(aksi: "simpan" | "putuskan", form?: HTMLFormElement) {
     const token = form ? String(new FormData(form).get("token") ?? "").trim() : "";
     if (sibuk || (aksi === "simpan" && !token)) return;
@@ -112,7 +136,7 @@ function FormWallet({ data, sibuk, pesan, aturPesan, simpanPengaturan }: Propert
         <p className="text-sm text-muted-foreground">Token yang sudah disimpan bisa diganti atau diputuskan.</p>
         {pesan && !(pesan.teks === "Sambungan Wallet diputuskan." && data.status === "terputus") &&
           <PesanInduk gagal={pesan.gagal}>{pesan.teks}</PesanInduk>}
-        <BilahAksi jenis="acuan" className="static [margin-inline:0] [padding-inline:0] md:-mx-6 md:px-6" pisahkanAksi label="Aksi sambungan"
+        <BilahAksi id={bilah.id} style={bilah.style} jenis="acuan" className="!fixed !bottom-0 !z-20 !mx-0 !mb-0 !px-4 md:!px-6" pisahkanAksi label="Aksi sambungan"
           sekunder={[data.status === "tersambung" && { aksi: "putuskan", label: "Putuskan",
             jalankan: () => aturKonfirmasiPutus(true), disabled: sibuk, merusak: true }]}
           utama={<TombolAksi utama aksi="simpan" type="submit" disabled={sibuk}>Simpan</TombolAksi>} />
@@ -138,7 +162,8 @@ const tidakAda = "Tidak ada di Wallet";
 const keteranganAdmin = "Sama dengan transaksinya";
 
 function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab }: PropertiForm & { tab: string }) {
-  const [jenisAkun, pilihJenisAkun] = useState("");
+  const bilah = useUkuranBilahWallet();
+  const [jenisAkun, pilihJenisAkun] = useState("supplier");
   const [jenisKategori, pilihJenisKategori] = useState("supplier");
   const [cari, aturCari] = useState("");
   const [filterPerJenis, aturFilterPerJenis] = useState<Record<string, string[]>>({});
@@ -231,17 +256,16 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab 
     && r.jenis === (jenisKategori === "supplier" ? "Supplier" : "Pembayaran karyawan")
     && (!filterKategori.length || filterKategori.includes(r.nilai)));
   const jenisKategoriAktif = jenisKategori === "supplier" ? "Supplier" : "Pembayaran karyawan";
-  const tombol = <BilahAksi jenis="acuan" className="static [margin-inline:0] [padding-inline:0] md:-mx-6 md:px-6" label="Aksi pengaturan"
+  const tombol = <BilahAksi id={bilah.id} style={bilah.style} jenis="acuan" className="!fixed !bottom-0 !z-20 !mx-0 !mb-0 !px-4 md:!px-6" label="Aksi pengaturan"
     utama={<TombolAksi utama aksi="simpan" type="button" disabled={sibuk || !adaPerubahan}
       onClick={() => void simpanTab()}>Simpan</TombolAksi>} />;
 
   return <>
     {tabAkun ? <Tabs value={jenisAkun} onValueChange={pilihJenisAkun}>
-      <TabsList aria-label="Jenis akun pembayaran" variant="line">
-        <TabsTrigger value="supplier" disabled={sibuk} className="after:bg-primary">Pembayaran Supplier</TabsTrigger>
-        <TabsTrigger value="karyawan" disabled={sibuk} className="after:bg-primary">Pembayaran Karyawan</TabsTrigger>
+      <TabsList aria-label="Jenis akun pembayaran" variant="line" className="max-sm:h-[50px] max-sm:w-full max-sm:gap-1">
+        <TabsTrigger value="supplier" disabled={sibuk} className="after:bg-primary max-sm:h-[50px] max-sm:min-w-0 max-sm:px-1 max-sm:text-center max-sm:text-sm max-sm:leading-5 max-sm:whitespace-normal">Pembayaran Supplier</TabsTrigger>
+        <TabsTrigger value="karyawan" disabled={sibuk} className="after:bg-primary max-sm:h-[50px] max-sm:min-w-0 max-sm:px-1 max-sm:text-center max-sm:text-sm max-sm:leading-5 max-sm:whitespace-normal">Pembayaran Karyawan</TabsTrigger>
       </TabsList>
-      {!jenisAkun && <p className="text-sm text-muted-foreground">Pilih jenis pembayaran dulu</p>}
       <TabsContent value="supplier" className="grid gap-4">
         <h2 className="font-semibold">Akun yang boleh dipakai untuk pembayaran supplier</h2>
         <div className="grid min-w-0 grid-cols-2 gap-2">
@@ -346,7 +370,7 @@ function WalletOwner() {
       judul.current?.focus();
       hasil.segarkan();
     }} ulangGalatBiasa />}
-    {hasil.data ? <Card className={kartuIsian}>
+    {hasil.data ? <Card className={kartuIsian + " pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-20"}>
       <Tabs value={tab} onValueChange={(nilai) => { pilihTab(nilai); aturPesan(undefined); }}>
         <TabsList aria-label="Pengaturan Wallet" variant="line">
           <TabsTrigger value="sambungan" disabled={sibuk} className="after:bg-primary">Sambungan</TabsTrigger>

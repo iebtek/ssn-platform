@@ -1,6 +1,6 @@
 "use client";
 
-import { cloneElement, useEffect, useState, type ReactElement, type ReactNode, type Ref } from "react";
+import { cloneElement, useEffect, useState, type CSSProperties, type ReactElement, type ReactNode, type Ref } from "react";
 import { Ellipsis } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@ssn/ui/components/dropdown-menu";
@@ -62,7 +62,7 @@ function MenuBilahHP({ aksi, penuh }: { aksi: AksiSekunderBilah[]; penuh: boolea
 
 export function BilahAksi({
   sekunder = [], utama, ringkasan, ekor, label = "Ringkasan", jenis = "ringkasan", className,
-  classNameAksi, sejajarBawah, ref, tabIndex, pisahkanAksi,
+  classNameAksi, sejajarBawah, ref, tabIndex, pisahkanAksi, style, id,
 }: TindakanBilah & {
   ringkasan?: ReactNode;
   ekor?: ReactNode;
@@ -74,6 +74,8 @@ export function BilahAksi({
   pisahkanAksi?: boolean;
   ref?: Ref<HTMLElement>;
   tabIndex?: number;
+  style?: CSSProperties;
+  id?: string;
 }) {
   const aksi = sekunder.filter((item): item is AksiSekunderBilah => !!item);
   const langsung = aksi.filter((item) => !item.merusak)
@@ -103,10 +105,12 @@ export function BilahAksi({
 
   const wadah = {
     "data-bilah-aksi": "",
+    id,
     className: cn(dasar, jenis === "acuan" ? "-mb-4 md:-mx-6 md:px-6" : ringkasLaptop, sejajarBawah && "md:items-end", className),
+    style,
   };
   const konten = <>{ringkasan}{isi}{ekor}</>;
   if (jenis === "produksi") return <div data-bilah="" {...wadah}>{konten}</div>;
-  if (jenis === "acuan") return <footer aria-label={label} {...wadah}>{konten}</footer>;
+  if (jenis === "acuan") return <footer aria-label={label} ref={ref} {...wadah}>{konten}</footer>;
   return <section aria-label={label} ref={ref} tabIndex={tabIndex} {...wadah}>{konten}</section>;
 }
