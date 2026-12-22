@@ -21,7 +21,7 @@ import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "..
 import { bucketPengajuan, daftarPengajuan, daftarPengajuanSendiri, labelJenisPengajuan, namaRincian, rpcPengajuan, statusPengajuan, type Pengajuan } from "./data";
 
 const bulanWIB = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
-export const judulInfoPengajuan = "Informasi pemeriksaan";
+export const judulInfoPengajuan = "Informasi pengajuan";
 
 export function StatusPengajuan({ nilai }: { nilai: Pengajuan["status"] }) {
   const varian = { "Menunggu HRD": "Menunggu HRD", Disetujui: "Selesai", Ditolak: "Void", Ditransfer: "Selesai" } as const;
@@ -76,10 +76,10 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan
           <p className="font-semibold">Alasan pengaju</p>
           <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{ajuan.alasan}</p>
         </div>
-        {ajuan.info && (keputusan ? <p>{ajuan.info}</p> : <div className="rounded-lg border p-3">
+        {ajuan.info && <div className="rounded-lg border p-3">
           <p className="font-semibold">{judulInfoPengajuan}</p>
           <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{ajuan.info}</p>
-        </div>)}
+        </div>}
         {ajuan.wallet_galat && <PesanInduk gagal>{ajuan.wallet_galat}</PesanInduk>}
         {ajuan.catatan && (keputusan ? <p className="whitespace-pre-wrap break-words">Catatan · {ajuan.catatan}</p> : <div className="rounded-lg border p-3">
           <p className="font-semibold">Catatan pemeriksa</p>

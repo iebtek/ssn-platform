@@ -1,7 +1,7 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
-const JUDUL_INFO = "Informasi pemeriksaan";
+const JUDUL_INFO = "Informasi pengajuan";
 
 async function expectRincian(popup: Locator, nilai: string[]) {
   await expect(popup.locator("dl dt")).toHaveText(nilai.filter((_, i) => i % 2 === 0));
@@ -97,7 +97,7 @@ test("Popup pengajuan menyusun banding dan kelompok bukti", async ({ page }) => 
 const kompensasi = {
   id: "kompensasi-uji", nomor: "KP-20261216-001", nama: "Pengaju Uji",
   jenis: "kompensasi", rincian: "tidak_masuk", sebab: null, status: "Menunggu HRD", tanggal: "2026-12-16",
-  alasan: "Kompensasi untuk petugas pengganti jadwal.", info: null, bukti: [], nominal: 25000,
+  alasan: "Kompensasi untuk petugas pengganti jadwal.", info: "Sakit ke-2 bulan ini", bukti: [], nominal: 25000,
   nama_absen: "Staf Uji", nama_penerima: null,
 };
 const berkasBukti = "ajuan/bukti-1.png";
@@ -106,13 +106,13 @@ async function tiruRpc(page: Page, rpc: Record<string, unknown>) {
   for (const [nama, json] of Object.entries(rpc)) await page.route("**/rpc/" + nama, (r) => r.fulfill({ json }));
 }
 
-async function bukaKeputusan(page: Page) {
-  await tiruRpc(page, { hrd_m2_daftar: [{ ...kompensasi, bukti: [berkasBukti] }], hrd_m2_penerima: [] });
+async function bukaKeputusan(page: Page, info = kompensasi.info, aksi: "Setujui" | "Tolak" = "Setujui") {
+  await tiruRpc(page, { hrd_m2_daftar: [{ ...kompensasi, info, bukti: [berkasBukti] }], hrd_m2_penerima: [] });
   await page.goto("/head-office/verifikasi-pengajuan/");
   await page.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill("KP-20261216-001");
   await page.getByRole("button", { name: "Aksi KP-20261216-001" }).click();
-  await page.getByRole("menuitem", { name: "Setujui", exact: true }).click();
-  return page.getByRole("dialog", { name: "Setujui pengajuan", exact: true });
+  await page.getByRole("menuitem", { name: aksi, exact: true }).click();
+  return page.getByRole("dialog", { name: aksi + " pengajuan", exact: true });
 }
 
 test("Popup keputusan mempertahankan bukti, isian, dan aksi Batal", async ({ page }) => {
@@ -121,6 +121,8 @@ test("Popup keputusan mempertahankan bukti, isian, dan aksi Batal", async ({ pag
     "Pengaju", "Pengaju Uji", "No. pengajuan", "KP-20261216-001", "Tanggal", "16/12/2026",
     "Jenis", "Kompensasi · Tidak masuk", "Yang tidak masuk", "Staf Uji", "Nominal", "Rp25.000",
   ]);
+  const info = popup.locator("div.rounded-lg.border").filter({ has: page.getByText(JUDUL_INFO, { exact: true }) });
+  await expect(info.locator("p")).toHaveText([JUDUL_INFO, "Sakit ke-2 bulan ini"]);
   await expect(popup.getByRole("heading", { name: "Bukti", exact: true })).toHaveCount(0);
   await page.route("**/storage/v1/object/sign/**/" + berkasBukti, (r) => r.fulfill({ status: 404, json: { message: "Bukti uji tidak tersedia" } }));
   const permintaanBukti = page.waitForRequest("**/storage/v1/object/sign/**/" + berkasBukti);
@@ -134,9 +136,17 @@ test("Popup keputusan mempertahankan bukti, isian, dan aksi Batal", async ({ pag
   await expect(popup).toBeHidden();
 });
 
+test("Popup keputusan menyembunyikan blok informasi saat kosong", async ({ page }) => {
+  const popup = await bukaKeputusan(page, null);
+  await expect(popup.getByText(JUDUL_INFO, { exact: true })).toHaveCount(0);
+  await expect(popup.locator("div.rounded-lg.border")).toHaveCount(0);
+  await popup.getByRole("button", { name: "Batal", exact: true }).click();
+});
+
 async function tangkapPopup(page: Page, popup: Locator, nama: string) {
   await expect(popup).toBeVisible();
-  await expect(popup.getByText(JUDUL_INFO, { exact: true })).toHaveCount(0);
+  const info = popup.locator("div.rounded-lg.border").filter({ has: page.getByText(JUDUL_INFO, { exact: true }) });
+  await expect(info.locator("p")).toHaveText([JUDUL_INFO, "Sakit ke-2 bulan ini"]);
   const { width, height } = page.viewportSize()!;
   for (const tema of ["terang", "gelap"]) {
     await page.locator("html").evaluate((el, gelap) => el.classList.toggle("dark", gelap), tema === "gelap");
@@ -167,6 +177,10 @@ for (const [width, height] of [[1280, 720], [360, 800], [360, 520]]) {
     const keputusan = await bukaKeputusan(page);
     await tangkapPopup(page, keputusan, "verifikasi-setujui");
     await keputusan.getByRole("button", { name: "Batal", exact: true }).click();
+
+    const tolak = await bukaKeputusan(page, kompensasi.info, "Tolak");
+    await tangkapPopup(page, tolak, "verifikasi-tolak");
+    await tolak.getByRole("button", { name: "Batal", exact: true }).click();
 
     const finance = {
       ...kompensasi, mulai: kompensasi.tanggal, status: "Disetujui", nama_penerima: "Penerima Uji",
