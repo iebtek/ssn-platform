@@ -54,8 +54,8 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     await pengaju.getByRole("button", { name: "Kirim kompensasi" }).click();
     await expect(pengaju.getByText(/Pengajuan terkirim/)).toBeVisible();
 
-    const { id, nomor } = JSON.parse(sqlP40(`select jsonb_build_object('id',id,'nomor',nomor)
-      from hrd.pengajuan where pengaju='${idKaryawan}-spv';`)) as { id: string; nomor: string };
+    const { id, nomor, tanggal } = JSON.parse(sqlP40(`select jsonb_build_object('id',id,'nomor',nomor,'tanggal',to_char(tanggal,'DD/MM/YYYY'))
+      from hrd.pengajuan where pengaju='${idKaryawan}-spv';`)) as { id: string; nomor: string; tanggal: string };
     if (!/^[a-f\d-]{36}$/.test(id)) throw new Error("ID pengajuan P40 tidak valid.");
     await expect(barisPengajuan(pengaju, nomor)).toContainText("Menunggu HRD");
 
@@ -76,10 +76,8 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     const detail = kasir.getByRole("dialog", { name: "Kompensasi", exact: true });
     await expect(detail.getByText("Pengajuan uji P40 " + kode, { exact: true })).toBeVisible();
     const rincian = detail.locator("dl");
-    await expect(rincian.locator("dt")).toContainText(["Pengaju", "No. pengajuan", "Tanggal", "Jenis", "Yang tidak masuk", "Nominal"]);
-    await expect(rincian.locator("dd")).toContainText(["Penyelia Contoh", nomor, "Kompensasi · 1 orang tidak masuk", staf]);
-    await expect(rincian.locator("dt").nth(4)).toHaveText("Yang tidak masuk");
-    await expect(rincian.locator("dd").nth(4)).toHaveText(staf);
+    await expect(rincian.locator("dt")).toHaveText(["Pengaju", "No. pengajuan", "Tanggal", "Jenis", "Yang tidak masuk", "Penerima", "Nominal"]);
+    await expect(rincian.locator("dd")).toHaveText(["Penyelia Contoh", nomor, tanggal, "Kompensasi · 1 orang tidak masuk", staf, "Penyelia Contoh", "Rp40.000"]);
     await expect(detail.getByRole("button", { name: /^Lihat bukti/ })).toHaveCount(0);
     await detail.getByRole("button", { name: "Tutup", exact: true }).click();
     await menu.click();
