@@ -9,10 +9,15 @@ if [[ "${1:-}" == "--lanjut" ]]; then
     opsi=()
     while (( $# )); do
         case "$1" in
-            --effort|--model)
+            --effort|--model|--ponytail|--tanpa-ponytail)
                 if (( $# < 2 )); then break; fi
-                opsi+=("$1" "$2")
-                shift 2
+                if [[ "$1" == --ponytail || "$1" == --tanpa-ponytail ]]; then
+                    opsi+=("$1")
+                    shift
+                else
+                    opsi+=("$1" "$2")
+                    shift 2
+                fi
                 ;;
             --effort=*|--model=*)
                 opsi+=("$1")
