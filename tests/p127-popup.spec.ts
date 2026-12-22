@@ -133,3 +133,55 @@ test("Popup keputusan mempertahankan bukti, isian, dan aksi Batal", async ({ pag
   await popup.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(popup).toBeHidden();
 });
+
+async function tangkapPopup(page: Page, popup: Locator, nama: string) {
+  await expect(popup).toBeVisible();
+  await expect(popup.getByText(JUDUL_INFO, { exact: true })).toHaveCount(0);
+  const { width, height } = page.viewportSize()!;
+  for (const tema of ["terang", "gelap"]) {
+    await page.locator("html").evaluate((el, gelap) => el.classList.toggle("dark", gelap), tema === "gelap");
+    await page.screenshot({ path: `${process.env.P127_GAMBAR}/${nama}-${width}x${height}-${tema}.png`, animations: "disabled" });
+  }
+}
+
+for (const [width, height] of [[1280, 720], [360, 800], [360, 520]]) {
+  test(`Tangkapan BUG-77 ${width}x${height}`, async ({ page }, proyek) => {
+    test.skip(!process.env.P127_GAMBAR || proyek.project.name !== `chromium-${width}`, "Khusus tangkapan sesuai ukuran profil.");
+    await page.setViewportSize({ width, height });
+    const banding = {
+      ...kompensasi, id: "banding-uji", nomor: "BD-20261216-001", jenis: "banding", rincian: "lupa_absen",
+      tanggal: "2026-12-16", status: "Disetujui", nama_absen: null, nominal: null, bukti: [berkasBukti],
+      alasan: "Saya sudah bekerja sesuai jadwal dan menyertakan bukti kehadiran.", masuk: "08:00", pulang: "17:00",
+    };
+    await tiruRpc(page, {
+      hrd_team_outlet: true, hrd_boleh_ajukan_kompensasi: true, hrd_m2_daftar: [kompensasi, banding],
+    });
+    await page.goto("/outlet/pengajuan-saya/");
+    for (const [nama, nomor] of [["pengajuan-kompensasi", kompensasi.nomor], ["pengajuan-banding", banding.nomor]]) {
+      await page.getByRole("button", { name: "Lihat " + nomor, exact: true }).click();
+      const popup = page.getByRole("dialog", { name: "Pengajuan saya", exact: true });
+      await tangkapPopup(page, popup, nama);
+      await popup.getByRole("button", { name: "Tutup", exact: true }).click();
+    }
+
+    const keputusan = await bukaKeputusan(page);
+    await tangkapPopup(page, keputusan, "verifikasi-setujui");
+    await keputusan.getByRole("button", { name: "Batal", exact: true }).click();
+
+    const finance = {
+      ...kompensasi, mulai: kompensasi.tanggal, status: "Disetujui", nama_penerima: "Penerima Uji",
+      jabatan: "Staf", outlet: "Outlet Uji", outlet_id: "01", bank: "Bank Contoh", lengkap: false,
+      dibayar_pada: null, pemulihan: [],
+    };
+    await tiruRpc(page, {
+      hrd_p57_baca: { rekening: [], voucher: [], freelance: [], transfer: [] },
+      hrd_p57_kompensasi: [finance], hrd_m2_daftar: [finance],
+    });
+    await page.route("**/functions/v1/periode-gaji", (r) => r.fulfill({ json: { bulan: "2026-12-01", orang: [], bayar: [] } }));
+    await page.goto("/head-office/transfer-karyawan/?bulan=2026-12&tab=kompensasi");
+    const tabel = page.getByRole("table", { name: "Kompensasi", exact: true });
+    await tabel.getByRole("button", { name: "Aksi " + finance.nomor, exact: true }).click();
+    await page.getByRole("menuitem", { name: "Lihat detail pengajuan", exact: true }).click();
+    await tangkapPopup(page, page.getByRole("dialog", { name: "Kompensasi", exact: true }), "finance-kompensasi");
+  });
+}
