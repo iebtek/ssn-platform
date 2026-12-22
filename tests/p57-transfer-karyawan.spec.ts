@@ -171,7 +171,10 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   const detail = page.getByRole("dialog", { name: "Kompensasi" });
   await expect(detail.getByText("Alasan pengajuan uji", { exact: true })).toBeVisible();
   await expect(detail.getByText(/Kompensasi ·/)).toBeVisible();
-  await expect(detail.getByText("Yang tidak masuk · Staf Uji", { exact: true })).toBeVisible();
+  await expect(detail.getByText("Yang tidak masuk", { exact: true })).toBeVisible();
+  await expect(detail.getByText("Staf Uji", { exact: true })).toBeVisible();
+  await expect(detail.getByText("Penerima", { exact: true })).toBeVisible();
+  await expect(detail.getByText(kompensasi.nama, { exact: true })).toBeVisible();
   await expect(detail.getByText("Penerima · " + kompensasi.nama, { exact: true })).toBeVisible();
   await expect(detail.getByRole("button", { name: "Lihat bukti 1", exact: true })).toBeVisible();
   await gambar(page, "transfer-detail-komp");
