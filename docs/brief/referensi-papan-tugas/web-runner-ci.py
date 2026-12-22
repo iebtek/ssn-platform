@@ -21,6 +21,7 @@ import threading
 import time
 
 import status_model as model_orchestrator
+import pantau_agent
 from pantau_agent import (EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, agen_terdaftar,
                           hasil_bertanya, nama_model, nama_slot_panel)
 
@@ -473,10 +474,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
         if kode:
             status = "stopped"
             sesi = a.get("sesi")
-            if isinstance(sesi, str) and re.fullmatch(r"[a-f\d-]{20,64}", sesi, re.I) and re.search(
-                r"^\s*(?:/\S+/)?codex\s+exec\s+resume\s+[^\n]*?(?<!\S)" + re.escape(sesi) + r"(?=\s|$)",
-                proses, re.M,
-            ):
+            if isinstance(sesi, str) and re.fullmatch(r"[a-f\d-]{20,64}", sesi, re.I) and pantau_agent.berjalan(a, proses):
                 status = "working"
             else:
                 laporan = progres / f"laporan-C{n}.txt"
