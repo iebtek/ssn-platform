@@ -39,7 +39,9 @@ Pada empat skenario berlabel, pencatatan kamera menghasilkan urutan `loadedmetad
 
 Tidak ada event `pause` pada empat potongan log tersebut. Spec P46 lengkap lulus 36/36 pada Chromium 360, Chromium 1280, dan WebKit 360. Kasus yang memuat selfie kedua luring lulus 10/10 pengulangan WebKit.
 
-Gejala `Potret` tetap nonaktif tidak muncul pada tiruan kamera saat diagnosis. Bukti ini belum membuktikan penyebab di perangkat nyata atau pada kamera asli WebKit. Karena gejala tidak bisa dimunculkan dan tidak ada bukti cacat di tes, tidak ada perbaikan perilaku yang dibuat.
+Pencatatan sekarang juga berjalan ketika asersi tombol `Potret` aktif gagal. Galat dari pencatatan ditangkap sebagai catatan diagnosis dan galat asersi asli dilempar ulang, sehingga kegagalan diagnosis tidak menutupi gejala kamera.
+
+Gejala `Potret` tetap nonaktif belum muncul pada tiruan kamera saat diagnosis awal. Bukti ini belum membuktikan penyebab di perangkat nyata atau pada kamera asli WebKit.
 
 ## Sisa untuk PM
 
@@ -52,3 +54,9 @@ Gejala `Potret` tetap nonaktif tidak muncul pada tiruan kamera saat diagnosis. B
 Job browser P88/P46 lulus. Job `check` gagal pada langkah P58 sebelum tes berjalan penuh karena Docker runner terkena `toomanyrequests: Data limit exceeded` saat menarik image `public.ecr.aws/supabase/edge-runtime:v1.79.5`.
 
 Empat variasi `tests/p88-penjadwal-slip.mjs` dijalankan ulang di Supabase lokal jalur 2 dan semuanya lulus. Tidak ada perubahan kode atau workflow yang aman dan relevan untuk dibuat dari kegagalan registry eksternal ini.
+
+## Perbaikan tinjauan Orchestrator
+
+`selfie` sekarang merekam kamera sebelum memeriksa tombol `Potret`. Saat asersi `toBeEnabled` gagal, `diagnosisKameraAman` dijalankan lalu galat asersi asli dilempar ulang. Jika pencatatan diagnosis sendiri gagal, error itu hanya dicatat dan tidak menggantikan galat asli.
+
+Eksperimen sementara memaksa atribut `disabled` pada tombol Potret di WebKit. Eksperimen menghasilkan log P131-P46 dengan `loadedmetadata`, `playing`, `readyState: 4`, dan track `live`, lalu tetap gagal pada asersi `toBeEnabled` dengan nilai diterima `disabled`. Baris pemaksa sudah dihapus sebelum commit.

@@ -137,6 +137,14 @@ async function diagnosisKamera(page: Page, label: string) {
   console.log(JSON.stringify({ diagnosis: "P131-P46", ...hasil }));
 }
 
+async function diagnosisKameraAman(page: Page, label: string) {
+  try {
+    await diagnosisKamera(page, label);
+  } catch (error) {
+    console.log(JSON.stringify({ diagnosis: "P131-P46-gagal-merekam", pesan: String(error) }));
+  }
+}
+
 async function bukti(page: Page, info: TestInfo, layar: string, tinjauan = false) {
   const lebar = page.viewportSize()!.width;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
@@ -149,8 +157,13 @@ async function bukti(page: Page, info: TestInfo, layar: string, tinjauan = false
 async function selfie(page: Page, info: TestInfo, catat = false, diagnosis = "") {
   const kamera = page.getByRole("dialog");
   const potret = kamera.getByRole("button", { name: "Potret" });
-  await expect(potret).toBeEnabled();
-  if (diagnosis) await diagnosisKamera(page, diagnosis);
+  try {
+    await expect(potret).toBeEnabled();
+  } catch (error) {
+    await diagnosisKameraAman(page, diagnosis || "Potret gagal aktif");
+    throw error;
+  }
+  if (diagnosis) await diagnosisKameraAman(page, diagnosis);
   if (catat) {
     await expect.poll(() => kamera.locator("video").evaluate((video) => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
     await bukti(page, info, "absen-kamera");
