@@ -1,25 +1,21 @@
 # STATUS — SSN Platform
 
 > Berkas ini hanya **kondisi sekarang** (maks ±60 baris). Riwayat lengkap s.d. 9 Des ada di [arsip](status-arsip/STATUS-sd-2026-12-09.md). Aturan menulis: entri baru ganti yang lama di bagian yang sama; yang sudah selesai pindah ke arsip bulan berjalan (`status-arsip/2026-12.md`), bukan ditumpuk di atas.
-Terakhir diperbarui: 22 Des 2026 WIB. Mode malam OFF. Production belum dirilis.
+Terakhir diperbarui: 23 Des 2026 WIB. Mode malam OFF. Production belum dirilis.
 
 ## Kondisi sekarang
-- **P127 (BUG-70…76) dan P128 lulus uji Owner di Staging 22 Des**, dengan satu pengecualian: BUG-77. P128 di `5e954639` (CI main #50782358584, migrasi #50782358375 dan build Staging hijau). Production belum dirilis.
-- **BUG-77** `LOCK` 22 Des · [Popup detail pengajuan](brief/bug/BUG-77-popup-pengajuan-saya-belum-rapi.md), mockup disetujui, dikerjakan C#1.
-- **OUTLET-O1** `LOCK` 22 Des, khusus PRD dan mockup. PRD disetujui Owner 22 Des, mockup sedang dibuat di cabang draf (tidak digabung). Development butuh mockup disetujui dan Lock per irisan.
-- **P130** disetujui Owner 22 Des · [Ponytail per agent](brief/P130-ponytail-per-agent.md), C#6. Bawaan mati, uji di satu agent setelah dipasang.
+- **P127 (BUG-70…76), P128 dan BUG-77 lulus uji Owner di Staging 22 Des.** BUG-77 di `f21bae97`: CI main #51098786995 hijau pada percobaan ke-4, migrasi #51098787017 dan build Staging hijau. iPhone asli belum diuji. Production belum dirilis.
+- **OUTLET-O1** `LOCK` 22 Des, khusus PRD dan mockup. PRD disetujui Owner 22 Des. Mockup 11 layar (revisi 5) menunggu review Owner di cabang draf (tidak digabung); tiga cacat tampilan HP diperbaiki bersama catatan Owner. Development butuh mockup disetujui dan Lock per irisan.
+- **P130** Ponytail per agent digabung `1406cd21` dan terpasang di alat Orchestrator (CI main #51059033869 hijau). OK teknis, bukan Passed Owner. Bawaan mati; uji hemat token di satu agent belum dijalankan.
+- **P131** · [Dua tes kambuhan P88 dan P46](brief/P131-stabilisasi-ci-p88-p46.md), tugas teknis, belum dijalankan.
 - **Digabung ke `main` 18 Des (CI cabang hijau; belum ada catatan Passed Owner):** P119 Pembayaran karyawan (`24837b39`, #50169826612); P121 Pengambilan barang dan Surat Jalan 80 mm (`e606dc9c`, #50167450139); P125 batas waktu job Chromium 24→40 menit (`5ce4971b`, #50182288370); P120 Pembayaran Supplier dan Pengaturan Wallet (`4dee7b56`, #50192035454, perbaikan loader `3c9ddea3`); P122 Kompensasi dan Data diri sensitif (`6a01b812`, #50209855449); P124 Beranda Head Office (`b0e26075`, #50201754702); P123 Segmen terpilih hitam (`2550aa2d`, #50233188876); P127 paket revisi UI dan HRD BUG-70…76 (`8aee4471`, CI cabang #50268713076, CI main #50273454857 dan migrasi #50273454885 hijau).
 - **Menunggu uji Owner di Staging:** P119–P124. Keputusan Owner 18 Des: Kompensasi pribadi wajib Tampil di Web aktif; duplikat milik orang lain ditolak tanpa nomor pengajuan.
-- **P126 dan P129** selesai teknis: P126 `df854440`, P129 `4090f1a6` (CI cabang #50492381325). CI main #50782358584, migrasi dan build Staging hijau pada `5e954639`. Bukan Passed Owner.
 - **Audit G1–G4 selesai teknis** (P118 `a4501505`, hanya dokumentasi). Laporan awal [Markdown](audit-g1-g4-2026-12-17.md) dan [PDF](audit-g1-g4-2026-12-17.pdf); laporan akhir before-after menunggu keputusan Owner. Tindak lanjut M1–M9 tidak dijalankan tanpa brief dan Lock baru (Owner 17 Des: fokus pengembangan sistem).
 - **CMD-01** · LOCK fase 3–4 · 21 skill global dan 8 panduan lokal terpasang. Teks awal 23.066 → 8.834 token pembanding (−61,7%); validasi perilaku sebagian. Bukti `../alat-pm/CMD-01-validasi-lokal.md`, cadangan privat di sebelahnya.
-- **P108 · Audit pasca-P106** · Digabung `3a8a610f`, review, 41/41 tes tambahan, TS ketat dan CI cabang #49812909331 hijau. Logo 1280 terverifikasi setelah gabung. Dua skenario stok tetap dilewati. CI main #49818575424, migrasi #49818575389 dan build Staging hijau.
-- **P106** · Owner menyatakan lulus seluruhnya di Staging 16 Des: Freelance Owner dan draf Komponen Gaji. `bbb6c211`, CI main #49800902089, migrasi #49800902146 dan build Staging hijau. BUG-68/69 ikut lulus. Production belum dirilis.
 - **Cadangan 16 Des**: `CADANGAN_RUNNER=github`, manual Staging #49769871343 sukses. Jadwal berikutnya, uji pulih, dan cadangan Prod belum terbukti. Prod tetap nonaktif.
 - **Lulus uji Owner di Staging 16 Des:** P97, P98, P99, P101, P102, P103, P104, P105, P106 (BUG-68 dan BUG-69).
 - **Menurut panel masih menunggu uji Owner:** P46, P48, P49, P51, P52, P54–P57, P59, P76, P86, P89, P94, BUG-11. Belum dicek mana yang sudah tercakup tugas yang lulus.
 - **Lulus uji Owner di Staging menurut panel:** P84, P87, P88, P90 dan P91. Izin pengisian data contoh P87 dan P90 sudah terpakai.
-- **P92** (`7380e626`) sudah di `main`, bersama P94 (`9ca087b0`), P95 (`b45c7982`) dan P96 (`2e83d469`). P93 selesai di panel alat.
 - **CMD-02** · Panduan `malam.md` lintas model dan `/night-mode` diperbarui. Penulisan skill terpisah `/night-plan` ditolak, belum terpasang. Status aktual hanya di alat Orchestrator privat.
 - **P89** · BUG-45…51, Alur 1 dan 2 Putaran 1. Gabung `40285b30` di Staging (CI main #49313190498 hijau), menunggu uji Owner. Angka peringatan mengikuti Rekap absen. Sampaikan beda Beranda di DEV-P89 sebelum uji.
 - **P86 digabung ke main** · BUG-31…37. Izin lintas Outlet diperbaiki `ab196c98` (5 kegagalan awal, 3.404 tes SQL lokal lulus). CI #49149549030, main sebelumnya #49150693159 dan tinjauan Orchestrator serta peninjau cadangan (Codex) lulus. Owner memberi izin eksplisit setelah penolakan. Gabung `a555d17d`, migrasi 08600 lalu 08601, C#2 Siaga. Migrasi Staging #49152041031, CI main #49152040997, dan Workers Builds stag sukses pada gabungan `a555d17d`. Kedua rute HTTP 200 dan penanda P86 sudah tampil. Uji ulang Alur 2 Putaran 1: Owner memberi feedback P86 pada 14 Des 02.37 WIB (#424 Beranda, #425 merah Batalkan rencana), masuk BUG-50/51 di P89. Belum ada konfirmasi lulus seluruh Jadwal.
@@ -52,6 +48,7 @@ Mockup Wallet, M0–M3 dan M4–M6 lokal untuk review visual Owner. 10 Des: bagi
 | Asal | Butir | Status |
 |---|---|---|
 | Gelombang 1 | P109: tes lintas layar pada perubahan sempit (DEV-P109). P112: pastikan Rekap P48 selesai memuat; audit tipe Playwright dan Edge belum lulus (DEV-P112). | Belum ditutup, terpisah dari hasil CI wajib |
+| BUG-77 | `tests/p127-popup.spec.ts:140` mengirim `null` ke parameter `string`; blok info di popup Tolak dan Finance hanya diperiksa tes tangkapan yang dilewati di CI; `docs/modul/ui/QA-BUG-77.md` baris 11, 40, 51 tidak cocok; satu istilah "PM" tersisa di Hub baris 33. | Kecil, ikut tugas berikutnya yang menyentuh berkas itu |
 | DEV-P9m C | 19 butir butuh keputusan, 27 butir butuh DB fase 2 | ikut skema fase 2 |
 | DEV-P11a/c | Angka modal Bumbu Kencur belum terbukti (fixture belum lengkap) | tunggu fixture Owner |
 | DEV-P11h | Persiapan resep impor hari-H (master produk, sub produk, kemasan, tinjau 25 Draf) | daftar hari-H (Owner/Manager) |
