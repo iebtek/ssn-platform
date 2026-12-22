@@ -3,6 +3,11 @@ import { storagePeran } from "./local-auth.mjs";
 
 const JUDUL_INFO = "Informasi pemeriksaan";
 
+async function expectRincian(popup: import("@playwright/test").Locator, nilai: string[]) {
+  await expect(popup.locator("dl dt")).toHaveText(nilai.filter((_, i) => i % 2 === 0));
+  await expect(popup.locator("dl dd")).toHaveText(nilai.filter((_, i) => i % 2 === 1));
+}
+
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
 for (const peran of ["crew", "owner"] as const) {
@@ -29,12 +34,10 @@ for (const peran of ["crew", "owner"] as const) {
     await expect(tutup).toHaveAttribute("data-tutup-popup", "true");
     await expect(tutup).toBeFocused();
     await expect(popup.locator('[data-slot="dialog-footer"]')).toHaveCount(0);
-    await expect(popup.getByText("Pengaju", { exact: true })).toBeVisible();
-    await expect(popup.getByText("Kru Uji", { exact: true })).toBeVisible();
-    await expect(popup.getByText("No. pengajuan", { exact: true })).toBeVisible();
-    await expect(popup.getByText("IZ-20261216-001", { exact: true })).toBeVisible();
-    await expect(popup.getByText("Jenis", { exact: true })).toBeVisible();
-    await expect(popup.getByText("Perizinan · Tidak masuk · Sakit", { exact: true })).toBeVisible();
+    await expectRincian(popup, [
+      "Pengaju", "Kru Uji", "No. pengajuan", "IZ-20261216-001", "Tanggal", "16/12/2026",
+      "Jenis", "Perizinan · Tidak masuk · Sakit",
+    ]);
     await expect(popup.getByText("Alasan pengaju", { exact: true })).toBeVisible();
     await expect(popup.getByText(JUDUL_INFO, { exact: true })).toBeVisible();
     await expect(popup.getByText("Sakit ke-2 bulan ini", { exact: true })).toBeVisible();
@@ -43,7 +46,7 @@ for (const peran of ["crew", "owner"] as const) {
     const letak = (await tutup.boundingBox())!;
     expect(letak.x + letak.width).toBeLessThanOrEqual(batas.x + batas.width);
     expect(letak.y + letak.height).toBeLessThanOrEqual(batas.y + batas.height);
-    if (process.env.P127_GAMBAR && info.project.name.startsWith("chromium")) {
+    if (process.env.P127_GAMBAR && !rpc.hrd_m2_daftar[0].info && info.project.name.startsWith("chromium")) {
       for (const gelap of [false, true]) {
         await page.locator("html").evaluate((el, nilai) => el.classList.toggle("dark", nilai), gelap);
         await popup.screenshot({ path: `${process.env.P127_GAMBAR}/popup-pengajuan-${peran}-${width}-${gelap ? "gelap" : "terang"}.png` });
@@ -66,17 +69,47 @@ test("Popup pengajuan menyusun banding dan kelompok bukti", async ({ page }) => 
     hrd_m2_daftar: [{ id: "banding-uji", nomor: "BD-20261216-001", nama: "Kru Uji",
       jenis: "banding", rincian: "lupa_absen", sebab: null, status: "Disetujui", tanggal: "2026-12-16",
       alasan: "Alasan banding sintetis", info: "Koreksi masuk TF 2", bukti: ["ajuan/bukti-1.png"], nominal: 25000,
-      masuk: "08:00:00", pulang: "17:00:00", nama_absen: "Staf Uji", nama_penerima: "Kru Uji", catatan: "Catatan pemeriksa" }],
+      masuk: "08:00:00", pulang: "17:00:00", nama_absen: "Staf Uji", nama_penerima: "Penerima Uji", catatan: "Catatan keputusan sintetis" }],
   };
   for (const [nama, json] of Object.entries(rpc)) await page.route("**/rpc/" + nama, (r) => r.fulfill({ json }));
   await page.goto("/outlet/pengajuan-saya/");
   const pemicu = page.getByRole("button", { name: "Lihat BD-20261216-001" });
   await pemicu.click();
   const popup = page.getByRole("dialog", { name: "Pengajuan saya", exact: true });
-  const label = ["Pengaju", "No. pengajuan", "Tanggal", "Jenis", "Jam", "Yang tidak masuk", "Penerima", "Nominal"];
-  for (const nilai of label) await expect(popup.getByText(nilai, { exact: true })).toBeVisible();
+  await expectRincian(popup, [
+    "Pengaju", "Kru Uji", "No. pengajuan", "BD-20261216-001", "Tanggal", "16/12/2026",
+    "Jenis", "Banding · Tidak absen / lupa absen", "Jam", "08:00–17:00", "Yang tidak masuk", "Staf Uji",
+    "Penerima", "Penerima Uji", "Nominal", "Rp25.000",
+  ]);
   await expect(popup.getByText("Koreksi masuk TF 2", { exact: true })).toBeVisible();
   await expect(popup.getByText("Catatan pemeriksa", { exact: true })).toBeVisible();
+  await expect(popup.getByText("Catatan keputusan sintetis", { exact: true })).toBeVisible();
   await expect(popup.getByRole("heading", { name: "Bukti", exact: true })).toBeVisible();
   await expect(popup.getByRole("button", { name: "Lihat bukti 1", exact: true })).toBeVisible();
+});
+
+
+test("Popup keputusan mempertahankan isian dan aksi Batal", async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 });
+  const rpc = {
+    hrd_m2_daftar: [{ id: "putusan-uji", nomor: "KP-20261216-001", nama: "Pengaju Uji",
+      jenis: "kompensasi", rincian: "tidak_masuk", sebab: null, status: "Menunggu HRD", tanggal: "2026-12-16",
+      alasan: "Alasan keputusan sintetis", info: null, bukti: [], nominal: 25000, nama_absen: "Staf Uji", nama_penerima: null }],
+    hrd_m2_penerima: [],
+  };
+  for (const [nama, json] of Object.entries(rpc)) await page.route("**/rpc/" + nama, (r) => r.fulfill({ json }));
+  await page.goto("/head-office/verifikasi-pengajuan/");
+  await page.getByRole("searchbox", { name: "Cari nama atau nomor" }).fill("KP-20261216-001");
+  await page.getByRole("button", { name: "Aksi KP-20261216-001" }).click();
+  await page.getByRole("menuitem", { name: "Setujui", exact: true }).click();
+  const popup = page.getByRole("dialog", { name: "Setujui pengajuan", exact: true });
+  await expectRincian(popup, [
+    "Pengaju", "Pengaju Uji", "No. pengajuan", "KP-20261216-001", "Tanggal", "16/12/2026",
+    "Jenis", "Kompensasi · Tidak masuk", "Yang tidak masuk", "Staf Uji", "Nominal", "Rp25.000",
+  ]);
+  await expect(popup.getByRole("textbox", { name: "Catatan (opsional)" })).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Batal", exact: true })).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Setujui", exact: true })).toBeVisible();
+  await popup.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(popup).toBeHidden();
 });

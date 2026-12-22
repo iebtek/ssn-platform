@@ -75,8 +75,11 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
     await kasir.getByRole("menuitem", { name: "Lihat detail pengajuan", exact: true }).click();
     const detail = kasir.getByRole("dialog", { name: "Kompensasi", exact: true });
     await expect(detail.getByText("Pengajuan uji P40 " + kode, { exact: true })).toBeVisible();
-    await expect(detail.getByText("Yang tidak masuk", { exact: true })).toBeVisible();
-    await expect(detail.getByText(staf, { exact: true })).toBeVisible();
+    const rincian = detail.locator("dl");
+    await expect(rincian.locator("dt")).toContainText(["Pengaju", "No. pengajuan", "Tanggal", "Jenis", "Yang tidak masuk", "Nominal"]);
+    await expect(rincian.locator("dd")).toContainText(["Penyelia Contoh", nomor, "Kompensasi · 1 orang tidak masuk", staf]);
+    await expect(rincian.locator("dt").nth(4)).toHaveText("Yang tidak masuk");
+    await expect(rincian.locator("dd").nth(4)).toHaveText(staf);
     await expect(detail.getByRole("button", { name: /^Lihat bukti/ })).toHaveCount(0);
     await detail.getByRole("button", { name: "Tutup", exact: true }).click();
     await menu.click();
