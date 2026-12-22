@@ -1,11 +1,24 @@
+import { execFileSync } from "node:child_process";
 import { expect, test, type Page } from "@playwright/test";
 import type { RekapAbsen } from "../apps/web/app/head-office/rekap-absen/data";
 import { storagePeran } from "./local-auth.mjs";
+import { portJalur } from "../scripts/lokal/port.mjs";
 
 const rekap = "/head-office/rekap-absen/";
 const sebelumTahunBaru = new Date("2026-12-31T16:59:59Z");
 const karyawan = "P88-BULAN";
 const rpcRekap = "/rest/v1/rpc/hrd_p48_rekap";
+
+function statistikRekap() {
+  const jalur = portJalur();
+  if (!jalur.id) return undefined;
+  const hasil = execFileSync("docker", ["exec", "-i", "supabase_db_" + jalur.id, "psql", "-XqAt", "-v", "ON_ERROR_STOP=1", "-U", "postgres"], {
+    input: `select (select count(*) from hrd.karyawan), (select count(*) from hrd.absen_kejadian);`,
+    encoding: "utf8",
+  }).trim();
+  const [jumlahKaryawan, jumlahKejadian] = hasil.split("|").map(Number);
+  return { jumlahKaryawan, jumlahKejadian };
+}
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
 
@@ -93,12 +106,24 @@ test("P88 URL pendek dan panjang menjaga Januari serta batas bulan Rekap", async
     ["2027-01", "Desember 2026", "2026-12-01"],
   ]) {
     await test.step(alamat, async () => {
+      const mulai = performance.now();
       const [respons] = await Promise.all([
         page.waitForResponse((nilai) => new URL(nilai.url()).pathname === rpcRekap),
         page.goto(rekap + "?bulan=" + alamat),
       ]);
+      const durasiMs = Math.round(performance.now() - mulai);
       await expect(pilih).toContainText(label);
       expect(respons.request().postDataJSON()).toEqual({ p_bulan: bulan });
+      if (respons.status() !== 200) {
+        console.log(JSON.stringify({
+          diagnosis: "P131-P88",
+          alamat,
+          status: respons.status(),
+          durasiMs,
+          badan: (await respons.text()).slice(0, 500),
+          statistik: statistikRekap(),
+        }));
+      }
       expect(respons.status()).toBe(200);
       await tungguRekap(page);
     });
