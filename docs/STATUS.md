@@ -4,11 +4,12 @@
 Terakhir diperbarui: 22 Des 2026 WIB. Mode malam OFF. Production belum dirilis.
 
 ## Kondisi sekarang
-- **P128** digabung `5e954639` 21 Des (CI cabang #50695718607, CI main #50782358584, migrasi #50782358375 dan build Staging hijau). Menunggu uji Owner di Staging.
+- **P127 (BUG-70…76) dan P128 lulus uji Owner di Staging 22 Des**, dengan satu pengecualian: BUG-77. P128 di `5e954639` (CI main #50782358584, migrasi #50782358375 dan build Staging hijau). Production belum dirilis.
+- **BUG-77** `LOCK` 22 Des · [Popup detail pengajuan](brief/bug/BUG-77-popup-pengajuan-saya-belum-rapi.md), mockup disetujui, dikerjakan C#1.
 - **OUTLET-O1** `LOCK` 22 Des, khusus PRD dan mockup. PRD disetujui Owner 22 Des, mockup sedang dibuat di cabang draf (tidak digabung). Development butuh mockup disetujui dan Lock per irisan.
 - **P130** disetujui Owner 22 Des · [Ponytail per agent](brief/P130-ponytail-per-agent.md), C#6. Bawaan mati, uji di satu agent setelah dipasang.
 - **Digabung ke `main` 18 Des (CI cabang hijau; belum ada catatan Passed Owner):** P119 Pembayaran karyawan (`24837b39`, #50169826612); P121 Pengambilan barang dan Surat Jalan 80 mm (`e606dc9c`, #50167450139); P125 batas waktu job Chromium 24→40 menit (`5ce4971b`, #50182288370); P120 Pembayaran Supplier dan Pengaturan Wallet (`4dee7b56`, #50192035454, perbaikan loader `3c9ddea3`); P122 Kompensasi dan Data diri sensitif (`6a01b812`, #50209855449); P124 Beranda Head Office (`b0e26075`, #50201754702); P123 Segmen terpilih hitam (`2550aa2d`, #50233188876); P127 paket revisi UI dan HRD BUG-70…76 (`8aee4471`, CI cabang #50268713076, CI main #50273454857 dan migrasi #50273454885 hijau).
-- **Menunggu uji Owner di Staging:** P119–P124 dan P127 (BUG-70…76). Keputusan Owner 18 Des: Kompensasi pribadi wajib Tampil di Web aktif; duplikat milik orang lain ditolak tanpa nomor pengajuan.
+- **Menunggu uji Owner di Staging:** P119–P124. Keputusan Owner 18 Des: Kompensasi pribadi wajib Tampil di Web aktif; duplikat milik orang lain ditolak tanpa nomor pengajuan.
 - **P126 dan P129** selesai teknis: P126 `df854440`, P129 `4090f1a6` (CI cabang #50492381325). CI main #50782358584, migrasi dan build Staging hijau pada `5e954639`. Bukan Passed Owner.
 - **Audit G1–G4 selesai teknis** (P118 `a4501505`, hanya dokumentasi). Laporan awal [Markdown](audit-g1-g4-2026-12-17.md) dan [PDF](audit-g1-g4-2026-12-17.pdf); laporan akhir before-after menunggu keputusan Owner. Tindak lanjut M1–M9 tidak dijalankan tanpa brief dan Lock baru (Owner 17 Des: fokus pengembangan sistem).
 - **CMD-01** · LOCK fase 3–4 · 21 skill global dan 8 panduan lokal terpasang. Teks awal 23.066 → 8.834 token pembanding (−61,7%); validasi perilaku sebagian. Bukti `../alat-pm/CMD-01-validasi-lokal.md`, cadangan privat di sebelahnya.

@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Disetujui · Popup Pengajuan saya</title>
+  <style>
+    :root { color-scheme: light; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#f7f7f8; color:#171719; }
+    * { box-sizing: border-box; }
+    body { margin:0; min-width:320px; background:#f7f7f8; }
+    header { padding:28px clamp(16px,4vw,52px) 20px; background:#fff; border-bottom:1px solid #dedee2; }
+    h1 { margin:0 0 8px; font-size:clamp(20px,3vw,28px); letter-spacing:-.03em; }
+    header p, .meta, figcaption { color:#626269; font-size:13px; line-height:1.5; }
+    main { padding:24px clamp(16px,4vw,52px) 48px; max-width:1500px; margin:auto; }
+    .notice { padding:12px 14px; border:1px solid #d7a900; border-radius:10px; background:#fff8d9; font-size:14px; margin-bottom:20px; }
+    .legend { display:flex; gap:16px; flex-wrap:wrap; margin:0 0 24px; color:#4f4f56; font-size:13px; }
+    .legend span { display:inline-flex; align-items:center; gap:7px; }
+    .dot { width:10px; height:10px; border-radius:999px; display:inline-block; background:#d00b2f; }
+    .dot.gray { background:#777780; }
+    section { margin-top:28px; }
+    h2 { font-size:18px; margin:0 0 12px; letter-spacing:-.02em; }
+    .comparison { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+    figure { margin:0; background:#fff; border:1px solid #dedee2; border-radius:12px; overflow:hidden; box-shadow:0 1px 2px #0000000c; }
+    figure img { display:block; width:100%; height:auto; background:#858585; }
+    figcaption { padding:12px 14px 14px; }
+    figcaption strong { display:block; color:#171719; font-size:14px; margin-bottom:3px; }
+    .area { position:relative; }
+    .marker { display:inline-grid; place-items:center; width:20px; height:20px; border-radius:50%; color:#fff; background:#cf092f; font-size:11px; font-weight:700; vertical-align:middle; margin-right:5px; }
+    .changes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+    .changes article { background:#fff; border:1px solid #dedee2; border-radius:10px; padding:14px; }
+    .changes h3 { margin:0 0 7px; font-size:15px; }
+    .changes p { margin:0; font-size:14px; line-height:1.5; color:#505057; }
+    code { font-size:12px; background:#f0f0f3; padding:2px 4px; border-radius:4px; }
+    @media (max-width: 760px) { header { padding-top:20px; } main { padding-top:16px; } .comparison, .changes { grid-template-columns:1fr; } }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Acuan disetujui · Popup detail “Pengajuan saya”</h1>
+    <p>BUG-77 · Galeri tangkapan dari aplikasi asli, bukan UI tiruan. Sekarang = <code>origin/main</code>; Usulan = worktree draf dengan perubahan lokal saja.</p>
+  </header>
+  <main>
+    <div class="notice"><strong>Status: Disetujui Owner 22 Des 2026 (LOCK BUG-77).</strong> Acuan visual untuk implementasi. Tidak memakai data asli.</div>
+    <div class="legend"><span><i class="dot gray"></i> Sekarang · origin/main</span><span><i class="dot"></i> Usulan · aplikasi asli di worktree draf</span><span>Semua nama, nomor, nominal, dan bukti sintetis.</span></div>
+
+    <section>
+      <h2>Popup hanya-lihat · keadaan utama</h2>
+      <div class="comparison">
+        <figure><img src="bukti/aplikasi-asli/sekarang-kompensasi-menunggu-1280-terang.png" alt="Sekarang kompensasi menunggu HRD di laptop"><figcaption><strong><span class="marker">1</span>Sekarang · Kompensasi menunggu HRD · 1280×720</strong>Label dan nilai masih berupa kalimat berurutan; ruang bawah tidak berisi informasi.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-kompensasi-menunggu-1280-terang.png" alt="Usulan kompensasi menunggu HRD di laptop"><figcaption><strong><span class="marker">1</span>Usulan · Kompensasi menunggu HRD · 1280×720</strong>Status pindah ke kepala; rincian memakai pasangan label-nilai dan alasan dikelompokkan.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-kompensasi-menunggu-360-terang.png" alt="Sekarang kompensasi menunggu HRD di HP"><figcaption><strong><span class="marker">2</span>Sekarang · Kompensasi · 360×800</strong>Struktur isi belum sejajar dan X belum menjadi fokus visual yang konsisten.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-kompensasi-menunggu-360-terang.png" alt="Usulan kompensasi menunggu HRD di HP"><figcaption><strong><span class="marker">2</span>Usulan · Kompensasi · 360×800</strong>Label tetap terbaca di layar sempit; X kanan atas dan status tetap terlihat.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-banding-satu-bukti-360-terang.png" alt="Sekarang banding dengan satu bukti di HP"><figcaption><strong><span class="marker">3</span>Sekarang · Banding satu bukti · 360×800</strong>Alasan dan tombol bukti tampil tanpa kelompok.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-banding-satu-bukti-360-terang.png" alt="Usulan banding dengan satu bukti di HP"><figcaption><strong><span class="marker">3</span>Usulan · Banding satu bukti · 360×800</strong>Alasan berada di kotak muted; bukti berada di kelompok Bukti.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-banding-dua-bukti-1280-terang.png" alt="Sekarang banding dengan dua bukti di laptop"><figcaption><strong><span class="marker">4</span>Sekarang · Banding dua bukti · 1280×720</strong>Dua tombol bukti menggantung di bawah isi.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-banding-dua-bukti-1280-terang.png" alt="Usulan banding dengan dua bukti di laptop"><figcaption><strong><span class="marker">4</span>Usulan · Banding dua bukti · 1280×720</strong>Catatan dan dua bukti terkelompok tanpa ruang kosong berlebih.</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>Keadaan panjang, status, galat, dan pemakai lain</h2>
+      <div class="comparison">
+        <figure><img src="bukti/aplikasi-asli/sekarang-izin-alasan-panjang-360-terang.png" alt="Sekarang izin dengan alasan panjang di HP"><figcaption><strong><span class="marker">5</span>Sekarang · Izin alasan panjang · 360×800</strong>Pembanding dari komponen origin/main.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-izin-alasan-panjang-360-terang.png" alt="Usulan izin dengan alasan panjang di HP"><figcaption><strong><span class="marker">5</span>Usulan · Izin alasan panjang · 360×800</strong>Isi panjang bergulir di area dialog; kepala dan X tetap terlihat.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-izin-alasan-panjang-360-scroll.png" alt="Usulan izin setelah isi dialog digulir di HP"><figcaption><strong><span class="marker">6</span>Usulan · Setelah gulir · 360×800</strong>Bukti gulir pada HP pendek; bagian isi lanjut tanpa memindahkan X.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-sakit-catatan-pemeriksa-1280-gelap.png" alt="Usulan sakit dengan catatan pemeriksa pada tema gelap"><figcaption><strong><span class="marker">7</span>Usulan · Sakit + catatan pemeriksa · tema gelap</strong>Catatan pemeriksa terpisah dari alasan asli.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-galat-buka-bukti-360-terang.png" alt="Usulan galat membuka bukti pada HP"><figcaption><strong><span class="marker">8</span>Usulan · Galat buka bukti · 360×800</strong>Galat tetap memakai <code>PesanInduk</code> aplikasi, bukan pesan buatan baru.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-verifikasi-keputusan-1280-terang.png" alt="Usulan popup keputusan verifikasi pengajuan"><figcaption><strong><span class="marker">9</span>Pemakai lain · Verifikasi pengajuan</strong>Mode keputusan juga ikut dirapikan: Sekarang masih menaruh Jam/Yang tidak masuk/Penerima/Nominal sebagai kalimat lepas di bawah `<dl>`; Usulan menjadikannya pasangan label-nilai di `<dl>` yang sama. Isian keputusan, Batal kiri, dan aksi utama kanan tetap.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-finance-kompensasi-1280-terang.png" alt="Usulan detail kompensasi Finance"><figcaption><strong><span class="marker">10</span>Pemakai lain · Finance Kompensasi</strong>Mode hanya-lihat ikut selaras dari satu perubahan `DetailPengajuan`.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-verifikasi-banding-jam-1280-terang.png" alt="Usulan keputusan Banding dengan Jam di laptop"><figcaption><strong><span class="marker">13</span>Tambahan · Verifikasi Banding + Jam · 1280×720</strong>Mode keputusan juga memakai pasangan label-nilai untuk Jam pada jenis Banding.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-izin-alasan-panjang-360-scroll.png" alt="Sekarang izin setelah isi dialog digulir di HP"><figcaption><strong><span class="marker">6</span>Sekarang · Setelah gulir · 360×800</strong>Pembanding gulir dari origin/main.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-sakit-catatan-pemeriksa-1280-gelap.png" alt="Sekarang sakit dengan catatan pemeriksa pada tema gelap"><figcaption><strong><span class="marker">7</span>Sekarang · Sakit + catatan pemeriksa · tema gelap</strong>Pembanding catatan pada komponen origin/main.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-galat-buka-bukti-360-terang.png" alt="Sekarang galat membuka bukti pada HP"><figcaption><strong><span class="marker">8</span>Sekarang · Galat buka bukti · 360×800</strong>Pembanding galat dari origin/main.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-verifikasi-keputusan-1280-terang.png" alt="Sekarang popup keputusan verifikasi pengajuan"><figcaption><strong><span class="marker">9</span>Sekarang · Verifikasi pengajuan</strong>Pembanding pemakai mode keputusan; rincian Jam/Yang tidak masuk/Penerima/Nominal masih berupa kalimat lepas di bawah `<dl>`.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-finance-kompensasi-1280-terang.png" alt="Sekarang detail kompensasi Finance"><figcaption><strong><span class="marker">10</span>Sekarang · Finance Kompensasi</strong>Pembanding pemakai mode hanya-lihat di Finance.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-disetujui-1280-terang.png" alt="Sekarang pengajuan disetujui di laptop"><figcaption><strong><span class="marker">11</span>Sekarang · Status disetujui · 1280×720</strong>Status tetap diperiksa sebagai keadaan data yang berbeda.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-disetujui-1280-terang.png" alt="Usulan pengajuan disetujui di laptop"><figcaption><strong><span class="marker">11</span>Usulan · Status disetujui · 1280×720</strong>Status di kepala dan isi tetap terstruktur.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/sekarang-ditolak-1280-terang.png" alt="Sekarang izin ditolak di laptop"><figcaption><strong><span class="marker">12</span>Sekarang · Izin ditolak tanpa bukti · 1280×720</strong>Pembanding keadaan ditolak dengan catatan pemeriksa.</figcaption></figure>
+        <figure><img src="bukti/aplikasi-asli/usulan-ditolak-1280-terang.png" alt="Usulan izin ditolak di laptop"><figcaption><strong><span class="marker">12</span>Usulan · Izin ditolak tanpa bukti · 1280×720</strong>Keadaan berbeda dari Banding dua bukti: alasan dan catatan pemeriksa tampil tanpa kelompok Bukti kosong.</figcaption></figure>
+      </div>
+    </section>
+
+    <section>
+      <h2>Ringkasan perubahan bermakna</h2>
+      <div class="changes">
+        <article><h3><span class="marker">1</span>Struktur identitas</h3><p>Pengaju, No. pengajuan, Tanggal, Jenis, serta rincian Jam/Yang tidak masuk/Penerima/Nominal menjadi pasangan label-nilai pada `<dl>` yang sama dengan mode keputusan.</p></article>
+        <article><h3><span class="marker">3</span>Pengelompokan isi</h3><p>Alasan pengaju berada di kotak <code>bg-muted</code>; informasi pemeriksaan dan catatan pemeriksa terpisah; bukti berada di heading “Bukti” dengan tombol yang sudah ada.</p></article>
+        <article><h3><span class="marker">2</span>Dialog dan akses</h3><p>Memakai konstanta <code>wadahKeputusan</code>, <code>kepalaKeputusan</code>, <code>isiKeputusan</code>, dan <code>kakiKeputusan</code> dari komponen bersama. X, fokus awal, Escape, dan fokus kembali tetap dari Dialog aplikasi.</p></article>
+        <article><h3><span class="marker">9</span>Mode keputusan ikut dirapikan</h3><p>Mode `keputusan` kini memakai pasangan label-nilai yang sama untuk rincian Jam/Yang tidak masuk/Penerima/Nominal, sambil tetap merender input penerima, catatan, galat, serta kaki Batal/Setujui atau Batal/Tolak.</p></article>
+      </div>
+    </section>
+  </main>
+</body>
+</html>
