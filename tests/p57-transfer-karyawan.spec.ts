@@ -171,8 +171,15 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   const detail = page.getByRole("dialog", { name: "Kompensasi" });
   await expect(detail.getByText("Alasan pengajuan uji", { exact: true })).toBeVisible();
   await expect(detail.getByText(/Kompensasi ·/)).toBeVisible();
-  await expect(detail.getByText("Yang tidak masuk · Staf Uji", { exact: true })).toBeVisible();
-  await expect(detail.getByText("Penerima · " + kompensasi.nama, { exact: true })).toBeVisible();
+  await expect(detail.getByText("Yang tidak masuk", { exact: true })).toBeVisible();
+  await expect(detail.getByText("Staf Uji", { exact: true })).toBeVisible();
+  const rincian = detail.locator("dl");
+  await expect(rincian.locator("dt")).toHaveText(["Pengaju", "No. pengajuan", "Tanggal", "Jenis", "Yang tidak masuk", "Penerima", "Nominal"]);
+  await expect(rincian.locator("dd")).toHaveText([kompensasi.nama, kompensasi.nomor, "04/02/2025", "Kompensasi · 1 orang tidak masuk", "Staf Uji", kompensasi.nama, "Rp40.000"]);
+  await expect(rincian.locator("dt").nth(4)).toHaveText("Yang tidak masuk");
+  await expect(rincian.locator("dd").nth(4)).toHaveText("Staf Uji");
+  await expect(rincian.locator("dt").nth(5)).toHaveText("Penerima");
+  await expect(rincian.locator("dd").nth(5)).toHaveText(kompensasi.nama);
   await expect(detail.getByRole("button", { name: "Lihat bukti 1", exact: true })).toBeVisible();
   await gambar(page, "transfer-detail-komp");
   await detail.getByRole("button", { name: "Tutup", exact: true }).click();

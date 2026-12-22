@@ -21,6 +21,7 @@ import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "..
 import { bucketPengajuan, daftarPengajuan, daftarPengajuanSendiri, labelJenisPengajuan, namaRincian, rpcPengajuan, statusPengajuan, type Pengajuan } from "./data";
 
 const bulanWIB = new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: "Asia/Jakarta" });
+export const judulInfoPengajuan = "Informasi pengajuan";
 
 export function StatusPengajuan({ nilai }: { nilai: Pengajuan["status"] }) {
   const varian = { "Menunggu HRD": "Menunggu HRD", Disetujui: "Selesai", Ditolak: "Void", Ditransfer: "Selesai" } as const;
@@ -54,39 +55,51 @@ export function DetailPengajuan({ ajuan, tutup, judul, children, kaki, keputusan
         event.preventDefault();
         fokusKembali.focus();
       } : undefined}
-      className={keputusan
-        ? wadahKeputusan
-        : "max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden"}>
-      <DialogHeader className={keputusan ? kepalaKeputusan : "border-b pb-4 text-left"}>
+      className={wadahKeputusan}>
+      <DialogHeader className={kepalaKeputusan}>
         <DialogTitle>{judul}</DialogTitle>
-        {keputusan && <StatusPengajuan nilai={ajuan.status} />}
-        <DialogDescription className={keputusan ? "sr-only" : undefined}>{identitas}</DialogDescription>
+        <StatusPengajuan nilai={ajuan.status} />
+        <DialogDescription className="sr-only">{identitas}</DialogDescription>
       </DialogHeader>
-      <div className={keputusan ? isiKeputusan : "min-w-0 space-y-3 overflow-y-auto"}>
-        {keputusan ? <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+      <div className={isiKeputusan}>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
           <dt className="text-muted-foreground">Pengaju</dt><dd className="wrap-anywhere font-semibold">{formatNamaOrang(ajuan.nama)}</dd>
           <dt className="text-muted-foreground">No. pengajuan</dt><dd className="wrap-anywhere">{ajuan.nomor}</dd>
           <dt className="text-muted-foreground">Tanggal</dt><dd>{formatTanggal(ajuan.tanggal)}</dd>
           <dt className="text-muted-foreground">Jenis</dt><dd className="wrap-anywhere">{jenis}</dd>
-        </dl> : <><StatusPengajuan nilai={ajuan.status} /><p>{jenis}</p></>}
-        {ajuan.masuk && ajuan.pulang && <p>{ajuan.masuk.slice(0, 5)}–{ajuan.pulang.slice(0, 5)}</p>}
-        {ajuan.nama_absen && <p>Yang tidak masuk · {formatNamaOrang(ajuan.nama_absen)}</p>}
-        {ajuan.nama_penerima && <p>Penerima · {formatNamaOrang(ajuan.nama_penerima)}</p>}
-        {ajuan.nominal !== null && <p>Nominal · {formatRupiah(ajuan.nominal)}</p>}
-        {keputusan ? <div className="rounded-lg bg-muted p-3">
+          {ajuan.masuk && ajuan.pulang && <><dt className="text-muted-foreground">Jam</dt><dd>{ajuan.masuk.slice(0, 5)}–{ajuan.pulang.slice(0, 5)}</dd></>}
+          {ajuan.nama_absen && <><dt className="text-muted-foreground">Yang tidak masuk</dt><dd className="wrap-anywhere">{formatNamaOrang(ajuan.nama_absen)}</dd></>}
+          {ajuan.nama_penerima && <><dt className="text-muted-foreground">Penerima</dt><dd className="wrap-anywhere">{formatNamaOrang(ajuan.nama_penerima)}</dd></>}
+          {ajuan.nominal !== null && <><dt className="text-muted-foreground">Nominal</dt><dd>{formatRupiah(ajuan.nominal)}</dd></>}
+        </dl>
+        <div className="rounded-lg bg-muted p-3">
           <p className="font-semibold">Alasan pengaju</p>
           <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{ajuan.alasan}</p>
-        </div> : <p className="whitespace-pre-wrap break-words">{ajuan.alasan}</p>}
-        {ajuan.info && <p>{ajuan.info}</p>}
+        </div>
+        {ajuan.info && <div className="rounded-lg border p-3">
+          <p className="font-semibold">{judulInfoPengajuan}</p>
+          <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{ajuan.info}</p>
+        </div>}
         {ajuan.wallet_galat && <PesanInduk gagal>{ajuan.wallet_galat}</PesanInduk>}
-        {ajuan.catatan && <p className="whitespace-pre-wrap break-words">Catatan · {ajuan.catatan}</p>}
-        {bukti.map((berkas, i) => <Button variant="outline" key={berkas} onClick={() => void lihatBukti(berkas)}>
+        {ajuan.catatan && (keputusan ? <p className="whitespace-pre-wrap break-words">Catatan · {ajuan.catatan}</p> : <div className="rounded-lg border p-3">
+          <p className="font-semibold">Catatan pemeriksa</p>
+          <p className="mt-1 wrap-anywhere whitespace-pre-wrap">{ajuan.catatan}</p>
+        </div>)}
+        {!keputusan && bukti.length > 0 && <section aria-labelledby="kelompok-bukti" className="space-y-2">
+          <h3 id="kelompok-bukti" className="font-semibold">Bukti</h3>
+          <div className="flex flex-wrap gap-2">
+            {bukti.map((berkas, i) => <Button variant="outline" key={berkas} onClick={() => void lihatBukti(berkas)}>
+              {berkas === ajuan.bukti_tf ? "Lihat bukti transfer" : "Lihat bukti " + (i + 1)}
+            </Button>)}
+          </div>
+        </section>}
+        {keputusan && bukti.map((berkas, i) => <Button variant="outline" key={berkas} onClick={() => void lihatBukti(berkas)}>
           {berkas === ajuan.bukti_tf ? "Lihat bukti transfer" : "Lihat bukti " + (i + 1)}
         </Button>)}
         {galatBukti && <PesanInduk gagal>{galatBukti}</PesanInduk>}
         {children}
       </div>
-      {kaki && <DialogFooter className={keputusan ? kakiKeputusan : "border-t pt-4"}>{kaki}</DialogFooter>}
+      {kaki && <DialogFooter className={kakiKeputusan}>{kaki}</DialogFooter>}
     </DialogContent>
   </Dialog>;
 }
