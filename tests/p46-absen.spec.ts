@@ -63,6 +63,19 @@ async function fixture(teman = 0, pulangCepat = false, peran: "crew" | "owner" =
 
 async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gpsLuar = false, gpsGagalAwal = 0 } = {}) {
   await page.addInitScript(({ tolakKamera, gpsGagal, gpsLuar, gpsGagalAwal }) => {
+    const kameraLog: { event: string; readyState: number; tracks: string[] }[] = [];
+    Object.defineProperty(window, "__p46KameraLog", { value: kameraLog, configurable: true });
+    for (const event of ["loadedmetadata", "playing", "pause"]) {
+      document.addEventListener(event, (kejadian) => {
+        const video = kejadian.target instanceof HTMLVideoElement ? kejadian.target : undefined;
+        const aliran = video?.srcObject instanceof MediaStream ? video.srcObject : undefined;
+        kameraLog.push({
+          event,
+          readyState: video?.readyState ?? -1,
+          tracks: aliran?.getTracks().map((track) => track.readyState) ?? [],
+        });
+      }, true);
+    }
     Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
       async getUserMedia() {
         if (tolakKamera && !sessionStorage.getItem("p46-kamera-uji")) {
@@ -104,6 +117,26 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
   }, { tolakKamera, gpsGagal, gpsLuar, gpsGagalAwal });
 }
 
+async function diagnosisKamera(page: Page, label: string) {
+  const hasil = await page.evaluate((nama) => {
+    const video = document.querySelector('[role="dialog"] video') as HTMLVideoElement | null;
+    const aliran = video?.srcObject instanceof MediaStream ? video.srcObject : undefined;
+    const kameraLog = (window as Window & {
+      __p46KameraLog?: { event: string; readyState: number; tracks: string[] }[];
+    }).__p46KameraLog ?? [];
+    return {
+      label: nama,
+      daring: navigator.onLine,
+      events: kameraLog.splice(0),
+      readyState: video?.readyState ?? -1,
+      paused: video?.paused ?? true,
+      currentTime: video?.currentTime ?? 0,
+      tracks: aliran?.getTracks().map((track) => track.readyState) ?? [],
+    };
+  }, label);
+  console.log(JSON.stringify({ diagnosis: "P131-P46", ...hasil }));
+}
+
 async function bukti(page: Page, info: TestInfo, layar: string, tinjauan = false) {
   const lebar = page.viewportSize()!.width;
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
@@ -113,10 +146,11 @@ async function bukti(page: Page, info: TestInfo, layar: string, tinjauan = false
   await page.screenshot({ path: folder + "/" + layar + "-" + lebar + ".png", animations: "disabled" });
 }
 
-async function selfie(page: Page, info: TestInfo, catat = false) {
+async function selfie(page: Page, info: TestInfo, catat = false, diagnosis = "") {
   const kamera = page.getByRole("dialog");
   const potret = kamera.getByRole("button", { name: "Potret" });
   await expect(potret).toBeEnabled();
+  if (diagnosis) await diagnosisKamera(page, diagnosis);
   if (catat) {
     await expect.poll(() => kamera.locator("video").evaluate((video) => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
     await bukti(page, info, "absen-kamera");
@@ -153,7 +187,7 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
     await expect(page.getByRole("heading", { name: "Izinkan kamera" })).toBeVisible();
     await bukti(page, info, "absen-izin");
     await page.getByRole("button", { name: "Coba lagi" }).click();
-    await selfie(page, info, true);
+    await selfie(page, info, true, "selfie pertama daring");
     await ukurBilah(page.locator("[data-bilah-aksi]").filter({
       has: page.getByRole("button", { name: "Kirim", exact: true }),
     }));
@@ -186,7 +220,7 @@ test("P46 · masuk, izin kamera, pengumuman wajib, pulang dan durasi", async ({ 
     await expect(page.getByText(/konfirmasi tercatat/)).toBeVisible();
     await page.goto(alamat);
     await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
-    await selfie(page, info);
+    await selfie(page, info, false, "selfie kedua daring");
     await expect(page.getByRole("heading", { name: "Pulang cepat", exact: true })).toHaveCount(0);
     await bukti(page, info, "pulang1");
     await page.getByRole("button", { name: "Kirim", exact: true }).click();
@@ -401,12 +435,12 @@ test("P46 · penolakan unggah satu foto tidak menahan kiriman berikutnya", async
     await expect(masuk).toBeEnabled();
     await context.setOffline(true);
     await masuk.click();
-    await selfie(page, info);
+    await selfie(page, info, false, "selfie pertama luring");
     await page.getByRole("button", { name: "Kirim", exact: true }).click();
     await expect(page.getByText("Masuk tertunda", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Absenkan teman" }).click();
     await page.getByRole("button", { name: "Absen masuk Teman Uji 01" }).click();
-    await selfie(page, info);
+    await selfie(page, info, false, "selfie kedua luring");
     await page.getByLabel("Alasan absenkan teman").fill("Kamera teman rusak");
     await page.getByRole("button", { name: "Kirim absen" }).click();
     await expect(page.getByRole("heading", { name: "Absen", exact: true })).toBeVisible();
