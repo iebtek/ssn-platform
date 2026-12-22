@@ -256,10 +256,11 @@ def label_model_agen(a):
     return f"{label}·{tingkat}"
 
 
-def buat_sesi(a, effort, model=MODEL_AGEN):
+def buat_sesi(a, effort, model=MODEL_AGEN, ponytail=False):
+    profil = ("-p", "ponytail") if ponytail else ()
     try:
         hasil = subprocess.run(
-            ["codex", "exec", "--json", "--sandbox", "read-only", *argumen_model_agen(effort, model),
+            ["codex", "exec", *profil, "--json", "--sandbox", "read-only", *argumen_model_agen(effort, model),
              "Jangan bekerja atau memakai alat. Jawab hanya: siap."],
             cwd=worktree(a), stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=120,
         )
@@ -307,7 +308,7 @@ def cek_penugasan(args):
         raise RuntimeError("Isi cabang codex/*, judul tugas, dan nama chat.")
 
 
-def ambil_terkunci(args, effort=EFFORT_LAMA, model=MODEL_AGEN):
+def ambil_terkunci(args, effort=EFFORT_LAMA, model=MODEL_AGEN, ponytail=False):
     data = daftar()
     a = cari(data, args.agent)
     daftar_proses = proses()
@@ -319,7 +320,7 @@ def ambil_terkunci(args, effort=EFFORT_LAMA, model=MODEL_AGEN):
     if sesi and berjalan(dict(a, sesi=sesi), daftar_proses):
         raise RuntimeError(f"Sesi {args.cabang} masih berjalan.")
     if not sesi:
-        sesi = buat_sesi(a, effort, model)
+        sesi = buat_sesi(a, effort, model, ponytail)
     peta[args.cabang] = sesi
     a.update(brief=args.brief, judul=args.judul, cabang=args.cabang, chat=args.chat,
              awal=awal, mulai=time.time(), sesi=sesi, sesi_cabang=peta, effort=effort, model=model,
@@ -435,8 +436,9 @@ def mulai_resume(a, prompt, *, ci=False):
     pemisah = () if ci else ("--",)
     with kunci_sesi(a) as kunci_anak, berkas_agen(a, "log-", "txt").open("w") as log:
         # Anak mewarisi kunci sampai keluar, termasuk saat pemantau mati.
+        profil = ("-p", "ponytail") if a.get("ponytail") is True else ()
         return subprocess.Popen(
-            ["codex", "exec", "resume", *argumen_model_agen(effort_agen(a), model_agen(a)), "-o", str(laporan),
+            ["codex", "exec", *profil, "resume", *argumen_model_agen(effort_agen(a), model_agen(a)), "-o", str(laporan),
              *pemisah, a["sesi"], prompt],
             cwd=worktree(a), stdin=subprocess.DEVNULL, stdout=log, stderr=subprocess.STDOUT,
             pass_fds=(kunci_anak.fileno(),), start_new_session=ci,
@@ -501,7 +503,7 @@ def siapkan_tugas(args):
         if jalankan("git", "rev-parse", "origin/main", cwd=jalur) != commit:
             raise RuntimeError("Cabang main di origin berubah saat persiapan. Ulangi perintah.")
         jalankan("git", "switch", "--no-track", "-c", args.cabang, commit, cwd=jalur)
-        a = ambil_terkunci(args, args.effort, args.model)
+        a = ambil_terkunci(args, args.effort, args.model, bool(args.ponytail))
         perubahan = None
         try:
             perubahan = bersihkan_antrian(args.kode)
@@ -1395,12 +1397,24 @@ def main():
     p.add_argument("--effort", choices=PILIHAN_EFFORT, default=EFFORT_BARU,
                    help="Tingkat berpikir untuk tugas baru (bawaan: medium).")
     p.add_argument("--model", type=opsi_model, default=MODEL_AGEN, help="Model untuk tugas baru (bawaan: %(default)s).")
+    ponytail = p.add_mutually_exclusive_group()
+    ponytail.add_argument("--ponytail", dest="ponytail", action="store_true",
+                          help="Aktifkan profil Ponytail untuk tugas ini.")
+    ponytail.add_argument("--tanpa-ponytail", dest="ponytail", action="store_false",
+                          help="Pastikan profil Ponytail mati untuk tugas ini.")
+    p.set_defaults(ponytail=False)
     p = sub.add_parser("lanjut-tugas")
     p.add_argument("agent", type=nama_agen)
     p.add_argument("pesan")
     p.add_argument("--effort", choices=PILIHAN_EFFORT,
                    help="Tingkat berpikir untuk lanjutan (bawaan: effort tercatat, atau high untuk sesi lama).")
     p.add_argument("--model", type=opsi_model, help="Model untuk lanjutan (bawaan: model tercatat atau gpt-6.2-sol untuk sesi lama).")
+    ponytail = p.add_mutually_exclusive_group()
+    ponytail.add_argument("--ponytail", dest="ponytail", action="store_true",
+                          help="Aktifkan profil Ponytail untuk giliran ini.")
+    ponytail.add_argument("--tanpa-ponytail", dest="ponytail", action="store_false",
+                          help="Matikan profil Ponytail untuk giliran ini.")
+    p.set_defaults(ponytail=None)
     p = sub.add_parser("antrean-pesan", help="Lihat, kirim ulang, atau buang pesan berdasarkan ID.")
     tindakan = p.add_subparsers(dest="tindakan", required=True)
     for nama in ("lihat", "kirim-ulang", "buang"):
