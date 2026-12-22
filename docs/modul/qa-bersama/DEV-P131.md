@@ -46,3 +46,9 @@ Gejala `Potret` tetap nonaktif tidak muncul pada tiruan kamera saat diagnosis. B
 - P88 menunggu perbaikan kinerja RPC/SQL oleh tugas aplikasi atau SQL yang terpisah. Jangan mengubah tes untuk menerima HTTP 500.
 - P46 belum memiliki penyebab yang terbukti pada tiruan kamera. Uji kamera nyata di perangkat tidak dilakukan dari lingkungan ini.
 - CI cabang penuh tiga kali berurutan dan CI `main` belum dijalankan oleh Codex.
+
+## Tindak lanjut CI 51130646049
+
+Job browser P88/P46 lulus. Job `check` gagal pada langkah P58 sebelum tes berjalan penuh karena Docker runner terkena `toomanyrequests: Data limit exceeded` saat menarik image `public.ecr.aws/supabase/edge-runtime:v1.79.5`.
+
+Empat variasi `tests/p88-penjadwal-slip.mjs` dijalankan ulang di Supabase lokal jalur 2 dan semuanya lulus. Tidak ada perubahan kode atau workflow yang aman dan relevan untuk dibuat dari kegagalan registry eksternal ini.
