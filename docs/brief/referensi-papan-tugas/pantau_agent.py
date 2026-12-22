@@ -276,7 +276,7 @@ def label_model_agen(a):
     tingkat = effort[0].upper() if effort in PILIHAN_EFFORT else "?"
     model = a.get("model") or MODEL_AGEN
     label = nama_model(model if isinstance(model, str) else MODEL_AGEN, singkat=True)
-    return f"{label}·{tingkat}"
+    return f"{label}·{tingkat}" + ("·PT" if ponytail_agen(a) else "")
 
 
 def buat_sesi(a, effort, model=MODEL_AGEN, ponytail=False):
