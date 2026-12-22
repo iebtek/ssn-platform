@@ -360,7 +360,9 @@ def model_agent(a):
     label = nama_model(teks(a.get("model"), MODEL_AGEN))
     effort = a.get("effort")
     if effort in PILIHAN_EFFORT or not effort:
-        return f"{label} · {(effort or EFFORT_LAMA).capitalize()}" + (" · PT" if a.get("ponytail") is True else "")
+        ponytail = pantau_agent.label_ponytail(a)
+        suffix = ponytail.replace("·PT", " · PT") if ponytail else ""
+        return f"{label} · {(effort or EFFORT_LAMA).capitalize()}" + suffix
     return label
 
 

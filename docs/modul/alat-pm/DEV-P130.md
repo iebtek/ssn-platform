@@ -6,12 +6,13 @@
 - Profil baru dibentuk sebagai `codex exec -p ponytail ...`. Tanpa opsi, argumen lama tetap sama.
 - Pengenalan proses dipusatkan di `berjalan()` dan panel web memakainya, sehingga proses lama serta proses dengan `-p ponytail` terbaca. Sesi lain tetap tidak cocok.
 - Catatan agent menyimpan `ponytail: true`. Opsi mati menghapus kunci. Lanjutan, antrean, penerusan CI merah, dan pelepasan agent mempertahankan atau menghapus pilihan sesuai alur.
-- Label terminal menjadi `6.2sol·M·PT`, sedangkan panel web menjadi `GPT 6.2 Sol · Medium · PT` saat aktif.
-- Tes baru ada di `docs/brief/referensi-papan-tugas/tes_p130.py`.
+- Label terminal menjadi `6.2sol·M·PT`, sedangkan panel web menjadi `GPT 6.2 Sol · Medium · PT` saat aktif. Nilai Ponytail rusak tetap terlihat sebagai `·PT?` tanpa menjatuhkan panel.
+- Validasi nilai rusak tetap keras pada peluncuran, lanjutan, antrean, dan penerusan CI. Pelepasan agent menghapus catatannya.
+- Tes baru ada di `docs/brief/referensi-papan-tugas/tes_p130.py` dan mencakup argumen Codex serta isi `agents.json` untuk tugas baru, lanjutan, antrean, dan CI merah.
 
 ## Pemasangan setelah gabung
 
-Orchestrator menyalin empat berkas hasil ke alat PM yang terpasang setelah review dan gabung.
+Orchestrator menyalin tiga berkas hasil ke alat PM yang terpasang setelah review dan gabung.
 
 ```bash
 sumber="docs/brief/referensi-papan-tugas"
@@ -33,4 +34,4 @@ Bukti pemasangan adalah tiga perintah `cmp` berhasil, `bash -n` untuk skrip, tes
 - `5fe5e9b8` Butir 2
 - `c9789223` Butir 3
 - `7dc75542` Butir 4
-- `92691fe3` Butir 5
+- `9a108ae0` Butir 5

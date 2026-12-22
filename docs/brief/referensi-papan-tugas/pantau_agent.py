@@ -235,9 +235,19 @@ def ponytail_agen(a):
     raise RuntimeError(f"Ponytail untuk {a['agent']} harus bernilai true atau dihapus.")
 
 
+def label_ponytail(a):
+    """Buat akhiran label tanpa menjatuhkan pemantauan karena data rusak."""
+    nilai = a.get("ponytail")
+    if nilai is True:
+        return "·PT"
+    if nilai is not None:
+        return "·PT?"
+    return ""
+
+
 def simpan_ponytail(a, pilihan):
+    ponytail_agen(a)
     if pilihan is None:
-        ponytail_agen(a)
         return
     if type(pilihan) is not bool:
         raise RuntimeError("Pilihan Ponytail harus boolean.")
@@ -276,7 +286,7 @@ def label_model_agen(a):
     tingkat = effort[0].upper() if effort in PILIHAN_EFFORT else "?"
     model = a.get("model") or MODEL_AGEN
     label = nama_model(model if isinstance(model, str) else MODEL_AGEN, singkat=True)
-    return f"{label}·{tingkat}" + ("·PT" if ponytail_agen(a) else "")
+    return f"{label}·{tingkat}" + label_ponytail(a)
 
 
 def buat_sesi(a, effort, model=MODEL_AGEN, ponytail=False):
@@ -511,6 +521,7 @@ def siapkan_tugas(args):
     with kunci(ALAT / ".agents.lock"):
         agen_awal = cari(daftar(), args.agent)
         cek_siaga(agen_awal, proses())
+        ponytail_agen(agen_awal)
         jalur = worktree(agen_awal)
         if jalankan("git", "--no-optional-locks", "status", "--porcelain=v1", "--untracked-files=all", cwd=jalur):
             raise RuntimeError(f"Worktree {args.agent} kotor. Periksa perubahan sebelum menyiapkan tugas.")
