@@ -11,12 +11,27 @@ Merapikan isi popup detail pengajuan agar Crew, HRD, dan Finance dapat membaca l
 4. Alasan pengaju berada di kotak muted. Mode hanya-lihat memisahkan informasi dan catatan ke kotak bergaris serta mengelompokkan bukti di bawah judul Bukti.
 5. Mode keputusan tetap mempertahankan isian penerima, catatan, galat, dan kaki aksi yang dipasang oleh `verifikasi-pengajuan`.
 6. Judul sementara blok info disimpan satu kali di `judulInfoPengajuan` dan mudah diganti setelah keputusan Owner.
-7. Asersi P40 dan P57 memeriksa label serta nilai secara terpisah.
+7. Asersi P40 dan P57 memeriksa seluruh urutan label dan nilai, termasuk tanggal dan nominal.
 8. `tests/p127-popup.spec.ts` menambah uji Kompensasi/Perizinan tanpa bukti dan Banding dengan bukti. Nilai info memakai data sistem `Sakit ke-2 bulan ini` dan `Koreksi masuk TF 2`.
-9. Design System diperbarui pada bagian Kontrol tutup popup dan Popup keputusan.
+9. Design System mencatat ukuran wadah dan rincian, tema, posisi bukti, serta tautan galeri BUG-77.
 
 ## Contoh pola yang ditiru
 Tata letak popup keputusan mengikuti `apps/web/app/central-kitchen/_bersama/dialog-keputusan.ts` dan pemakaiannya pada `head-office/periksa-foto/dialog-alasan.tsx`. Tidak dibuat komponen baru.
+
+## Menjalankan tangkapan
+
+Pada jalur lokal C1, aktifkan Storage saat menyalakan Supabase agar tes pembayaran dapat mengunggah bukti. Build jalur diperlukan agar aplikasi menggunakan Supabase lokal. Jalankan dari akar worktree setelah `pnpm` tersedia di PATH.
+
+```sh
+export SSN_JALUR=1
+export NEXT_PUBLIC_APLIKASI_LAMA_URL=https://example.org/
+env NOTA_AI_MODE=contoh pnpm jalur start
+pnpm jalur build
+P127_GAMBAR="$PWD/docs/modul/ui/bukti-bug-77" pnpm jalur test \
+  --project=chromium-360 --project=chromium-1280 tests/p127-popup.spec.ts
+```
+
+Tiga ukuran dan dua tema menghasilkan 24 gambar untuk empat skenario di tiga layar. Tes P127 memeriksa gulir dan fungsi popup secara terpisah dari tangkapan. Perbandingan ada di [QA-BUG-77](QA-BUG-77.md).
 
 ## Catatan
 Tangkapan QA yang memuat blok info ditunda sampai Owner menetapkan judul blok tersebut. Tidak ada paket baru atau perubahan database.
