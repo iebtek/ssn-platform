@@ -109,7 +109,8 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
     requestAnimationFrame(() => setCalonHapus(undefined));
   }
 
-  if (calonHapus) return <DialogHapus open nama={sebutan + ' "' + calonHapus.nama + '"'}
+  if (calonHapus) return <DialogHapus open nama={sebutan}
+    identitas={[{ label: "Nama", value: calonHapus.nama }]}
     deskripsi={"Tidak ada " + pemakai + " yang memakai " + sebutan + " ini."}
     labelAksi="Hapus" sibuk={sibuk} tutup={tutupHapus}
     konfirmasi={() => {

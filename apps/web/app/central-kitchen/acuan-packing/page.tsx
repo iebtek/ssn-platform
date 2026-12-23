@@ -246,8 +246,10 @@ export default function AcuanPacking() {
       }} />}
     {batalUbah.dialog}
     {item && bolehHapus && <DialogHapus open={konfirmasiHapus} sibuk={sibuk} nama="Acuan Packing"
-      deskripsi={dipakai || item.nama + " akan dihapus dari daftar Acuan Packing."}
-      tertolak={!!dipakai} tutup={() => setKonfirmasiHapus(false)} konfirmasi={() => void hapus()} labelAksi="Hapus Acuan Packing" />}
+      identitas={[{ label: "Nama", value: item.nama }]}
+      deskripsi={item.nama + " akan dihapus dari daftar Acuan Packing."}
+      tertolak={!!dipakai} pesanTertolak={dipakai && <><p className="font-semibold">Masih dipakai</p><p className="mt-1">{dipakai}</p></>}
+      tutup={() => setKonfirmasiHapus(false)} konfirmasi={() => void hapus()} labelAksi="Hapus Acuan Packing" />}
     {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={opsiBahan} tabel="bahan" terpilih={item.baris.map(({ id }) => id)}
       tutup={() => setAtur(false)} simpan={(ids) => {
         ubahItem({ baris: ids.map((id) => item.baris.find((r) => r.id === id) ?? { id, takaran: 1 }) });

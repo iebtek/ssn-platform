@@ -846,6 +846,7 @@ export default function IsianPembelian({
         alasan={alasan} isiAlasan={setAlasan} tutup={() => setDialog("")} konfirmasi={voidDok}
         sibuk={sibuk} labelAksi="Void dokumen" />
       <DialogHapus open={dialog === "hapus"} nama={"Draf " + judul}
+        identitas={[{ label: "Nomor", value: dokAksi.nomor }]}
         deskripsi={`Draf ${dokAksi.nomor} dan riwayatnya akan dihapus permanen. Lanjutkan?`}
         tutup={() => setDialog("")} konfirmasi={hapusDok} sibuk={sibuk} labelAksi="Ya, hapus" />
       <AlertDialog

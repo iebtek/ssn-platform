@@ -317,6 +317,7 @@ export default function AcuanProduksi() {
     </section>}
     {batalUbah.dialog}
     {dialog === "hapus-draf" && <DialogHapus open sibuk={sibuk} nama="draf"
+      identitas={[{ label: "Produk", value: detail?.produk.nama }, { label: "Versi", value: detail?.versi.nomor }]}
       deskripsi="Versi draf dihapus. Produk dan versi lain tetap tersimpan."
       tutup={() => setDialog(undefined)} konfirmasi={() => void hapusDraf()} labelAksi="Hapus draf">
       {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
@@ -344,10 +345,10 @@ export default function AcuanProduksi() {
       </DialogContent>
     </Dialog>}
     {sasaranHapus && <DialogHapus open sibuk={sibuk} nama="produk" tertolak={!!dipakai}
-      deskripsi={dipakai
-        ? sasaranHapus.nama + " tidak bisa dihapus karena sudah pernah dipakai." +
-          (sasaranHapus.aktif ? " Nonaktifkan untuk mempertahankan riwayat dan stok." : " Produk sudah nonaktif.")
-        : sasaranHapus.nama + " dan semua versi resepnya akan dihapus."}
+      identitas={[{ label: "Nama", value: sasaranHapus.nama }, { label: "SKU", value: sasaranHapus.kode }]}
+      deskripsi={sasaranHapus.nama + " dan semua versi resepnya akan dihapus."}
+      pesanTertolak={<><p className="font-semibold">Masih dipakai</p><p className="mt-1">Produk sudah pernah dipakai.</p></>}
+      jalanKeluar={sasaranHapus.aktif ? "Nonaktifkan untuk mempertahankan riwayat dan stok." : "Produk sudah nonaktif."}
       tindakanTertolak={sasaranHapus.aktif && <Button variant="outline" onClick={selesaikanHapus}>Nonaktifkan</Button>}
       tutup={() => mulaiHapus()} konfirmasi={() => void selesaikanHapus()} labelAksi="Hapus produk">
       {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}

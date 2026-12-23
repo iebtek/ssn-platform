@@ -161,6 +161,13 @@ export function useDaftar<T>(ambil: () => Promise<T>, kunci: string) {
 type Baris = { id: string; nama: string; status: Status };
 type Pemakaian = { jenis: "PO" | "FP" | "Saldo"; nomor: string; id: string };
 
+function identitasInduk(row: Baris, judul: string) {
+  const data = row as Baris & { sku?: string; kota?: string };
+  return judul === "Supplier"
+    ? [{ label: "Nama", value: row.nama }, { label: "Kota", value: data.kota }]
+    : [{ label: "Nama", value: row.nama }, { label: "SKU", value: data.sku }];
+}
+
 function referensi(e: unknown): Pemakaian[] | null {
   if (!(e instanceof Error) || !e.cause || typeof e.cause !== "object") return null;
   const cause = e.cause;
@@ -362,20 +369,25 @@ export function DaftarInduk<T extends Baris>(p: {
         }))}
       />
       {target && <DialogHapus open nama={p.judul.toLowerCase()}
-        deskripsi={pemakaian ? target.nama + " tidak bisa dihapus karena masih dipakai" + (pemakaian.length ? ":" : ".")
-          : target.nama + " akan hilang dari daftar dan pilihan."}
-        tertolak={pemakaian !== null} sibuk={sibuk} tutup={() => setTarget(null)} konfirmasi={hapus}>
+        deskripsi={target.nama + " akan hilang dari daftar dan pilihan."}
+        identitas={identitasInduk(target, p.judul)}
+        tertolak={pemakaian !== null} sibuk={sibuk} tutup={() => setTarget(null)} konfirmasi={hapus}
+        pesanTertolak={<>
+          <p className="font-semibold">Masih dipakai</p>
+          {pemakaian?.length ? <div className="mt-2 divide-y divide-border">
+            {pemakaian.map((r, i) => {
+              const tautan = tautanPemakaian[r.jenis];
+              const jumlah = formatNumber(Number(r.nomor)).replace(/^-/, "−");
+              return <div key={r.jenis + r.id + i} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+                <span>{r.jenis === "Saldo" ? <>Stok {jumlah} {p.satuanDasar?.(target)}</>
+                  : <>{r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} {r.nomor}</>}</span>
+                <a className="shrink-0 underline" href={"/central-kitchen/" + tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
+              </div>;
+            })}
+          </div> : <p className="mt-1">Data ini masih dipakai.</p>}
+        </>}
+        >
         {error && <PesanInduk gagal>{error}</PesanInduk>}
-        {!!pemakaian?.length && <ul className="list-disc space-y-2 pl-5 text-sm">
-          {pemakaian.map((r, i) => {
-            const tautan = tautanPemakaian[r.jenis];
-            return <li key={r.jenis + r.id + i}>
-              {r.jenis === "Saldo" ? <>Stok masih <strong>{formatNumber(Number(r.nomor))} {p.satuanDasar?.(target)}</strong></>
-                : <>{r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} <strong>{r.nomor}</strong></>}
-              {" · "}<a className="underline" href={"/central-kitchen/" + tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
-            </li>;
-          })}
-        </ul>}
       </DialogHapus>}
     </section>
   );

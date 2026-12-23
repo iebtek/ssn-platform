@@ -116,7 +116,7 @@ export function TanggalMerahJadwal(layar: LayarTab) {
         </DialogFooter>
       </DialogContent>
     </Dialog>}
-    {hapus && <DialogHapus open nama={"tanggal merah " + formatTanggal(hapus.tanggal)} sibuk={sibuk}
+    {hapus && <DialogHapus open nama="tanggal merah" identitas={[{ label: "Tanggal", value: formatTanggal(hapus.tanggal) }, { label: "Nama libur", value: hapus.keterangan }]} sibuk={sibuk}
       deskripsi="Tanggal ini akan dihitung sebagai hari biasa dan tetap disembunyikan setelah sinkron ulang."
       tutup={() => setHapus(undefined)} konfirmasi={() => simpan(hapus.tanggal)}>
       {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}

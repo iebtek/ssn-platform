@@ -8,6 +8,8 @@ import {
 } from "@ssn/ui/components/alert-dialog";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Textarea } from "../../gaya/b/_ui/textarea";
+import { cn } from "@ssn/ui/utils";
+import { wadahKeputusan, kepalaKeputusan, isiKeputusan, kakiKeputusan } from "./dialog-keputusan";
 
 
 export function useBatalUbah() {
@@ -95,9 +97,12 @@ export function DialogVoid({ open, nama, deskripsi, sibuk, tutup, konfirmasi, la
   );
 }
 
-export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, labelAksi = "Ya, hapus", tertolak, tindakanTertolak, children }: Konfirmasi & {
+export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, labelAksi = "Ya, hapus", tertolak, tindakanTertolak, identitas, pesanTertolak, jalanKeluar, children }: Konfirmasi & {
   tertolak?: boolean;
   tindakanTertolak?: ReactNode;
+  identitas?: { label: string; value?: ReactNode }[];
+  pesanTertolak?: ReactNode;
+  jalanKeluar?: ReactNode;
   children?: ReactNode;
 }) {
   const batal = useRef<HTMLButtonElement>(null);
@@ -107,14 +112,24 @@ export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, l
 
   return (
     <AlertDialog open={open} onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-      <AlertDialogContent showCloseButton={!sibuk} className="max-h-[85dvh] overflow-y-auto">
-        <AlertDialogHeader>
-          <AlertDialogTitle>Hapus {nama}?</AlertDialogTitle>
-          <AlertDialogDescription aria-live="polite">{deskripsi}</AlertDialogDescription>
+      <AlertDialogContent showCloseButton={!sibuk} className={wadahKeputusan}>
+        <AlertDialogHeader className={cn(kepalaKeputusan, "border-b-0 pb-0") }>
+          <AlertDialogTitle>{tertolak ? nama + " tidak bisa dihapus" : "Hapus " + nama + "?"}</AlertDialogTitle>
         </AlertDialogHeader>
-        {children}
-        <AlertDialogFooter>
-          <AlertDialogCancel ref={batal} disabled={sibuk}>Batal</AlertDialogCancel>
+        <div className={isiKeputusan}>
+          {!!identitas?.some((baris) => baris.value != null && String(baris.value) !== "") && <dl className="grid gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
+            {identitas.map((baris) => baris.value != null && String(baris.value) !== "" && <div key={baris.label} className="contents">
+              <dt className="text-muted-foreground">{baris.label}</dt><dd className="min-w-0 font-medium">{baris.value}</dd>
+            </div>)}
+          </dl>}
+          {tertolak ? <>
+            {pesanTertolak && <div className="rounded-lg bg-muted p-3 text-sm">{pesanTertolak}</div>}
+            {jalanKeluar && <AlertDialogDescription>{jalanKeluar}</AlertDialogDescription>}
+          </> : <AlertDialogDescription aria-live="polite">{deskripsi}</AlertDialogDescription>}
+          {children}
+        </div>
+        <AlertDialogFooter className={kakiKeputusan}>
+          <AlertDialogCancel ref={batal} disabled={sibuk}>{tertolak ? "Tutup" : "Batal"}</AlertDialogCancel>
           {tertolak ? tindakanTertolak : <Button variant="destructive" disabled={sibuk} onClick={() => void konfirmasi()}>{labelAksi}</Button>}
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -30,6 +30,7 @@ export function KonfirmasiStok({
     <DialogVoid open={dialog === "void"} nama={nama} deskripsi="Pembatalan disimpan di riwayat dokumen."
       alasan={alasanVoid} isiAlasan={isiAlasan} sibuk={sibuk} tutup={tutup} konfirmasi={() => kirim("void")} labelAksi="Void dokumen" />
     <DialogHapus open={dialog === "hapus"} nama={"draf " + nama}
+      identitas={[{ label: "Nomor", value: nomor }]}
       deskripsi={`Draf ${nomor ?? ""} akan dihapus permanen. Nomornya tidak akan dipakai ulang.`}
       sibuk={sibuk} tutup={tutup} konfirmasi={() => kirim("hapus")} />
     <AlertDialog

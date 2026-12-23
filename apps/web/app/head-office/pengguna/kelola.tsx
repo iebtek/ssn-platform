@@ -133,7 +133,7 @@ export function KelolaAkun({ edit, tutup, selesai }: { edit: AksiPengelola; tutu
         </form>
       </DialogContent>
     </Dialog>
-    {cabut && <DialogHapus open nama="akses akun" labelAksi="Cabut akses" deskripsi="Akun akan langsung kehilangan akses."
+    {cabut && <DialogHapus open nama="akses akun" identitas={[{ label: "Nama", value: alamatTampil }]} labelAksi="Cabut akses" deskripsi="Akun akan langsung kehilangan akses."
       sibuk={sibuk} tutup={() => { setCabut(false); setGalat(""); }} konfirmasi={() => simpan("cabut")}>
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     </DialogHapus>}
