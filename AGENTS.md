@@ -6,7 +6,8 @@
 Satu chat Codex merangkap **desainer UI/UX, developer, dan QA** (keputusan owner 26 Nov 2026). Kamu mengerjakan brief dari PM di `docs/brief/`. PM meninjau dan menggabungkan ke `main`; owner memberi izin rilis Prod.
 
 ## Sebelum mulai
-- Baca `CLAUDE.md`, `docs/STATUS.md`, brief yang ditugaskan, dan PRD modulnya (`docs/modul/<modul>/PRD.md`).
+- Baca brief yang ditugaskan dan berkas di bagian **Bacaan** brief itu. `CLAUDE.md`, `docs/STATUS.md`, PRD, dan panduan lain tidak perlu dibaca utuh; buka hanya bagian terkait bila brief kurang jelas (Owner 23 Des 2026, 107 A). Brief lama tanpa bagian Bacaan: baca brief dan bagian PRD modul yang terkait.
+- Aturan uang, stok, hak akses, dan database harus tertulis di brief. Bila yang kamu butuhkan tidak ada, berhenti dan tanya, jangan menebak.
 - Tulis dulu pemahamanmu (≤ 10 baris) dan pertanyaan bernomor bila ada yang tidak jelas. Bila brief bentrok dengan PRD atau kode, berhenti dan tanya.
 
 ## Tempat bekerja
