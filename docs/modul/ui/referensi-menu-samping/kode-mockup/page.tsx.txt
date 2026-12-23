@@ -52,7 +52,7 @@ const daftarModel: [Model, string, string][] = [
   [
     "bertingkat",
     "Opsi B · 3 tingkat",
-    "Pilihan Owner. Menu langsung tampil per grup, Absensi dan Gaji bisa dibuka tutup. Saat diciutkan: satu ikon per grup, isinya muncul saat disorot.",
+    "Pilihan Owner. Menu langsung tampil per grup, Absensi dan Gaji bisa dibuka tutup. Saat diciutkan: setiap menu tampil sebagai ikon, namanya muncul saat disorot. Hanya Absensi dan Gaji yang membuka popup.",
   ],
 ];
 // "Crew Central Kitchen" hanya simulasi: menunya sama dengan Crew, merek dan warnanya Snara.
@@ -113,7 +113,8 @@ function IsiMenu({ kunci, petunjuk, children }: { kunci: string; petunjuk: boole
       [wadah, ...wadah.children].forEach((elemen) => pengamat.observe(elemen));
       wadah.addEventListener("scroll", periksa, { passive: true });
       const jeda = window.setTimeout(() => {
-        const aktif = wadah.querySelector<HTMLElement>('[aria-current="page"]');
+        // Saat diciutkan, menu di dalam subgrup diwakili ikon subgrupnya.
+        const aktif = wadah.querySelector<HTMLElement>('[aria-current="page"], [data-ikon-subgrup][aria-current="true"]');
         if (!aktif) return;
         const kotak = wadah.getBoundingClientRect();
         const baris = aktif.getBoundingClientRect();
@@ -265,7 +266,8 @@ function HasilUkur() {
       </div>
       <p className="text-xs text-muted-foreground">
         Tempat untuk menu: {hasilUkur.map((b) => `${b.ruang} ${b.tempat} px`).join(", ")}. Baris = yang bisa diklik, judul grup tidak dihitung tetapi masuk tinggi.
-        &quot;Sekarang&quot; diukur dengan satu grup terbuka; Opsi B dengan subgrup tertutup.
+        &quot;Sekarang&quot; diukur dengan satu grup terbuka; Opsi B dengan subgrup tertutup. Angka di tabel untuk menu
+        terbuka. Saat Opsi B diciutkan, ikon yang langsung terlihat: {hasilUkur.map((b) => `${b.ruang} ${b.ciut.terlihat} dari ${b.ciut.ikon}`).join(", ")}.
       </p>
     </section>
   );
@@ -310,13 +312,7 @@ export default function ContohMenu() {
         style={{ "--sidebar-width-icon": "3.25rem" } as CSSProperties}
       >
         <Sidebar collapsible="icon" variant="inset">
-          {/* Logo pendek Snara sudah punya ruang kosong di baris 64 px, jadi jaraknya lebih kecil dari Seblak. */}
-          <SidebarHeader
-            className={
-              "pb-3 group-data-[collapsible=icon]:px-1 " +
-              (merek === "snara" ? "gap-5" : "gap-7 group-data-[collapsible=icon]:gap-5")
-            }
-          >
+          <SidebarHeader className="pb-3 group-data-[collapsible=icon]:gap-5 group-data-[collapsible=icon]:px-1">
             <Kepala merek={merek} space={space} areas={areas} ganti={gantiRuang} />
           </SidebarHeader>
           {/* "aktif" ikut jadi kunci: memilih ruang kerja yang sama atau jejak halaman juga memindahkan menu aktif. */}
