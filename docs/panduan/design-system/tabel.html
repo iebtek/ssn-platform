@@ -13,6 +13,22 @@
   <figure><figcaption>Hasil pencarian kosong · HP 360</figcaption><img width="360" loading="lazy" alt="Pencarian Broadcast kosong pada HP" src="../../modul/hrd/qa-screenshot/p99/broadcast-filter-kosong-360-terang.png"></figure>
 </div>
 <p>Contoh layar: Broadcast, Dokumen, Data Karyawan, Jadwal, Pengaturan jadwal, Periksa foto, Rekap absen, Verifikasi pengajuan, Transfer karyawan (tab Kompensasi), Atur rute, Panduan, Pengumuman, Freelance, Supplier, Acuan Produksi, Penjualan ke Outlet, dan Laporan Pembayaran. Rincian teks dan aksi tersedia di <a href="../../modul/hrd/DEV-P76.md">DEV P76</a>.</p>
+<h2 id="sel-beberapa-nilai">Beberapa nilai dalam satu sel</h2>
+<p>Keputusan Owner 23 Des 2026. Bila satu baris punya lebih dari satu nilai (barang, produk, outlet), tulis namanya dipisah koma dalam satu baris. Jangan menggantinya dengan hitungan seperti “4 outlet”. Contoh yang sudah berjalan: kolom Barang di Purchase Order dan Stok Opname, kolom Produk di Rencana Produksi.</p>
+<div class="tb" style="overflow-x:auto"><table><thead><tr><th>SKU</th><th>Nama</th><th>Berlaku di outlet</th></tr></thead><tbody>
+<tr><td>BB-001</td><td class="t">Kerupuk bawang</td><td><span style="display:inline-block;max-width:256px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle" title="01 Loceret, 02 Warujayeng, 03 Kaliombo, 04 Pare, 05 Caruban">01 Loceret, 02 Warujayeng, 03 Kaliombo, 04 Pare, 05 Caruban</span></td></tr>
+<tr><td>BB-002</td><td class="t">Mie telur</td><td><span style="display:inline-block;max-width:256px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle" title="01 Loceret, 04 Pare">01 Loceret, 04 Pare</span></td></tr>
+<tr><td>BB-003</td><td class="t">Sosis sapi</td><td><span style="display:inline-block;max-width:256px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle" title="02 Warujayeng">02 Warujayeng</span></td></tr>
+<tr><td>BB-004</td><td class="t">Bakso ikan</td><td><span style="display:inline-block;max-width:256px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle" title="04 Pare, 01 Loceret, 02 Warujayeng"><mark style="background:var(--warnbg);color:var(--warn);border-radius:2px;padding:0 2px">04 Pare</mark>, 01 Loceret, 02 Warujayeng</span></td></tr>
+</tbody></table></div>
+<table class="tb aturan"><tbody>
+<tr><td class="t">Komponen</td><td style="white-space:normal"><code>SelBarang</code> di <code>central-kitchen/_bersama/sel-barang.tsx</code></td></tr>
+<tr><td class="t">Ukuran</td><td style="white-space:normal">Satu baris, lebar maksimal 256 px, sisanya dipotong “…”. Tinggi baris tabel tidak berubah.</td></tr>
+<tr><td class="t">Teks lengkap</td><td style="white-space:normal">Laptop: arahkan kursor. HP: ketuk teksnya. <code>SelBarang</code> saat ini baru memakai <code>title</code>, jadi layar baru perlu <code>TeksKetuk</code> supaya bisa diketuk.</td></tr>
+<tr><td class="t">Saat mencari</td><td style="white-space:normal">Nilai yang cocok pindah ke depan dan disorot (baris Bakso ikan).</td></tr>
+<tr><td class="t">Kosong</td><td style="white-space:normal">Tulis “—”.</td></tr>
+<tr><td class="t">Pengecualian</td><td style="white-space:normal">Nomor dokumen yang masing-masing bisa dibuka memakai tombol <a href="#draf-faktur-laporan-pembayaran">3 Faktur ⌄</a>.</td></tr>
+</tbody></table>
 <h2>Mockup sumber</h2><p><a href="../../modul/produksi-ck/referensi-owner-putaran-b/4b-mockup-jarak-tabel.html">Jarak tabel (Putaran B)</a> · <a href="../../modul/produksi-ck/referensi-owner-tinjauan-27nov-c/mockup-kolom-daftar-stok.html">Kolom daftar stok</a> · <a href="../../modul/produksi-ck/referensi-tombol/mockup/Daftar-Laptop.dc.html">Daftar laptop (tombol)</a></p>
 <section id="draf-faktur-laporan-pembayaran">
 <h2>Draf · Faktur terkait di Laporan Pembayaran</h2>
