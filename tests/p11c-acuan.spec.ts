@@ -165,10 +165,10 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   await page.goto(packing);
   await bukaBaris(page, "Acuan Packing", namaPacking, "Lihat");
   await klikAksiBilah(page, "Hapus");
-  await page.getByRole("alertdialog", { name: "Hapus Acuan Packing?" }).getByRole("button", { name: "Hapus Acuan Packing" }).click();
+  await page.getByRole("alertdialog", { name: "Hapus Acuan Packing?" }).getByRole("button", { name: "Ya, hapus", exact: true }).click();
   const tolakPacking = page.getByRole("alertdialog", { name: "Acuan Packing tidak bisa dihapus" });
   await expect(tolakPacking).toContainText("Dipakai di 2 resep.");
-  await expect(tolakPacking.getByRole("button", { name: "Hapus Acuan Packing" })).toHaveCount(0);
+  await expect(tolakPacking.getByRole("button", { name: "Ya, hapus", exact: true })).toHaveCount(0);
 });
 
 test("P11c · impor Excel sintetis membuat Draf sekali", async ({ page }) => {

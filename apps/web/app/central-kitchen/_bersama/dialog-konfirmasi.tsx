@@ -152,8 +152,8 @@ export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, l
             </div>)}
           </dl>}
           <AlertDialogDescription asChild>
-            <div className="contents text-foreground" aria-live="polite">
-              {tertolak && pesanTertolak && <div className="rounded-lg bg-muted p-3 text-sm">{pesanTertolak}</div>}
+            <div className="space-y-3" aria-live="polite">
+              {tertolak && pesanTertolak && <div className="rounded-lg bg-muted p-3 text-sm text-foreground">{pesanTertolak}</div>}
               {tertolak && jalanKeluar && <p className="text-sm text-muted-foreground">{jalanKeluar}</p>}
               {(!tertolak || (!pesanTertolak && !jalanKeluar)) && <p className="text-sm text-muted-foreground">{deskripsi}</p>}
             </div>

@@ -205,18 +205,20 @@ test.describe("simulasi BUG-80", () => {
     });
   }
 
-  test("Form tambah tidak punya Hapus, galat dapat dicoba ulang dan bersih saat dibuka kembali", async ({ page }) => {
+  for (const [jalur, tambah] of [["supplier", "Buat supplier"], ["bahan-baku", "Buat bahan baku"]]) {
+    test("Form tambah " + jalur + " tidak punya Hapus", async ({ page }) => {
+      await server(page);
+      await page.goto("/central-kitchen/" + jalur + "/");
+      await tombol(page, tambah).click();
+      await expect(tombolBilah(page)).toBeVisible();
+      await expect(tombolBilah(page).locator('[data-aksi="hapus"]')).toHaveCount(0);
+    });
+  }
+
+  test("Galat jaringan dapat dicoba ulang dan bersih saat dibuka kembali", async ({ page }) => {
     const respons = await server(page);
     respons.push("jaringan", { status: 503, json: { message: "Gangguan uji" } });
-    await page.goto("/central-kitchen/supplier/");
-    await tombol(page, "Buat supplier").click();
-    await expect(tombolBilah(page)).toBeVisible();
-    await expect(tombolBilah(page).locator('[data-aksi="hapus"]')).toHaveCount(0);
     await page.goto("/central-kitchen/bahan-baku/");
-    await tombol(page, "Buat bahan baku").click();
-    await expect(tombolBilah(page)).toBeVisible();
-    await expect(tombolBilah(page).locator('[data-aksi="hapus"]')).toHaveCount(0);
-    await tombolBilah(page).getByRole("button", { name: "Batal" }).click();
     await tombol(page, "Hapus " + contoh.nama).click();
     await konfirmasi(page).click();
     await expect(popup(page).getByRole("alert")).toBeVisible();
@@ -239,25 +241,22 @@ test.describe("simulasi BUG-80", () => {
     }
   }
 
-  test("Manager melihat Hapus di detail dan Finance tidak melihat Hapus", async ({ page, browser }) => {
-    await server(page, "manager");
-    for (const [jalur, nama] of [["bahan-baku", contoh.nama], ["supplier", pemasok.nama]]) {
+  for (const [jalur, nama] of [["bahan-baku", contoh.nama], ["supplier", pemasok.nama]]) {
+    test("Manager melihat Hapus di detail " + jalur, async ({ page }) => {
+      await server(page, "manager");
       await page.goto("/central-kitchen/" + jalur + "/");
       await tombol(page, "Ubah " + nama).click();
       await klikAksiBilah(page, "Hapus");
       await expect(konfirmasi(page)).toBeVisible();
-      await kaki(page).click();
-    }
-    const finance = await browser.newPage();
-    try {
-      await server(finance, "finance");
-      await finance.goto(new URL("/central-kitchen/bahan-baku/", page.url()).href);
-      await expect(finance.getByRole("cell", { name: contoh.nama, exact: true })).toBeVisible();
-      await expect(tombol(finance, "Hapus " + contoh.nama)).toHaveCount(0);
-      await expect(tombol(finance, "Ubah " + contoh.nama)).toHaveCount(0);
-    } finally {
-      await finance.close();
-    }
+    });
+  }
+
+  test("Finance tidak melihat Hapus maupun Ubah", async ({ page }) => {
+    await server(page, "finance");
+    await page.goto("/central-kitchen/bahan-baku/");
+    await expect(page.getByRole("cell", { name: contoh.nama, exact: true })).toBeVisible();
+    await expect(tombol(page, "Hapus " + contoh.nama)).toHaveCount(0);
+    await expect(tombol(page, "Ubah " + contoh.nama)).toHaveCount(0);
   });
 
   test("klik ganda hanya mengirim sekali dan popup terkunci saat sibuk", async ({ page }) => {
@@ -295,6 +294,15 @@ test.describe("simulasi BUG-80", () => {
     await expect(popup(page).locator('[aria-live="polite"]')).toContainText("Nonaktifkan pembeli.");
     await expect(kaki(page)).toHaveText("Tutup");
     await expect(konfirmasi(page)).toHaveCount(0);
+    const warna = await popup(page).evaluate((el) => {
+      const kotak = el.querySelector<HTMLElement>(".bg-muted")!;
+      const jalan = Array.from(el.querySelectorAll<HTMLElement>("p")).find((p) => p.textContent === "Nonaktifkan pembeli.")!;
+      return { judul: getComputedStyle(el.querySelector("h2")!).color, kotak: getComputedStyle(kotak).color,
+        jalan: getComputedStyle(jalan).color, jarak: jalan.getBoundingClientRect().top - kotak.getBoundingClientRect().bottom };
+    });
+    expect(warna.kotak).toBe(warna.judul);
+    expect(warna.jalan).not.toBe(warna.judul);
+    expect(warna.jarak).toBe(12);
     await bukti(page, "pembeli-ditolak");
   });
 
@@ -313,9 +321,13 @@ test.describe("simulasi BUG-80", () => {
     await expect(page.viewportSize()!.width < 640 ? lainnyaBilah(page) : tombolBilah(page).getByRole("button", { name: "Hapus", exact: true })).toBeFocused();
     await klikAksiBilah(page, "Hapus");
     await bukti(page, "acuan-packing");
-    const hapus = popup(page).getByRole("button", { name: "Hapus Acuan Packing", exact: true });
+    const hapus = popup(page).getByRole("button", { name: "Ya, hapus", exact: true });
     await hapus.click();
     await expect(popup(page).getByRole("alert")).toBeVisible();
+    const jarakGalat = await popup(page).evaluate((el) => el.querySelector('[role="alert"]')!.getBoundingClientRect().top
+      - el.querySelector('[aria-live="polite"]')!.getBoundingClientRect().bottom);
+    expect(jarakGalat).toBe(12);
+    await bukti(page, "acuan-packing-galat");
     await expect(popup(page)).toHaveAccessibleName("Hapus Acuan Packing?");
     await hapus.click();
     await expect(page.getByText("Acuan Packing berhasil dihapus.", { exact: true })).toBeVisible();
@@ -485,6 +497,10 @@ test.describe("simulasi BUG-80", () => {
       expect(ukuran.judulKanan).toBeLessThanOrEqual(ukuran.silangKiri);
       expect(ukuran.kaki).toBeLessThan(height);
       expect(ukuran.isiBergulir).toBe(height === 520);
+      const warnaKotak = await popup(page).evaluate((el) => ({
+        judul: getComputedStyle(el.querySelector("h2")!).color, kotak: getComputedStyle(el.querySelector(".bg-muted")!).color,
+      }));
+      expect(warnaKotak.kotak).toBe(warnaKotak.judul);
       await simpanGambar("ditolak");
     });
   }

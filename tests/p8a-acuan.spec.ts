@@ -588,10 +588,10 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     const dialog = page.getByRole("dialog");
     await klikAksiBilah(page, "Hapus");
     const hapusPacking = page.getByRole("alertdialog", { name: "Hapus Acuan Packing?", exact: true });
-    await hapusPacking.getByRole("button", { name: "Hapus Acuan Packing", exact: true }).click();
+    await hapusPacking.getByRole("button", { name: "Ya, hapus", exact: true }).click();
     const packingDitolak = page.getByRole("alertdialog", { name: "Acuan Packing tidak bisa dihapus", exact: true });
     await expect(packingDitolak.getByText("Dipakai di 2 resep.")).toBeVisible();
-    await expect(tombol(page, "Hapus Acuan Packing")).toHaveCount(0);
+    await expect(tombol(page, "Ya, hapus")).toHaveCount(0);
     await bukti(page, info, "packing-dipakai");
     await packingDitolak.locator('[data-slot="alert-dialog-cancel"]').click();
     await tombol(page, "Ubah").click();
@@ -637,7 +637,7 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await tombol(page, "Simpan").click();
     await tombol(page, "Lihat [Contoh] Plastik kosong").click();
     await klikAksiBilah(page, "Hapus");
-    await tombol(page, "Hapus Acuan Packing").click();
+    await tombol(page, "Ya, hapus").click();
     await expect(page.getByText("Acuan Packing berhasil dihapus.")).toBeVisible();
     await expect(daftar.getByText("[Contoh] Plastik kosong")).toHaveCount(0);
 

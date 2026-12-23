@@ -45,3 +45,10 @@
 - Pemeriksaan tipe tambahan Playwright masih melaporkan galat lama, termasuk deklarasi modul XLSX di P11c.
 
 - Tes yang membutuhkan data Supabase lokal, termasuk P9x, P9t, dan P50, belum berjalan pada perubahan ini karena jalur 3 mati. Staging, login Google sungguhan, iPhone fisik, dan pembacaan langsung dengan pembaca layar belum diuji.
+
+## Koreksi 3
+
+- Asersi baru: warna teks kotak penyebab sama dengan warna judul (terang dan gelap), jalan keluar berbeda warna, jarak 12 px kotak ke jalan keluar, dan jarak 12 px kalimat akibat ke kotak galat di Acuan Packing.
+- Playwright sintetis (page.route, tanpa Docker): 93 lulus, 31 per profil di Chromium HP, Chromium laptop, dan WebKit HP.
+- Gambar diambil ulang dan dilihat langsung: ditolak 360 dan 1280 terang dan gelap, Pembeli ditolak, Acuan Packing 360 dan 1280, serta keadaan galat Acuan Packing (acuan-packing-galat-*). Hasil sesuai mockup untuk warna teks dan jarak.
+- Belum teruji: tes berbasis Supabase (p8a, p8h1, p9k, p11c dengan label baru) menunggu CI. Pembaca layar dan iPhone fisik belum diuji.

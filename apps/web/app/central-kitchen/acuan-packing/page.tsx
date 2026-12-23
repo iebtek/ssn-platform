@@ -252,7 +252,7 @@ export default function AcuanPacking() {
       identitas={[{ label: "Nama", value: asal.nama }]}
       deskripsi={asal.nama + " akan dihapus dari daftar Acuan Packing."}
       tertolak={!!dipakai} pesanTertolak={dipakai && <><p className="font-semibold">Masih dipakai</p><p className="mt-1">{dipakai}</p></>}
-      tutup={() => setKonfirmasiHapus(false)} konfirmasi={hapus} labelAksi="Hapus Acuan Packing">
+      tutup={() => setKonfirmasiHapus(false)} konfirmasi={hapus}>
       {galatHapus && <PesanInduk gagal>{galatHapus}</PesanInduk>}
     </DialogHapus>}
     {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={opsiBahan} tabel="bahan" terpilih={item.baris.map(({ id }) => id)}

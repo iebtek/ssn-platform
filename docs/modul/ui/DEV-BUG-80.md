@@ -21,3 +21,10 @@
 ## Pemeriksaan
 
 - Bukti tes dan perbandingan mockup tercatat di [QA-BUG-80](QA-BUG-80.md).
+
+## Koreksi 3 (tampilan)
+
+- Pembungkus deskripsi DialogHapus memakai space-y-3 (bukan contents). Kotak penyebab diberi text-foreground, jalan keluar tetap muted, jarak ke kotak 12 px. aria-live dan deskripsi tidak berubah.
+- Jarak 12 px kalimat akibat ke kotak galat datang dari space-y-3 pada isiKeputusan, berlaku untuk semua pemakai DialogHapus.
+- Acuan Packing memakai label bawaan "Ya, hapus". Label lain (Hapus produk, Hapus draf, Cabut akses, Hapus) diperiksa pada 360 px dan tidak mepet.
+- Tes yang mencari tombol "Hapus Acuan Packing" disesuaikan (bug-80, p8a, p8h1, p9k, p11c). Tes bug-80 yang lambat dipecah per menu dan peran agar berjalan paralel.
