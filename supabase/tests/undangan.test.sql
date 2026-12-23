@@ -96,6 +96,9 @@ insert into storage.objects(bucket_id, name, metadata)
  select 'ck-terbuang-foto', b.terbuang_id || '/' || b.id || '.jpg', '{"mimetype":"image/jpeg","size":100}'
  from ck_stok_terbuang_baris b, terbuang_ck t where b.terbuang_id=(t.hasil->>'id')::uuid;
 select public.ck_simpan_terbuang(payload || jsonb_build_object('id',hasil->>'id')) from terbuang_ck;
+select set_config('request.jwt.claim.sub',pg_temp.uid('purchasing')::text,true);
+select public.ck_putuskan_terbuang(jsonb_build_object('id',hasil->>'id','keputusan','setujui')) from terbuang_ck;
+select set_config('request.jwt.claim.sub',pg_temp.uid('inventory')::text,true);
 select throws_ok($q$select public.ck_void_opname(jsonb_build_object('id',(select hasil->>'id' from opname_ck),'alasan_void','Uji'))$q$,
  'P0001','STOK_MINUS','Void Opname gagal jika saldo kemudian minus');
 select is((select saldo::numeric from ck_stok_saldo where item_id=(select bahan from contoh_ck)),70::numeric,'saldo tetap 70');

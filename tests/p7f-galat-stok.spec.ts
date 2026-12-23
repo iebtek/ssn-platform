@@ -73,8 +73,8 @@ test("P7f · foto wajib hilang per barang dan rincian stok minus tetap terbaca",
   await tombol(page, "Ubah").click();
   const baris = (nama: string) => page.getByRole("row").filter({ hasText: nama });
   async function final() {
-    await tombol(page, "Simpan Final").click();
-    await tombol(page, /^Ya, simpan$/i).click();
+    await tombol(page, "Ajukan").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Ajukan", exact: true }).click();
   }
 
   await final();

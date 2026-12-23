@@ -104,9 +104,14 @@ for (const jenis of ["opname", "terbuang"] as const) {
     await expect(baris.getByText("Void", { exact: true })).toBeVisible();
     await cari.blur();
     await buktiCari(page, sel.nth(2).locator("mark"), tabel.getByRole("columnheader", { name: "Total barang" }), "stok-" + jenis);
-    await baris.getByRole("button", { name: "Aksi " + dokumen.nomor, exact: true }).click();
-    await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail"]);
-    const lihat = page.getByRole("menuitem", { name: "Lihat detail", exact: true });
+    if (jenis === "opname") {
+      await baris.getByRole("button", { name: "Aksi " + dokumen.nomor, exact: true }).click();
+      await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail"]);
+    } else {
+      await expect(baris.getByRole("button")).toHaveCount(1);
+    }
+    const lihat = jenis === "opname" ? page.getByRole("menuitem", { name: "Lihat detail", exact: true })
+      : baris.getByRole("button", { name: "Lihat detail " + dokumen.nomor, exact: true });
     await buktiP45(page, "stok-" + jenis);
     await expect(lihat.locator("svg.lucide-eye")).toBeVisible();
     await lihat.click();

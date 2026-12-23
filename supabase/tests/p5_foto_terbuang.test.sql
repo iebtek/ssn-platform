@@ -50,8 +50,8 @@ delete from storage.objects where bucket_id='ck-terbuang-foto' and name=(select 
 select set_config('request.jwt.claim.sub', md5('p5-foto-inventory')::uuid::text, true);
 select is((select metadata->>'size' from storage.objects where bucket_id='ck-terbuang-foto'
   and name=(select path from foto_uji)), '101', 'peran non-CK tidak bisa mengganti atau menghapus');
-select is(ck_simpan_terbuang(data || jsonb_build_object('id',id))->>'status','Tersimpan',
-  'final manual dengan foto berhasil') from foto_uji;
+select is(ck_simpan_terbuang(data || jsonb_build_object('id',id))->>'status','Menunggu persetujuan',
+  'ajukan manual dengan foto berhasil') from foto_uji;
 select is(b.foto_path,t.path,'jalur foto dan ID baris tetap saat final')
   from ck_stok_terbuang_baris b,foto_uji t where b.terbuang_id=t.id;
 delete from storage.objects where bucket_id='ck-terbuang-foto' and name=(select path from foto_uji);
@@ -59,12 +59,20 @@ select ok(exists(select from storage.objects where bucket_id='ck-terbuang-foto'
   and name=(select path from foto_uji)), 'foto final tidak bisa dihapus');
 
 select set_config('request.jwt.claim.sub', md5('p5-foto-owner')::uuid::text, true);
+select ck_putuskan_terbuang(jsonb_build_object('id',id,'keputusan','setujui')) from foto_uji;
 select ck_hapus_bahan(jsonb_build_object('id',id)) from bahan_foto;
 select is(ck_void_terbuang(jsonb_build_object('id',id,'alasan_void','Uji'))->>'status','Void',
   'Void tetap berjalan saat penyesuaian otomatis diperlukan') from foto_uji;
 select ok(d.otomatis_sistem and b.foto_path is null,'penyesuaian otomatis ditandai dan sah tanpa foto')
   from ck_stok_terbuang d join ck_stok_terbuang_baris b on d.id=b.terbuang_id
   where b.item_id=(select id from bahan_foto) and d.status='Tersimpan';
+select throws_ok($$select ck_void_terbuang(jsonb_build_object('id',d.id,'alasan_void','Uji'))
+  from ck_stok_terbuang d join ck_stok_terbuang_baris b on d.id=b.terbuang_id
+  where d.otomatis_sistem and b.item_id=(select id from bahan_foto)$$,
+  'P0001','Stok Terbuang penyesuaian Void Faktur tidak bisa di-Void langsung.',
+  'penyesuaian otomatis tidak dapat di-Void langsung lewat RPC');
+select is((select saldo::numeric from ck_stok_saldo where item_id=(select id from bahan_foto)),0::numeric,
+  'penyesuaian otomatis langsung mengurangi stok bahan terhapus');
 select ok(exists(select from storage.objects where bucket_id='ck-terbuang-foto'
   and name=(select path from foto_uji)), 'foto tetap ada setelah Void');
 select * from finish();

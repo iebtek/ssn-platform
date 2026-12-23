@@ -18,7 +18,7 @@ const contohVoid = new Map([
 ]);
 const daftarAksiSeragam = new Set([
   "/central-kitchen/penjualan-ke-outlet/", "/central-kitchen/purchase-order/",
-  "/central-kitchen/faktur-pembelian/", "/central-kitchen/stok-opname/", "/central-kitchen/stok-terbuang/",
+  "/central-kitchen/faktur-pembelian/", "/central-kitchen/stok-opname/",
 ]);
 const urutanGambar = ["supplier", "data-pembeli", "penjualan-ke-outlet", "harga-produk"];
 
@@ -89,6 +89,12 @@ test("Daftar sidebar CK mengikuti kaki kartu dan tepi kiri Supplier", async ({ p
       const pakaiMenu = daftarAksiSeragam.has(jalur) && (contohVoid.has(jalur) || await menuAksi.count() > 0);
       if (pakaiMenu) {
         await expect(menuAksi, nama + " · satu menu per baris data").toHaveCount(await selPertama.count());
+      }
+      if (jalur === "/central-kitchen/stok-terbuang/") {
+        const barisDraf = tabel.locator("tbody tr").filter({ has: page.getByText("Draf", { exact: true }) });
+        const barisLain = tabel.locator("tbody tr").filter({ hasNot: page.getByText("Draf", { exact: true }) });
+        await expect(barisDraf.getByRole("button", { name: /^Aksi / })).toHaveCount(await barisDraf.count());
+        await expect(barisLain.getByRole("button", { name: /^Aksi / })).toHaveCount(0);
       }
       const barisVoid = tabel.locator("tbody tr").filter({ has: page.getByText("Void", { exact: true }) });
       for (const baris of await barisVoid.all()) {

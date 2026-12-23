@@ -188,6 +188,8 @@ test("P12h · PO, Faktur, Opname dan Terbuang mempertahankan aksi yang diizinkan
   await unggahFotoUji(process.env.NEXT_PUBLIC_SUPABASE_URL, sesi, draf.id + "/" + b.id + ".jpg");
   const terbuang = await rpc<Dok>("ck_simpan_terbuang", { ...keluar, id: draf.id });
 
+  await rpc("ck_putuskan_terbuang", { id: terbuang.id, keputusan: "setujui" });
+
   await page.goto(ck + "purchase-order/");
   await page.getByRole("textbox", { name: "Cari dokumen" }).fill(po.nomor);
   await cekMenuWA(page, po.nomor, page.getByRole("dialog", { name: "Kirim " + po.nomor + " ke WhatsApp" }));

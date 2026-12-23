@@ -35,7 +35,7 @@ select 'ck-terbuang-foto',(hasil->>'id') || '/' || (hasil #>> '{baris,0,id}') ||
 select is(ck_simpan_terbuang(data || jsonb_build_object('id',hasil->>'id','draf',true)) #>> '{baris,0,id}',
   hasil #>> '{baris,0,id}','pemulihan draf mempertahankan ID baris foto') from terbuang_uji;
 select is(ck_simpan_terbuang(data || jsonb_build_object('id',hasil->>'id'))->>'status',
-  'Tersimpan','draf bisa difinalkan setelah foto berhasil diunggah') from terbuang_uji;
+  'Menunggu persetujuan','draf bisa diajukan setelah foto berhasil diunggah') from terbuang_uji;
 
 select * from finish();
 rollback;

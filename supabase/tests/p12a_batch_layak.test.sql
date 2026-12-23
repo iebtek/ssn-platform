@@ -121,6 +121,9 @@ select results_eq($$select tanggal,status,log_rujukan_id from ck_stok_terbuang w
   $$select pg_temp.hari(),'Tersimpan'::text,pg_temp.simpan_id('log-masak')$$,'dokumen terbuang memakai tanggal masak dan rujukan');
 select results_eq($$select qty_dasar::numeric,alasan from ck_stok_terbuang_baris where terbuang_id=pg_temp.simpan_id('terbuang-masak')$$,
   $$values (100::numeric,'Tidak layak'::text)$$,'dokumen terbuang mencatat 100 g Tidak layak');
+select throws_ok($$select ck_void_terbuang(jsonb_build_object('id',pg_temp.simpan_id('terbuang-masak'),'alasan_void','Uji'))$$,
+  'P0001','Stok Terbuang Tidak layak hanya dapat di-Void lewat Log Produksi.',
+  'dokumen otomatis QC menolak Void langsung lewat RPC');
 select ck_simpan_log_masak(jsonb_build_object('id',pg_temp.simpan_id('log-masak'),'tidak_layak_masak',0,'foto','[]'::jsonb));
 select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('sub')),950::numeric,'koreksi mengembalikan 100 g');
 select is((select status from ck_stok_terbuang where id=pg_temp.simpan_id('terbuang-masak')),'Void','koreksi nol membatalkan dokumen');
