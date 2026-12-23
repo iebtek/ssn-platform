@@ -1,0 +1,406 @@
+"use client";
+
+import { useCallback, useState, type CSSProperties } from "react";
+import { Bell, ChevronDown, PanelLeft, SlidersHorizontal, X } from "lucide-react";
+import type { Peran } from "@ssn/domain/peran";
+import { Button } from "@ssn/ui/components/button";
+import {
+  Sidebar,
+  SidebarContent,
+  SidebarFooter,
+  SidebarHeader,
+  SidebarInset,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  SidebarProvider,
+  useSidebar,
+} from "@ssn/ui/components/sidebar";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "../../../gaya/b/_ui/breadcrumb";
+import { TableCell, TableHead } from "../../../gaya/b/_ui/table";
+import { ThemeToggle } from "../../../gaya/theme-toggle";
+import { areaPeran, centralKitchen, namaMenuGrup, outlet, workspaceAwal, type Workspace } from "../../../gaya/workspaces";
+import { judulHalaman } from "../../../central-kitchen/_bersama/kelas-tabel";
+import { Table, TableBody, TableHeader, TableRow } from "../../../central-kitchen/_bersama/tabel-dasar";
+import { useTonaSnara } from "../_kerangka/snara";
+import { Kepala, MenuBertingkat, MenuSekarang } from "./menu";
+import { hasilUkur, type Ukuran } from "./ukur";
+
+type PeranMockup = Peran | "crew" | "crew-ck";
+type Model = "sekarang" | "bertingkat";
+
+const daftarPeran: [PeranMockup, string][] = [
+  ["owner", "Owner"],
+  ["manager", "Manager"],
+  ["hrd", "HRD"],
+  ["finance", "Finance"],
+  ["purchasing", "Purchasing"],
+  ["inventory", "Inventory"],
+  ["logistik", "Logistik"],
+  ["crew", "Crew outlet"],
+  ["crew-ck", "Crew Central Kitchen"],
+];
+const daftarModel: [Model, string, string][] = [
+  ["sekarang", "Sekarang", "Menu yang berjalan di aplikasi. Judul grup diketuk dulu untuk membuka isinya."],
+  [
+    "bertingkat",
+    "Opsi B · 3 tingkat",
+    "Pilihan Owner. Menu langsung tampil per grup, Absensi dan Gaji bisa dibuka tutup. Saat diciutkan: satu ikon per grup, isinya muncul saat disorot.",
+  ],
+];
+// "Crew Central Kitchen" hanya simulasi: menunya sama dengan Crew, merek dan warnanya Snara.
+const peranAplikasi = (peran: PeranMockup) => (peran === "crew-ck" ? "crew" : peran);
+const areaMockup = (peran: PeranMockup) => areaPeran(peranAplikasi(peran));
+const namaPeran = (peran: PeranMockup) => daftarPeran.find(([kode]) => kode === peran)![1];
+
+function TombolSidebar() {
+  const { isMobile, open, openMobile, toggleSidebar } = useSidebar();
+  return (
+    <Button
+      type="button"
+      data-sidebar="trigger"
+      variant="ghost"
+      size="icon"
+      className="h-7 w-7 max-md:size-11"
+      aria-label="Buka atau tutup menu"
+      aria-expanded={isMobile ? openMobile : open}
+      onClick={toggleSidebar}
+    >
+      <PanelLeft />
+    </Button>
+  );
+}
+
+function MenuAkun({ peran, ruang }: { peran: string; ruang: string }) {
+  return (
+    <SidebarFooter className="group-data-[collapsible=icon]:px-1">
+      <SidebarMenu>
+        <SidebarMenuItem>
+          <SidebarMenuButton size="lg" tooltip={peran + " · " + ruang}>
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold">
+              {peran.slice(0, 2).toUpperCase()}
+            </span>
+            <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
+              <span className="truncate font-medium">{peran}</span>
+              <span className="text-xs">Simulasi peran</span>
+            </span>
+            <ChevronDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
+          </SidebarMenuButton>
+        </SidebarMenuItem>
+      </SidebarMenu>
+    </SidebarFooter>
+  );
+}
+
+// Daftar menu yang bisa digulir. Menu aktif digeser ke dalam pandangan saat daftar
+// dipasang dan setiap ruang kerja, model, peran, menu aktif, atau lebar menu berganti.
+// "petunjuk": tepi bawah memudar selama masih ada menu di bawahnya.
+function IsiMenu({ kunci, petunjuk, children }: { kunci: string; petunjuk: boolean; children: React.ReactNode }) {
+  const { state } = useSidebar();
+  const [adaLagi, setAdaLagi] = useState(false);
+  const pasang = useCallback(
+    (wadah: HTMLDivElement | null) => {
+      if (!wadah) return;
+      const periksa = () => setAdaLagi(wadah.scrollHeight - wadah.scrollTop - wadah.clientHeight > 1);
+      const pengamat = new ResizeObserver(periksa);
+      [wadah, ...wadah.children].forEach((elemen) => pengamat.observe(elemen));
+      wadah.addEventListener("scroll", periksa, { passive: true });
+      const jeda = window.setTimeout(() => {
+        const aktif = wadah.querySelector<HTMLElement>('[aria-current="page"]');
+        if (!aktif) return;
+        const kotak = wadah.getBoundingClientRect();
+        const baris = aktif.getBoundingClientRect();
+        const bawah = kotak.bottom - (petunjuk ? 48 : 8);
+        if (baris.bottom > bawah) wadah.scrollTop += baris.bottom - bawah;
+        else if (baris.top < kotak.top) wadah.scrollTop -= kotak.top - baris.top + 8;
+      }, 250);
+      return () => {
+        window.clearTimeout(jeda);
+        pengamat.disconnect();
+        wadah.removeEventListener("scroll", periksa);
+      };
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [kunci, state],
+  );
+  return (
+    <div className="relative flex min-h-0 flex-1 flex-col">
+      <SidebarContent
+        ref={pasang}
+        className={
+          "overflow-x-hidden [scrollbar-width:thin] group-data-[collapsible=icon]:overflow-y-auto" +
+          (petunjuk ? " scroll-pb-12" : "")
+        }
+      >
+        {children}
+      </SidebarContent>
+      {petunjuk && adaLagi && (
+        <div
+          aria-hidden
+          data-petunjuk-lagi
+          className="pointer-events-none absolute inset-x-0 bottom-0 flex h-12 items-end justify-center bg-linear-to-t from-sidebar from-25% to-transparent"
+        >
+          <ChevronDown className="size-4 text-muted-foreground" />
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Simulasi({ peran, pilihPeran }: { peran: PeranMockup; pilihPeran: (peran: PeranMockup) => void }) {
+  const [buka, setBuka] = useState(false);
+  if (!buka) {
+    return (
+      <button
+        type="button"
+        aria-label="Simulasi mockup"
+        title="Simulasi mockup"
+        onClick={() => setBuka(true)}
+        className={
+          "fixed right-0 top-1/2 z-30 flex h-8 w-4 -translate-y-1/2 items-center justify-center " +
+          "rounded-l-md border border-r-0 bg-background p-0 shadow-lg " +
+          "max-md:after:absolute max-md:after:-inset-y-1.5 max-md:after:-left-7 max-md:after:right-0"
+        }
+      >
+        <SlidersHorizontal aria-hidden className="size-3" />
+      </button>
+    );
+  }
+  return (
+    <section
+      aria-label="Simulasi mockup"
+      className={
+        "fixed bottom-3 right-3 z-50 w-[min(328px,calc(100vw-1rem))] max-h-[calc(100dvh-1.5rem)] " +
+        "overflow-y-auto rounded-xl border bg-background p-3 shadow-xl"
+      }
+    >
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <div>
+          <p className="text-sm font-semibold">Simulasi mockup</p>
+          <p className="text-xs text-muted-foreground">Ubah kondisi layar</p>
+        </div>
+        <button
+          type="button"
+          aria-label="Tutup simulasi"
+          onClick={() => setBuka(false)}
+          className="flex items-center justify-center rounded-md p-1 hover:bg-muted max-md:size-11"
+        >
+          <X className="size-4" />
+        </button>
+      </div>
+      <fieldset className="space-y-2">
+        <legend className="text-xs font-semibold">Peran</legend>
+        <div className="grid grid-cols-2 gap-1.5">
+          {daftarPeran.map(([kode, nama]) => (
+            <button
+              key={kode}
+              type="button"
+              aria-pressed={peran === kode}
+              onClick={() => pilihPeran(kode)}
+              className={
+                "rounded-md border px-2 py-1.5 text-left text-xs max-md:min-h-11 " +
+                (peran === kode ? "border-primary bg-primary/10 font-semibold" : "hover:bg-muted")
+              }
+            >
+              {nama}
+            </button>
+          ))}
+        </div>
+      </fieldset>
+    </section>
+  );
+}
+
+function SelUkur({ nilai, tempat }: { nilai: Ukuran; tempat: number }) {
+  const gulir = nilai.tinggi > tempat;
+  return (
+    <TableCell className="whitespace-normal align-top text-xs sm:text-sm">
+      <span className="block tabular-nums">{nilai.baris} baris</span>
+      <span className="block tabular-nums">{nilai.tinggi} px</span>
+      <span className={"block " + (gulir ? "font-semibold text-action-primary" : "text-muted-foreground")}>
+        {gulir ? "Digulir (" + nilai.terlihat + " terlihat)" : "Tanpa gulir"}
+      </span>
+    </TableCell>
+  );
+}
+
+function HasilUkur() {
+  return (
+    <section aria-labelledby="judul-ukur" className="flex max-w-3xl flex-col gap-2">
+      <h2 id="judul-ukur" className="text-base font-semibold">
+        Hasil ukur: Owner di laptop 1280 x 860
+      </h2>
+      <div className="overflow-hidden rounded-lg border" data-tabel-ukur>
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="text-xs sm:text-sm">Ruang kerja</TableHead>
+              {daftarModel.map(([kode, nama]) => (
+                <TableHead key={kode} className="whitespace-normal text-xs sm:text-sm">
+                  {nama.split(" · ")[0]}
+                </TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {hasilUkur.map((baris) => (
+              <TableRow key={baris.ruang}>
+                <TableCell className="whitespace-normal align-top text-xs font-medium sm:text-sm">
+                  {baris.ruang}
+                  <span className="block text-xs font-normal text-muted-foreground">{baris.keadaan}</span>
+                </TableCell>
+                <SelUkur nilai={baris.sekarang} tempat={baris.tempat} />
+                <SelUkur nilai={baris.bertingkat} tempat={baris.tempat} />
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+      <p className="text-xs text-muted-foreground">
+        Tempat untuk menu: {hasilUkur.map((b) => `${b.ruang} ${b.tempat} px`).join(", ")}. Baris = yang bisa diklik, judul grup tidak dihitung tetapi masuk tinggi.
+        &quot;Sekarang&quot; diukur dengan satu grup terbuka; Opsi B dengan subgrup tertutup.
+      </p>
+    </section>
+  );
+}
+
+const awal = { peran: "owner" as PeranMockup, slug: centralKitchen.slug, aktif: "Stok Terbuang" };
+
+export default function ContohMenu() {
+  const [model, setModel] = useState<Model>("bertingkat");
+  const [posisi, setPosisi] = useState(awal);
+  const [terbuka, setTerbuka] = useState(true);
+  const { peran, aktif } = posisi;
+  const areas = areaMockup(peran);
+  const space = areas.find((area) => area.slug === posisi.slug) ?? workspaceAwal(areas, peranAplikasi(peran));
+  const merek =
+    space.slug === centralKitchen.slug || (peran === "crew-ck" && space.slug === outlet.slug) ? "snara" : "seblak";
+  useTonaSnara(merek === "snara");
+
+  const pilih = (nama: string) => setPosisi({ ...posisi, aktif: nama });
+  const gantiRuang = (area: Workspace) => setPosisi({ peran, slug: area.slug, aktif: area.home });
+  const pilihPeran = (baru: PeranMockup) => {
+    const daftar = areaMockup(baru);
+    const ruang = daftar.find((area) => area.slug === space.slug) ?? workspaceAwal(daftar, peranAplikasi(baru));
+    const punya = ruang.slug === space.slug && [ruang.home, ...ruang.groups.flatMap(namaMenuGrup)].includes(aktif);
+    setPosisi({ peran: baru, slug: ruang.slug, aktif: punya ? aktif : ruang.home });
+  };
+
+  const grup = space.groups.find((g) => namaMenuGrup(g).includes(aktif));
+  const subgrup = grup?.subgroups?.find((s) => s.children.includes(aktif));
+  const jejak = [
+    grup && grup.name !== aktif && (grup.children || grup.subgroups) ? grup.name : undefined,
+    subgrup?.name,
+  ].filter((nama): nama is string => !!nama);
+  const kunci = [space.slug, model, peran].join("|");
+
+  return (
+    <div data-template="b">
+      <SidebarProvider
+        open={terbuka}
+        onOpenChange={setTerbuka}
+        className="h-dvh"
+        style={{ "--sidebar-width-icon": "3.25rem" } as CSSProperties}
+      >
+        <Sidebar collapsible="icon" variant="inset">
+          {/* Logo pendek Snara sudah punya ruang kosong di baris 64 px, jadi jaraknya lebih kecil dari Seblak. */}
+          <SidebarHeader
+            className={
+              "pb-3 group-data-[collapsible=icon]:px-1 " +
+              (merek === "snara" ? "gap-5" : "gap-7 group-data-[collapsible=icon]:gap-5")
+            }
+          >
+            <Kepala merek={merek} space={space} areas={areas} ganti={gantiRuang} />
+          </SidebarHeader>
+          {/* "aktif" ikut jadi kunci: memilih ruang kerja yang sama atau jejak halaman juga memindahkan menu aktif. */}
+          <IsiMenu kunci={kunci + "|" + aktif} petunjuk={model === "bertingkat"}>
+            {model === "sekarang" ? (
+              <MenuSekarang key={kunci} space={space} aktif={aktif} pilih={pilih} />
+            ) : (
+              <MenuBertingkat key={kunci} space={space} aktif={aktif} pilih={pilih} />
+            )}
+          </IsiMenu>
+          <MenuAkun peran={namaPeran(peran)} ruang={space.name} />
+        </Sidebar>
+        <SidebarInset className="min-h-0 min-w-0 overflow-hidden outline-none md:ring-1 md:ring-foreground/10">
+          <header className="flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-2 sm:h-14 sm:flex-nowrap sm:px-4 sm:py-0">
+            <TombolSidebar />
+            <Breadcrumb aria-label="Jejak halaman" className="order-last w-full min-w-0 sm:order-none sm:w-auto">
+              <BreadcrumbList className="flex-wrap gap-1 text-xs sm:gap-1.5 sm:text-sm">
+                {aktif !== space.home && (
+                  <>
+                    <BreadcrumbItem>
+                      <button
+                        type="button"
+                        className="underline-offset-4 hover:underline focus-visible:underline max-md:-my-3 max-md:py-3"
+                        onClick={() => pilih(space.home)}
+                      >
+                        {space.name}
+                      </button>
+                    </BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                  </>
+                )}
+                {jejak.map((nama) => (
+                  <span key={nama} className="contents">
+                    <BreadcrumbItem>{nama}</BreadcrumbItem>
+                    <BreadcrumbSeparator />
+                  </span>
+                ))}
+                <BreadcrumbItem>
+                  <BreadcrumbPage className="font-semibold">{aktif}</BreadcrumbPage>
+                </BreadcrumbItem>
+              </BreadcrumbList>
+            </Breadcrumb>
+            <div className="ms-auto flex items-center gap-2 max-md:[&_button]:size-11">
+              <Button variant="outline" size="icon" className="relative" aria-label="Pengumuman">
+                <Bell aria-hidden />
+              </Button>
+              <ThemeToggle />
+            </div>
+          </header>
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto">
+            <div className="flex min-w-0 flex-col gap-4 p-4 md:px-6">
+              <h1 className={judulHalaman}>{aktif}</h1>
+              <section aria-label="Model menu samping" className="flex flex-col gap-2">
+                <p className="text-sm font-medium">Bandingkan model menu samping</p>
+                <ToggleGroup
+                  type="single"
+                  variant="outline"
+                  className="max-sm:w-full max-sm:flex-col max-sm:items-stretch"
+                  aria-label="Model menu"
+                  value={model}
+                  onValueChange={(nilai) => {
+                    if (nilai) setModel(nilai as Model);
+                  }}
+                >
+                  {daftarModel.map(([kode, nama]) => (
+                    <ToggleGroupItem key={kode} value={kode} className="max-md:h-11">
+                      {nama}
+                    </ToggleGroupItem>
+                  ))}
+                </ToggleGroup>
+                <p className="max-w-3xl text-sm text-muted-foreground">
+                  {daftarModel.find(([kode]) => kode === model)![2]}
+                </p>
+              </section>
+              <HasilUkur />
+              <div className="max-w-3xl rounded-lg border border-dashed p-6 text-sm text-muted-foreground">
+                Halaman contoh <span className="font-medium text-foreground">{aktif}</span>. Isinya tidak dibuat di
+                mockup ini.
+              </div>
+            </div>
+          </div>
+        </SidebarInset>
+      </SidebarProvider>
+      <Simulasi peran={peran} pilihPeran={pilihPeran} />
+    </div>
+  );
+}
