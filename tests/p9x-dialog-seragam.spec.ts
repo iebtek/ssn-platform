@@ -12,7 +12,7 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner"))
 const ck = "/central-kitchen/";
 const tanggal = () => new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
 
-async function fixture() {
+export async function fixture() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   if (!url || !/^http:\/\/127\.0\.0\.1:(54321|60101|60201|60301|60401|60501|60601|60701|60801)$/.test(url))
     throw new Error("P9x memakai Supabase lokal.");
@@ -126,13 +126,13 @@ test("P9x · Hapus tertolak karena stok dan membuka detail bahan yang tepat", as
   const dialog = page.getByRole("alertdialog", { name: "Hapus bahan baku?" });
   const hapus = dialog.getByRole("button", { name: "Ya, hapus" });
   await hapus.click();
-  await expect(dialog).toContainText(nama + " tidak bisa dihapus karena masih dipakai:");
-  await expect(dialog.getByRole("listitem")).toContainText(/Stok masih 1 Galon/i);
+  const ditolak = page.getByRole("alertdialog", { name: "bahan baku tidak bisa dihapus" });
+  await expect(ditolak).toContainText("Masih dipakai");
+  await expect(ditolak).toContainText(/Stok 1 Galon/i);
   await expect(hapus).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeEnabled();
-  await expect(dialog.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
-  await expect(dialog.getByRole("button")).toHaveCount(2);
-  const stok = dialog.getByRole("link", { name: "Lihat Detail Stok" });
+  await expect(ditolak.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
+  await expect(ditolak.getByRole("button")).toHaveCount(1);
+  const stok = ditolak.getByRole("link", { name: "Lihat Detail Stok" });
   await expect(stok).toHaveAttribute("href", ck + "inventori-stok/?stok=" + item_id);
   await gambar(page, info, "hapus-ditolak");
   await stok.click();
@@ -157,13 +157,13 @@ test("P9x · Hapus supplier tertolak dengan tautan PO dan Faktur draf", async ({
   await tombol(page, "Hapus " + nama).click();
   const dialog = page.getByRole("alertdialog");
   await dialog.getByRole("button", { name: "Ya, hapus" }).click();
-  const poDraf = dialog.getByRole("listitem").filter({ hasText: "PO Draf " + po.nomor });
-  const fakturDraf = dialog.getByRole("listitem").filter({ hasText: "Faktur Draf " + faktur.nomor });
+  const ditolak = page.getByRole("alertdialog", { name: "supplier tidak bisa dihapus" });
+  const poDraf = ditolak.locator("div").filter({ hasText: "PO Draf " + po.nomor }).last();
+  const fakturDraf = ditolak.locator("div").filter({ hasText: "Faktur Draf " + faktur.nomor }).last();
   await expect(poDraf.getByRole("link", { name: "Buka PO" })).toHaveAttribute("href", ck + "purchase-order/?id=" + po.id);
   await expect(fakturDraf.getByRole("link", { name: "Buka Faktur" })).toHaveAttribute("href", ck + "faktur-pembelian/?id=" + faktur.id);
-  await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeEnabled();
-  await expect(dialog.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
-  await expect(dialog.getByRole("button")).toHaveCount(2);
+  await expect(ditolak.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
+  await expect(ditolak.getByRole("button")).toHaveCount(1);
 });
 
 test("P9x · Void Rencana meminta alasan dan hanya membatalkan baris yang belum dimasak", async ({ page }, info) => {
@@ -195,9 +195,10 @@ test("P9x · Acuan Produksi yang sudah dipakai bisa dinonaktifkan sekali", async
   await klikAksiBilah(page, "Hapus");
   const dialog = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
   await dialog.getByRole("button", { name: "Hapus produk", exact: true }).click();
-  await expect(dialog).toContainText("tidak bisa dihapus karena sudah pernah dipakai");
+  const ditolak = page.getByRole("alertdialog", { name: "produk tidak bisa dihapus" });
+  await expect(ditolak).toContainText("Produk sudah pernah dipakai");
   await expect(dialog.getByRole("button", { name: "Hapus produk", exact: true })).toHaveCount(0);
-  await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeFocused();
+  await expect(ditolak.getByRole("button", { name: "Tutup", exact: true })).toBeFocused();
   await gambar(page, info, "hapus-acuan-tertolak");
   await dialog.getByRole("button", { name: "Nonaktifkan", exact: true }).click();
   await expect(dialog).toBeHidden();
@@ -205,8 +206,7 @@ test("P9x · Acuan Produksi yang sudah dipakai bisa dinonaktifkan sekali", async
   await expect(page.getByRole("table", { name: "Riwayat versi" })).toContainText("Versi 1");
   await klikAksiBilah(page, "Hapus");
   await dialog.getByRole("button", { name: "Hapus produk", exact: true }).click();
-  await expect(dialog).toContainText("Produk sudah nonaktif.");
-  await expect(dialog.getByRole("button", { name: "Batal", exact: true })).toBeEnabled();
-  await expect(dialog.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
-  await expect(dialog.getByRole("button")).toHaveCount(2);
+  await expect(ditolak).toContainText("Produk sudah nonaktif.");
+  await expect(ditolak.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
+  await expect(ditolak.getByRole("button")).toHaveCount(1);
 });

@@ -15,7 +15,6 @@ import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman } from "../_bersama/kelas-tabel";
 import { Button } from "@ssn/ui/components/button";
 import { TombolAksi } from "../_bersama/tombol-aksi";
-import { DialogHapus } from "../_bersama/dialog-konfirmasi";
 import { Input } from "../../gaya/b/_ui/input";
 import { db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { formatUangP3 } from "./uang";
