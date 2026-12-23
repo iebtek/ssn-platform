@@ -122,7 +122,8 @@ function LayarDataKaryawan() {
       sel: [<Nama key="nama" nama={u.alamat} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
         "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—", waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)],
       aksi: aksiBaris(u.alamat, [
-        { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Akses akun", row: u, akun: infoAkun }) },
+        { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Akses akun", row: u, akun: infoAkun,
+          nama: daftar?.karyawan.find((k) => k.id === infoAkun?.karyawan_id)?.nama_lengkap }) },
       ]),
     };
   });

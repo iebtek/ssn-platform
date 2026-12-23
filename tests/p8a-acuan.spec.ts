@@ -646,7 +646,7 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await klikAksiBilah(page, "Hapus");
     const hapusProduk = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
     await hapusProduk.getByRole("button", { name: "Hapus produk", exact: true }).click();
-    const produkDitolak = page.getByRole("alertdialog", { name: "produk tidak bisa dihapus", exact: true });
+    const produkDitolak = page.getByRole("alertdialog", { name: "Produk tidak bisa dihapus", exact: true });
     await expect(produkDitolak.getByText("Produk sudah pernah dipakai.")).toBeVisible();
     await produkDitolak.locator('[data-slot="alert-dialog-cancel"]').click();
     await page.getByRole("link", { name: kembaliProduksi }).click();

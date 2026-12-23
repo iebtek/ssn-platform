@@ -71,6 +71,7 @@ export function FormBahan({
   segarkanKategori,
   tandaTersedia,
   bolehHapus,
+  hapusSibuk,
   mintaHapus,
 }: {
   bahan: Bahan | null;
@@ -82,6 +83,7 @@ export function FormBahan({
   segarkanKategori: () => void;
   tandaTersedia: boolean;
   bolehHapus?: boolean;
+  hapusSibuk?: boolean;
   mintaHapus?: () => void;
 }) {
   const petunjukNama = useId();
@@ -131,7 +133,7 @@ export function FormBahan({
   }
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (sibuk) return;
+    if (sibuk || hapusSibuk) return;
     const masalah = periksaForm(e.currentTarget);
     if (masalah) {
       setError(masalah);
@@ -366,7 +368,7 @@ export function FormBahan({
         </Card>
         <BilahAksi ringkasan={<AngkaBilah label="Jumlah satuan" nilai={units.length} />}
           sekunder={[
-            bahan && bolehHapus && { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => mintaHapus?.(), disabled: sibuk },
+            bahan && bolehHapus && { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => mintaHapus?.(), disabled: sibuk || hapusSibuk },
             { aksi: "batal", label: "Batal", jalankan: () => kembali(false), disabled: sibuk },
           ]}
           utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />

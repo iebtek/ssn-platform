@@ -162,7 +162,7 @@ test("Acuan Produksi · filter Jenis, Status, dan Draf dapat digabung", async ({
   await klikAksiBilah(page, "Hapus");
   const konfirmasi = page.getByRole("alertdialog", { name: "Hapus produk?" });
   await konfirmasi.getByRole("button", { name: "Hapus produk", exact: true }).click();
-  await page.getByRole("alertdialog", { name: "produk tidak bisa dihapus" }).getByRole("button", { name: "Nonaktifkan" }).click();
+  await page.getByRole("alertdialog", { name: "Produk tidak bisa dihapus" }).getByRole("button", { name: "Nonaktifkan" }).click();
   await page.getByRole("link", { name: "Kembali ke Acuan Produksi", exact: true }).click();
   await pilih("Status", "Nonaktif");
   await expect(baris).toHaveCount(1);

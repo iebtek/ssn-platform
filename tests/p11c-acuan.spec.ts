@@ -157,7 +157,7 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   });
   await klikAksiBilah(page, "Hapus");
   await page.getByRole("alertdialog").getByRole("button", { name: "Hapus produk" }).click();
-  const tolakHapus = page.getByRole("alertdialog");
+  const tolakHapus = page.getByRole("alertdialog", { name: "Produk tidak bisa dihapus", exact: true });
   await expect(tolakHapus).toContainText("tidak bisa dihapus");
   await tolakHapus.getByRole("button", { name: "Nonaktifkan", exact: true }).click();
   await expect(page.getByText("Produk berhasil dinonaktifkan.")).toBeVisible();
@@ -165,8 +165,8 @@ test("P11c · Owner menyimpan packing, versi, varian, dan menjaga produk terpaka
   await page.goto(packing);
   await bukaBaris(page, "Acuan Packing", namaPacking, "Lihat");
   await klikAksiBilah(page, "Hapus");
-  const tolakPacking = page.getByRole("alertdialog");
-  await tolakPacking.getByRole("button", { name: "Hapus Acuan Packing" }).click();
+  await page.getByRole("alertdialog", { name: "Hapus Acuan Packing?" }).getByRole("button", { name: "Hapus Acuan Packing" }).click();
+  const tolakPacking = page.getByRole("alertdialog", { name: "Acuan Packing tidak bisa dihapus" });
   await expect(tolakPacking).toContainText("Dipakai di 2 resep.");
   await expect(tolakPacking.getByRole("button", { name: "Hapus Acuan Packing" })).toHaveCount(0);
 });

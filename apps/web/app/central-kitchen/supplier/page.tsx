@@ -21,7 +21,6 @@ import { Input } from "../../gaya/b/_ui/input";
 import { useAkses } from "../../masuk/sesi";
 import {
   DaftarInduk,
-  IsiPemakaian,
   galat,
   KembaliInduk,
   PesanInduk,
@@ -32,12 +31,11 @@ import {
   nilai,
   StatusInduk,
   useDaftar,
-  referensi,
+  useHapusInduk,
   type Status,
 } from "../_bersama/induk";
 
 import { supplierCK } from "../_bersama/master-ck";
-import { DialogHapus } from "../_bersama/dialog-konfirmasi";
 
 const ambil = supplierCK;
 type Supplier = Awaited<ReturnType<typeof ambil>>[number] & {
@@ -55,9 +53,12 @@ export default function Page() {
   const [error, setError] = useState(""),
     [tel, setTel] = useState(""),
     [pesan, setPesan] = useState("");
-  const [hapus, setHapus] = useState(false);
-  const [hapusError, setHapusError] = useState("");
-  const [hapusPemakaian, setHapusPemakaian] = useState<ReturnType<typeof referensi>>(null);
+  const aksiHapus = akses.status === "aktif" && ["manager", "owner"].includes(akses.peran) ? "ck_hapus_supplier" : undefined;
+  const hapus = useHapusInduk<Supplier>("Supplier", aksiHapus, (pesan) => {
+    setEdit(undefined);
+    setPesan(pesan);
+    daftar.muat();
+  });
   const bolehAtur = akses.status === "aktif" && ["owner", "manager", "purchasing"].includes(akses.peran);
   const [metodeKosong, aturMetodeKosong] = useState(false);
   const [termin, aturTermin] = useState(1);
@@ -82,7 +83,7 @@ export default function Page() {
     kategoriWallet.unshift({ value: kategoriTersimpan, label: namaKategori });
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (sibuk) return;
+    if (sibuk || hapus.sibuk) return;
     const f = new FormData(e.currentTarget),
       telepon = nilai(f, "telepon");
     const masalah = periksaForm(e.currentTarget);
@@ -155,11 +156,7 @@ export default function Page() {
           setTel("");
         }}
         pesan={pesan}
-        hapus={
-          akses.status === "aktif" && ["manager", "owner"].includes(akses.peran)
-            ? "ck_hapus_supplier"
-            : undefined
-        }
+        hapus={aksiHapus}
       />
     );
   return (
@@ -228,33 +225,14 @@ export default function Page() {
         <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
         <BilahAksi ringkasan={<AngkaBilah label="Data supplier" />}
           sekunder={[
-            edit && akses.status === "aktif" && ["owner", "manager"].includes(akses.peran)
-              ? { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => { setHapusError(""); setHapusPemakaian(null); setHapus(true); }, disabled: sibuk }
+            edit && aksiHapus
+              ? { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => hapus.buka(edit), disabled: sibuk || hapus.sibuk }
               : false,
             { aksi: "batal", label: "Batal", jalankan: () => setEdit(undefined), disabled: sibuk },
           ]}
           utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />
       </form>
-      {hapus && edit && <DialogHapus open nama="supplier"
-        identitas={[{ label: "Nama", value: edit.nama }, { label: "Kota", value: edit.kota }]}
-        deskripsi={edit.nama + " akan dihapus dari daftar dan pilihan."} sibuk={sibuk}
-        tertolak={hapusPemakaian !== null}
-        pesanTertolak={hapusPemakaian && <IsiPemakaian daftar={hapusPemakaian} />}
-        tutup={() => setHapus(false)} konfirmasi={async () => {
-          if (sibuk) return;
-          setSibuk(true); setHapusError("");
-          try {
-            await jalankanCK("ck_hapus_supplier", { id: edit.id });
-            const nama = edit.nama;
-            setHapus(false); setEdit(undefined); setPesan(nama + " dihapus."); daftar.muat();
-          } catch (e) {
-            const dipakai = referensi(e);
-            setHapusPemakaian(dipakai);
-            setHapusError(dipakai ? "" : e instanceof Error ? e.message : "Supplier belum bisa dihapus.");
-          } finally { setSibuk(false); }
-        }}>
-        {hapusError && <p role="alert">{hapusError}</p>}
-      </DialogHapus>}
+      {hapus.dialog}
     </section>
   );
 }

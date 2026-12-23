@@ -115,10 +115,10 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
       bacaBaris.push(route.request().url());
       return route.continue();
     });
-    const hapus = await pilihAksi(drafHapus.nomor, "Hapus", "Hapus Draf " + judul + "?");
+    const hapus = await pilihAksi(drafHapus.nomor, "Hapus", "Hapus draf " + judul + "?");
     await gambar(page, info, jalur + "-hapus");
     await batal(hapus, drafHapus.nomor, "Draf");
-    await pilihAksi(drafHapus.nomor, "Hapus", "Hapus Draf " + judul + "?");
+    await pilihAksi(drafHapus.nomor, "Hapus", "Hapus draf " + judul + "?");
     await hapus.getByRole("button", { name: "Ya, hapus", exact: true }).click();
     await expect(row(drafHapus.nomor)).toHaveCount(0);
     await expect(page.getByRole("status").filter({ hasText: drafHapus.nomor })).toContainText("dihapus.");

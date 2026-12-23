@@ -97,12 +97,13 @@ export function DialogVoid({ open, nama, deskripsi, sibuk, tutup, konfirmasi, la
   );
 }
 
-export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, labelAksi = "Ya, hapus", tertolak, tindakanTertolak, identitas, pesanTertolak, jalanKeluar, children }: Konfirmasi & {
+export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, labelAksi = "Ya, hapus", tertolak, tindakanTertolak, identitas, pesanTertolak, jalanKeluar, fokusKembali, children }: Konfirmasi & {
   tertolak?: boolean;
   tindakanTertolak?: ReactNode;
   identitas?: { label: string; value?: ReactNode }[];
   pesanTertolak?: ReactNode;
   jalanKeluar?: ReactNode;
+  fokusKembali?: () => boolean;
   children?: ReactNode;
 }) {
   const batal = useRef<HTMLButtonElement>(null);
@@ -112,14 +113,15 @@ export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, l
 
   return (
     <AlertDialog open={open} onOpenChange={(buka) => { if (!buka && !sibuk) tutup(); }}>
-      <AlertDialogContent showCloseButton={!sibuk} className={wadahKeputusan}>
-        <AlertDialogHeader className={cn(kepalaKeputusan, "border-b-0 pb-0") }>
-          <AlertDialogTitle>{tertolak ? nama + " tidak bisa dihapus" : "Hapus " + nama + "?"}</AlertDialogTitle>
+      <AlertDialogContent showCloseButton={!sibuk} className={wadahKeputusan}
+        onCloseAutoFocus={(e) => { if (fokusKembali?.()) e.preventDefault(); }}>
+        <AlertDialogHeader className={cn("flex", kepalaKeputusan)}>
+          <AlertDialogTitle className="min-w-0 leading-tight text-left wrap-anywhere">{tertolak ? nama.charAt(0).toLocaleUpperCase("id") + nama.slice(1) + " tidak bisa dihapus" : "Hapus " + nama + "?"}</AlertDialogTitle>
         </AlertDialogHeader>
         <div className={isiKeputusan}>
-          {!!identitas?.some((baris) => baris.value != null && String(baris.value) !== "") && <dl className="grid gap-2 text-sm sm:grid-cols-[auto_1fr] sm:gap-x-4">
-            {identitas.map((baris) => baris.value != null && String(baris.value) !== "" && <div key={baris.label} className="contents">
-              <dt className="text-muted-foreground">{baris.label}</dt><dd className="min-w-0 font-medium">{baris.value}</dd>
+          {!!identitas?.some((baris) => baris.value != null && String(baris.value) !== "") && <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-2 text-sm">
+            {identitas.map((baris) => baris.value != null && String(baris.value) !== "" && <div key={baris.label} className="contents first:font-semibold">
+              <dt className="text-muted-foreground">{baris.label}</dt><dd className="min-w-0 wrap-anywhere">{baris.value}</dd>
             </div>)}
           </dl>}
           {tertolak ? <>
@@ -129,7 +131,7 @@ export function DialogHapus({ open, nama, deskripsi, sibuk, tutup, konfirmasi, l
           {children}
         </div>
         <AlertDialogFooter className={kakiKeputusan}>
-          <AlertDialogCancel ref={batal} disabled={sibuk}>{tertolak ? "Tutup" : "Batal"}</AlertDialogCancel>
+          <AlertDialogCancel ref={batal} disabled={sibuk} className={cn(tertolak && !tindakanTertolak && "max-sm:col-span-2")}>{tertolak ? "Tutup" : "Batal"}</AlertDialogCancel>
           {tertolak ? tindakanTertolak : <Button variant="destructive" disabled={sibuk} onClick={() => void konfirmasi()}>{labelAksi}</Button>}
         </AlertDialogFooter>
       </AlertDialogContent>

@@ -18,7 +18,7 @@ import { hrd, namaPeran, samarkanGmail, waktuAkun, type PeranKaryawan, type Wakt
 
 type AksesKaryawan = { id: string; peran: PeranKaryawan; alamat?: string | null; bisaUbah: boolean };
 export type AksiPengelola = { aksi: "Undang pengelola" }
-  | ({ aksi: "Akses akun"; akun?: WaktuAkun } & ({ row: Undangan } | AksesKaryawan));
+  | ({ aksi: "Akses akun"; akun?: WaktuAkun; nama?: string } & ({ row: Undangan } | AksesKaryawan));
 
 const opsiPengelola = Object.entries(labelPeran).map(([value, label]) => ({ value, label }));
 const opsiKaryawan = [{ value: "crew", label: namaPeran("crew") }, ...opsiPengelola];
@@ -133,7 +133,7 @@ export function KelolaAkun({ edit, tutup, selesai }: { edit: AksiPengelola; tutu
         </form>
       </DialogContent>
     </Dialog>
-    {cabut && <DialogHapus open nama="akses akun" identitas={[{ label: "Nama", value: alamatTampil }]} labelAksi="Cabut akses" deskripsi="Akun akan langsung kehilangan akses."
+    {cabut && <DialogHapus open nama="akses akun" identitas={[{ label: "Nama", value: akses?.nama }, { label: "Akun", value: akses?.akun?.alamat_samar ?? (pengelola?.alamat ? samarkanGmail(pengelola.alamat) : undefined) }]} labelAksi="Cabut akses" deskripsi="Akun akan langsung kehilangan akses."
       sibuk={sibuk} tutup={() => { setCabut(false); setGalat(""); }} konfirmasi={() => simpan("cabut")}>
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     </DialogHapus>}

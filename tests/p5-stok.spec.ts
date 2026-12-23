@@ -386,7 +386,8 @@ test("P5 · alur stok", async ({ page }) => {
     await expect(page.getByLabel("Nomor dokumen")).toHaveValue(draft.nomor);
     await periksaAksiBilah(page, "Hapus", (item) => expect(item).toBeEnabled());
     await klikAksiBilah(page, "Hapus");
-    const dialogHapus = page.getByRole("alertdialog");
+    const dialogHapus = page.getByRole("alertdialog", { name: /^Hapus draf Stok / });
+    await expect(dialogHapus.locator("dd")).toHaveText(draft.nomor);
     await dialogHapus.getByRole("button", { name: "Batal" }).click();
     await expect(dialogHapus).toBeHidden();
     await periksaAksiBilah(page, "Hapus", (item) => expect(item).toBeVisible());

@@ -286,7 +286,9 @@ test("P9t A · Hapus produk tanpa versi tetap di daftar Acuan Produksi", async (
   await tombol("Simpan Draf").click();
   await expect(page.getByText("Draf versi 1 tersimpan.")).toBeVisible();
   await klikAksiBilah(page, "Hapus");
-  await tombol("Hapus draf").click();
+  const hapusDraf = page.getByRole("alertdialog", { name: "Hapus draf resep?", exact: true });
+  await expect(hapusDraf.locator("dd").first()).toHaveText(nama);
+  await hapusDraf.getByRole("button", { name: "Hapus draf", exact: true }).click();
 
   const hapus = tombol("Hapus " + nama);
   const konfirmasiHapus = page.getByRole("alertdialog", { name: "Hapus produk?", exact: true });
