@@ -1,0 +1,130 @@
+"use client";
+
+import { useId, useState, type ReactNode } from "react";
+import { Camera } from "lucide-react";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../../gaya/b/_ui/dialog";
+import { useBatalUbah } from "../../../central-kitchen/_bersama/dialog-konfirmasi";
+import { formatTanggal } from "../../../central-kitchen/_bersama/isian";
+import { Status } from "../../../central-kitchen/_bersama/status";
+import type { Bukti, Tugas } from "../_kerangka/data";
+
+export const angka = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
+export const jam = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+export const waktuWib = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", dateStyle: "medium", timeStyle: "short" });
+const tanggalPendek = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "2-digit" });
+
+// Varian warna memakai yang sudah ada di Status (Hub); hanya labelnya yang baru.
+const varian = {
+  Menunggu: "Menunggu", Tertunda: "Menunggu", Terlewat: "Gagal", "Perlu atur ulang": "Menunggu",
+  "Menunggu konfirmasi": "Menunggu", "Dalam perjalanan": "Diproses", Diserahkan: "Selesai",
+  "Diterima, tanpa Logistik": "Nonaktif", "Tidak terambil": "Gagal", Dikecualikan: "Nonaktif",
+  Dibatalkan: "Nonaktif", Terambil: "Selesai",
+} as const;
+
+export function StatusTugas({ tugas, tanpaTanda, sebaris }: { tugas: Tugas; tanpaTanda?: boolean; sebaris?: boolean }) {
+  const perluDicek = [tugas.ambil, tugas.serah, tugas.lapor].some((x) => x?.alasanLokasi);
+  return <span className={"inline-flex items-center gap-1 " + (sebaris ? "flex-nowrap" : "flex-wrap")}>
+    <Status varian={varian[tugas.status]} nilai={tugas.status === "Tertunda" && tugas.tertundaDari
+      ? "Tertunda dari " + tanggalPendek.format(new Date(tugas.tertundaDari + "T00:00:00Z")) : tugas.status} />
+    {!tanpaTanda && <>
+      {tugas.tanpaBuktiSerah && <Status nilai="Tanpa bukti serah" varian="Perlu dicek" />}
+      {tugas.luarRute && <Status nilai="Asal di luar rute" varian="Berubah · putuskan" />}
+      {perluDicek && <Status nilai="Perlu dicek" />}
+    </>}
+  </span>;
+}
+
+// Popup bersama: kepala, isi yang bisa digulir, dan kaki. Menutup isian terisi selalu ditanyakan dulu.
+// Memakai Dialog yang sama dengan popup Checkpoint sekarang, supaya daftar pilihan di dalamnya bisa diklik.
+export function Popup({ judul, keterangan, berubah = false, tutup, fokus, kaki, children }: {
+  judul: string;
+  keterangan: string;
+  berubah?: boolean;
+  tutup: () => void;
+  fokus?: HTMLElement | null;
+  kaki?: (batalkan: () => void) => ReactNode;
+  children: ReactNode;
+}) {
+  const { batal, dialog } = useBatalUbah();
+  const batalkan = () => batal(berubah, tutup);
+  return <Dialog open onOpenChange={(buka, rinci) => {
+    // Escape atau klik di dalam konfirmasi "Buang perubahan?" bukan permintaan menutup popup ini.
+    const sasaran = rinci.event.target;
+    if (!buka && !(sasaran instanceof Element && sasaran.closest("[role=alertdialog]"))) batalkan();
+  }}>
+    <DialogContent finalFocus={() => (fokus?.isConnected ? fokus : true)}
+      className={"max-h-[85dvh] gap-3 overflow-hidden sm:max-w-lg " + (kaki ? "grid-rows-[auto_minmax(0,1fr)_auto]" : "grid-rows-[auto_minmax(0,1fr)]")}>
+      <DialogHeader className="border-b pb-3">
+        <DialogTitle className="min-w-0 leading-tight wrap-anywhere">{judul}</DialogTitle>
+        <DialogDescription>{keterangan}</DialogDescription>
+      </DialogHeader>
+      <div className="grid min-w-0 auto-rows-max content-start gap-3 overflow-y-auto px-1 py-1">{children}</div>
+      {kaki && <DialogFooter className="max-sm:grid max-sm:grid-cols-2 max-sm:[&>:only-child]:col-span-2">{kaki(batalkan)}</DialogFooter>}
+      {dialog}
+    </DialogContent>
+  </Dialog>;
+}
+
+// Gambar polos buatan sebagai pengganti foto kamera.
+export const fotoContoh = "data:image/svg+xml," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200"><rect width="320" height="200" fill="#d4d4d4"/>' +
+  '<text x="160" y="106" font-family="sans-serif" font-size="20" text-anchor="middle" fill="#404040">Foto contoh</text></svg>');
+
+export function FotoTiruan({ label, ada, ambil }: { label: string; ada: boolean; ambil: () => void }) {
+  return <button type="button" data-foto onClick={ambil}
+    className="flex min-h-24 w-full cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-card p-4 text-sm focus-visible:outline-2 focus-visible:outline-ring">
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {ada ? <img src={fotoContoh} alt={label} className="h-20 max-w-full rounded-md object-contain" /> : <Camera aria-hidden className="size-5" />}
+    {ada ? "Foto siap dikirim. Ganti foto" : label}
+  </button>;
+}
+
+// Daftar panjang dipotong; sisanya dibuka lewat tombol supaya isian dan tombol aksi popup tetap terjangkau.
+export function TombolSisa({ sisa, buka, ubah, kendali, className = "" }: {
+  sisa: number; buka: boolean; ubah: (buka: boolean) => void; kendali: string; className?: string;
+}) {
+  if (sisa <= 0) return null;
+  return <button type="button" data-mockup-sentuh aria-expanded={buka} aria-controls={kendali} onClick={() => ubah(!buka)}
+    className={"w-fit rounded-sm text-left text-sm font-medium underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-ring " + className}>
+    {buka ? "Ringkas" : "Lihat " + sisa + " barang lainnya"}
+  </button>;
+}
+
+export function TabelBarang({ barang }: { barang: Tugas["barang"] }) {
+  const [semua, setSemua] = useState(false);
+  const id = useId();
+  return <div className="grid gap-1">
+    <table id={id} aria-label="Barang" className="w-full table-fixed text-left text-sm [&_td]:border-b [&_td]:py-2 [&_th]:border-b [&_th]:pb-2">
+      <colgroup><col /><col className="w-1/4" /><col className="w-1/4" /></colgroup>
+      <thead><tr><th scope="col">Nama barang</th><th scope="col" className="px-2 text-right">Jumlah</th><th scope="col">Satuan</th></tr></thead>
+      <tbody>{(semua ? barang : barang.slice(0, 5)).map((x) => <tr key={x.nama} className="align-top">
+        <td className="wrap-anywhere">{x.nama}</td>
+        <td className="px-2 text-right tabular-nums">{angka.format(x.jumlah)}</td>
+        <td className="wrap-anywhere">{x.satuan}</td>
+      </tr>)}</tbody>
+    </table>
+    <TombolSisa sisa={barang.length - 5} buka={semua} ubah={setSemua} kendali={id} />
+  </div>;
+}
+
+export function RincianBukti({ judul, bukti, kosong }: { judul: string; bukti?: Bukti & { alasan?: string }; kosong: string }) {
+  return <section aria-label={judul} className="grid gap-2 rounded-lg border p-3 text-sm">
+    <h3 className="font-semibold">{judul}</h3>
+    {!bukti ? <p className="text-muted-foreground">{kosong}</p> : <>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+        <dt className="text-muted-foreground">Pencatat</dt><dd>{bukti.nama}</dd>
+        <dt className="text-muted-foreground">Peran</dt><dd>{bukti.peran}</dd>
+        <dt className="text-muted-foreground">Waktu</dt><dd>{waktuWib.format(new Date(bukti.waktu))}</dd>
+        {bukti.alasan && <><dt className="text-muted-foreground">Alasan</dt><dd>{bukti.alasan}</dd></>}
+        <dt className="text-muted-foreground">Lokasi</dt><dd className="wrap-anywhere">{bukti.lokasi ?? "Tidak terbaca"}</dd>
+        {bukti.alasanLokasi && <><dt className="text-muted-foreground">Alasan lokasi</dt><dd className="wrap-anywhere">{bukti.alasanLokasi}</dd></>}
+        {bukti.keterangan && <><dt className="text-muted-foreground">Keterangan</dt><dd className="wrap-anywhere">{bukti.keterangan}</dd></>}
+      </dl>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      {bukti.foto && <img src={fotoContoh} alt={"Foto " + judul.toLowerCase()} className="h-24 w-fit max-w-full rounded-md border" />}
+      {bukti.dariTiba && <p className="text-muted-foreground">Memakai foto catat tiba di Checkpoint.</p>}
+    </>}
+  </section>;
+}
+
+export const tanggalTugas = (t: Tugas) => formatTanggal(t.tanggal);
