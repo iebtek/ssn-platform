@@ -151,8 +151,9 @@ test("Acuan Packing · Hapus tersedia saat Ubah dan Cetak tersedia saat Lihat", 
   const dipakai = page.getByRole("alertdialog", { name: "Hapus Acuan Packing?", exact: true });
   await expect(dipakai).toBeVisible();
   await dipakai.getByRole("button", { name: "Hapus Acuan Packing", exact: true }).click();
-  await expect(dipakai.getByRole("button", { name: "Hapus Acuan Packing" })).toHaveCount(0);
-  await dipakai.getByRole("button", { name: "Batal", exact: true }).click();
+  const ditolak = page.getByRole("alertdialog", { name: "Acuan Packing tidak bisa dihapus", exact: true });
+  await expect(ditolak.getByRole("button", { name: "Hapus Acuan Packing" })).toHaveCount(0);
+  await ditolak.locator('[data-slot="alert-dialog-cancel"]').click();
   await expect(tombol("Simpan")).toBeVisible();
   await tombol("Batal").click();
   await cekBilah(["Hapus", "Cetak", "Ubah"]);

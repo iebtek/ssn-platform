@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { randomUUID } from "node:crypto";
+import { klikAksiBilah } from "./bilah-aksi";
 import { cariDataInduk } from "./data-induk-fixture";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
@@ -39,29 +40,30 @@ test("BUG-80 · popup Hapus menampilkan identitas dan alasan stok", async ({ pag
   await baris.getByRole("button", { name: "Hapus " + nama, exact: true }).click();
   const dialog = page.getByRole("alertdialog", { name: "Hapus bahan baku?" });
   await expect(dialog.locator("dt").filter({ hasText: "Nama" })).toBeVisible();
-  await expect(dialog.locator("dd")).toContainText(nama);
+  await expect(dialog.locator("dd").first()).toHaveText(nama);
   await dialog.getByRole("button", { name: "Ya, hapus" }).click();
   const ditolak = page.getByRole("alertdialog", { name: "bahan baku tidak bisa dihapus" });
   await expect(ditolak.getByText("Masih dipakai", { exact: true })).toBeVisible();
   await expect(ditolak.getByRole("link", { name: "Lihat Detail Stok" }))
     .toHaveAttribute("href", "/central-kitchen/inventori-stok/?stok=" + item_id);
   await expect(ditolak.getByRole("button", { name: "Ya, hapus" })).toHaveCount(0);
-  await expect(ditolak.getByRole("button", { name: "Tutup", exact: true })).toBeVisible();
+  await expect(ditolak.locator('[data-slot="alert-dialog-cancel"]')).toHaveText("Tutup");
+  await expect(ditolak.getByRole("button")).toHaveCount(2);
 });
 
 test("BUG-80 · Hapus dari detail Bahan Baku kembali ke daftar", async ({ page }) => {
   const { rpc, kode } = await fixture();
   const nama = "[Contoh] Bahan Detail " + kode;
   await rpc("simpan_bahan", {
-    nama, sku: "B80-" + kode,
+    nama, sku: "B80D-" + kode,
     satuan: [{ satuan: "gram", konversi_ke_dasar: 1, harga_beli: 100 }],
   });
   await page.goto("/central-kitchen/bahan-baku/");
   const baris = await cariDataInduk(page, "Bahan Baku", nama);
   await baris.getByRole("button", { name: "Ubah " + nama, exact: true }).click();
-  await page.getByRole("button", { name: "Hapus", exact: true }).click();
+  await klikAksiBilah(page, "Hapus");
   const dialog = page.getByRole("alertdialog", { name: "Hapus bahan baku?" });
   await dialog.getByRole("button", { name: "Ya, hapus" }).click();
-  await expect(page.getByRole("status")).toContainText(nama + " dihapus.");
+  await expect(page.getByRole("status").filter({ hasText: nama + " dihapus." })).toBeVisible();
   await expect(page.getByRole("row", { name: nama, exact: false })).toHaveCount(0);
 });
