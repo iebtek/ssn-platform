@@ -112,7 +112,7 @@ type InputSimpan = {
   > & { supplier_id: string; po_id?: string };
   ck_simpan_opname: Dokumen<Item & { rincian_satuan: Record<string, number | null>; catatan?: string }>;
   ck_simpan_terbuang: Dokumen<Item & { qty: number; satuan: string; alasan: string; catatan?: string }> & { perbaiki?: boolean };
-  ck_putuskan_terbuang: { id: string; keputusan: "setujui" | "tolak"; alasan?: string };
+  ck_putuskan_terbuang: { id: string; keputusan: "setujui" | "tolak"; diubah_pada: string; alasan?: string };
 };
 type InputCK = InputSimpan &
   Record<Extract<NamaTulisCK, `ck_void_${string}`>, { id: string; alasan_void: string }> &

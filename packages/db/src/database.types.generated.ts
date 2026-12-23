@@ -390,7 +390,7 @@ isOneToOne: false
                   ]
                 },"ck_stok_terbuang": {
                   Row: {
-                    "alasan_void": string | null,"barang": (string | null)[] | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"log_rujukan_id": string | null,"log_rujukan_nomor": string | null,"nomor": string,"otomatis_qc": boolean,"otomatis_sistem": boolean,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
+                    "alasan_void": string | null,"barang": (string | null)[] | null,"catatan": string | null,"dibuat_oleh": string,"dibuat_pada": string,"diubah_oleh": string | null,"diubah_pada": string | null,"id": string,"log_rujukan_id": string | null,"log_rujukan_nomor": string | null,"nomor": string,"pernah_ditolak": boolean,"otomatis_qc": boolean,"otomatis_sistem": boolean,"status": string,"tanggal": string,"void_oleh": string | null,"void_pada": string | null
                   }
                   ComputedFields: never
                   Insert: {

@@ -62,7 +62,8 @@ select throws_ok($$select ck_hapus_opname_draf(jsonb_build_object('id', so_baru-
 select throws_ok($$select ck_hapus_terbuang_draf(jsonb_build_object('id', st_baru->>'id')) from kasus$$,
   'P0001', 'DOKUMEN_TERKUNCI', 'Hapus menolak terbuang final');
 select set_config('request.jwt.claim.sub', md5('p5-draf-purchasing')::uuid::text, true);
-select ck_putuskan_terbuang(jsonb_build_object('id',st_baru->>'id','keputusan','setujui')) from kasus;
+select ck_putuskan_terbuang(jsonb_build_object('id',st_baru->>'id','keputusan','setujui',
+  'diubah_pada',(select d.diubah_pada from ck_stok_terbuang d where d.id=(st_baru->>'id')::uuid))) from kasus;
 select set_config('request.jwt.claim.sub', md5('p5-draf-inventory')::uuid::text, true);
 select is(ck_void_terbuang(jsonb_build_object('id', st_baru->>'id', 'alasan_void', 'Uji'))->>'status',
   'Void', 'Void terbuang final tetap berjalan') from kasus;

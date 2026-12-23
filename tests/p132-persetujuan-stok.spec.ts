@@ -19,6 +19,12 @@ async function contoh() {
   const bahan = await api.rpc<string>("ck_simpan_bahan", {
     nama, sku: "P132-" + kode, satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
   });
+  const kemarin = new Date(hariProduksi + "T00:00:00Z");
+  kemarin.setUTCDate(kemarin.getUTCDate() - 1);
+  const tanggalAwal = kemarin.toISOString().slice(0, 10);
+  await api.rpc("ck_simpan_opname", {
+    tanggal: tanggalAwal, baris: [{ item_id: bahan, rincian_satuan: { g: 100 } }],
+  });
   await api.rpc("ck_simpan_opname", {
     tanggal: hariProduksi, baris: [{ item_id: bahan, rincian_satuan: { g: 100 } }],
   });
@@ -224,3 +230,103 @@ for (const tema of ["light", "dark"] as const) {
     await expect(tombol(page, "Buka atau tutup Menunggu persetujuan")).toHaveCount(0);
   });
 }
+
+test("P132 koreksi · keputusan terkunci saat rincian memuat atau gagal", async ({ page }) => {
+  const uji = await contoh();
+  const dok = await uji.ajukan();
+  let lepas!: () => void;
+  const tahan = new Promise<void>((selesai) => { lepas = selesai; });
+  const baris = "**/rest/v1/ck_stok_terbuang_baris?*";
+  await page.route(baris, async (route) => {
+    await tahan;
+    await route.fulfill({ status: 400, json: { message: "Rincian uji gagal" } });
+  });
+  try {
+    await page.goto(jalur + "?id=" + dok.id);
+    await expect(tombol(page, "Setujui")).toHaveCount(0);
+    await expect(tombol(page, "Tolak")).toHaveCount(0);
+  } finally {
+    lepas();
+  }
+  await expect(page.getByRole("alert")).toBeVisible();
+  for (const nama of ["Setujui", "Tolak"]) await expect(tombol(page, nama)).toBeDisabled();
+  await page.unroute(baris);
+  await page.reload();
+  await expect(tombol(page, "Setujui")).toBeEnabled();
+  await expect(tombol(page, "Tolak")).toBeEnabled();
+});
+
+test("P132 koreksi · keputusan memakai versi isi yang dibaca", async ({ page }) => {
+  const uji = await contoh();
+  const dok = await uji.ajukan();
+  async function versi() {
+    const respons = await uji.api.permintaan("ck_stok_terbuang?select=diubah_pada&id=eq." + dok.id);
+    expect(respons.ok).toBe(true);
+    const [data] = await respons.json();
+    return data.diubah_pada as string;
+  }
+  const sebelum = await versi();
+  await page.goto(jalur + "?id=" + dok.id);
+  await expect(page.getByLabel("Jumlah " + uji.nama)).toHaveValue("15");
+  await tombol(page, "Setujui").click();
+
+  const manager = await sesiUji("qa-p132-revisi-" + uji.kode, "manager", true);
+  await aksesProduksi(manager.access_token).rpc("ck_putuskan_terbuang", {
+    id: dok.id, keputusan: "tolak", alasan: "Uji ganti rincian", diubah_pada: sebelum,
+  });
+  const perbaikan = { ...uji.data, id: dok.id, baris: uji.data.baris.map((b) => ({ ...b, qty: 8 })) };
+  await uji.api.rpc("ck_simpan_terbuang", { ...perbaikan, draf: true, perbaiki: true });
+  await uji.api.rpc("ck_simpan_terbuang", { ...perbaikan, draf: false });
+  expect(await versi()).not.toBe(sebelum);
+
+  const kirim = page.waitForRequest(rpcKeputusan);
+  await page.getByRole("alertdialog").getByRole("button", { name: "Setujui", exact: true }).click();
+  expect((await kirim).postDataJSON().data.diubah_pada).toBe(sebelum);
+  await expect(page.getByRole("alert").filter({ hasText: "Status dokumen berubah. Muat ulang." })).toHaveText("Status dokumen berubah. Muat ulang.");
+  await expect(page.getByLabel("Jumlah " + uji.nama)).toHaveValue("8");
+  expect(await uji.api.saldo(uji.bahan)).toBe(100);
+});
+
+test("P132 koreksi · riwayat Ditolak melindungi draf yang diperbaiki", async ({ page }) => {
+  const uji = await contoh();
+  const dok = await uji.ajukan();
+  await page.goto(jalur + "?id=" + dok.id);
+  await tombol(page, "Tolak").click();
+  const dialog = page.getByRole("alertdialog");
+  await dialog.getByLabel("Alasan penolakan").fill("Riwayat uji tetap ada.");
+  await dialog.getByRole("button", { name: "Tolak", exact: true }).click();
+  await tombol(page, "Perbaiki").click();
+  await tombol(page, "Simpan Draf").click();
+  await expect(judulStatus(page, "Draf")).toBeVisible();
+  const hapus = page.getByRole("button", { name: "Hapus", exact: true, includeHidden: true });
+  await expect(hapus).toHaveCount(0);
+  await tombol(page, "Ubah").click();
+  await expect(hapus).toHaveCount(0);
+  await tombol(page, "Simpan Draf").click();
+  await expect(page.getByText("Riwayat uji tetap ada.", { exact: true })).toBeVisible();
+  await page.goto(jalur);
+  await page.getByLabel("Cari nomor atau barang").fill(dok.nomor);
+  await tombol(page, "Aksi " + dok.nomor).click();
+  await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail", "Ubah", "Ajukan"]);
+});
+
+test("P132 koreksi · Ajukan menunjukkan Telat Input jika tanggal sama dengan opname", async ({ page }) => {
+  const uji = await contoh();
+  const draf = await uji.api.rpc<{ id: string }>("ck_simpan_terbuang", { ...uji.data, draf: true });
+  await page.goto(jalur + "?id=" + draf.id);
+  await tombol(page, "Ajukan").click();
+  const dialog = page.getByRole("alertdialog", { name: "Ajukan dokumen?" });
+  await expect(dialog.getByText(/Selisihnya dicatat sebagai Telat Input/)).toBeVisible();
+  expect(await uji.api.saldo(uji.bahan)).toBe(100);
+});
+
+test("P132 koreksi · Status berada di kolom kedua pada HP", async ({ page }) => {
+  const uji = await contoh();
+  await uji.ajukan();
+  await page.setViewportSize({ width: 360, height: 800 });
+  await page.goto(jalur);
+  const kolom = page.locator("main table").last().getByRole("columnheader");
+  await expect(kolom).toHaveText(["Nomor", "Status", "Tanggal", "Barang", "Total barang", "Aksi"]);
+  await page.setViewportSize({ width: 1280, height: 720 });
+  await expect(kolom).toHaveText(["Nomor", "Tanggal", "Barang", "Total barang", "Status", "Aksi"]);
+});

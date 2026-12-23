@@ -27,14 +27,19 @@ export async function ajukanTerbuangDenganFoto(call, payload) {
 
 export async function setujuiTerbuangUji(id) {
   const sesi = await sesiUji("qa-persetujuan-stok", "purchasing", true);
-  const respons = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/ck_putuskan_terbuang", {
+  const rest = process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/";
+  const headers = {
+    apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    Authorization: "Bearer " + sesi.access_token,
+    "Content-Type": "application/json",
+  };
+  const dokumen = await fetch(rest + "ck_stok_terbuang?select=diubah_pada&id=eq." + id, { headers });
+  if (!dokumen.ok) throw Error("Versi dokumen uji gagal dibaca.");
+  const [versi] = await dokumen.json();
+  const respons = await fetch(rest + "rpc/ck_putuskan_terbuang", {
     method: "POST",
-    headers: {
-      apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
-      Authorization: "Bearer " + sesi.access_token,
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({ data: { id, keputusan: "setujui" } }),
+    headers,
+    body: JSON.stringify({ data: { id, keputusan: "setujui", diubah_pada: versi.diubah_pada } }),
   });
   const hasil = await respons.json();
   if (!respons.ok || hasil.status !== "Disetujui") throw Error("Persetujuan stok uji gagal: " + hasil.message);

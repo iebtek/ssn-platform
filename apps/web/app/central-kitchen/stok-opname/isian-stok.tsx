@@ -3,7 +3,7 @@ import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { Fragment, type ReactNode } from "react";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { SatuanTersimpan } from "../_bersama/isian";
-import { GarisMemuat } from "../_bersama/muat";
+import { GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { CalendarDays, Trash2 } from "lucide-react";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
@@ -94,7 +94,7 @@ import type { IsianStokProps } from "./layar";
 
 export default function IsianStok({
     aksi, batalEdit, bolehPutuskan, cariDetail, catatan, dialog, doc,
-    edit, form, galatBaris, isi, items,
+    edit, form, galatBaris, isi, items, keputusanSiap,
     katalogData, kategori, kembali, kirim, map, nama, tandaJadwal,
     pesan, pilih, q, qDetail, rows, saldoTanggal, setCatatan,
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
@@ -302,7 +302,7 @@ export default function IsianStok({
           <KartuCatatan nilai={catatan} ubah={setCatatan} />
           <Ringkasan jumlah={hitungBarang(rows)}
             sekunder={[
-              doc?.status === "Draf" && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
+              doc?.status === "Draf" && !doc.pernah_ditolak && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
               { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
               !ditolak && { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => kirim("draf") },
             ]}
@@ -323,6 +323,7 @@ export default function IsianStok({
               />
             </label>
             {so ? <RincianOpname barang={map} baris={isi.data?.baris} cari={qDetail} galat={galatBaris} />
+              : !isi.data && isi.menyegarkan ? <KerangkaMuat kolom={[...kolomTerbuang, "Catatan", "Foto"]} />
               : <TabelBarangStok kolom={[...kolomTerbuang, "Catatan", "Foto"]}
                 baris={(isi.data?.baris ?? []).flatMap(({ row: r, total, sistem }) => {
                   const b = map.get(r.id), n = b ? namaPilihan(b) : "Barang terhapus", dasar = b?.dasar ?? "";
@@ -350,12 +351,12 @@ export default function IsianStok({
             sekunder={[
               !finance && (doc?.status === "Tersimpan" || doc?.status === "Disetujui") && !otomatis &&
                 { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => aksi("void") },
-              !finance && doc?.status === "Draf" && !otomatis && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
+              !finance && doc?.status === "Draf" && !otomatis && !doc.pernah_ditolak && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
               !finance && doc?.status === "Draf" && !otomatis && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: () => form() },
-              memutuskan && { aksi: "putuskan", label: "Tolak", disabled: sibuk, jalankan: () => aksi("tolak") },
+              memutuskan && { aksi: "putuskan", label: "Tolak", disabled: sibuk || !keputusanSiap, jalankan: () => aksi("tolak") },
             ]}
             utama={memutuskan
-              ? <TombolAksi aksi="setujui" utama disabled={sibuk} onClick={() => aksi("setujui")}>Setujui</TombolAksi>
+              ? <TombolAksi aksi="setujui" utama disabled={sibuk || !keputusanSiap} onClick={() => aksi("setujui")}>Setujui</TombolAksi>
               : !finance && ditolak && !otomatis
                 ? <TombolAksi aksi="ubah" utama disabled={sibuk} onClick={() => form()}>Perbaiki</TombolAksi>
                 : !finance && doc?.status === "Draf" && !otomatis

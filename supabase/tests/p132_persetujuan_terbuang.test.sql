@@ -51,8 +51,10 @@ create function pg_temp.id(n text) returns uuid language sql as $$select id from
 create function pg_temp.ajukan(n text) returns text language sql as $$
   select ck_simpan_terbuang(data||jsonb_build_object('id',id))->>'status' from pengajuan where nama=n
 $$;
-create function pg_temp.putus(n text, keputusan text, alasan text default null) returns text language sql as $$
-  select ck_putuskan_terbuang(jsonb_build_object('id',pg_temp.id(n),'keputusan',keputusan,'alasan',alasan))->>'status'
+create function pg_temp.putus(n text, keputusan text, alasan text default null, versi timestamptz default null) returns text language sql as $$
+  select ck_putuskan_terbuang(jsonb_build_object('id',id,'keputusan',keputusan,'alasan',alasan,
+    'diubah_pada',coalesce(versi,diubah_pada)))->>'status'
+  from ck_stok_terbuang where id=pg_temp.id(n)
 $$;
 create function pg_temp.void(n text) returns text language sql as $$
   select ck_void_terbuang(jsonb_build_object('id',pg_temp.id(n),'alasan_void','Uji Void'))->>'status'
@@ -98,6 +100,8 @@ select throws_ok($$select pg_temp.putus('utama','tolak','Uji')$$,'42501','AKSES_
 select throws_ok($$select pg_temp.ajukan('utama')$$,'42501','AKSES_DITOLAK','Finance tidak bisa mengajukan');
 select pg_temp.peran('purchasing');
 select is((ck_beranda()->>'terbuang')::numeric,nilai,'Beranda belum menghitung Menunggu') from beranda_awal;
+select throws_ok($$select ck_putuskan_terbuang(jsonb_build_object('id',pg_temp.id('utama'),'keputusan','setujui'))$$,
+  'P0001','Status dokumen berubah. Muat ulang.','RPC keputusan wajib menerima versi dokumen');
 select is(pg_temp.putus('utama','setujui'),'Disetujui','Purchasing berwenang menyetujui');
 select is(pg_temp.saldo('a'),90::numeric,'Setujui memakai konversi 5 yang tersimpan saat Ajukan');
 select is(pg_temp.kartu('utama'),1::bigint,'Setujui membuat satu baris kartu stok');
@@ -115,6 +119,7 @@ select is(pg_temp.saldo('a'),100::numeric,'Void mengembalikan saldo');
 select is(pg_temp.kartu('utama'),2::bigint,'Void menambah satu baris pembalik');
 select pg_temp.buat('kedua',pg_temp.tgl()-2,jsonb_build_array(pg_temp.baris('a',20),pg_temp.baris('b',90)));
 select is(pg_temp.ajukan('kedua'),'Menunggu persetujuan','dua barang cukup saat diajukan');
+create temp table versi_kedua as select diubah_pada from ck_stok_terbuang where id=pg_temp.id('kedua');
 select pg_temp.buat('habiskan',pg_temp.tgl()-1,jsonb_build_array(pg_temp.baris('b',80)));
 select pg_temp.ajukan('habiskan');
 select is(pg_temp.putus('habiskan','setujui'),'Disetujui','Owner boleh menyetujui pengajuan sendiri');
@@ -147,7 +152,19 @@ select is(ck_simpan_terbuang(data||jsonb_build_object('id',id,'draf',true,'perba
   'Perbaiki menyimpan sebagai Draf') from pengajuan where nama='kedua';
 select results_eq($$select id,foto_path from ck_stok_terbuang_baris where terbuang_id=pg_temp.id('kedua') order by id$$,
   $$select id,foto_path from foto_lama order by id$$,'Perbaiki mempertahankan ID baris dan foto');
+select throws_ok($$select ck_hapus_terbuang_draf(jsonb_build_object('id',pg_temp.id('kedua')))$$,
+  'P0001','Draf pernah ditolak. Riwayat penolakan harus disimpan.','Draf hasil Perbaiki tetap dilindungi dari Hapus');
 select is(pg_temp.ajukan('kedua'),'Menunggu persetujuan','dokumen hasil perbaikan dapat diajukan kembali');
+select isnt(d.diubah_pada,v.diubah_pada,'Ajukan ulang mendapat versi baru meski masih dalam transaksi yang sama')
+from ck_stok_terbuang d,versi_kedua v where d.id=pg_temp.id('kedua');
+select pg_temp.peran('manager');
+select throws_ok($$select pg_temp.putus('kedua','setujui',null,diubah_pada) from versi_kedua$$,
+  'P0001','Status dokumen berubah. Muat ulang.','Setujui versi lama ditolak setelah Ajukan ulang');
+select throws_ok($$select pg_temp.putus('kedua','tolak','Alasan dari versi lama',diubah_pada) from versi_kedua$$,
+  'P0001','Status dokumen berubah. Muat ulang.','Tolak versi lama ditolak setelah Ajukan ulang');
+select is(pg_temp.kartu('kedua'),0::bigint,'Keputusan basi tidak mengubah kartu stok');
+select is(pg_temp.status('kedua'),'Menunggu persetujuan','Keputusan basi tidak mengubah status');
+select pg_temp.peran('inventory');
 select is((select catatan from ck_riwayat_status where dokumen_id=pg_temp.id('kedua') and status='Ditolak'),
   'Jumlah perlu dikoreksi','riwayat penolakan tetap ada setelah ajukan ulang');
 

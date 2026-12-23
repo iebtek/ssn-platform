@@ -20,7 +20,7 @@ export function keputusanTerbuang(aksi: string) {
 
 export function KonfirmasiStok({
   dialog, nama, nomor, alasanVoid, isiAlasan, tutup, kirim, sibuk,
-  cekTelat, menungguDraf, infoTelat, galatDraf, ulangDraf, so, tanggal, galatKeputusan,
+  cekTelat, menungguDraf, infoTelat, galatDraf, ulangDraf, so, tanggal, galatKeputusan, rincianSiap,
 }: {
   dialog: "" | "barang" | AksiDokumen;
   nama: string;
@@ -31,6 +31,7 @@ export function KonfirmasiStok({
   kirim: (aksi: AksiDokumen) => void;
   sibuk: boolean;
   so: boolean;
+  rincianSiap: boolean;
   tanggal?: string;
   galatKeputusan: string;
   cekTelat: boolean;
@@ -65,11 +66,11 @@ export function KonfirmasiStok({
         </AlertDialogHeader>
         {galatDraf ? <GalatMuat galat={galatDraf} coba={ulangDraf} ulangGalatBiasa /> : menungguDraf
           ? <p role="status" className="text-sm">Memuat isi draf…</p>
-          : null}
+          : cekTelat && <InfoTelatInput hasil={infoTelat} />}
         <AlertDialogFooter>
           <AlertDialogCancel>Batal</AlertDialogCancel>
           <AlertDialogAction
-            disabled={sibuk || menungguDraf || !!galatDraf}
+            disabled={sibuk || menungguDraf || !!galatDraf || (cekTelat && (infoTelat.menyegarkan || !!infoTelat.galat))}
             onClick={() => kirim("final")}
           >
             {so ? "Ya, simpan" : "Ajukan"}
@@ -102,7 +103,7 @@ export function KonfirmasiStok({
         <AlertDialogFooter className={kakiKeputusan}>
           <AlertDialogCancel disabled={sibuk}>Batal</AlertDialogCancel>
           <Button type="button" variant={tolak ? "destructive" : "default"}
-            disabled={sibuk || !keputusan || (tolak && !alasanVoid.trim()) || (!tolak && (infoTelat.menyegarkan || !!infoTelat.galat))}
+            disabled={sibuk || !rincianSiap || !keputusan || (tolak && !alasanVoid.trim()) || (!tolak && (infoTelat.menyegarkan || !!infoTelat.galat))}
             onClick={() => { if (keputusan) kirim(keputusan); }}>
             {tolak ? "Tolak" : "Setujui"}
           </Button>

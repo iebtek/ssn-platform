@@ -2,9 +2,17 @@
 
 P132 memisahkan pengajuan dari pengurangan stok. Inventory, Purchasing, Manager, dan Owner dapat mengajukan atau memperbaiki. Purchasing, Manager, dan Owner dapat memutuskan dokumen yang mereka ajukan sendiri maupun pengajuan orang lain. Finance tetap bisa membaca.
 
+## Koreksi 1
+
+Migrasi P132 dinaikkan ke `20261224013400` agar berada di atas migrasi P133. Keputusan Setujui/Tolak membawa `diubah_pada` dari dokumen yang dibaca. RPC membandingkan versi itu setelah mengunci baris dokumen, sehingga keputusan dari rincian lama ditolak.
+
+Dokumen yang memiliki riwayat Ditolak diberi penanda baca `pernah_ditolak`. Penanda itu menyembunyikan Hapus di daftar, detail, dan formulir. Server juga melindungi dokumen Draf hasil Perbaiki dari Hapus. Kartu dan tabel HP menempatkan Status setelah Nomor. Popup Ajukan menampilkan Info Telat Input yang sama dengan popup Setujui.
+
+Kegagalan CI WebKit P46, P88, dan P90 tidak berasal dari diff P132. P46 terkait kamera WebKit dan lulus saat diulang. P88 adalah timeout RPC Rekap Absen dan sudah tertangani di P133 pada main. P90 adalah benturan kunci `public.undangan` pada fixture data contoh. Ketiganya lulus saat diulang terpisah di jalur lokal.
+
 ## Database
 
-- Migrasi `20261224010000_ck_persetujuan_terbuang.sql` menambah tiga status tanpa mengubah dokumen lama. Penomoran tetap memakai `ck.nomor('ST', …)`.
+- Migrasi `20261224013400_ck_persetujuan_terbuang.sql` menambah tiga status tanpa mengubah dokumen lama. Penomoran tetap memakai `ck.nomor('ST', …)`.
 - Ajukan memakai validasi `ck.buku` yang dipakai buku stok. Validasi mencakup tanggal dokumen dan saldo sesudahnya. Seluruh baris diperiksa tanpa menulis ke peristiwa, kartu stok, atau saldo. Foto tiap barang tetap diperiksa di Storage.
 - Setujui mengambil kunci pada dokumen dan mengunci stok per barang dalam urutan tetap. `ck.catat_pergerakan` memakai tanggal dokumen serta jumlah, satuan, dan faktor konversi yang sudah tersimpan. Bila satu atau lebih barang gagal, seluruh transaksi dibatalkan. Galat stok tetap memakai `STOK_MINUS` dengan rincian per barang. Aturan Telat Input berasal dari buku stok yang sama.
 - Tolak mewajibkan alasan yang bukan spasi kosong dan mencatatnya di riwayat. Perbaiki mengirim penanda eksplisit dan menyimpan sebagai Draf. ID baris dan foto dipertahankan untuk barang yang sama. Pengajuan berikutnya memakai tombol Ajukan dari Draf.

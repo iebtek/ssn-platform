@@ -258,6 +258,9 @@ begin
   from jsonb_to_recordset(foto_lama) lama(id uuid, jenis_item ck.jenis_item, item_id uuid, foto_path text)
   where b.terbuang_id = dokumen and b.jenis_item = lama.jenis_item and b.item_id = lama.item_id;
 
+  if hasil->>'status'='Menunggu persetujuan' then
+    update ck.stok_terbuang set diubah_pada=clock_timestamp() where id=dokumen;
+  end if;
   return hasil || jsonb_build_object('baris', coalesce((
     select jsonb_agg(jsonb_build_object('id', b.id, 'item_id', b.item_id) order by b.urutan)
     from ck.stok_terbuang_baris b
@@ -266,7 +269,7 @@ begin
 end
 $$;
 
-create function public.ck_putuskan_terbuang(data jsonb) returns jsonb
+create or replace function public.ck_putuskan_terbuang(data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
   dok ck.stok_terbuang;
@@ -283,7 +286,12 @@ begin
   end if;
   select * into dok from ck.stok_terbuang where id=(data->>'id')::uuid for update;
   if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
-  if dok.status<>'Menunggu persetujuan' then raise exception 'Status dokumen berubah. Muat ulang.'; end if;
+  if dok.status<>'Menunggu persetujuan' or dok.diubah_pada is null
+    or dok.diubah_pada is distinct from (case
+      when pg_input_is_valid(data->>'diubah_pada','timestamptz') then (data->>'diubah_pada')::timestamptz
+    end) then
+    raise exception 'Status dokumen berubah. Muat ulang.';
+  end if;
 
   if keputusan='tolak' then
     if nullif(alasan,'') is null then raise exception 'Isi alasan penolakan.'; end if;
@@ -317,7 +325,7 @@ begin
   else
     raise exception 'Keputusan tidak valid.';
   end if;
-  update ck.stok_terbuang set status=berikut,diubah_oleh=pelaku,diubah_pada=now() where id=dok.id;
+  update ck.stok_terbuang set status=berikut,diubah_oleh=pelaku,diubah_pada=clock_timestamp() where id=dok.id;
   insert into ck.riwayat_status(jenis_dokumen,dokumen_id,status,oleh,catatan)
     values('ST',dok.id,berikut,pelaku,alasan);
   return jsonb_build_object('id',dok.id,'nomor',dok.nomor,'status',berikut);
@@ -349,7 +357,63 @@ declare
   definisi text:=pg_get_functiondef('ck.ck_beranda(jsonb)'::regprocedure);
   lama text:=definisi;
 begin
-  definisi:=replace(definisi,'t.status=''Tersimpan''','t.status in (''Tersimpan'',''Disetujui'')');
+  definisi:=regexp_replace(definisi, 't[.]status[[:space:]]*=[[:space:]]*''Tersimpan''',
+    't.status in (''Tersimpan'',''Disetujui'')', 'g');
   if definisi=lama then raise exception 'Filter Stok Terbuang pada Beranda tidak ditemukan'; end if;
   execute definisi;
 end $$;
+
+-- Lindungi riwayat penolakan di bawah kunci dokumen yang sama dengan pengajuan.
+create or replace function ck.aksi_draf_stok(pref text, data jsonb, hapus boolean)
+returns jsonb language plpgsql set search_path = '' as $$
+declare
+  tabel text;
+  kunci_baris text;
+  dokumen uuid;
+  status_lama text;
+begin
+  perform ck.periksa_akses();
+  dokumen := nullif(data->>'id', '')::uuid;
+  select t, fk into strict tabel, kunci_baris
+    from (values ('SO', 'stok_opname', 'opname_id'),
+                 ('ST', 'stok_terbuang', 'terbuang_id')) as jenis(p, t, fk)
+   where p = pref;
+  execute format('select status from ck.%I where id = $1 for update', tabel)
+    into status_lama using dokumen;
+
+  if status_lama is null then raise exception 'TIDAK_DITEMUKAN'; end if;
+  if not hapus then
+    if status_lama <> 'Tersimpan' then raise exception 'VOID_HANYA_FINAL'; end if;
+    return ck.dokumen(pref, data, true);
+  end if;
+  if status_lama <> 'Draf' then raise exception 'DOKUMEN_TERKUNCI'; end if;
+  if pref='ST' and exists(select from ck.riwayat_status
+    where jenis_dokumen='ST' and dokumen_id=dokumen and status='Ditolak') then
+    raise exception 'Draf pernah ditolak. Riwayat penolakan harus disimpan.';
+  end if;
+
+  execute format('delete from ck.%I where %I = $1', tabel || '_baris', kunci_baris)
+    using dokumen;
+  delete from ck.riwayat_status where jenis_dokumen = pref and dokumen_id = dokumen;
+  execute format('delete from ck.%I where id = $1', tabel) using dokumen;
+  return jsonb_build_object('id', dokumen);
+end
+$$;
+
+create or replace view public.ck_stok_terbuang with (security_barrier = true) as
+select d.id, d.nomor, d.tanggal, d.status, d.otomatis_qc, d.log_rujukan_id, d.catatan, d.dibuat_oleh,
+       d.dibuat_pada, d.diubah_oleh, d.diubah_pada, d.void_oleh, d.void_pada, d.alasan_void, d.otomatis_sistem,
+       array(
+         select coalesce(b.nama, p.nama)::text
+         from ck.stok_terbuang_baris r
+         left join ck.bahan b on r.jenis_item = 'bahan' and b.id = r.item_id
+         left join ck.produk p on r.jenis_item = 'produk' and p.id = r.item_id
+         where r.terbuang_id = d.id
+         order by r.urutan
+       ) as barang,
+       l.nomor::text as log_rujukan_nomor,
+       exists(select from ck.riwayat_status r where r.jenis_dokumen='ST'
+         and r.dokumen_id=d.id and r.status='Ditolak') as pernah_ditolak
+from ck.stok_terbuang d
+left join ck.log_produksi l on d.otomatis_qc and l.id = d.log_rujukan_id
+where public.boleh_buka_ck();

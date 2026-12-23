@@ -81,7 +81,12 @@ for (const jenis of ["opname", "terbuang"] as const) {
     await page.goto("/central-kitchen/stok-" + jenis + "/");
     const tabel = page.getByRole("table");
     const cari = page.getByPlaceholder("Cari nomor atau barang…");
-    await expect(tabel.getByRole("columnheader")).toHaveText(["Nomor", "Tanggal", "Barang", "Total barang", "Status", "Aksi"]);
+    const statusDiDepan = jenis === "terbuang" && page.viewportSize()!.width < 768;
+    const indeksBarang = statusDiDepan ? 3 : 2;
+    const indeksTotal = statusDiDepan ? 4 : 3;
+    await expect(tabel.getByRole("columnheader")).toHaveText(statusDiDepan
+      ? ["Nomor", "Status", "Tanggal", "Barang", "Total barang", "Aksi"]
+      : ["Nomor", "Tanggal", "Barang", "Total barang", "Status", "Aksi"]);
     if (jenis === "opname") {
       await page.getByRole("button", { name: /^Kolom/ }).click();
       await expect(page.getByRole("option", { name: "Barang", exact: true })).toHaveAttribute("aria-checked", "true");
@@ -92,18 +97,18 @@ for (const jenis of ["opname", "terbuang"] as const) {
     await expect(nomor(lain.nomor).getByRole("button", { name: "Aksi " + lain.nomor, exact: true })).toBeVisible();
     const baris = nomor(dokumen.nomor);
     const sel = baris.getByRole("cell");
-    await expect(sel.nth(2)).toHaveText(nama.join(", "));
+    await expect(sel.nth(indeksBarang)).toHaveText(nama.join(", "));
     await cari.fill(nama[1].toUpperCase());
     await expect(nomor(lain.nomor)).toHaveCount(0);
     await expect(sel.nth(0).locator("a, button")).toHaveCount(0);
-    await expect(sel.nth(2)).toHaveText([nama[1], nama[0]].join(", "));
-    await expect(sel.nth(2).locator("[title]")).toHaveAttribute("title", nama.join(", "));
-    await expect(sel.nth(2).locator("mark")).toHaveText(nama[1]);
-    await expect(sel.nth(3)).toHaveText("2");
-    await expect(sel.nth(3)).toHaveCSS("text-align", "right");
+    await expect(sel.nth(indeksBarang)).toHaveText([nama[1], nama[0]].join(", "));
+    await expect(sel.nth(indeksBarang).locator("[title]")).toHaveAttribute("title", nama.join(", "));
+    await expect(sel.nth(indeksBarang).locator("mark")).toHaveText(nama[1]);
+    await expect(sel.nth(indeksTotal)).toHaveText("2");
+    await expect(sel.nth(indeksTotal)).toHaveCSS("text-align", "right");
     await expect(baris.getByText("Void", { exact: true })).toBeVisible();
     await cari.blur();
-    await buktiCari(page, sel.nth(2).locator("mark"), tabel.getByRole("columnheader", { name: "Total barang" }), "stok-" + jenis);
+    await buktiCari(page, sel.nth(indeksBarang).locator("mark"), tabel.getByRole("columnheader", { name: "Total barang" }), "stok-" + jenis);
     if (jenis === "opname") {
       await baris.getByRole("button", { name: "Aksi " + dokumen.nomor, exact: true }).click();
       await expect(page.getByRole("menuitem")).toHaveText(["Lihat detail"]);

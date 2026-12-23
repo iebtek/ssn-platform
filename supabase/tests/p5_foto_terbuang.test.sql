@@ -59,7 +59,8 @@ select ok(exists(select from storage.objects where bucket_id='ck-terbuang-foto'
   and name=(select path from foto_uji)), 'foto final tidak bisa dihapus');
 
 select set_config('request.jwt.claim.sub', md5('p5-foto-owner')::uuid::text, true);
-select ck_putuskan_terbuang(jsonb_build_object('id',id,'keputusan','setujui')) from foto_uji;
+select ck_putuskan_terbuang(jsonb_build_object('id',id,'keputusan','setujui',
+  'diubah_pada',(select d.diubah_pada from ck_stok_terbuang d where d.id=foto_uji.id))) from foto_uji;
 select ck_hapus_bahan(jsonb_build_object('id',id)) from bahan_foto;
 select is(ck_void_terbuang(jsonb_build_object('id',id,'alasan_void','Uji'))->>'status','Void',
   'Void tetap berjalan saat penyesuaian otomatis diperlukan') from foto_uji;

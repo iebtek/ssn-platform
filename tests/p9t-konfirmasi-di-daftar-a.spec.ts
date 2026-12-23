@@ -141,7 +141,8 @@ for (const { slug, jenis } of kasusStok) {
     await expect(pesan(page, dokumen.nomor + (jenis === "opname" ? " tersimpan." : " diajukan."))).toBeVisible();
     await diDaftar();
     if (jenis === "terbuang") {
-      await rpc("putuskan_terbuang", { id: dokumen.id, keputusan: "setujui" });
+      const [pengajuan] = await baca("ck_stok_terbuang?select=diubah_pada&id=eq." + dokumen.id);
+      await rpc("putuskan_terbuang", { id: dokumen.id, keputusan: "setujui", diubah_pada: pengajuan.diubah_pada });
       await page.reload();
       await cari.fill(dokumen.nomor);
       await expect(baris(page, dokumen.nomor)).toContainText(statusFinal);
