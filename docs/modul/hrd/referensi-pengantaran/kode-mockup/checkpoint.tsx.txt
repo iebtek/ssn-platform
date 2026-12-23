@@ -1,0 +1,304 @@
+"use client";
+
+import { useEffect, useId, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { CalendarOff, Check, Clock, Settings2, Truck, WifiOff } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
+import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
+import { formatNumber } from "@ssn/domain";
+import { Card } from "../../../gaya/b/_ui/card";
+import { Textarea } from "../../../gaya/b/_ui/textarea";
+import { kartuIsian } from "../../../central-kitchen/_bersama/kartu-catatan";
+import { gradasiKartuRingkas, KartuRingkasHariIni } from "../../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
+import { Pilihan } from "../../../central-kitchen/_bersama/pilihan";
+import { Status } from "../../../central-kitchen/_bersama/status";
+import { formHalaman, judulHalaman } from "../../../central-kitchen/_bersama/tabel";
+import { TombolAksi } from "../../../central-kitchen/_bersama/tombol-aksi";
+import { alamat } from "../_kerangka/kerangka";
+import { batasTiba, hak, jamSim, outlet, pencatat, rute, titikContoh, useData, waktuSim, type Tiba, type Tugas } from "../_kerangka/data";
+import { angka, fotoContoh, FotoTiruan, jam, Popup, TombolSisa } from "./bersama";
+
+const pilihanSebab = ["Barang belum siap", "Kendaraan", "Lalu lintas", "Supplier", "Lainnya"];
+const alasanDokumen = ["Tertinggal di kendaraan", "Diantar menyusul", "Penerima belum ada", "Lainnya"];
+const pendek = (j: string) => j.replace(":", ".");
+
+function StatusCheckpoint({ nilai }: { nilai: string }) {
+  return <Status nilai={nilai} varian={nilai === "Tepat" ? "Selesai" : nilai === "Telat" ? "Gagal" : nilai === "Perlu dicek" ? "Menunggu" : undefined} />;
+}
+
+// Satu dokumen Dalam perjalanan: centang, daftar barang satu baris per barang, dan alasan bila tidak dicentang.
+function KartuDokumen({ dokumen, dicentang, centang, alasan, ubahAlasan }: {
+  dokumen: Tugas; dicentang: boolean; centang: (v: boolean) => void; alasan: string; ubahAlasan: (v: string) => void;
+}) {
+  const [semua, setSemua] = useState(false);
+  const id = useId();
+  const { nomor, asal, barang } = dokumen;
+  return <div role="group" aria-label={nomor} className={"grid min-w-0 gap-2 rounded-lg border p-3 text-sm " +
+    (dicentang ? "border-primary" : "border-foreground/15")}>
+    <label data-mockup-sentuh className="flex cursor-pointer items-start gap-3">
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-foreground" checked={dicentang}
+        onChange={(e) => centang(e.target.checked)} />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="font-semibold wrap-anywhere">{nomor} · {asal}</span>
+        <span className="text-foreground/75">{barang.length} barang</span>
+      </span>
+    </label>
+    <ul id={id} aria-label={"Barang " + nomor} className="grid divide-y divide-foreground/10 border-t border-foreground/10 sm:ms-7">
+      {(semua ? barang : barang.slice(0, 3)).map((b) => <li key={b.nama} className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-1.5">
+        <span className="min-w-0 wrap-anywhere">{b.nama}</span>
+        <span className="text-right font-medium whitespace-nowrap tabular-nums">{angka.format(b.jumlah)} {b.satuan}</span>
+      </li>)}
+    </ul>
+    <TombolSisa sisa={barang.length - 3} buka={semua} ubah={setSemua} kendali={id} className="sm:ms-7" />
+    {!dicentang && <Pilihan label={"Alasan belum diserahkan " + nomor} placeholder="Alasan belum diserahkan" value={alasan}
+      ubah={ubahAlasan} opsi={alasanDokumen.map((label) => ({ label, value: label }))} />}
+  </div>;
+}
+
+function PopupTiba({ awal, luar, ruteHari, tutup, fokus, selesai }: {
+  awal: string; luar: boolean; ruteHari: string[]; tutup: () => void; fokus?: HTMLElement | null; selesai: (pesan: string) => void;
+}) {
+  const { sim, tugas, tiba, antrean, catatTiba } = useData();
+  const kosong = { foto: false, sebab: "", keterangan: "" };
+  const [pilihan, setPilihan] = useState(awal);
+  // Draf disimpan per outlet supaya mengganti tujuan tidak membuang isian.
+  const [draf, setDraf] = useState<Record<string, typeof kosong>>({});
+  const [centang, setCentang] = useState<Record<string, boolean>>({});
+  const [alasan, setAlasan] = useState<Record<string, string>>({});
+  const [tahapLokasi, setTahapLokasi] = useState(false);
+  const [alasanLokasi, setAlasanLokasi] = useState("");
+  const { foto, sebab, keterangan } = draf[pilihan] ?? kosong;
+  const ubah = (v: Partial<typeof kosong>) => setDraf((lama) => ({ ...lama, [pilihan]: { ...(lama[pilihan] ?? kosong), ...v } }));
+  const tercatat = [...tiba.filter((t) => sim.jadwal === "Ada jadwal" || !t.contoh), ...antrean].map((t) => t.outlet);
+  const opsi = Object.keys(outlet).filter((id) => !tercatat.includes(id) && (luar ? !ruteHari.includes(id) : ruteHari.includes(id)));
+  const batas = ruteHari.includes(pilihan) ? batasTiba[pilihan] : null;
+  const telat = !!batas && jamSim(sim) > batas;
+  const offline = sim.koneksi === "Offline";
+  const antreDiserahkan = antrean.flatMap((a) => a.dokumen.filter((d) => d.diserahkan).map((d) => d.id));
+  const dokumen = tugas.filter((t) => t.status === "Dalam perjalanan" && t.tujuan === pilihan && !antreDiserahkan.includes(t.id));
+  const jumlahCentang = dokumen.filter((d) => centang[d.id]).length;
+  const semuaDicentang = jumlahCentang === dokumen.length;
+  const kendala = !foto ? "Ambil foto bukti terlebih dahulu." :
+    !batas && !keterangan.trim() ? "Isi keterangan untuk tujuan di luar jadwal." :
+      telat && !sebab ? "Pilih penyebab keterlambatan." :
+        dokumen.some((d) => !centang[d.id] && !alasan[d.id]) ? "Centang dokumen yang diserahkan, atau pilih alasan belum diserahkan." : "";
+  const berubah = Object.values(draf).some((d) => d.foto || d.sebab || d.keterangan) ||
+    Object.values(centang).some(Boolean) || Object.values(alasan).some(Boolean) || !!alasanLokasi;
+
+  function simpan() {
+    if (sim.lokasi === "Tidak terbaca" && !tahapLokasi) { setTahapLokasi(true); return; }
+    catatTiba({
+      ...pencatat(sim.peran), id: "tiba-" + pilihan + "-" + Date.now(), outlet: pilihan, waktu: waktuSim(sim), batas, sebab, keterangan,
+      status: tahapLokasi || !batas ? "Perlu dicek" : telat ? "Telat" : "Tepat",
+      lokasi: tahapLokasi ? null : titikContoh, alasanLokasi: tahapLokasi ? alasanLokasi.trim() : undefined,
+      dokumen: dokumen.map((d) => ({ id: d.id, diserahkan: !!centang[d.id], alasan: centang[d.id] ? undefined : alasan[d.id] })),
+    });
+    const n = dokumen.filter((d) => centang[d.id]).length;
+    selesai(offline ? "CheckPoint " + outlet[pilihan] + " tersimpan di antrean perangkat."
+      : "CheckPoint " + outlet[pilihan] + " tersimpan" + (n ? " · " + n + " dokumen Diserahkan." : "."));
+  }
+
+  return <Popup judul={luar ? "Catat di luar jadwal" : "Catat tiba"} keterangan={outlet[pilihan] + " · jam " + pendek(jamSim(sim)) + " WIB"}
+    berubah={berubah} tutup={tutup} fokus={fokus}
+    kaki={(batalkan) => <>
+      {tahapLokasi ? <TombolAksi aksi="batal" onClick={() => setTahapLokasi(false)}>Kembali</TombolAksi>
+        : <TombolAksi aksi="batal" onClick={batalkan}>Batal</TombolAksi>}
+      <TombolAksi aksi="simpan" utama disabled={!!kendala || (tahapLokasi && !alasanLokasi.trim())} onClick={simpan}>
+        {offline ? "Simpan di perangkat" : "Catat tiba"}
+      </TombolAksi>
+    </>}>
+    {tahapLokasi ? <>
+      <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Lokasi tidak terbaca. Isi alasan untuk mengirim catatan dengan status Perlu dicek.</p>
+      <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
+        <Textarea maxLength={500} autoFocus value={alasanLokasi} onChange={(e) => setAlasanLokasi(e.target.value)} />
+      </label>
+    </> : <>
+      {offline && <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Offline · catatan dan centang masuk antrean perangkat, lalu terkirim bersama.</p>}
+      <div className="grid gap-1">
+        <label htmlFor="checkpoint-outlet" className="text-sm font-medium">Outlet tujuan</label>
+        <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={pilihan} ubah={setPilihan}
+          opsi={opsi.map((id) => ({ value: id, label: outlet[id] }))} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-2 text-sm"><Clock className="size-4" aria-hidden />
+          {batas ? "Batas tiba " + pendek(batas) + " WIB" : "Di luar jadwal"}</p>
+        {!batas ? <StatusCheckpoint nilai="Perlu dicek" /> : telat ? <StatusCheckpoint nilai="Telat" /> : <Status nilai="Dalam waktu" />}
+      </div>
+      <FotoTiruan label="Foto tiba" ada={foto} ambil={() => ubah({ foto: true })} />
+      {(telat || offline) && <Pilihan label="Penyebab keterlambatan" value={sebab} ubah={(v) => ubah({ sebab: v })} placeholder="Pilih penyebab"
+        opsi={pilihanSebab.map((label) => ({ label, value: label }))} />}
+      {dokumen.length > 0 && <fieldset className="grid min-w-0 gap-2">
+        <legend className="mb-2 text-sm font-semibold">Dokumen Dalam perjalanan · {dokumen.length}</legend>
+        <p className="text-sm text-muted-foreground">Centang yang diserahkan. Satu foto tiba berlaku untuk semuanya.</p>
+        {dokumen.length > 1 && <div className="flex flex-wrap items-center justify-between gap-2">
+          <p aria-live="polite" className="text-sm font-medium">{jumlahCentang} dari {dokumen.length} dicentang</p>
+          <Button type="button" variant="outline" size="sm"
+            onClick={() => setCentang((lama) => ({ ...lama, ...Object.fromEntries(dokumen.map((d) => [d.id, !semuaDicentang])) }))}>
+            {semuaDicentang ? "Hapus centang" : "Centang semua"}
+          </Button>
+        </div>}
+        {dokumen.map((d) => <KartuDokumen key={d.id} dokumen={d} dicentang={!!centang[d.id]} alasan={alasan[d.id] ?? ""}
+          centang={(v) => setCentang((lama) => ({ ...lama, [d.id]: v }))}
+          ubahAlasan={(v) => setAlasan((lama) => ({ ...lama, [d.id]: v }))} />)}
+      </fieldset>}
+      <label className="grid gap-1 text-sm">{batas ? "Keterangan (tidak wajib)" : "Keterangan (wajib)"}
+        <Textarea maxLength={500} value={keterangan} onChange={(e) => ubah({ keterangan: e.target.value })} />
+      </label>
+      <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
+    </>}
+  </Popup>;
+}
+
+type Rincian = { id: string; catatan?: Tiba; antre?: boolean };
+
+function PopupRincianTiba({ rincian, ruteHari, tutup, fokus }: {
+  rincian: Rincian; ruteHari: string[]; tutup: () => void; fokus?: HTMLElement | null;
+}) {
+  const { tugas } = useData();
+  const c = rincian.catatan;
+  const batas = c ? c.batas : ruteHari.includes(rincian.id) ? batasTiba[rincian.id] : null;
+  return <Popup judul={outlet[rincian.id]} keterangan="Checkpoint Logistik" tutup={tutup} fokus={fokus}>
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+      <dt>Batas tiba</dt><dd>{batas ? pendek(batas) + " WIB" : "Di luar jadwal"}</dd>
+      <dt>{rincian.antre ? "Disimpan di perangkat" : "Dicatat"}</dt><dd>{c ? jam.format(new Date(c.waktu)) + " WIB" : "—"}</dd>
+      {c && <><dt>Pencatat</dt><dd>{c.nama}</dd><dt>Peran</dt><dd>{c.peran}</dd></>}
+      <dt>Status</dt><dd><StatusCheckpoint nilai={rincian.antre ? "Dalam antrean" : c?.status ?? "Belum dicatat"} />{c?.offline && " · Offline"}</dd>
+      {c?.sebab && <><dt>Penyebab telat</dt><dd>{c.sebab}</dd></>}
+      {c?.keterangan && <><dt>Keterangan</dt><dd className="wrap-anywhere">{c.keterangan}</dd></>}
+      {c && <><dt>Lokasi</dt><dd className="wrap-anywhere">{c.lokasi ?? "Tidak terbaca"}</dd></>}
+      {c?.alasanLokasi && <><dt>Alasan lokasi</dt><dd className="wrap-anywhere">{c.alasanLokasi}</dd></>}
+    </dl>
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {c && <img src={fotoContoh} alt="Foto tiba" className="h-24 w-fit max-w-full rounded-md border" />}
+    {!!c?.dokumen.length && <section aria-label="Dokumen saat tiba" className="grid gap-1 text-sm">
+      <h3 className="font-semibold">Dokumen saat tiba</h3>
+      <ul className="divide-y">{c.dokumen.map((d) => <li key={d.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+        <span>{d.id} · {tugas.find((t) => t.id === d.id)?.asal}</span>
+        {d.diserahkan ? <Status nilai={rincian.antre ? "Menunggu kirim" : "Diserahkan"} varian={rincian.antre ? "Menunggu" : "Selesai"} />
+          : <span className="inline-flex flex-wrap items-center gap-1"><Status nilai="Belum diserahkan" varian="Diproses" />{d.alasan}</span>}
+      </li>)}</ul>
+    </section>}
+  </Popup>;
+}
+
+export default function LayarCheckpoint() {
+  const { sim, tiba, antrean, kirimAntrean, buangAntrean } = useData();
+  const router = useRouter();
+  const h = hak(sim.peran);
+  const [tabPilih, setTab] = useState("catat");
+  const tab = h.kelola ? tabPilih : "catat";
+  const [catat, setCatat] = useState<{ awal: string; luar: boolean }>();
+  const [rincian, setRincian] = useState<Rincian>();
+  const [pesan, setPesan] = useState("");
+  const pemicu = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("ambil");
+    if (id) router.replace(alamat.antar + "?id=" + encodeURIComponent(id));
+  }, [router]);
+
+  const ruteHari = sim.jadwal === "Ada jadwal" ? rute : [];
+  const tibaHari = tiba.filter((t) => sim.jadwal === "Ada jadwal" || !t.contoh);
+  const catatan = [...tibaHari.map((c) => ({ c, antre: false })), ...antrean.map((c) => ({ c, antre: true }))];
+  const tercatat = catatan.map((x) => x.c.outlet);
+  const daftar = [...new Set([...ruteHari, ...tercatat])];
+  const belumLuar = Object.keys(outlet).filter((id) => !ruteHari.includes(id) && !tercatat.includes(id));
+  const boleh = tab === "catat" && h.catatTiba;
+  const berikutnya = boleh ? ruteHari.find((id) => !tercatat.includes(id)) : undefined;
+  const sudah = ruteHari.filter((id) => tibaHari.some((c) => c.outlet === id)).length;
+  const aturRute = h.kelola && <Button variant="ghost" className="text-primary" asChild><Link href={alamat.rute}><Settings2 aria-hidden />Atur rute</Link></Button>;
+
+  function simpanPemicu(el: HTMLElement) { pemicu.current = el; setPesan(""); }
+
+  const daftarTujuan = <ol role="list" aria-label={ruteHari.length ? "Rute hari ini" : "Di luar jadwal hari ini"} className="grid divide-y">
+    {daftar.map((id, indeks) => {
+      const ada = catatan.find((x) => x.c.outlet === id);
+      const batas = ruteHari.includes(id) ? batasTiba[id] : null;
+      const dapatDipilih = !ada && boleh && ruteHari.includes(id);
+      const terpilih = berikutnya === id;
+      const selesai = !!ada && !ada.antre;
+      const status = ada ? (ada.antre ? "Dalam antrean" : ada.c.status) : "Belum dicatat";
+      return <li key={id}>
+        <button type="button" aria-label={outlet[id]} aria-describedby={"tujuan-" + id} aria-current={terpilih || undefined}
+          className={"grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-lg p-2 text-left hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring " +
+            (terpilih ? "bg-primary/10 ring-1 ring-inset ring-primary/30" : "")}
+          onClick={(e) => {
+            simpanPemicu(e.currentTarget);
+            if (dapatDipilih) setCatat({ awal: id, luar: false });
+            else setRincian({ id, catatan: ada?.c, antre: ada?.antre });
+          }}>
+          <span aria-hidden className={"grid size-7 place-items-center rounded-full text-sm font-semibold " +
+            (selesai ? "bg-success text-success-foreground" : terpilih ? "bg-primary text-primary-foreground" : "bg-muted")}>
+            {selesai ? <Check className="size-4" /> : ada ? <WifiOff className="size-4" /> : indeks + 1}
+          </span>
+          <span className="min-w-0">
+            <span className="font-medium wrap-anywhere">{outlet[id]}</span>
+            <span id={"tujuan-" + id} className="block text-xs text-muted-foreground">
+              {batas ? "Batas tiba " + pendek(batas) : "Di luar jadwal"}
+              {ada && " · " + (ada.antre ? "Di perangkat " : "Dicatat ") + jam.format(new Date(ada.c.waktu))}
+              <span className="sr-only"> · {status}</span>
+            </span>
+          </span>
+          <StatusCheckpoint nilai={status} />
+        </button>
+      </li>;
+    })}
+  </ol>;
+
+  return <section className={formHalaman}>
+    <header><h1 className={judulHalaman}>Checkpoint Logistik</h1>
+      <p className="text-sm text-muted-foreground">Kamis, 24 Des 2026 · Jam {sim.koneksi === "Online" ? "server" : "perangkat"} {pendek(jamSim(sim))} WIB</p>
+    </header>
+    {h.kelola && <Tabs value={tab} onValueChange={setTab}>
+      <TabsList variant="line" aria-label="Checkpoint Logistik">
+        <TabsTrigger value="catat">Catat</TabsTrigger><TabsTrigger value="pantau">Pantau</TabsTrigger>
+      </TabsList>
+    </Tabs>}
+    {sim.koneksi === "Offline" && <p className="rounded-lg bg-warning p-3 text-warning-foreground">Offline · catatan akan masuk antrean perangkat.</p>}
+    {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
+    {tab === "catat" && antrean.length > 0 && <section className={kartuIsian}>
+      <h2 className="font-semibold">Antrean offline · {antrean.length}</h2>
+      <p className="text-sm text-muted-foreground">Dikirim saat terhubung. Catatan berlaku maksimal 3 hari.</p>
+      <ul className="grid gap-2">{antrean.map((item) => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span>Tiba · {outlet[item.outlet]} · {item.dokumen.filter((d) => d.diserahkan).length} dokumen dicentang</span>
+        <TombolAksi aksi="batal" onClick={() => buangAntrean(item.id)}>Buang dari antrean</TombolAksi>
+      </li>)}</ul>
+      <TombolAksi aksi="simpan" className="w-fit" disabled={sim.koneksi === "Offline"} onClick={() => {
+        const n = antrean.length;
+        const ditolak = kirimAntrean();
+        setPesan(n + " CheckPoint terkirim." + (ditolak.length ? " Ditolak: " + ditolak.join(", ") + " sudah berubah status." : ""));
+      }}>Kirim antrean</TombolAksi>
+    </section>}
+
+    <section className="grid min-w-0 gap-3" aria-label="Antar ke outlet">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-semibold">{tab === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
+        {boleh && belumLuar.length > 0 && <TombolAksi aksi="tambah" onClick={(e) => {
+          simpanPemicu(e.currentTarget); setCatat({ awal: belumLuar[0], luar: true });
+        }}>Catat di luar jadwal</TombolAksi>}
+      </header>
+      {ruteHari.length > 0 ? <KartuRingkasHariIni kunci="checkpoint-rute" judul="Rute hari ini" ikon={<Truck />}
+        nilai={sudah} formatNilai={(n) => formatNumber(n) + " dari " + formatNumber(ruteHari.length)} satuan="outlet tercatat"
+        segmen={[{ label: "Tercatat", jumlah: sudah, warna: "success" }, { label: "Belum tercatat", jumlah: ruteHari.length - sudah, warna: "muted" }]}
+        aksi={aturRute || undefined} selaluTerbuka>
+        {daftarTujuan}
+      </KartuRingkasHariIni> : <>
+        {daftar.length > 0 && <Card role="region" aria-label="Di luar jadwal hari ini" className={"items-stretch gap-3 px-4 py-3.5 shadow-md " + gradasiKartuRingkas}>
+          <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Di luar jadwal hari ini</h2>{aturRute}</div>
+          {daftarTujuan}
+        </Card>}
+        {daftar.length === 0 && <Card className="items-center gap-2 p-6 text-center">
+          <CalendarOff aria-hidden className="size-8 text-primary" /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
+          <p className="text-sm text-muted-foreground">Hari ini bukan hari Jadwal Reguler.</p>
+          <p className="text-sm">Jadwal berikutnya: 26/12/2026 · 3 outlet</p>
+          {h.kelola && <Button asChild variant="outline"><Link href={alamat.rute}>Atur rute</Link></Button>}
+        </Card>}
+      </>}
+    </section>
+
+    {catat && <PopupTiba {...catat} ruteHari={ruteHari} fokus={pemicu.current} tutup={() => setCatat(undefined)}
+      selesai={(v) => { setPesan(v); setCatat(undefined); }} />}
+    {rincian && <PopupRincianTiba rincian={rincian} ruteHari={ruteHari} fokus={pemicu.current} tutup={() => setRincian(undefined)} />}
+  </section>;
+}

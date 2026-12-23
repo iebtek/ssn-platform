@@ -1,0 +1,138 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { Package } from "lucide-react";
+import { Input } from "@ssn/ui/components/input";
+import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
+import { AksiBaris } from "../../../central-kitchen/_bersama/aksi-baris";
+import { ProductFilter } from "../../../central-kitchen/_bersama/filter";
+import { KartuRingkasHariIni, type SegmenHariIni } from "../../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
+import { RentangTanggal, ringkasRentang } from "../../../central-kitchen/_bersama/rentang-tanggal";
+import { formHalaman, judulHalaman, Status, TabelCK } from "../../../central-kitchen/_bersama/tabel";
+import { TeksSel } from "../../../central-kitchen/_bersama/tabel-dasar";
+import { ikonAksi } from "../../../central-kitchen/_bersama/tombol-aksi";
+import { belumDiambil, hak, hariIni, masihTerbuka, namaTujuan, useData, type StatusTugas as Keadaan, type Tugas } from "../_kerangka/data";
+import { StatusTugas, tanggalTugas } from "./bersama";
+import { aksiTugas, PopupTugas, type Mode } from "./popup-tugas";
+
+const semuaStatus = ["Menunggu", "Tertunda", "Terlewat", "Perlu atur ulang", "Menunggu konfirmasi", "Dalam perjalanan", "Diserahkan",
+  "Diterima, tanpa Logistik", "Tidak terambil", "Dikecualikan", "Dibatalkan", "Terambil", "Tanpa bukti serah", "Perlu dicek"];
+const statusBaris = (t: Tugas) => [t.status, ...(t.tanpaBuktiSerah ? ["Tanpa bukti serah"] : []),
+  ...([t.ambil, t.serah, t.lapor].some((x) => x?.alasanLokasi) ? ["Perlu dicek"] : [])];
+// Bagian bilah kartu Pantau; setiap status tugas masuk tepat satu bagian, jadi jumlahnya sama dengan angka utama.
+const bagianPantau: { label: string; warna: SegmenHariIni["warna"]; status: Keadaan[] }[] = [
+  { label: "Belum diambil", warna: "warning", status: belumDiambil },
+  { label: "Dalam perjalanan", warna: "blue", status: ["Dalam perjalanan"] },
+  { label: "Menunggu konfirmasi", warna: "destructive", status: ["Menunggu konfirmasi"] },
+  { label: "Diserahkan", warna: "success", status: ["Diserahkan", "Diterima, tanpa Logistik", "Terambil"] },
+  { label: "Tidak terkirim", warna: "muted", status: ["Tidak terambil", "Dikecualikan", "Dibatalkan"] },
+];
+// Tertunda dulu, lalu hari ini dan yang masih dibawa, sisanya menurut tanggal terbaru.
+const peringkat = (t: Tugas) => (t.status === "Tertunda" ? 0 : t.tanggal === hariIni || t.status === "Dalam perjalanan" ? 1 : 2);
+
+export default function LayarPengantaran() {
+  const { sim, tugas, antrean } = useData();
+  const [tab, setTab] = useState("catat");
+  const [pilih, setPilih] = useState<{ id: string; mode: Mode }>();
+  const [pesan, setPesan] = useState("");
+  const [page, setPage] = useState(1);
+  const [cari, setCari] = useState("");
+  const [tujuan, setTujuan] = useState<string[]>([]);
+  const [status, setStatus] = useState<string[]>([]);
+  const [periode, setPeriode] = useState<[string, string]>(["", ""]);
+  const pemicu = useRef<HTMLElement | null>(null);
+  const pantau = tab === "pantau";
+  const antre = (id: string) => antrean.some((a) => a.dokumen.some((d) => d.id === id && d.diserahkan));
+
+  // Tautan lama daftar ambil barang di Checkpoint tiba di sini dengan ?id=.
+  useEffect(() => {
+    const id = new URLSearchParams(location.search).get("id");
+    if (id) setPilih({ id, mode: "rincian" });
+  }, []);
+
+  function buka(id: string, mode: Mode, asal?: HTMLElement) {
+    const aktif = asal ?? document.activeElement;
+    if (aktif instanceof HTMLElement && !aktif.closest("[role=dialog]")) pemicu.current = aktif;
+    setPesan("");
+    setPilih({ id, mode });
+  }
+
+  // Kartu ringkasan: tugas hari ini yang belum diambil (termasuk tertunda) dan semua yang Dalam perjalanan.
+  const perluAmbil = tugas.filter((t) => (t.status === "Menunggu" || t.status === "Tertunda") && t.tanggal <= hariIni);
+  const dibawa = tugas.filter((t) => t.status === "Dalam perjalanan");
+
+  // Saringan Periode dan Tujuan berlaku untuk kartu dan tabel Pantau; Status dan kotak cari hanya untuk tabel.
+  const cakupan = tugas.filter((t) => (!tujuan.length || tujuan.includes(namaTujuan(t))) &&
+    (!periode[0] || t.tanggal >= periode[0]) && (!periode[1] || t.tanggal <= periode[1]));
+  const selesaiLain = [["Diterima, tanpa Logistik", "diterima tanpa Logistik"], ["Terambil", "terambil (tugas lama)"]].flatMap(([nilai, label]) => {
+    const n = cakupan.filter((t) => t.status === nilai).length;
+    return n ? [n + " " + label] : [];
+  });
+  const perluDicek = cakupan.filter((t) => statusBaris(t).includes("Perlu dicek")).length;
+  const catatanKartu = [...(selesaiLain.length ? ["Diserahkan termasuk " + selesaiLain.join(" dan ")] : []),
+    ...(perluDicek ? [perluDicek + " tugas perlu dicek"] : [])];
+
+  const rows = (pantau ? cakupan : tugas.filter((t) => masihTerbuka.includes(t.status))).filter((t) =>
+    (t.nomor + " " + t.asal).toLowerCase().includes(cari.trim().toLowerCase()) &&
+    (!pantau || !status.length || statusBaris(t).some((s) => status.includes(s))))
+    .sort((a, b) => peringkat(a) - peringkat(b) || b.tanggal.localeCompare(a.tanggal));
+  const terpilih = pilih && tugas.find((t) => t.id === pilih.id);
+
+  return <section data-pagination-dalam-viewport className={formHalaman + " min-w-0"}>
+    <header><h1 className={judulHalaman}>Pengantaran barang</h1>
+      <p className="text-sm text-muted-foreground">Kamis, 24 Des 2026</p>
+    </header>
+    <Tabs value={tab} onValueChange={(v) => { setTab(v); setPage(1); setCari(""); }}>
+      <TabsList variant="line" aria-label="Pengantaran barang">
+        <TabsTrigger value="catat">Catat</TabsTrigger><TabsTrigger value="pantau">Pantau</TabsTrigger>
+      </TabsList>
+    </Tabs>
+    {sim.koneksi === "Offline" && <p className="rounded-lg bg-warning p-3 text-warning-foreground">Offline · pencatatan pengantaran perlu koneksi. Centang catat tiba tetap bisa disimpan di Checkpoint.</p>}
+    {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
+
+    {!pantau && <KartuRingkasHariIni kunci="antar-hari-ini" judul="Perlu diambil hari ini" ikon={<Package />}
+      nilai={perluAmbil.length + dibawa.length} satuan="tugas"
+      segmen={[{ label: "Belum diambil", jumlah: perluAmbil.length, warna: "warning" }, { label: "Dalam perjalanan", jumlah: dibawa.length, warna: "blue" }]} />}
+
+    {pantau && <KartuRingkasHariIni kunci="antar-ringkasan" judul="Ringkasan pengantaran" ikon={<Package />}
+      keterangan={[periode[0] ? ringkasRentang(periode) : "Semua waktu",
+        ...(tujuan.length ? [tujuan.length === 1 ? tujuan[0] : tujuan.length + " tujuan"] : [])].join(" · ")}
+      nilai={cakupan.length} satuan="tugas"
+      segmen={bagianPantau.map((b) => ({ label: b.label, warna: b.warna, sembunyikanJikaNol: true, jumlah: cakupan.filter((t) => b.status.includes(t.status)).length }))}
+      tambahanLegenda={!!catatanKartu.length && <span className="w-full">{catatanKartu.join(" · ")}</span>} />}
+
+    <h2 className="font-semibold">{pantau ? "Riwayat pengantaran" : "Tugas terbuka"}</h2>
+    <TabelCK key={tab} judul={pantau ? "Riwayat pengantaran" : "Tugas pengantaran terbuka"} page={page} setPage={setPage} aksi
+      kolom={["Dokumen", "Status", "Jenis", "Ambil di", "Ambil kapan", "Antar ke"]}
+      kosong={{ judul: pantau ? "Belum ada riwayat pengantaran" : "Tidak ada tugas pengantaran", catatan: "PO Supplier dan Mutasi Outlet akan muncul di sini.",
+        reset: !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]) && (() => {
+          setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1);
+        }) }}
+      cari={<Input type="search" aria-label="Cari dokumen atau asal" placeholder="Cari dokumen atau asal…" value={cari}
+        onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
+      toolbar={!pantau ? null : <>
+        <RentangTanggal labelFilter="Periode" nilai={periode} ubah={(mulai, sampai) => { setPeriode([mulai, sampai]); setPage(1); }} />
+        <ProductFilter label="Tujuan" values={[...new Set(tugas.map(namaTujuan))]} selected={tujuan} onChange={(v) => { setTujuan(v); setPage(1); }} />
+        <ProductFilter label="Status" values={semuaStatus} selected={status} statusBaris={tugas.flatMap(statusBaris)} onChange={(v) => { setStatus(v); setPage(1); }} />
+      </>}
+      rows={rows.map((t) => ({
+        id: t.id,
+        sel: [
+          <button key="nomor" type="button" className="font-medium underline-offset-4 hover:underline focus-visible:underline" aria-label={"Rincian " + t.nomor}
+            onClick={(e) => buka(t.id, "rincian", e.currentTarget)}>{t.nomor}</button>,
+          <span key="status" className="inline-flex items-center gap-1"><StatusTugas tugas={t} sebaris />
+            {antre(t.id) && <Status nilai="Menunggu kirim" varian="Menunggu" />}</span>,
+          t.jenis, <TeksSel key="asal" bukaSaatDiketuk>{t.asal}</TeksSel>,
+          tanggalTugas(t), <TeksSel key="tujuan" bukaSaatDiketuk>{namaTujuan(t)}</TeksSel>,
+        ],
+        aksi: <AksiBaris nama={t.nomor} jumlahMaks={3} tindakan={[
+          ...aksiTugas(t, sim, { pantau, antre: antre(t.id) }).map((a) => ({ nama: a.nama, ikon: a.ikon, disabled: a.disabled, jalankan: (el?: HTMLButtonElement) => buka(t.id, a.mode, el) })),
+          { nama: "Lihat rincian", ikon: ikonAksi.lihat, jalankan: (el?: HTMLButtonElement) => buka(t.id, "rincian", el) },
+        ]} />,
+      }))} />
+
+    {pilih && terpilih && <PopupTugas key={pilih.id + pilih.mode} tugas={terpilih} mode={pilih.mode} pantau={pantau} fokus={pemicu.current}
+      ubahMode={(mode) => setPilih({ id: pilih.id, mode })} tutup={() => setPilih(undefined)}
+      selesai={(v) => { setPesan(v); setPilih(undefined); }} />}
+  </section>;
+}
