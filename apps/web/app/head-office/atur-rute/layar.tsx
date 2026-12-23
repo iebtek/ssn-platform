@@ -210,7 +210,9 @@ export default function LayarAturRute() {
     {edit && data && <EditRute data={data} edit={edit} tutup={() => setEdit(undefined)} selesai={() => {
       setEdit(undefined); setPesan("Rute tersimpan."); hasil.segarkan();
     }} />}
-    {hapus && <DialogHapus open nama={judulJadwal(hapus.mode === "rutin").toLowerCase()} deskripsi="Pengaturan ini tidak lagi berlaku untuk jadwal Logistik." sibuk={sibuk} tutup={() => setHapus(undefined)}
+    {hapus && <DialogHapus open nama={judulJadwal(hapus.mode === "rutin").toLowerCase()}
+      identitas={[{ label: hapus.mode === "rutin" ? "Hari" : "Tanggal", value: hapus.mode === "rutin" ? hari[(hapus.asal?.hari ?? 1) - 1] : hapus.asal?.tanggal && formatTanggal(hapus.asal.tanggal) }]}
+      deskripsi="Pengaturan ini tidak lagi berlaku untuk jadwal Logistik." sibuk={sibuk} tutup={() => setHapus(undefined)}
       konfirmasi={async () => {
         setSibuk(true); setGalat("");
         try {

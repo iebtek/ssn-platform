@@ -158,8 +158,14 @@ export function useDaftar<T>(ambil: () => Promise<T>, kunci: string) {
   return { data, error: galat ?? "", muat, segarkan, menyegarkan };
 }
 
-type Baris = { id: string; nama: string; status: Status };
+type Baris = { id: string; nama: string; status: Status; sku?: string | null; kota?: string | null };
+type AksiHapusInduk = "ck_hapus_supplier" | "ck_hapus_bahan" | ((id: string) => Promise<void>);
 type Pemakaian = { jenis: "PO" | "FP" | "Saldo"; nomor: string; id: string };
+
+function identitasInduk(row: Baris, judul: string) {
+  return [{ label: "Nama", value: row.nama }, judul === "Bahan Baku"
+    ? { label: "SKU", value: row.sku } : { label: "Kota", value: row.kota }];
+}
 
 function referensi(e: unknown): Pemakaian[] | null {
   if (!(e instanceof Error) || !e.cause || typeof e.cause !== "object") return null;
@@ -182,6 +188,74 @@ const tautanPemakaian = {
   Saldo: { rute: "inventori-stok/?stok=", label: "Lihat Detail Stok" },
 };
 
+function IsiPemakaian({ daftar, satuan }: { daftar: Pemakaian[]; satuan?: string }) {
+  return <>
+    <p className="font-semibold">Masih dipakai</p>
+    <div className="mt-2 divide-y divide-border">
+      {daftar.map((r, i) => {
+        const tautan = tautanPemakaian[r.jenis];
+        const jumlah = formatNumber(Number(r.nomor)).replace(/^-/, "−");
+        return <div key={r.jenis + r.id + i} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+          <span className="min-w-0 wrap-anywhere">{r.jenis === "Saldo" ? <>Stok {jumlah} {satuan}</>
+            : <>{r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} {r.nomor}</>}</span>
+          <a className="shrink-0 underline" href={"/central-kitchen/" + tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
+        </div>;
+      })}
+    </div>
+  </>;
+}
+
+export function useHapusInduk<T extends Baris>(judul: string, aksi: AksiHapusInduk | undefined,
+  selesai: (pesan: string) => void, satuanDasar?: (row: T) => string | undefined) {
+  const [target, setTarget] = useState<T | null>(null);
+  const [error, setError] = useState("");
+  const [pemakaian, setPemakaian] = useState<Pemakaian[] | null>(null);
+  const [sibuk, setSibuk] = useState(false);
+  const berjalan = useRef(false);
+  const [pembeliDipakai, setPembeliDipakai] = useState(false);
+
+  function buka(row: T) {
+    setPembeliDipakai(false);
+    setError("");
+    setPemakaian(null);
+    setTarget(row);
+  }
+
+  async function hapus() {
+    if (!target || !aksi || berjalan.current) return;
+    berjalan.current = true;
+    setSibuk(true);
+    setError("");
+    try {
+      if (typeof aksi === "function") await aksi(target.id);
+      else await jalankanCK(aksi, { id: target.id });
+      setTarget(null);
+      selesai(target.nama + " dihapus.");
+    } catch (e) {
+      const dipakai = referensi(e);
+      const pesan = galat(e);
+      const pembeli = judul === "Pembeli" && pesan === "Pembeli sudah dipakai di Penjualan. Nonaktifkan pembeli.";
+      setPembeliDipakai(pembeli);
+      setError(dipakai || pembeli ? "" : pesan);
+      setPemakaian(dipakai);
+    } finally {
+      berjalan.current = false;
+      setSibuk(false);
+    }
+  }
+
+  const dialog = target && aksi && <DialogHapus open nama={judul.toLowerCase()}
+    identitas={identitasInduk(target, judul)} deskripsi={target.nama + " akan hilang dari daftar dan pilihan."}
+    tertolak={pembeliDipakai || pemakaian !== null} sibuk={sibuk} tutup={() => { if (!berjalan.current) setTarget(null); }} konfirmasi={hapus}
+    pesanTertolak={pembeliDipakai ? <><p className="font-semibold">Masih dipakai</p><p className="mt-1">Pembeli sudah dipakai di Penjualan.</p></>
+      : !!pemakaian?.length && <IsiPemakaian daftar={pemakaian} satuan={satuanDasar?.(target)} />}
+    jalanKeluar={pembeliDipakai ? "Nonaktifkan pembeli."
+      : pemakaian?.length === 0 ? target.nama + " tidak bisa dihapus karena masih dipakai." : undefined}>
+    {error && <PesanInduk gagal>{error}</PesanInduk>}
+  </DialogHapus>;
+  return { buka, dialog, sibuk };
+}
+
 export function DaftarInduk<T extends Baris>(p: {
   judul: string;
   menyegarkan?: boolean;
@@ -197,7 +271,7 @@ export function DaftarInduk<T extends Baris>(p: {
   sel: (row: T) => ReactNode[];
   cari: (r: T) => string;
   edit: (r: T | null) => void;
-  hapus?: "ck_hapus_supplier" | "ck_hapus_bahan" | ((id: string) => Promise<void>);
+  hapus?: AksiHapusInduk;
   satuanDasar?: (row: T) => string | undefined;
   labelBuat?: string;
   placeholderCari?: string;
@@ -212,12 +286,12 @@ export function DaftarInduk<T extends Baris>(p: {
   const [cari, setCari] = useState(""),
     [status, setStatus] = useState<string[]>([]),
     [kategori, setKategori] = useState<string[]>([]);
-  const [page, setPage] = useState(1),
-    [target, setTarget] = useState<T | null>(null);
-  const [error, setError] = useState(""),
-    [pemakaian, setPemakaian] = useState<Pemakaian[] | null>(null);
-  const [sibuk, setSibuk] = useState(false),
-    [pesan, setPesan] = useState("");
+  const [page, setPage] = useState(1);
+  const [pesan, setPesan] = useState("");
+  const hapus = useHapusInduk(p.judul, p.hapus, (pesan) => {
+    setPesan(pesan);
+    p.muat();
+  }, p.satuanDasar);
   const dasar = (p.rows ?? []).filter(
     (r) =>
       (!kategori.length ||
@@ -234,23 +308,6 @@ export function DaftarInduk<T extends Baris>(p: {
     setStatus([]);
     setPage(1);
     if (p.resetFilterTambahan) p.resetFilterTambahan();
-  }
-  async function hapus() {
-    if (!target || !p.hapus || sibuk) return;
-    setSibuk(true);
-    try {
-      if (typeof p.hapus === "function") await p.hapus(target.id);
-      else await jalankanCK(p.hapus, { id: target.id });
-      setTarget(null);
-      setPesan(target.nama + " dihapus.");
-      p.muat();
-    } catch (e) {
-      const dipakai = referensi(e);
-      setError(dipakai ? "" : galat(e));
-      setPemakaian(dipakai);
-    } finally {
-      setSibuk(false);
-    }
   }
   return (
     <section inert={p.inert} className="flex min-h-0 flex-1 flex-col gap-4">
@@ -349,11 +406,7 @@ export function DaftarInduk<T extends Baris>(p: {
                   ? [{
                       nama: "Hapus",
                       ikon: ikonAksi.hapus,
-                      jalankan: () => {
-                        setTarget(r);
-                        setError("");
-                        setPemakaian(null);
-                      },
+                      jalankan: () => hapus.buka(r),
                     }]
                   : []),
               ]}
@@ -361,22 +414,7 @@ export function DaftarInduk<T extends Baris>(p: {
           ),
         }))}
       />
-      {target && <DialogHapus open nama={p.judul.toLowerCase()}
-        deskripsi={pemakaian ? target.nama + " tidak bisa dihapus karena masih dipakai" + (pemakaian.length ? ":" : ".")
-          : target.nama + " akan hilang dari daftar dan pilihan."}
-        tertolak={pemakaian !== null} sibuk={sibuk} tutup={() => setTarget(null)} konfirmasi={hapus}>
-        {error && <PesanInduk gagal>{error}</PesanInduk>}
-        {!!pemakaian?.length && <ul className="list-disc space-y-2 pl-5 text-sm">
-          {pemakaian.map((r, i) => {
-            const tautan = tautanPemakaian[r.jenis];
-            return <li key={r.jenis + r.id + i}>
-              {r.jenis === "Saldo" ? <>Stok masih <strong>{formatNumber(Number(r.nomor))} {p.satuanDasar?.(target)}</strong></>
-                : <>{r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} <strong>{r.nomor}</strong></>}
-              {" · "}<a className="underline" href={"/central-kitchen/" + tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
-            </li>;
-          })}
-        </ul>}
-      </DialogHapus>}
+      {hapus.dialog}
     </section>
   );
 }

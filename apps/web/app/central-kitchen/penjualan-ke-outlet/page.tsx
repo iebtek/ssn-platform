@@ -472,6 +472,7 @@ export default function Penjualan() {
       deskripsi="Pembatalan dicatat di riwayat dan mengembalikan stok."
       alasan={alasan} isiAlasan={setAlasan} tutup={tutupKonfirmasi} konfirmasi={jalankan} labelAksi="Void dokumen" />
     <DialogHapus open={aksi === "hapus"} nama="draf Nota Penjualan"
+      identitas={[{ label: "Nomor", value: target.nomor }]}
       deskripsi="Draf ini akan dihapus permanen." tutup={tutupKonfirmasi} konfirmasi={jalankan} />
     <AlertDialog open={aksi === "final" || aksi === "cetak"} onOpenChange={(buka) => { if (!buka) tutupKonfirmasi(); }}>
       <AlertDialogContent className={aksi === "cetak" ? "max-h-[85dvh] grid-rows-[auto_minmax(0,1fr)_auto] overflow-hidden" : undefined}>

@@ -88,7 +88,7 @@ for (const peran of ["owner", "manager"] as const) {
       await tombol(page, "Ubah").click();
       await expect(aksi.locator("button[data-aksi]")).toHaveText(["Hapus", "Batal", "Simpan"]);
       await klikAksiBilah(page, "Hapus");
-      await tombol(page, "Hapus Acuan Packing").click();
+      await tombol(page, "Ya, hapus").click();
       await expect(page.getByText("Acuan Packing berhasil dihapus.", { exact: true })).toBeVisible();
       await expect(tombol(page, "Lihat " + nama)).toHaveCount(0);
     });

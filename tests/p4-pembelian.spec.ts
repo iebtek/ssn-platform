@@ -263,7 +263,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   await tombol("Aksi " + a.nomor).click();
   await expect(page.getByRole("menuitem", { name: "Void", exact: true })).toHaveCount(0);
   await page.getByRole("menuitem", { name: "Hapus", exact: true }).click();
-  const hapus = page.getByRole("alertdialog", { name: "Hapus Draf Purchase Order" });
+  const hapus = page.getByRole("alertdialog", { name: "Hapus draf Purchase Order" });
   await expect(hapus.getByRole("button", { name: "Batal", exact: true })).toBeFocused();
   await hapus.getByRole("button", { name: "Ya, hapus", exact: true }).click();
   await expect(page.getByRole("status")).toContainText(a.nomor + " dihapus.");

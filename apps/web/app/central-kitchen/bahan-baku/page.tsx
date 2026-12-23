@@ -5,7 +5,7 @@ import { useAkses } from "../../masuk/sesi";
 import { bolehKelolaPembelian } from "@ssn/domain/peran";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
-import { DaftarInduk, useDaftar } from "../_bersama/induk";
+import { DaftarInduk, useDaftar, useHapusInduk } from "../_bersama/induk";
 import { daftarBahan, hargaBahan, isiHargaBahan, type Bahan } from "./data";
 const FormBahan = lazy(() => import("./form").then((m) => ({ default: m.FormBahan })));
 const DialogImpor = lazy(() => import("./impor").then((m) => ({ default: m.DialogImpor })));
@@ -20,6 +20,12 @@ export default function Page() {
   const [imporTerbuka, setImporTerbuka] = useState(false);
   const pemicuImpor = useRef<HTMLButtonElement>(null);
   const owner = akses.status === "aktif" && akses.peran === "owner";
+  const aksiHapus = owner || (akses.status === "aktif" && akses.peran === "manager") ? "ck_hapus_bahan" : undefined;
+  const hapus = useHapusInduk<Bahan>("Bahan Baku", aksiHapus, (pesan) => {
+    setEdit(undefined);
+    setPesan(pesan);
+    daftar.muat();
+  }, (bahan) => bahan.satuan[0]?.nama);
   const kategori = daftar.data?.kategori ?? [];
   if (edit !== undefined && daftar.data && !(akses.status === "aktif" && akses.peran === "finance"))
     return (
@@ -31,6 +37,9 @@ export default function Page() {
           kategori={kategori}
           segarkanKategori={daftar.segarkan}
           galatDaftar={daftar.error && <GalatMuat galat={daftar.error} coba={daftar.segarkan} />}
+          bolehHapus={!!aksiHapus}
+          hapusSibuk={hapus.sibuk}
+          mintaHapus={() => { if (edit) hapus.buka(edit); }}
           kembali={(ok) => {
             setEdit(undefined);
             if (new URLSearchParams(location.search).get("buat") === "1") router.replace("/central-kitchen/bahan-baku/");
@@ -40,6 +49,7 @@ export default function Page() {
             }
           }}
         />
+        {hapus.dialog}
       </Suspense>
     );
   return (
@@ -73,7 +83,7 @@ export default function Page() {
         daftar.segarkan();
         setEdit(r);
       }}
-      hapus={owner || (akses.status === "aktif" && akses.peran === "manager") ? "ck_hapus_bahan" : undefined}
+      hapus={aksiHapus}
       aksi={
         owner && <>
           <TombolAksi aksi="import" ref={pemicuImpor} disabled={imporTerbuka}

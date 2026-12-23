@@ -31,6 +31,7 @@ import {
   nilai,
   StatusInduk,
   useDaftar,
+  useHapusInduk,
   type Status,
 } from "../_bersama/induk";
 
@@ -52,6 +53,12 @@ export default function Page() {
   const [error, setError] = useState(""),
     [tel, setTel] = useState(""),
     [pesan, setPesan] = useState("");
+  const aksiHapus = akses.status === "aktif" && ["manager", "owner"].includes(akses.peran) ? "ck_hapus_supplier" : undefined;
+  const hapus = useHapusInduk<Supplier>("Supplier", aksiHapus, (pesan) => {
+    setEdit(undefined);
+    setPesan(pesan);
+    daftar.muat();
+  });
   const bolehAtur = akses.status === "aktif" && ["owner", "manager", "purchasing"].includes(akses.peran);
   const [metodeKosong, aturMetodeKosong] = useState(false);
   const [termin, aturTermin] = useState(1);
@@ -76,7 +83,7 @@ export default function Page() {
     kategoriWallet.unshift({ value: kategoriTersimpan, label: namaKategori });
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (sibuk) return;
+    if (sibuk || hapus.sibuk) return;
     const f = new FormData(e.currentTarget),
       telepon = nilai(f, "telepon");
     const masalah = periksaForm(e.currentTarget);
@@ -149,11 +156,7 @@ export default function Page() {
           setTel("");
         }}
         pesan={pesan}
-        hapus={
-          akses.status === "aktif" && ["manager", "owner"].includes(akses.peran)
-            ? "ck_hapus_supplier"
-            : undefined
-        }
+        hapus={aksiHapus}
       />
     );
   return (
@@ -221,9 +224,15 @@ export default function Page() {
         </>}
         <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
         <BilahAksi ringkasan={<AngkaBilah label="Data supplier" />}
-          sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => setEdit(undefined), disabled: sibuk }]}
+          sekunder={[
+            edit && aksiHapus
+              ? { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => hapus.buka(edit), disabled: sibuk || hapus.sibuk }
+              : false,
+            { aksi: "batal", label: "Batal", jalankan: () => setEdit(undefined), disabled: sibuk },
+          ]}
           utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />
       </form>
+      {hapus.dialog}
     </section>
   );
 }
