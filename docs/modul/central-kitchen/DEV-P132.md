@@ -10,6 +10,16 @@ Dokumen yang memiliki riwayat Ditolak diberi penanda baca `pernah_ditolak`. Pena
 
 Kegagalan CI WebKit P46, P88, dan P90 tidak berasal dari diff P132. P46 terkait kamera WebKit dan lulus saat diulang. P88 adalah timeout RPC Rekap Absen dan sudah tertangani di P133 pada main. P90 adalah benturan kunci `public.undangan` pada fixture data contoh. Ketiganya lulus saat diulang terpisah di jalur lokal.
 
+## Koreksi 2
+
+CI #51407039436 menunjukkan saldo 100 pada dua tes alur utama. Uji langsung `ck.buku` di jalur 5 membuktikan bahwa satu Opname menghasilkan saldo 85, sedangkan Opname kemarin dan hari dokumen menghasilkan hitungan `counted`, Terbuang −15 dan Telat Input +15, sehingga saldo tetap 100. Fixture utama memakai satu Opname. Tes Info Telat Input membuat Opname kemarin dan hari dokumen. Aturan stok dan ekspektasi 85 tetap berlaku.
+
+`detail()` mengambil `diubah_pada` dari relasi `ck_stok_terbuang` yang diambil bersama baris melalui PostgREST. Setiap halaman membawa versi pada pembacaan yang sama. Versi hanya dipakai bila semua baris membawa nilai yang sama. Popup menangkap versi tersebut saat dibuka dan server memeriksanya lagi ketika keputusan dikirim.
+
+Bila versi daftar dan rincian berbeda, daftar dimuat ulang satu kali untuk rincian yang sedang dibuka. Bila masih berbeda sesudah penyegaran, pesan “Status dokumen berubah. Muat ulang.” tampil dan kedua tombol tetap terkunci. Layar menunggu katalog sebelum membuka formulir, rincian barang, atau lembar cetak. Rincian keputusan menampilkan kerangka atau galat dan aksi yang terkunci selama data yang dibutuhkan belum tersedia.
+
+Main diambil dan digabung sebelum pengujian. Migrasi P132 `20261224013400` tetap yang tertinggi.
+
 ## Database
 
 - Migrasi `20261224013400_ck_persetujuan_terbuang.sql` menambah tiga status tanpa mengubah dokumen lama. Penomoran tetap memakai `ck.nomor('ST', …)`.

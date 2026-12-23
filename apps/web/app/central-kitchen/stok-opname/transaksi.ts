@@ -124,7 +124,9 @@ export async function detail(j: Jenis, id: string) {
             .order("urutan")
             .range(a, b),
         );
-  const [gerak, riwayat, metadata] = await Promise.all([
+  const versi = garis.map((g) => "ck_stok_terbuang" in g ? g.ck_stok_terbuang?.diubah_pada : undefined);
+  const diubahPada = versi.every((nilai) => nilai === versi[0]) ? versi[0] : undefined;
+  const [gerak, riwayat] = await Promise.all([
     semua((a, b) =>
       bacaCK("ck_kartu_stok")
         .eq(j === "opname" ? "posisi_id" : "dokumen_id", id)
@@ -134,9 +136,6 @@ export async function detail(j: Jenis, id: string) {
     semua((a, b) =>
       bacaCK("ck_riwayat_status").eq("dokumen_id", id).order("id").range(a, b),
     ),
-    j === "terbuang"
-      ? db().from("ck_stok_terbuang").select("diubah_pada,pernah_ditolak").eq("id", id).maybeSingle()
-      : Promise.resolve({ data: null }),
   ]);
   const baris = garis.map((g) => {
     const opname = "stok_fisik" in g;
@@ -185,8 +184,7 @@ export async function detail(j: Jenis, id: string) {
   return {
     baris,
     riwayat,
-    diubahPada: metadata.data?.diubah_pada,
-    pernahDitolak: metadata.data?.pernah_ditolak === true,
+    diubahPada,
   };
 }
 export async function simpan(

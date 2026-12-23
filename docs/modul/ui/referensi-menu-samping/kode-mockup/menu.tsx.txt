@@ -1,0 +1,423 @@
+"use client";
+
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from "react";
+import { Check, ChevronRight, House } from "lucide-react";
+import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@ssn/ui/components/dropdown-menu";
+import {
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@ssn/ui/components/sidebar";
+import { MenuLinks } from "../../../gaya/navigation";
+import {
+  menuPath,
+  namaMenuGrup,
+  type MenuGroup,
+  type Workspace,
+} from "../../../gaya/workspaces";
+import { BarisRuang, LogoMenu } from "../_kerangka/merek";
+import { ikonMenu, ikonRuang } from "./ikon";
+
+type PropsMenu = { space: Workspace; aktif: string; pilih: (nama: string) => void };
+
+// Owner 178 B. Ditimpa di mockup saja; gaya/workspaces.ts belum diubah.
+const deskripsiRuang: Record<string, string> = {
+  outlet: "Aktivitas karyawan",
+  "central-kitchen": "Operasional dapur",
+  "head-office": "Operasional kantor",
+};
+
+export function Kepala({
+  merek,
+  space,
+  areas,
+  ganti,
+}: {
+  merek: "snara" | "seblak";
+  space: Workspace;
+  areas: Workspace[];
+  ganti: (space: Workspace) => void;
+}) {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  const ringkas = state === "collapsed" && !isMobile;
+  return (
+    <>
+      <LogoMenu merek={merek} ringkas={ringkas} />
+      <DropdownMenu modal={isMobile}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={"Pilih workspace, " + space.name}
+            className={
+              "rounded-[.625rem] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring " +
+              (ringkas ? "w-fit" : "w-full")
+            }
+          >
+            <BarisRuang nama={space.name} keterangan={deskripsiRuang[space.slug]!} ikon={ikonRuang[space.slug]!} ringkas={ringkas} />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          navigationLabel="Pemilih workspace"
+          align="start"
+          side={isMobile ? "bottom" : "right"}
+          sideOffset={isMobile ? 8 : 20}
+          className="workspace-popup max-w-[calc(100vw-1rem)] rounded-xl p-2"
+        >
+          <DropdownMenuLabel className="text-xs font-semibold text-muted-foreground">Area kerja</DropdownMenuLabel>
+          {areas.map((area) => {
+            const Ikon = ikonRuang[area.slug]!;
+            const dipilih = area.slug === space.slug;
+            return (
+              <DropdownMenuItem
+                key={area.slug}
+                className="workspace-option"
+                aria-current={dipilih ? "true" : undefined}
+                onSelect={() => {
+                  ganti(area);
+                  setOpenMobile(false);
+                }}
+              >
+                <span className="workspace-icon">
+                  <Ikon className="size-5 text-sidebar-accent-foreground" />
+                </span>
+                <span className="flex flex-col">
+                  <span className="font-semibold">{area.name} </span>
+                  <span className="text-xs text-muted-foreground">{deskripsiRuang[area.slug]}</span>
+                </span>
+                {dipilih ? (
+                  <Check className="ml-auto text-primary" />
+                ) : (
+                  <ChevronRight className="ml-auto text-muted-foreground" />
+                )}
+              </DropdownMenuItem>
+            );
+          })}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </>
+  );
+}
+
+// Model "Sekarang": komponen menu aplikasi yang asli. Tautannya ditahan supaya tetap di mockup.
+export function MenuSekarang({ space, aktif, pilih }: PropsMenu) {
+  const nama = [space.home, ...space.groups.flatMap(namaMenuGrup)];
+  const alamat = new Map(nama.map((item) => [menuPath(space, item), item]));
+  const tautan = (event: MouseEvent) => (event.target as Element).closest("a[href]");
+  return (
+    <div
+      data-isi-menu
+      className="shrink-0"
+      onClickCapture={(event) => {
+        if (tautan(event)) event.preventDefault();
+      }}
+      onClick={(event) => {
+        const tujuan = alamat.get(tautan(event)?.getAttribute("href") ?? "");
+        if (tujuan) pilih(tujuan);
+      }}
+    >
+      <SidebarGroup className="group-data-[collapsible=icon]:px-1">
+        <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
+        <MenuLinks space={space} current={aktif} />
+      </SidebarGroup>
+    </div>
+  );
+}
+
+const barisHP = "max-md:h-11";
+
+function Baris({ nama, ikon, aktif, pilih, anak }: { nama: string; ikon?: typeof House; aktif: string; pilih: (nama: string) => void; anak?: boolean }) {
+  const { setOpenMobile } = useSidebar();
+  const Ikon = ikon ?? ikonMenu(nama);
+  const dipilih = nama === aktif;
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        type="button"
+        tooltip={nama}
+        isActive={dipilih}
+        aria-current={dipilih ? "page" : undefined}
+        data-baris={nama}
+        className={barisHP + (anak ? " text-[0.8125rem]" : "")}
+        onClick={() => {
+          pilih(nama);
+          setOpenMobile(false);
+        }}
+      >
+        <Ikon />
+        <span>{nama}</span>
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+type IsiSubgrup = { name: string; children: string[] };
+
+function Subgrup({ grup, aktif, pilih }: { grup: IsiSubgrup } & Omit<PropsMenu, "space">) {
+  const berisiAktif = grup.children.includes(aktif);
+  const [buka, setBuka] = useState(berisiAktif);
+  const [aktifLalu, setAktifLalu] = useState(aktif);
+  if (aktif !== aktifLalu) {
+    setAktifLalu(aktif);
+    if (berisiAktif) setBuka(true);
+  }
+  const Ikon = ikonMenu(grup.name);
+  const warnaIkon = berisiAktif ? " [&>svg:first-child]:text-sidebar-accent-foreground" : "";
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        type="button"
+        aria-expanded={buka}
+        data-subgrup={grup.name}
+        data-current-group={berisiAktif}
+        className={barisHP + warnaIkon}
+        onClick={() => setBuka(!buka)}
+      >
+        <Ikon />
+        <span>{grup.name}</span>
+        <ChevronRight aria-hidden className={"ml-auto transition-transform motion-reduce:transition-none " + (buka ? "rotate-90" : "")} />
+      </SidebarMenuButton>
+      {buka && (
+        <ul className="ml-3.5 flex flex-col gap-1 border-l border-sidebar-border py-1 pl-2.5">
+          {grup.children.map((nama) => (
+            <Baris key={nama} nama={nama} aktif={aktif} pilih={pilih} anak />
+          ))}
+        </ul>
+      )}
+    </SidebarMenuItem>
+  );
+}
+
+const tanpaAnak = (grup: MenuGroup) => !grup.children && !grup.subgroups;
+
+type Panel = { nama: string; disematkan: boolean } | null;
+type PropsPanel = Omit<PropsMenu, "space"> & {
+  grup: IsiSubgrup;
+  panel: Panel;
+  aturPanel: (ubah: (lama: Panel) => Panel) => void;
+  tunda: (aksi?: () => void, ms?: number) => void;
+};
+
+// Satu ikon subgrup (tingkat ketiga) saat menu diciutkan. Panel terbuka lewat sorot, klik, Enter/Spasi atau panah kanan.
+// "disematkan" (klik/keyboard) tidak menutup saat kursor pergi.
+function IkonSubgrup({ grup, aktif, pilih, panel, aturPanel, tunda }: PropsPanel) {
+  const buka = panel?.nama === grup.name;
+  const pemicu = useRef<HTMLButtonElement>(null);
+  const isi = useRef<HTMLDivElement>(null);
+  const lewatKeyboard = useRef(false);
+  const kembalikanFokus = useRef(false);
+  const berisiAktif = grup.children.includes(aktif);
+  const Ikon = ikonMenu(grup.name);
+
+  const tutup = () => aturPanel((lama) => (lama?.nama === grup.name ? null : lama));
+  const fokusAwal = (wadah: HTMLElement | null) =>
+    (wadah?.querySelector<HTMLElement>('[aria-current="page"]') ?? wadah?.querySelector<HTMLElement>("button"))?.focus();
+  const bukaPanel = (keyboard: boolean) => {
+    tunda();
+    lewatKeyboard.current = keyboard;
+    aturPanel(() => ({ nama: grup.name, disematkan: true }));
+    if (keyboard && buka) fokusAwal(isi.current);
+  };
+  const sorot = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    // Jeda pendek supaya kursor yang hanya lewat menuju panel tidak mengganti isinya.
+    tunda(
+      buka
+        ? undefined
+        : () => {
+            lewatKeyboard.current = false;
+            aturPanel(() => ({ nama: grup.name, disematkan: false }));
+          },
+      120,
+    );
+  };
+  const tinggalkan = (event: PointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    tunda(() => aturPanel((lama) => (lama?.disematkan ? lama : null)), 250);
+  };
+  const tombolPanel = (event: KeyboardEvent<HTMLDivElement>) => {
+    const daftar = [...event.currentTarget.querySelectorAll<HTMLElement>("button")];
+    const kini = daftar.indexOf(document.activeElement as HTMLElement);
+    const ke = (n: number) => daftar[(n + daftar.length) % daftar.length]?.focus();
+    if (event.key === "Tab") {
+      // Keluar dari ujung panel: fokus ke ikon, lalu Tab lanjut ke ikon berikutnya.
+      if (event.shiftKey ? kini <= 0 : kini === daftar.length - 1) {
+        if (event.shiftKey) event.preventDefault();
+        pemicu.current?.focus();
+        tutup();
+      }
+      return;
+    }
+    if (event.key === "ArrowDown") ke(kini + 1);
+    else if (event.key === "ArrowUp") ke(kini < 0 ? -1 : kini - 1);
+    else if (event.key === "Home") ke(0);
+    else if (event.key === "End") ke(-1);
+    else if (event.key === "ArrowLeft") {
+      kembalikanFokus.current = true;
+      tutup();
+    } else return;
+    event.preventDefault();
+  };
+  return (
+    <SidebarMenuItem>
+      <Popover open={buka} onOpenChange={(nilai) => !nilai && tutup()}>
+        <PopoverTrigger asChild>
+          <SidebarMenuButton
+            ref={pemicu}
+            type="button"
+            aria-label={grup.name}
+            aria-current={berisiAktif ? "true" : undefined}
+            data-ikon-subgrup={grup.name}
+            isActive={berisiAktif}
+            className="relative data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+            onPointerEnter={sorot}
+            onPointerLeave={tinggalkan}
+            onClick={(event) => {
+              // Menahan buka-tutup bawaan: klik setelah sorot harus menyematkan, bukan menutup.
+              event.preventDefault();
+              if (buka && panel.disematkan && event.detail > 0) tutup();
+              else bukaPanel(event.detail === 0);
+            }}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowRight") return;
+              event.preventDefault();
+              bukaPanel(true);
+            }}
+          >
+            <Ikon />
+            <span className="sr-only">{grup.name}</span>
+            {berisiAktif && (
+              <span aria-hidden data-tanda-aktif className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary" />
+            )}
+          </SidebarMenuButton>
+        </PopoverTrigger>
+        <PopoverContent
+          ref={isi}
+          side="right"
+          align="start"
+          sideOffset={14}
+          collisionPadding={8}
+          aria-label={"Menu " + grup.name}
+          className="max-h-(--radix-popover-content-available-height) w-60 overflow-y-auto p-1.5"
+          onOpenAutoFocus={(event) => {
+            event.preventDefault();
+            if (lewatKeyboard.current) fokusAwal(event.target as HTMLElement);
+          }}
+          onCloseAutoFocus={(event) => {
+            event.preventDefault();
+            if (kembalikanFokus.current) pemicu.current?.focus();
+            kembalikanFokus.current = false;
+          }}
+          onEscapeKeyDown={() => {
+            tunda();
+            kembalikanFokus.current = true;
+          }}
+          onPointerEnter={(event) => event.pointerType === "mouse" && tunda()}
+          onPointerLeave={tinggalkan}
+          onKeyDown={tombolPanel}
+        >
+          <p className="px-2.5 py-1.5 text-sm font-semibold">{grup.name}</p>
+          <ul className="flex flex-col gap-0.5">
+            {grup.children.map((item) => {
+              const IkonItem = ikonMenu(item);
+              return (
+                <li key={item}>
+                  <button
+                    type="button"
+                    data-item={item}
+                    aria-current={item === aktif ? "page" : undefined}
+                    className="ssn-menu-row ssn-menu-child w-full text-left focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                    onClick={() => {
+                      kembalikanFokus.current = lewatKeyboard.current;
+                      pilih(item);
+                      tutup();
+                    }}
+                  >
+                    <IkonItem aria-hidden className="size-4 shrink-0" />
+                    <span>{item}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </PopoverContent>
+      </Popover>
+    </SidebarMenuItem>
+  );
+}
+
+// Menu diciutkan: urutan sama dengan saat terbuka, satu ikon per menu, garis tipis antar grup.
+// Hanya subgrup yang membuka panel.
+function MenuCiut({ space, aktif, pilih }: PropsMenu) {
+  const [panel, aturPanel] = useState<Panel>(null);
+  const jeda = useRef<number | undefined>(undefined);
+  const tunda = (aksi?: () => void, ms?: number) => {
+    window.clearTimeout(jeda.current);
+    if (aksi) jeda.current = window.setTimeout(aksi, ms);
+  };
+  useEffect(() => () => window.clearTimeout(jeda.current), []);
+  const utama = space.groups.filter(tanpaAnak);
+  const grup = space.groups.filter((g) => !tanpaAnak(g) && namaMenuGrup(g).length > 0);
+  return (
+    <nav aria-label={"Menu " + space.name} data-isi-menu className="shrink-0 pt-2 pb-1.5">
+      <SidebarGroup className="px-1 py-0">
+        <SidebarMenu>
+          <Baris nama={space.home} ikon={House} aktif={aktif} pilih={pilih} />
+          {utama.map((g) => (
+            <Baris key={g.name} nama={g.name} aktif={aktif} pilih={pilih} />
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+      {grup.map((g) => (
+        <SidebarGroup key={g.name} data-grup={g.name} className="px-1 py-0">
+          <SidebarMenu aria-label={g.name} className="mt-1.5 w-8 border-t border-sidebar-border pt-1.5">
+            {g.children?.map((nama) => <Baris key={nama} nama={nama} aktif={aktif} pilih={pilih} />)}
+            {g.subgroups?.map((sub) => (
+              <IkonSubgrup key={sub.name} grup={sub} aktif={aktif} pilih={pilih} panel={panel} aturPanel={aturPanel} tunda={tunda} />
+            ))}
+          </SidebarMenu>
+        </SidebarGroup>
+      ))}
+    </nav>
+  );
+}
+
+// Opsi B: judul grup, menu langsung tampil, subgrup bisa dibuka tutup.
+export function MenuBertingkat({ space, aktif, pilih }: PropsMenu) {
+  const { state, isMobile } = useSidebar();
+  if (state === "collapsed" && !isMobile) return <MenuCiut space={space} aktif={aktif} pilih={pilih} />;
+  const utama = space.groups.filter(tanpaAnak);
+  const grup = space.groups.filter((g) => !tanpaAnak(g) && namaMenuGrup(g).length > 0);
+  return (
+    <nav aria-label={"Menu " + space.name} data-isi-menu className="flex shrink-0 flex-col gap-2">
+      <SidebarGroup>
+        <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
+        <SidebarMenu>
+          <Baris nama={space.home} ikon={House} aktif={aktif} pilih={pilih} />
+          {utama.map((g) => (
+            <Baris key={g.name} nama={g.name} aktif={aktif} pilih={pilih} />
+          ))}
+        </SidebarMenu>
+      </SidebarGroup>
+      {grup.map((g) => (
+        <SidebarGroup key={g.name} data-grup={g.name}>
+          <SidebarGroupLabel>{g.name}</SidebarGroupLabel>
+          <SidebarMenu aria-label={g.name}>
+            {g.children?.map((nama) => <Baris key={nama} nama={nama} aktif={aktif} pilih={pilih} />)}
+            {g.subgroups?.map((sub) => <Subgrup key={sub.name} grup={sub} aktif={aktif} pilih={pilih} />)}
+          </SidebarMenu>
+        </SidebarGroup>
+      ))}
+    </nav>
+  );
+}

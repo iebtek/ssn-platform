@@ -11,7 +11,7 @@ const judulStatus = (page: Page, nilai: string) =>
   page.locator("[data-kepala-detail]").getByText(nilai, { exact: true });
 const notifikasi = (page: Page, teks: RegExp) => page.getByRole("status").filter({ hasText: teks });
 
-async function contoh() {
+async function contoh(tanggalOpname = hariProduksi) {
   const kode = randomUUID().slice(0, 8);
   const akun = await sesiUji("qa-p132-inv-" + kode, "inventory", true);
   const api = aksesProduksi(akun.access_token);
@@ -19,14 +19,8 @@ async function contoh() {
   const bahan = await api.rpc<string>("ck_simpan_bahan", {
     nama, sku: "P132-" + kode, satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
   });
-  const kemarin = new Date(hariProduksi + "T00:00:00Z");
-  kemarin.setUTCDate(kemarin.getUTCDate() - 1);
-  const tanggalAwal = kemarin.toISOString().slice(0, 10);
-  await api.rpc("ck_simpan_opname", {
-    tanggal: tanggalAwal, baris: [{ item_id: bahan, rincian_satuan: { g: 100 } }],
-  });
-  await api.rpc("ck_simpan_opname", {
-    tanggal: hariProduksi, baris: [{ item_id: bahan, rincian_satuan: { g: 100 } }],
+  const opname = await api.rpc<{ id: string }>("ck_simpan_opname", {
+    tanggal: tanggalOpname, baris: [{ item_id: bahan, rincian_satuan: { g: 100 } }],
   });
   const data = { tanggal: hariProduksi, baris: [{ item_id: bahan, satuan: "g", qty: 15, alasan: "Rusak" }] };
   async function call(path: string, body?: { data: object }) {
@@ -35,7 +29,7 @@ async function contoh() {
     return respons.json();
   }
   return {
-    akun, kode, api, nama, bahan, data,
+    akun, kode, api, nama, bahan, data, opname,
     ajukan: () => ajukanTerbuangDenganFoto(
       Object.assign(call, { foto: (path: string) => unggahFotoUji(process.env.NEXT_PUBLIC_SUPABASE_URL, akun, path) }), data,
     ) as Promise<{ id: string; nomor: string }>,
@@ -44,6 +38,127 @@ async function contoh() {
 
 async function lebarPas(page: Page) {
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
+}
+
+const barisTerbuang = "**/rest/v1/ck_stok_terbuang_baris?*";
+const pesanVersi = "Status dokumen berubah. Muat ulang.";
+
+for (const jenis of ["opname", "terbuang"] as const) {
+  for (const gagal of [false, true]) {
+    test("P132 koreksi · katalog " + (gagal ? "gagal" : "lambat") + " di " + jenis, async ({ page }) => {
+      const uji = await contoh();
+      const dok = jenis === "opname" ? uji.opname : await uji.ajukan();
+      const pola = "**/rest/v1/ck_daftar_stok?*";
+      let lepas!: () => void;
+      function tahanKatalog() {
+        return new Promise<void>((selesai) => { lepas = selesai; });
+      }
+      let tahan = tahanKatalog();
+      await page.route(pola, async (route) => {
+        await tahan;
+        if (gagal) await route.fulfill({ status: 400, json: { message: "Katalog uji gagal" } });
+        else await route.continue();
+      });
+      const katalogDiminta = page.waitForRequest(pola);
+      const barisDimuat = page.waitForResponse(jenis === "opname" ? "**/rest/v1/ck_stok_opname_baris?*" : barisTerbuang);
+      const alamat = "/central-kitchen/stok-" + jenis + "/";
+      await page.goto(alamat + "?id=" + dok.id);
+      const tombolCetak = tombol(page, "Cetak");
+      const lembarCetak = page.locator(".ck-lembar-cetak");
+      const barangTerhapus = page.getByText("Barang terhapus", { exact: true });
+      try {
+        await katalogDiminta;
+        expect((await barisDimuat).ok()).toBe(true);
+        await expect(page.getByRole("heading", { name: jenis === "opname" ? "Stok Opname" : "Stok Terbuang", exact: true })).toBeVisible();
+        await expect(page.locator("table[aria-busy=true]").first()).toBeVisible();
+        if (jenis === "terbuang") {
+          await expect(tombol(page, "Setujui")).toBeDisabled();
+          await expect(tombol(page, "Tolak")).toBeDisabled();
+        }
+        await expect(barangTerhapus).toHaveCount(0);
+        await expect(lembarCetak).toHaveCount(0);
+        await expect(tombolCetak).toHaveCount(0);
+      } finally {
+        lepas();
+      }
+      if (gagal) {
+        await expect(page.getByRole("alert").filter({ hasText: "Katalog uji gagal" })).toBeVisible();
+        await expect(barangTerhapus).toHaveCount(0);
+        await expect(lembarCetak).toHaveCount(0);
+        if (jenis === "terbuang") {
+          await expect(tombol(page, "Setujui")).toBeDisabled();
+          await expect(tombol(page, "Tolak")).toBeDisabled();
+        }
+      } else if (jenis === "opname") {
+        await expect(tombolCetak).toBeEnabled();
+        await expect(lembarCetak).toContainText(uji.nama);
+      } else {
+        await expect(page.getByLabel("Jumlah " + uji.nama)).toHaveValue("15");
+        await expect(tombol(page, "Setujui")).toBeEnabled();
+      }
+
+      await page.goto(alamat);
+      tahan = tahanKatalog();
+      const katalogForm = page.waitForRequest(pola);
+      const aksiForm = tombol(page, jenis === "opname" ? "Simpan Final" : "Ajukan");
+      try {
+        await tombol(page, "Buat dokumen").click();
+        await katalogForm;
+        await expect(page.locator("table[aria-busy=true]").first()).toBeVisible();
+        await expect(aksiForm).toHaveCount(0);
+      } finally {
+        lepas();
+      }
+      if (gagal) {
+        await expect(page.getByRole("alert").filter({ hasText: "Katalog uji gagal" })).toBeVisible();
+        await expect(aksiForm).toHaveCount(0);
+      } else {
+        await expect(aksiForm).toBeEnabled();
+      }
+    });
+  }
+}
+
+for (const tetapBasi of [false, true]) {
+  test("P132 koreksi · versi berbeda menyegarkan daftar sekali " + (tetapBasi ? "dan menampilkan galat" : "lalu membuka keputusan"), async ({ page }) => {
+    const uji = await contoh();
+    const dok = await uji.ajukan();
+    let daftarDiminta = 0;
+    await page.route("**/rest/v1/ck_stok_terbuang?*", async (route) => {
+      const query = new URL(route.request().url()).searchParams;
+      if (!query.has("order")) return route.continue();
+      daftarDiminta += 1;
+      const response = await route.fetch();
+      const daftar: { id: string; diubah_pada: string }[] = await response.json();
+      if (!tetapBasi && daftarDiminta === 1) {
+        const target = daftar.find((d) => d.id === dok.id);
+        if (target) target.diubah_pada = "2000-01-01T00:00:00+00:00";
+      }
+      await route.fulfill({ response, json: daftar });
+    });
+    if (tetapBasi) {
+      await page.route(barisTerbuang, async (route) => {
+        const response = await route.fetch();
+        const baris: { ck_stok_terbuang: { diubah_pada: string } }[] = await response.json();
+        for (const row of baris) row.ck_stok_terbuang.diubah_pada = "2000-01-01T00:00:00+00:00";
+        await route.fulfill({ response, json: baris });
+      });
+    }
+    const isiDimuat = page.waitForResponse(barisTerbuang);
+    await page.goto(jalur + "?id=" + dok.id);
+    const respons = await isiDimuat;
+    expect(new URL(respons.url()).searchParams.get("select")).toContain("ck_stok_terbuang(diubah_pada)");
+    await expect(page.getByLabel("Jumlah " + uji.nama)).toHaveValue("15");
+    if (tetapBasi) {
+      await expect(page.getByRole("alert").filter({ hasText: pesanVersi })).toBeVisible();
+      await expect(tombol(page, "Setujui")).toBeDisabled();
+      await expect(tombol(page, "Tolak")).toBeDisabled();
+    } else {
+      await expect(tombol(page, "Setujui")).toBeEnabled();
+      await expect(tombol(page, "Tolak")).toBeEnabled();
+    }
+    expect(daftarDiminta).toBe(2);
+  });
 }
 
 test("P132 · Inventory ajukan dengan foto, Purchasing temukan dan setujui, stok berubah sekali", async ({ browser }, info) => {
@@ -84,12 +199,18 @@ test("P132 · Inventory ajukan dengan foto, Purchasing temukan dan setujui, stok
     await tombol(tab, "Setujui").click();
     const dialog = tab.getByRole("alertdialog", { name: "Setujui dokumen?" });
     await expect(dialog).toContainText("Stok akan berkurang memakai tanggal dokumen.");
+    let daftarDiminta = 0;
+    tab.on("request", (request) => {
+      const url = new URL(request.url());
+      if (url.pathname.endsWith("/rest/v1/ck_stok_terbuang") && url.searchParams.has("order")) daftarDiminta += 1;
+    });
     await dialog.getByRole("button", { name: "Setujui", exact: true }).click();
     await expect(judulStatus(tab, "Disetujui")).toBeVisible();
     await expect(notifikasi(tab, /disetujui\./)).toHaveCount(1);
     expect(await uji.api.saldo(uji.bahan)).toBe(85);
     const gerak = await uji.api.permintaan("ck_kartu_stok?dokumen_id=eq." + draf.id);
     expect(await gerak.json()).toMatchObject([{ perubahan: -15, tanggal: hariProduksi }]);
+    expect(daftarDiminta).toBe(1);
     await lebarPas(tab);
   } finally {
     await Promise.all([pengaju.close(), pemeriksa.close()]);
@@ -236,19 +357,20 @@ test("P132 koreksi · keputusan terkunci saat rincian memuat atau gagal", async 
   const dok = await uji.ajukan();
   let lepas!: () => void;
   const tahan = new Promise<void>((selesai) => { lepas = selesai; });
-  const baris = "**/rest/v1/ck_stok_terbuang_baris?*";
+  const baris = barisTerbuang;
   await page.route(baris, async (route) => {
     await tahan;
     await route.fulfill({ status: 400, json: { message: "Rincian uji gagal" } });
   });
   try {
     await page.goto(jalur + "?id=" + dok.id);
-    await expect(tombol(page, "Setujui")).toHaveCount(0);
-    await expect(tombol(page, "Tolak")).toHaveCount(0);
+    await expect(judulStatus(page, "Menunggu persetujuan")).toBeVisible();
+    await expect(tombol(page, "Setujui")).toBeDisabled();
+    await expect(tombol(page, "Tolak")).toBeDisabled();
   } finally {
     lepas();
   }
-  await expect(page.getByRole("alert")).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "Rincian uji gagal" })).toBeVisible();
   for (const nama of ["Setujui", "Tolak"]) await expect(tombol(page, nama)).toBeDisabled();
   await page.unroute(baris);
   await page.reload();
@@ -311,7 +433,12 @@ test("P132 koreksi · riwayat Ditolak melindungi draf yang diperbaiki", async ({
 });
 
 test("P132 koreksi · Ajukan menunjukkan Telat Input jika tanggal sama dengan opname", async ({ page }) => {
-  const uji = await contoh();
+  const kemarin = new Date(hariProduksi + "T00:00:00Z");
+  kemarin.setUTCDate(kemarin.getUTCDate() - 1);
+  const uji = await contoh(kemarin.toISOString().slice(0, 10));
+  await uji.api.rpc("ck_simpan_opname", {
+    tanggal: hariProduksi, baris: [{ item_id: uji.bahan, rincian_satuan: { g: 100 } }],
+  });
   const draf = await uji.api.rpc<{ id: string }>("ck_simpan_terbuang", { ...uji.data, draf: true });
   await page.goto(jalur + "?id=" + draf.id);
   await tombol(page, "Ajukan").click();

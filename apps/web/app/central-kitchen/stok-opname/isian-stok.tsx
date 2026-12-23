@@ -322,7 +322,8 @@ export default function IsianStok({
                 onChange={(e) => cariDetail(e.target.value)}
               />
             </label>
-            {so ? <RincianOpname barang={map} baris={isi.data?.baris} cari={qDetail} galat={galatBaris} />
+            {!katalogData.data ? (!katalogData.galat && <KerangkaMuat kolom={[...kolomTerbuang, "Catatan", "Foto"]} />)
+            : so ? <RincianOpname barang={map} baris={isi.data?.baris} cari={qDetail} galat={galatBaris} />
               : !isi.data && isi.menyegarkan ? <KerangkaMuat kolom={[...kolomTerbuang, "Catatan", "Foto"]} />
               : <TabelBarangStok kolom={[...kolomTerbuang, "Catatan", "Foto"]}
                 baris={(isi.data?.baris ?? []).flatMap(({ row: r, total, sistem }) => {

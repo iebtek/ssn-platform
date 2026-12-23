@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Langkah proses · Design System SSN</title>
+<link rel="stylesheet" href="ds.css">
+<style>
+/* Hanya susunan. Warna dan radius memakai token ds.css. */
+:root{--teks-aktif:var(--primary)}
+/* Merah utama di tema gelap kurang terbaca sebagai teks kecil, jadi teksnya memakai --merah. */
+.gelap{--teks-aktif:var(--merah);color-scheme:dark}
+a{color:var(--teks-aktif)}
+[hidden]{display:none!important}
+h2{margin-top:18px}
+h3{margin:0 0 8px}
+button{font:inherit;color:inherit}
+button.btn{cursor:pointer;font-size:13px}
+button:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
+.lp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.lp-kecil{font-size:12px}
+
+/* Versi formulir, berjajar */
+.lp-stp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:0;padding:0}
+.lp-stp>li{position:relative;min-width:0;display:flex}
+.lp-stp>li::before{content:"";position:absolute;top:21px;left:46px;right:2px;height:2px;border-radius:999px;background:var(--border)}
+.lp-stp>li.lp-garis-ok::before{background:var(--ok)}
+.lp-stp>li:last-child::before{display:none}
+.lp-langkah{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 8px 8px 6px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer}
+.lp-langkah:hover{background:color-mix(in srgb,var(--muted) 60%,transparent)}
+.lp-bl{flex:none;width:32px;height:32px;margin-bottom:6px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;border:2px solid var(--muted);background:var(--muted);color:var(--mfg)}
+.lp-bl svg{width:16px;height:16px;stroke-width:2.5}
+.lp-ok>.lp-bl{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.lp-isi>.lp-bl{background:var(--merahbg);border-color:var(--merah);color:var(--merah)}
+.lp-dicek>.lp-bl{background:var(--ungubg);border-color:var(--ungu);color:var(--ungu)}
+[aria-current=step]>.lp-bl{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 25%,transparent)}
+.lp-ket{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--mfg);line-height:16px}
+.lp-ok .lp-ket{color:var(--ok)}.lp-isi .lp-ket{color:var(--merah)}.lp-dicek .lp-ket{color:var(--ungu)}
+[aria-current=step] .lp-ket{color:var(--teks-aktif)}
+.lp-judul{font-size:15px;font-weight:600;line-height:1.3}
+.lp-belum:not([aria-current]) .lp-judul{color:var(--mfg)}
+.lp-langkah .st{margin-top:4px}
+
+/* Versi formulir, ringkas */
+.lp-pemicu{display:block;width:calc(100% + 16px);min-height:44px;margin:0 -8px;padding:8px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer}
+button{-webkit-tap-highlight-color:transparent}
+@media (hover:hover){.lp-pemicu:hover{background:var(--muted)}}
+.lp-pemicu:active,.lp-daftar .lp-langkah:active,button.btn:not(.utama):active{background:var(--muted)}
+.lp-pemicu-atas{display:flex;align-items:center;gap:8px}
+.lp-pemicu-atas>span{min-width:0;flex:1}
+.lp-pemicu-atas svg{width:18px;height:18px}
+.lp-pemicu[aria-expanded=true] .lp-panah{transform:rotate(180deg)}
+.lp-jalur{display:block;height:4px;margin-top:8px;border-radius:999px;background:var(--muted);overflow:hidden}
+.lp-jalur i{display:block;height:100%;background:var(--primary)}
+.lp-catatan{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lp-daftar{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
+.lp-daftar .lp-langkah{width:100%;flex-direction:row;align-items:center;gap:12px;min-height:56px;padding:8px}
+.lp-daftar .lp-bl{margin:0}
+.lp-daftar .lp-teks{display:flex;flex-direction:column;flex:1;min-width:0}
+.lp-daftar .st{margin:0;flex:none}
+.lp-daftar [aria-current=step]{background:var(--muted)}
+.lp-daftar .lp-belum .lp-ket{color:var(--mfg)}
+
+.lp-lebar .lp-ringkas{display:none}
+@media (max-width:767px){.lp-lebar .lp-penuh{display:none}.lp-lebar .lp-ringkas{display:block}}
+
+/* Isi contoh */
+.lp-isian{margin-top:12px;border-top:1px solid var(--border);padding-top:12px;display:flex;flex-direction:column;gap:10px}
+.lp-isian-kepala{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.lp-isian-kepala b{font-size:16px}
+.lp-tombol{display:flex;flex-wrap:wrap;gap:8px}
+.lp-aksi{display:flex;justify-content:flex-end;gap:8px}
+.lp-bingkai .lp-aksi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+.lp-bingkai .lp-aksi .btn{min-height:44px;cursor:pointer}
+.lp-bingkai .lp-aksi .utama{grid-column:1/-1}
+.lp-bingkai .lp-aksi .sendiri{grid-column:1/-1}
+.lp-pesan:empty{display:none}
+.lp-pesan{margin-top:8px;font-size:13px}
+
+.lp-tanda{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;margin:0;padding:0;list-style:none}
+.lp-tanda li,.lp-tanda>span{display:flex;align-items:center;gap:8px}
+.lp-tabel .lp-tanda,.lp-tabel code{white-space:nowrap}
+.lp-tanda .lp-bl{width:24px;height:24px;margin:0;font-size:12px}
+.lp-tanda .lp-bl svg{width:12px;height:12px}
+
+.lp-bingkai{width:min(360px,100%);border:1px solid var(--border);border-radius:12px;background:var(--bg);padding:12px}
+.lp-duo{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.lp-duo>.lp-penjelasan{flex:1;min-width:min(280px,100%)}
+
+/* Status dokumen: satu baris, tidak bisa diklik */
+.lp-tahap{display:flex;align-items:center;gap:6px;list-style:none;margin:0;padding:4px 0;white-space:nowrap;font-size:13px}
+.lp-tahap li{display:flex;align-items:center;gap:6px;color:var(--mfg)}
+.lp-tahap li+li::before{content:"";width:16px;height:2px;border-radius:999px;background:var(--border)}
+.lp-tahap li.lp-ok+li::before{background:var(--ok)}
+.lp-tahap li.lp-lewat::before,.lp-tahap li.lp-lewat+li::before{background:transparent;height:0;border-top:2px dashed var(--border)}
+.lp-titik{width:20px;height:20px;flex:none;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--muted);color:var(--mfg);font-size:11px;font-weight:700}
+.lp-titik svg{width:12px;height:12px;stroke-width:3}
+.lp-ok .lp-titik{background:var(--ok);color:var(--bg)}
+.lp-tahap li.lp-ok{color:var(--fg)}
+.lp-tahap li[aria-current=step]{color:var(--fg);font-weight:700}
+.lp-tahap li[aria-current=step]:not(.lp-ok) .lp-titik{background:var(--primary);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 25%,transparent)}
+.lp-lewat .lp-titik{background:var(--card);border:2px dashed var(--mfg)}
+.lp-batal .lp-titik{background:var(--merahbg);color:var(--merah)}
+.lp-tahap li.lp-batal{color:var(--merah);font-weight:700}
+.lp-pernah .lp-titik{color:var(--mfg)}
+
+.lp-posisi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+.lp-posisi>div{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:10px 12px;min-width:0}
+.lp-posisi small{display:block;color:var(--mfg);font-size:12px;margin-bottom:4px}
+
+.lp-banding{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.lp-banding>div{min-width:0;display:flex;flex-direction:column;gap:12px}
+.lp-kepala{display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--border);padding-bottom:10px}
+.lp-kepala .nama{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lp-kepala .nama b{font-size:20px}
+.lp-rantai{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.lp-rantai .st{font-size:13px;padding:3px 10px}
+.lp-samar{opacity:.6}
+
+.lp-tabel td{white-space:normal;vertical-align:top;padding:10px 16px}
+.lp-tabel th{padding:0 16px}
+
+@media (max-width:767px){
+  body{padding:0 12px 40px}
+  nav.atas{position:static;margin:0 -12px 14px;padding:8px 12px}
+  nav.atas a,nav.atas button,button.btn{min-height:44px;height:auto;display:inline-flex;align-items:center}
+  button.btn{justify-content:center}
+  .lp-banding{grid-template-columns:minmax(0,1fr)}
+  .lp-tahap,.lp-tahap li{gap:4px}
+  .lp-tahap li+li::before{width:10px}
+  .lp-aksi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lp-aksi .utama,.lp-aksi .sendiri{grid-column:1/-1}
+  .lp-tabel thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .lp-tabel table,.lp-tabel tbody,.lp-tabel tr,.lp-tabel td{display:block}
+  .lp-tabel tr{border-top:1px solid var(--border);padding:8px 0}
+  .lp-tabel tbody tr:first-child{border-top:0}
+  .lp-tabel td{border:0;padding:2px 12px!important}
+  .lp-tabel td[data-l]::before{content:attr(data-l) ": ";color:var(--mfg)}
+}
+</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" style="position:absolute;width:0;height:0" aria-hidden="true">
+  <symbol id="i-centang" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-seru" viewBox="0 0 24 24"><path d="M12 5v9"/><path d="M12 19h.01"/></symbol>
+  <symbol id="i-awas" viewBox="0 0 24 24"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+  <symbol id="i-silang" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
+  <symbol id="i-kiri" viewBox="0 0 24 24"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></symbol>
+  <symbol id="i-kanan" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-bawah" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-jam" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></symbol>
+  <symbol id="i-api" viewBox="0 0 24 24"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></symbol>
+  <symbol id="i-kotak" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
+  <symbol id="i-bulatcek" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+</svg>
+
+<nav class="atas" aria-label="Halaman design system">
+  <a href="index.html">Hub</a>
+  <a href="../referensi-kartu/desain-kartu-ringkasan.html">Kartu ringkasan</a>
+  <a href="tabel.html">Tabel</a>
+  <a href="status.html">Label status</a>
+  <a href="filter-pagination.html">Filter &amp; pagination</a>
+  <a href="tombol-aksi.html">Tombol &amp; aksi</a>
+  <a href="langkah-proses.html" class="on" aria-current="page">Langkah proses</a>
+  <button type="button" id="tema" aria-pressed="false">Tema gelap: mati</button>
+</nav>
+
+<main>
+  <div>
+    <span class="tag">Disetujui Owner 24 Des 2026 (161 A)</span>
+    <h1>Langkah proses</h1>
+    <p>Satu acuan untuk semua modul: orang tahu sedang di langkah mana, apa yang sudah beres, dan apa yang masih kurang. Data di halaman ini contoh buatan.</p>
+  </div>
+
+  <h2>1. Di formulir (contoh: Produk Utama, 5 langkah)</h2>
+  <p>Ketuk langkah mana saja. Langkah yang sedang dibuka selalu merah bercincin. Ikon di bulatan dan tulisannya memberi tahu keadaannya, jadi tidak bergantung pada warna.</p>
+  <div class="kotak lp-lebar" id="formulir">
+    <div class="lp-penuh"><ol class="lp-stp" aria-label="Langkah formulir Produk Utama"></ol></div>
+    <div class="lp-ringkas"></div>
+    <div class="lp-isian">
+      <div class="lp-isian-kepala"><b data-judul></b><span data-status></span></div>
+      <p data-catatan aria-live="polite"></p>
+      <div class="lp-tombol">
+        <button type="button" class="btn" data-aksi="perbaiki"></button>
+        <button type="button" class="btn ghost" data-aksi="ulang">Ulangi contoh</button>
+      </div>
+      <div class="lp-bilah-aksi"></div>
+    </div>
+  </div>
+  <ul class="lp-tanda" aria-label="Arti tanda">
+    <li class="lp-ok"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-centang"/></svg></span>Selesai</li>
+    <li aria-current="step"><span class="lp-bl">2</span>Sekarang</li>
+    <li class="lp-belum"><span class="lp-bl">4</span>Belum</li>
+    <li class="lp-isi"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-seru"/></svg></span>Perlu diisi: isian wajib masih kosong</li>
+    <li class="lp-dicek"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-awas"/></svg></span>Perlu dicek: terisi, ada peringatan</li>
+  </ul>
+
+  <h2>2. Formulir di HP (lebar 360)</h2>
+  <div class="lp-duo">
+    <div class="lp-bingkai" id="bingkai"><div class="lp-ringkas"></div><div class="lp-bilah-aksi"></div></div>
+    <div class="lp-penjelasan">
+      <p>Cukup satu baris posisi dan satu garis kemajuan. Ketuk untuk membuka daftar semua langkah.</p>
+      <p>Susunan tegak Stepper lama tidak dipakai bila langkahnya banyak, karena 5 langkah memakan sekitar 270 px, lebih dari sepertiga layar HP, sebelum isian pertama terlihat.</p>
+      <p>Contoh ini tersambung dengan contoh nomor 1.</p>
+    </div>
+  </div>
+
+  <h2>3. Status dokumen (contoh: Log Produksi CK)</h2>
+  <p>Hanya menunjukkan posisi, jadi tidak bisa diklik. Selalu satu baris, juga di HP.</p>
+  <div class="lp-posisi">
+    <div><small>Baru dimasak</small><ol class="lp-tahap" data-tahap="on,belum,belum"></ol></div>
+    <div><small>Sedang dipacking</small><ol class="lp-tahap" data-tahap="ok,on,belum"></ol></div>
+    <div><small>Sudah selesai</small><ol class="lp-tahap" data-tahap="ok,ok,akhir"></ol></div>
+    <div><small>Produk yang melewati Dipacking</small><ol class="lp-tahap" data-tahap="ok,lewat,akhir"></ol></div>
+    <div><small>Void (dibatalkan) saat dipacking</small><ol class="lp-tahap" data-tahap="pernah,batal"></ol></div>
+  </div>
+
+  <h2>4. Sebelum dan sesudah: Log Produksi</h2>
+  <div class="lp-banding">
+    <div class="kotak">
+      <h3>Sebelum (sekarang)</h3>
+      <div class="lp-kepala" data-tiruan>
+        <div class="nama"><b>Log Produksi</b><span class="st abu"><svg aria-hidden="true"><use href="#i-jam"/></svg>Belum dicatat</span></div>
+        <span class="lp-kecil">Nomor otomatis saat disimpan</span>
+        <div class="lp-rantai">
+          <span class="st biru"><svg aria-hidden="true"><use href="#i-api"/></svg>Dimasak</span><span aria-hidden="true">›</span>
+          <span class="st kuning lp-samar"><svg aria-hidden="true"><use href="#i-kotak"/></svg>Dipacking</span><span aria-hidden="true">›</span>
+          <span class="st hijau lp-samar"><svg aria-hidden="true"><use href="#i-bulatcek"/></svg>Selesai</span>
+        </div>
+      </div>
+      <p>Tiga lencana warna-warni mirip tiga status sekaligus. Posisi sekarang hanya terlihat dari pudar atau tidaknya.</p>
+    </div>
+    <div class="kotak">
+      <h3>Sesudah (acuan)</h3>
+      <div class="lp-kepala">
+        <div class="nama"><b>Log Produksi</b><span class="st abu"><svg aria-hidden="true"><use href="#i-jam"/></svg>Belum dicatat</span></div>
+        <span class="lp-kecil">Nomor otomatis saat disimpan</span>
+        <ol class="lp-tahap" data-tahap="on,belum,belum"></ol>
+      </div>
+      <p>Satu garis berurutan. Posisi sekarang merah, bercincin dan tebal. Yang sudah lewat bercentang.</p>
+    </div>
+  </div>
+
+  <h2>5. Kapan memakai yang mana</h2>
+  <div class="tb lp-tabel">
+    <table>
+      <thead><tr><th>Keadaan</th><th>Pakai</th><th>Bisa diklik</th></tr></thead>
+      <tbody>
+        <tr><td class="t">Mengisi formulir bertahap, di laptop</td><td data-l="Pakai">Versi formulir berjajar (nomor 1)</td><td data-l="Bisa diklik">Ya</td></tr>
+        <tr><td class="t">Formulir dengan banyak langkah, di HP</td><td data-l="Pakai">Versi ringkas HP (nomor 2)</td><td data-l="Bisa diklik">Ya, lewat daftar</td></tr>
+        <tr><td class="t">Hanya melihat posisi sebuah dokumen</td><td data-l="Pakai">Status dokumen satu baris (nomor 3)</td><td data-l="Bisa diklik">Tidak</td></tr>
+        <tr><td class="t">Alur pendek yang sudah memakai Stepper</td><td data-l="Pakai">Stepper yang sekarang (di HP tegak)</td><td data-l="Bisa diklik">Tidak</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Menu yang akan ikut</h3>
+  <div class="tb lp-tabel">
+    <table>
+      <thead><tr><th>Menu</th><th>Bentuk</th><th>Yang berubah</th></tr></thead>
+      <tbody>
+        <tr><td class="t">Produk Outlet</td><td data-l="Bentuk">Formulir (1 dan 2)</td><td data-l="Yang berubah">Mengikuti acuan ini</td></tr>
+        <tr><td class="t">Log Produksi CK</td><td data-l="Bentuk">Status dokumen (3)</td><td data-l="Yang berubah">Lencana berantai diganti</td></tr>
+        <tr><td class="t">Absenkan teman</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Tidak wajib berubah</td></tr>
+        <tr><td class="t">Daftar Freelance</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Tidak wajib berubah</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="aturan">6. Aturan</h2>
+  <h3>Lima status</h3>
+  <div class="tb lp-tabel">
+    <table>
+      <thead><tr><th>Status</th><th>Ikon</th><th>Warna</th><th>Arti</th></tr></thead>
+      <tbody>
+        <tr><td class="t"><span class="lp-tanda"><span class="lp-ok"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-centang"/></svg></span>Selesai</span></span></td><td data-l="Ikon">Centang</td><td data-l="Warna">Hijau (<code>--ok</code>)</td><td data-l="Arti">Langkah sudah beres.</td></tr>
+        <tr><td class="t"><span class="lp-tanda"><span class="" aria-current="step"><span class="lp-bl">2</span>Sekarang</span></span></td><td data-l="Ikon">Nomor langkah dan cincin</td><td data-l="Warna">Merah (<code>--primary</code>)</td><td data-l="Arti">Langkah yang sedang dibuka. Bila sekaligus perlu diisi atau dicek, ikonnya mengikuti status itu dan labelnya tetap tampil.</td></tr>
+        <tr><td class="t"><span class="lp-tanda"><span class="lp-belum"><span class="lp-bl">4</span>Belum</span></span></td><td data-l="Ikon">Nomor langkah</td><td data-l="Warna">Abu (<code>--muted</code>, <code>--mfg</code>)</td><td data-l="Arti">Belum dikerjakan.</td></tr>
+        <tr><td class="t"><span class="lp-tanda"><span class="lp-isi"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-seru"/></svg></span>Perlu diisi</span></span></td><td data-l="Ikon">Tanda seru</td><td data-l="Warna">Merah muda (<code>--merahbg</code>, <code>--merah</code>)</td><td data-l="Arti">Ada isian wajib yang kosong.</td></tr>
+        <tr><td class="t"><span class="lp-tanda"><span class="lp-dicek"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-awas"/></svg></span>Perlu dicek</span></span></td><td data-l="Ikon">Segitiga peringatan</td><td data-l="Warna">Ungu (<code>--ungubg</code>, <code>--ungu</code>)</td><td data-l="Arti">Sudah terisi, tetapi ada peringatan.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Cara pakai</h3>
+  <div class="tb lp-tabel">
+    <table>
+      <thead><tr><th>Hal</th><th>Aturan</th></tr></thead>
+      <tbody>
+        <tr><td class="t">Klik langkah</td><td>Hanya di formulir. Status dokumen tidak bisa diklik.</td></tr>
+        <tr><td class="t">Tombol</td><td>Kembali dan Lanjut sama gaya (bergaris tepi, berpanah). Di antara tombol, merah hanya untuk tombol simpan. Di Produk Outlet namanya Tampilkan atau Terapkan. Langkah terakhir tanpa Lanjut.</td></tr>
+        <tr><td class="t">Tombol di HP</td><td>Kembali dan Lanjut satu baris, tombol simpan selebar layar di bawahnya.</td></tr>
+        <tr><td class="t">Status dokumen</td><td>Satu baris. Tahap yang dilewati bergaris putus dengan tanda minus. Void memakai silang merah di tahap terakhir.</td></tr>
+        <tr><td class="t">Aksesibilitas</td><td>Posisi ditandai <code>aria-current="step"</code>. Langkah dan tombol bisa dipakai dengan keyboard dan fokusnya terlihat. Di HP bidang sentuh minimal 44 px. Status tidak boleh hanya dibedakan warna.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2 id="penerapan">7. Status penerapan di aplikasi</h2>
+  <div class="kotak">
+    <p><b>Halaman ini acuan, belum semuanya ada di aplikasi.</b></p>
+    <p>Komponen <code>Stepper</code> (<code>apps/web/app/_hrd/absensi/stepper.tsx</code>) belum bisa diklik dan belum punya status Perlu diisi serta Perlu dicek.</p>
+    <p>Log Produksi CK masih memakai lencana lama sampai tugasnya dikerjakan.</p>
+  </div>
+</main>
+
+<script>
+(() => {
+  const ikon = (id, kelas = "") => `<svg aria-hidden="true"${kelas ? ` class="${kelas}"` : ""}><use href="#i-${id}"/></svg>`;
+
+  /* ---------- Formulir ---------- */
+  const awal = () => [
+    { judul: "Informasi", status: "ok", catatan: "Nama: Paket Contoh A. Kategori: Contoh." },
+    { judul: "Harga dan resep", status: "dicek", catatan: "Harga jual Rp12.000 hanya sedikit di atas modal Rp11.500. Boleh ditampilkan, tetapi cek dulu.", beres: "Harga jual Rp15.000, modal Rp11.500." },
+    { judul: "Ekstra", status: "isi", catatan: "Nama ekstra belum diisi.", beres: "Ekstra: Topping Contoh." },
+    { judul: "Pilih Outlet", status: "belum", catatan: "Pilih Outlet yang menjual produk ini.", beres: "Dipilih: Outlet Contoh 1." },
+    { judul: "Periksa dan tampilkan", status: "belum", catatan: "Lihat ringkasan, lalu tampilkan.", beres: "Sudah diperiksa." },
+  ];
+  const nama = { ok: "Selesai", belum: "Belum", isi: "Perlu diisi", dicek: "Perlu dicek" };
+  const lencana = {
+    ok: ["hijau", "centang"], belum: ["abu", "jam"], isi: ["merah", "seru"], dicek: ["ungu", "awas"],
+  };
+  const badge = s => `<span class="st ${lencana[s][0]}">${ikon(lencana[s][1])}${nama[s]}</span>`;
+  let data = awal(), aktif = 1;
+
+  const isiBulat = (s, i, kini) =>
+    s === "isi" ? ikon("seru") : s === "dicek" ? ikon("awas") : s === "ok" && !kini ? ikon("centang") : i + 1;
+  const bermasalah = s => s === "isi" || s === "dicek";
+  const labelAkses = (b, i) => `Langkah ${i + 1}, ${b.judul}${i === aktif ? ", sekarang" : ""}${i === aktif && !bermasalah(b.status) ? "" : ", " + nama[b.status]}`;
+
+  function tombolLangkah(b, i, daftar) {
+    const kini = i === aktif;
+    const ket = kini ? "Sekarang" : nama[b.status];
+    const tambahan = kini && bermasalah(b.status) ? badge(b.status) : "";
+    const teks = `<span class="lp-ket">${ket}</span><span class="lp-judul">${b.judul}</span>`;
+    return `<button type="button" class="lp-langkah lp-${b.status}" data-i="${i}" aria-label="${labelAkses(b, i)}"${kini ? ' aria-current="step"' : ""}>
+      <span class="lp-bl">${isiBulat(b.status, i, kini)}</span>${daftar ? `<span class="lp-teks">${teks}</span>${tambahan}` : teks + tambahan}</button>`;
+  }
+
+  const wadah = document.getElementById("formulir");
+  const penuh = wadah.querySelector(".lp-stp");
+
+  /* Versi ringkas: dibuat sekali, isinya diperbarui supaya fokus tidak hilang. */
+  const ringkas = [...document.querySelectorAll(".lp-ringkas")].map((el, n) => {
+    el.innerHTML = `<button type="button" class="lp-pemicu" aria-expanded="false" aria-controls="daftar-${n}">
+        <span class="lp-pemicu-atas"><span data-posisi></span>${ikon("bawah", "lp-panah")}</span>
+        <span class="lp-jalur" aria-hidden="true"><i></i></span>
+        <span class="lp-catatan"></span>
+      </button>
+      <ol class="lp-daftar" id="daftar-${n}" aria-label="Semua langkah" hidden></ol>`;
+    const pemicu = el.querySelector(".lp-pemicu"), daftar = el.querySelector(".lp-daftar");
+    const buka = y => { daftar.hidden = !y; pemicu.setAttribute("aria-expanded", y); };
+    pemicu.addEventListener("click", () => buka(daftar.hidden));
+    el.addEventListener("keydown", e => { if (e.key === "Escape" && !daftar.hidden) { buka(false); pemicu.focus(); } });
+    daftar.addEventListener("click", e => {
+      const t = e.target.closest("[data-i]");
+      if (!t) return;
+      aktif = +t.dataset.i; buka(false); gambar(); pemicu.focus();
+    });
+    return { el, daftar, pemicu };
+  });
+
+  /* Bilah aksi yang sama di contoh 1 dan contoh HP: Kembali, Lanjut, Tampilkan. */
+  const bilah = [...document.querySelectorAll(".lp-bilah-aksi")];
+  for (const el of bilah) {
+    el.innerHTML = `<div class="lp-aksi">
+        <button type="button" class="btn" data-aksi="kembali">${ikon("kiri")}Kembali</button>
+        <button type="button" class="btn" data-aksi="lanjut">Lanjut${ikon("kanan")}</button>
+        <button type="button" class="btn utama" data-aksi="simpan">${ikon("centang")}Tampilkan</button>
+      </div>
+      <p class="lp-pesan" aria-live="polite"></p>`;
+    el.addEventListener("click", e => {
+      const t = e.target.closest("[data-aksi]");
+      if (!t) return;
+      let pesan = "";
+      if (t.dataset.aksi === "kembali") aktif -= 1;
+      if (t.dataset.aksi === "lanjut") { if (data[aktif].status === "belum") data[aktif].status = "ok"; aktif += 1; }
+      if (t.dataset.aksi === "simpan") {
+        const kurang = data.findIndex(b => b.status === "isi");
+        if (kurang >= 0) { aktif = kurang; pesan = `Belum bisa ditampilkan: ${data[kurang].judul} perlu diisi.`; }
+        else pesan = "Ditampilkan (contoh).";
+      }
+      gambar(pesan, el);
+      /* Tombol yang baru disembunyikan tidak boleh membawa fokus hilang. */
+      if (t.hidden) el.querySelector(`[data-aksi=${aktif === data.length - 1 ? "kembali" : "lanjut"}]`).focus();
+    });
+  }
+
+  function gambar(pesan = "", asal) {
+    penuh.innerHTML = data.map((b, i) => `<li class="${b.status === "ok" ? "lp-garis-ok" : ""}">${tombolLangkah(b, i, false)}</li>`).join("");
+    const kini = data[aktif];
+    for (const r of ringkas) {
+      r.el.querySelector("[data-posisi]").innerHTML = `Langkah ${aktif + 1} dari ${data.length} · <strong>${kini.judul}</strong>`;
+      r.el.querySelector(".lp-jalur i").style.width = `${100 * (aktif + 1) / data.length}%`;
+      /* Saat tertutup, masalah di langkah mana pun tetap kelihatan. */
+      r.el.querySelector(".lp-catatan").innerHTML = ["isi", "dicek"].map(s => {
+        const n = data.filter(b => b.status === s).length;
+        return n ? `<span class="st ${lencana[s][0]}">${ikon(lencana[s][1])}${n} ${nama[s].toLowerCase()}</span>` : "";
+      }).join("");
+      r.daftar.innerHTML = data.map((b, i) => `<li>${tombolLangkah(b, i, true)}</li>`).join("");
+    }
+    wadah.querySelector("[data-judul]").textContent = kini.judul;
+    wadah.querySelector("[data-status]").innerHTML = badge(kini.status);
+    wadah.querySelector("[data-catatan]").textContent = kini.status === "ok" && kini.beres ? kini.beres : kini.catatan;
+    const perbaiki = wadah.querySelector("[data-aksi=perbaiki]");
+    perbaiki.hidden = !bermasalah(kini.status);
+    perbaiki.textContent = kini.status === "isi" ? "Isi yang kosong (contoh)" : "Perbaiki harga (contoh)";
+    for (const el of bilah) {
+      const kembali = el.querySelector("[data-aksi=kembali]"), lanjut = el.querySelector("[data-aksi=lanjut]");
+      kembali.hidden = aktif === 0;
+      lanjut.hidden = aktif === data.length - 1;
+      kembali.classList.toggle("sendiri", lanjut.hidden);
+      lanjut.classList.toggle("sendiri", kembali.hidden);
+      el.querySelector(".lp-pesan").textContent = el === asal ? pesan : "";
+    }
+  }
+
+  penuh.addEventListener("click", e => {
+    const t = e.target.closest("[data-i]");
+    if (!t) return;
+    aktif = +t.dataset.i; gambar();
+    penuh.querySelector(`[data-i="${aktif}"]`).focus();
+  });
+  wadah.querySelector(".lp-tombol").addEventListener("click", e => {
+    const t = e.target.closest("[data-aksi]");
+    if (!t) return;
+    if (t.dataset.aksi === "ulang") { data = awal(); aktif = 1; }
+    if (t.dataset.aksi === "perbaiki") data[aktif].status = "ok";
+    gambar();
+    if (t.hidden) (wadah.querySelector("[data-aksi=lanjut]:not([hidden])") || wadah.querySelector("[data-aksi=kembali]")).focus();
+  });
+  gambar();
+
+  /* ---------- Status dokumen ---------- */
+  const tahap = ["Dimasak", "Dipacking", "Selesai"];
+  for (const ol of document.querySelectorAll("[data-tahap]")) {
+    ol.setAttribute("aria-label", "Tahap produksi");
+    ol.innerHTML = ol.dataset.tahap.split(",").map((s, i) => {
+      let kelas = "", bulat = i + 1, teks = tahap[i], suara = "", kini = false;
+      if (s === "ok") { kelas = "lp-ok"; bulat = ikon("centang"); suara = "selesai"; }
+      if (s === "akhir") { kelas = "lp-ok"; bulat = ikon("centang"); kini = true; suara = "posisi sekarang"; }
+      if (s === "on") { kini = true; suara = "posisi sekarang"; }
+      if (s === "belum") suara = "belum";
+      if (s === "lewat") { kelas = "lp-lewat"; bulat = ikon("minus"); teks = "Tanpa packing"; suara = "Dipacking dilewati"; }
+      if (s === "pernah") { kelas = "lp-pernah"; bulat = ikon("centang"); suara = "sudah dilalui"; }
+      if (s === "batal") { kelas = "lp-batal"; bulat = ikon("silang"); teks = "Void"; kini = true; suara = "dibatalkan"; }
+      return `<li class="${kelas}"${kini ? ' aria-current="step"' : ""}><span class="lp-titik" aria-hidden="true">${bulat}</span><span>${teks}<span class="lp-sr">, ${suara}</span></span></li>`;
+    }).join("");
+  }
+
+  /* ---------- Tema ---------- */
+  const tema = document.getElementById("tema");
+  const pakaiTema = gelap => {
+    document.documentElement.classList.toggle("gelap", gelap);
+    tema.setAttribute("aria-pressed", gelap);
+    tema.textContent = gelap ? "Tema gelap: nyala" : "Tema gelap: mati";
+  };
+  tema.addEventListener("click", () => pakaiTema(!document.documentElement.classList.contains("gelap")));
+  pakaiTema(false);
+})();
+</script>
+</body>
+</html>
