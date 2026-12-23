@@ -159,7 +159,7 @@ export function useDaftar<T>(ambil: () => Promise<T>, kunci: string) {
 }
 
 type Baris = { id: string; nama: string; status: Status };
-type Pemakaian = { jenis: "PO" | "FP" | "Saldo"; nomor: string; id: string };
+export type Pemakaian = { jenis: "PO" | "FP" | "Saldo"; nomor: string; id: string };
 
 function identitasInduk(row: Baris, judul: string) {
   const data = row as Baris & { sku?: string; kota?: string };
@@ -168,7 +168,7 @@ function identitasInduk(row: Baris, judul: string) {
     : [{ label: "Nama", value: row.nama }, { label: "SKU", value: data.sku }];
 }
 
-function referensi(e: unknown): Pemakaian[] | null {
+export function referensi(e: unknown): Pemakaian[] | null {
   if (!(e instanceof Error) || !e.cause || typeof e.cause !== "object") return null;
   const cause = e.cause;
   if (!("message" in cause) || cause.message !== "MASIH_DIPAKAI") return null;
@@ -183,11 +183,28 @@ function referensi(e: unknown): Pemakaian[] | null {
   }
 }
 
-const tautanPemakaian = {
+export const tautanPemakaian = {
   PO: { rute: "purchase-order/?id=", label: "Buka PO" },
   FP: { rute: "faktur-pembelian/?id=", label: "Buka Faktur" },
   Saldo: { rute: "inventori-stok/?stok=", label: "Lihat Detail Stok" },
 };
+
+export function IsiPemakaian({ daftar, satuan }: { daftar: Pemakaian[]; satuan?: string }) {
+  return <div className="rounded-lg bg-muted p-3 text-sm">
+    <p className="font-semibold">Masih dipakai</p>
+    {daftar.length ? <div className="mt-2 divide-y divide-border">
+      {daftar.map((r, i) => {
+        const tautan = tautanPemakaian[r.jenis];
+        const jumlah = formatNumber(Number(r.nomor)).replace(/^-/, "−");
+        return <div key={r.jenis + r.id + i} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+          <span>{r.jenis === "Saldo" ? <>Stok {jumlah} {satuan}</>
+            : <>{r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} {r.nomor}</>}</span>
+          <a className="shrink-0 underline" href={"/central-kitchen/" + tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
+        </div>;
+      })}
+    </div> : <p className="mt-1">Data ini masih dipakai.</p>}
+  </div>;
+}
 
 export function DaftarInduk<T extends Baris>(p: {
   judul: string;

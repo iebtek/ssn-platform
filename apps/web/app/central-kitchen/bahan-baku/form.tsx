@@ -15,6 +15,7 @@ import { Card } from "../../gaya/b/_ui/card";
 import { formHalaman } from "../_bersama/kelas-tabel";
 import { Button } from "@ssn/ui/components/button";
 import { TombolAksi } from "../_bersama/tombol-aksi";
+import { DialogHapus } from "../_bersama/dialog-konfirmasi";
 import { Input } from "../../gaya/b/_ui/input";
 import { db, jalankanCK, pesanGalatCK } from "@ssn/db";
 import { formatUangP3 } from "./uang";
@@ -70,6 +71,8 @@ export function FormBahan({
   galatDaftar,
   segarkanKategori,
   tandaTersedia,
+  bolehHapus,
+  mintaHapus,
 }: {
   bahan: Bahan | null;
   kategori: { id: string; nama: string }[];
@@ -79,6 +82,8 @@ export function FormBahan({
   galatDaftar?: ReactNode;
   segarkanKategori: () => void;
   tandaTersedia: boolean;
+  bolehHapus?: boolean;
+  mintaHapus?: () => void;
 }) {
   const petunjukNama = useId();
   const tandaOutlet = useId();
@@ -361,7 +366,10 @@ export function FormBahan({
           <Frekuensi tersimpan={bahan?.frekuensi_opname} />
         </Card>
         <BilahAksi ringkasan={<AngkaBilah label="Jumlah satuan" nilai={units.length} />}
-          sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => kembali(false), disabled: sibuk }]}
+          sekunder={[
+            bahan && bolehHapus && { aksi: "hapus", label: "Hapus", merusak: true, jalankan: () => mintaHapus?.(), disabled: sibuk },
+            { aksi: "batal", label: "Batal", jalankan: () => kembali(false), disabled: sibuk },
+          ]}
           utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />
       </form>
       {aturKategori && <AturKategori jenis="bahan" data={kategoriTerkini}
