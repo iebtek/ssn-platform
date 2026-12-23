@@ -4,7 +4,7 @@ import { fetchPantauCK } from "./pantau-galat";
 export { pantauGalatCK, type GalatPermintaanCK } from "./pantau-galat";
 export { galatKoneksiCK } from "./permintaan";
 import { createClient } from "@supabase/supabase-js";
-import type { Database } from "./database.types.generated";
+import type { Database, Json } from "./database.types.generated";
 
 export class LoginBelumDisiapkan extends Error {}
 
@@ -69,7 +69,7 @@ export async function masukGoogle(redirectTo: string) {
 }
 
 type NamaViewCK = Extract<keyof Database["public"]["Views"], `ck_${string}`>;
-type NamaTulisCK = Extract<keyof Database["public"]["Functions"], `ck_${"simpan" | "void" | "hapus"}_${string}`>;
+type NamaTulisCK = Extract<keyof Database["public"]["Functions"], `ck_${"simpan" | "void" | "hapus" | "putuskan"}_${string}`>;
 export function bacaCK<N extends NamaViewCK>(view: N) {
   return db().from(view).select("*");
 }
@@ -111,14 +111,16 @@ type InputSimpan = {
     Omit<Barang, "qty"> & { qty?: number; qty_diterima?: number; po_baris_id?: string; nominal?: number }
   > & { supplier_id: string; po_id?: string };
   ck_simpan_opname: Dokumen<Item & { rincian_satuan: Record<string, number | null>; catatan?: string }>;
-  ck_simpan_terbuang: Dokumen<Item & { qty: number; satuan: string; alasan: string; catatan?: string }>;
+  ck_simpan_terbuang: Dokumen<Item & { qty: number; satuan: string; alasan: string; catatan?: string }> & { perbaiki?: boolean };
+  ck_putuskan_terbuang: { id: string; keputusan: "setujui" | "tolak"; alasan?: string };
 };
 type InputCK = InputSimpan &
   Record<Extract<NamaTulisCK, `ck_void_${string}`>, { id: string; alasan_void: string }> &
   Record<Extract<NamaTulisCK, `ck_hapus_${string}`>, { id: string }>;
 
 export async function jalankanCK<N extends keyof InputCK>(nama: N, input: InputCK[N]) {
-  const { data, error } = await tulisCK(nama, input);
+  const { data: hasil, error } = await tulisCK(nama, input);
+  const data = hasil as Json;
   if (error) throw new Error(pesanGalatCK(error), { cause: error });
   if (typeof window !== "undefined") window.dispatchEvent(new Event("ssn:mutasi-ck"));
   const doc = data && typeof data === "object" && !Array.isArray(data) ? data : undefined;

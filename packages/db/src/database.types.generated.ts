@@ -473,6 +473,9 @@ isOneToOne: false
 "ck_opname_hari_ini":
 { Args: { "p_tanggal"?: string }; Returns: Json
                            },
+"ck_putuskan_terbuang":
+{ Args: { "data": Json }; Returns: Json
+                           },
 "ck_simpan_bahan":
 { Args: { "data": Json }; Returns: string
                            },

@@ -189,6 +189,7 @@ export async function simpan(
   catatan: string,
   namaBarang?: (id: string) => string,
   simpanIdDraf?: (id: string) => void,
+  perbaiki?: boolean,
 ) {
   if (!tanggal) throw Error("Isi tanggal dokumen.");
   if (!draf && !rows.length) throw Error("Pilih barang dahulu.");
@@ -238,7 +239,7 @@ export async function simpan(
     : [],
   )));
   if (foto.size) {
-    const draft = await jalankanCK("ck_simpan_terbuang", { ...doc, baris, draf: true });
+    const draft = await jalankanCK("ck_simpan_terbuang", { ...doc, baris, draf: true, perbaiki });
     if (!draft.id) throw Error("Nomor draf belum terbaca.");
     const idDraf = draft.id;
     id = idDraf;
@@ -259,7 +260,7 @@ export async function simpan(
       throw Error("Foto " + (namaBarang?.(unggahan[gagal].item) ?? "barang") + " gagal diunggah. Coba simpan lagi.");
     }
   }
-  const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris }).catch(async (galat: unknown) => {
+  const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris, perbaiki }).catch(async (galat: unknown) => {
     if (id && foto.size && !draf) {
       // Simpan foto di draf apabila finalisasi menolak transaksi.
       await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris, draf: true }).catch(() => undefined);
