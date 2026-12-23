@@ -376,9 +376,9 @@ test("P5 · alur stok", async ({ page }) => {
     await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(draft.nomor);
     const aksi = tombol("Aksi " + draft.nomor);
     await aksi.click();
-    await expect(page.getByRole("menuitem")).toHaveText([
-      "Lihat detail", "Hapus", "Ubah", jenis === "opname" ? "Simpan Final" : "Ajukan",
-    ]);
+    await expect(page.getByRole("menuitem")).toHaveText(jenis === "opname"
+      ? ["Lihat detail", "Hapus", "Ubah", "Simpan Final"]
+      : ["Lihat detail", "Ubah", "Ajukan", "Hapus"]);
     await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Stok " + (jenis === "opname" ? "Opname" : "Terbuang"), exact: true })).toBeVisible();
     const judul = jenis === "opname" ? "Stok Opname" : "Stok Terbuang";

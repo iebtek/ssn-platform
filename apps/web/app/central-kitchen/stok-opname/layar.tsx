@@ -482,6 +482,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
     setSukses, sibuk, so, status, ubahDariDaftar,
   } = useLayarStok(props);
+  const aksiHapusDraf = (d: Dokumen) => ({ label: "Hapus", ikon: "hapus" as const, buka: () => aksi("hapus", d) });
   const kata = nomor.trim().toLowerCase();
   const jumlahMaks = !finance && docs.data?.some((d) => d.status === "Draf" && !d.otomatis_qc) ? 3 : 2;
   const menunggu = docs.data?.filter((d) => d.status === "Menunggu persetujuan");
@@ -592,9 +593,10 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                         { label: "Lihat detail", ikon: "lihat", href: "?id=" + d.id },
                         ...(d.status === "Draf"
                           ? [
-                              { label: "Hapus", ikon: "hapus" as const, buka: () => aksi("hapus", d) },
+                              ...(so ? [aksiHapusDraf(d)] : []),
                               { label: "Ubah", ikon: "ubah" as const, buka: () => void ubahDariDaftar(d) },
                               { label: so ? "Simpan Final" : "Ajukan", ikon: "simpan" as const, buka: () => aksi("final", d) },
+                              ...(!so ? [aksiHapusDraf(d)] : []),
                             ]
                           : d.status === "Ditolak"
                             ? [{ label: "Perbaiki", ikon: "ubah" as const, buka: () => void ubahDariDaftar(d) }]

@@ -217,5 +217,10 @@ for (const tema of ["light", "dark"] as const) {
     expect(kotak.width).toBeLessThanOrEqual(page.viewportSize()!.width - 32);
     expect(kotak.height).toBeLessThanOrEqual(page.viewportSize()!.height - 32);
     await tangkap("tolak");
+
+    await page.route("**/rest/v1/ck_stok_terbuang?*", (route) => route.fulfill({ json: [] }));
+    await page.goto(jalur);
+    await expect(page.getByText("Tidak ada dokumen yang menunggu persetujuan.", { exact: true })).toBeVisible();
+    await expect(tombol(page, "Buka atau tutup Menunggu persetujuan")).toHaveCount(0);
   });
 }
