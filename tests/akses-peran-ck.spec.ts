@@ -269,10 +269,11 @@ for (const lebar of [360, 768, 1280]) {
         } else if (menu !== "Inventori Stok") {
 
           await buat.click();
-          const simpanBaru = page.getByRole("button", { name: "Simpan Final", exact: true });
-          await expect(simpanBaru).toBeVisible();
+          const namaAksi = menu === "Stok Terbuang" ? "Ajukan" : "Simpan Final";
+          const aksiUtama = page.getByRole("button", { name: namaAksi, exact: true });
+          await expect(aksiUtama).toBeVisible();
           if (lebar === 360) {
-            expect((await simpanBaru.boundingBox())!.height, "Simpan Final baru " + menu).toBeGreaterThanOrEqual(44);
+            expect((await aksiUtama.boundingBox())!.height, namaAksi + " baru " + menu).toBeGreaterThanOrEqual(44);
           }
           expect(await luapan(), menu + " form baru").toBe(lebar);
           const id = ({ "Purchase Order": poContoh, "Faktur Pembelian": fakturContoh,
@@ -283,11 +284,10 @@ for (const lebar of [360, 768, 1280]) {
           expect(await luapan(), menu + " detail").toBe(lebar);
           await page.getByRole("button", { name: "Ubah", exact: true }).click();
           await expect(page.getByRole("button", { name: "Simpan Draf", exact: true })).toBeVisible();
+          await expect(aksiUtama).toBeVisible();
           if (lebar === 360) {
-            const simpan = page.getByRole("button", { name: "Simpan Final", exact: true });
-            const tinggi = (await simpan.boundingBox())!.height;
-            expect(tinggi, "Simpan Final " + menu).toBeGreaterThanOrEqual(44);
-
+            const tinggi = (await aksiUtama.boundingBox())!.height;
+            expect(tinggi, namaAksi + " " + menu).toBeGreaterThanOrEqual(44);
           }
           expect(await luapan(), menu + " form").toBe(lebar);
         } else {
