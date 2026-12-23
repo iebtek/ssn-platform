@@ -212,13 +212,10 @@ export function useHapusInduk<T extends Baris>(judul: string, aksi: AksiHapusInd
   const [pemakaian, setPemakaian] = useState<Pemakaian[] | null>(null);
   const [sibuk, setSibuk] = useState(false);
   const berjalan = useRef(false);
-  const pemicu = useRef<HTMLElement | null>(null);
+  const [pembeliDipakai, setPembeliDipakai] = useState(false);
 
-  function buka(row: T, tombol?: HTMLButtonElement) {
-    const aktif = document.activeElement;
-    const menu = aktif?.closest('[role="menu"]') ?? document.querySelector('[role="menu"][data-state="open"]');
-    const id = menu?.getAttribute("aria-labelledby");
-    pemicu.current = tombol ?? (id ? document.getElementById(id) : null) ?? (aktif instanceof HTMLElement ? aktif : null);
+  function buka(row: T) {
+    setPembeliDipakai(false);
     setError("");
     setPemakaian(null);
     setTarget(row);
@@ -236,7 +233,10 @@ export function useHapusInduk<T extends Baris>(judul: string, aksi: AksiHapusInd
       selesai(target.nama + " dihapus.");
     } catch (e) {
       const dipakai = referensi(e);
-      setError(dipakai ? "" : galat(e));
+      const pesan = galat(e);
+      const pembeli = judul === "Pembeli" && pesan === "Pembeli sudah dipakai di Penjualan. Nonaktifkan pembeli.";
+      setPembeliDipakai(pembeli);
+      setError(dipakai || pembeli ? "" : pesan);
       setPemakaian(dipakai);
     } finally {
       berjalan.current = false;
@@ -246,14 +246,11 @@ export function useHapusInduk<T extends Baris>(judul: string, aksi: AksiHapusInd
 
   const dialog = target && aksi && <DialogHapus open nama={judul.toLowerCase()}
     identitas={identitasInduk(target, judul)} deskripsi={target.nama + " akan hilang dari daftar dan pilihan."}
-    tertolak={pemakaian !== null} sibuk={sibuk} tutup={() => { if (!berjalan.current) setTarget(null); }} konfirmasi={hapus}
-    fokusKembali={() => {
-      if (!pemicu.current?.isConnected || pemicu.current === document.body) return false;
-      pemicu.current.focus();
-      return true;
-    }}
-    pesanTertolak={!!pemakaian?.length && <IsiPemakaian daftar={pemakaian} satuan={satuanDasar?.(target)} />}
-    jalanKeluar={pemakaian?.length === 0 ? target.nama + " tidak bisa dihapus karena masih dipakai." : undefined}>
+    tertolak={pembeliDipakai || pemakaian !== null} sibuk={sibuk} tutup={() => { if (!berjalan.current) setTarget(null); }} konfirmasi={hapus}
+    pesanTertolak={pembeliDipakai ? <><p className="font-semibold">Masih dipakai</p><p className="mt-1">Pembeli sudah dipakai di Penjualan.</p></>
+      : !!pemakaian?.length && <IsiPemakaian daftar={pemakaian} satuan={satuanDasar?.(target)} />}
+    jalanKeluar={pembeliDipakai ? "Nonaktifkan pembeli."
+      : pemakaian?.length === 0 ? target.nama + " tidak bisa dihapus karena masih dipakai." : undefined}>
     {error && <PesanInduk gagal>{error}</PesanInduk>}
   </DialogHapus>;
   return { buka, dialog, sibuk };
@@ -409,7 +406,7 @@ export function DaftarInduk<T extends Baris>(p: {
                   ? [{
                       nama: "Hapus",
                       ikon: ikonAksi.hapus,
-                      jalankan: (pemicu?: HTMLButtonElement) => hapus.buka(r, pemicu),
+                      jalankan: () => hapus.buka(r),
                     }]
                   : []),
               ]}

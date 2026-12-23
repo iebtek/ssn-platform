@@ -13,8 +13,20 @@
 
 ## Bukti yang dijalankan
 
-- `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus. ESLint melaporkan tiga peringatan lama tanpa galat. Build bukti layar memakai konfigurasi sintetis.
-- Supabase jalur 3 mati. Perintah tes cepat berhenti pada pemeriksaan status Supabase. Playwright dijalankan langsung pada build statis dengan respons dari `page.route`. Delapan skenario lulus di masing-masing profil Chromium HP, Chromium laptop, dan WebKit HP.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test`, dan `pnpm build` lulus pada koreksi terakhir. Tes paket dan penjaga repo mencatat 451 lulus, 2 dilewati. ESLint melaporkan 3 peringatan lama. Build bukti layar memakai konfigurasi sintetis.
+- Supabase jalur 3 mati. Perintah tes cepat berhenti pada pemeriksaan status Supabase. Playwright dijalankan langsung pada build statis dengan respons dari `page.route`. Playwright lulus 81 uji, masing-masing 27 di Chromium HP, Chromium laptop, dan WebKit HP. CI #51310090110 hijau untuk commit sebelumnya, `4289263d`, dan log gagal kosong.
+
+## Koreksi terakhir
+
+| Butir | Bukti |
+| --- | --- |
+| 1 | Tes Acuan Packing dan Atur Kategori Bahan memicu galat jaringan di popup dan berhasil saat dicoba lagi. Escape dari popup kategori membuka kembali pengaturan. |
+| 2–3 | Tes Data Pembeli memeriksa judul penolakan, kaki Tutup, deskripsi aksesibel berisi alasan dan arahan, serta `aria-live="polite"`. |
+| 4 | Tes Escape memeriksa fokus pada Lainnya di Acuan Packing, Aksi pada PO dan Faktur, serta pemicu Hapus di Atur Kategori. |
+| 5 | Tes Acuan Packing mengubah isian dan memeriksa nama tersimpan di `dd`. Penghapusan Acuan Produksi membersihkan `galatDialog` sebelum memanggil server. |
+| 6 | Simulasi memeriksa satu permintaan untuk klik ganda, X hilang dan Escape diabaikan saat sibuk, peran Manager, Finance dan Purchasing, dan popup Atur Rute. Asersi nama bahan di P9x serta tanggal dan nama libur di P50 ikut diperbarui untuk CI berbasis data. |
+| 7 | [41 PNG sintetis](qa-screenshot/bug-80/) diperiksa dimensi dan ukuran berkasnya, maksimum 83.310 byte. Pasangan 360×800 dan 1280×720 mencakup Supplier, Pembeli, Acuan Packing, satuan kemasan, kategori bahan dan produk, produk dan draf resep, PO, Faktur, Opname, Terbuang, Nota Penjualan, Atur Rute, Tanggal Merah, dan Cabut akses. Bahan Baku juga punya laptop gelap dan HP terang untuk kedua keadaan. |
+| 8–9 | Pengecualian alur draf dan baris Akun tersamar dicatat di DEV. CI lama diperiksa sebelum push. |
 
 ## Perbandingan dengan mockup Owner
 
@@ -32,4 +44,4 @@
 
 - Pemeriksaan tipe tambahan Playwright masih melaporkan galat lama, termasuk deklarasi modul XLSX di P11c.
 
-- Tes yang membutuhkan data Supabase asli menunggu CI. Staging, login Google sungguhan, dan iPhone fisik belum diuji pada koreksi ini.
+- Tes yang membutuhkan data Supabase lokal, termasuk P9x, P9t, dan P50, belum berjalan pada perubahan ini karena jalur 3 mati. Staging, login Google sungguhan, iPhone fisik, dan pembacaan langsung dengan pembaca layar belum diuji.

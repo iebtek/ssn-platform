@@ -127,6 +127,7 @@ test("P9x · Hapus tertolak karena stok dan membuka detail bahan yang tepat", as
   const hapus = dialog.getByRole("button", { name: "Ya, hapus" });
   await hapus.click();
   const ditolak = page.getByRole("alertdialog", { name: "Bahan baku tidak bisa dihapus" });
+  await expect(ditolak.locator("dd").first()).toHaveText(nama);
   await expect(ditolak).toContainText("Masih dipakai");
   await expect(ditolak).toContainText(/Stok 1 Galon/i);
   await expect(ditolak.getByRole("button", { name: "Ya, hapus", exact: true })).toHaveCount(0);

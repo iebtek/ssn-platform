@@ -209,6 +209,7 @@ export default function AcuanProduksi() {
   }
   async function selesaikanHapus() {
     if (!bolehAktifkan || !sasaranHapus || sibuk) return;
+    setGalatDialog("");
     setSibuk(true);
     try {
       await mutasiAcuan(dipakai ? "ck_nonaktifkan_produk" : "ck_hapus_produk", { produk_id: sasaranHapus.id });

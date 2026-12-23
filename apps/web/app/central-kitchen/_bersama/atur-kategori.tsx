@@ -113,13 +113,10 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
     identitas={[{ label: "Nama", value: calonHapus.nama }]}
     deskripsi={"Tidak ada " + pemakai + " yang memakai " + sebutan + " ini."}
     labelAksi="Hapus" sibuk={sibuk} tutup={tutupHapus}
-    konfirmasi={() => {
-      if (!produk) tutupHapus();
-      return jalankan(async () => {
-        await hapus(calonHapus.id);
-        if (produk) tutupHapus();
-      });
-    }}>
+    konfirmasi={() => jalankan(async () => {
+      await hapus(calonHapus.id);
+      tutupHapus();
+    })}>
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
   </DialogHapus>;
 
@@ -197,7 +194,7 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
                             </>
                           ) : (
                             <Button type="button" variant="ghost" size="icon-sm" className="text-action-primary hover:text-action-primary"
-                              aria-label={"Hapus " + k.nama} title="Hapus" disabled={sibuk} onClick={() => {
+                              id={awalanDeskripsi + "-hapus-" + k.id} aria-label={"Hapus " + k.nama} title="Hapus" disabled={sibuk} onClick={() => {
                                 setCalonHapus(k);
                                 setKeteranganId(undefined);
                                 setGalat("");

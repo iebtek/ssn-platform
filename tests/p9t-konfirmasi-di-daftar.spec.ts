@@ -118,6 +118,7 @@ for (const { jenis, jalur, judul, status, baris } of menu) {
     const hapus = await pilihAksi(drafHapus.nomor, "Hapus", "Hapus draf " + judul + "?");
     await gambar(page, info, jalur + "-hapus");
     await batal(hapus, drafHapus.nomor, "Draf");
+    await expect(page.getByRole("button", { name: "Aksi " + drafHapus.nomor, exact: true })).toBeFocused();
     await pilihAksi(drafHapus.nomor, "Hapus", "Hapus draf " + judul + "?");
     await hapus.getByRole("button", { name: "Ya, hapus", exact: true }).click();
     await expect(row(drafHapus.nomor)).toHaveCount(0);

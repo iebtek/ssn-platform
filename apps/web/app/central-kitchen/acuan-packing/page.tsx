@@ -18,6 +18,7 @@ import { judulHalaman, TabelCK } from "../_bersama/tabel";
 import { DuaKolom, BilahAcuan } from "../_bersama/dua-kolom";
 import { Angka, cariNama, DialogAtur, HapusBaris, hargaDalamSatuan, Kartu, Kembali, NamaBaris,
   NamaIsian, PilihIsian, RincianModal, rupiah, selBeku, StatusIsian, TabelIsian, TombolAtur, UmpanAcuan } from "../acuan-produksi/form";
+import { PesanInduk } from "../_bersama/induk";
 import { GalatMuat } from "../_bersama/muat";
 import {
   hapusSatuanKemasan, mutasiAcuan, simpanSatuanKemasan,
@@ -66,6 +67,7 @@ export default function AcuanPacking() {
   const [cetak, setCetak] = useState(false);
   const [atur, setAtur] = useState(false);
   const [aturSatuan, setAturSatuan] = useState(false);
+  const [galatHapus, setGalatHapus] = useState("");
   const [konfirmasiHapus, setKonfirmasiHapus] = useState(false);
   const [pesan, setPesan] = useState("");
   const [galat, setGalat] = useState("");
@@ -122,10 +124,11 @@ export default function AcuanPacking() {
     }
   }
   async function hapus() {
-    if (!item || !bolehHapus || !tersimpan || sibuk) return;
+    if (!asal || !bolehHapus || sibuk) return;
     setSibuk(true);
+    setGalatHapus("");
     try {
-      await mutasiAcuan("ck_hapus_acuan_packing", { id: item.id });
+      await mutasiAcuan("ck_hapus_acuan_packing", { id: asal.id });
       segarkan();
       buka();
       setKonfirmasiHapus(false);
@@ -134,7 +137,7 @@ export default function AcuanPacking() {
       const teks = error instanceof Error ? error.message : "Acuan Packing gagal dihapus.";
       const jumlah = teks.match(/^Dipakai di (\d+) resep\.$/i);
       if (jumlah) setJumlahPemakai(Number(jumlah[1]));
-      else { setKonfirmasiHapus(false); setGalat(teks); }
+      else setGalatHapus(teks);
     } finally {
       setSibuk(false);
     }
@@ -199,7 +202,7 @@ export default function AcuanPacking() {
       bilah={(bolehUbah || bisaCetak) && <BilahAcuan label={labelModal} nilai={modal}
         sekunder={[
           bolehHapus && tersimpan && { aksi: "hapus", label: "Hapus", merusak: true,
-            jalankan: () => { setJumlahPemakai(0); setKonfirmasiHapus(true); } },
+            jalankan: () => { setJumlahPemakai(0); setGalatHapus(""); setKonfirmasiHapus(true); } },
           edit && { aksi: "batal", label: "Batal", disabled: sibuk,
             jalankan: () => batalUbah.batal(JSON.stringify(isianAwal) !== JSON.stringify(item), () => buka(asal)) },
           bisaCetak && bolehUbah && { aksi: "cetak", label: "Cetak", jalankan: () => setCetak(true) },
@@ -245,11 +248,13 @@ export default function AcuanPacking() {
         if (item.satuanId === id) ubahItem({ satuanId: "" });
       }} />}
     {batalUbah.dialog}
-    {item && bolehHapus && <DialogHapus open={konfirmasiHapus} sibuk={sibuk} nama="Acuan Packing"
-      identitas={[{ label: "Nama", value: item.nama }]}
-      deskripsi={item.nama + " akan dihapus dari daftar Acuan Packing."}
+    {asal && bolehHapus && <DialogHapus open={konfirmasiHapus} sibuk={sibuk} nama="Acuan Packing"
+      identitas={[{ label: "Nama", value: asal.nama }]}
+      deskripsi={asal.nama + " akan dihapus dari daftar Acuan Packing."}
       tertolak={!!dipakai} pesanTertolak={dipakai && <><p className="font-semibold">Masih dipakai</p><p className="mt-1">{dipakai}</p></>}
-      tutup={() => setKonfirmasiHapus(false)} konfirmasi={() => void hapus()} labelAksi="Hapus Acuan Packing" />}
+      tutup={() => setKonfirmasiHapus(false)} konfirmasi={hapus} labelAksi="Hapus Acuan Packing">
+      {galatHapus && <PesanInduk gagal>{galatHapus}</PesanInduk>}
+    </DialogHapus>}
     {item && edit && atur && <DialogAtur judul="Atur Bahan" opsi={opsiBahan} tabel="bahan" terpilih={item.baris.map(({ id }) => id)}
       tutup={() => setAtur(false)} simpan={(ids) => {
         ubahItem({ baris: ids.map((id) => item.baris.find((r) => r.id === id) ?? { id, takaran: 1 }) });
