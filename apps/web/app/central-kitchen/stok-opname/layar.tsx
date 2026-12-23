@@ -1,11 +1,15 @@
 "use client";
+import { bolehKelolaPembelian } from "@ssn/domain/peran";
+import { useAkses } from "../../masuk/sesi";
+import { KartuMenungguTerbuang } from "../stok-terbuang/kartu-menunggu";
 import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
+import { useBatalUbah } from "../_bersama/dialog-konfirmasi";
 import { useInfoTelatInput } from "../_bersama/info-telat-input";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { SelBarang } from "../_bersama/sel-barang";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Check } from "lucide-react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import { formatNumber, parseNonNegativeNumber } from "@ssn/domain";
@@ -23,11 +27,21 @@ import { Aksi, Kembali, LabelStatus as StatusDokumen, daftarLayout, Tabel, tangg
 import { pilihKelompokOpname } from "./kelompok-opname";
 import { KartuOpnameHariIni, type RingkasanJadwal } from "./kartu-opname-hari-ini";
 import { bacaJadwalHariIni } from "./data-jadwal";
-import { KonfirmasiStok, type AksiDokumen } from "./konfirmasi-stok";
+import { KonfirmasiStok, keputusanTerbuang, type AksiDokumen } from "./konfirmasi-stok";
 import { daftar, detail, FotoWajib, hapusDraf, simpan, type Isian, type Jenis } from "./transaksi";
 const IsianStok = lazy(() => import("./isian-stok"));
 type Dokumen = Awaited<ReturnType<typeof daftar>>[number];
 const kolomPilihan = ["Tanggal", "Barang", "Total barang", "Status"];
+const mediaHP = "(max-width: 767px)";
+
+function langgananLebar(ubah: () => void) {
+  const media = matchMedia(mediaHP);
+  media.addEventListener("change", ubah);
+  return () => media.removeEventListener("change", ubah);
+}
+
+const lebarHP = () => matchMedia(mediaHP).matches;
+const lebarServer = () => false;
 
 
 function useSaldoTanggal(tanggal: string) {
@@ -43,6 +57,11 @@ function useSaldoTanggal(tanggal: string) {
 function useLayarStok({ jenis }: { jenis: Jenis }) {
   const so = jenis === "opname",
     nama = so ? "Stok Opname" : "Stok Terbuang";
+  const akses = useAkses();
+  const hp = useSyncExternalStore(langgananLebar, lebarHP, lebarServer);
+  const bolehPutuskan = !so && akses.status === "aktif" && bolehKelolaPembelian(akses.peran);
+  const [galatKeputusan, setGalatKeputusan] = useState("");
+  const [daftarSudahDisegarkan, setDaftarSudahDisegarkan] = useState("");
   const [id, setId] = useState(""),
     [edit, setEdit] = useState(false),
     [versi, refresh] = useState(0);
@@ -95,14 +114,32 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
       void versi;
       return idIsi
         ? detail(jenis, idIsi)
-        : Promise.resolve({ baris: [], riwayat: [] });
+        : Promise.resolve({ baris: [], riwayat: [], diubahPada: undefined });
     }, [jenis, idIsi, versi]),
   );
   const doc = docs.data?.find((d) => d.id === id),
     items = katalogData.data ?? [],
     map = new Map(items.map((b) => [b.id, b]));
-  const cekTelat = !so && dialog === "final";
+  const cekTelat = !so && (dialog === "final" || dialog === "setujui");
+  const rincianSiap = !!isi.data && !isi.galat && !isi.menyegarkan && !!katalogData.data && !katalogData.galat;
+  const versiRincian = isi.data?.diubahPada;
+  const versiSama = !!versiRincian && doc?.diubah_pada === versiRincian;
+  const keputusanSiap = rincianSiap && versiSama && !docs.menyegarkan && !docs.galat;
+  const versiBerbeda = bolehPutuskan && doc?.status === "Menunggu persetujuan" && !!isi.data && !versiSama;
+  const kunciRincian = id + "/" + versi;
+  const sudahDisegarkan = daftarSudahDisegarkan === kunciRincian;
+  const { segarkan: segarkanDaftar, menyegarkan: daftarMemuat } = docs;
+  useEffect(() => {
+    if (!versiBerbeda || sudahDisegarkan || daftarMemuat) return;
+    const timer = window.setTimeout(() => {
+      setDaftarSudahDisegarkan(kunciRincian);
+      segarkanDaftar();
+    }, 0);
+    return () => window.clearTimeout(timer);
+  }, [versiBerbeda, sudahDisegarkan, daftarMemuat, kunciRincian, segarkanDaftar]);
+  const galatVersi = versiBerbeda && sudahDisegarkan && !daftarMemuat ? "Status dokumen berubah. Muat ulang." : "";
   const target = sasaran ?? doc;
+  const versiPopupSiap = keputusanSiap && target?.diubah_pada === versiRincian;
   const menungguDraf = dialog === "final" && !edit && (!target || !isi.data || (!!finalDaftar && !katalogData.data));
   const galatDraf = finalDaftar ? (isi.galat ?? katalogData.galat ?? "") : "";
   const infoTelat = useInfoTelatInput(
@@ -112,7 +149,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
   );
   const tanggalSaldo = edit
     ? tanggal
-    : !so && doc?.status === "Draf"
+    : !so && (doc?.status === "Draf" || doc?.status === "Menunggu persetujuan")
       ? doc.tanggal
       : "";
   const saldoTanggal = useSaldoTanggal(tanggalSaldo);
@@ -124,6 +161,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
       setSasaran(undefined);
       setId(new URLSearchParams(location.search).get("id") ?? "");
       setEdit(false);
+      setDaftarSudahDisegarkan("");
       setGalat("");
       setGalatBaris({});
       setFotoWajib([]);
@@ -152,6 +190,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     setDialog("");
     setSasaran(undefined);
     setId(next);
+    setDaftarSudahDisegarkan("");
     setEdit(false);
     setGalat("");
     setGalatBaris({});
@@ -171,8 +210,12 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
   }
   function aksi(mode: AksiDokumen, dokumen?: Dokumen) {
     const target = dokumen ?? doc;
-    if (kunci.current || (target?.otomatis_qc)) return;
-    setSasaran(dokumen);
+    if (kunci.current || target?.otomatis_qc || target?.otomatis_sistem) return;
+    const keputusan = keputusanTerbuang(mode);
+    if (keputusan && (!bolehPutuskan || !keputusanSiap || target?.status !== "Menunggu persetujuan")) return;
+    if (mode === "hapus" && target?.pernah_ditolak) return;
+    setGalatKeputusan("");
+    setSasaran(keputusan ? target : dokumen);
     isiAlasan("");
     setDialog(mode);
   }
@@ -246,6 +289,9 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
   }
   async function kirim(mode: "draf" | AksiDokumen) {
     if (kunci.current || (mode === "final" && menungguDraf)) return;
+    const putuskan = keputusanTerbuang(mode);
+    if (putuskan && (!bolehPutuskan || !versiPopupSiap || target?.status !== "Menunggu persetujuan" || !target.diubah_pada)) return;
+    if (mode === "hapus" && target?.pernah_ditolak) return;
     const dokumenId = target?.id ?? id;
     setGalatBaris({});
     setFotoWajib([]);
@@ -253,7 +299,8 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     setSibuk(true);
     setGalat("");
     setSukses("");
-    tutupKonfirmasi();
+    setGalatKeputusan("");
+    if (!putuskan) tutupKonfirmasi();
     let idDrafBaru: string | undefined;
     const barisDokumen = edit ? rows : (isi.data?.baris.map((b) => b.row) ?? []);
     try {
@@ -277,7 +324,11 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
         return;
       }
       const hasil =
-        mode === "void"
+        putuskan
+          ? await jalankanCK("ck_putuskan_terbuang", {
+              id: dokumenId, keputusan: putuskan, alasan: alasanVoid.trim(), diubah_pada: target?.diubah_pada ?? "",
+            })
+          : mode === "void"
           ? await jalankanCK(so ? "ck_void_opname" : "ck_void_terbuang", {
               id: dokumenId,
               alasan_void: alasanVoid.trim(),
@@ -291,11 +342,12 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
               edit ? catatan : (target?.catatan ?? ""),
               (item) => map.get(item)?.nama ?? "barang",
               (draf) => { if (draf !== dokumenId) idDrafBaru = draf; },
+              !so && target?.status === "Ditolak" ? true : undefined,
             );
       if (!hasil.id)
         throw Error("Nomor dokumen belum terbaca. Periksa daftar.");
       if (so) jadwal.segarkan();
-      if (sasaran) docs.segarkan();
+      if (sasaran && !putuskan) docs.segarkan();
       else {
         refresh((v) => v + 1);
         arah(hasil.id);
@@ -305,7 +357,9 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
           ? "dibatalkan."
           : mode === "draf"
             ? "tersimpan sebagai draf."
-            : "tersimpan.";
+            : mode === "setujui" ? "disetujui."
+              : mode === "tolak" ? "ditolak."
+                : so ? "tersimpan." : "diajukan.";
       setSukses([ (hasil.nomor ?? target?.nomor ?? nama) + " " + hasilAksi,
         ...hasil.peringatan ].join(" "));
     } catch (e) {
@@ -364,6 +418,17 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
         }
         return;
       }
+      if (putuskan) {
+        const asli = penyebab && typeof penyebab === "object" && "message" in penyebab ? penyebab.message : "";
+        if (asli === "Status dokumen berubah. Muat ulang.") {
+          tutupKonfirmasi();
+          setGalat(asli);
+          refresh((v) => v + 1);
+        } else {
+          setGalatKeputusan(typeof asli === "string" && asli.endsWith("Tolak dokumen agar bisa diperbaiki.") ? asli : pesan);
+        }
+        return;
+      }
       setGalat(
         penyebab && typeof penyebab === "object" &&
           "message" in penyebab && penyebab.message === "VOID_HANYA_FINAL"
@@ -387,8 +452,10 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     saldoTanggal.galat ||
     docs.galat ||
     katalogData.galat ||
-    (id && isi.galat);
-  const kolomDaftar = ["Nomor", ...kolomPilihan.filter((k) => kolomDok.includes(k)), "Aksi"];
+    (id && isi.galat) || galatVersi;
+  const statusDiDepan = !so && hp && kolomDok.includes("Status");
+  const kolomDaftar = ["Nomor", ...(statusDiDepan ? ["Status"] : []),
+    ...kolomPilihan.filter((k) => kolomDok.includes(k) && (!statusDiDepan || k !== "Status")), "Aksi"];
   const pesan = error && error.includes(galatKoneksiCK) ? (
     <GalatMuat galat={error} coba={() => {
       if (galat) {
@@ -418,25 +485,29 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
   return {
     konfirmasi: {
       dialog, nama, nomor: target?.nomor, alasanVoid, isiAlasan, tutup: tutupKonfirmasi, kirim, sibuk,
-      cekTelat, menungguDraf, infoTelat, galatDraf,
+      cekTelat, menungguDraf, infoTelat, galatDraf, so,
+      galatKeputusan: galatKeputusan || galatVersi || (keputusanTerbuang(dialog) && rincianSiap && target?.diubah_pada !== versiRincian
+        ? "Status dokumen berubah. Muat ulang." : ""),
+      rincianSiap: versiPopupSiap,
+      tanggal: target?.tanggal,
       ulangDraf: () => {
         if (isi.galat) isi.muat();
         if (katalogData.galat) katalogData.muat();
       },
     },
     isian: {
-    aksi, cariDetail, catatan, dialog, doc,
+    aksi, bolehPutuskan, cariDetail, catatan, dialog, doc, keputusanSiap,
     edit, form, galatBaris, isi, items,
     katalogData, kategori, kirim, map, nama, pesan,
     pilih, q, qDetail, rows, saldoTanggal, setCatatan, setDialog,
     setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows, setTanggal,
     sibuk, so, tandaJadwal, tanggal, tanggalSaldo, ubah,
     },
-    akhir, aksi, arah, asalStok, cariNomor, dari, doc,
+    akhir, aksi, arah, asalStok, bolehPutuskan, cariNomor, dari, doc,
     docs, edit, error, form, id, isi, jadwal, jenis, mulaiJadwal,
-    katalogData, kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
+    kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
-    setSukses, sibuk, so, status, ubahDariDaftar,
+    setSukses, sibuk, so, status, statusDiDepan, ubahDariDaftar,
   };
 }
 
@@ -444,16 +515,22 @@ export type IsianStokProps = ReturnType<typeof useLayarStok>["isian"] & { kembal
 
 export function Layar(props: Parameters<typeof useLayarStok>[0]) {
   const finance = useFinanceBacaSaja();
+  const konfirmasiBatal = useBatalUbah();
   const {
     isian, konfirmasi,
-    akhir, aksi, arah, asalStok, cariNomor, dari, doc,
+    akhir, aksi, arah, asalStok, bolehPutuskan, cariNomor, dari, doc,
     docs, edit, error, form, id, isi, jadwal, jenis, mulaiJadwal,
-    katalogData, kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
+    kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
-    setSukses, sibuk, so, status, ubahDariDaftar,
+    setSukses, sibuk, so, status, statusDiDepan, ubahDariDaftar,
   } = useLayarStok(props);
+  const aksiHapusDraf = (d: Dokumen) => ({ label: "Hapus", ikon: "hapus" as const, buka: () => aksi("hapus", d) });
   const kata = nomor.trim().toLowerCase();
   const jumlahMaks = !finance && docs.data?.some((d) => d.status === "Draf" && !d.otomatis_qc) ? 3 : 2;
+  const menunggu = docs.data?.filter((d) => d.status === "Menunggu persetujuan");
+  const statusPilihan = so
+    ? ["Draf", "Tersimpan", "Void"]
+    : ["Draf", "Menunggu persetujuan", "Disetujui", "Ditolak", "Tersimpan", "Void"];
   const dasarDaftar = (docs.data ?? []).filter((d) =>
     (d.nomor.toLowerCase().includes(kata) || [...(d.barang ?? []), ...(d.varian ?? [])].some((b) => b?.toLowerCase().includes(kata))) &&
     (!dari || d.tanggal >= dari) && (!akhir || d.tanggal <= akhir),
@@ -479,6 +556,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
           : <KartuOpnameHariIni data={docs.data ? jadwal.data : undefined}
             sibuk={sibuk || !docs.data || jadwal.menyegarkan}
             bukaForm={finance ? undefined : () => { if (jadwal.data) void mulaiJadwal(jadwal.data); }} />)}
+        {bolehPutuskan && !docs.galat && <KartuMenungguTerbuang dokumen={menunggu} buka={arah} />}
         <BilahFilter
           label="Pencarian dan filter dokumen"
           cari={
@@ -501,7 +579,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
               <FilterStatus
                 label="Status"
                 statusBaris={dasarDaftar.map((d) => d.status)}
-                values={["Draf", "Tersimpan", "Void"]}
+                values={statusPilihan}
                 selected={status}
                 onChange={setStatus}
               />
@@ -531,6 +609,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                 id: d.id,
                 sel: [
                   d.nomor,
+                  ...(statusDiDepan ? [<StatusDokumen key="s" nilai={d.status} />] : []),
                   ...(kolomDok.includes("Tanggal")
                     ? [tanggalTabel(d.tanggal)]
                     : []),
@@ -541,27 +620,30 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                     </div>,
                   ] : []),
                   ...(kolomDok.includes("Total barang") ? [d.barang ? formatNumber(d.barang.length) : "—"] : []),
-                  ...(kolomDok.includes("Status")
+                  ...(!statusDiDepan && kolomDok.includes("Status")
                     ? [<StatusDokumen key="s" nilai={d.status} />]
                     : []),
-                  d.status === "Void" || d.otomatis_qc || finance ? (
-                    <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={jumlahMaks} tindakan={[
+                  d.status === "Void" || d.otomatis_qc || d.otomatis_sistem || d.status === "Menunggu persetujuan" || finance ? (
+                    <AksiBaris key="aksi" nama={d.nomor} jumlahMaks={so ? jumlahMaks : 1} tindakan={[
                       { nama: "Lihat detail", ikon: ikonAksi.lihat, jalankan: () => arah(d.id) },
                     ]} />
                   ) : (
                     <Aksi
                       key="aksi"
                       nama={d.nomor}
-                      jumlahMaks={jumlahMaks}
+                      jumlahMaks={so ? jumlahMaks : d.status === "Draf" ? 4 : 2}
                       pilihan={[
                         { label: "Lihat detail", ikon: "lihat", href: "?id=" + d.id },
                         ...(d.status === "Draf"
                           ? [
-                              { label: "Hapus", ikon: "hapus" as const, buka: () => aksi("hapus", d) },
+                              ...(so ? [aksiHapusDraf(d)] : []),
                               { label: "Ubah", ikon: "ubah" as const, buka: () => void ubahDariDaftar(d) },
-                              { label: "Simpan Final", ikon: "simpan" as const, buka: () => aksi("final", d) },
+                              { label: so ? "Simpan Final" : "Ajukan", ikon: "simpan" as const, buka: () => aksi("final", d) },
+                              ...(!so && !d.pernah_ditolak ? [aksiHapusDraf(d)] : []),
                             ]
-                          : [{ label: "Void", ikon: "void" as const, buka: () => aksi("void", d) }]),
+                          : d.status === "Ditolak"
+                            ? [{ label: "Perbaiki", ikon: "ubah" as const, buka: () => void ubahDariDaftar(d) }]
+                            : [{ label: "Void", ikon: "void" as const, buka: () => aksi("void", d) }]),
                       ]}
                     />
                   ),
@@ -576,12 +658,19 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     );
   const list = "/central-kitchen/stok-" + jenis + "/";
   function batalEdit() {
-    if (!id) return arah("");
-    setEdit(false);
-    setGalat("");
-    setGalatBaris({});
-    setFotoWajib([]);
-    setSukses("");
+    const keluar = () => {
+      if (!id) return arah("");
+      setEdit(false);
+      setGalat("");
+      setGalatBaris({});
+      setFotoWajib([]);
+      setSukses("");
+    };
+    if (so || doc?.status !== "Ditolak") return keluar();
+    const berubah = isian.tanggal !== doc.tanggal || isian.catatan !== (doc.catatan ?? "") ||
+      isian.rows.some((row) => !!row.fotoBaru) ||
+      JSON.stringify(isian.rows) !== JSON.stringify(isi.data?.baris.map(({ row }) => row) ?? []);
+    konfirmasiBatal.batal(berubah, keluar);
   }
   const kembali =
     edit && id ? (
@@ -605,11 +694,12 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     ) : (
       <Kembali href={list} asal={nama} buka={() => arah("")} />
     );
-  if ((id && (!docs.data || !isi.data || !doc)) || !katalogData.data)
+  const tampilkanKeputusan = bolehPutuskan && doc?.status === "Menunggu persetujuan";
+  if ((id && (!docs.data || !doc)) || (!tampilkanKeputusan && (!isian.katalogData.data || (id && !isi.data))))
     return (
       <section className={kartu}>
         <KepalaDetail kembali={kembali} judul={nama} />
-        {pesan || (docs.data && !doc ? <p role="status">Dokumen tidak ditemukan.</p> : (
+        {pesan || (id && docs.data && !doc ? <p role="status">Dokumen tidak ditemukan.</p> : (
           <KerangkaMuat kolom={so
             ? ["Barang", "Stok Sistem", "Stok Fisik", "Selisih saat hitung", "Telat Input", "Total", "Catatan"]
             : ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan", "Catatan", "Foto"]} />
@@ -618,6 +708,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     );
   return <Suspense fallback={<KerangkaMuat kolom={kolomDaftar} />}>
     <IsianStok {...isian} kembali={kembali} batalEdit={batalEdit} />
+    {konfirmasiBatal.dialog}
     <KonfirmasiStok {...konfirmasi} />
   </Suspense>;
 }

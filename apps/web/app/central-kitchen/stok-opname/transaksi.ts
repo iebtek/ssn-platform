@@ -75,6 +75,7 @@ export function fisik(row: Isian, b: Barang) {
 type DokumenStok = {
   id: string; nomor: string; tanggal: string; status: string; catatan: string | null; barang: (string | null)[] | null;
   varian?: string[] | null;
+  diubah_pada?: string | null; pernah_ditolak?: boolean;
   otomatis_sistem?: boolean; otomatis_qc?: boolean; log_rujukan_id?: string | null; log_rujukan_nomor?: string | null;
 };
 export async function daftar(j: Jenis): Promise<DokumenStok[]> {
@@ -94,7 +95,7 @@ export async function daftar(j: Jenis): Promise<DokumenStok[]> {
     return await semua(async (awal, akhir) => {
       const query = j === "opname"
         ? db().from("ck_stok_opname").select(kolom)
-        : db().from("ck_stok_terbuang").select(`${kolom},otomatis_sistem,otomatis_qc,log_rujukan_id,log_rujukan_nomor`);
+        : db().from("ck_stok_terbuang").select(`${kolom},otomatis_sistem,otomatis_qc,log_rujukan_id,log_rujukan_nomor,diubah_pada,pernah_ditolak`);
       const hasil = await query.order("dibuat_pada", { ascending: false }).order("id").range(awal, akhir);
       const { error } = hasil;
       if (error && (error.code === "42703" || error.code === "PGRST204") && /\bbarang\b/.test(error.message)) {
@@ -118,11 +119,13 @@ export async function detail(j: Jenis, id: string) {
             .range(a, b),
         )
       : await semua((a, b) =>
-          bacaCK("ck_stok_terbuang_baris")
+          db().from("ck_stok_terbuang_baris").select("*,ck_stok_terbuang(diubah_pada)")
             .eq("terbuang_id", id)
             .order("urutan")
             .range(a, b),
         );
+  const versi = garis.map((g) => "ck_stok_terbuang" in g ? g.ck_stok_terbuang?.diubah_pada : undefined);
+  const diubahPada = versi.every((nilai) => nilai === versi[0]) ? versi[0] : undefined;
   const [gerak, riwayat] = await Promise.all([
     semua((a, b) =>
       bacaCK("ck_kartu_stok")
@@ -178,7 +181,11 @@ export async function detail(j: Jenis, id: string) {
       ),
     };
   });
-  return { baris, riwayat };
+  return {
+    baris,
+    riwayat,
+    diubahPada,
+  };
 }
 export async function simpan(
   j: Jenis,
@@ -189,6 +196,7 @@ export async function simpan(
   catatan: string,
   namaBarang?: (id: string) => string,
   simpanIdDraf?: (id: string) => void,
+  perbaiki?: boolean,
 ) {
   if (!tanggal) throw Error("Isi tanggal dokumen.");
   if (!draf && !rows.length) throw Error("Pilih barang dahulu.");
@@ -238,7 +246,7 @@ export async function simpan(
     : [],
   )));
   if (foto.size) {
-    const draft = await jalankanCK("ck_simpan_terbuang", { ...doc, baris, draf: true });
+    const draft = await jalankanCK("ck_simpan_terbuang", { ...doc, baris, draf: true, perbaiki });
     if (!draft.id) throw Error("Nomor draf belum terbaca.");
     const idDraf = draft.id;
     id = idDraf;
@@ -259,7 +267,7 @@ export async function simpan(
       throw Error("Foto " + (namaBarang?.(unggahan[gagal].item) ?? "barang") + " gagal diunggah. Coba simpan lagi.");
     }
   }
-  const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris }).catch(async (galat: unknown) => {
+  const hasil = await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris, perbaiki }).catch(async (galat: unknown) => {
     if (id && foto.size && !draf) {
       // Simpan foto di draf apabila finalisasi menolak transaksi.
       await jalankanCK("ck_simpan_terbuang", { ...doc, id, baris, draf: true }).catch(() => undefined);

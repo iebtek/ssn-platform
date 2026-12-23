@@ -3,7 +3,7 @@ import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { Fragment, type ReactNode } from "react";
 import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { SatuanTersimpan } from "../_bersama/isian";
-import { GarisMemuat } from "../_bersama/muat";
+import { GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { CalendarDays, Trash2 } from "lucide-react";
 import { toBase, parseNonNegativeNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
@@ -93,8 +93,8 @@ import { RincianOpname } from "./rincian-opname";
 import type { IsianStokProps } from "./layar";
 
 export default function IsianStok({
-    aksi, batalEdit, cariDetail, catatan, dialog, doc,
-    edit, form, galatBaris, isi, items,
+    aksi, batalEdit, bolehPutuskan, cariDetail, catatan, dialog, doc,
+    edit, form, galatBaris, isi, items, keputusanSiap,
     katalogData, kategori, kembali, kirim, map, nama, tandaJadwal,
     pesan, pilih, q, qDetail, rows, saldoTanggal, setCatatan,
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
@@ -102,6 +102,10 @@ export default function IsianStok({
 }: IsianStokProps & { batalEdit: () => void }) {
   const finance = useFinanceBacaSaja();
   const otomatisQC = doc?.otomatis_qc;
+  const otomatis = otomatisQC || doc?.otomatis_sistem;
+  const ditolak = doc?.status === "Ditolak";
+  const memutuskan = bolehPutuskan && doc?.status === "Menunggu persetujuan";
+  const alasanDitolak = ditolak ? isi.data?.riwayat.filter((status) => status.status === "Ditolak").at(-1)?.catatan : undefined;
   const jumlahJadwal = tandaJadwal ? new Set(rows.map((r) => kunciOpname(r.id, map)).filter((id) => tandaJadwal.has(id))).size : 0;
   const active = items.filter((b) => b.bolehPilih && (!so || kunciOpname(b.id, map) === b.id)),
     namaPilihan = (b: (typeof items)[number]) => !so && b.produkUtama ? b.nama + " · Belum dikemas" : b.nama,
@@ -130,6 +134,10 @@ export default function IsianStok({
       <KepalaDetail kembali={kembali} judul={nama} status={doc?.status ?? "Draf"}
         identitas={doc?.nomor || nomorOtomatis} />
       {pesan}
+      {alasanDitolak && <div className="rounded-lg border bg-muted p-3">
+        <h2 className="font-semibold">Alasan penolakan</h2>
+        <p className="whitespace-pre-wrap wrap-anywhere text-sm">{alasanDitolak}</p>
+      </div>}
       <Card className={kartu}>
         <h2 className="text-base font-semibold">Informasi dokumen</h2>
         <FieldSet>
@@ -294,11 +302,13 @@ export default function IsianStok({
           <KartuCatatan nilai={catatan} ubah={setCatatan} />
           <Ringkasan jumlah={hitungBarang(rows)}
             sekunder={[
-              doc?.status === "Draf" && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
+              doc?.status === "Draf" && !doc.pernah_ditolak && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
               { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: batalEdit },
-              { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => kirim("draf") },
+              !ditolak && { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => kirim("draf") },
             ]}
-            utama={<TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => setDialog("final")}>Simpan Final</TombolAksi>} />
+            utama={ditolak
+              ? <TombolAksi aksi="draf" utama disabled={sibuk} onClick={() => kirim("draf")}>Simpan Draf</TombolAksi>
+              : <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => setDialog("final")}>{so ? "Simpan Final" : "Ajukan"}</TombolAksi>} />
         </>
       ) : (
         <>
@@ -312,7 +322,9 @@ export default function IsianStok({
                 onChange={(e) => cariDetail(e.target.value)}
               />
             </label>
-            {so ? <RincianOpname barang={map} baris={isi.data?.baris} cari={qDetail} galat={galatBaris} />
+            {!katalogData.data ? (!katalogData.galat && <KerangkaMuat kolom={[...kolomTerbuang, "Catatan", "Foto"]} />)
+            : so ? <RincianOpname barang={map} baris={isi.data?.baris} cari={qDetail} galat={galatBaris} />
+              : !isi.data && isi.menyegarkan ? <KerangkaMuat kolom={[...kolomTerbuang, "Catatan", "Foto"]} />
               : <TabelBarangStok kolom={[...kolomTerbuang, "Catatan", "Foto"]}
                 baris={(isi.data?.baris ?? []).flatMap(({ row: r, total, sistem }) => {
                   const b = map.get(r.id), n = b ? namaPilihan(b) : "Barang terhapus", dasar = b?.dasar ?? "";
@@ -338,14 +350,19 @@ export default function IsianStok({
           <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={hitungBarang(isi.data?.baris.map(({ row }) => row) ?? [])}
             sekunder={[
-              !finance && doc?.status === "Tersimpan" && !otomatisQC &&
+              !finance && (doc?.status === "Tersimpan" || doc?.status === "Disetujui") && !otomatis &&
                 { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => aksi("void") },
-              !finance && doc?.status === "Draf" && !otomatisQC && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
-              !finance && doc?.status === "Draf" && !otomatisQC && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: () => form() },
+              !finance && doc?.status === "Draf" && !otomatis && !doc.pernah_ditolak && { aksi: "hapus", label: "Hapus", merusak: true, disabled: sibuk, jalankan: () => aksi("hapus") },
+              !finance && doc?.status === "Draf" && !otomatis && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: () => form() },
+              memutuskan && { aksi: "putuskan", label: "Tolak", disabled: sibuk || !keputusanSiap, jalankan: () => aksi("tolak") },
             ]}
-            utama={!finance && doc?.status === "Draf" && !otomatisQC
-              ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => aksi("final")}>Simpan Final</TombolAksi>
-              : so && !!doc && doc.status !== "Draf" && !!isi.data &&
+            utama={memutuskan
+              ? <TombolAksi aksi="setujui" utama disabled={sibuk || !keputusanSiap} onClick={() => aksi("setujui")}>Setujui</TombolAksi>
+              : !finance && ditolak && !otomatis
+                ? <TombolAksi aksi="ubah" utama disabled={sibuk} onClick={() => form()}>Perbaiki</TombolAksi>
+                : !finance && doc?.status === "Draf" && !otomatis
+                  ? <TombolAksi aksi="simpan" utama disabled={sibuk} onClick={() => aksi("final")}>{so ? "Simpan Final" : "Ajukan"}</TombolAksi>
+                  : so && !!doc && doc.status !== "Draf" && !!isi.data &&
                 <TombolAksi aksi="cetak" utama onClick={() => window.print()}>Cetak</TombolAksi>} />
           {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
         </>

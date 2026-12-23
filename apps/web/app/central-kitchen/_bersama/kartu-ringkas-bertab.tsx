@@ -126,12 +126,12 @@ function NamaBaris({ baris, hp, namaSebaris }: { baris: Baris; hp?: boolean; nam
   return <TeksSel className={hp ? lebarHP : undefined} bukaSaatDiketuk={hp || namaSebaris}>{baris.nama}</TeksSel>;
 }
 
-export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP, namaSebaris = false }: {
-  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string; namaSebaris?: boolean;
+export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP, sembunyikanHP, namaSebaris = false }: {
+  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string; sembunyikanHP?: readonly string[]; namaSebaris?: boolean;
 }) {
   const adaAksi = rows.some((row) => row.aksi != null);
   const indeksStatus = kolomStatusHP ? kolom.indexOf(kolomStatusHP) : -1;
-  const indeksHP = kolom.map((_, i) => i).filter((i) => i !== indeksStatus || i === 0);
+  const indeksHP = kolom.map((_, i) => i).filter((i) => i === 0 || (i !== indeksStatus && !sembunyikanHP?.includes(kolom[i])));
   if (indeksStatus > 0) indeksHP.splice(1, 0, indeksStatus);
   return <div className="grid min-w-0 gap-3">
     <div tabIndex={0} role="region" aria-label={labelRincian}

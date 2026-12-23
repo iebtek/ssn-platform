@@ -111,6 +111,8 @@ for (const { slug, jenis } of kasusStok) {
     await cari.fill(dokumen.nomor);
     const endpoint = (url: URL) => url.pathname === "/rest/v1/ck_stok_" + jenis + "_baris"
       && url.searchParams.get(jenis + "_id") === "eq." + dokumen.id;
+    const kirim = jenis === "opname" ? "Simpan Final" : "Ajukan";
+    const setuju = jenis === "opname" ? "Ya, simpan" : "Ajukan";
     let lanjutkan!: () => void;
     const tahan = new Promise<void>((resolve) => { lanjutkan = resolve; });
     let dibaca!: () => void;
@@ -121,10 +123,10 @@ for (const { slug, jenis } of kasusStok) {
       await route.continue();
     }, { times: 1 });
     try {
-      dialog = await konfirmasi(page, dokumen.nomor, "Simpan Final");
+      dialog = await konfirmasi(page, dokumen.nomor, kirim);
       await diDaftar();
       await expect(dialog.getByText("Memuat isi draf…")).toBeVisible();
-      await expect(dialog.getByRole("button", { name: "Ya, simpan" })).toBeDisabled();
+      await expect(dialog.getByRole("button", { name: setuju, exact: true })).toBeDisabled();
       await mulaiBaca;
       await dialog.getByRole("button", { name: "Batal" }).click();
       await diDaftar();
@@ -132,18 +134,26 @@ for (const { slug, jenis } of kasusStok) {
     } finally {
       lanjutkan();
     }
-    dialog = await konfirmasi(page, dokumen.nomor, "Simpan Final");
-    await dialog.getByRole("button", { name: "Ya, simpan" }).click();
-    await expect(baris(page, dokumen.nomor)).toContainText("Tersimpan");
-    await expect(pesan(page, dokumen.nomor + " tersimpan.")).toBeVisible();
+    dialog = await konfirmasi(page, dokumen.nomor, kirim);
+    await dialog.getByRole("button", { name: setuju, exact: true }).click();
+    const statusFinal = jenis === "opname" ? "Tersimpan" : "Disetujui";
+    await expect(baris(page, dokumen.nomor)).toContainText(jenis === "opname" ? statusFinal : "Menunggu persetujuan");
+    await expect(pesan(page, dokumen.nomor + (jenis === "opname" ? " tersimpan." : " diajukan."))).toBeVisible();
     await diDaftar();
+    if (jenis === "terbuang") {
+      const [pengajuan] = await baca("ck_stok_terbuang?select=diubah_pada&id=eq." + dokumen.id);
+      await rpc("putuskan_terbuang", { id: dokumen.id, keputusan: "setujui", diubah_pada: pengajuan.diubah_pada });
+      await page.reload();
+      await cari.fill(dokumen.nomor);
+      await expect(baris(page, dokumen.nomor)).toContainText(statusFinal);
+    }
 
     dialog = await konfirmasi(page, dokumen.nomor, "Void");
     await diDaftar();
     await dialog.getByLabel("Alasan Void").fill("Uji batal");
     await dialog.getByRole("button", { name: "Batal" }).click();
     await diDaftar();
-    await expect(baris(page, dokumen.nomor)).toContainText("Tersimpan");
+    await expect(baris(page, dokumen.nomor)).toContainText(statusFinal);
     dialog = await konfirmasi(page, dokumen.nomor, "Void");
     await expect(dialog.getByLabel("Alasan Void")).toHaveValue("");
     await dialog.getByLabel("Alasan Void").fill("Uji konfirmasi daftar");

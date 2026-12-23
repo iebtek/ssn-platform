@@ -3,7 +3,7 @@ import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { bukaDetailStok, bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
 import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
-import { fotoContoh, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
+import { fotoContoh, setujuiTerbuangUji, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
@@ -110,10 +110,11 @@ test("P5 · alur stok", async ({ page }) => {
     const barangTampil = page.locator("[data-opname-barang]").filter({ hasText: nama, visible: true });
     await expect(barangTampil).toBeVisible({ timeout: 20_000 });
   }
-  async function final() {
-    await tombol("Simpan Final").click();
-    await tombol("Ya, simpan").click();
-    await expect(page.getByRole("alertdialog")).toBeHidden();
+  async function final(terbuang = false) {
+    await tombol(terbuang ? "Ajukan" : "Simpan Final").click();
+    const popup = page.getByRole("alertdialog");
+    await popup.getByRole("button", { name: terbuang ? "Ajukan" : "Ya, simpan", exact: true }).click();
+    await expect(popup).toBeHidden();
   }
   await buat("stok-opname", "2026-10-01");
   await tombol("Simpan Draf").click();
@@ -220,12 +221,12 @@ test("P5 · alur stok", async ({ page }) => {
   await page.getByRole("option", { name: "kg", exact: true }).click();
   await page.getByLabel("Jumlah", { exact: true }).fill("30");
   await expect(page.getByLabel("Jumlah dasar")).toHaveText("= 30.000 g");
-  await final();
+  await final(true);
   await expect(page.getByRole("alert").filter({ hasText: "Foto wajib" })).toContainText(nama);
   await page.getByLabel("Ambil/Pilih foto " + nama).setInputFiles(fotoContoh);
   await expect(tombol("Perbesar foto " + nama)).toBeVisible();
   await qa();
-  await final();
+  await final(true);
   await expect(
     page.getByRole("alert").filter({ hasText: "stok minus" }),
   ).toContainText(nama);
@@ -246,9 +247,13 @@ test("P5 · alur stok", async ({ page }) => {
       respons.request().method() === "GET" &&
       new URL(respons.url()).pathname === "/rest/v1/ck_stok_terbuang",
     ),
-    final(),
+    final(true),
   ]);
   expect(terbuangMuat.ok()).toBe(true);
+  await expect(page.getByRole("status").filter({ hasText: "diajukan." })).toBeVisible();
+  expect(await periode("2026-11-03", "2026-11-03")).toMatchObject({ keluar: 0, saldo_akhir: 26995 });
+  await setujuiTerbuangUji(new URL(page.url()).searchParams.get("id")!);
+  await page.reload();
   await periksaAksiBilah(page, "Void", (item) => expect(item).toBeEnabled());
   const waste = page.url();
   await page.goto(waste);
@@ -371,9 +376,9 @@ test("P5 · alur stok", async ({ page }) => {
     await page.getByLabel("Cari nomor atau barang", { exact: true }).fill(draft.nomor);
     const aksi = tombol("Aksi " + draft.nomor);
     await aksi.click();
-    await expect(page.getByRole("menuitem")).toHaveText([
-      "Lihat detail", "Hapus", "Ubah", "Simpan Final",
-    ]);
+    await expect(page.getByRole("menuitem")).toHaveText(jenis === "opname"
+      ? ["Lihat detail", "Hapus", "Ubah", "Simpan Final"]
+      : ["Lihat detail", "Ubah", "Ajukan", "Hapus"]);
     await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Stok " + (jenis === "opname" ? "Opname" : "Terbuang"), exact: true })).toBeVisible();
     const judul = jenis === "opname" ? "Stok Opname" : "Stok Terbuang";

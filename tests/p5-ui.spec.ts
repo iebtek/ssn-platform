@@ -178,13 +178,17 @@ test("P5 · periode, detail dan tabel stok", async ({ page, viewport }) => {
     const daftar = page.getByRole("table");
     await expect(daftar.getByText(nomor, { exact: true })).toBeVisible();
     await cekJarakTabel(daftar);
-    const menu = page.getByRole("button", { name: "Aksi " + nomor, exact: true });
-    await expect(menu).toHaveAttribute("title", "Aksi " + nomor);
-    await menu.click();
-    const aksi = page.getByRole("menuitem", { name: "Lihat detail", exact: true });
-    await expect(aksi).toHaveText("Lihat detail");
-    await expect(aksi).toHaveAttribute("aria-label", "Lihat detail");
-    await aksi.click();
+    if (slug === "stok-opname") {
+      const menu = page.getByRole("button", { name: "Aksi " + nomor, exact: true });
+      await expect(menu).toHaveAttribute("title", "Aksi " + nomor);
+      await menu.click();
+      const aksi = page.getByRole("menuitem", { name: "Lihat detail", exact: true });
+      await expect(aksi).toHaveText("Lihat detail");
+      await expect(aksi).toHaveAttribute("aria-label", "Lihat detail");
+      await aksi.click();
+    } else {
+      await daftar.getByRole("link", { name: "Lihat detail " + nomor, exact: true }).click();
+    }
     await expect(page).toHaveURL((url) => url.searchParams.get("id") === nomor);
     await expect(page.getByRole("heading", { name: judul, exact: true })).toBeVisible();
     const riwayat = page.locator("[data-slot=card]").filter({ has: page.getByRole("heading", { name: "Riwayat status" }) });

@@ -2,6 +2,7 @@ import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { aksesProduksi } from "./fixture-produksi-db";
+import { ajukanTerbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 
 const ck = "/central-kitchen/";
@@ -82,14 +83,27 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
     await lanjut.click();
     await siap(page.getByText(/tersimpan\./)).toBeVisible();
 
-    const buang = await rpc("simpan_terbuang", {
-      tanggal: "2026-11-20", draf: true,
+    const buang = await ajukanTerbuangDenganFoto(
+      Object.assign(api, { foto: (path: string) => unggahFotoUji(url, akun, path) }), {
+      tanggal: "2026-11-20",
       baris: [{ item_id: bahan, satuan: "g", qty: 5, alasan: "Lainnya", catatan: "Uji telat input" }],
     });
-    await final(terbuang, buang.id);
-    await expect(pesan).toContainText("opname 21/11/2026 untuk 1 barang");
-    await bukti(dialog, "terbuang-popup");
-    await dialog.getByRole("button", { name: "Batal", exact: true }).click();
+    const pembeli = await sesiUji("qa-p7t-cek-" + kode, "purchasing", true);
+    const cek = await browser.newContext({ ...info.project.use, storageState: storageUji(pembeli) });
+    try {
+      const tab = await cek.newPage();
+      await tab.goto(terbuang + "?id=" + buang.id);
+      const permintaan = tab.waitForRequest(polaPreview);
+      await tab.getByRole("button", { name: "Setujui", exact: true }).click();
+      expect((await permintaan).postDataJSON().data.barang).toEqual([bahan]);
+      const popup = tab.getByRole("alertdialog", { name: "Setujui dokumen?" });
+      await expect(popup.getByText(/opname 21\/11\/2026 untuk 1 barang/)).toBeVisible();
+      await bukti(popup, "terbuang-popup");
+      await popup.getByRole("button", { name: "Batal", exact: true }).click();
+      await expect(popup).toBeHidden();
+    } finally {
+      await cek.close();
+    }
 
     await page.goto(opname + "?id=" + fisik.id);
     const baris = page.locator("[data-opname-barang]").filter({ hasText: nama });

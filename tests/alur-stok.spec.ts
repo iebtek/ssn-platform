@@ -106,8 +106,8 @@ test("Alur CK · Faktur, Opname dan Terbuang bertemu di Inventori Stok", async (
       message: "FOTO_TERBUANG_WAJIB", cause: expect.objectContaining({ details: expect.stringContaining(nama) }),
     });
     await page.goto(terbuang + "?id=" + draf.id);
-    await tombol("Simpan Final").click();
-    await tombol("Ya, simpan").click();
+    await tombol("Ajukan").click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Ajukan", exact: true }).click();
     await expect(page.getByRole("alert").filter({ hasText: "Foto wajib" })).toContainText(nama);
 
     const buang = await terbuangDenganFoto(call, data);

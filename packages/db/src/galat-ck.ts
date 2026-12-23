@@ -20,6 +20,7 @@ const pesan: Record<string, string> = {
   SATUAN_TIDAK_VALID: "Periksa nama, urutan, dan konversi satuan.",
   SATUAN_DASAR_TERKUNCI: "Satuan dasar sudah terkunci sejak bahan dibuat.",
   MASIH_DIPAKAI: "Data masih dipakai dalam transaksi.",
+  "Draf pernah ditolak. Riwayat penolakan harus disimpan.": "Draf pernah ditolak. Riwayat penolakan harus disimpan.",
   DOKUMEN_TERKUNCI: "Hanya draf yang bisa disunting.",
   DOKUMEN_TIDAK_AKTIF: "Dokumen sudah tidak aktif.",
   BARIS_WAJIB: "Tambahkan setidaknya satu baris barang.",

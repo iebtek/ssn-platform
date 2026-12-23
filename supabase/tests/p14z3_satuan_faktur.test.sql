@@ -129,6 +129,8 @@ insert into storage.objects(bucket_id,name,metadata)
 select 'ck-terbuang-foto',b.terbuang_id||'/'||b.id||'.jpg','{"mimetype":"image/jpeg","size":100}'
 from ck_stok_terbuang_baris b join uji_z3 u on u.upaya=b.terbuang_id;
 select pg_temp.terbuang_z3(telur,upaya) from uji_z3;
+select ck_putuskan_terbuang(jsonb_build_object('id',upaya,'keputusan','setujui',
+  'diubah_pada',(select d.diubah_pada from ck_stok_terbuang d where d.id=upaya))) from uji_z3;
 select is((select saldo::numeric from ck_stok_saldo where item_id=telur),242::numeric,
   'Terbuang memakai konversi master 16 tanpa mengambil isi aktual Faktur') from uji_z3;
 select ck_void_terbuang(jsonb_build_object('id',upaya,'alasan_void','Tutup contoh limbah')) from uji_z3;
