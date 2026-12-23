@@ -1,0 +1,50 @@
+/* Tona Snara (Owner 173 B, 174 A, 175 A): aksen merah diganti oranye logo dengan tulisan putih.
+   Hanya menimpa token; packages/ui/src/theme.css tidak diubah. Berlaku pada elemen ber-data-merek="snara"
+   beserta isinya (<html> untuk halaman, satu panel untuk contoh logo). */
+[data-merek="snara"][data-merek] {
+  --primary: #FD5720;
+  --primary-foreground: #FFFFFF;
+  --action-primary: #B93C0B;
+  --ring: #FD5720;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  --sidebar-accent: #FFEDE5;
+  --sidebar-accent-foreground: #B93C0B;
+  --chart-1: #FD5720;
+}
+.dark[data-merek="snara"][data-merek],
+.dark [data-merek="snara"][data-merek] {
+  --action-primary: color-mix(in srgb, #FD5720 55%, white);
+  --sidebar-accent: #2E180D;
+  --sidebar-accent-foreground: #FF9A6B;
+}
+
+/* Oranye logo sebagai tulisan di atas putih hanya 3,2:1, jadi memakai action-primary. */
+html:not(.dark)[data-merek="snara"] [class~="text-primary"],
+html:not(.dark) [data-merek="snara"] [class~="text-primary"] {
+  color: var(--action-primary);
+}
+
+/* Tulisan pada isian oranye minimal semibold. */
+[data-merek="snara"] [class~="bg-primary"] {
+  font-weight: 600;
+}
+@media (max-width: 639px) {
+  [data-merek="snara"] [class~="max-sm:bg-primary"] {
+    font-weight: 600;
+  }
+}
+
+/* Hapus, Tolak, Void, dan varian destructive TETAP merah. Komponen bersama memakai token primary
+   untuk warna bahayanya, jadi tokennya dikembalikan khusus di tombol-tombol itu. */
+[data-merek="snara"] :is([data-variant="destructive"], [data-aksi="hapus"], [data-aksi="void"], [data-aksi="putuskan"]) {
+  --primary: #C8102E;
+  --action-primary: var(--primary);
+  --ring: var(--primary);
+}
+.dark[data-merek="snara"] :is([data-variant="destructive"], [data-aksi="hapus"], [data-aksi="void"], [data-aksi="putuskan"]),
+.dark [data-merek="snara"] :is([data-variant="destructive"], [data-aksi="hapus"], [data-aksi="void"], [data-aksi="putuskan"]) {
+  --primary: #E01010;
+  --action-primary: color-mix(in srgb, var(--primary) 55%, white);
+}
