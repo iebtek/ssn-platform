@@ -13,7 +13,6 @@ import {
   ChefHat,
   Circle,
   CircleDollarSign,
-  Database,
   ClipboardCheck,
   ClipboardList,
   Coins,
@@ -29,6 +28,7 @@ import {
   LayoutDashboard,
   MapPinCheck,
   Megaphone,
+  NotebookText,
   Package,
   Receipt,
   ReceiptText,
@@ -44,12 +44,12 @@ import {
   UserRoundPlus,
   Users,
   Wallet,
-  Warehouse,
   Wrench,
   type LucideIcon,
 } from "lucide-react";
 
-// Ikon Central Kitchen sama dengan kerangka mockup CK (_kerangka/workspace-shell.tsx).
+// Ikon Central Kitchen mengikuti kerangka mockup CK (_kerangka/workspace-shell.tsx), kecuali Acuan Produksi:
+// topi koki sudah dipakai tombol ruang kerja.
 const ikon: Record<string, LucideIcon> = {
   "Bahan Baku": Beef,
   Supplier: Truck,
@@ -59,7 +59,7 @@ const ikon: Record<string, LucideIcon> = {
   "Stok Terbuang": Trash2,
   "Purchase Order": ShoppingCart,
   "Faktur Pembelian": Receipt,
-  "Acuan Produksi": ChefHat,
+  "Acuan Produksi": NotebookText,
   "Acuan Packing": Package,
   "Rencana Produksi": Archive,
   "Log Produksi": Factory,
@@ -103,25 +103,6 @@ const ikon: Record<string, LucideIcon> = {
 };
 
 export const ikonMenu = (nama: string) => ikon[nama] ?? Circle;
-
-// Ikon grup sama dengan menu aplikasi sekarang (gaya/navigation.tsx). Dipakai saat menu diciutkan.
-const grup: Record<string, LucideIcon> = {
-  "Data Utama": Database,
-  Stok: Warehouse,
-  Pembelian: ReceiptText,
-  Produksi: Factory,
-  Penjualan: Truck,
-  HRD: ClipboardList,
-  Komunikasi: Megaphone,
-  Maintenance: Wrench,
-  Logistik: Route,
-  Finance: Wallet,
-  Absensi: Users,
-  Pengajuan: Send,
-  "Data diri": IdCard,
-};
-
-export const ikonGrup = (nama: string) => grup[nama] ?? Package;
 
 export const ikonRuang: Record<string, LucideIcon> = {
   "central-kitchen": ChefHat,
