@@ -212,7 +212,10 @@ test("P11e · harga manual Manager bertahan saat Inventory melanjutkan dan Pembe
     await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(f.pembeli);
     await tombol(page, "Hapus " + f.pembeli + " Baru").click();
     await tombol(page, "Ya, hapus").click();
-    await expect(page.getByRole("alert").filter({ hasText: "Pembeli sudah dipakai di Penjualan. Nonaktifkan pembeli." })).toBeVisible();
+    const ditolak = page.getByRole("alertdialog", { name: "Pembeli tidak bisa dihapus", exact: true });
+    await expect(ditolak).toContainText("Masih dipakai");
+    await expect(ditolak).toContainText("Pembeli sudah dipakai di Penjualan.");
+    await expect(ditolak).toContainText("Nonaktifkan pembeli.");
     await bukti(page, "hapus-pembeli");
   } finally {
     await Promise.all([manager.close(), inventory.close()]);

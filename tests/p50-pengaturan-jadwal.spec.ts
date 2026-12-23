@@ -367,9 +367,10 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
     const baris = tabel(page).getByRole("row").filter({ hasText: "Libur Khusus Uji" });
     await expect(baris.getByText("HRD", { exact: true })).toBeVisible();
+    const tanggalBaris = await baris.getByRole("cell").first().innerText();
     await baris.getByRole("button", { name: /^Hapus/ }).click();
     const hapus = page.getByRole("alertdialog", { name: "Hapus tanggal merah?", exact: true });
-    await expect(hapus.locator("dd")).toHaveText([await baris.getByRole("cell").first().innerText(), "Libur Khusus Uji"]);
+    await expect(hapus.locator("dd")).toHaveText([tanggalBaris, "Libur Khusus Uji"]);
     await hapus.getByRole("button", { name: "Ya, hapus" }).click();
     await expect(baris).toHaveCount(0);
     await expect(page.getByText("Tanggal merah dihapus.", { exact: true })).toHaveCount(1);
