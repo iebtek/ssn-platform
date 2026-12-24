@@ -157,6 +157,10 @@
     font-weight: 600;
   }
 }
+/* Oranye logo sebagai tulisan di latar terang hanya 3,2:1, jadi memakai action-primary. */
+:root:not(.dark):has([data-merek="snara"]) :is([class~="text-primary"], [class~="hover:text-primary"]:hover, [class~="[&>a:hover]:text-primary"] > a:hover) {
+  color: var(--action-primary);
+}
 /* Crew outlet sebelum lokasinya terbaca: netral, supaya tidak berkilat merah lalu oranye. */
 :root:has([data-merek="menunggu"]) {
   --primary: var(--muted-foreground);
