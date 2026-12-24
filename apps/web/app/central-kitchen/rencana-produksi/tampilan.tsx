@@ -21,15 +21,16 @@ export function UmpanProduksi({ pesan, galat, peringatan }: { pesan: string; gal
 
   if (galat) return <p ref={info} role="alert"
     className="rounded-lg border border-destructive bg-destructive/10 p-3 text-foreground">{galat}</p>;
-  if (pesan) return <p ref={info} role="status"
-    className="flex items-center gap-2 rounded-lg bg-success p-3 text-success-foreground">
-    <Check aria-hidden="true" className="size-4 shrink-0" />
-    {pesan}{peringatan && " " + peringatan}
-  </p>;
-  return peringatan ? <p role="status" className="flex items-center gap-2 rounded-lg bg-warning p-3 text-warning-foreground">
-    <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
-    {peringatan}
-  </p> : null;
+  return <>
+    {pesan && <p ref={info} role="status" className="flex items-center gap-2 rounded-lg bg-success p-3 text-success-foreground">
+      <Check aria-hidden="true" className="size-4 shrink-0" />
+      {pesan}
+    </p>}
+    {peringatan && <p role="status" className="flex items-center gap-2 rounded-lg bg-warning p-3 text-warning-foreground">
+      <TriangleAlert aria-hidden="true" className="size-4 shrink-0" />
+      {peringatan}
+    </p>}
+  </>;
 }
 
 export function Kembali({ href, judul, aksi }: { href: string; judul: string; aksi: () => void }) {

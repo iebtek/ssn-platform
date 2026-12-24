@@ -258,7 +258,7 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
   <div class="lp-bingkai"><div class="lp-rk"></div></div>
 
   <h2 id="status-dokumen">4. Status dokumen (contoh: Log Produksi CK)</h2>
-  <p>Hanya menunjukkan posisi, jadi tidak bisa diklik. Selalu satu baris, juga di HP. Empat tahap: Dimasak, Dipacking, Periksa, Selesai. <b>Tahap menunjukkan pekerjaan yang harus dilakukan sekarang, jadi berpindah begitu disimpan.</b> Standar disetujui, aplikasi menyusul lewat P143.</p>
+  <p>Hanya menunjukkan posisi, jadi tidak bisa diklik. Selalu satu baris, juga di HP. Empat tahap: Dimasak, Dipacking, Periksa, Selesai. <b>Tahap menunjukkan pekerjaan yang harus dilakukan sekarang, jadi berpindah begitu disimpan.</b> Dipakai di Log Produksi sejak P143.</p>
   <div class="lp-posisi">
     <div><small>Mengisi hasil masak</small><ol class="lp-tahap" data-tahap="on,belum,belum,belum"></ol></div>
     <div><small>Hasil masak tersimpan</small><ol class="lp-tahap" data-tahap="ok,on,belum,belum"></ol></div>
@@ -306,7 +306,7 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
         <span class="lp-kecil">Nomor otomatis saat disimpan</span>
         <ol class="lp-tahap" data-tahap="on,belum,belum,belum"></ol>
       </div>
-      <p>Satu garis berurutan. Posisi sekarang kuning lembut dan tebal. Yang sudah lewat hijau bercentang. Aplikasi sekarang sudah memakai satu garis, tetapi masih tiga tahap; empat tahap dan warna ini menyusul lewat P143.</p>
+      <p>Satu garis berurutan. Posisi sekarang kuning lembut dan tebal. Yang sudah lewat hijau bercentang.</p>
     </div>
   </div>
 
@@ -323,7 +323,7 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
       </tbody>
     </table>
   </div>
-  <h3>Layar yang akan ikut (P143)</h3>
+  <h3>Layar yang ikut (P143)</h3>
   <div class="tb lp-tabel">
     <table>
       <thead><tr><th>Layar</th><th>Bentuk</th><th>Yang berubah</th></tr></thead>
@@ -388,8 +388,7 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
 
   <h2 id="penerapan">8. Status penerapan di aplikasi</h2>
   <div class="kotak">
-    <p><b>Standar disetujui, aplikasi menyusul lewat P143.</b> Halaman ini acuan, belum semuanya ada di aplikasi.</p>
-    <p>Sampai P143 terpasang, aplikasi masih menampilkan langkah berjalan berwarna merah dan Log Produksi masih tiga tahap. Onboarding di Data Karyawan tidak ikut P143.</p>
+    <p><b>Diterapkan lewat P143:</b> Log Produksi empat tahap, dan warna langkah di layar pada daftar di atas. Sumber warnanya satu: <code>apps/web/app/_kerangka/warna-langkah.ts</code>. Onboarding di Data Karyawan tidak ikut P143.</p>
     <p>Komponen <code>Stepper</code> (<code>apps/web/app/_hrd/absensi/stepper.tsx</code>) belum bisa diklik dan belum punya status Perlu diisi serta Perlu dicek.</p>
     <p>Detail Log Produksi CK memakai status dokumen satu baris (<code>apps/web/app/central-kitchen/_bersama/status-dokumen.tsx</code>).</p>
     <p>Stepper kecil dengan ringkasan kanan (nomor 3) baru ada di mockup Outlet.</p>

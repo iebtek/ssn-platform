@@ -1,6 +1,6 @@
 import type { Rencana } from "./sesi";
 
-export const urutStatusProduksi = ["Dimasak", "Dipacking", "Belum dicatat", "Selesai"] as const;
+export const urutStatusProduksi = ["Dipacking", "Periksa", "Belum dicatat", "Selesai"] as const;
 export type StatusProduksi = typeof urutStatusProduksi[number];
 
 type LogHarian = {
@@ -17,7 +17,7 @@ export type BarisProduksi = {
 };
 
 export function susunProduksiHariIni(rencana: Rencana[], logs: LogHarian[], nama: (id: string) => string) {
-  const batch = { Selesai: 0, Dipacking: 0, Dimasak: 0, "Belum dicatat": 0 };
+  const batch = { Selesai: 0, Dipacking: 0, Periksa: 0, "Belum dicatat": 0 };
   const perRencana = new Map(rencana.filter((r) => !r.void && r.batch > (r.batchVoid ?? 0)).map((r) => [r.id, r]));
   const kelompok = new Map<string, LogHarian[]>();
   const luar = new Map<string, LogHarian[]>();
@@ -53,7 +53,7 @@ export function susunProduksiHariIni(rencana: Rencana[], logs: LogHarian[], nama
     ...[...luar].map(([produk, isi]) => baris(produk, produk, isi)),
   ].sort((a, b) => urutStatusProduksi.indexOf(a.status) - urutStatusProduksi.indexOf(b.status));
   const total = [...perRencana.values()].reduce((n, r) => n + r.batch - (r.batchVoid ?? 0), 0);
-  const dicatat = batch.Selesai + batch.Dipacking + batch.Dimasak;
+  const dicatat = batch.Selesai + batch.Dipacking + batch.Periksa;
   batch["Belum dicatat"] = Math.max(0, total - dicatat);
   return { batch, total, dicatat, jumlahLuar, baris: barisHarian };
 }

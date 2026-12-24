@@ -42,20 +42,21 @@ async function fixtureTahap() {
   const selesai = (id: string) => uji.rpc("ck_selesaikan_log", { id, catatan: "" });
   const batal = (id: string) => uji.rpc("ck_void_log", { id, alasan_void: "Contoh dibatalkan" });
 
-  const dimasak = await masak(uji.produkId);
+  const dipacking = await masak(uji.produkId);
+  const tidakLayak = await masakTidakLayakSemua(uji.produkId);
   const tanpaPacking = await masakTidakLayakSemua(uji.produkId);
   await selesai(tanpaPacking);
   const sub = await masak(uji.subId);
-  const dipacking = await masak(uji.produkId);
-  await packing(dipacking);
+  const periksa = await masak(uji.produkId);
+  await packing(periksa);
   const beres = await masak(uji.produkId);
   await packing(beres);
   await selesai(beres);
-  const voidDimasak = await masak(uji.produkId);
-  await batal(voidDimasak);
   const voidDipacking = await masak(uji.produkId);
-  await packing(voidDipacking);
   await batal(voidDipacking);
+  const voidPeriksa = await masak(uji.produkId);
+  await packing(voidPeriksa);
+  await batal(voidPeriksa);
   const voidSelesai = await masak(uji.produkId);
   await packing(voidSelesai);
   await selesai(voidSelesai);
@@ -64,20 +65,26 @@ async function fixtureTahap() {
   await selesai(voidSub);
   await batal(voidSub);
 
-  const pendek: Butir[] = [["Dimasak", "dilalui"], ["Void", "batal", true]];
+  const lewat: Butir = ["Tanpa packing", "dilewati"];
+  const diperiksa: Butir[] = [["Dimasak", "selesai"], lewat, ["Periksa", "sekarang", true], ["Selesai", "belum"]];
   return [
-    { nama: "dimasak", id: dimasak, butir: [["Dimasak", "sekarang", true], ["Dipacking", "belum"], ["Selesai", "belum"]] as Butir[] },
+    { nama: "dipacking", id: dipacking,
+      butir: [["Dimasak", "selesai"], ["Dipacking", "sekarang", true], ["Periksa", "belum"], ["Selesai", "belum"]] as Butir[] },
+    { nama: "tidak-layak-periksa", id: tidakLayak, butir: diperiksa },
     { nama: "tanpa-packing-selesai", id: tanpaPacking,
-      butir: [["Dimasak", "selesai"], ["Tanpa packing", "dilewati"], ["Selesai", "selesai", true]] as Butir[] },
-    { nama: "sub-dimasak", id: sub, butir: [["Dimasak", "sekarang", true], ["Tanpa packing", "dilewati"], ["Selesai", "belum"]] as Butir[] },
-    { nama: "dipacking", id: dipacking, butir: [["Dimasak", "selesai"], ["Dipacking", "sekarang", true], ["Selesai", "belum"]] as Butir[] },
-    { nama: "selesai", id: beres, butir: [["Dimasak", "selesai"], ["Dipacking", "selesai"], ["Selesai", "selesai", true]] as Butir[] },
-    { nama: "void-dimasak", id: voidDimasak, butir: pendek },
-    { nama: "void-dipacking", id: voidDipacking, butir: pendek },
+      butir: [["Dimasak", "selesai"], lewat, ["Periksa", "selesai"], ["Selesai", "selesai", true]] as Butir[] },
+    { nama: "sub-periksa", id: sub, butir: diperiksa },
+    { nama: "periksa", id: periksa,
+      butir: [["Dimasak", "selesai"], ["Dipacking", "selesai"], ["Periksa", "sekarang", true], ["Selesai", "belum"]] as Butir[] },
+    { nama: "selesai", id: beres,
+      butir: [["Dimasak", "selesai"], ["Dipacking", "selesai"], ["Periksa", "selesai"], ["Selesai", "selesai", true]] as Butir[] },
+    { nama: "void-dipacking", id: voidDipacking, butir: [["Dimasak", "dilalui"], ["Void", "batal", true]] as Butir[] },
+    { nama: "void-periksa", id: voidPeriksa,
+      butir: [["Dimasak", "dilalui"], ["Dipacking", "dilalui"], ["Void", "batal", true]] as Butir[] },
     { nama: "void-selesai", id: voidSelesai,
-      butir: [["Dimasak", "dilalui"], ["Dipacking", "dilalui"], ["Selesai", "dilalui"], ["Void", "batal", true]] as Butir[] },
+      butir: [["Dimasak", "dilalui"], ["Dipacking", "dilalui"], ["Periksa", "dilalui"], ["Selesai", "dilalui"], ["Void", "batal", true]] as Butir[] },
     { nama: "void-sub-selesai", id: voidSub,
-      butir: [["Dimasak", "dilalui"], ["Tanpa packing", "dilewati"], ["Selesai", "dilalui"], ["Void", "batal", true]] as Butir[] },
+      butir: [["Dimasak", "dilalui"], lewat, ["Periksa", "dilalui"], ["Selesai", "dilalui"], ["Void", "batal", true]] as Butir[] },
   ];
 }
 
@@ -93,8 +100,7 @@ async function cekTahap(page: Page, butir: Butir[]) {
   }
   await expect(daftar.locator("[aria-current]")).toHaveCount(1);
   const posisi = butir.find(([, , kini]) => kini)![0];
-  await expect(daftar.locator("xpath=preceding-sibling::*[1]")
-    .getByText(posisi === "Tanpa packing" ? "Dipacking" : posisi, { exact: true })).toBeVisible();
+  await expect(daftar.locator("xpath=preceding-sibling::*[1]").getByText(posisi, { exact: true })).toBeVisible();
   await expect(daftar.getByRole("button").or(daftar.getByRole("link"))).toHaveCount(0);
   const ukuran = await daftar.evaluate((ol) => ({
     baris: new Set([...ol.children].map((li) => Math.round(li.getBoundingClientRect().y))).size,
@@ -107,9 +113,25 @@ async function cekTahap(page: Page, butir: Butir[]) {
   expect(ukuran.geser).toBeLessThanOrEqual(0);
   const kontras = await new AxeBuilder({ page }).include("ol[aria-label='Tahap Log Produksi']").withRules(["color-contrast"]).analyze();
   expect(kontras.violations).toEqual([]);
+  // axe tidak memvonis teks satu karakter, jadi angka langkah diukur sendiri.
+  const rasio = await daftar.locator("[data-titik]").evaluateAll((titik) => {
+    const kanvas = document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
+    const terang = (...warna: string[]) => {
+      for (const w of warna) { kanvas.fillStyle = w; kanvas.fillRect(0, 0, 1, 1); }
+      const [r, g, b] = [...kanvas.getImageData(0, 0, 1, 1).data].map((v) =>
+        v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+      return 0.2126 * r! + 0.7152 * g! + 0.0722 * b!;
+    };
+    return titik.filter((t) => t.textContent).map((t) => {
+      const gaya = getComputedStyle(t);
+      const [a, b] = [terang(gaya.backgroundColor), terang(gaya.backgroundColor, gaya.color)];
+      return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+    });
+  });
+  for (const r of rasio) expect(r).toBeGreaterThanOrEqual(4.5);
 }
 
-test("P134 · tahap Log Produksi satu baris di semua keadaan", async ({ page, browser }, info) => {
+test("P143 · tahap Log Produksi satu baris di semua keadaan", async ({ page, browser }, info) => {
   test.setTimeout(180_000);
   const semua = await fixtureTahap();
   for (const tema of ["light", "dark"]) {
@@ -119,15 +141,15 @@ test("P134 · tahap Log Produksi satu baris di semua keadaan", async ({ page, br
       for (const { nama, id, butir } of semua) {
         await page.goto("/central-kitchen/log-produksi/?id=" + id);
         await cekTahap(page, butir);
-        if (process.env.P134_GAMBAR && tema === "light" && info.project.name.startsWith("chromium")) {
-          await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p134/" + lebar + "-" + nama + ".png", animations: "disabled" });
+        if (process.env.P143_GAMBAR && tema === "light" && info.project.name.startsWith("chromium")) {
+          await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p143/" + lebar + "-" + nama + ".png", animations: "disabled" });
         }
       }
     }
   }
   const finance = await browser.newContext({ storageState: await storagePeran("finance"), viewport: { width: 360, height: 800 } });
   const layar = await finance.newPage();
-  for (const { id, butir } of semua.filter(({ nama }) => nama === "dimasak" || nama === "sub-dimasak")) {
+  for (const { id, butir } of semua.filter(({ nama }) => nama === "dipacking" || nama === "sub-periksa")) {
     await layar.goto("/central-kitchen/log-produksi/?id=" + id);
     await cekTahap(layar, butir);
   }

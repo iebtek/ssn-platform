@@ -87,7 +87,7 @@ test("Log Produksi · status tahap memakai ikon yang sama dengan tabel", async (
   await expect(baris).toHaveCount(2);
   await page.getByRole("button", { name: "Filter Status", exact: true }).click();
   const popup = page.getByRole("dialog", { name: "Status", exact: true });
-  for (const nilai of ["Belum dicatat", "Dimasak", "Dipacking", "Selesai", "Void"]) {
+  for (const nilai of ["Belum dicatat", "Dipacking", "Periksa", "Selesai", "Void"]) {
     await expect(popup.getByRole("option", { name: nilai, exact: true }).locator("span.rounded-full svg")).toHaveCount(1);
   }
   const ikonSelesai = barisSelesai.getByText("Selesai", { exact: true }).locator("svg.lucide-circle-check");

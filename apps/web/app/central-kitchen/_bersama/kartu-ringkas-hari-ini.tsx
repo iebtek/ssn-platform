@@ -14,6 +14,7 @@ const warna = {
   success: "bg-success-foreground",
   warning: "bg-warning-foreground",
   blue: "bg-blue-900 dark:bg-blue-200",
+  violet: "bg-violet-900 dark:bg-violet-200",
   destructive: "bg-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]",
   muted: "bg-muted-foreground/25",
 };

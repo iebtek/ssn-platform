@@ -15,8 +15,8 @@ import { Status } from "../_bersama/status";
 import { TabelCK, tombolUtamaHP } from "../_bersama/tabel";
 import { jumlahSatuan, Kembali, tabelLatar } from "../rencana-produksi/tampilan";
 import { FormLog } from "./form-log";
-import { statusLog, tanggalID, type Rencana } from "./sesi";
-import { daftarLog, daftarRencana, dataBarang, detailLog, katalogKosong, kunciKatalogProduksi, muatKatalog, type KatalogProduksi } from "./data";
+import { statusLog, tahapLog, tanggalID, type Rencana } from "./sesi";
+import { daftarLog, daftarRencana, dataBarang, detailLog, katalogKosong, kunciKatalogProduksi, muatKatalog, resepProduksi, type KatalogProduksi } from "./data";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 
 import { KartuProduksi } from "./kartu-produksi";
@@ -61,7 +61,7 @@ export default function LogProduksi() {
   const dasar = [
     ...(daftar.data ?? []).map((l) => ({ id: l.id, nomor: l.nomor ?? "—", nama: dataBarang(katalog, l.produk).nama,
       tanggal: l.masak.tanggal, batch: l.masak.batch, hasil: jumlahSatuan(l.masak.hasil, dataBarang(katalog, l.produk).satuan),
-      qc: l.qc === "Lolos" ? "Layak jual" : l.qc === "Tidak lolos" ? "Tidak layak" : l.qc ? "Sebagian layak" : "—", status: statusLog(l) as StatusLog, edit: { logId: l.id } })),
+      qc: l.qc === "Lolos" ? "Layak jual" : l.qc === "Tidak lolos" ? "Tidak layak" : l.qc ? "Sebagian layak" : "—", status: tahapLog(l, resepProduksi(katalog, l.produk, l.versiId)?.jenis) as StatusLog, edit: { logId: l.id } })),
     ...(rencana.data ?? []).filter((h) => h.status === "Aktif").flatMap((h) =>
       h.baris.map((r) => ({ ...r, sisaBatch: r.batch - (r.batchVoid ?? 0) - (dimasak.get(r.id) ?? 0) }))
         .filter((r) => !r.void && r.sisaBatch > 0).map((r) => ({
@@ -97,7 +97,7 @@ export default function LogProduksi() {
       cari={<Input aria-label="Cari nomor atau produk" placeholder="Cari nomor atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
       toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
-        <ProductFilter label="Status" statusBaris={dasar.map((r) => r.status)} values={Object.keys(badge)} selected={status} onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
+        <ProductFilter label="Status" statusBaris={dasar.map((r) => r.status)} values={Object.keys(badge).filter((s) => s !== "Dimasak")} selected={status} onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
       memuat={!siap && menyegarkan && !galat}
       menyegarkan={siap && menyegarkan && !galat} rows={(siap ? baris : []).map((r) => ({
         id: r.id, sel: [<TeksSel key="nomor">{r.nomor}</TeksSel>, tanggalID(r.tanggal), <TeksSel key="produk">{r.nama}</TeksSel>, r.batch, r.hasil, r.qc, r.status === "Void" ? <Status key="status" nilai="Void" /> : <LencanaLog key="status" status={r.status} />],

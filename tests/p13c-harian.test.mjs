@@ -12,16 +12,16 @@ test("Segmen dihitung per Log dalam Rencana, mengabaikan Void dan Log di luar Re
     [rencana("ayam", 9, 2), rencana("saus", 2), rencana("batal", 9, 0, true)],
     [
       log("001", "ayam", 2, "Selesai"), log("002", "ayam", 3, "Dipacking", true),
-      log("003", "ayam", 1, "Dimasak", true), log("004", "ayam", 8, "Void"),
-      log("005", undefined, 5, "Dimasak", true, "adonan"),
+      log("003", "ayam", 1, "Periksa", true), log("004", "ayam", 8, "Void"),
+      log("005", undefined, 5, "Periksa", true, "adonan"),
     ],
     String,
   );
   assert.equal(hasil.total, 9);
   assert.equal(hasil.dicatat, 6);
   assert.equal(hasil.jumlahLuar, 1);
-  assert.deepEqual(hasil.batch, { Selesai: 2, Dipacking: 3, Dimasak: 1, "Belum dicatat": 3 });
-  assert.deepEqual(hasil.baris.map((r) => r.status), ["Dimasak", "Dimasak", "Belum dicatat"]);
+  assert.deepEqual(hasil.batch, { Selesai: 2, Dipacking: 3, Periksa: 1, "Belum dicatat": 3 });
+  assert.deepEqual(hasil.baris.map((r) => r.status), ["Dipacking", "Periksa", "Belum dicatat"]);
   assert.equal(hasil.baris[0].aksi.jenis, "masak");
   assert.equal(hasil.baris[0].aksi.rencana.sisaBatch, 1);
   assert.equal(hasil.baris[1].target, null);
@@ -29,8 +29,8 @@ test("Segmen dihitung per Log dalam Rencana, mengabaikan Void dan Log di luar Re
 
 test("Pilih Log packing yang tepat, pertahankan Lihat untuk Sub Produk dan Selesai", () => {
   const hasil = susunProduksiHariIni([rencana("ayam", 2), rencana("sub", 1), rencana("selesai", 1)], [
-    log("001", "ayam", 1, "Dimasak"), log("002", "ayam", 1, "Dipacking", true),
-    log("003", "sub", 1, "Dimasak"), log("004", "selesai", 1, "Selesai"),
+    log("001", "ayam", 1, "Periksa"), log("002", "ayam", 1, "Dipacking", true),
+    log("003", "sub", 1, "Periksa"), log("004", "selesai", 1, "Selesai"),
   ], String);
   assert.deepEqual(hasil.baris.map((r) => r.aksi), [
     { jenis: "packing", id: "002", nomor: "LP-002" },

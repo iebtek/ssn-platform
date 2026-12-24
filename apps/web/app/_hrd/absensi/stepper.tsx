@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { cn } from "@ssn/ui/utils";
+import { warnaLangkah } from "../../_kerangka/warna-langkah";
 
 export function Stepper({ langkah, aktif }: {
   langkah: readonly { judul: string; keterangan?: string }[];
@@ -14,11 +15,11 @@ export function Stepper({ langkah, aktif }: {
         i < langkah.length - 1 && "before:absolute before:left-4 before:top-8 before:h-full before:w-px before:bg-border md:before:top-4 md:before:h-px md:before:w-full",
       )}>
         <span className={cn("relative grid size-8 place-items-center rounded-full text-sm font-semibold",
-          selesai ? "bg-success text-success-foreground" : sekarang ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+          warnaLangkah[selesai ? "selesai" : sekarang ? "sekarang" : "belum"])}>
           {selesai ? <Check aria-hidden className="size-4" /> : i + 1}
         </span>
         <div className="pb-2">
-          <p className={cn("text-xs font-medium uppercase", sekarang ? "text-primary" : "text-muted-foreground")}>
+          <p className={cn("text-xs font-medium uppercase", sekarang ? "font-bold text-foreground" : "text-muted-foreground")}>
             {selesai ? "Selesai" : sekarang ? "Sekarang" : "Belum"}
           </p>
           <p className="font-semibold">{judul}</p>

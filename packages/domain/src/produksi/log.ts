@@ -98,6 +98,14 @@ export function statusTahapLog(jumlahPacking: number, selesai = false, voided = 
   return voided ? "Void" : selesai ? "Selesai" : jumlahPacking > 0 ? "Dipacking" : "Dimasak";
 }
 
+// Label layar saja (P143): status tersimpan tetap "Dimasak"/"Dipacking" dan dipakai logika.
+export function tahapTampilanLog(status: "Belum dicatat" | "Dimasak" | "Dipacking" | "Selesai" | "Void",
+  bisaDikemas: boolean, isian?: "masak" | "packing") {
+  if (isian === "masak") return "Dimasak";
+  if (status === "Void" || status === "Selesai" || status === "Belum dicatat") return status;
+  return isian === "packing" || status === "Dimasak" && bisaDikemas ? "Dipacking" : "Periksa";
+}
+
 export function validasiMasakLog(resep: ResepLog, masak: MasakLog) {
   if (!masak.tanggal || !bulat(masak.batch) || !positif(Fraction.from(masak.batch)))
     return "Pilih tanggal dan isi batch minimal 1.";

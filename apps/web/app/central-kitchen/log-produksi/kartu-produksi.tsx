@@ -16,7 +16,7 @@ import type { AksiProduksi, BarisProduksi } from "./ringkasan-harian";
 const simpanan = buatSimpananKartu<ProduksiHariIni>();
 const segmen: { status: keyof ProduksiHariIni["batch"]; warna: SegmenHariIni["warna"] }[] = [
   { status: "Selesai", warna: "success" }, { status: "Dipacking", warna: "warning" },
-  { status: "Dimasak", warna: "blue" }, { status: "Belum dicatat", warna: "muted" },
+  { status: "Periksa", warna: "violet" }, { status: "Belum dicatat", warna: "muted" },
 ];
 
 function labelAksi(aksi: AksiProduksi) {

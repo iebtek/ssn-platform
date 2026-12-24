@@ -242,7 +242,7 @@ for (const peran of peranAlur) test(
       await hasilReal.pressSequentially("100");
       await expect(hasilReal).toHaveValue("100");
       await konfirmasi("Simpan hasil masak");
-      await pesan(/tersimpan sebagai Dimasak/);
+      await pesan(/Hasil masak tersimpan\. Lanjut packing\./);
       await expect(isi("Layak jual " + f.label[0])).toHaveValue("4");
       await expect(isi("Layak jual " + f.label[1])).toHaveValue("3");
       const layak = isi("Layak jual " + f.label[0]);
