@@ -9,6 +9,11 @@ Cabang: `codex/p139` (di atas `ce5e8175`, P136). Target rilis: Staging saja (`ht
 - **4A (GPS semua tugas):** semua tugas termasuk Faktur lama boleh mengirim `alasan_lokasi` saat GPS tidak terbaca dan ditandai `Perlu dicek`.
 - **Override kolom Pengantaran (Owner 24 Des, 194 & 197 B):** di laptop dan HP wajib `Dokumen`, `Jenis`, `Ambil di`, `Ambil kapan`, `Antar ke`, `Status`, `Aksi` (tanpa kolom `Barang`; `Status` di paling kanan sebelum `Aksi`). Kolom `Dokumen` memakai teks biasa (`TeksSel`), rincian dibuka lewat ikon `Eye` di kolom `Aksi`.
 
+## Keputusan Owner (25 Des 2026, Koreksi 1)
+- **Warna status di popup filter:** status Pengantaran barang didaftarkan di `apps/web/app/central-kitchen/_bersama/status.tsx` agar warna di popup filter `Status` sama persis dengan tabel (`Tertunda`/`Perlu atur ulang`/`Menunggu konfirmasi` kuning, `Terlewat`/`Tidak terambil` merah, `Dalam perjalanan` biru, `Diserahkan`/`Terambil` hijau, `Tanpa bukti serah`/`Perlu dicek` ungu).
+- **Filter & menu baris Pengantaran barang:** menambah filter `Jenis` dan `Ambil di` (tab `Catat` menampilkan `Jenis`, `Ambil di`, `Tujuan`, `Status`); menyembunyikan aksi `Sudah diambil`, `Tidak bisa diambil`, dan `Sudah diserahkan` dari menu baris karena dicatat dari popup rincian (`PopupRincian`).
+- `Titipan` dan jenis `CK` belum di-Lock sehingga tidak dikerjakan.
+
 ## Ringkasan commit
 - `ead4cac9` — `docs(hrd)`: mencatat keputusan Owner `1A/2B/3A/4A` di `docs/modul/hrd/PRD-LOGISTIK-PENGANTARAN.md` dan `docs/brief/P139-pengantaran-barang.md`.
 - `084a2d5c` — `feat(db)`: migrasi `supabase/migrations/20261224013500_p139_pengantaran_barang.sql` (alur dua bukti, status `Dalam perjalanan` dan `Diserahkan`, tanda `tanpa_bukti_serah`, riwayat `Koreksi`, retensi foto 60 hari untuk `foto_serah`, trigger umur foto 72 jam + pengecualian foto `log_checkpoint`, RPC `hrd_serah_ambil`, parameter opsional `dokumen` pada `hrd_catat_checkpoint` dengan penolakan parsial, perluasan `hrd_detail_checkpoint`).
@@ -22,6 +27,19 @@ Cabang: `codex/p139` (di atas `ce5e8175`, P136). Target rilis: Staging saja (`ht
 - `1cf49f2e` — `fix(hrd)`: perbaikan galat `typecheck` dan `eslint` di `checkpoint/{detail.tsx,layar.tsx}` dan `pengantaran-barang/layar.tsx`.
 - `40b5bd31` — `test(db)`: menambah `supabase/tests/p139_pengantaran_barang.test.sql` dan menyesuaikan 6 berkas `pgTAP` lama.
 - `a967cd1c` — `test(e2e)`: menyesuaikan 15 berkas E2E lama yang terdampak pemisahan halaman dan perubahan status.
+- `45c41d70` — `docs(hrd)`: menambah `DEV-P139.md` dan `QA-P139.md` tahap awal.
+
+**Koreksi 1 (setelah CI `51645722920` merah & tinjauan kedua):**
+- `65fc370c` — `fix(db)`: memberi label blok dan mengkualifikasi variabel di `hrd_serah_ambil` (`<<serah>>`) dan `hrd_catat_checkpoint` (`<<catat>>`) untuk menghilangkan ambiguitas `foto`/`lintang`/`bujur`/`alasan_lokasi`; mengosongkan `koreksi`/`dikoreksi_oleh`/`dikoreksi_pada`/`alasan_koreksi` saat serah lewat Checkpoint; mengecualikan aksi `Koreksi` di `hrd.percobaan_ambil`; memakai `catat.waktu` pada `diserahkan_pada` saat offline; membatasi `hrd_percobaan_ambil` untuk Purchasing ke `d.dibuat_oleh = auth.uid()`; menyaring `coalesce(a.koreksi,a.status)='Dalam perjalanan'` sebelum menghitung `hrd.status_ambil` di `dokumen_jalan`.
+- `a3979163` — `test(db)`: menyesuaikan `supabase/tests/p38_ambil_barang.test.sql` sesuai keputusan `4A` (tanpa GPS wajib alasan lokasi) dan menambah uji Koreksi 1 di `supabase/tests/p139_pengantaran_barang.test.sql` (reset koreksi, percobaan palsu, waktu offline, akses `hrd_percobaan_ambil`).
+- `64a134e2` — `feat(ui)`: mendaftarkan warna status Pengantaran barang di `apps/web/app/central-kitchen/_bersama/status.tsx` dan menyelaraskan `popup.tsx`.
+- `be05abe2` — `feat(hrd)`: menambah filter `Jenis` dan `Ambil di` serta menyembunyikan aksi catat (`ambil`/`gagal`/`serah`) dari menu baris `Pengantaran barang`.
+- `29cb6211` — `fix(hrd)`: menyinkronkan query `?tab=pantau` di `apps/web/app/head-office/pengantaran-barang/layar.tsx`.
+- `7f5342d9` — `fix(hrd)`: memasang wadah popup untuk dropdown di `apps/web/app/head-office/checkpoint/popup.tsx`.
+- `33469c88` — `fix(hrd)`: menampilkan galat kirim dan mengecek `antreanSibuk` di `PopupTiba`.
+- `7bd717d4` — `fix(db)`: memulihkan entri penutup 72 jam di `Riwayat` (`hrd.isian_ambil` / `popup.tsx` / `tipe.ts`) dan merapikan kualifikasi serah.
+- `bd2dc34a` — `test(e2e)`: menyesuaikan 13 berkas E2E terdampak Koreksi 1, dropdown dalam popup, menu samping, dan keputusan 25 Des.
+- `70605b3e` — `test(e2e)`: menambah `tests/p139-pengantaran-barang.spec.ts` (centang dokumen di `Catat tiba` + alasan wajib, penolakan parsial, serah manual + filter `Jenis`/`Ambil di` + warna popup filter + tanpa aksi catat di menu baris, konfirmasi `Tidak bisa diambil` aturan `2B`, offline + antrean IDB + kirim ulang saat online; payload RPC di-unwrap dari `{ data }`).
 
 ## Layar contoh yang ditiru
 - `apps/web/app/head-office/checkpoint/layar.tsx` dan `popup.tsx`: mengikuti `docs/modul/hrd/referensi-pengantaran/kode-mockup/{bersama,checkpoint}.tsx.txt` dan `apps/web/app/central-kitchen/_bersama/dialog-konfirmasi.tsx` (`useBatalUbah`, abaikan event tutup dari `[role=alertdialog]`).
@@ -32,6 +50,7 @@ Cabang: `codex/p139` (di atas `ce5e8175`, P136). Target rilis: Staging saja (`ht
 ## Catatan keamanan foto (`hrd_boleh_baca_foto_logistik`)
 - Di `supabase/migrations/20261224013500_p139_pengantaran_barang.sql:149-162`, `public.hrd_boleh_baca_foto_logistik(data text)` mengizinkan 4 peran (`owner`, `manager`, `purchasing`, `logistik`) membaca `foto` dan `foto_serah` tugas `hrd.ambil_barang` (termasuk di `hrd.ambil_barang_riwayat.laporan_lama`) untuk memenuhi keputusan `1A`.
 - Implikasi: foto `hrd.log_checkpoint` yang ikut tertaut sebagai `foto_serah` pada sebuah dokumen otomatis ikut terbaca oleh keempat peran tersebut, meskipun foto Checkpoint yang tidak tertaut tetap terbatas untuk Owner, Manager, dan pelakunya sendiri.
+- Pengaruh `diserahkan_pada = catat.waktu` pada retensi foto 60 hari (`public.hrd_foto_logistik_kedaluwarsa()` baris `92-98`): `diserahkan_pada` mencatat waktu kejadian offline (maks. 72 jam lebih awal dari `jam_server`). Foto serah yang tertaut ke `hrd.log_checkpoint` tetap terlindungi syarat `c.jam_server > statement_timestamp() - interval '60 days'` sehingga tidak terhapus sebelum waktunya; untuk objek foto yang hanya dirujuk `ambil_barang.foto_serah`, batas 60 hari mengikuti waktu catat tiba sebenarnya.
 
 ## Alasan perubahan tes lama
 **`pgTAP` (commit `40b5bd31`):**
@@ -52,7 +71,13 @@ Cabang: `codex/p139` (di atas `ce5e8175`, P136). Target rilis: Staging saja (`ht
 - `tests/p91-checkpoint-luar.spec.ts`: tes campuran memakai `storagePeran("owner")` agar tab `Pantau` tampil; tes lebar kartu mengecek kartu tetap selebar area saat popup `"Catat di luar jadwal"` terbuka dan ditutup dengan `"Batal"`.
 - `tests/p13c-produksi-hari-ini.spec.ts`: tidak diubah karena tidak merujuk Checkpoint/Ambil barang.
 
+**Playwright E2E Koreksi 1 (commit `bd2dc34a`):**
+- `tests/bug-81-dropdown-dalam-popup.spec.ts`, `tests/p91-pagination.spec.ts`, `tests/p99-tabel-kosong.spec.ts`, `tests/p98-pagination-bukti.spec.ts`: menambah `jenis: "Supplier"` di fixture mock `hrd_daftar_ambil`; `p98-pagination-bukti` menyelaraskan urutan `baris.last()` dengan `peringkat` + tanggal menurun.
+- `tests/p123-segmen-terpilih.spec.ts`, `tests/p38-pengambilan-faktur.spec.ts`, `tests/p98-jadwal-po.spec.ts`: membuka aksi `Sudah diambil`/`Tidak bisa diambil` lewat `Aksi <nomor>` → `Lihat rincian` → footer dialog `Rincian · <nomor>` (keputusan 25 Des); `p38-pengambilan-faktur` memperbarui href `"Lihat tugas"` ke `/head-office/pengantaran-barang/?id=...`; `p98-jadwal-po` menyelaraskan `jenis: "Supplier"`, urutan tabel, menu baris `["Jadwalkan ulang", "Lihat rincian"]`, geser horizontal sebelum ukur jarak `Status` ke `Aksi` di 360 px, dan 5 baris terbuka di tab `Catat`.
+- `tests/p137-menu-samping.spec.ts`: menambah `"Pengantaran barang"` untuk grup `logistik`, `purchasing`, dan peran `logistik`.
+- `tests/p38-checkpoint.spec.ts`, `tests/p91-tujuan-checkpoint.spec.ts`, `tests/p91-checkpoint-aman.spec.ts`, `tests/p91-checkpoint-luar.spec.ts`: mengarahkan interaksi ke dialog `"Catat tiba"` / `"Catat di luar jadwal"`, menunggu region `"Antar ke outlet"` dan `muatAwal`, mengukur kartu dengan `includeHidden: true` saat popup terbuka.
+- `tests/p91-alur4.spec.ts`: `Filter Periode` kini `toHaveCount(0)` di tab `Pantau` Checkpoint.
+
 ## Sisa untuk PM
-- Pastikan CI menjalankan `pgTAP` (khususnya `supabase/tests/p139_pengantaran_barang.test.sql`) dan seluruh suite Playwright 3 proyek untuk menguji alur ber-DB serta tangkapan layar `1280` dan `360` terang/gelap.
-- Pertimbangkan penambahan berkas E2E khusus `tests/p139-*.spec.ts` (centang serah parsial di popup Catat tiba, offline + dokumen batal di antrean, lintas akun Purchasing `1A`/`2B`, tanda `Tanpa bukti serah` `3A`) di lingkungan yang memiliki Docker/Playwright aktif.
+- Pastikan CI menjalankan `pgTAP` (`supabase/tests/p139_pengantaran_barang.test.sql`, `p38_ambil_barang.test.sql`, dan lainnya) serta suite Playwright 3 proyek untuk memverifikasi seluruh perbaikan Koreksi 1, termasuk `tests/p139-pengantaran-barang.spec.ts` dan dua kegagalan timeout WebKit 120 dtk dari CI `51645722920` (`p98-jadwal-po`, `p91-checkpoint-luar`).
 - Uji HP asli di Staging oleh Owner (4 langkah di `docs/brief/P139-pengantaran-barang.md`).
