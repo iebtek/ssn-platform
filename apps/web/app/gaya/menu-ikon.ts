@@ -1,8 +1,8 @@
 import { createElement } from "react";
 import {
   Archive, Banknote, Beef, Blocks, BookOpen, Boxes, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
-  ChefHat, Circle, CircleDollarSign, ClipboardCheck, ClipboardList, Coins, Diff, Factory, FileChartColumn, FileText,
-  Fingerprint, Hammer, HandCoins, History, House, IdCard, LayoutDashboard, MapPinCheck, Megaphone, Package, Receipt,
+  Circle, CircleDollarSign, ClipboardCheck, ClipboardList, Coins, Diff, Factory, FileChartColumn, FileText,
+  Fingerprint, Hammer, HandCoins, History, House, IdCard, LayoutDashboard, MapPinCheck, Megaphone, NotebookText, Package, Receipt,
   ReceiptText, Route, Scale, ScanFace, Send, ShoppingCart, Store, Trash2, TriangleAlert, Truck, UserRoundPlus, Users,
   Wallet, Wrench, type LucideIcon, type LucideProps,
 } from "lucide-react";
@@ -19,7 +19,7 @@ const ikon: Record<string, LucideIcon> = {
   "Stok Terbuang": Trash2,
   "Purchase Order": ShoppingCart,
   "Faktur Pembelian": Receipt,
-  "Acuan Produksi": ChefHat,
+  "Acuan Produksi": NotebookText,
   "Acuan Packing": Package,
   "Rencana Produksi": Archive,
   "Log Produksi": Factory,
