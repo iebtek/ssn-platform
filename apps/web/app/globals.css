@@ -123,10 +123,13 @@
 
 .invoice-remove {
   background: transparent;
-  color: var(--action-primary);
+  color: var(--action-bahaya);
   border-color: currentColor;
 }
-.invoice-remove:hover { background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+.invoice-remove:hover { background: color-mix(in srgb, var(--bahaya) 8%, var(--card)); }
+:is([data-variant="destructive"], [data-aksi="hapus"], [data-aksi="void"], [data-aksi="putuskan"], .invoice-remove) {
+  --ring: var(--bahaya);
+}
 
 /* Warna Snara (Central Kitchen dan Crew lokasi "00"); acuan docs/modul/ui/referensi-warna-snara/snara.css. */
 :root:has([data-merek="snara"]) {

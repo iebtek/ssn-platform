@@ -28,6 +28,9 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-bahaya: var(--bahaya);
+  --color-action-bahaya: var(--action-bahaya);
+  --color-bahaya-penanda: var(--bahaya-penanda);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
@@ -70,6 +73,9 @@
   --accent-foreground: var(--foreground);
   --destructive: oklch(0.63 0.19 23.03);
   --destructive-foreground: oklch(1 0 0);
+  --bahaya: #C8102E;
+  --action-bahaya: var(--bahaya);
+  --bahaya-penanda: color-mix(in srgb, var(--bahaya) 75%, var(--foreground));
   --border: #E5E5E5;
   --input: var(--border);
   --ring: var(--primary);
@@ -133,4 +139,7 @@
   --chart-4: oklch(0.44 0 0);
   --chart-5: oklch(0.92 0 0);
   --destructive: oklch(0.69 0.2 23.91);
+  --bahaya: #E01010;
+  --action-bahaya: color-mix(in srgb, var(--bahaya) 55%, white);
+  --bahaya-penanda: #FF7B73;
 }

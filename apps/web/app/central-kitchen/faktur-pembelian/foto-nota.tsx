@@ -65,7 +65,7 @@ export function GaleriNota({ foto, besar = false, hapus, barang = false }: {
                 </span>
               </> : labelFoto + " " + (i + 1)}</span>
             </Button>
-            {hapus && <Button type="button" variant="ghost" size="icon" className="text-action-primary"
+            {hapus && <Button type="button" variant="ghost" size="icon" className="text-action-bahaya"
               onClick={() => hapus(path)} aria-label={"Hapus foto nota " + (i + 1)}><Trash2 /></Button>}
           </div>
         ))}

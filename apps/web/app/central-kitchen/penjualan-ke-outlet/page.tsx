@@ -167,7 +167,7 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katal
                   <Angka id={"harga-" + p.id} desimal={3} placeholder="Belum ada harga" value={r.harga} ubah={(harga) => ubah(p.id, { harga, hargaDiubah: harga !== r.hargaAwal })} />
                 </div> : r.harga ? formatRupiah(angka(r.harga) ?? 0) : "—"}</TableCell>
                 <TableCell angka><LabelBarangHP>Subtotal</LabelBarangHP><TeksSel>{formatRupiah(subtotal(r))}</TeksSel></TableCell>
-                {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><Button variant="ghost" size="icon" aria-label={"Hapus " + p.nama} onClick={() => hapus(p.id)}><Trash2 className="text-action-primary" /></Button></TableCell>}
+                {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><Button variant="ghost" size="icon" aria-label={"Hapus " + p.nama} onClick={() => hapus(p.id)}><Trash2 className="text-action-bahaya" /></Button></TableCell>}
               </TableRow>;
             })}
             {!baris.length && <TableRow><TableCell colSpan={kolom.length} className="h-24 text-center">{edit ? "Belum ada barang. Pilih lewat Atur Barang." : "Tidak ada barang yang cocok."}</TableCell></TableRow>}
