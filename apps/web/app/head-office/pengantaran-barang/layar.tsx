@@ -65,7 +65,10 @@ export default function LayarPengantaranBarang() {
   const hasil = useMuatDaftar(muat);
   const searchParams = useSearchParams();
   const idTautan = searchParams.get("id");
-  const [tab, setTab] = useState("catat");
+  const tabAwal = searchParams.get("tab") === "pantau" ? "pantau" : "catat";
+  const [tab, setTab] = useState(tabAwal);
+  const [kueriTab, setKueriTab] = useState(tabAwal);
+  if (kueriTab !== tabAwal) { setKueriTab(tabAwal); setTab(tabAwal); }
   const [pilih, setPilih] = useState<{ id: string; mode: ModeTugas }>();
   const [fokusDitutup, setFokusDitutup] = useState("");
   const [pesan, setPesan] = useState("");
