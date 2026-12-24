@@ -200,7 +200,7 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await page.goto(faktur + "?po=" + draf.id);
     await expect(page.getByRole("region", { name: "Pengambilan barang", exact: true })).toContainText("Gudang Uji P91");
     await expect(page.getByRole("switch", { name: "Diambil tim Logistik" })).toHaveCount(0);
-    await expect(page.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", PO + "?id=" + draf.id);
+    await expect(page.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", pengantaran + "?id=" + draf.id);
     await gambar(page, "faktur");
     await catat.route("**/rpc/hrd_daftar_ambil", async (route) => {
       const respons = await route.fetch();
@@ -232,7 +232,8 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     }
     const menuAmbil = barisAmbil.getByRole("button", { name: "Aksi " + draf.nomor, exact: true });
     await menuAmbil.click();
-    await catat.getByRole("menuitem", { name: "Sudah diambil", exact: true }).click();
+    await catat.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    await catat.getByRole("dialog", { name: "Rincian · " + draf.nomor }).getByRole("button", { name: "Sudah diambil", exact: true }).click();
     const sudah = catat.getByRole("dialog", { name: "Sudah diambil · " + draf.nomor });
     const batalAmbil = sudah.getByRole("button", { name: "Batal", exact: true });
     const simpanAmbil = sudah.getByRole("button", { name: "Simpan", exact: true });
@@ -247,12 +248,14 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(sudah).toBeHidden();
     await expect(menuAmbil).toBeFocused();
     await menuAmbil.click();
-    await catat.getByRole("menuitem", { name: "Sudah diambil", exact: true }).click();
+    await catat.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    await catat.getByRole("dialog", { name: "Rincian · " + draf.nomor }).getByRole("button", { name: "Sudah diambil", exact: true }).click();
     await batalAmbil.click();
     await expect(sudah).toBeHidden();
     await expect(menuAmbil).toBeFocused();
     await menuAmbil.click();
-    await catat.getByRole("menuitem", { name: "Sudah diambil", exact: true }).click();
+    await catat.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    await catat.getByRole("dialog", { name: "Rincian · " + draf.nomor }).getByRole("button", { name: "Sudah diambil", exact: true }).click();
     await expect(simpanAmbil).toBeDisabled();
     await buktiVisualP91(catat, info, "dialog-sudah-diambil-kosong", sudah);
     await sudah.getByLabel("Foto barang", { exact: true }).setInputFiles(fotoP91);
@@ -287,7 +290,8 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(menuAmbil).toBeFocused();
     await expect.poll(daftar).toEqual([expect.objectContaining({ status: "Terlewat" })]);
     await menuAmbil.click();
-    await catat.getByRole("menuitem", { name: "Tidak bisa diambil", exact: true }).click();
+    await catat.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    await catat.getByRole("dialog", { name: "Rincian · " + draf.nomor }).getByRole("button", { name: "Tidak bisa diambil", exact: true }).click();
     const laporan = catat.getByRole("dialog", { name: "Tidak bisa diambil · " + draf.nomor });
     await laporan.getByRole("radio", { name: "Supplier tutup" }).click();
     await laporan.getByRole("checkbox").check();
@@ -408,7 +412,8 @@ test("Faktur lama dikonfirmasi lewat lonceng dan bukti tetap mengikuti pembuat F
     await lapor.goto(pengantaran);
     await lapor.getByRole("searchbox", { name: "Cari dokumen atau asal" }).fill(dok.nomor);
     await lapor.getByRole("button", { name: "Aksi " + dok.nomor, exact: true }).click();
-    await lapor.getByRole("menuitem", { name: "Tidak bisa diambil", exact: true }).click();
+    await lapor.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    await lapor.getByRole("dialog", { name: "Rincian · " + dok.nomor }).getByRole("button", { name: "Tidak bisa diambil", exact: true }).click();
     const bukti = lapor.getByRole("dialog", { name: "Tidak bisa diambil · " + dok.nomor });
     await bukti.getByRole("radio", { name: "Barang belum siap" }).click();
     await bukti.getByLabel("Keterangan").fill("Barang siap besok");

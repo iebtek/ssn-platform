@@ -145,7 +145,7 @@ const layar: Layar[] = [
     kosong: catat ? "Tidak ada tugas pengantaran" : "Belum ada riwayat pengantaran",
     data: "**/rest/v1/rpc/hrd_daftar_ambil", cari: "Cari dokumen atau asal",
     baris: (i) => ({ id: String(i), nomor: "PO-UJI-" + i, tanggal: "2026-12-16", supplier: "Pemasok Uji",
-      barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",
+      jenis: "Supplier", barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",
       status: "Menunggu", status_sistem: "Menunggu", boleh_lapor: true, riwayat: [] }),
     bungkus: (daftar) => ({ hari_ini: "2026-12-16", akun_id: "p99-akun", koreksi: true, lapor: true, konfirmasi: true, daftar }),
   })),

@@ -29,6 +29,7 @@ async function buka(page: Page, bukaForm = true) {
     });
   });
   await page.goto(checkpoint);
+  await expect(page.getByRole("region", { name: "Antar ke outlet", exact: true })).toBeVisible();
   if (bukaForm) {
     await page.getByRole("list", { name: "Rute hari ini" })
       .getByRole("button", { name: "01-Outlet Uji 01", exact: true }).click();
@@ -258,7 +259,9 @@ for (const keadaan of ["pindah layar", "ganti akun"]) {
         await tahan;
         await r.fulfill({ json: { penolakan } });
       });
+      const muatAwal = page.waitForResponse(hari);
       await buka(page, false);
+      await muatAwal;
       await page.route(hari, (r) => {
         pembacaan++;
         return r.fulfill({ json: { ...dataHari, catatan: [] } });

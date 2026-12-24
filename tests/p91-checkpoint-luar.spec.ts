@@ -294,7 +294,8 @@ test("kartu Catat tanpa jadwal tetap selebar area saat popup dibuka", async ({ p
   await pasangServer(page, () => dataServer({ catatan: [catatanServer[1]] }));
   await page.goto(checkpoint);
   const kartu = await kartuLuar(page);
-  const ukuran = () => kartu.evaluate((el) => {
+  const kartuTetap = page.getByRole("region", { name: "Di luar jadwal hari ini", exact: true, includeHidden: true });
+  const ukuran = () => kartuTetap.evaluate((el) => {
     const kartu = el.getBoundingClientRect(), wadah = el.parentElement!.getBoundingClientRect();
     return { kartu: kartu.width, wadah: wadah.width, selisih: wadah.right - kartu.right };
   });

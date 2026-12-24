@@ -494,7 +494,9 @@ test("P123 · Logistik memilih alasan Tidak bisa diambil dari tautan tugas", asy
     await expect(cari).toBeVisible();
     await cari.fill(po.nomor);
     await page.getByRole("button", { name: "Aksi " + po.nomor, exact: true }).click();
-    const aksiGagal = page.getByRole("menuitem", { name: "Tidak bisa diambil", exact: true });
+    await page.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    const rincian = page.getByRole("dialog", { name: "Rincian · " + po.nomor });
+    const aksiGagal = rincian.getByRole("button", { name: "Tidak bisa diambil", exact: true });
     await expect(aksiGagal).toBeVisible();
     await aksiGagal.click();
     const dialog = page.getByRole("dialog", { name: "Tidak bisa diambil · " + po.nomor });

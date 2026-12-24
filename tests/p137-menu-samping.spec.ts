@@ -20,7 +20,7 @@ const hrd = (tunjangan: boolean): Isi => ["Beranda HRD", "Data Karyawan", "Freel
   ["Absensi", ["Rekap absen", "Periksa foto"]],
   ["Gaji", ["Periode gaji", ...(tunjangan ? ["Tunjangan/Penyesuaian"] : []), "Komponen Gaji"]]];
 const komunikasi = ["Broadcast", "Dokumen"];
-const logistik = ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"];
+const logistik = ["Checkpoint Logistik", "Pengantaran barang", "Laporan CheckPoint", "Atur rute"];
 const ho = (isi: Isi): Isi => ["Dashboard Head Office", ...isi];
 const crewDataDiri: Isi = ["Beranda Crew", "Data diri", "Payslip saya"];
 const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Data diri", "Payslip saya"];
@@ -44,9 +44,9 @@ const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
     ck,
     ho: ho([["Gaji", ["Periode gaji"]], "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
-  purchasing: { crew: crewDataDiri, ck, ho: ho(["Pembayaran Supplier"]) },
+  purchasing: { crew: crewDataDiri, ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
   inventory: { crew: crewDataDiri, ck, ho: ho([]) },
-  logistik: { crew: crewDataDiri, ho: ho(["Tugas maintenance", "Checkpoint Logistik"]) },
+  logistik: { crew: crewDataDiri, ho: ho(["Tugas maintenance", "Checkpoint Logistik", "Pengantaran barang"]) },
   crew: {
     crew: ["Beranda Crew", "Riwayat absen", "Jadwal", "Panduan", "Pengajuan saya", "Perizinan", "Banding",
       "Kompensasi", "Lapor kerusakan", "Data diri", "Payslip saya"],

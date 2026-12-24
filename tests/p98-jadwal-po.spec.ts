@@ -150,14 +150,18 @@ for (const jumlah of [25,26,117]) {
     try {
       await terang(page,info);
       const hari = "2026-12-22";
+      const daftar = Array.from({ length:jumlah },(_,i) => ({
+        id:String(i+1),po_id:String(i+1),nomor:"PO-UJI-" + String(i+1).padStart(6,"0"),jenis:"Supplier",tanggal:i === 0 ? hari : i%2 ? "2026-12-21" : "2026-12-29",
+        supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],tujuan:"00",antar_ke:"CK",
+        status:i%2 ? "Terlewat" : "Tertunda",status_sistem:i%2 ? "Terlewat" : "Tertunda",
+        tertunda_dari:i%2 ? null : "2026-12-21",boleh_lapor:i === 0,riwayat:[],
+      }));
+      const peringkat = (t: (typeof daftar)[number]) =>
+        t.status === "Tertunda" ? 0 : (t.tanggal === hari || t.status === "Dalam perjalanan" ? 1 : 2);
+      const urut = [...daftar].sort((a,b) => peringkat(a) - peringkat(b) || b.tanggal.localeCompare(a.tanggal));
       await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
         hari_ini:hari,koreksi:true,lapor:true,
-        daftar:Array.from({ length:jumlah },(_,i) => ({
-          id:String(i+1),po_id:String(i+1),nomor:"PO-UJI-" + String(i+1).padStart(6,"0"),jenis:"PO",tanggal:i === 0 ? hari : i%2 ? "2026-12-21" : "2026-12-29",
-          supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],tujuan:"00",antar_ke:"CK",
-          status:i%2 ? "Terlewat" : "Tertunda",status_sistem:i%2 ? "Terlewat" : "Tertunda",
-          tertunda_dari:i%2 ? null : "2026-12-21",boleh_lapor:i === 0,riwayat:[],
-        })),
+        daftar,
       } }));
       await page.goto(pengantaran);
       const tabel = page.getByRole("table",{ name:"Tugas pengantaran terbuka",exact:true });
@@ -165,14 +169,20 @@ for (const jumlah of [25,26,117]) {
       await expect(tabel.getByRole("columnheader").nth(5)).toHaveText("Status");
       const baris = tabel.locator("tbody tr");
       await expect(baris).toHaveCount(25);
-      const barisAwal = baris.first();
+      const barisAwal = tabel.getByRole("row").filter({ hasText:"PO-UJI-000001" });
       const statusAwal = labelTertundaDiTabel(barisAwal,"2026-12-21");
       await expect(statusAwal).toBeVisible();
       await barisAwal.getByRole("button",{ name:"Aksi PO-UJI-000001",exact:true }).click();
-      await expect(page.getByRole("menuitem",{ name:"Sudah diambil",exact:true })).toBeVisible();
+      await expect(page.getByRole("menuitem",{ name:"Sudah diambil",exact:true })).toHaveCount(0);
+      await page.getByRole("menuitem",{ name:"Lihat rincian",exact:true }).click();
+      await expect(page.getByRole("dialog",{ name:"Rincian · PO-UJI-000001",exact:true }).getByRole("button",{ name:"Sudah diambil",exact:true })).toBeVisible();
       await page.keyboard.press("Escape");
       if (page.viewportSize()!.width === 360) {
         await page.evaluate(async () => { await document.fonts.ready; });
+        await tabel.evaluate((el) => {
+          const wadah = el.closest('[data-slot="table-container"]');
+          if (wadah) wadah.scrollLeft = wadah.scrollWidth;
+        });
         await expect(barisAwal.getByRole("cell").first()).toContainText("PO-UJI-000001");
         await expect(barisAwal.getByRole("cell").first().getByRole("button")).toHaveCount(0);
         const [status,aksi] = await Promise.all([statusAwal.boundingBox(),barisAwal.getByRole("cell").last().boundingBox()]);
@@ -197,7 +207,7 @@ for (const jumlah of [25,26,117]) {
       if (jumlah > 25) {
         await nav.getByRole("button",{ name:"Halaman terakhir" }).click();
         await expect(baris).toHaveCount(jumlah%25);
-        await expect(baris.last()).toContainText("PO-UJI-" + String(jumlah).padStart(6,"0"));
+        await expect(baris.last()).toContainText(urut.at(-1)!.nomor);
       }
     } finally {
       await page.context().close();
@@ -300,7 +310,7 @@ test("tugas Tertunda dapat dicatat dengan konfirmasi pada hari non-rute", async 
     const hari = "2026-12-23";
     await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
       hari_ini:hari,koreksi:true,lapor:true,daftar:[{
-        id,po_id:id,nomor:"PO-UJI-LAPOR",jenis:"PO",tanggal:"2026-12-29",tertunda_dari:"2026-12-22",
+        id,po_id:id,nomor:"PO-UJI-LAPOR",jenis:"Supplier",tanggal:"2026-12-29",tertunda_dari:"2026-12-22",
         barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],antar_ke:"CK",status:"Tertunda",boleh_lapor:true,riwayat:[],
       }],
     } }));
@@ -315,7 +325,8 @@ test("tugas Tertunda dapat dicatat dengan konfirmasi pada hari non-rute", async 
     await page.goto(pengantaran);
     const tabel = page.getByRole("table",{ name:"Tugas pengantaran terbuka",exact:true });
     await tabel.getByRole("button",{ name:"Aksi PO-UJI-LAPOR",exact:true }).click({ timeout:5000 });
-    await page.getByRole("menuitem",{ name:"Sudah diambil",exact:true }).click();
+    await page.getByRole("menuitem",{ name:"Lihat rincian",exact:true }).click();
+    await page.getByRole("dialog",{ name:"Rincian · PO-UJI-LAPOR",exact:true }).getByRole("button",{ name:"Sudah diambil",exact:true }).click();
     const dialog = page.getByRole("dialog",{ name:"Sudah diambil · PO-UJI-LAPOR",exact:true });
     await dialog.getByLabel("Foto barang",{ exact:true }).setInputFiles(fotoP91);
     const simpan = dialog.getByRole("button",{ name:"Simpan",exact:true });
@@ -339,11 +350,11 @@ test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ 
     const nomor = "PO-UJI-TERLEWAT";
     await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
       hari_ini:hari,koreksi:true,lapor:true,daftar:[{
-        id,po_id:id,nomor,jenis:"PO",tanggal:"2026-12-22",tertunda_dari:null,mode:"manual",
+        id,po_id:id,nomor,jenis:"Supplier",tanggal:"2026-12-22",tertunda_dari:null,mode:"manual",
         supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],antar_ke:"CK",
         status:"Terlewat",status_sistem:"Terlewat",boleh_lapor:true,boleh_lapor_gagal:true,boleh_jadwal_ulang:true,boleh_koreksi:true,riwayat:[],
       },{
-        id:"tugas-hari-ini",nomor:"PO-UJI-000021",jenis:"PO",tanggal:hari,
+        id:"tugas-hari-ini",nomor:"PO-UJI-000021",jenis:"Supplier",tanggal:hari,
         supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],antar_ke:"CK",
         status:"Menunggu",boleh_lapor:true,boleh_koreksi:true,riwayat:[],
       }],
@@ -351,7 +362,7 @@ test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ 
     await page.goto(pengantaran);
     await page.evaluate(async () => { await document.fonts.ready; });
     for (const kasus of [
-      { tab:"Catat",tabel:"Tugas pengantaran terbuka",aksi:["Sudah diambil","Tidak bisa diambil","Jadwalkan ulang","Lihat rincian"] },
+      { tab:"Catat",tabel:"Tugas pengantaran terbuka",aksi:["Jadwalkan ulang","Lihat rincian"] },
       { tab:"Pantau",tabel:"Riwayat pengantaran",aksi:["Jadwalkan ulang","Koreksi","Lihat rincian"] },
     ]) {
       await page.getByRole("tab",{ name:kasus.tab,exact:true }).click();
@@ -364,6 +375,12 @@ test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ 
       const menu = kolomAksi.getByRole("button",{ name:"Aksi " + nomor,exact:true });
       await expect(status).toBeVisible();
       await expect(kolomAksi.getByRole("button")).toHaveCount(1);
+      if (page.viewportSize()!.width === 360) {
+        await tabel.evaluate((el) => {
+          const wadah = el.closest('[data-slot="table-container"]');
+          if (wadah) wadah.scrollLeft = wadah.scrollWidth;
+        });
+      }
       const [label,kotak] = await Promise.all([status.boundingBox(),kolomAksi.boundingBox()]);
       expect(kotak!.x - (label!.x + label!.width)).toBeGreaterThanOrEqual(4);
       await menu.click();
@@ -395,7 +412,7 @@ test("Catat memuat semua status PO yang belum diambil tanpa filter tanggal", asy
     ];
     await page.route("**/rpc/hrd_daftar_ambil",(route) => route.fulfill({ json:{
       hari_ini:hari,koreksi:false,lapor:true,daftar:kasus.map(([status,tanggal],i) => ({
-        id:String(i),po_id:String(i),nomor:"PO-UJI-" + i,jenis:"PO",status,tanggal,
+        id:String(i),po_id:String(i),nomor:"PO-UJI-" + i,jenis:"Supplier",status,tanggal,
         supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:1,satuan:"kg" }],antar_ke:"CK",
         tertunda_dari:status === "Tertunda" ? "2026-12-22" : null,
         boleh_lapor:i < 8,boleh_lapor_gagal:i < 3,
@@ -406,21 +423,26 @@ test("Catat memuat semua status PO yang belum diambil tanpa filter tanggal", asy
     } }));
     await page.goto(pengantaran);
     const tabel = page.getByRole("table",{ name:"Tugas pengantaran terbuka",exact:true });
-    await expect(tabel.locator("tbody tr")).toHaveCount(8);
-    for (let i=0;i<8;i++) {
+    await expect(tabel.locator("tbody tr")).toHaveCount(5);
+    for (const i of [0,1,2,3,6]) {
       const baris = tabel.getByRole("row").filter({ hasText:"PO-UJI-" + i });
       await baris.getByRole("button",{ name:"Aksi PO-UJI-" + i,exact:true }).click();
-      await expect(page.getByRole("menuitem",{ name:"Sudah diambil",exact:true })).toBeVisible();
+      await expect(page.getByRole("menuitem",{ name:"Sudah diambil",exact:true })).toHaveCount(0);
+      await page.getByRole("menuitem",{ name:"Lihat rincian",exact:true }).click();
+      await expect(page.getByRole("dialog",{ name:"Rincian · PO-UJI-" + i,exact:true }).getByRole("button",{ name:"Sudah diambil",exact:true })).toBeVisible();
       await page.keyboard.press("Escape");
     }
-    const dikecualikan = tabel.getByRole("row").filter({ hasText:"PO-UJI-5" });
+    for (const i of [4,5,7,8,9]) {
+      await expect(tabel.getByText("PO-UJI-" + i,{ exact:true })).toHaveCount(0);
+    }
+    await bukti(page,page,info,"ambil-po-aktif");
+    await page.getByRole("tab",{ name:"Pantau",exact:true }).click();
+    const riwayat = page.getByRole("table",{ name:"Riwayat pengantaran",exact:true });
+    const dikecualikan = riwayat.getByRole("row").filter({ hasText:"PO-UJI-5" });
     await dikecualikan.getByRole("button",{ name:"Aksi PO-UJI-5",exact:true }).click();
     await expect(page.getByRole("menuitem",{ name:"Lihat rincian",exact:true })).toBeVisible();
     await expect(page.getByRole("menuitem",{ name:"Tidak bisa diambil",exact:true })).toHaveCount(0);
     await page.keyboard.press("Escape");
-    await expect(tabel.getByText("PO-UJI-8",{ exact:true })).toHaveCount(0);
-    await expect(tabel.getByText("PO-UJI-9",{ exact:true })).toHaveCount(0);
-    await bukti(page,page,info,"ambil-po-aktif");
   } finally {
     await page.context().close();
   }

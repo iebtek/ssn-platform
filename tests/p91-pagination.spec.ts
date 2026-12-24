@@ -28,7 +28,7 @@ function dataUji(tes: typeof layar[number], jumlah: number) {
   }));
   switch (tes.rpc) {
     case "hrd_daftar_ambil": return { hari_ini: hari, akun_id: "p91-akun", koreksi: true, lapor: true, konfirmasi: true, daftar: baris.map((r) => ({
-      ...r, tanggal: hari, status: "Menunggu", supplier: "Supplier uji", antar_ke: "Outlet uji", tujuan: "01",
+      ...r, jenis: "Supplier", tanggal: hari, status: "Menunggu", supplier: "Supplier uji", antar_ke: "Outlet uji", tujuan: "01",
       barang: [{ nama: "Barang uji", jumlah: 2, satuan: "kg" }], boleh_lapor: true, boleh_koreksi: true, riwayat: [],
     })) };
     case "hrd_atur_rute": return { rutin: [], lokasi: [], pengecualian: baris.map((_, i) => ({

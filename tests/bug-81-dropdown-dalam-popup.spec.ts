@@ -125,7 +125,7 @@ for (const laptop of [false, true]) {
         await rpc(page, "hrd_daftar_ambil", {
           hari_ini: tanggal, akun_id: "bug81-akun", koreksi: true, lapor: true, konfirmasi: true,
           daftar: [{ id: "00000000-0000-4000-8000-000000000081", nomor, tanggal, supplier: "Pemasok Uji", barang: [],
-            tujuan: "ck", antar_ke: "Central Kitchen", status: "Terambil", status_sistem: "Terambil",
+            jenis: "Supplier", tujuan: "ck", antar_ke: "Central Kitchen", status: "Terambil", status_sistem: "Terambil",
             boleh_lapor: false, boleh_koreksi: true, hasil: "Sudah diambil", riwayat: [] }],
         });
         await page.goto("/head-office/pengantaran-barang/");
