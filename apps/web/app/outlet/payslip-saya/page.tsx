@@ -32,7 +32,7 @@ function DaftarPayslip() {
   const daftar = hasil.data ?? [];
   const terpilih = daftar.find((s) => s.bulan === bulan || (!bulan && s.bulan.slice(0, 7) === bulanAwal)) ?? daftar[0];
 
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+  return <section data-merek="seblak" className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
     <TabelCK judul={judul} kolom={["Periode", "Status"]} aksi toolbar={null} page={page} setPage={setPage}
       memuat={hasil.menyegarkan} pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}

@@ -129,7 +129,7 @@
 .invoice-remove:hover { background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
 
 /* Warna Snara (Central Kitchen dan Crew lokasi "00"); acuan docs/modul/ui/referensi-warna-snara/snara.css. */
-[data-merek="snara"][data-merek] {
+:root:has([data-merek="snara"]) {
   --primary: #FD5720;
   --primary-foreground: #FFFFFF;
   --action-primary: #B93C0B;
@@ -141,17 +141,40 @@
   --sidebar-accent-foreground: #B93C0B;
   --chart-1: #FD5720;
 }
-.dark[data-merek="snara"][data-merek],
-.dark [data-merek="snara"][data-merek] {
+.dark:root:has([data-merek="snara"]) {
   --action-primary: color-mix(in srgb, #FD5720 55%, white);
   --sidebar-accent: #2E180D;
   --sidebar-accent-foreground: #FF9A6B;
 }
-[data-merek="snara"] [class~="bg-primary"] {
+:root:has([data-merek="snara"]) [class~="bg-primary"]:not([data-merek="seblak"] *) {
   font-weight: 600;
 }
 @media (max-width: 639px) {
-  [data-merek="snara"] [class~="max-sm:bg-primary"] {
+  :root:has([data-merek="snara"]) [class~="max-sm:bg-primary"] {
     font-weight: 600;
   }
+}
+/* Crew outlet sebelum lokasinya terbaca: netral, supaya tidak berkilat merah lalu oranye. */
+:root:has([data-merek="menunggu"]) {
+  --primary: var(--muted-foreground);
+  --primary-foreground: var(--background);
+  --action-primary: var(--foreground);
+  --ring: var(--muted-foreground);
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  --sidebar-accent: var(--muted);
+  --sidebar-accent-foreground: var(--foreground);
+  --chart-1: var(--primary);
+}
+/* SPK dan payslip tetap merah walau dibuka Crew Central Kitchen. */
+[data-merek="seblak"] {
+  --primary: #C8102E;
+  --primary-foreground: #FFFFFF;
+  --action-primary: var(--primary);
+  --ring: var(--primary);
+}
+:where(.dark) [data-merek="seblak"] {
+  --primary: #E01010;
+  --action-primary: color-mix(in srgb, var(--primary) 55%, white);
 }

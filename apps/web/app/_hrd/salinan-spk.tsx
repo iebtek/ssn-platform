@@ -36,7 +36,7 @@ export function LembarSalinanSPK({ spk }: { spk: SPKTersimpan }) {
 
 export function SalinanSPK({ spk }: { spk: SPKTersimpan }) {
   const [buka, aturBuka] = useState(false);
-  return <section className="grid gap-3">
+  return <section data-merek="seblak" className="grid gap-3">
     <h2 className="font-semibold">Salinan SPK</h2>
     <p className="text-sm text-muted-foreground">Versi {spk.versi ?? 1} · Ditandatangani {waktu(spk.ditandatangani)} WIB</p>
     {buka && <PratinjauSalinanSPK spk={spk} />}
