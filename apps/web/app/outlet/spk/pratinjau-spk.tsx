@@ -109,6 +109,6 @@ export function PratinjauSPK() {
       : hasil.menyegarkan || salinan.menyegarkan ? <GarisMemuat />
       : spk ? <FormSPK key={spk.versi_id} spk={spk} selesai={salinan.segarkan} />
       : <p>Pratinjau SPK belum tersedia. Hubungi HRD.</p>}
-    {galatDataDiri(hasil.galat) && <Link href="/outlet/data-diri/" className="text-primary underline">Buka Data diri</Link>}
+    {galatDataDiri(hasil.galat) && <Link href="/outlet/data-diri/" className="text-action-primary underline">Buka Data diri</Link>}
   </section>;
 }

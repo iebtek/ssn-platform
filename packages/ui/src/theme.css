@@ -20,6 +20,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-action-primary: var(--action-primary);
+  --color-sakelar: var(--sakelar);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
@@ -64,6 +65,7 @@
   --popover-foreground: var(--foreground);
   --primary: #C8102E;
   --action-primary: var(--primary);
+  --sakelar: var(--primary);
   --primary-foreground: #FFFFFF;
   --secondary: var(--muted);
   --secondary-foreground: var(--foreground);
@@ -120,7 +122,9 @@
   --foreground: #FAFAFA;
   --card: #141414;
   --primary: #E01010;
-  --action-primary: color-mix(in srgb, var(--primary) 55%, white);
+  --merah-terang: #FF7B73;
+  --action-primary: var(--merah-terang);
+  --sakelar: var(--merah-terang);
   --muted: #1F1F1F;
   --muted-foreground: #A3A3A3;
   --border: #262626;
