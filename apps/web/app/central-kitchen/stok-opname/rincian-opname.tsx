@@ -89,7 +89,7 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   const indentasi = <CornerDownRight aria-hidden className="inline size-3.5 shrink-0 text-muted-foreground" />;
 
   const tabel = <div className="opname-tabel" data-slot={cetak ? undefined : "table-container"}>
-    <table role="table" tabIndex={edit || cetak ? undefined : 0} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" aria-label={edit ? "Rincian Barang" : kolom.join(", ")}>
+    <table role="table" tabIndex={!edit && !cetak && hp ? 0 : undefined} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" aria-label={edit ? "Rincian Barang" : kolom.join(", ")}>
       <thead><tr role="row">{kolom.map((judul, i) => <th key={judul} scope="col" data-angka={i > 0 && i < kolom.length - (edit ? 2 : 1) || undefined} className={i > 0 && i < kolom.length - (edit ? 2 : 1) ? angkaSel : undefined}>{judul}</th>)}</tr></thead>
       {!tampil.length && <tbody role="rowgroup"><tr role="row"><td role="cell" colSpan={kolom.length} className="text-center">Data kosong.</td></tr></tbody>}
       {tampil.map(({ id, barang: b, anggota }) => {
