@@ -199,7 +199,7 @@ function KartuDokumenTiba({ dokumen, dicentang, centang, alasan, ubahAlasan, sib
   </div>;
 }
 
-function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhubung, jamSekarang, sibuk, fokus, tutup, simpan }: {
+function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhubung, jamSekarang, sibuk, antreanSibuk, fokus, tutup, simpan }: {
   data: CheckPoint;
   awal: string;
   luar: boolean;
@@ -210,9 +210,10 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
   terhubung: boolean;
   jamSekarang: string;
   sibuk: boolean;
+  antreanSibuk: boolean;
   fokus: HTMLElement | null;
   tutup: () => void;
-  simpan: (catatan: CatatanAntrean, dariTahapLokasi: boolean) => Promise<void>;
+  simpan: (catatan: CatatanAntrean, dariTahapLokasi: boolean) => Promise<string | undefined>;
 }) {
   const opsi = luar ? opsiLuar : opsiRute;
   const [pilihan, setPilihan] = useState(awal);
@@ -260,10 +261,15 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
     if (tertahan) {
       if (!alasanLokasi.trim() || sibuk) return;
       setGalatLokal("");
-      await simpan({ ...tertahan.catatan, alasan_lokasi: alasanLokasi.trim() }, true);
+      const galatSimpan = await simpan({ ...tertahan.catatan, alasan_lokasi: alasanLokasi.trim() }, true);
+      if (galatSimpan) setGalatLokal(galatSimpan);
       return;
     }
     if (!lokasi || !isian.foto || !akun || kendala || sibuk || membacaGps) return;
+    if (antreanSibuk) {
+      setGalatLokal("Antrean perangkat sedang dikirim. Coba lagi sebentar.");
+      return;
+    }
     setGalatLokal("");
     setMembacaGps(true);
     const posisi = await bacaLokasiLogistik();
@@ -291,7 +297,8 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
       setTertahan({ catatan, judul: posisi ? "Di luar radius" : "Lokasi tidak terbaca" });
       return;
     }
-    await simpan(catatan, false);
+    const galatSimpan = await simpan(catatan, false);
+    if (galatSimpan) setGalatLokal(galatSimpan);
   }
 
   const sibukPopup = sibuk || membacaGps;
@@ -563,20 +570,16 @@ export default function LayarCheckPoint() {
       setFormTiba({ awal: belumLuar[0].id, luar: true });
     }}>Catat di luar jadwal</TombolAksi>;
 
-  async function kirimLangsung(catatan: CatatanAntrean) {
-    if (!mulaiKirim()) {
-      setGalat("Antrean perangkat sedang dikirim. Coba lagi sebentar.");
-      return;
-    }
+  async function kirimLangsung(catatan: CatatanAntrean): Promise<string | undefined> {
+    if (!mulaiKirim()) return "Antrean perangkat sedang dikirim. Coba lagi sebentar.";
     setSibuk(true); setGalat(""); setPesan("");
     try {
       // Bila kiriman terputus sebelum ada respons, salinan di perangkat masuk pemeriksaan.
       await simpanAntrean(akun,{...catatan,offline:true});
     } catch {
-      setGalat("Bukti belum bisa disimpan di perangkat. Coba lagi.");
       akhiriKirim();
       setSibuk(false);
-      return;
+      return "Bukti belum bisa disimpan di perangkat. Coba lagi.";
     }
     setFormTiba(undefined);
     try {
@@ -721,6 +724,7 @@ export default function LayarCheckPoint() {
       terhubung={terhubung}
       jamSekarang={jamSekarang}
       sibuk={sibuk}
+      antreanSibuk={antreanSibuk}
       fokus={fokus}
       tutup={() => setFormTiba(undefined)}
       simpan={(catatan) => kirimLangsung(catatan)}
