@@ -152,9 +152,21 @@
 :root:has([data-merek="snara"]) [class~="bg-primary"]:not([data-merek="seblak"] *) {
   font-weight: 600;
 }
+/* Pudar bawaan hover membuat tulisan putih di atas oranye tinggal 2,9:1, jadi hover memakai oranye tua. */
+@media (hover: hover) {
+  :root:has([data-merek="snara"]) [class~="hover:bg-primary/90"]:hover:not([data-merek="seblak"] *),
+  :root:has([data-merek="snara"]) a[class~="[a&]:hover:bg-primary/90"]:hover:not([data-merek="seblak"] *) {
+    background-color: #B93C0B;
+  }
+}
 @media (max-width: 639px) {
   :root:has([data-merek="snara"]) [class~="max-sm:bg-primary"] {
     font-weight: 600;
+  }
+  @media (hover: hover) {
+    :root:has([data-merek="snara"]) [class~="max-sm:hover:bg-primary/90"]:hover:not([data-merek="seblak"] *) {
+      background-color: #B93C0B;
+    }
   }
 }
 /* Oranye logo sebagai tulisan di latar terang hanya 3,2:1, jadi memakai action-primary. */
