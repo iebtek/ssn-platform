@@ -124,4 +124,3 @@ export function DialogTujuan({ tujuan, infoDokumen, fokus, tutup }: {
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
   </PopupLogistik>;
 }
-}

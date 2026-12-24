@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Package } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { Input } from "@ssn/ui/components/input";
@@ -16,7 +16,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { rpcLogistik } from "../checkpoint/rpc";
 import { aksiTugas, PopupTugas, StatusTugas } from "./popup";
-import { labelTujuanFilter, statusTerbuka, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
+import { labelTujuanFilter, namaTujuanTugas, statusTerbuka, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
 
 const semuaStatus = [
   "Menunggu",
@@ -75,7 +75,7 @@ export default function LayarPengantaranBarang() {
   const [status, setStatus] = useState<string[]>([]);
   const [periode, setPeriode] = useState<[string, string]>(["", ""]);
   const [terhubung, setTerhubung] = useState(true);
-  const pemicu = useRef<HTMLElement | null>(null);
+  const [fokus, setFokus] = useState<HTMLElement | null>(null);
 
   useEffect(() => {
     const ubah = () => setTerhubung(navigator.onLine);
@@ -107,7 +107,7 @@ export default function LayarPengantaranBarang() {
 
   function buka(id: string, mode: ModeTugas, asal?: HTMLElement) {
     const aktif = asal ?? document.activeElement;
-    if (aktif instanceof HTMLElement && !aktif.closest("[role=dialog]")) pemicu.current = aktif;
+    if (aktif instanceof HTMLElement && !aktif.closest("[role=dialog]")) setFokus(aktif);
     setPesan("");
     setPilih({ id, mode });
   }
@@ -246,7 +246,7 @@ export default function LayarPengantaranBarang() {
       mode={pilihanPopup.mode}
       data={data}
       pantau={pantau}
-      fokus={pemicu.current}
+      fokus={fokus}
       ubahMode={(mode) => setPilih({ id: terpilih.id, mode })}
       tutup={tutup}
       selesai={(v) => { setPesan(v); tutup(); hasil.segarkan(); }}

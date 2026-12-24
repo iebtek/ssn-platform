@@ -399,7 +399,7 @@ export default function LayarCheckPoint() {
   const mengirim = useRef(false);
   const ulangDiminta = useRef(false);
   const jadwalkanAntrean = useRef<() => void>(null);
-  const pemicu = useRef<HTMLElement | null>(null);
+  const [fokus, setFokus] = useState<HTMLElement | null>(null);
   const segarkan = useEffectEvent((milik: string) => {
     if (milik === akun) hasil.segarkan();
   });
@@ -548,7 +548,7 @@ export default function LayarCheckPoint() {
   const adaCatatanRute = data.catatan.length > 0 || antreanUntukRute.length > 0;
   const jamSekarang = jamLogistik.format(new Date(terhubung
     ? (jam ? jam + data.selisihJam : data.sekarang)
-    : (jam || Date.now())));
+    : (jam || data.sekarang)));
   const infoDokumen: Record<string, number> = {};
   const petaDokumen: Record<string, { nomor: string; supplier: string | null }> = {};
   const antreDiserahkan = new Set(antrean.flatMap((a) => (a.dokumen ?? []).filter((d) => d.diserahkan).map((d) => d.id)));
@@ -558,7 +558,7 @@ export default function LayarCheckPoint() {
   }
   const aksiLuar = !!belumLuar.length && bolehCatat &&
     <TombolAksi aksi="tambah" disabled={sibuk} onClick={(e) => {
-      pemicu.current = e.currentTarget;
+      setFokus(e.currentTarget);
       setPesan(""); setGalat("");
       setFormTiba({ awal: belumLuar[0].id, luar: true });
     }}>Catat di luar jadwal</TombolAksi>;
@@ -687,8 +687,8 @@ export default function LayarCheckPoint() {
         kelola={kelola}
         aktif={berikutnya}
         infoDokumen={infoDokumen}
-        pilih={bolehCatat ? (id, el) => { pemicu.current = el; setPesan(""); setGalat(""); setFormTiba({ awal: id, luar: false }); } : undefined}
-        lihat={(tujuan, el) => { pemicu.current = el; setDetailTujuan(tujuan); }}
+        pilih={bolehCatat ? (id, el) => { setFokus(el); setPesan(""); setGalat(""); setFormTiba({ awal: id, luar: false }); } : undefined}
+        lihat={(tujuan, el) => { setFokus(el); setDetailTujuan(tujuan); }}
         sibuk={sibuk}
       />}
       {!adaJadwal && adaCatatanRute && <DiLuarJadwalHariIni
@@ -696,7 +696,7 @@ export default function LayarCheckPoint() {
         antrean={antreanUntukRute}
         kelola={kelola}
         infoDokumen={infoDokumen}
-        lihat={(tujuan, el) => { pemicu.current = el; setDetailTujuan(tujuan); }}
+        lihat={(tujuan, el) => { setFokus(el); setDetailTujuan(tujuan); }}
         sibuk={sibuk}
       />}
       {!adaJadwal && !adaCatatanRute && <Card className="items-center gap-2 p-6 text-center">
@@ -709,7 +709,7 @@ export default function LayarCheckPoint() {
         {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
       </Card>}
     </section>
-    {detailTujuan && <DialogTujuan tujuan={detailTujuan} infoDokumen={petaDokumen} fokus={pemicu.current} tutup={() => setDetailTujuan(undefined)} />}
+    {detailTujuan && <DialogTujuan tujuan={detailTujuan} infoDokumen={petaDokumen} fokus={fokus} tutup={() => setDetailTujuan(undefined)} />}
     {formTiba && <PopupTiba
       data={data}
       awal={formTiba.awal}
@@ -721,7 +721,7 @@ export default function LayarCheckPoint() {
       terhubung={terhubung}
       jamSekarang={jamSekarang}
       sibuk={sibuk}
-      fokus={pemicu.current}
+      fokus={fokus}
       tutup={() => setFormTiba(undefined)}
       simpan={(catatan) => kirimLangsung(catatan)}
     />}
