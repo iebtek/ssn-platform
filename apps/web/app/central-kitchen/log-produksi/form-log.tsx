@@ -138,11 +138,21 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   }, [packingLangsung]);
   const tahapAktif = log?.selesai ? 2 : (!baca && pending) || semuaPacking.length > 0 ? 1 : 0;
   const tanpaPacking = subProduk || (!!log?.selesai && semuaPacking.length === 0);
-  const tahap = (["Dimasak", "Dipacking", "Selesai"] as const).map((nama, i): TahapDokumen => ({
-    ...(i === 1 && tanpaPacking ? { nama: "Tanpa packing", keadaan: "dilewati", suara: "Dipacking dilewati" }
+  const dilewati: TahapDokumen = { nama: "Tanpa packing", keadaan: "dilewati", suara: "Dipacking dilewati" };
+  const tahapJalan = (["Dimasak", "Dipacking", "Selesai"] as const).map((nama, i): TahapDokumen => ({
+    ...(i === 1 && tanpaPacking ? dilewati
       : { nama, keadaan: log?.selesai || i < tahapAktif ? "selesai" : i === tahapAktif ? "sekarang" : "belum" }),
     kini: i === tahapAktif,
   }));
+  const pernahSelesai = log?.catatanSelesai !== undefined;
+  const tahapVoid: TahapDokumen[] = [
+    { nama: "Dimasak", keadaan: "dilalui" },
+    ...(!pernahSelesai ? [] : [
+      subProduk || semuaPacking.length === 0 ? dilewati : { nama: "Dipacking", keadaan: "dilalui" } as const,
+      { nama: "Selesai", keadaan: "dilalui" } as const,
+    ]),
+    { nama: "Void", keadaan: "batal" },
+  ];
   const dataPending: Packing | undefined = pending && {
     tanggal: pending.tanggal, pic: pending.pic.trim(), dibuang: n(pending.dibuang), catatan: pending.catatan.trim(), fotoQC: pending.fotoQC,
     baris: pending.baris.map((r) => ({ id: r.id, jumlah: n(r.layak) + n(r.gagal), gagal: n(r.gagal) }))
@@ -428,7 +438,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
           <KepalaDetail judul="Log Produksi" identitas={(log?.nomor ?? nomorOtomatis) + (p ? " · " + p.nama : "")} />
           <LencanaLog status={status} />
         </div>
-        <StatusDokumen label="Tahap Log Produksi" tahap={tahap} />
+        <StatusDokumen label="Tahap Log Produksi" tahap={status === "Void" ? tahapVoid : tahapJalan} />
       </div>
       <UmpanProduksi pesan={pesan} galat={galat}
         peringatan={peringatanSimpan || (log?.alasanVoid ? "Alasan Void: " + log.alasanVoid

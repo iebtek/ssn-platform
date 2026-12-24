@@ -28,16 +28,18 @@ const warnaTeks = {
 };
 
 export function StatusDokumen({ label, tahap }: { label: string; tahap: TahapDokumen[] }) {
-  return <ol aria-label={label} className="flex items-center gap-1.5 whitespace-nowrap py-1 text-[13px] max-md:gap-1">
+  const padat = tahap.length > 3;
+  const jarak = padat ? " max-md:gap-0.5" : " max-md:gap-1";
+  return <ol aria-label={label} className={"flex items-center gap-1.5 whitespace-nowrap py-1 text-[13px]" + jarak}>
     {tahap.map(({ nama, keadaan, kini, suara }, i) => {
       const aktif = kini || keadaan === "sekarang" || keadaan === "batal";
       const Ikon = keadaan === "sekarang" || keadaan === "belum" ? null : ikon[keadaan];
       const sebelumnya = tahap[i - 1]?.keadaan;
-      const garis = !sebelumnya ? "" : "before:w-4 before:content-[''] max-md:before:w-2.5 " +
+      const garis = !sebelumnya ? "" : "before:w-4 before:content-[''] " + (padat ? "max-md:before:w-1.5 " : "max-md:before:w-2.5 ") +
         (keadaan === "dilewati" || sebelumnya === "dilewati" ? "before:border-t-2 before:border-dashed before:border-border"
           : "before:h-0.5 before:rounded-full " + (sebelumnya === "selesai" ? "before:bg-success-foreground" : "before:bg-border"));
       return <li key={nama} data-keadaan={keadaan} aria-current={aktif ? "step" : undefined}
-        className={"flex items-center gap-1.5 max-md:gap-1 " + warnaTeks[keadaan] + (aktif ? " font-bold " : " ") + garis}>
+        className={"flex items-center gap-1.5" + jarak + " " + warnaTeks[keadaan] + (aktif ? " font-bold " : " ") + garis}>
         <span aria-hidden="true" data-titik className={"flex size-5 flex-none items-center justify-center rounded-full text-[11px] font-bold " + warnaTitik[keadaan]}>
           {Ikon ? <Ikon className="size-3 stroke-[3]" /> : i + 1}
         </span>
