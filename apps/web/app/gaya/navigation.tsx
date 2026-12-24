@@ -42,9 +42,17 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@ssn/ui/components/dropdown-menu";
-import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ssn/ui/components/sidebar";
+import {
+  SidebarGroup,
+  SidebarGroupLabel,
+  SidebarMenu,
+  SidebarMenuButton,
+  SidebarMenuItem,
+  useSidebar,
+} from "@ssn/ui/components/sidebar";
 import { alamatLama, centralKitchen, menuPath, namaMenuGrup, outlet, type MenuGroup, type Workspace } from "./workspaces";
 import { useAkses } from "../masuk/sesi";
+import { IkonMenu } from "./menu-ikon";
 
 const icons = {
   Komunikasi: Megaphone,
@@ -344,37 +352,147 @@ function MenuBranch({ group, space, current, nested }: {
   );
 }
 
-export function MenuLinks({ space, current }: { space: Workspace; current: string }) {
+function BarisMenu({ space, name, current, legacy, anak }: {
+  space: Workspace; name: string; current: string; legacy?: boolean; anak?: boolean;
+}) {
   const { setOpenMobile } = useSidebar();
+  const aktif = name === current;
+  const props = {
+    onClick: () => setOpenMobile(false),
+    "aria-current": aktif ? ("page" as const) : undefined,
+  };
+  const isi = (
+    <>
+      <IkonMenu nama={name} />
+      <span>{name}</span>
+    </>
+  );
   return (
-    <nav aria-label={"Menu " + space.name}>
-      <SidebarMenu>
-        <SidebarMenuItem>
-          <SidebarMenuButton
-            className="ssn-menu-row"
-            tooltip={space.home}
-            isActive={current === space.home}
-            asChild
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        asChild
+        tooltip={name}
+        isActive={aktif}
+        className={"max-md:h-11" + (anak ? " ssn-menu-child" : "")}
+      >
+        {legacy ? (
+          <a
+            {...props}
+            href={alamatLama || undefined}
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-disabled={!alamatLama || undefined}
           >
-            <Link
-              href={menuPath(space, space.home)}
-              aria-current={current === space.home ? "page" : undefined}
-              onClick={() => setOpenMobile(false)}
+            {isi}
+            <LegacyBadge />
+          </a>
+        ) : (
+          <Link {...props} href={menuPath(space, name)}>
+            {isi}
+          </Link>
+        )}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  );
+}
+
+function Subgrup({ space, grup, current }: { space: Workspace; grup: MenuGroup; current: string }) {
+  const berisiAktif = namaMenuGrup(grup).includes(current);
+  const [buka, setBuka] = useState(berisiAktif);
+  const [currentLalu, setCurrentLalu] = useState(current);
+  if (current !== currentLalu) {
+    setCurrentLalu(current);
+    if (berisiAktif) setBuka(true);
+  }
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        type="button"
+        aria-expanded={buka}
+        data-current-group={berisiAktif}
+        className={"max-md:h-11" + (berisiAktif ? " [&>svg:first-child]:text-sidebar-accent-foreground" : "")}
+        onClick={() => setBuka(!buka)}
+      >
+        <IkonMenu nama={grup.name} />
+        <span>{grup.name}</span>
+        <ChevronRight
+          aria-hidden="true"
+          className={"ml-auto transition-transform motion-reduce:transition-none " + (buka ? "rotate-90" : "")}
+        />
+      </SidebarMenuButton>
+      {buka && (
+        <ul className="ml-3.5 flex flex-col gap-1 border-l border-sidebar-border py-1 pl-2.5">
+          {grup.children?.map((name) => (
+            <BarisMenu key={name} space={space} name={name} current={current} anak />
+          ))}
+        </ul>
+      )}
+    </SidebarMenuItem>
+  );
+}
+
+export function MenuLinks({ space, current }: { space: Workspace; current: string }) {
+  const { state, isMobile, setOpenMobile } = useSidebar();
+  if (state === "collapsed" && !isMobile)
+    return (
+      <SidebarGroup className="px-1">
+      <nav aria-label={"Menu " + space.name}>
+        <SidebarMenu>
+          <SidebarMenuItem>
+            <SidebarMenuButton
+              className="ssn-menu-row"
+              tooltip={space.home}
+              isActive={current === space.home}
+              asChild
             >
-              <LayoutDashboard />
-              <span>{space.home}</span>
-            </Link>
-          </SidebarMenuButton>
-        </SidebarMenuItem>
-        {space.groups.map((group) => (
-          <MenuBranch
-            key={space.slug + group.name + (namaMenuGrup(group).includes(current) ? current : "")}
-            group={group}
-            space={space}
-            current={current}
-          />
-        ))}
-      </SidebarMenu>
+              <Link
+                href={menuPath(space, space.home)}
+                aria-current={current === space.home ? "page" : undefined}
+                onClick={() => setOpenMobile(false)}
+              >
+                <LayoutDashboard />
+                <span>{space.home}</span>
+              </Link>
+            </SidebarMenuButton>
+          </SidebarMenuItem>
+          {space.groups.map((group) => (
+            <MenuBranch
+              key={space.slug + group.name + (namaMenuGrup(group).includes(current) ? current : "")}
+              group={group}
+              space={space}
+              current={current}
+            />
+          ))}
+        </SidebarMenu>
+      </nav>
+      </SidebarGroup>
+    );
+  return (
+    <nav aria-label={"Menu " + space.name} className="flex shrink-0 flex-col gap-2">
+      <SidebarGroup>
+        <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
+        <SidebarMenu>
+          <BarisMenu space={space} name={space.home} current={current} />
+        </SidebarMenu>
+      </SidebarGroup>
+      {space.groups
+        .filter((group) => namaMenuGrup(group).length > 0)
+        .map((group) => {
+          const tunggal = !group.children && !group.subgroups;
+          return (
+            <SidebarGroup key={space.slug + group.name}>
+              {!tunggal && <SidebarGroupLabel>{group.name}</SidebarGroupLabel>}
+              <SidebarMenu aria-label={group.name}>
+                {(tunggal ? [group.name] : (group.children ?? [])).map((name) => (
+                  <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
+                ))}
+                {group.subgroups?.map((subgroup) => (
+                  <Subgrup key={subgroup.name} space={space} grup={subgroup} current={current} />
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          );
+        })}
     </nav>
   );
 }

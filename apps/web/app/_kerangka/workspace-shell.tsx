@@ -28,8 +28,6 @@ import {
 import {
   Sidebar,
   SidebarContent,
-  SidebarGroup,
-  SidebarGroupLabel,
   SidebarHeader,
   SidebarInset,
   SidebarProvider,
@@ -186,10 +184,7 @@ export function WorkspaceShell({
             <WorkspaceBrand space={space} areas={areas} />
           </SidebarHeader>
           <SidebarContent className="overflow-x-hidden">
-            <SidebarGroup className="group-data-[collapsible=icon]:px-1">
-              <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-              <MenuLinks space={space} current={screen} />
-            </SidebarGroup>
+            <MenuLinks space={space} current={screen} />
           </SidebarContent>
 
           {akses.status === "aktif" && <MenuAkun akses={akses} ruang={space.name} onError={() => setLogoutError(true)} />}
