@@ -54,6 +54,7 @@ function AlertDialogContent({
   children,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
@@ -90,6 +91,10 @@ function AlertDialogContent({
             event.preventDefault()
             pemicu.current.focus()
           }
+        }}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          daftar.tahanEscape(event)
         }}
         {...props}
       >

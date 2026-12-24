@@ -66,6 +66,8 @@ function DialogContent({
   labelTutup = "Tutup",
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onEscapeKeyDown,
+  onPointerDownOutside,
   ...props
 }: React.ComponentProps<typeof DialogPrimitive.Content> & {
   showCloseButton?: boolean
@@ -98,6 +100,14 @@ function DialogContent({
             event.preventDefault()
             pemicu.current.focus()
           }
+        }}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          daftar.tahanEscape(event)
+        }}
+        onPointerDownOutside={(event) => {
+          onPointerDownOutside?.(event)
+          daftar.tahanKlikLuar(event)
         }}
         {...props}
       >
