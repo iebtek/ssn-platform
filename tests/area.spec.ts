@@ -104,22 +104,20 @@ for (const role of roles) {
       const menu = page.getByRole("navigation", { name: "Menu Head Office" });
       await expect(menu.getByRole("link", { name: "Dashboard Head Office" })).toBeVisible();
       if (role === "Owner") {
-        await expect(menu.getByRole("button", { name: "Maintenance", exact: true }).locator("svg.lucide-wrench")).toHaveCount(1);
-        await expect(menu.getByRole("button", { name: "Logistik", exact: true }).locator("svg.lucide-route")).toHaveCount(1);
-        await expect(menu.getByRole("button", { name: "Finance", exact: true }).locator("svg.lucide-wallet")).toHaveCount(1);
+        await expect(menu.getByRole("link", { name: "Maintenance", exact: true }).locator("svg.lucide-wrench")).toHaveCount(1);
+        await expect(menu.getByRole("link", { name: "Atur rute", exact: true }).locator("svg.lucide-route")).toHaveCount(1);
+        await expect(menu.getByRole("link", { name: "Pengaturan Wallet", exact: true }).locator("svg.lucide-wallet")).toHaveCount(1);
       }
       async function bukaGrup(nama: string) {
         const grup = menu.getByRole("button", { name: nama, exact: true });
         if (await grup.getAttribute("aria-expanded") === "false") await grup.click();
       }
       if (["Owner", "Manager", "HRD"].includes(role)) {
-        await bukaGrup("HRD");
         await bukaGrup("Gaji");
         await expect(menu.getByRole("link", { name: "Komponen Gaji", exact: true }))
           .toHaveAttribute("href", "/head-office/komponen-gaji/");
       }
       if (role === "Owner" || role === "Manager") {
-        await bukaGrup("Finance");
         for (const nama of menuFinance[role]) await expect(menu.getByRole("link", { name: nama, exact: true })).toBeVisible();
         if (role === "Manager") await expect(menu.getByRole("link", { name: "Pengaturan Wallet" })).toHaveCount(0);
       }
@@ -167,13 +165,12 @@ test("Purchasing mendapat ikon Finance di Head Office", async ({ browser }, info
     if (page.viewportSize()!.width === 360)
       await page.locator("header").getByRole("button", { name: "Buka atau tutup menu" }).click();
     const menu = page.getByRole("navigation", { name: "Menu Head Office" });
-    const finance = menu.getByRole("button", { name: "Finance", exact: true });
-    await expect(finance.locator("svg.lucide-wallet")).toHaveCount(1);
-    await finance.click();
-    const supplier = page.getByRole("menuitem", { name: "Pembayaran Supplier", exact: true });
-    if (page.viewportSize()!.width === 360)
-      await expect(menu.getByRole("link", { name: "Pembayaran Supplier", exact: true })).toBeVisible();
-    else await expect(supplier).toBeVisible();
+    await expect(menu.locator("[data-sidebar=group-label]").filter({ hasText: /^Finance$/ })).toHaveCount(
+      page.viewportSize()!.width === 360 ? 1 : 0,
+    );
+    const supplier = menu.getByRole("link", { name: "Pembayaran Supplier", exact: true });
+    await expect(supplier).toBeVisible();
+    await expect(supplier.locator("svg.lucide-receipt-text")).toHaveCount(1);
   } finally {
     await context.close();
   }

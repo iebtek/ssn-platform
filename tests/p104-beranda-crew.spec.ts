@@ -110,8 +110,6 @@ for (const tema of ["light", "dark"] as const) {
         if (keadaan === "sudah") {
           const menu = page.getByRole("navigation", { name: "Menu Crew", exact: true });
           if (!(await menu.isVisible())) await page.getByRole("button", { name: "Buka atau tutup menu", exact: true }).click();
-          const absensi = menu.getByRole("button", { name: "Absensi", exact: true });
-          if (await absensi.getAttribute("aria-expanded") === "false") await absensi.click();
           await expect(menu.getByRole("link", { name: "Riwayat absen", exact: true })).toBeVisible();
           await expect(menu.getByRole("link", { name: "Jadwal", exact: true })).toBeVisible();
           await expect(menu.getByRole("link", { name: "Absen", exact: true })).toHaveCount(0);

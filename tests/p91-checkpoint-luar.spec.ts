@@ -83,7 +83,7 @@ test("hari tanpa jadwal menampilkan catatan server tanpa 0/0 dan aksi sesuai per
       await expect(baris.locator("svg.lucide-wifi-off")).toHaveCount(0);
       await expect(baris).toContainText("Dicatat 08.46 WIB");
       await expect(baris).toContainText("Perlu dicek");
-      await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toHaveCount(
+      await expect(page.getByRole("main").getByRole("link", { name: "Atur rute", exact: true })).toHaveCount(
         peran === "owner" || peran === "manager" ? 1 : 0,
       );
       await expect(page.getByRole("button", { name: "Catat di luar jadwal", exact: true })).toHaveCount(
@@ -191,7 +191,7 @@ test("campuran terjadwal dan luar jadwal tetap memakai Rute hari ini", async ({ 
   await expect(luar).toContainText("Perlu dicek");
   await expect(luar.locator("svg.lucide-check")).toHaveCount(1);
   await expect(page.getByRole("button", { name: "Catat di luar jadwal", exact: true })).toBeVisible();
-  await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
   await gambar(page, info, "luar-campuran-catat");
   await page.getByRole("tab", { name: "Pantau", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Antar ke outlet hari ini", exact: true })).toBeVisible();
@@ -205,7 +205,7 @@ test("hari kosong tanpa catatan tetap menampilkan keadaan kosong", async ({ page
   await expect(page.getByRole("heading", { name: "Tidak ada jadwal antar hari ini" })).toBeVisible();
   await expect(page.getByRole("region", { name: "Di luar jadwal hari ini" })).toHaveCount(0);
   await expect(page.getByText("0 dari 0", { exact: false })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Catat di luar jadwal", exact: true })).toBeVisible();
   await gambar(page, info, "luar-hari-kosong");
 });

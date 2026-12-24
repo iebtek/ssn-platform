@@ -58,9 +58,8 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     expect(await chooser.boundingBox()).toEqual(await icon.boundingBox());
     await inspect();
     await switchWorkspace("Central Kitchen");
-    await page.getByRole("button", { name: "Stok", exact: true }).click();
-    await expect(page.getByRole("menuitem", { name: "Inventori Stok" })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await expect(page.getByRole("navigation", { name: "Menu Central Kitchen" })
+      .getByRole("link", { name: "Inventori Stok" })).toBeVisible();
     await menu.click();
   }
   if (!mobile) {
@@ -79,13 +78,10 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   if (mobile) await switchWorkspace("Central Kitchen");
   if (mobile) await menu.click();
   await expect(page.getByAltText("Snara Food", { exact: true })).toBeVisible();
-  const stokGroup = page.getByRole("navigation", { name: "Menu Central Kitchen" })
-    .getByRole("button", { name: "Stok", exact: true });
-  await stokGroup.click();
-  await expect(stokGroup).toHaveAttribute("aria-expanded", "true");
+  const stokLabel = page.getByRole("navigation", { name: "Menu Central Kitchen" })
+    .locator("[data-sidebar=group-label]").filter({ hasText: /^Stok$/ });
+  await expect(stokLabel).toBeVisible();
   await inspect();
-  await stokGroup.click();
-  await expect(stokGroup).toHaveAttribute("aria-expanded", "false");
   const card = await chooser.boundingBox();
   const panel = (await page.locator("aside").count())
     ? await page.locator("aside").locator("..").boundingBox()
@@ -110,7 +106,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await inspect();
   await popup.getByRole("menuitem", { name: /Crew/ }).hover();
   await checkAccessibility(page);
-  await page.getByRole("menuitem", { name: "Crew Absen & data diri" }).click();
+  await page.getByRole("menuitem", { name: "Crew Aktivitas karyawan" }).click();
   await expect(page.getByRole("heading", { name: /^Halo,/ })).toBeVisible();
   await inspect();
   const missing = await searchMenu("Faktur Pembelian");
@@ -128,8 +124,10 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await switchWorkspace("Central Kitchen");
   if (!mobile) {
     const menuCK = page.getByRole("navigation", { name: "Menu Central Kitchen" });
-    await expect(menuCK.getByRole("button", { name: "Data Utama", exact: true }).locator("svg.lucide-database")).toHaveCount(1);
-    await expect(menuCK.getByRole("button", { name: "Penjualan", exact: true }).locator("svg.lucide-truck")).toHaveCount(1);
+    await expect(menuCK.locator("[data-sidebar=group-label]"))
+      .toHaveText(["Ruang kerja", "Data Utama", "Stok", "Pembelian", "Produksi", "Penjualan"]);
+    await expect(menuCK.getByRole("link", { name: "Acuan Produksi", exact: true }).locator("svg.lucide-notebook-text"))
+      .toHaveCount(1);
   }
   const dialog = await searchMenu("Inventori Stok");
   await dialog.getByRole("option", { name: "Inventori Stok" }).click();
@@ -143,14 +141,13 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await crumbs.getByRole("link", { name: "Central Kitchen" }).click();
   await expect(page.getByRole("heading", { name: "Beranda Central Kitchen" })).toBeVisible();
   if (mobile) await menu.click();
-  if ((await stokGroup.getAttribute("aria-expanded")) === "false") await stokGroup.click();
   const activeStock = page
     .getByRole("navigation", { name: "Menu Central Kitchen" })
     .getByRole("link", { name: "Inventori Stok" });
   await activeStock.click();
   if (mobile) await menu.click();
   await expect(activeStock).toHaveAttribute("aria-current", "page");
-  await expect(stokGroup).toHaveAttribute("aria-expanded", "true");
+  await expect(stokLabel).toBeVisible();
   await page.mouse.move(0, 0);
   await inspect();
   if (mobile) await page.keyboard.press("Escape");

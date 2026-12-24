@@ -17,8 +17,6 @@ async function menuProduksi(page: Page, menu: string) {
   const sidebar = tombol(page, "Buka atau tutup menu");
   if (await sidebar.getAttribute("aria-expanded") !== "true") await sidebar.click();
   const nav = page.getByRole("navigation", { name: "Menu Central Kitchen", exact: true });
-  const grup = nav.getByRole("button", { name: "Produksi", exact: true });
-  if (await grup.getAttribute("aria-expanded") !== "true") await grup.click();
   await nav.getByRole("link", { name: menu, exact: true }).click();
   if (await sidebar.getAttribute("aria-expanded") === "true") await sidebar.click();
   await expect(page.getByRole("heading", { name: menu, exact: true, level: 1 })).toBeVisible();

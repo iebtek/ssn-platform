@@ -58,11 +58,6 @@
   line-height: 1.25rem;
 }
 .ssn-menu-child { font-size: .8125rem; }
-.ssn-menu-row[aria-expanded="true"] {
-  background: var(--sidebar-open);
-  font-weight: 600;
-}
-.ssn-menu-row[data-current-group="true"] > svg:first-child { color: var(--sidebar-accent-foreground); }
 .ssn-menu-row:is(:hover, :focus-visible, [data-highlighted]) {
   background: var(--sidebar-hover);
   color: var(--sidebar-foreground);

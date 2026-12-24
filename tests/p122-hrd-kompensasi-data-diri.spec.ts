@@ -134,8 +134,6 @@ for (const tema of ["light", "dark"]) {
       await expect(pemicu).toHaveAttribute("aria-expanded", /true|false/);
       if (await pemicu.getAttribute("aria-expanded") === "false") await pemicu.click();
       const menu = page.getByRole("navigation", { name: "Menu Crew", exact: true });
-      const grup = menu.getByRole("button", { name: "Pengajuan", exact: true });
-      if (await grup.getAttribute("aria-expanded") === "false") await grup.click();
       const tautan = menu.getByRole("link", { name: "Kompensasi", exact: true });
       await expect(tautan).toBeVisible();
       await bukti(page, info, "menu-" + tema);
