@@ -1,6 +1,5 @@
 "use client";
 
-import { LabelBarangHP } from "../_bersama/kartu-barang-hp";
 import { useState } from "react";
 import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
 import { alasanHapusAcuan, formatNumber, modalPackingAcuan } from "@ssn/domain";
@@ -227,14 +226,14 @@ export default function AcuanPacking() {
         <TabelIsian judul="Komposisi" kolom={kolom}>
           {!baris.length && <TableRow><TableCell colSpan={kolom.length}>Belum ada bahan.</TableCell></TableRow>}
           {baris.map(({ bahan, baris, subtotal }) => <TableRow key={bahan.id}>
-            <TableCell className={selBeku}><LabelBarangHP>Bahan Baku</LabelBarangHP><NamaBaris nama={bahan.nama} keterangan={hargaDalamSatuan(bahan.harga, bahan.satuan, 1)} /></TableCell>
-            <TableCell angka className="min-w-20"><LabelBarangHP>Jumlah</LabelBarangHP>{edit
+            <TableCell className={selBeku}><NamaBaris nama={bahan.nama} keterangan={hargaDalamSatuan(bahan.harga, bahan.satuan, 1)} /></TableCell>
+            <TableCell angka className="min-w-20">{edit
               ? <Angka ringkas label={"Jumlah " + bahan.nama} nilai={baris.takaran} ubah={(takaran) => ubahItem({
                 baris: item.baris.map((r) => r.id === bahan.id ? { ...r, takaran } : r),
               })} />
               : <TeksSel>{formatNumber(baris.takaran)}</TeksSel>}</TableCell>
-            <TableCell><LabelBarangHP>Satuan</LabelBarangHP><TeksSel>{bahan.satuan}</TeksSel></TableCell><TableCell angka><LabelBarangHP>Subtotal</LabelBarangHP><TeksSel>{rupiah(subtotal)}</TeksSel></TableCell>
-            {edit && <TableCell className="max-sm:col-start-2 max-sm:text-right"><HapusBaris nama={bahan.nama} hapus={() => ubahItem({ baris: item.baris.filter((r) => r.id !== bahan.id) })} /></TableCell>}
+            <TableCell><TeksSel>{bahan.satuan}</TeksSel></TableCell><TableCell angka><TeksSel>{rupiah(subtotal)}</TeksSel></TableCell>
+            {edit && <TableCell><HapusBaris nama={bahan.nama} hapus={() => ubahItem({ baris: item.baris.filter((r) => r.id !== bahan.id) })} /></TableCell>}
           </TableRow>)}
         </TabelIsian>
       </Kartu>

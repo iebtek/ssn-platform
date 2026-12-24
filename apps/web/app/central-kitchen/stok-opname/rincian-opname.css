@@ -33,68 +33,23 @@
 .opname-tabel tbody tr {
   border-top: 1px solid var(--border);
 }
-.opname-keterangan, .opname-konversi, .opname-sistem-hp {
+.opname-keterangan, .opname-konversi {
   color: var(--muted-foreground);
   font-size: var(--text-xs);
 }
 .opname-keterangan {
   margin-inline-start: 0.5rem;
 }
-.opname-sistem-hp, .opname-ringkas-hp, .opname-catatan-hp {
-  display: none;
-}
 @media screen and (width < 640px) {
-  .opname-tabel {
-    border: 0;
-    background: transparent;
-  }
-  .opname-tabel :is(table, tbody) {
-    display: block;
-  }
-  .opname-tabel thead {
-    display: none;
-  }
-  .opname-kelompok {
-    margin-bottom: 0.75rem;
-    background: var(--background);
-    overflow: hidden;
-    border: 1px solid var(--border);
-    border-radius: var(--radius);
-  }
-  .opname-tabel .opname-kepala {
-    display: flex;
-    justify-content: space-between;
-    align-items: start;
-    border-top: 0;
-  }
-  .opname-keterangan, .opname-sistem-hp {
+  .opname-keterangan {
     display: block;
     margin: 0;
   }
-  .opname-tabel .opname-anak {
-    display: grid;
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) minmax(0, 0.8fr);
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.625rem 0.875rem;
+  .opname-tabel td[data-angka] {
+    white-space: nowrap;
   }
-  .opname-tabel .opname-anak.opname-anak > * {
-    min-width: 0;
-    padding: 0;
-    overflow-wrap: break-word;
-  }
-  .opname-anak th svg {
-    display: none;
-  }
-  .opname-tabel .opname-kepala td {
-    padding: 0.625rem 0.875rem;
-  }
-  .opname-tabel :is(.opname-sistem, .opname-bahan .opname-fisik, .opname-bahan .opname-selisih,
-    .opname-anak .opname-aksi, .opname-catatan, .opname-kosong, .opname-telat, .opname-total) {
-    display: none;
-  }
-  .opname-tabel :is(.opname-ringkas-hp, .opname-catatan-hp, .opname-ringkas-hp td, .opname-catatan-hp td, .opname-ringkas-hp strong) {
-    display: block;
+  .opname-tabel .opname-catatan {
+    min-width: 10rem;
   }
 }
 @media print {
@@ -104,8 +59,5 @@
 }
 
 .opname-anak th {
-  font-weight: 400;
-}
-.opname-sistem-hp {
   font-weight: 400;
 }

@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { pilihTanggal } from "./pilih-tanggal";
 import { cekJarakTabel } from "./cek-jarak-tabel";
+import { cekTabelGeser } from "./cek-tabel-geser";
 
 const states = ["Draf", "Menunggu", "Diproses", "Diterima", "Void"];
 const nama = "[C#1] Bahan untuk uji teks panjang";
@@ -127,20 +128,19 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     const satuanForm = barang.getByRole("combobox", { name: "Satuan", exact: true });
     await expect(barang.getByText("P4-UI", { exact: true })).toHaveCount(0);
     for (const kontrol of [harga, satuanForm, barang.locator('[id^="qty-"]').first()]) {
-      await expect(kontrol).toHaveCSS("height", "36px");
+      await expect(kontrol).toHaveCSS("height", hp ? "44px" : "36px");
     }
     const sel = barang.getByTestId("baris-barang").first().getByRole("cell");
-    if (hp) {
-      await expect(barang.getByTestId("baris-barang").first()).toHaveCSS("padding-left", "16px");
-      await expect(barang.getByTestId("baris-barang").first()).toHaveCSS("padding-right", "16px");
-      await expect(sel.first()).toHaveCSS("padding-left", "0px");
-    }
+    if (hp) await expect(sel.first()).toHaveCSS("padding-left", "16px");
     const kotak = await Promise.all((await sel.all()).map((cell) => cell.boundingBox()));
-    expect(kotak[0]!.width).toBeGreaterThan(Math.max(...kotak.slice(1).map((k) => k!.width)));
-    expect(await barang.locator("..").evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
-      await barang.locator("..").evaluate((el) => el.clientWidth),
-    );
-    for (let i = 1; i < kotak.length; i++) {
+    if (hp) await cekTabelGeser(barang);
+    else {
+      expect(kotak[0]!.width).toBeGreaterThan(Math.max(...kotak.slice(1).map((k) => k!.width)));
+      expect(await barang.locator("..").evaluate((el) => el.scrollWidth)).toBeLessThanOrEqual(
+        await barang.locator("..").evaluate((el) => el.clientWidth),
+      );
+    }
+    for (let i = 1; i < kotak.length - (hp ? 1 : 0); i++) {
       const lalu = kotak[i - 1]!, ini = kotak[i]!;
       expect(ini.y > lalu.y || (ini.y === lalu.y && ini.x > lalu.x)).toBe(true);
     }
@@ -219,6 +219,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
 
 test("P4 · ukuran isian dan paging detail PO", async ({ page }) => {
   const tanggal = "2026-11-27";
+  const tinggiIsian = page.viewportSize()!.width === 360 ? "44px" : "36px";
   const bahan = Array.from({ length: 11 }, (_, i) => ({
     id: "b" + i, nama: nama + " " + i, sku: "C1-" + i, status: "aktif",
   }));
@@ -261,8 +262,8 @@ test("P4 · ukuran isian dan paging detail PO", async ({ page }) => {
   await expect(namaForm).toHaveCSS("overflow-x", "hidden");
   await expect(namaForm).toHaveCSS("text-overflow", "ellipsis");
   const satuanForm = baris.first().getByRole("combobox", { name: "Satuan" });
-  await expect(satuanForm).toHaveCSS("height", "36px");
-  await expect(baris.first().getByLabel("Jumlah", { exact: true })).toHaveCSS("height", "36px");
+  await expect(satuanForm).toHaveCSS("height", tinggiIsian);
+  await expect(baris.first().getByLabel("Jumlah", { exact: true })).toHaveCSS("height", tinggiIsian);
   await baris.first().getByRole("button", { name: /^Hapus / }).press("Enter");
   await expect(paging).toHaveCount(0);
   await expect(baris).toHaveCount(10);

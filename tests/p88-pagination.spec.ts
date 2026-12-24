@@ -1179,7 +1179,11 @@ const rincianCk = [
       await viewUkur(page, "ck_kartu_stok", []);
       await viewUkur(page, "ck_riwayat_status", []);
     },
-    tabel(page: Page) { return page.getByRole("table", { name: /^Barang, Stok Sistem, Stok Fisik/ }); },
+    tabel(page: Page) {
+      return page.getByRole("table", {
+        name: page.viewportSize()!.width === 360 ? /^Barang, Stok Fisik, Stok Sistem/ : /^Barang, Stok Sistem, Stok Fisik/,
+      });
+    },
   },
 ];
 

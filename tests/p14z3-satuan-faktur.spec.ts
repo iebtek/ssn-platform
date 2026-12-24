@@ -114,7 +114,6 @@ test("P14z3 · Faktur beda satuan, isi aktual, dan cek harga per satuan", async 
     await expect(barisTelur.locator("input[aria-label=Sisa]")).toHaveValue("2");
     await expect(barisTelur.locator("input[aria-label=\"Harga Beli\"]")).toHaveValue("Rp15.800");
     await expect(barisTelur.locator("input[aria-label=\"Total (Rp)\"]")).toHaveValue("Rp158.000");
-    if (!desktop) await expect(barisTelur.getByText("Harga beli Rp15.800/kg · Total Rp158.000", { exact: true })).toBeVisible();
     await expect(page.getByLabel("Ringkasan").locator("output")).toHaveText("Rp188.000");
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     await lampirkanNotaUji(page);

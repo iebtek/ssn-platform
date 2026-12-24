@@ -457,7 +457,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
             ubah={(v) => { setProduk(v); setTimbang({}); setSebelum({}); setHasilSampingan(""); setReal(""); setTidakLayak(""); setFotoMasak([]); setGalat(""); }} /></Isian>
         </div> : <div className="grid gap-1"><span className="font-medium">Produk</span><p>{p?.nama}</p></div>}
         {p ? <>
-        <TabelProduksi kartuHP nama="Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Berat sebelum diproses", "Berat setelah diproses", "Susut"]}
+        <TabelProduksi urutHP={[0, 2, 3, 1, 4]} nama="Kebutuhan Bahan" kolom={["Bahan", "Stok tersedia", "Berat sebelum diproses", "Berat setelah diproses", "Susut"]}
           judulKolom={{
             "Berat sebelum diproses": <>Berat sebelum<br />diproses</>,
             "Berat setelah diproses": <>Berat setelah<br />diproses</>,
@@ -466,14 +466,14 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
             const menyusut = p.bahan.some((t) => t.item_id === r.id && t.menyusut);
             const berat = desimal(setelah(r.id, r.butuh));
             return { id: r.id, nilai: [
-              <div key="nama" className="w-28 truncate max-sm:w-full sm:w-36" title={r.nama}>{r.nama}{menyusut && <p className="text-xs text-muted-foreground">menyusut</p>}</div>,
+              <div key="nama" className="w-28 truncate sm:w-36" title={r.nama}>{r.nama}{menyusut && <p className="text-xs text-muted-foreground">menyusut</p>}</div>,
               jumlahSatuan(saldo[r.id], r.satuan),
-              <div key="sebelum" className="ml-auto w-24 max-sm:w-full">
+              <div key="sebelum" className="ml-auto w-24">
                 <Angka label={"Berat sebelum diproses " + r.nama}
                   nilai={sebelum[r.id] ?? formatNumber(kebutuhanStandar.find((b) => b.id === r.id)!.butuh)}
                   ubah={(v) => setSebelum({ ...sebelum, [r.id]: v })} />
               </div>,
-              menyusut ? <div key="timbang" className="ml-auto w-24 max-sm:w-full">
+              menyusut ? <div key="timbang" className="ml-auto w-24">
                 <Angka label={"Berat setelah diproses " + r.nama} nilai={setelah(r.id, r.butuh)}
                   ubah={(v) => setTimbang({ ...timbang, [r.id]: v })} />
               </div> : jumlahSatuan(r.butuh, r.satuan),
@@ -494,9 +494,9 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
             <Button variant="outline" size="sm" aria-label={"Ubah packing ke-" + (indeks + 1)}
               onClick={() => { setFormPacking(isianPacking(p!, pack.tanggal, indeks, pack)); setGalat(""); }}>Ubah</Button></div>
         </div>
-        <TabelProduksi kartuHP nama={"Packing ke-" + (indeks + 1)} kolom={kolomPacking} judulKolom={judulPacking}
+        <TabelProduksi nama={"Packing ke-" + (indeks + 1)} kolom={kolomPacking} judulKolom={judulPacking}
           angka={angkaPackingKolom} baris={pack.baris.map((r) => ({
-            id: r.id, nilai: [<div key="kemasan" className="w-44 truncate max-sm:w-full sm:w-56">{kemasan(r.id)?.nama}
+            id: r.id, nilai: [<div key="kemasan" className="w-44 truncate sm:w-56">{kemasan(r.id)?.nama}
               <p className="text-xs text-muted-foreground">{rincianIsi(r.id, r.jumlah)}</p></div>,
             r.jumlah - r.gagal, r.gagal, r.jumlah, qty((kemasan(r.id)?.isi ?? 0) * r.jumlah)],
           }))} />
@@ -515,7 +515,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
           <Isian id="pic-packing" label="PIC"><PIC id="pic-packing" nilai={pending.pic} ubah={(pic) => ubahPacking((v) => ({ ...v, pic }))} /></Isian>
         </div>
         <div className={style.packingHP}>
-        <TabelProduksi kartuHP nama={"Packing ke-" + (pending.indeks + 1)} kolom={kolomPacking} judulKolom={judulPacking}
+        <TabelProduksi nama={"Packing ke-" + (pending.indeks + 1)} kolom={kolomPacking} judulKolom={judulPacking}
           angka={angkaPackingKolom} baris={pending.baris.map((r) => {
               const nama = kemasan(r.id)?.nama;
               const ubah = (k: "layak" | "gagal", v: string) => ubahPacking((awal) => ({ ...awal,
@@ -524,8 +524,8 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
               const total = n(r.layak) + n(r.gagal);
               return { id: r.id, nilai: [
                 <div key="nama" className="min-w-0" title={nama}>{nama}<p className="text-xs text-muted-foreground">isi {qty(kemasan(r.id)?.isi ?? 0)}</p></div>,
-                <div key="layak" className="ml-auto w-20 max-sm:w-full"><Angka label={"Layak jual " + nama} nilai={r.layak} desimal={0} galat={!!lebihPacking} ubah={(v) => ubah("layak", v)} /></div>,
-                <div key="gagal" className="ml-auto w-20 max-sm:w-full"><Angka label={"Tidak layak " + nama} nilai={r.gagal} desimal={0} galat={!!lebihPacking} ubah={(v) => ubah("gagal", v)} /></div>,
+                <div key="layak" className="ml-auto w-20"><Angka label={"Layak jual " + nama} nilai={r.layak} desimal={0} galat={!!lebihPacking} ubah={(v) => ubah("layak", v)} /></div>,
+                <div key="gagal" className="ml-auto w-20"><Angka label={"Tidak layak " + nama} nilai={r.gagal} desimal={0} galat={!!lebihPacking} ubah={(v) => ubah("gagal", v)} /></div>,
                 <span key="total">{jumlahSatuan(total, total ? kemasan(r.id)?.satuan : undefined)}</span>,
                 <span key="memakai">{qty((kemasan(r.id)?.isi ?? 0) * total)}</span>,
               ] };
@@ -561,7 +561,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       </Card>}
       {bagian.map(({ judul, kolom, angka, baris }, i) => <Card key={judul} className={kartuIsian}>
         <h2 className="font-semibold">{judul}</h2>
-        <TabelProduksi kartuHP nama={judul} kolom={kolom} angka={angka} baris={baris.map((r) => ({
+        <TabelProduksi nama={judul} kolom={kolom} angka={angka} baris={baris.map((r) => ({
           ...r,
           turunan: r.turunan?.map((item) => ({
             ...item, nilai: [item.nilai[0], item.nilai[1], <span className="pl-3" key="isi">{item.nilai[2]}</span>, item.nilai[3]],

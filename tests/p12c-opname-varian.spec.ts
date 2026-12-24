@@ -88,12 +88,10 @@ test("P12c · hitung bahan campur satuan dan opname produk per varian", async ({
   }
   await expect(produk.getByText("10.200 → 9.780 g", { exact: false })).toBeVisible();
   const kecil = page.viewportSize()!.width === 360;
-  if (kecil) await produk.getByText("Catatan per varian", { exact: true }).click();
   const catatan = "Catatan " + f.varian[1].nama + " · " + f.nama;
   await produk.getByRole("textbox", { name: catatan, exact: true }).fill("Uji satu botol");
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   if (process.env.P12C_GAMBAR && info.project.name.startsWith("chromium")) {
-    if (kecil) await produk.getByText("Catatan per varian", { exact: true }).click();
     const viewport = page.viewportSize()!;
     await page.setViewportSize({ ...viewport, height: kecil ? 1650 : 1250 });
     await page.evaluate(() => {

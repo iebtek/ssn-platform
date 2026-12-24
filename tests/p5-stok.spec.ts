@@ -150,7 +150,7 @@ test("P5 · alur stok", async ({ page }) => {
   ])
     await page.getByLabel(s, { exact: true }).fill(v);
   const tabelOpname = page.getByRole("table", { name: "Rincian Barang", exact: true });
-  const fisikOpname = tabelOpname.locator(".opname-fisik, .opname-ringkas-hp span:nth-child(2) strong").filter({ visible: true });
+  const fisikOpname = tabelOpname.locator(".opname-fisik").filter({ visible: true });
   await expect(fisikOpname).toHaveText(/^(?:= )?27,003 kg$/);
   await page
     .getByLabel("Catatan", { exact: true })
