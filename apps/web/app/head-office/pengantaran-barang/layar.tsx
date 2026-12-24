@@ -72,6 +72,8 @@ export default function LayarPengantaranBarang() {
   const [page, setPage] = useState(1);
   const [cari, setCari] = useState("");
   const [tujuan, setTujuan] = useState<string[]>([]);
+  const [jenis, setJenis] = useState<string[]>([]);
+  const [asal, setAsal] = useState<string[]>([]);
   const [status, setStatus] = useState<string[]>([]);
   const [periode, setPeriode] = useState<[string, string]>(["", ""]);
   const [terhubung, setTerhubung] = useState(true);
@@ -116,8 +118,12 @@ export default function LayarPengantaranBarang() {
     (t.status === "Menunggu" || t.status === "Tertunda") && (!hariIni || (!!t.tanggal && t.tanggal <= hariIni)));
   const dibawa = daftar.filter((t) => t.status === "Dalam perjalanan");
 
+  const lolos = (t: TugasAmbil) =>
+    (!jenis.length || jenis.includes(t.jenis)) &&
+    (!asal.length || asal.includes(t.supplier ?? "—")) &&
+    (!tujuan.length || tujuan.includes(labelTujuanFilter(t)));
   const cakupan = daftar.filter((t) =>
-    (!tujuan.length || tujuan.includes(labelTujuanFilter(t))) &&
+    lolos(t) &&
     (!periode[0] || (!!t.tanggal && t.tanggal >= periode[0])) &&
     (!periode[1] || (!!t.tanggal && t.tanggal <= periode[1])));
   const terambilLama = cakupan.filter((t) => t.status === "Terambil").length;
@@ -127,13 +133,15 @@ export default function LayarPengantaranBarang() {
     ...(perluDicek ? [perluDicek + " tugas perlu dicek"] : []),
   ];
 
-  const rows = (pantau ? cakupan : daftar.filter((t) => (statusTerbuka as readonly string[]).includes(t.status)))
+  const tugasTerbuka = daftar.filter((t) => (statusTerbuka as readonly string[]).includes(t.status));
+  const rows = (pantau ? cakupan : tugasTerbuka.filter(lolos))
     .filter((t) =>
       (t.nomor + " " + (t.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
-      (!pantau || !status.length || statusBaris(t).some((s) => status.includes(s))))
+      (!status.length || statusBaris(t).some((s) => status.includes(s))))
     .sort((a, b) => peringkat(a, hariIni) - peringkat(b, hariIni) || (b.tanggal ?? "").localeCompare(a.tanggal ?? ""));
 
-  const adaFilter = !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]);
+  const adaFilter = !!(cari.trim() || jenis.length || asal.length || tujuan.length || status.length || periode[0] || periode[1]);
+  const opsiStatus = pantau ? semuaStatus : semuaStatus.filter((v) => (statusTerbuka as readonly string[]).includes(v));
 
   return <section data-pagination-dalam-viewport className={formHalaman + " min-w-0"}>
     <header>
@@ -142,7 +150,7 @@ export default function LayarPengantaranBarang() {
         {hariIni ? judulTanggalWib.format(new Date(hariIni + "T00:00:00+07:00")) : "Pengambilan dan penyerahan barang"}
       </p>
     </header>
-    <Tabs value={tab} onValueChange={(v) => { setTab(v); setPage(1); setCari(""); setPesan(""); }}>
+    <Tabs value={tab} onValueChange={(v) => { setTab(v); setPage(1); setCari(""); setStatus([]); setPesan(""); }}>
       <TabsList variant="line" aria-label="Pengantaran barang">
         <TabsTrigger value="catat">Catat</TabsTrigger>
         <TabsTrigger value="pantau">Pantau</TabsTrigger>
@@ -198,7 +206,7 @@ export default function LayarPengantaranBarang() {
       kosong={{
         judul: pantau ? "Belum ada riwayat pengantaran" : "Tidak ada tugas pengantaran",
         catatan: "Jadwal pengambilan barang dari Supplier akan muncul di sini.",
-        reset: adaFilter && (() => { setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1); }),
+        reset: adaFilter && (() => { setCari(""); setJenis([]); setAsal([]); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1); }),
       }}
       cari={<Input
         type="search"
@@ -207,11 +215,15 @@ export default function LayarPengantaranBarang() {
         value={cari}
         onChange={(e) => { setCari(e.target.value); setPage(1); }}
       />}
-      toolbar={!pantau ? null : <>
-        <RentangTanggal labelFilter="Periode" nilai={periode} ubah={(mulai, sampai) => { setPeriode([mulai, sampai]); setPage(1); }} />
+      toolbar={<>
+        {pantau && <RentangTanggal labelFilter="Periode" nilai={periode} ubah={(mulai, sampai) => { setPeriode([mulai, sampai]); setPage(1); }} />}
+        <ProductFilter label="Jenis" values={[...new Set(daftar.map((t) => t.jenis))].sort()} selected={jenis}
+          onChange={(v) => { setJenis(v); setPage(1); }} />
+        <ProductFilter label="Ambil di" values={[...new Set(daftar.map((t) => t.supplier ?? "—"))].sort()} selected={asal}
+          onChange={(v) => { setAsal(v); setPage(1); }} />
         <ProductFilter label="Tujuan" values={[...new Set(daftar.map(labelTujuanFilter))]} selected={tujuan}
           onChange={(v) => { setTujuan(v); setPage(1); }} />
-        <ProductFilter label="Status" values={semuaStatus} selected={status} statusBaris={daftar.flatMap(statusBaris)}
+        <ProductFilter label="Status" values={opsiStatus} selected={status} statusBaris={(pantau ? daftar : tugasTerbuka).flatMap(statusBaris)}
           onChange={(v) => { setStatus(v); setPage(1); }} />
       </>}
       rows={rows.map((tugas) => ({
@@ -228,7 +240,9 @@ export default function LayarPengantaranBarang() {
           nama={tugas.nomor}
           jumlahMaks={3}
           tindakan={[
-            ...(data ? aksiTugas(tugas, data, pantau).map((a) => ({
+            ...(data ? aksiTugas(tugas, data, pantau)
+              .filter((a) => !a.mode || !["ambil", "gagal", "serah"].includes(a.mode))
+              .map((a) => ({
               nama: a.nama,
               ikon: a.ikon,
               disabled: a.disabled,
