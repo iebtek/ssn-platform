@@ -569,6 +569,12 @@ for (const tema of ["terang", "gelap"]) {
     await input("Layak jual " + pouch).fill("5");
     await expect(aksi("Simpan packing")).toBeDisabled();
     await expect(page.getByRole("alert").filter({ hasText: "Melebihi hasil masak" })).toContainText("Hasil masak 1.200 g, kemasan memakai 1.250 g (kelebihan 50 g).");
+    for (const galat of [page.getByRole("alert").filter({ hasText: "Melebihi hasil masak" }), input("Layak jual " + pouch)]) {
+      const kotak = (await galat.boundingBox())!;
+      expect(kotak.x).toBeGreaterThanOrEqual(0);
+      expect(kotak.x + kotak.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+    await expect(input("Layak jual " + pouch)).toHaveAttribute("aria-invalid", "true");
     await tangkap("log-packing-2");
     await input("Layak jual " + pouch).fill("4");
     await input("Terbuang sebelum dikemas").fill("50");
