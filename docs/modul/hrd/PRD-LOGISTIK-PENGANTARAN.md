@@ -38,11 +38,11 @@
 |---|---|---|---|---|
 | Mencatat Sudah diambil dan Tidak bisa diambil | ✓ | ✓ `[Owner]` | ✓ `[Owner]` | ✓ `[Owner]` |
 | Mencatat Sudah diserahkan | ✓ | ✓ `[Owner]` | ✓ `[Owner]` | ✓ `[Owner]` |
-| Mengonfirmasi Tidak bisa diambil | – | ✓, kecuali laporannya sendiri `[usulan]` | ✓ `[usulan]` | ✓ `[usulan]` |
+| Mengonfirmasi Tidak bisa diambil | – | ✓, kecuali laporannya sendiri `[Owner]` | ✓, kecuali laporannya sendiri `[Owner]` | ✓, kecuali laporannya sendiri `[Owner]` |
 | Koreksi status | – | – | ✓ `[kode]` | ✓ `[kode]` |
 
 - Nama dan peran yang tercatat selalu **orang yang benar-benar mencatat**, tidak ditulis sebagai Logistik `[Owner]`.
-- Purchasing hanya mendapat submenu Pengantaran barang, bukan Checkpoint, Laporan CheckPoint, atau Atur rute `[usulan]`.
+- Purchasing hanya mendapat submenu Pengantaran barang, bukan Checkpoint, Laporan CheckPoint, atau Atur rute `[usulan]`. Di Pengantaran barang semua akun Purchasing boleh melihat daftar dan foto bukti serta mencatat tugas lintas pembuat; rincian PO/Faktur dan jadwal ulang tetap terbatas pada `dibuat_oleh` sendiri `[Owner]`.
 - Hak mencatat **Catat tiba** di Checkpoint tidak berubah. Owner, Manager, dan Purchasing yang menyerahkan barang mencatatnya di Pengantaran barang dengan foto `[usulan]`.
 - Status pengantaran juga tampil di Purchase Order dan Kirim Mutasi `[usulan]`.
 - Tautan lama ke daftar ambil barang di Checkpoint diarahkan ke Pengantaran barang `[usulan]`.
@@ -138,7 +138,7 @@ Tidak berlaku.
 | Logistik lupa mencatat penyerahan | Tugas Dalam perjalanan tetap dihitung di kartu, ada di tabel, dan tampil di popup Catat tiba |
 | Semua mutasi masuk, padahal sering dibawa sendiri, sehingga daftar penuh | Tertutup otomatis saat Terima Mutasi disimpan |
 | Centang offline terkirim setelah dokumennya dibatalkan | Server menolak dokumen itu saja; catatan tiba tetap tersimpan |
-| Purchasing melaporkan gagal lalu menyetujui laporannya sendiri | Laporan Purchasing dikonfirmasi Manager atau Owner |
+| Pelapor melaporkan gagal lalu menyetujui laporannya sendiri | Hanya akun pelapor sendiri yang dilarang mengonfirmasi; akun Purchasing lain, Manager, atau Owner boleh mengonfirmasi |
 | Satu foto tidak memperlihatkan semua barang | Keterangan bisa ditambah; jumlah tetap dihitung penerima |
 
 ## 6. Layar untuk mockup
@@ -167,6 +167,7 @@ HP dan laptop, terang dan gelap, memakai komponen yang ada.
 | Koreksi mockup 24 Des | Mengganti 156 A: kartu Pengantaran barang cukup ringkasan, tanpa daftar. Kolom Barang dihapus dari tabel. Daftar dokumen dan barang di popup Catat tiba tetap terbaca saat isinya banyak. Kartu dokumennya tetap putih dengan garis tepi (latar abu dicoba lalu dibatalkan Owner) |
 | Persetujuan 24 Des | Mockup Checkpoint Logistik dan Pengantaran barang (tab Catat dan Pantau, termasuk kartu ringkasan Pantau) disetujui Owner. Belum izin development |
 | LOCK P139, 24 Des | Development tahap 2 (halaman dipisah, dua bukti barang Supplier) diizinkan sampai Staging, setelah P137. Mutasi tetap menunggu O1 |
+| Jawaban 4 pertanyaan P139, 24 Des | (1) **Opsi A**: di Pengantaran barang semua akun Purchasing boleh melihat daftar dan foto bukti serta mencatat tugas lintas pembuat; rincian PO/Faktur dan jadwal ulang tetap terbatas pada `dibuat_oleh` sendiri. (2) **Opsi B**: hanya akun pelapor sendiri yang tidak boleh mengonfirmasi laporan "Tidak bisa diambil"; akun Purchasing lain, Manager, dan Owner boleh. (3) **Opsi A**: tampilkan tanda "Tanpa bukti serah" pada Koreksi ke Diserahkan tanpa bukti serah. (4) **Opsi A**: semua tugas, termasuk Faktur lama, boleh mengirim `alasan_lokasi` saat GPS tidak terbaca dan ditandai Perlu dicek |
 
 ## 8. Pertanyaan terbuka
 

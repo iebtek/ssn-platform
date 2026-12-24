@@ -43,9 +43,14 @@ Kode mockup hanya acuan tampilan: `docs/modul/hrd/referensi-pengantaran/kode-moc
 4. **Bukti kedua, Sudah diserahkan:**
    - Tujuan outlet: popup Catat tiba menampilkan semua dokumen Dalam perjalanan ke outlet itu. Yang dicentang jadi Diserahkan dengan foto tiba yang sama, tanpa menyimpan foto dua kali. Yang tidak dicentang wajib beralasan dan tetap Dalam perjalanan.
    - Tujuan Central Kitchen atau alamat lain, dan dokumen yang tertinggal: dicatat di Pengantaran barang dengan foto dan lokasi.
-5. **Hak sesuai tabel PRD 2.1.** Pencatat selalu akun yang sebenarnya beserta perannya. Purchasing tidak boleh mengonfirmasi laporan "Tidak bisa diambil" buatannya sendiri. Purchasing tidak mendapat Checkpoint, Laporan CheckPoint, atau Atur rute.
+5. **Hak sesuai tabel PRD 2.1.** Pencatat selalu akun yang sebenarnya beserta perannya. Hanya akun **pelapor sendiri** yang tidak boleh mengonfirmasi laporan "Tidak bisa diambil"; akun Purchasing lain, Manager, dan Owner boleh. Di Pengantaran barang, semua akun Purchasing boleh melihat daftar, foto bukti, dan mencatat tugas lintas pembuat; rincian PO/Faktur dan jadwal ulang tetap terbatas pada `dibuat_oleh` sendiri. Purchasing tidak mendapat Checkpoint, Laporan CheckPoint, atau Atur rute.
 6. **Tugas lama** yang sudah Terambil tetap selesai dan tidak diminta bukti kedua. Tugas yang belum diambil saat migrasi memakai dua bukti. Data lama tidak ditulis ulang.
 7. **Pemakai status lama** ikut disesuaikan: kartu pengambilan di Purchase Order dan Faktur Pembelian, jadwal ulang, aturan 72 jam, dan Koreksi. Koreksi tetap wajib beralasan dan masuk riwayat.
+   - **Keputusan Owner 24 Des 2026:**
+     1. **(1 A)** Semua akun Purchasing boleh melihat daftar dan foto bukti serta mencatat tugas lintas pembuat di Pengantaran barang; rincian PO/Faktur dan jadwal ulang tetap terbatas pada `dibuat_oleh` sendiri.
+     2. **(2 B)** Hanya akun pelapor sendiri yang tidak boleh mengonfirmasi laporan "Tidak bisa diambil"; akun Purchasing lain, Manager, dan Owner boleh.
+     3. **(3 A)** Tampilkan tanda "Tanpa bukti serah" pada Koreksi ke Diserahkan tanpa bukti serah.
+     4. **(4 A)** Semua tugas, termasuk Faktur lama, boleh mengirim `alasan_lokasi` saat GPS tidak terbaca dan ditandai Perlu dicek.
 8. **Offline:** centang dokumen ikut tersimpan di antrean Checkpoint dan terkirim bersama catatan tibanya. Bila satu dokumen sudah dibatalkan, hanya dokumen itu yang ditolak dengan pesan; catatan tiba tetap tersimpan. Antrean dari versi lama tetap bisa terkirim. Menutup popup tidak menghilangkan isian diam-diam.
 9. **Hub** (`docs/panduan/design-system/index.html`): kartu ringkasan dan status baru dicatat.
 
