@@ -221,7 +221,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
     expect(ukuran.selisihTengah).toBeLessThanOrEqual(1);
     expect(ukuran.warnaIkon).toBe(ukuran.warna);
     await expect(page.getByText(/Jadwal berikutnya: .*2 outlet/)).toBeVisible();
-    await expect(page.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
     await expect(page.getByText("0 dari 0", { exact: false })).toHaveCount(0);
     await gambar(page, info, "checkpoint-tanpa-jadwal");
     const antar = page.getByRole("region", { name: "Antar ke outlet", exact: true });

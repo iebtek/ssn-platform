@@ -270,7 +270,7 @@ for (const keadaan of ["pindah layar", "ganti akun"]) {
       await Promise.all([page.waitForRequest(catat), online(page, true)]);
 
       if (keadaan === "pindah layar") {
-        await page.getByRole("link", { name: "Atur rute", exact: true }).click();
+        await page.getByRole("main").getByRole("link", { name: "Atur rute", exact: true }).click();
         await expect(page.getByRole("heading", { name: "Atur rute" })).toBeVisible();
       } else {
         const akunBaru = await storagePeran("manager");
