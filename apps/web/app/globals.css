@@ -127,3 +127,31 @@
   border-color: currentColor;
 }
 .invoice-remove:hover { background: color-mix(in srgb, var(--primary) 8%, var(--card)); }
+
+/* Warna Snara (Central Kitchen dan Crew lokasi "00"); acuan docs/modul/ui/referensi-warna-snara/snara.css. */
+[data-merek="snara"][data-merek] {
+  --primary: #FD5720;
+  --primary-foreground: #FFFFFF;
+  --action-primary: #B93C0B;
+  --ring: #FD5720;
+  --sidebar-primary: var(--primary);
+  --sidebar-primary-foreground: var(--primary-foreground);
+  --sidebar-ring: var(--ring);
+  --sidebar-accent: #FFEDE5;
+  --sidebar-accent-foreground: #B93C0B;
+  --chart-1: #FD5720;
+}
+.dark[data-merek="snara"][data-merek],
+.dark [data-merek="snara"][data-merek] {
+  --action-primary: color-mix(in srgb, #FD5720 55%, white);
+  --sidebar-accent: #2E180D;
+  --sidebar-accent-foreground: #FF9A6B;
+}
+[data-merek="snara"] [class~="bg-primary"] {
+  font-weight: 600;
+}
+@media (max-width: 639px) {
+  [data-merek="snara"] [class~="max-sm:bg-primary"] {
+    font-weight: 600;
+  }
+}
