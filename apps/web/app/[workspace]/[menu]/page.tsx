@@ -1,4 +1,4 @@
-import AlihkanCheckpoint from "../../head-office/ambil-barang/page";
+import AlihkanCheckpoint from "../../head-office/checkpoint/alihkan";
 import { SegeraHadir } from "../../central-kitchen/_bersama/segera-hadir";
 import { FolderOpen } from "lucide-react";
 import { notFound } from "next/navigation";
