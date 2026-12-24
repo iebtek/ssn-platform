@@ -614,7 +614,7 @@ export default function IsianPembelian({
                                   aria-label={"Hapus " + nama}
                                   onClick={() => setRows((lama) => lama.filter((r) => r.bahan !== b.bahan))}
                                 >
-                                  <Trash2 className="size-4 text-action-primary" />
+                                  <Trash2 className="size-4 text-action-bahaya" />
                                 </Button>}
                               </TableCell>
                             )}

@@ -336,7 +336,7 @@ export default function AcuanProduksi() {
           <Textarea id="acuan-alasan" rows={4} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
         </Field>
         {detail?.versi.perluTinjau && <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={tinjau} onChange={(e) => setTinjau(e.target.checked)} />
+          <input type="checkbox" className="accent-primary" checked={tinjau} onChange={(e) => setTinjau(e.target.checked)} />
           Saya sudah meninjau hasil import.
         </label>}
         <DialogFooter>

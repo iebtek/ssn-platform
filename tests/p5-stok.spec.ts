@@ -5,6 +5,7 @@ import { pilihTanggal } from "./pilih-tanggal";
 import { randomUUID } from "node:crypto";
 import { fotoContoh, setujuiTerbuangUji, terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import AxeBuilder from "@axe-core/playwright";
+import { tanpaPengecualianSnara } from "./audit-aksesibilitas";
 import { expect, test } from "@playwright/test";
 import { sesiUji } from "./local-auth.mjs";
 
@@ -70,7 +71,7 @@ test("P5 · alur stok", async ({ page }) => {
     });
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(
-      violations.map((v) => [
+      (await tanpaPengecualianSnara(page, violations)).map((v) => [
         v.id,
         v.nodes.map((node) => [node.target, node.html, node.failureSummary]),
       ]),

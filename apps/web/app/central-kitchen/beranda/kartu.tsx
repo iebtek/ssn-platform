@@ -61,7 +61,7 @@ export function Kaki({ tautan, jumlah, bergulir }: { tautan: Tautan[]; jumlah?: 
       {tautan.map(([label, href]) => {
         const jalurPenuh = href.startsWith("/");
         return <Link key={href} href={jalurPenuh ? href : "/central-kitchen/" + href + "/"}
-          className={"text-sm font-medium hover:underline " + (jalurPenuh ? "text-action-primary" : teksMerah)}>
+          className="text-sm font-medium text-action-primary hover:underline">
           {label} <span aria-hidden={jalurPenuh || undefined}>→</span>
         </Link>;
       })}

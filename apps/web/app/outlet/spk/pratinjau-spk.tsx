@@ -98,7 +98,7 @@ export function PratinjauSPK() {
   const hasil = useMuatDaftar(pratinjau);
   const salinan = useMuatDaftar(bacaSPK);
   const spk = hasil.data;
-  return <section className={formHalaman}>
+  return <section data-merek="seblak" className={formHalaman}>
     <Link href="/outlet/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden />Kembali ke Beranda</Link>
     <header>
       <h1 className={judulHalaman}>Surat Perjanjian Kerja</h1>

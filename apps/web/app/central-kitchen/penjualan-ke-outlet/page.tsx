@@ -91,7 +91,7 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
                 const stok = p.masuk;
                 const nominal = p.harga;
                 return <TableRow key={p.id}>
-                  <TableCell><CentangHP><input type="checkbox" aria-label={p.nama} checked={pilihan.includes(p.id)}
+                  <TableCell><CentangHP><input type="checkbox" className="accent-primary" aria-label={p.nama} checked={pilihan.includes(p.id)}
                     onChange={(e) => pilih(e.target.checked ? [...pilihan, p.id] : pilihan.filter((id) => id !== p.id))} /></CentangHP></TableCell>
                   <TableCell>
                     <span aria-hidden="true"><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel></span>
@@ -168,7 +168,7 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katal
                   <Angka id={"harga-" + p.id} desimal={3} placeholder="Belum ada harga" value={r.harga} ubah={(harga) => ubah(p.id, { harga, hargaDiubah: harga !== r.hargaAwal })} />
                 </div> : r.harga ? formatRupiah(angka(r.harga) ?? 0) : "—"}</TableCell>
                 <TableCell angka><TeksSel>{formatRupiah(subtotal(r))}</TeksSel></TableCell>
-                {edit && <TableCell><Button variant="ghost" size="icon" aria-label={"Hapus " + p.nama} onClick={() => hapus(p.id)}><Trash2 className="text-action-primary" /></Button></TableCell>}
+                {edit && <TableCell><Button variant="ghost" size="icon" aria-label={"Hapus " + p.nama} onClick={() => hapus(p.id)}><Trash2 className="text-action-bahaya" /></Button></TableCell>}
               </TableRow>;
             })}
             {!baris.length && <TableRow><TableCell colSpan={kolom.length} className="h-24 text-center">{edit ? "Belum ada barang. Pilih lewat Atur Barang." : "Tidak ada barang yang cocok."}</TableCell></TableRow>}

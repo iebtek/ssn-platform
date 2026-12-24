@@ -39,7 +39,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
   const nominal = orang.nominalTercatat ?? c;
   const rincianTf1 = orang.rincianTf1Beku?.tf1 === nominal?.tf1 ? orang.rincianTf1Beku ?? c : c;
   const rincianTf1Berubah = orang.tf1Dibekukan && nominal?.tf1 !== rincianTf1?.tf1;
-  return <Card role="region" aria-label="Format gaji" className="min-w-0">
+  return <Card role="region" aria-label="Format gaji" data-merek="seblak" className="min-w-0">
     <CardHeader>
       <CardTitle>
         {terbit ? <span className="block text-primary">SLIP GAJI KARYAWAN</span> :
