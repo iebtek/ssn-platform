@@ -54,8 +54,10 @@ select throws_ok($$select pg_temp.lapor_ambil(2,'Tidak bisa diambil','{"lintang"
   'Pilih alasan pengambilan gagal.','Laporan gagal perlu alasan');
 select is(pg_temp.lapor_ambil(1,'Tidak bisa diambil','{"lintang":1,"bujur":2,"alasan":"Supplier tutup","konfirmasi_tanggal":true}'),
   'Menunggu konfirmasi','Kegagalan dapat dilaporkan dengan GPS saja di luar hari ambil');
-select is(pg_temp.lapor_ambil(4,'Tidak bisa diambil',jsonb_build_object('alasan','Barang belum siap','foto_id',pg_temp.ambil_id(8))),
-  'Menunggu konfirmasi','Kegagalan dapat dilaporkan dengan foto saja');
+select throws_ok($$select pg_temp.lapor_ambil(4,'Tidak bisa diambil',jsonb_build_object('alasan','Barang belum siap','foto_id',pg_temp.ambil_id(8)))$$,
+  'P0001','Isi alasan saat GPS tidak terbaca.','4A: foto tanpa GPS wajib alasan lokasi');
+select is(pg_temp.lapor_ambil(4,'Tidak bisa diambil',jsonb_build_object('alasan','Barang belum siap','foto_id',pg_temp.ambil_id(8),'alasan_lokasi','GPS tidak terbaca')),
+  'Menunggu konfirmasi','Kegagalan dapat dilaporkan dengan foto dan alasan lokasi');
 select throws_ok($$select pg_temp.lapor_ambil(4,'Tidak bisa diambil','{"lintang":0,"bujur":0,"alasan":"Supplier tutup"}')$$,
   'P0001','Pengambilan sudah berubah. Muat ulang daftar.','Laporan ulang tidak menambah pemberitahuan');
 select is(hrd_pemberitahuan()->>'belum','0','Pengirim tidak menerima pemberitahuan untuk Purchasing');

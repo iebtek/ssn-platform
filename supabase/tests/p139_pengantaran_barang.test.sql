@@ -39,7 +39,8 @@ values
   (pg_temp.uid('po-manual'),'P139-PO-MANUAL',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a')),
   (pg_temp.uid('po-gagal'),'P139-PO-GAGAL',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a')),
   (pg_temp.uid('po-koreksi'),'P139-PO-KOREKSI',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a')),
-  (pg_temp.uid('po-batal'),'P139-PO-BATAL',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a'));
+  (pg_temp.uid('po-batal'),'P139-PO-BATAL',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a')),
+  (pg_temp.uid('po-offline'),'P139-PO-OFFLINE',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a'));
 insert into ck.faktur(id,nomor,tanggal,status,sumber,dibuat_oleh)
 values (pg_temp.uid('fp-lama'),'P139-FP-LAMA',pg_temp.hari(),'Diterima','Tanpa PO',pg_temp.uid('purchasing-a'));
 
@@ -52,7 +53,8 @@ values
   (pg_temp.uid('po-manual'),pg_temp.hari(),'00'),
   (pg_temp.uid('po-gagal'),pg_temp.hari(),'01'),
   (pg_temp.uid('po-koreksi'),pg_temp.hari(),'01'),
-  (pg_temp.uid('po-batal'),pg_temp.hari(),'01');
+  (pg_temp.uid('po-batal'),pg_temp.hari(),'01'),
+  (pg_temp.uid('po-offline'),pg_temp.hari()-2,'01');
 insert into hrd.ambil_barang(faktur_id,tanggal,outlet_id)
 values (pg_temp.uid('fp-lama'),pg_temp.hari(),'01');
 
@@ -63,7 +65,9 @@ values
   ('hrd-logistik',pg_temp.foto_path('logistik','foto-ambil-manual')),
   ('hrd-logistik',pg_temp.foto_path('purchasing-a','foto-serah-manual')),
   ('hrd-logistik',pg_temp.foto_path('logistik','cp-tiba-1')),
+  ('hrd-logistik',pg_temp.foto_path('logistik','cp-offline')),
   ('hrd-logistik',pg_temp.foto_path('logistik','cp-privat')),
+  ('hrd-logistik',pg_temp.foto_path('logistik','foto-ambil-offline')),
   ('hrd-logistik',pg_temp.foto_path('logistik','foto-faktur-4a'));
 insert into storage.objects(bucket_id,name,created_at)
 values
@@ -96,6 +100,9 @@ select is(hrd_lapor_ambil(jsonb_build_object('id',pg_temp.uid('po-manual'),'dari
 select is(hrd_lapor_ambil(jsonb_build_object('id',pg_temp.uid('fp-lama'),'hasil','Sudah diambil',
   'foto_id',pg_temp.uid('foto-faktur-4a'),'alasan_lokasi','GPS dalam gedung')),
   'Dalam perjalanan','4A: Faktur lama boleh memakai alasan_lokasi saat GPS tidak terbaca');
+select is(hrd_lapor_ambil(jsonb_build_object('id',pg_temp.uid('po-offline'),'dari_po',true,'hasil','Sudah diambil',
+  'foto_id',pg_temp.uid('foto-ambil-offline'),'lintang',0,'bujur',0,'konfirmasi_tanggal',true)),
+  'Dalam perjalanan','Logistik mencatat bukti pertama PO offline');
 
 -- Trigger 72 jam menolak foto serah manual yang terlalu lama.
 select throws_ok($$select hrd_serah_ambil(jsonb_build_object('id',pg_temp.uid('po-manual'),'dari_po',true,
@@ -124,12 +131,16 @@ select throws_ok($$select hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.uid(
   'P0001','Gunakan status Dalam perjalanan atau Diserahkan.','Tugas versi 2 tidak menerima koreksi Terambil');
 select is(hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.uid('po-koreksi'),'dari_po',true,'koreksi','Diserahkan','alasan','Verifikasi langsung')),
   'Diserahkan','Manager dapat mengoreksi ke Diserahkan tanpa bukti serah');
+select is(hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.uid('po-2'),'dari_po',true,'koreksi','Dalam perjalanan','alasan','Cek ulang serah')),
+  'Dalam perjalanan','Manager mengoreksi PO 2 ke Dalam perjalanan sebelum serah Checkpoint');
 
 reset role;
 select is((select tanpa_bukti_serah from hrd.ambil_barang where po_id=pg_temp.uid('po-koreksi')),true,
   '3A: tanpa_bukti_serah bernilai true pada koreksi ke Diserahkan tanpa foto_serah');
 select is((select count(*) from hrd.ambil_barang_riwayat where ambil_id=pg_temp.uid('po-koreksi') and aksi='Koreksi'),1::bigint,
   'Koreksi mencatat riwayat aksi Koreksi');
+select is((select jsonb_array_length(hrd.percobaan_ambil(a,'Diterima')) from hrd.ambil_barang a where a.po_id=pg_temp.uid('po-koreksi')),0,
+  'Riwayat aksi Koreksi tidak terbaca sebagai percobaan pengambilan palsu');
 select is((select alasan_lokasi from hrd.ambil_barang where faktur_id=pg_temp.uid('fp-lama')),'GPS dalam gedung',
   '4A: alasan_lokasi tersimpan pada Faktur lama');
 
@@ -144,7 +155,7 @@ values (pg_temp.uid('cp-privat'),pg_temp.uid('logistik'),pg_temp.hari()-1,'Tiba'
 
 set local role authenticated;
 select pg_temp.sebagai('logistik');
-select is((select jsonb_array_length(hrd_checkpoint_hari()->'dokumen_jalan')),3,
+select is((select jsonb_array_length(hrd_checkpoint_hari()->'dokumen_jalan')),4,
   'hrd_checkpoint_hari menyertakan dokumen Dalam perjalanan termasuk Faktur lama');
 select is(
   (select jsonb_agg(e order by e->>'id') from jsonb_array_elements(
@@ -167,6 +178,14 @@ select is(hrd_detail_checkpoint(jsonb_build_object('id',pg_temp.uid('cp-tiba-1')
   'hrd_detail_checkpoint menyertakan nama pencatat');
 select is((select jsonb_array_length(hrd_detail_checkpoint(jsonb_build_object('id',pg_temp.uid('cp-tiba-1')))->'dokumen')),2,
   'hrd_detail_checkpoint menampilkan dua dokumen yang diserahkan');
+select is(
+  hrd_catat_checkpoint(jsonb_build_object(
+    'id',pg_temp.uid('cp-offline'),'jenis','Tiba','outlet_id','01','offline',true,
+    'jam_hp',((pg_temp.hari()-2)+time '23:00') at time zone 'Asia/Jakarta','lintang',0,'bujur',0,
+    'dokumen',jsonb_build_array(jsonb_build_object('id',pg_temp.uid('po-offline'),'diserahkan',true))
+  ))->'dokumen_ditolak',
+  '[]'::jsonb,
+  'Catat tiba offline menyerahkan dokumen tanpa penolakan');
 
 -- Purchasing boleh membaca foto Checkpoint yang tertaut ke foto_serah, tetapi tidak foto Checkpoint privat.
 select pg_temp.sebagai('purchasing-a');
@@ -174,9 +193,20 @@ select ok(hrd_boleh_baca_foto_logistik(pg_temp.foto_path('logistik','cp-tiba-1')
   'Foto Checkpoint yang tertaut ke foto_serah terbaca oleh Purchasing');
 select ok(not hrd_boleh_baca_foto_logistik(pg_temp.foto_path('logistik','cp-privat')),
   'Foto Checkpoint yang tidak tertaut tetap privat dari Purchasing');
+select is(jsonb_array_length(hrd_percobaan_ambil(jsonb_build_object('id',pg_temp.uid('po-gagal')))),1,
+  'Purchasing pembuat PO dapat membaca riwayat percobaan');
+select pg_temp.sebagai('purchasing-b');
+select is(hrd_percobaan_ambil(jsonb_build_object('id',pg_temp.uid('po-gagal'))),'[]'::jsonb,
+  'Purchasing lain tidak membaca riwayat percobaan PO bukan buatannya');
 
 -- Retensi 60 hari melindungi foto_serah yang diserahkan < 60 hari lalu.
 reset role;
+select ok((select koreksi is null and dikoreksi_oleh is null and dikoreksi_pada is null and alasan_koreksi is null
+  from hrd.ambil_barang where po_id=pg_temp.uid('po-2')),
+  'Serah lewat Checkpoint mengosongkan kolom koreksi');
+select is((select diserahkan_pada from hrd.ambil_barang where po_id=pg_temp.uid('po-offline')),
+  (select waktu from hrd.log_checkpoint where id=pg_temp.uid('cp-offline')),
+  'Serah offline memakai waktu catat tiba');
 update storage.objects set created_at=statement_timestamp()-interval '61 days'
 where bucket_id='hrd-logistik' and name=pg_temp.foto_path('purchasing-a','foto-serah-manual');
 update hrd.ambil_barang set diserahkan_pada=statement_timestamp()-interval '10 days'
