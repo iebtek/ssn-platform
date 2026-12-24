@@ -94,7 +94,7 @@ const dataContoh: DataBeranda = {
   nilaiStok: 48_200_000, nilaiLalu: 46_700_000, terbuang: 412_000,
   produksi: {
     rencana: Array.from({ length: 6 }, (_, i) => ({
-      id: "r" + i, nama: "Produk uji " + i, nomor: "RP-20261129-001", batch: 1, status: "Dimasak",
+      id: "r" + i, nama: "Produk uji " + i, nomor: "RP-20261129-001", batch: 1, status: "Dimasak", bisaDikemas: true,
     })),
     kurang: Array.from({ length: 6 }, (_, i) => ({
       id: "k" + i, nama: "[Contoh] Kekurangan " + i, satuan: "g", butuh: 300, stok: 50, kurang: 250,
@@ -118,13 +118,13 @@ test("P12e · status Produksi hari ini tampil utuh", async ({ page, viewport }, 
   await page.route(rpcBeranda, (route) => route.fulfill({ json: {
     ...dataContoh,
     produksi: { ...dataContoh.produksi, hariIni: {
-      batchDimasak: 5, batchRencana: 10, log: 8, selesai: 3, dimasak: 2, dipacking: 3,
+      batchDimasak: 5, batchRencana: 10, log: 8, selesai: 3, tahapDipacking: 2, tahapPeriksa: 3,
     } },
   } }));
   await page.goto("/central-kitchen/");
   const judul = page.getByText("Produksi hari ini", { exact: true });
   const kartu = page.locator("[data-kartu-angka]").filter({ has: judul });
-  for (const teks of ["sedang dimasak 2 · sedang dipacking 3", "dimasak 5 dari rencana 10 batch"]) {
+  for (const teks of ["sedang dipacking 2 · perlu diperiksa 3", "dimasak 5 dari rencana 10 batch"]) {
     const baris = kartu.getByText(teks, { exact: true });
     await expect(baris).toBeVisible();
     expect(await baris.evaluate((el) => {

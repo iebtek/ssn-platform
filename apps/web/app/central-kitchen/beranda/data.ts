@@ -1,9 +1,9 @@
 import { db } from "@ssn/db";
-import { susunOpnameHariIni, type DataOpnameHariIni, type JadwalOpname } from "@ssn/domain";
+import { susunOpnameHariIni, type DataOpnameHariIni, type JadwalOpname, type tahapTampilanLog } from "@ssn/domain";
 import { setelah, tanggal } from "../_bersama/tanggal-ck";
 
 export type ProduksiBeranda = {
-  rencana: { id: string; nomor: string; nama: string; batch: number; status: string }[];
+  rencana: { id: string; nomor: string; nama: string; batch: number; status: Parameters<typeof tahapTampilanLog>[0]; bisaDikemas?: boolean }[];
   kurang: { id: string; nama: string; satuan: string | null; butuh: number; stok: number; kurang: number }[];
   belumDikemas: { id: string; nomor: string; nama: string; satuan: string; tanggal: string; sisa: number }[];
   kini: { batch: number; selesai: number; produk: number };

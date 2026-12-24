@@ -68,7 +68,7 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   await expect(page.getByRole("status").filter({ hasText: "1 produk dibatalkan. 1 produk sudah dimasak tetap berjalan." })).toBeVisible();
   const produk = page.getByRole("table", { name: "Produk yang Dimasak", exact: true });
   await expect(produk.getByRole("row").filter({ hasText: uji.namaLain }).getByText("Void", { exact: true })).toBeVisible();
-  await expect(produk.getByRole("row").filter({ hasText: uji.namaSub })).toContainText("Dimasak");
+  await expect(produk.getByRole("row").filter({ hasText: uji.namaSub })).toContainText("Periksa, terkunci");
   await expect(tombol(page, "Void")).toHaveCount(0);
   await expect(page.getByRole("textbox", { name: "Batch " + uji.namaLain, exact: true })).toBeDisabled();
   await expect(produk.getByText(/^Sisa belum dikemas/)).toHaveCount(0);

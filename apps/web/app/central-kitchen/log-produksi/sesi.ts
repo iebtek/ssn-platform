@@ -1,4 +1,4 @@
-import { parseNonNegativeNumber, statusTahapLog } from "@ssn/domain";
+import { parseNonNegativeNumber, statusTahapLog, tahapTampilanLog } from "@ssn/domain";
 import { hariIni } from "../_bersama/tanggal-ck";
 
 export { hariIni };
@@ -20,4 +20,8 @@ export function desimal(teks: string) {
 }
 export function statusLog(log?: Log) {
   return log?.tahap ?? (log ? statusTahapLog(log.packing.length, log.selesai, !!log.alasanVoid) : "Belum dicatat");
+}
+// Label layar; aturan bisnis tetap memakai statusLog.
+export function tahapLog(log?: Log, jenis?: string) {
+  return tahapTampilanLog(statusLog(log), jenis !== "Sub Produk" && !!log && log.masak.hasil > (log.masak.tidakLayak ?? 0));
 }

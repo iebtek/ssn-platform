@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { formatNumber, ringkasJadwalOpname } from "@ssn/domain";
+import { formatNumber, ringkasJadwalOpname, tahapTampilanLog } from "@ssn/domain";
 import { CircleDashed, CircleMinus } from "lucide-react";
 import { Badge } from "../gaya/b/_ui/badge";
 import { useFinanceBacaSaja } from "./_bersama/finance-baca-saja";
@@ -34,7 +34,7 @@ function Tindakan({ data, hari, status }: {
   const stok = (data?.stok ?? []).filter((b) => b.jenis !== "bahan" || !kurangRencana.has(b.id));
   const minus = (data?.stok ?? []).filter((b) => b.status === "Minus").length;
   const produksi = data?.produksi as (DataBeranda["produksi"] & { hariIni?: {
-    batchDimasak: number; batchRencana: number; log: number; selesai: number; dimasak: number; dipacking: number;
+    batchDimasak: number; batchRencana: number; log: number; selesai: number; tahapDipacking: number; tahapPeriksa: number;
   } }) | undefined;
   const produksiHari = produksi?.hariIni;
   const telat = data?.telat ?? [];
@@ -51,7 +51,7 @@ function Tindakan({ data, hari, status }: {
           baris1={`${kurang.length} kurang untuk rencana`} baris2={data ? `${stok.length} di bawah Min atau minus` : "Stok asli belum tersedia"} />
         {data ? <Angka judul="Produksi hari ini" nilai={(produksiHari?.selesai ?? 0) + "/" + (produksiHari?.log ?? 0)} unit="selesai" bungkusCatatan
           badge={<Badge variant="outline">{tanggalPendek(hari)}</Badge>}
-          baris1={`sedang dimasak ${produksiHari?.dimasak ?? 0} · sedang dipacking ${produksiHari?.dipacking ?? 0}`}
+          baris1={`sedang dipacking ${produksiHari?.tahapDipacking ?? 0} · perlu diperiksa ${produksiHari?.tahapPeriksa ?? 0}`}
           baris2={`dimasak ${formatNumber(produksiHari?.batchDimasak ?? 0)} dari rencana ${formatNumber(produksiHari?.batchRencana ?? 0)} batch`} /> : <KartuDataBelumSiap judul="Produksi hari ini" status={status} />}
         {opname ? (
           <Angka judul="Opname hari ini" nilai={opname.hitung.sudah + "/" + opname.hitung.target} unit="sudah" tampilanOpname
@@ -68,7 +68,8 @@ function Tindakan({ data, hari, status }: {
       <div className={gridDaftar} data-tindakan>
         <Daftar judul="Produksi hari ini" tambahan={!data && <DataBelumSiap {...status} />} catatan={`Rencana Produksi ${tanggalPendek(hari)}`} lebar="luas"
           tautan={[["Buka Log Produksi", "log-produksi"]]} grup={[
-            { baris: rencana.map((r) => ({ id: r.id, nama: r.nama, catatan: `${r.batch} batch · ${r.nomor}`, nilai: <Status nilai={r.status} /> })) },
+            { baris: rencana.map((r) => ({ id: r.id, nama: r.nama, catatan: `${r.batch} batch · ${r.nomor}`,
+              nilai: <Status nilai={tahapTampilanLog(r.bisaDikemas ? "Dimasak" : r.status, !!r.bisaDikemas)} /> })) },
             { judul: "Belum dikemas dari hari sebelumnya", baris: belumDikemas.map((b) => ({
               id: b.id, nama: b.nama, catatan: `${b.nomor} · masak ${tanggalPendek(b.tanggal)}`,
               nilai: <>sisa {qty(b.sisa, b.satuan)}<Lencana jenis="jam">{selisihHari(b.tanggal, hari)} hari</Lencana></>,

@@ -71,7 +71,8 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     await expect(page.getByRole("status").filter({ hasText: /akan minus/ })).toBeVisible();
     await isi("Hasil Real").fill("100");
     await konfirmasi("Simpan hasil masak");
-    await pesan(/tersimpan sebagai Dimasak.*minus/);
+    await pesan(/Hasil masak tersimpan\. Lanjut packing\./);
+    await pesan(/minus/);
     expect(await uji.saldo(uji.bahan)).toBe(-30);
     expect(await uji.saldo(uji.produkId)).toBe(100);
     await aksi("Ubah hasil masak").click();
@@ -192,7 +193,7 @@ test.describe("Masak pada tanggal opname", () => {
     const dialog = page.getByRole("alertdialog");
     await expect(dialog.getByText(/Selisihnya dicatat sebagai Telat Input/)).toBeVisible();
     await dialog.getByRole("button", { name: "Ya, Simpan" }).click();
-    await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" })).toBeVisible();
+    await expect(page.getByRole("status").filter({ hasText: "Hasil masak tersimpan. Lanjut packing." })).toBeVisible();
     expect(await uji.saldo(uji.bahan)).toBe(50);
   });
 });

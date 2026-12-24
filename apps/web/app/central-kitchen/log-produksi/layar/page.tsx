@@ -22,7 +22,7 @@ const tanggalPanjang = new Intl.DateTimeFormat("id-ID", {
 const statusWarna = {
   Selesai: styles.selesai,
   Dipacking: styles.dipacking,
-  Dimasak: styles.dimasak,
+  Periksa: styles.periksa,
   "Belum dicatat": styles.belum,
 } as const;
 
@@ -69,7 +69,7 @@ function Ubin({ data }: { data: ProduksiHariIni }) {
   return <div className="grid gap-3">
     <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
       <CookingPot aria-hidden size={20} className="text-warning-foreground" /> Status per produk
-      <small className="text-sm font-normal text-muted-foreground">· Rencana Produksi {tanggalPendek(data.hari)} · urut Dimasak, Dipacking, Belum dicatat, Selesai</small>
+      <small className="text-sm font-normal text-muted-foreground">· Rencana Produksi {tanggalPendek(data.hari)} · urut Dipacking, Periksa, Belum dicatat, Selesai</small>
     </h2>
     {data.total === 0 && <p className="text-muted-foreground">Belum ada Rencana Produksi hari ini</p>}
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">

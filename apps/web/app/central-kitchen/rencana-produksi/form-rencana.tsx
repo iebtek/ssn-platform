@@ -11,7 +11,7 @@ import { Status } from "../_bersama/status";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { LampiranWhatsApp, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { kartuIsian } from "../_bersama/kartu-catatan";
-import { desimal, hariIni, statusLog, type Log, type Rencana } from "../log-produksi/sesi";
+import { desimal, hariIni, statusLog, tahapLog, type Log, type Rencana } from "../log-produksi/sesi";
 import { daftarRencana, dataBarang, detailRencana, kabariProduksi, katalogKosong, rpcProduksi, type KatalogProduksi } from "../log-produksi/data";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { Angka, Isian, jumlahSatuan, Kembali, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
@@ -188,7 +188,7 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
                 <p className="break-words whitespace-normal text-xs text-muted-foreground">
                   {[r.alasanVoid, r.pelakuVoid, r.waktuVoid && waktuVoid.format(new Date(r.waktuVoid))].filter(Boolean).join(" · ")}
                 </p></> :
-                <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(katalog, angka), p.satuan)} · {formatNumber(batchMasak(r))}/{formatNumber(angka.batch)} batch{logRencana(r).length > 0 && " · " + statusLog(logRencana(r)[0])}{kunci && ", terkunci"}</p>}
+                <p className="truncate text-xs text-muted-foreground">{p.jenis === "Sub Produk" && "Sub Produk · "}± {jumlahSatuan(hasilRencana(katalog, angka), p.satuan)} · {formatNumber(batchMasak(r))}/{formatNumber(angka.batch)} batch{logRencana(r).length > 0 && " · " + tahapLog(logRencana(r)[0], p.jenis)}{kunci && ", terkunci"}</p>}
               {!r.void && r.batchVoid ? <p className="text-xs text-muted-foreground">{r.batchVoid} batch Void · {r.alasanVoidSisa}</p> : null}</div>,
             <div key="batch" className="ml-auto w-20"><Angka label={"Batch " + p.nama} nilai={r.batch} desimal={0} disabled={bacaSaja} ubah={(batch) => ubah(r.produk, { batch })} /></div>,
             <div key="pic" className="w-40"><PIC label={"PIC " + p.nama} nilai={r.pic} disabled={bacaSaja} ubah={(pic) => ubah(r.produk, { pic })} /></div>,

@@ -5,10 +5,10 @@ import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogVoid } from "../_bersama/dialog-konfirmasi";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { CircleCheck, TriangleAlert } from "lucide-react";
+import { CircleCheck, ClipboardCheck, TriangleAlert } from "lucide-react";
 import {
   formatNumber, hitungWaste, kebutuhanMasakLog, modalAktualLog, sisaBelumDikemas,
-  skalaModalLog, statusQCLog, susut, totalGagalPacking, validasiMasakLog, validasiPackingLog, validasiSelesaiLog,
+  skalaModalLog, statusQCLog, susut, tahapTampilanLog, totalGagalPacking, validasiMasakLog, validasiPackingLog, validasiSelesaiLog,
 } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { TombolAksi, ikonAksi } from "../_bersama/tombol-aksi";
@@ -136,21 +136,23 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   useEffect(() => {
     if (packingLangsung) kepalaPacking.current?.scrollIntoView({ block: "start" });
   }, [packingLangsung]);
-  const tahapAktif = status === "Selesai" ? 2 : status === "Dipacking" ? 1 : 0;
-  const tanpaPacking = subProduk || (!!log?.selesai && semuaPacking.length === 0);
+  const tahapKini = tahapTampilanLog(status, !subProduk && hasilLayak > 0, isiMasak ? "masak" : pending ? "packing" : undefined);
+  const namaTahap = ["Dimasak", "Dipacking", "Periksa", "Selesai"];
+  const tahapAktif = namaTahap.indexOf(tahapKini);
+  const tanpaPacking = subProduk || (!isiMasak && !semuaPacking.length && (!!log?.selesai || hasilLayak <= 0));
   const dilewati: TahapDokumen = { nama: "Tanpa packing", keadaan: "dilewati", suara: "Dipacking dilewati" };
-  const tahapJalan = (["Dimasak", "Dipacking", "Selesai"] as const).map((nama, i): TahapDokumen => ({
+  const tahapJalan = namaTahap.map((nama, i): TahapDokumen => ({
     ...(i === 1 && tanpaPacking ? dilewati
       : { nama, keadaan: log?.selesai || i < tahapAktif ? "selesai" : i === tahapAktif ? "sekarang" : "belum" }),
     kini: i === tahapAktif,
   }));
   const pernahSelesai = log?.catatanSelesai !== undefined;
+  const tengahDilalui: TahapDokumen = semuaPacking.length ? { nama: "Dipacking", keadaan: "dilalui" } : dilewati;
   const tahapVoid: TahapDokumen[] = [
     { nama: "Dimasak", keadaan: "dilalui" },
-    ...(!pernahSelesai ? [] : [
-      subProduk || semuaPacking.length === 0 ? dilewati : { nama: "Dipacking", keadaan: "dilalui" } as const,
-      { nama: "Selesai", keadaan: "dilalui" } as const,
-    ]),
+    ...(pernahSelesai ? [tengahDilalui,
+      { nama: "Periksa", keadaan: "dilalui" } as const, { nama: "Selesai", keadaan: "dilalui" } as const]
+      : semuaPacking.length ? [tengahDilalui] : []),
     { nama: "Void", keadaan: "batal" },
   ];
   const dataPending: Packing | undefined = pending && {
@@ -289,7 +291,8 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
             berat_sesudah: timbang[b.item_id] ? desimal(timbang[b.item_id]!) : undefined })),
         }));
         tersimpan = hasil.id;
-        pesanBaru = koreksiMasak ? "Koreksi hasil masak tersimpan." : "Hasil masak tersimpan sebagai Dimasak.";
+        pesanBaru = koreksiMasak ? "Koreksi hasil masak tersimpan."
+          : "Hasil masak tersimpan. " + (subProduk || hasilLayak <= 0 ? "Periksa lalu selesaikan Log." : "Lanjut packing.");
         setKoreksiMasak(false);
       } else if (log && dialog === "packing" && pending && dataPending && p) {
         hasil = await denganFotoQC(pending.fotoQC, (foto) => rpcProduksi("ck_simpan_packing", {
@@ -300,7 +303,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
         }));
         tersimpan = log.id;
         const qcGagal = jumlah(ukuranPacking(katalog, p, dataPending).gagal);
-        pesanBaru = "Packing ke-" + (pending.indeks + 1) + " tersimpan." +
+        pesanBaru = "Packing ke-" + (pending.indeks + 1) + " tersimpan. Periksa lalu selesaikan Log." +
           (qcGagal ? " Stok Terbuang Tidak layak · " + qty(qcGagal) + " · " + tanggalID(dataPending.tanggal) + "." : "");
         setFormPacking(undefined);
       } else if (log && dialog === "selesai") {
@@ -436,7 +439,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       <div className={style.barisKepala}>
         <div className={style.kepala}>
           <KepalaDetail judul="Log Produksi" identitas={(log?.nomor ?? nomorOtomatis) + (p ? " · " + p.nama : "")} />
-          <LencanaLog status={status} />
+          <LencanaLog status={tahapKini} />
         </div>
         <StatusDokumen label="Tahap Log Produksi" tahap={status === "Void" ? tahapVoid : tahapJalan} />
       </div>
@@ -445,6 +448,10 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
           : isiMasak && kurang.length > 0
             ? kurang.map((r) => r.nama + " akan minus " + jumlahSatuan(r.butuh - saldo[r.id], r.satuan)).join(" · ") + ". Log tetap bisa disimpan."
             : sisa < 0 ? "Kurangi packing supaya sisa tidak minus." : undefined)} />
+      {tahapKini === "Periksa" && !baca && <p className="flex items-center gap-2">
+        <ClipboardCheck aria-hidden="true" className="size-4 shrink-0 text-violet-900 dark:text-violet-200" />
+        {"Periksa hasil masak" + (semuaPacking.length ? " dan packing" : "") + " sebelum Log diselesaikan."}
+      </p>}
     </>} isi={<>
       {isiMasak && <Card className={kartuIsian}>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -639,7 +646,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
         utama: <TombolAksi aksi="simpan" utama onClick={() => setDialog("selesai")}>Selesaikan Log</TombolAksi>,
       }} />
     {baca && log && p && bagian.length === 3 && <CetakLog nomor={log.nomor ?? log.id} produk={p.nama}
-      tanggal={tanggalID(log.masak.tanggal)} pic={log.masak.pic} status={status} jumlahFoto={semuaPacking.reduce((n, pack) => n + (pack.fotoQC?.length ?? 0), log.masak.foto?.length ?? 0)}
+      tanggal={tanggalID(log.masak.tanggal)} pic={log.masak.pic} status={tahapKini} jumlahFoto={semuaPacking.reduce((n, pack) => n + (pack.fotoQC?.length ?? 0), log.masak.foto?.length ?? 0)}
       bagian={[bagian[0], bagian[1], {
         judul: "Waste", kolom: ["Keterangan", "Jumlah"], angka: ["Jumlah"],
         baris: [

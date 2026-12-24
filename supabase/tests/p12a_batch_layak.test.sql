@@ -74,6 +74,17 @@ insert into simpan values ('log-pertama',pg_temp.masak('rp',5,95,0,'Uji hasil pe
 select is((ck_beranda() #>> '{produksi,hariIni,batchDimasak}')::int
   -(select (data #>> '{produksi,hariIni,batchDimasak}')::int from simpan where nama='beranda-awal'),5,
   'Beranda menghitung batch Log hari ini dari Rencana besok');
+create function pg_temp.tahap(n text,kunci text) returns int language sql as $$
+  select (ck_beranda() #>> array['produksi','hariIni',kunci])::int-(data #>> array['produksi','hariIni',kunci])::int
+  from simpan where nama=n
+$$;
+create function pg_temp.bisa_dikemas(n text) returns boolean language sql as $$
+  select (r->>'bisaDikemas')::boolean from jsonb_array_elements(ck_beranda() #> '{produksi,rencana}') r
+  where (r->>'id')::uuid=pg_temp.simpan_id(n)
+$$;
+select is(array[pg_temp.tahap('beranda-awal','tahapDipacking'),pg_temp.tahap('beranda-awal','tahapPeriksa')],
+  array[1,0],'Hasil masak Produk tersimpan dihitung Dipacking');
+select ok(pg_temp.bisa_dikemas('log-pertama'),'baris Beranda menandai Log yang menunggu packing');
 select is(ck_beranda() #>> '{produksi,hariIni,batchRencana}',
   (select data #>> '{produksi,hariIni,batchRencana}' from simpan where nama='beranda-awal'),
   'Beranda tidak memasukkan Rencana besok ke target hari ini');
@@ -81,6 +92,9 @@ select throws_ok('select pg_temp.packing(8,2)','P0001','Melebihi sisa belum dike
 select throws_ok('select pg_temp.packing(7,2,6)','P0001','Melebihi sisa belum dikemas Log ini.',
   'terbuang sebelum dikemas ikut memakai sisa masak');
 insert into simpan values ('packing-baru',pg_temp.packing(7,2));
+select is(array[pg_temp.tahap('beranda-awal','tahapDipacking'),pg_temp.tahap('beranda-awal','tahapPeriksa')],
+  array[0,1],'satu packing memindahkan Log ke Periksa walau masih ada sisa');
+select ok(not pg_temp.bisa_dikemas('log-pertama'),'Log yang sudah dipacking tidak lagi ditandai');
 select is((select (data->>'sisa_belum_dikemas')::numeric from simpan where nama='packing-baru'),5::numeric,'7 + 2 × 10 menyisakan 5 dari 95');
 select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.simpan_id('varian')),7::numeric,'hanya 7 kemasan layak masuk saldo');
 select is((select packing_keluar from ck_rekap_stok(pg_temp.hari(),pg_temp.hari())
@@ -112,6 +126,9 @@ insert into simpan values ('log-masak',pg_temp.masak('rp-sisa',5,950,100,'Uji ti
 select is((ck_beranda() #>> '{produksi,hariIni,batchDimasak}')::int
   -(select (data #>> '{produksi,hariIni,batchDimasak}')::int from simpan where nama='beranda-sebelum-sub'),5,
   'Beranda juga menghitung batch Log hari ini dari Rencana kemarin');
+select is(array[pg_temp.tahap('beranda-sebelum-sub','tahapDipacking'),pg_temp.tahap('beranda-sebelum-sub','tahapPeriksa')],
+  array[0,1],'Sub Produk langsung Periksa');
+select ok(not pg_temp.bisa_dikemas('log-masak'),'Sub Produk tidak ditandai menunggu packing');
 insert into simpan values ('terbuang-masak',jsonb_build_object('id',
   ck_log_produksi(jsonb_build_object('id',pg_temp.simpan_id('log-masak'))) #>> '{0,stok_terbuang_masak_id}'));
 select is((select saldo::numeric from ck_stok_saldo where item_id=pg_temp.id('sub')),850::numeric,'stok Sub Produk menerima 850 g layak');

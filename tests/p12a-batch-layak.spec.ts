@@ -72,7 +72,7 @@ test("P12a · Rencana 10 batch, Log 5 batch, packing menolak 1.000 g dari hasil 
   await expect(page.getByText("Rencana 10 batch · sisa 5", { exact: true })).toBeVisible();
   await isiAngka(page, "Hasil Real", "950");
   await simpan(page, "Simpan hasil masak");
-  await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Hasil masak tersimpan. Lanjut packing." })).toBeVisible();
 
   await isiAngka(page, "Layak jual " + uji.namaPacking, "8");
   await isiAngka(page, "Tidak layak " + uji.namaPacking, "2");
@@ -130,7 +130,7 @@ test("P12a · Rencana 10 batch, Log 5 batch, packing menolak 1.000 g dari hasil 
     .getByRole("listitem").filter({ hasText: uji.nama })).toContainText("Selesai");
   const kartu = page.locator("[data-kartu-angka]").filter({ hasText: "Produksi hari ini" });
   await expect(kartu).toContainText("dimasak " + batchDimasak.toLocaleString("id-ID") + " dari rencana " + batchRencana.toLocaleString("id-ID") + " batch");
-  await expect(kartu).toContainText(/sedang dimasak \d+ · sedang dipacking \d+/);
+  await expect(kartu).toContainText(/sedang dipacking \d+ · perlu diperiksa \d+/);
   await bukti(page, info, "beranda");
 });
 
@@ -155,7 +155,7 @@ test("P12a · Tidak layak pada masak memerlukan catatan dan foto, lalu masuk Sto
   await pasangFoto(page);
   await bukti(page, info, "masak");
   await simpan(page, "Simpan hasil masak");
-  await expect(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "Hasil masak tersimpan. Periksa lalu selesaikan Log." })).toBeVisible();
   expect(await uji.saldo(uji.subId)).toBe(850);
   await page.getByRole("link", { name: /^Stok Terbuang ST-/ }).click();
   await expect(page.getByLabel("Jumlah " + uji.namaSub, { exact: true })).toHaveValue("100");

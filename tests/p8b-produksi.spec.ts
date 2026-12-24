@@ -197,7 +197,7 @@ for (const tema of ["terang", "gelap"]) {
     async function tahap(aktif: number, sejajar = lebar === 1280, tanpaPacking = false) {
       const daftar = page.getByRole("list", { name: "Tahap Log Produksi" });
       const langkah = daftar.getByRole("listitem");
-      await expect(langkah).toHaveCount(3);
+      await expect(langkah).toHaveCount(4);
       const identitas = (await page.locator("[data-kepala-detail] p").boundingBox())!;
       const penanda = (await daftar.boundingBox())!;
       if (sejajar) {
@@ -208,8 +208,8 @@ for (const tema of ["terang", "gelap"]) {
         expect(penanda.x).toBe(identitas.x);
       }
       await expect(daftar).toHaveCSS("font-size", "13px");
-      for (const [i, nama] of ["Dimasak", tanpaPacking ? "Tanpa packing" : "Dipacking", "Selesai"].entries()) {
-        const keadaan = tanpaPacking && i === 1 ? "dilewati" : aktif === 2 || i < aktif ? "selesai" : i === aktif ? "sekarang" : "belum";
+      for (const [i, nama] of ["Dimasak", tanpaPacking ? "Tanpa packing" : "Dipacking", "Periksa", "Selesai"].entries()) {
+        const keadaan = tanpaPacking && i === 1 ? "dilewati" : aktif === 3 || i < aktif ? "selesai" : i === aktif ? "sekarang" : "belum";
         const suara = { dilewati: "Dipacking dilewati", selesai: "selesai", sekarang: "posisi sekarang", belum: "belum" }[keadaan];
         const butir = langkah.nth(i);
         const titik = butir.locator("[data-titik]");
@@ -444,7 +444,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByText(/curah/i)).toHaveCount(0);
     await expect(aksi("Simpan packing")).toHaveCount(0);
     await expect(aksi("Selesaikan Log")).toBeVisible();
-    await tahap(0, lebar === 1280, true);
+    await tahap(2, lebar === 1280, true);
     await bilahMenempel();
     await kotakRingkasan("Stok Sub Produk");
     await tangkap("log-sub-produk");
@@ -481,9 +481,9 @@ for (const tema of ["terang", "gelap"]) {
     await tangkap("log-masak");
     await axe();
     await kirim("Simpan hasil masak");
-    await posisiPesan(page.getByRole("status").filter({ hasText: "tersimpan sebagai Dimasak" }));
+    await posisiPesan(page.getByRole("status").filter({ hasText: "Hasil masak tersimpan. Lanjut packing." }));
     await aksi("Batal").click();
-    await bukaBarisLog(daftarLog.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Dimasak" }),
+    await bukaBarisLog(daftarLog.getByRole("row").filter({ hasText: minyak }).filter({ hasText: "Dipacking" }),
       "Lihat " + minyak);
     await expect(page.getByRole("heading", { name: "Packing ke-1" })).toBeVisible();
     await bilahMenempel();
@@ -550,7 +550,7 @@ for (const tema of ["terang", "gelap"]) {
     }
 
     await expect(aksi("Atur Kemasan").locator("svg.lucide-plus")).toBeVisible();
-    await tahap(0);
+    await tahap(1);
     await kotakRingkasan("Hasil masak dari Log ini");
     await tangkap("log-packing-1");
     await axe();
@@ -559,9 +559,11 @@ for (const tema of ["terang", "gelap"]) {
     await expect(aksi("Selesaikan Log")).toBeVisible();
     await expect(aksi("Simpan packing")).toHaveCount(0);
     await bilahMenempel();
+    await tahap(2);
     await tangkap("log-dipacking");
 
     await aksi("Tambah packing").click();
+    await tahap(1);
     if (uji.tanggal !== hariProduksi) {
       await page.locator("#tanggal-packing").click();
       await pilihHari(hariProduksi, uji.tanggal);
@@ -613,7 +615,7 @@ for (const tema of ["terang", "gelap"]) {
         .evaluate((el) => el.scrollIntoView({ block: "center" }));
       await page.screenshot({ path: "docs/modul/produksi-ck/qa-screenshot/p8g2/foto-qc-detail-" + lebar + ".png", animations: "disabled" });
     }
-    await tahap(2);
+    await tahap(3);
     await kartuFaseSatu();
     await kotakRingkasan("Waste");
     await tangkap("log-selesai");
@@ -687,7 +689,7 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Selesaikan").click();
     await expect(page.getByText(/curah/i)).toHaveCount(0);
     await expect(aksi("Ubah hasil masak")).toHaveCount(0);
-    await tahap(2, lebar === 1280, true);
+    await tahap(3, lebar === 1280, true);
     await tangkap("log-sub-produk-selesai");
     await menuProduksi(page, "Rencana Produksi");
     await cariRencana.fill(uji.kode);
