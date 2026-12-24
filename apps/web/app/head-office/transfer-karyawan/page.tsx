@@ -34,7 +34,7 @@ import { bucketBuktiKompensasi, bucketBuktiTransfer, DialogUnggah } from "./dial
 import { muatKirimPayslip, muatKompensasiAktif, muatTagihanGajiBulanLalu, muatTransfer, penerimaPayslip, rpcTransfer, tanggalWIB,
   type BarisTransfer, type Pembayaran } from "./data";
 
-const semuaKolom = ["Nama", "Status bayar", "Status Wallet", "Nominal", "Rekening", "Biaya admin", "Tgl TF", "Akun Wallet"];
+const semuaKolom = ["Nama", "Nominal", "Rekening", "Biaya admin", "Tgl TF", "Akun Wallet", "Status bayar", "Status Wallet"];
 const labelBayar = (b: BarisTransfer) => b.resmi ? "Sudah dibayar" : "Belum dibayar";
 const catatanWallet = (b: BarisTransfer) => b.pembayaran ?? b.pemulihan[0];
 const labelWallet = (b: BarisTransfer) => {
@@ -295,8 +295,6 @@ function DaftarPembayaran({ saringBelumDibayar }: { saringBelumDibayar: boolean 
                   b.mulai && !b.nomor ? formatTanggal(tanggalWIB.format(new Date(b.mulai))) : nomorVoucher(b)].filter(Boolean).join(" · ")}</TeksSel>
               </div>
             </div>,
-            <Status key="bayar" nilai={labelBayar(b)} varian={b.resmi ? "Final" : "Menunggu"} />,
-            p?.status_wallet ? <span key="wallet" title={p.pesan_wallet ?? undefined}><StatusWallet status={p.status_wallet} /></span> : "—",
             b.nominal === null ? "—" : formatRupiah(b.nominal),
             izin.catat && b.akhir ? <span key="rekening" className="inline-flex items-center gap-1">
               {[b.bank, "•••• " + b.akhir].filter(Boolean).join(" · ")}
@@ -306,6 +304,8 @@ function DaftarPembayaran({ saringBelumDibayar }: { saringBelumDibayar: boolean 
             b.pembayaran ? formatRupiah(b.pembayaran.biaya_admin) : "—",
             b.pembayaran ? formatTanggal(b.pembayaran.tanggal) : "—",
             p?.akun ?? b.akun ?? "—",
+            <Status key="bayar" nilai={labelBayar(b)} varian={b.resmi ? "Final" : "Menunggu"} />,
+            p?.status_wallet ? <span key="wallet" title={p.pesan_wallet ?? undefined}><StatusWallet status={p.status_wallet} /></span> : "—",
           ], aksi: aksiBaris(b) };
         })} />
     </Tabs>

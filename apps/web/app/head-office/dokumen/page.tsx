@@ -180,7 +180,7 @@ function Daftar({ catatPercobaan }: { catatPercobaan: (galat: PercobaanSinkron) 
         reset: !!(cari.trim() || filter.length || berlaku.length || status.length) && (() => {
           aturCari(""); aturFilter([]); aturBerlaku([]); aturStatus([]); setPage(1);
         }) }}
-      kolom={["Judul","Status","Kategori","Berlaku untuk","Wajib","Onboarding","Diperbarui"]}
+      kolom={["Judul","Kategori","Berlaku untuk","Wajib","Onboarding","Diperbarui","Status"]}
       memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
       cari={<Input type="search" aria-label="Cari judul" placeholder="Cari judul…" value={cari} onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
@@ -195,12 +195,12 @@ function Daftar({ catatPercobaan }: { catatPercobaan: (galat: PercobaanSinkron) 
         (!filter.length || filter.includes(d.kategori)) && (!berlaku.length || berlaku.includes(ringkasanSasaran(d))) && (!status.length || status.includes(statusDokumen(d))))
         .map((d) => ({ id: d.id, sel: [
           <span key="judul" className="font-semibold"><TeksSel bukaSaatDiketuk className="max-sm:max-w-14">{d.judul}</TeksSel></span>,
-          <span key="status"><Status nilai={statusDokumen(d)} />{d.dikecualikan && <span className="block text-xs text-muted-foreground max-sm:max-w-28 max-sm:truncate">Dikecualikan manual</span>}</span>,
           <TeksSel key="kategori" bukaSaatDiketuk>{d.kategori}</TeksSel>,
           <span key="berlaku">{ringkasanSasaran(d)}</span>,
           <span key="wajib">{d.template_spk ? "—" : d.wajib ? "Wajib" : "Info"}</span>,
           <span key="orientasi">{d.ikut_onboarding && d.langkah ? "Langkah " + d.langkah : "—"}</span>,
           d.diperbarui ? <time key="diperbarui" dateTime={d.diperbarui}>{waktu(d.diperbarui)}</time> : "—",
+          <span key="status"><Status nilai={statusDokumen(d)} />{d.dikecualikan && <span className="block text-xs text-muted-foreground max-sm:max-w-28 max-sm:truncate">Dikecualikan manual</span>}</span>,
           ],
           aksi: <AksiBaris nama={d.judul} jumlahMaks={2} tindakan={[
             { nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => aturLihat(d) },

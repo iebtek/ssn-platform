@@ -77,8 +77,8 @@ function Rekap() {
         <TeksSel bukaSaatDiketuk className="block max-w-24 sm:max-w-52">{formatNamaOrang(r.nama)}</TeksSel>
         <TeksSel bukaSaatDiketuk className="block max-w-24 text-xs text-muted-foreground sm:max-w-52">{labelSebab(r.sebab)}</TeksSel>
       </div>,
-      <StatusHariAbsen key="status" hari={r} />,
       labelHari(r.tanggal),labelOutlet(r.outlet_id,r.outlet),jamAbsen(r.masuk),jamAbsen(r.pulang),
+      <StatusHariAbsen key="status" hari={r} />,
     ],
     aksi: bolehPutus && <AksiBaris nama={r.nama + " " + labelHari(r.tanggal)} jumlahMaks={2}
       disabled={putusan.sibuk || hasil.menyegarkan} tindakan={putusan.aksi(r)} />,
@@ -93,7 +93,7 @@ function Rekap() {
     {putusan.pesan}
     <Tabs value={tab} onValueChange={(t) => { setTab(t); reset(); }} className="min-h-0 flex-1">
       <TabelCK judul={cek ? "Perlu dicek" : "Rekap per orang"}
-        kolom={cek ? ["Nama","Status","Tanggal","Outlet","Masuk","Pulang"] : ["Nama","Outlet",...kolomAngka]}
+        kolom={cek ? ["Nama","Tanggal","Outlet","Masuk","Pulang","Status"] : ["Nama","Outlet",...kolomAngka]}
         kolomAngka={cek ? [] : kolomAngka} page={page} setPage={setPage} aksi={!cek || bolehPutus}
         kosong={{
           judul: cek ? "Tidak ada absen yang perlu dicek" : "Belum ada rekap absen",

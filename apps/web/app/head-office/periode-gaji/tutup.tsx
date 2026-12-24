@@ -32,13 +32,13 @@ export function TutupPeriode({ data, buka, ubah, segarkan, selesai }: {
     if (!items.length) return null;
     return <section className="grid min-w-0 gap-2">
       <h3 className="font-semibold">{judul}</h3>
-      <TabelKartuRingkas judul={judul} kolom={["Nama", "Status TF 1", "Status TF 2", "TF 1", "TF 2"]}
+      <TabelKartuRingkas judul={judul} kolom={["Nama", "TF 1", "TF 2", "Status TF 1", "Status TF 2"]}
       kolomAngka={["TF 1", "TF 2"]}
       rows={items.map(({ orang, tf1, tf2 }) => ({ id: orang.id, nama: formatNamaOrang(orang.nama),
         sel: [
+          rupiahGaji(orang.nominal?.tf1), rupiahGaji(orang.nominal?.tf2),
           ...[tf1, tf2].map((t, i) => <Status key={i} nilai={labelTahap(t)} rincian={t?.sebab}
             varian={!t ? "Belum diisi" : t.status === "dibayar" ? "Selesai" : "Menunggu"} />),
-          rupiahGaji(orang.nominal?.tf1), rupiahGaji(orang.nominal?.tf2),
         ],
       }))} />
     </section>;

@@ -78,8 +78,8 @@ function LayarDataKaryawan() {
   const lokasi = (id: string) => namaOutlet(daftar?.outlet.find((l) => l.id === id));
   const akunKaryawan = new Map(akun.data?.flatMap((u) => u.karyawan_id ? [[u.karyawan_id, u] as const] : []));
   const akunUndangan = new Map(akun.data?.map((u) => [u.undangan_id, u]));
-  const kolom = ["Nama", "Status", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding",
-    ...(bolehLihatAkun ? ["Terakhir masuk"] : [])];
+  const kolom = ["Nama", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding",
+    ...(bolehLihatAkun ? ["Terakhir masuk"] : []), "Status"];
   const undanganPengelola = peran === "owner" ? daftar?.pengelola ?? [] : [];
   const pakaiMenu = undanganPengelola.length > 0 || (daftar?.karyawan ?? []).some((k) => akunKaryawan.has(k.id));
   const jumlahMaks = pakaiMenu ? 3 : 1;
@@ -104,23 +104,26 @@ function LayarDataKaryawan() {
     const onboarding = k.onboarding_jumlah == null ? "—"
       : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);
     return { id: k.id, nama: k.nama_lengkap, outlet: lokasi(k.outlet_id), jabatan: k.jabatan, status, akun: k.akun, jenis: "Karyawan", peran: namaPeran(peranAkun),
-      sel: [<Nama key="nama" nama={formatNamaOrang(k.nama_lengkap)} />, <Status key="status" nilai={status} />,
-        k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(peranAkun), <Status key="akun" nilai={k.akun} />, onboarding, waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)],
+      sel: [<Nama key="nama" nama={formatNamaOrang(k.nama_lengkap)} />,
+        k.id, <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(k.outlet_id)}</TeksSel>, k.jabatan, namaPeran(peranAkun), <Status key="akun" nilai={k.akun} />, onboarding,
+        ...(bolehLihatAkun ? [waktuAkun(akunKaryawan.get(k.id)?.terakhir_masuk)] : []), <Status key="status" nilai={status} />],
       aksi: aksi("karyawan", k.id, formatNamaOrang(k.nama_lengkap), bukaAkses) };
   });
   const pengajuan = (daftar?.pengajuan ?? []).map((p) => ({
     id: p.id, nama: p.nama_lengkap, outlet: lokasi(p.outlet_id), jabatan: p.jabatan ?? "—",
     status: "Menunggu persetujuan", akun: "—", jenis: "Pengajuan", peran: "—",
     sel: [<Nama key="nama" nama={formatNamaOrang(p.nama_lengkap)} jenis={labelPengajuan[p.jenis]} />,
-      <Status key="status" nilai="Menunggu" />, "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—", "—"],
+      "—", <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(p.outlet_id)}</TeksSel>, p.jabatan ?? "—", "—", "—", "—",
+      ...(bolehLihatAkun ? ["—"] : []), <Status key="status" nilai="Menunggu" />],
     aksi: aksi("pengajuan", p.id, formatNamaOrang(p.nama_lengkap)), berubah: true,
   }));
   const pengelola = undanganPengelola.map((u) => {
     const status = u.aktif ? "Aktif" : "Nonaktif";
     const infoAkun = akunUndangan.get(u.id);
     return { id: "akun-" + u.id, nama: u.alamat, outlet: "—", jabatan: "—", jenis: "Akun pengelola", status, akun: status, peran: namaPeran(u.peran),
-      sel: [<Nama key="nama" nama={u.alamat} jenis="Akun pengelola" />, <Status key="status" nilai={status} />,
-        "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—", waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)],
+      sel: [<Nama key="nama" nama={u.alamat} jenis="Akun pengelola" />,
+        "—", "—", "—", namaPeran(u.peran), <Status key="akun" nilai={status} />, "—",
+        ...(bolehLihatAkun ? [waktuAkun(akunUndangan.get(u.id)?.terakhir_masuk)] : []), <Status key="status" nilai={status} />],
       aksi: aksiBaris(u.alamat, [
         { nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: () => setKelola({ aksi: "Akses akun", row: u, akun: infoAkun,
           nama: daftar?.karyawan.find((k) => k.id === infoAkun?.karyawan_id)?.nama_lengkap }) },

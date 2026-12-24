@@ -161,7 +161,7 @@ function Daftar() {
     </header>
     {pesan && <p role="status" className="rounded-lg border bg-success p-3 text-success-foreground">{pesan}</p>}
     {galat && <p role="alert" className="rounded-lg border bg-warning p-3 text-warning-foreground">{galat}</p>}
-    <TabelCK judul="Broadcast" page={page} setPage={setPage} aksi kolom={["Judul", "Status", "Penerima", "Dikirim", "Konfirmasi"]}
+    <TabelCK judul="Broadcast" page={page} setPage={setPage} aksi kolom={["Judul", "Penerima", "Dikirim", "Konfirmasi", "Status"]}
       kosong={{ judul: "Belum ada broadcast", catatan: "Buat broadcast pertama untuk tim.", aksi: tombolBuat,
         reset: !!(cari.trim() || penerima.length || status.length || periode[0] || periode[1]) && (() => {
           aturCari(""); aturPenerima([]); aturStatus([]); aturPeriode(["", ""]); setPage(1);
@@ -184,9 +184,8 @@ function Daftar() {
           (periode[0] && tgl < periode[0]) || (periode[1] && tgl > periode[1])) return [];
         return [{ id: r.id, sel: [
           <TeksSel key="judul" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{r.judul}</TeksSel>,
-          <StatusKonfirmasi key="status" nilai={nilai} />,
           <TeksSel key="penerima" bukaSaatDiketuk>{labelSasaran(r) + " · " + r.total}</TeksSel>, waktu(r.dikirim),
-          r.wajib ? r.konfirmasi + "/" + r.total : "—"], aksi: nilai === "Belum konfirmasi" && (
+          r.wajib ? r.konfirmasi + "/" + r.total : "—", <StatusKonfirmasi key="status" nilai={nilai} />], aksi: nilai === "Belum konfirmasi" && (
           <AksiBaris nama={r.judul} jumlahMaks={1} disabled={!!ingat} tindakan={[{
             nama: "Ingatkan", ikon: ikonAksi.kirim, jalankan: async () => {
               aturGalat(""); aturPesan(""); aturIngat(r.id);

@@ -197,9 +197,9 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }
           setCari(""); setJenis([]); setRincian([]); setStatus([]); setWallet([]); setOutlet([]); setBulan(""); setPage(1);
         }),
       }}
-      kolom={crew ? ["Nomor","Status","Jenis","Tanggal","Hasil"] : finance
-        ? ["Nomor","Status bayar","Status Wallet","Penerima","Outlet","Tanggal","Nominal","Biaya admin"]
-        : ["Nomor","Status","Jenis","Karyawan","Tanggal","Cek sistem"]}
+      kolom={crew ? ["Nomor","Jenis","Tanggal","Hasil","Status"] : finance
+        ? ["Nomor","Penerima","Outlet","Tanggal","Nominal","Biaya admin","Status bayar","Status Wallet"]
+        : ["Nomor","Jenis","Karyawan","Tanggal","Cek sistem","Status"]}
       kolomAngka={finance ? ["Nominal","Biaya admin"] : []}
       memuat={!data.data && data.menyegarkan} menyegarkan={!!data.data && data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
@@ -223,18 +223,19 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }
         const tindakan = aksiPerBaris.get(a.id) ?? [];
         const tipe = <div className="grid"><strong>{labelJenisPengajuan[a.jenis]}</strong>
           <span className="text-xs text-muted-foreground">{namaRincian(a)}</span></div>;
-        const dasar = [a.nomor,finance
+        const statusUtama = finance
           ? <Status key="status" nilai={statusBayar(a)} varian={a.status === "Ditransfer" ? "Selesai" : "Menunggu HRD"} />
-          : <StatusPengajuan key="status" nilai={a.status} />];
+          : <StatusPengajuan key="status" nilai={a.status} />;
         const labelWallet = statusWallet(a);
         const tanggal = formatTanggal(a.tanggal);
-        return { id: a.id, sel: [...dasar, ...(crew ? [tipe,tanggal,a.catatan ?? a.info ?? "—"] : finance
-          ? [labelWallet ? <div key="wallet" className="grid gap-1"><StatusWallet status={labelWallet} />
-            {a.wallet_galat && <span className="max-w-56 truncate text-xs text-muted-foreground" title={a.wallet_galat}>{a.wallet_galat}</span>}</div> : "—",
-            a.nama_penerima && formatNamaOrang(a.nama_penerima),a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
+        return { id: a.id, sel: [a.nomor, ...(crew ? [tipe,tanggal,a.catatan ?? a.info ?? "—"] : finance
+          ? [a.nama_penerima && formatNamaOrang(a.nama_penerima),a.outlet,tanggal,a.nominal === null ? "—" : formatRupiah(a.nominal),
             a.status === "Ditransfer" ? formatRupiah(a.biaya_admin ?? 0) : "—"]
           : [tipe,<div key="karyawan" className="grid"><strong>{formatNamaOrang(a.nama)}</strong><span className="text-xs text-muted-foreground">{a.outlet}</span></div>,
-            tanggal,a.info ?? a.cek_sistem])], aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={jumlahMaks} /> };
+            tanggal,a.info ?? a.cek_sistem]), statusUtama,
+          ...(finance ? [labelWallet ? <div key="wallet" className="grid gap-1"><StatusWallet status={labelWallet} />
+            {a.wallet_galat && <span className="max-w-56 truncate text-xs text-muted-foreground" title={a.wallet_galat}>{a.wallet_galat}</span>}</div> : "—"] : [])],
+          aksi: <AksiBaris nama={a.nomor} tindakan={tindakan} jumlahMaks={jumlahMaks} /> };
       })} />
     {!finance && <Suspense><BandingDariLonceng semua={semua} judul={judul} tindakan={(a) => aksi?.(a, data.segarkan) ?? []} /></Suspense>}
     {lihat && <DetailPengajuan ajuan={lihat.ajuan} pemicu={lihat.pemicu} judul={judul} tutup={() => setLihat(undefined)} />}

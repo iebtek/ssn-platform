@@ -9,7 +9,7 @@ import { AksiBaris } from "../_bersama/aksi-baris";
 import { SelBarang } from "../_bersama/sel-barang";
 import { BilahFilter } from "../_bersama/bilah-filter";
 import { GalatMuat, GarisMemuat, KerangkaMuat } from "../_bersama/muat";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Check } from "lucide-react";
 import { galatKoneksiCK, jalankanCK } from "@ssn/db";
 import { formatNumber, parseNonNegativeNumber } from "@ssn/domain";
@@ -32,18 +32,6 @@ import { daftar, detail, FotoWajib, hapusDraf, simpan, type Isian, type Jenis } 
 const IsianStok = lazy(() => import("./isian-stok"));
 type Dokumen = Awaited<ReturnType<typeof daftar>>[number];
 const kolomPilihan = ["Tanggal", "Barang", "Total barang", "Status"];
-const mediaHP = "(max-width: 767px)";
-
-function langgananLebar(ubah: () => void) {
-  const media = matchMedia(mediaHP);
-  media.addEventListener("change", ubah);
-  return () => media.removeEventListener("change", ubah);
-}
-
-const lebarHP = () => matchMedia(mediaHP).matches;
-const lebarServer = () => false;
-
-
 function useSaldoTanggal(tanggal: string) {
   return useMuat(
     useCallback(async () => {
@@ -58,7 +46,6 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
   const so = jenis === "opname",
     nama = so ? "Stok Opname" : "Stok Terbuang";
   const akses = useAkses();
-  const hp = useSyncExternalStore(langgananLebar, lebarHP, lebarServer);
   const bolehPutuskan = !so && akses.status === "aktif" && bolehKelolaPembelian(akses.peran);
   const [galatKeputusan, setGalatKeputusan] = useState("");
   const [daftarSudahDisegarkan, setDaftarSudahDisegarkan] = useState("");
@@ -453,9 +440,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     docs.galat ||
     katalogData.galat ||
     (id && isi.galat) || galatVersi;
-  const statusDiDepan = !so && hp && kolomDok.includes("Status");
-  const kolomDaftar = ["Nomor", ...(statusDiDepan ? ["Status"] : []),
-    ...kolomPilihan.filter((k) => kolomDok.includes(k) && (!statusDiDepan || k !== "Status")), "Aksi"];
+  const kolomDaftar = ["Nomor", ...kolomPilihan.filter((k) => kolomDok.includes(k)), "Aksi"];
   const pesan = error && error.includes(galatKoneksiCK) ? (
     <GalatMuat galat={error} coba={() => {
       if (galat) {
@@ -507,7 +492,7 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
     docs, edit, error, form, id, isi, jadwal, jenis, mulaiJadwal,
     kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
-    setSukses, sibuk, so, status, statusDiDepan, ubahDariDaftar,
+    setSukses, sibuk, so, status, ubahDariDaftar,
   };
 }
 
@@ -522,7 +507,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
     docs, edit, error, form, id, isi, jadwal, jenis, mulaiJadwal,
     kolomDaftar, kolomDok, nama, nomor, pesan, setAkhir,
     setDari, setEdit, setFotoWajib, setGalat, setGalatBaris, setKolomDok, setStatus,
-    setSukses, sibuk, so, status, statusDiDepan, ubahDariDaftar,
+    setSukses, sibuk, so, status, ubahDariDaftar,
   } = useLayarStok(props);
   const aksiHapusDraf = (d: Dokumen) => ({ label: "Hapus", ikon: "hapus" as const, buka: () => aksi("hapus", d) });
   const kata = nomor.trim().toLowerCase();
@@ -609,7 +594,6 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                 id: d.id,
                 sel: [
                   d.nomor,
-                  ...(statusDiDepan ? [<StatusDokumen key="s" nilai={d.status} />] : []),
                   ...(kolomDok.includes("Tanggal")
                     ? [tanggalTabel(d.tanggal)]
                     : []),
@@ -620,7 +604,7 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
                     </div>,
                   ] : []),
                   ...(kolomDok.includes("Total barang") ? [d.barang ? formatNumber(d.barang.length) : "—"] : []),
-                  ...(!statusDiDepan && kolomDok.includes("Status")
+                  ...(kolomDok.includes("Status")
                     ? [<StatusDokumen key="s" nilai={d.status} />]
                     : []),
                   d.status === "Void" || d.otomatis_qc || d.otomatis_sistem || d.status === "Menunggu persetujuan" || finance ? (

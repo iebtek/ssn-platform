@@ -66,9 +66,9 @@ function LayarTugas() {
       { label: "berjalan", jumlah: tugas.length - lewat - kembali, warna: "blue" },
     ]}>
     <TabelKartuRingkas judul="Tugas perlu dikerjakan" kolomStatusHP="Status"
-      kolom={["Nomor", "Outlet", "Aset", "Status", "Tunjangan", "Jatuh tempo"]} kolomAngka={["Tunjangan"]}
+      kolom={["Nomor", "Outlet", "Aset", "Tunjangan", "Jatuh tempo", "Status"]} kolomAngka={["Tunjangan"]}
       rows={tugas.map((r) => ({ id: r.id, nama: r.nomor, sel: [
-        r.outlet ?? r.outlet_id, r.aset, <StatusLaporan key="status" status={r.status} />, formatRupiah(r.nominal ?? 0), tanggalMaintenance(r.jatuh_tempo),
+        r.outlet ?? r.outlet_id, r.aset, formatRupiah(r.nominal ?? 0), tanggalMaintenance(r.jatuh_tempo), <StatusLaporan key="status" status={r.status} />,
       ], aksi: <AksiKartuRingkas ikon="ubah" label={"Kerjakan " + r.nomor} jalankan={() => buka(r.id)}>Kerjakan</AksiKartuRingkas> }))} />
   </KartuRingkasHariIni>;
   const kartuTunjangan = <KartuRingkasHariIni kunci="tunjangan-maintenance" judul={bulan ? "Tunjangan " + namaBulan.format(sekarang) : "Tunjangan bulan ini"}

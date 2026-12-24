@@ -13,8 +13,8 @@ import type { AturanKebutuhan } from "../pengaturan-jadwal/data";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { tanggalJadwal, type bacaOmzetDraf } from "./data";
 
-const kolom = ["Hari", "Status", "Rata-rata omzet", "Kebutuhan", "Terjadwal", "Acuan omzet", "Cakupan"];
-const kolomAngka = kolom.slice(2, 5);
+const kolom = ["Hari", "Rata-rata omzet", "Kebutuhan", "Terjadwal", "Acuan omzet", "Cakupan", "Status"];
+const kolomAngka = kolom.slice(1, 4);
 const rupiah = new Intl.NumberFormat("id-ID", { style: "currency", currency: "IDR", maximumFractionDigits: 0 });
 const bulanID = new Intl.DateTimeFormat("id-ID", { month: "long", year: "numeric", timeZone: "UTC" });
 export const labelBulanJadwal = (bulan: string) => bulanID.format(new Date(bulan.slice(0, 7) + "-01T00:00:00Z"));
@@ -96,12 +96,12 @@ export function AnalisaJadwal({ outlet, jumlahDraf, analisa, memuat, aturanGagal
       rows={hari.map((baris) => ({ id: baris.tanggal, nama: baris.hari,
         tambahanNama: <span className="block text-xs text-muted-foreground">{tanggalJadwal(baris.tanggal)}{baris.merah && " · Tanggal merah"}</span>,
         sel: [
-          <Status key="status" nilai={baris.status} varian={baris.status === "Kurang" ? "Minus"
-            : baris.status === "Lebih" ? "Menunggu" : baris.status === "Pas" ? "Aktif" : "Nonaktif"} />,
           baris.rataOmzet === null ? "—" : rupiah.format(baris.rataOmzet), baris.butuh === null ? "—" : formatNumber(baris.butuh),
           formatNumber(baris.jumlah),
           baris.rataOmzet === null ? "—" : <TeksSel key="acuan" bukaSaatDiketuk>{labelBulanJadwal(bulanAcuanJadwal(baris.bulan))}</TeksSel>,
           baris.diLuarDraf ? "Hanya simulasi" : "Jika disimpan",
+          <Status key="status" nilai={baris.status} varian={baris.status === "Kurang" ? "Minus"
+            : baris.status === "Lebih" ? "Menunggu" : baris.status === "Pas" ? "Aktif" : "Nonaktif"} />,
         ],
       }))} />
   </KartuRingkasHariIni>;

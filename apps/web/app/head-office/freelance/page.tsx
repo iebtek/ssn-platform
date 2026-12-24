@@ -154,12 +154,12 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
         <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(shift.nama)}</TeksSel>
         {shift.pulang_manual_pada && <p className="text-xs text-muted-foreground sm:hidden">Pulang manual</p>}
       </div>,
-      <LabelShiftFreelance key="status" status={shift.status} />,
       namaOutlet(shift), formatTanggal(tanggalWibAbsen.format(new Date(shift.masuk))),
       jamTampil(shift.masuk), shift.pulang
         ? jamTampil(shift.pulang) + (shift.pulang_manual_pada ? " · Manual" : "") : "—",
       jamDibayar(shift.detik_dibayar), shift.nominal === null ? "—" : formatRupiah(shift.nominal),
       <TeksSel key="peringatan" bukaSaatDiketuk>{temuanShift(shift)}</TeksSel>,
+      <LabelShiftFreelance key="status" status={shift.status} />,
     ],
     aksi: bolehPutus && (shift.status === "menunggu_hrd" || shift.status === "berjalan")
       ? <AksiBaris nama={shift.nama} jumlahMaks={2} tindakan={[
@@ -171,7 +171,7 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
   }));
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>Freelance</h1>
-    <TabelCK judul="Freelance" kolom={["Nama", "Status", "Outlet", "Tanggal", "Masuk", "Pulang", "Jam dibayar", "Nominal", "Peringatan"]}
+    <TabelCK judul="Freelance" kolom={["Nama", "Outlet", "Tanggal", "Masuk", "Pulang", "Jam dibayar", "Nominal", "Peringatan", "Status"]}
       kosong={{ judul: "Belum ada shift freelance", catatan: "Shift akan muncul setelah freelance absen di Outlet.",
         reset: !!(cari.trim() || outlet.length || status.length) && (() => {
           setCari(""); setOutlet([]); setStatus([]); setPage(1);

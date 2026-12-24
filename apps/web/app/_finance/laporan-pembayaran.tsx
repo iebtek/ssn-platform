@@ -26,7 +26,7 @@ import { alamatLaporanPembayaran, kueriLaporanPembayaran } from "./alamat-pembay
 import { PesanInduk } from "../central-kitchen/_bersama/induk";
 
 const metode = { qris: "QRIS", transfer: "Transfer", tunai: "Tunai" };
-const kolom = ["Nomor", "Status Wallet", "Tanggal bayar", "Supplier", "Faktur", "Metode", "Akun", "Total bayar", "Biaya admin", "Oleh"];
+const kolom = ["Nomor", "Tanggal bayar", "Supplier", "Faktur", "Metode", "Akun", "Total bayar", "Biaya admin", "Oleh", "Status Wallet"];
 type Faktur = { id: string; nomor: string };
 type Pembayaran = {
   id: string; nomor: string; tanggal: string; supplier: string; faktur: string[]; faktur_rincian?: Faktur[] | null;
@@ -191,6 +191,12 @@ export function LaporanPembayaran({ bolehUlang, bolehBatal, navigasi, banner }: 
         id: r.id,
         sel: [
           r.nomor,
+          r.tanggal.split("-").reverse().join("/"),
+          <TeksSel key="supplier" bukaSaatDiketuk>{r.supplier}</TeksSel>,
+          <SelFaktur key="faktur" pembayaran={r} laporan={laporan.toString()} />, metode[r.metode],
+          <TeksSel key="akun" bukaSaatDiketuk>{r.akun}</TeksSel>,
+          formatRupiah(r.total), formatRupiah(r.biaya_admin ?? 0),
+          [r.nama_pembayar, r.peran && (labelPeran[r.peran] ?? r.peran)].filter(Boolean).join(" · ") || "—",
           <div key="wallet" className="grid gap-1">
             <StatusWallet status={r.status_wallet} />
             {(r.pesan_wallet || r.alasan_batal) &&
@@ -198,12 +204,6 @@ export function LaporanPembayaran({ bolehUlang, bolehBatal, navigasi, banner }: 
                 {r.pesan_wallet || r.alasan_batal || ""}
               </TeksSel>}
           </div>,
-          r.tanggal.split("-").reverse().join("/"),
-          <TeksSel key="supplier" bukaSaatDiketuk>{r.supplier}</TeksSel>,
-          <SelFaktur key="faktur" pembayaran={r} laporan={laporan.toString()} />, metode[r.metode],
-          <TeksSel key="akun" bukaSaatDiketuk>{r.akun}</TeksSel>,
-          formatRupiah(r.total), formatRupiah(r.biaya_admin ?? 0),
-          [r.nama_pembayar, r.peran && (labelPeran[r.peran] ?? r.peran)].filter(Boolean).join(" · ") || "—",
         ],
         aksi: <AksiBaris nama={r.nomor} jumlahMaks={jumlahMaks} tindakan={aksiPerBaris.get(r.id) ?? []} />,
       }))} />

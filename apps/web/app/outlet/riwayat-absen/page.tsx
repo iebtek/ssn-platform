@@ -99,7 +99,7 @@ function Riwayat() {
       judul="Riwayat absen tidak tersedia"
       catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Riwayat absen di halaman ini hanya untuk tim Outlet dan Central Kitchen." /></Card> : <>
     <KartuRingkasKehadiran total={total} memuat={data.menyegarkan && !kalender} />
-    <TabelCK judul={judul} kolom={["Tanggal", "Status", "Masuk", "Pulang", "Jam aktual"]} kolomAngka={["Jam aktual"]}
+    <TabelCK judul={judul} kolom={["Tanggal", "Masuk", "Pulang", "Jam aktual", "Status"]} kolomAngka={["Jam aktual"]}
       kosong={{ judul: "Belum ada riwayat absen", catatan: "Riwayat absen pada periode ini akan muncul di sini.",
         reset: !!bulan && bulan !== bulanTersedia[0] && (() => { setBulan(""); setPage(1); }) }}
       aksi page={page} setPage={setPage} memuat={data.menyegarkan}
@@ -115,9 +115,9 @@ function Riwayat() {
       rows={daftar.map(({ baris, angka }) => {
         const aktual = angka.hitungan?.menitAktual;
         return { id: baris.tanggal,
-          sel: [labelTanggal(baris.tanggal), <Status key="status" {...statusHari(baris, angka)} />,
+          sel: [labelTanggal(baris.tanggal),
             jamTampil(baris.masuk), jamTampil(baris.pulang), aktual == null ? "—" : durasi(aktual),
-            ],
+            <Status key="status" {...statusHari(baris, angka)} />],
           aksi: kalender && <AksiBanding baris={baris} hariIni={kalender.hari_ini} />,
         };
       })} />
