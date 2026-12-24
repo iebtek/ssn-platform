@@ -663,18 +663,16 @@ const daftarTambahan: DaftarTambahan[] = [
     })) }),
   },
   {
-    rute: "ambil-barang/", judul: "Ambil barang", peran: ["owner", "manager", "logistik"],
+    rute: "pengantaran-barang/", judul: "Tugas pengantaran terbuka", peran: ["owner", "manager", "purchasing", "logistik"],
     respons: (jumlah, peran) => ({
-      hrd_checkpoint_hari: {
-        sekarang: waktuUji, tanggal: tglUji, boleh_catat: peran !== "manager",
-        rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [],
-      },
       hrd_daftar_ambil: {
-        hari_ini: tglUji, koreksi: peran !== "logistik", lapor: peran !== "manager",
+        hari_ini: tglUji, akun_id: "p88-akun", koreksi: peran === "owner" || peran === "manager",
+        lapor: peran !== "manager", konfirmasi: peran !== "logistik",
         daftar: barisUji(jumlah, (i) => ({
           id: String(i), nomor: "FP-UJI-" + i, tanggal: tglUji, supplier: "Pemasok Uji",
           barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",
           status: "Menunggu", status_sistem: "Menunggu", boleh_lapor: peran !== "manager",
+          riwayat: [],
         })),
       },
     }),

@@ -58,7 +58,7 @@ for (const aksi of ["Final", "Void"]) {
           page.getByRole("alertdialog").getByRole("button", { name: "Ya, Simpan" }).click()]);
         expect(respons.ok()).toBe(true);
         expect(respons.request().postDataJSON().data).not.toHaveProperty("pengambilan");
-        await expect(panel.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", "/head-office/checkpoint/?tab=pantau&ambil=" + po.id);
+        await expect(panel.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", "/head-office/pengantaran-barang/?id=" + po.id);
 
         await expect(panel.getByText("Terlewat", { exact: true })).toBeVisible();
         await panel.getByRole("button", { name: "Jadwalkan ulang", exact: true }).click();

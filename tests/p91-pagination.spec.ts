@@ -10,8 +10,8 @@ const bulan = hari.slice(0, 7) + "-01";
 const tanggal = (i: number) => new Date(Date.UTC(2026, 11, 14 + i)).toISOString().slice(0, 10);
 
 const layar = [
-  { nama: "Ambil barang", url: "/head-office/checkpoint/", rpc: "hrd_daftar_ambil", peran: ["owner", "manager", "logistik"] },
-  { nama: "Riwayat ambil barang", url: "/head-office/checkpoint/?tab=pantau", rpc: "hrd_daftar_ambil", peran: ["owner", "manager", "logistik"] },
+  { nama: "Tugas pengantaran terbuka", url: "/head-office/pengantaran-barang/", rpc: "hrd_daftar_ambil", peran: ["owner", "manager", "purchasing", "logistik"] },
+  { nama: "Riwayat pengantaran", url: "/head-office/pengantaran-barang/?tab=pantau", rpc: "hrd_daftar_ambil", peran: ["owner", "manager", "purchasing", "logistik"] },
   { nama: "Jadwal Khusus", url: "/head-office/atur-rute/", rpc: "hrd_atur_rute", peran: ["owner", "manager"] },
   { nama: "Maintenance", url: "/head-office/maintenance/", rpc: "hrd_daftar_maintenance", peran: ["owner", "manager"] },
   { nama: "Tugas maintenance", url: "/head-office/tugas-maintenance/", rpc: "hrd_daftar_maintenance", peran: ["owner", "logistik"] },
@@ -27,9 +27,9 @@ function dataUji(tes: typeof layar[number], jumlah: number) {
     validasi: "Valid", jatuh_tempo: waktu,
   }));
   switch (tes.rpc) {
-    case "hrd_daftar_ambil": return { hari_ini: hari, koreksi: true, lapor: true, daftar: baris.map((r) => ({
+    case "hrd_daftar_ambil": return { hari_ini: hari, akun_id: "p91-akun", koreksi: true, lapor: true, konfirmasi: true, daftar: baris.map((r) => ({
       ...r, tanggal: hari, status: "Menunggu", supplier: "Supplier uji", antar_ke: "Outlet uji", tujuan: "01",
-      barang: [{ nama: "Barang uji", jumlah: 2, satuan: "kg" }], boleh_lapor: true, boleh_koreksi: true,
+      barang: [{ nama: "Barang uji", jumlah: 2, satuan: "kg" }], boleh_lapor: true, boleh_koreksi: true, riwayat: [],
     })) };
     case "hrd_atur_rute": return { rutin: [], lokasi: [], pengecualian: baris.map((_, i) => ({
       tanggal: tanggal(i), jenis: "Tidak jalan", keterangan: "Keterangan uji", outlet: [], tiba: [],
@@ -127,10 +127,6 @@ for (const tes of layar) for (const peran of tes.peran) {
       await page.setViewportSize({ width: viewport.width, height: 720 });
       let jumlah = 25;
       await page.route("**/rest/v1/rpc/" + tes.rpc, (r) => r.fulfill({ json: dataUji(tes, jumlah) }));
-      if (tes.rpc === "hrd_daftar_ambil") await page.route("**/rpc/hrd_checkpoint_hari", (r) => r.fulfill({ json: {
-        sekarang: waktu, tanggal: hari, boleh_catat: true,
-        rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [],
-      } }));
       const nav = page.getByRole("navigation", { name: "Pagination tabel", exact: true });
       for (jumlah of [25, 26, 117]) {
         await page.goto(tes.url);

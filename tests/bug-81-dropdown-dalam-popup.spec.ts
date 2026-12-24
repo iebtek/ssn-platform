@@ -122,19 +122,16 @@ for (const laptop of [false, true]) {
       test("Checkpoint: Status akhir pada Koreksi pengambilan", async ({ page }) => {
         const tanggal = "2026-12-14";
         const nomor = "PO-UJI-BUG81";
-        await rpc(page, "hrd_checkpoint_hari", {
-          sekarang: tanggal + "T07:00:00Z", tanggal, boleh_catat: true,
-          rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [],
-        });
         await rpc(page, "hrd_daftar_ambil", {
-          hari_ini: tanggal, koreksi: true, lapor: true,
+          hari_ini: tanggal, akun_id: "bug81-akun", koreksi: true, lapor: true, konfirmasi: true,
           daftar: [{ id: "00000000-0000-4000-8000-000000000081", nomor, tanggal, supplier: "Pemasok Uji", barang: [],
             tujuan: "ck", antar_ke: "Central Kitchen", status: "Terambil", status_sistem: "Terambil",
-            boleh_lapor: false, boleh_koreksi: true, hasil: "Sudah diambil" }],
+            boleh_lapor: false, boleh_koreksi: true, hasil: "Sudah diambil", riwayat: [] }],
         });
-        await page.goto("/head-office/checkpoint/");
+        await page.goto("/head-office/pengantaran-barang/");
         await page.getByRole("tab", { name: "Pantau", exact: true }).click();
-        await page.getByRole("button", { name: "Koreksi " + nomor, exact: true }).click();
+        await page.getByRole("button", { name: "Aksi " + nomor, exact: true }).click();
+        await page.getByRole("menuitem", { name: "Koreksi", exact: true }).click();
         const popup = page.getByRole("dialog", { name: "Koreksi · " + nomor });
         const status = popup.locator("[data-slot=select-trigger]");
         await tangkap(page, status, daftarTerbuka, "koreksi-pengambilan");

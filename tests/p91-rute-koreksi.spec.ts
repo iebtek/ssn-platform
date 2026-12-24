@@ -32,26 +32,25 @@ for (const peran of ["owner", "manager", "logistik"] as const) {
     const tanggal = "2026-12-14";
     const nomor = "PO-UJI-P91";
     try {
-      await page.route("**/rpc/hrd_checkpoint_hari", (r) => r.fulfill({ json: {
-        sekarang: tanggal + "T07:00:00Z", tanggal, boleh_catat: peran !== "manager",
-        rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [],
-      } }));
       await page.route("**/rpc/hrd_daftar_ambil", (r) => r.fulfill({ json: {
-        hari_ini: tanggal, koreksi: peran !== "logistik", lapor: peran !== "manager",
+        hari_ini: tanggal, akun_id: "p91-akun", koreksi: peran !== "logistik", lapor: peran !== "manager", konfirmasi: peran !== "logistik",
         daftar: [{ id: "00000000-0000-4000-8000-000000000001", nomor, tanggal, supplier: "Pemasok Uji", barang: [],
           tujuan: "ck", antar_ke: "Central Kitchen", status: "Terambil", status_sistem: "Terambil",
-          boleh_lapor: false, boleh_koreksi: true, hasil: "Sudah diambil" }],
+          boleh_lapor: false, boleh_koreksi: true, hasil: "Sudah diambil", riwayat: [] }],
       } }));
-      await page.goto("/head-office/checkpoint/");
-      const koreksi = page.getByRole("button", { name: "Koreksi " + nomor, exact: true });
-      const lihat = page.getByRole("button", { name: "Lihat barang dan bukti " + nomor, exact: true });
-      await expect(lihat).toBeVisible();
-      await expect(koreksi).toHaveCount(0);
+      await page.goto("/head-office/pengantaran-barang/");
+      const menu = page.getByRole("button", { name: "Aksi " + nomor, exact: true });
+      const lihat = page.getByRole("menuitem", { name: "Lihat rincian", exact: true });
+      const koreksi = page.getByRole("menuitem", { name: "Koreksi", exact: true });
+      await expect(page.getByRole("table", { name: "Tugas pengantaran terbuka", exact: true })).toBeVisible();
+      await expect(menu).toHaveCount(0);
       if (peran === "owner") await buktiVisualP91(page, info, "ambil-koreksi-catat");
       await page.getByRole("tab", { name: "Pantau", exact: true }).click();
+      await menu.click();
       await expect(lihat).toBeVisible();
       if (peran === "logistik") {
         await expect(koreksi).toHaveCount(0);
+        await page.keyboard.press("Escape");
       } else {
         await expect(koreksi).toBeVisible();
         if (peran === "owner") await buktiVisualP91(page, info, "ambil-koreksi-pantau");
