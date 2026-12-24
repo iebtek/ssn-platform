@@ -574,6 +574,8 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
           </span>
           {r.aksi === "Koreksi" && r.laporan_lama && typeof r.laporan_lama.alasan_koreksi === "string" &&
             <span className="wrap-anywhere">{r.laporan_lama.alasan_koreksi}</span>}
+          {r.aksi === "Tutup percobaan" && r.laporan_lama && typeof r.laporan_lama.penutup === "string" &&
+            <span className="wrap-anywhere">{r.laporan_lama.penutup}</span>}
         </li>)}
       </ul>
     </section>}

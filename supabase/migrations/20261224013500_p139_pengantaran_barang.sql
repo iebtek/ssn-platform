@@ -230,7 +230,14 @@ returns jsonb language sql stable set search_path='' as $$
     'peran_serah',a.peran_serah,'diserahkan_pada',a.diserahkan_pada,
     'alasan_belum_serah',a.alasan_belum_serah,'tanpa_bukti_serah',a.tanpa_bukti_serah,
     'perlu_dicek',a.alasan_lokasi is not null or a.alasan_lokasi_serah is not null,
-    'riwayat',hrd.riwayat_ambil_json(a.id))
+    'riwayat',hrd.riwayat_ambil_json(a.id) || case when lewat_72_jam and a.dilaporkan_pada is not null then
+      jsonb_build_array(jsonb_build_object(
+        'pelaku',null,'nama_pelaku','Sistem','peran_pelaku',null,
+        'waktu',a.dilaporkan_pada + interval '72 hours','aksi','Tutup percobaan','keputusan',null,
+        'tanggal_lama',a.tanggal,'tanggal_baru',tanggal,
+        'laporan_lama',jsonb_build_object('penutup','72 jam tanpa konfirmasi Purchasing',
+          'hasil',a.hasil,'dilaporkan_pada',a.dilaporkan_pada)))
+      else '[]'::jsonb end)
   from (values (1)) seed
   left join ck.supplier s on s.id=d.supplier_id left join hrd.outlet o on o.id=a.outlet_id
 $$;
@@ -358,21 +365,21 @@ begin
   if not found or hrd.status_ambil(ambil,dokumen.status,sekarang)<>'Dalam perjalanan' then
     raise exception 'Pengambilan sudah berubah. Muat ulang daftar.';
   end if;
-  if foto is null then raise exception 'Tambahkan foto bukti serah.'; end if;
-  if (lintang is null)<>(bujur is null) or lintang not between -90 and 90 or bujur not between -180 and 180 then
+  if serah.foto is null then raise exception 'Tambahkan foto bukti serah.'; end if;
+  if (serah.lintang is null)<>(serah.bujur is null) or serah.lintang not between -90 and 90 or serah.bujur not between -180 and 180 then
     raise exception 'Koordinat GPS belum valid.';
   end if;
-  if lintang is null and alasan_lokasi is null then
+  if serah.lintang is null and serah.alasan_lokasi is null then
     raise exception 'Isi alasan saat GPS tidak terbaca.';
   end if;
-  if not exists(select from storage.objects o where o.bucket_id='hrd-logistik' and o.name=foto) then
+  if not exists(select from storage.objects o where o.bucket_id='hrd-logistik' and o.name=serah.foto) then
     raise exception 'Foto bukti serah belum diunggah.';
   end if;
-  if foto=ambil.foto or foto=ambil.foto_serah or exists(
-    select from hrd.ambil_barang_riwayat r where r.laporan_lama->>'foto'=foto or r.laporan_lama->>'foto_serah'=foto) then
+  if serah.foto=ambil.foto or serah.foto=ambil.foto_serah or exists(
+    select from hrd.ambil_barang_riwayat r where r.laporan_lama->>'foto'=serah.foto or r.laporan_lama->>'foto_serah'=serah.foto) then
     raise exception 'Foto bukti sudah dipakai pada laporan sebelumnya.';
   end if;
-  if greatest(char_length(catatan),coalesce(char_length(alasan_lokasi),0))>500 then
+  if greatest(char_length(catatan),coalesce(char_length(serah.alasan_lokasi),0))>500 then
     raise exception 'Keterangan maksimal 500 karakter.';
   end if;
   update hrd.ambil_barang a set
@@ -609,7 +616,8 @@ language sql stable set search_path='' as $$
     where r.ambil_id=ambil.id and r.aksi<>'Koreksi' and (waktu.lapor is not null or waktu.koreksi is not null)
     union all
     select null,(ambil.dilaporkan_pada at time zone 'Asia/Jakarta')::date,ambil.dilaporkan_pada,ambil.hasil,hrd.status_ambil(ambil,status_dokumen,statement_timestamp()),
-      d.peran_pelaku,null::text,coalesce(ambil.keputusan='Tolak',false)
+      d.peran_pelaku,case when hrd.laporan_po_lewat_72_jam(ambil,statement_timestamp())
+        then '72 jam tanpa konfirmasi Purchasing' end,coalesce(ambil.keputusan='Tolak',false)
     from (select 1) q
     left join lateral (
       select r.peran_pelaku from hrd.ambil_barang_riwayat r

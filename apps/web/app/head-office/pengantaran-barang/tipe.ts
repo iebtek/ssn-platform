@@ -1,7 +1,7 @@
 import type { BarangLogistik } from "../checkpoint/popup";
 
 export type RiwayatAmbil = {
-  pelaku: string;
+  pelaku: string | null;
   nama_pelaku: string | null;
   peran_pelaku: string | null;
   waktu: string;
