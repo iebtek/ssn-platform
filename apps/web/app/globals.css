@@ -143,6 +143,7 @@
   --sidebar-accent: #FFEDE5;
   --sidebar-accent-foreground: #B93C0B;
   --chart-1: #FD5720;
+  --sakelar: var(--primary);
 }
 .dark:root:has([data-merek="snara"]) {
   --action-primary: color-mix(in srgb, #FD5720 55%, white);
@@ -173,6 +174,10 @@
 :root:not(.dark):has([data-merek="snara"]) :is([class~="text-primary"], [class~="hover:text-primary"]:hover, [class~="[&>a:hover]:text-primary"] > a:hover) {
   color: var(--action-primary);
 }
+/* Di mode gelap, tulisan merah memakai merah terang yang sama dengan tautan aksi. */
+.dark:root:not(:has([data-merek="snara"], [data-merek="menunggu"])) :is([class~="text-primary"], [class~="hover:text-primary"]:hover, [class~="[&>a:hover]:text-primary"] > a:hover, [class*="text-[color-mix(in_srgb,var(--primary)_65%"]):not([data-merek="seblak"] *) {
+  color: var(--action-primary);
+}
 /* Crew outlet sebelum lokasinya terbaca: netral, supaya tidak berkilat merah lalu oranye. */
 :root:has([data-merek="menunggu"]) {
   --primary: var(--muted-foreground);
@@ -185,6 +190,7 @@
   --sidebar-accent: var(--muted);
   --sidebar-accent-foreground: var(--foreground);
   --chart-1: var(--primary);
+  --sakelar: var(--primary);
 }
 /* SPK dan payslip tetap merah walau dibuka Crew Central Kitchen. */
 [data-merek="seblak"] {
@@ -195,5 +201,5 @@
 }
 :where(.dark) [data-merek="seblak"] {
   --primary: #E01010;
-  --action-primary: color-mix(in srgb, var(--primary) 55%, white);
+  --action-primary: var(--merah-terang);
 }
