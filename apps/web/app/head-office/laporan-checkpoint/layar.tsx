@@ -50,7 +50,7 @@ function Ringkasan({ data, bulan, buka, putuskan }: {
       ]}>
       {!!rows.length && <TabelKartuRingkas judul={"Kejadian " + judul.toLowerCase()}
         kolom={["Tanggal","Outlet","Jam","Batas",periksa ? "Jarak" : "Penyebab","Status"]}
-        kolomStatusHP="Status" rows={rows.map((c) => ({
+        rows={rows.map((c) => ({
           id:c.id,nama:tanggalRingkas(c.tanggal),
           sel:[lokasi(c),jam.format(new Date(c.waktu)),jamBatas(c),periksa ? jarak(c) : c.penyebab_telat || "—",status(c)],
           aksi:periksa ? <div className="inline-flex gap-1">

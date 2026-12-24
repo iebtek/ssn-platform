@@ -92,7 +92,7 @@ export function AnalisaJadwal({ outlet, jumlahDraf, analisa, memuat, aturanGagal
       { label: "Pas", jumlah: jumlahHari("Pas"), warna: "success" },
       { label: "Lebih", jumlah: jumlahHari("Lebih"), warna: "warning" },
     ] : []}>
-    <TabelKartuRingkas judul="Kebutuhan tim" kolom={kolom} kolomAngka={kolomAngka} kolomStatusHP="Status"
+    <TabelKartuRingkas judul="Kebutuhan tim" kolom={kolom} kolomAngka={kolomAngka}
       rows={hari.map((baris) => ({ id: baris.tanggal, nama: baris.hari,
         tambahanNama: <span className="block text-xs text-muted-foreground">{tanggalJadwal(baris.tanggal)}{baris.merah && " · Tanggal merah"}</span>,
         sel: [
