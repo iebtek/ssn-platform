@@ -13,6 +13,7 @@ import { FormPengajuan } from "../../head-office/data-karyawan/form-pengajuan";
 import { hrd, namaOutlet, type Outlet } from "../../head-office/data-karyawan/data";
 import { IsianHrd } from "../../head-office/data-karyawan/isian";
 import { keluar } from "../sesi";
+import { warnaLangkah } from "../../_kerangka/warna-langkah";
 
 const muat = async () => {
   const [outlet, status, gmail] = await Promise.all([
@@ -39,7 +40,7 @@ function DataTerkirim() {
         {["Dikirim", "HRD memeriksa", "Akun aktif"].map((label, i) => <li key={label} aria-current={i === 1 ? "step" : undefined}
           className="grid justify-items-center gap-1.5 aria-[current=step]:font-semibold">
           <span className={"grid size-7 place-items-center rounded-full border font-semibold " +
-            (i === 1 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+            warnaLangkah[i === 0 ? "selesai" : i === 1 ? "sekarang" : "belum"]}>
             {i === 0 ? <Check className="size-4" aria-label="Selesai" /> : i + 1}
           </span>
           <span>{label}</span>

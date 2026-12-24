@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Check, LoaderCircle, RotateCw, Sparkles, TriangleAlert } from "lucide-react";
 import { progresBacaNota } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
+import { warnaLangkah } from "../../_kerangka/warna-langkah";
 import { bacaNota, rpcNota } from "./data-nota";
 
 type Progres = { mulai: string | null; jumlahFoto: number; rataPerFoto: number; po: string | null };
@@ -53,8 +54,9 @@ export function ProgresNota({ id, foto }: { id: string; foto: number }) {
     <ol className="grid gap-2">
       {langkah.map((label, i) => <li key={label} aria-current={i === progres.langkah ? "step" : undefined}
         className={"flex items-center gap-2 text-sm " + (i === progres.langkah ? "font-semibold" : "text-muted-foreground")}>
-        <span className="grid size-6 shrink-0 place-items-center rounded-full border bg-muted">
-          {i < progres.langkah ? <Check aria-label="Selesai" className="size-3 text-success-foreground" />
+        <span className={"grid size-6 shrink-0 place-items-center rounded-full border " +
+          warnaLangkah[i < progres.langkah ? "selesai" : i === progres.langkah ? "sekarang" : "belum"]}>
+          {i < progres.langkah ? <Check aria-label="Selesai" className="size-3" />
             : i === progres.langkah ? <LoaderCircle aria-hidden className="size-3 motion-safe:animate-spin" /> : i + 1}
         </span>{label}
       </li>)}
