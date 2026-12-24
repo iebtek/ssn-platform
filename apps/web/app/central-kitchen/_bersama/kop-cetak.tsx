@@ -47,7 +47,8 @@ export function LembarCetak({ judul, label, unit, merek, kelas = "", tandaTangan
     window.addEventListener("beforeprint", perbarui);
     return () => window.removeEventListener("beforeprint", perbarui);
   }, [jam]);
-  const isi = <article aria-label={label} className={"ck-lembar-cetak " + kelas + (pratinjau ? " ck-pratinjau-cetak" : "")}>
+  const isi = <article aria-label={label} data-merek={merek === "seblak-ngambek" ? "seblak" : undefined}
+    className={"ck-lembar-cetak " + kelas + (pratinjau ? " ck-pratinjau-cetak" : "")}>
     <KopCetak judul={judul} unit={unit} merek={merek} />
     {children}
     {tandaTangan && <footer className="ck-tanda-cetak">{tandaTangan.map((nama) => <div key={nama}>

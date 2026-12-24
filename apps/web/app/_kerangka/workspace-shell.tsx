@@ -43,6 +43,7 @@ import { ThemeToggle } from "../gaya/theme-toggle";
 import { LoncengPengumuman } from "../_hrd/lonceng-pengumuman";
 import { PengingatWajib } from "../_hrd/pengingat";
 import { Separator } from "../gaya/b/_ui/separator";
+import { merekRuang } from "./merek";
 
 type JejakDetail = { path: string; label: string; kembali: () => void; anak?: string; hrefDetail?: string };
 const AturJejakDetail = createContext<(detail: JejakDetail | null) => void>(() => {});
@@ -170,7 +171,7 @@ export function WorkspaceShell({
   const beranda = menuPath(space, space.home);
   const sidebarTerbuka = useSyncExternalStore(pantauSidebar, bacaSidebar, sidebarAwal);
   return (
-    <div data-template="b">
+    <div data-template="b" data-merek={merekRuang(space.slug, akses)}>
       {space.slug === "outlet" && akses.status === "aktif" && akses.teamOutlet &&
         <PengingatWajib membaca={pathname.startsWith("/outlet/pengumuman")} />}
       <SidebarProvider

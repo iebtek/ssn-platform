@@ -82,7 +82,7 @@ export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, iko
       disabled={disabled} onClick={jalankan}>{children}</button>;
 }
 
-const teksUmurLama = "text-[color-mix(in_srgb,var(--primary)_75%,var(--foreground))] dark:text-sidebar-accent-foreground";
+const teksUmurLama = "text-bahaya-penanda";
 
 export function UmurKartuRingkas({ umur, batas }: { umur: number; batas: number | "peringatan" }) {
   const lama = typeof batas === "number" && umur > batas;

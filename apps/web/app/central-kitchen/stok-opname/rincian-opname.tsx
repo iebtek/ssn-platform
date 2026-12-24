@@ -74,7 +74,7 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   }
   function aksi(id: string, nama: string) {
     return edit ? <Button variant="ghost" size="icon" aria-label={"Hapus " + nama} onClick={() => hapus?.(id)}>
-      <Trash2 className="text-action-primary" />
+      <Trash2 className="text-action-bahaya" />
     </Button> : null;
   }
   const telat = (nilai: Nilai, dasar: string) => !edit && <>

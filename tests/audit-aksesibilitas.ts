@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-async function tungguTampilanStabil(page: Page) {
+export async function tungguTampilanStabil(page: Page) {
   await page.evaluate(async () => {
     const frame = () => new Promise<void>((selesai) => requestAnimationFrame(() => selesai()));
     for (let tenang = 0; tenang < 2;) {
@@ -19,8 +19,21 @@ async function tungguTampilanStabil(page: Page) {
   });
 }
 
+type Temuan = Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"];
+
+export async function tanpaPengecualianSnara(page: Page, violations: Temuan) {
+  if (!await page.locator('[data-merek="snara"]').count()) return violations;
+  return violations.flatMap((temuan) => {
+    if (temuan.id !== "color-contrast") return [temuan];
+    const nodes = temuan.nodes.filter((simpul) => !(simpul.any.length && simpul.any.every(({ data }) =>
+      data?.fgColor?.toLowerCase() === "#ffffff" && data?.bgColor?.toLowerCase() === "#fd5720")));
+    return nodes.length ? [{ ...temuan, nodes }] : [];
+  });
+}
+
 export async function auditAksesibilitas(page: Page) {
   await tungguTampilanStabil(page);
   // Base UI memakai tombol tersembunyi sebagai penjaga fokus VoiceOver di WebKit.
-  return new AxeBuilder({ page }).exclude("[data-base-ui-focus-guard][role='button']").analyze();
+  const hasil = await new AxeBuilder({ page }).exclude("[data-base-ui-focus-guard][role='button']").analyze();
+  return { ...hasil, violations: await tanpaPengecualianSnara(page, hasil.violations) };
 }

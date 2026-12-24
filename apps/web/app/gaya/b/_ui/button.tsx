@@ -16,7 +16,7 @@ const buttonVariants = cva(
         ghost:
           'hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:hover:bg-muted/50',
         destructive:
-          'bg-primary text-white hover:shadow-md focus-visible:border-primary focus-visible:ring-primary/40',
+          'bg-bahaya text-white hover:shadow-md focus-visible:border-bahaya focus-visible:ring-bahaya/40',
         link: 'text-primary underline-offset-4 hover:underline'
       },
       size: {

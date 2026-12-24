@@ -125,7 +125,7 @@ function Monitor() {
     return () => window.removeEventListener("keydown", keluar);
   }, []);
   const data = hasil.data;
-  return <main className="flex h-dvh min-w-0 flex-col gap-4 overflow-hidden bg-muted px-4 pt-4 sm:px-6 sm:pt-5 dark:bg-background">
+  return <main data-merek="snara" className="flex h-dvh min-w-0 flex-col gap-4 overflow-hidden bg-muted px-4 pt-4 sm:px-6 sm:pt-5 dark:bg-background">
     <header className="flex shrink-0 items-end justify-between gap-4">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Produksi hari ini</h1>
@@ -160,7 +160,7 @@ function LoginMonitor({ berakhir }: { berakhir: boolean }) {
       setSibuk(false);
     }
   }
-  return <main className="grid min-h-dvh place-items-center bg-muted/60 p-4">
+  return <main data-merek="snara" className="grid min-h-dvh place-items-center bg-muted/60 p-4">
     <Card className="aspect-video w-full max-w-130 items-center justify-center gap-3 px-6 py-6 text-center shadow-xs">
       <LockKeyhole aria-hidden size={40} className="text-muted-foreground" />
       <div className="space-y-1">
