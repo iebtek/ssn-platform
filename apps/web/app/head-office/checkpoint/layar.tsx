@@ -1,19 +1,18 @@
 "use client";
 
-import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import { useCallback, useEffect, useEffectEvent, useId, useMemo, useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { DaftarAmbilBarang } from "../ambil-barang/layar";
+import { useRouter, useSearchParams } from "next/navigation";
 import { CalendarOff, Check, Clock, Settings2, Truck, WifiOff } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@ssn/ui/components/tabs";
 import { Card } from "../../gaya/b/_ui/card";
 import { Button } from "@ssn/ui/components/button";
 import { gradasiKartuRingkas, KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { useAkses } from "../../masuk/sesi";
+import { alamatPengantaranBarang } from "../../gaya/workspaces";
 import { kartuIsian, latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { formHalaman, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -29,21 +28,38 @@ import { bacaAntrean, hapusAntrean, simpanAntrean, type CatatanAntrean } from ".
 import { bacaLokasiLogistik, BuktiLogistik, unggahBuktiLogistik } from "./bukti";
 import { pesanLogistik, rpcLogistik } from "./rpc";
 import { DialogTujuan, StatusCheckpoint, type RingkasanTujuan } from "./detail";
+import { angkaLogistik, jamLogistik, PopupLogistik, TombolSisaBarang, type BarangLogistik } from "./popup";
 
 type Lokasi = TitikLogistik & { id: string; nama: string; radius_meter: number };
 type Catatan = { id: string; jenis: "Tiba"; outlet_id: string; waktu: string; urutan: number | null;
   batas: string | null; status: string; status_waktu: string };
+type DokumenJalan = {
+  id: string;
+  po_id: string | null;
+  faktur_id: string | null;
+  nomor: string;
+  outlet_id: string;
+  supplier: string | null;
+  tanggal: string | null;
+  status: string;
+  alasan_belum_serah: string | null;
+  barang: BarangLogistik[];
+};
+type DokumenDitolak = { id: string; nomor: string | null; alasan: string };
 type CheckPoint = { sekarang: string; tanggal: string; boleh_catat: boolean; rute: RuteLogistik & { pengecualian?: string };
   lokasi: Lokasi[]; catatan: Catatan[]; selisihJam: number;
+  dokumen_jalan?: DokumenJalan[];
   jadwal_berikutnya?: { tanggal: string; jumlah: number } | null; alasan_jadwal?: string | null };
+type DrafTiba = { foto: Blob | null; sebab: string; keterangan: string };
+type FormTiba = { awal: string; luar: boolean };
 
-const isianKosong = { foto: null as Blob | null, sebab: "", keterangan: "" };
+const isianKosong: DrafTiba = { foto: null, sebab: "", keterangan: "" };
 const pilihanSebab = ["Barang belum siap","Kendaraan","Lalu lintas","Supplier","Lainnya"];
+const pilihanAlasanDokumen = ["Tertinggal di kendaraan", "Diantar menyusul", "Penerima belum ada", "Lainnya"];
 function galatAturan(e: unknown) {
   return e instanceof Error && e.cause && typeof e.cause === "object" && "code" in e.cause && e.cause.code === "P0001"
     ? e.message : undefined;
 }
-const jamWib = new Intl.DateTimeFormat("id-ID",{timeZone:"Asia/Jakarta",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
 const judulTanggalWib = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta", weekday: "long", day: "numeric", month: "short", year: "numeric",
 });
@@ -52,14 +68,19 @@ const tanggalWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", 
 const namaLokasi = (l: Lokasi) => l.id === "00" ? l.nama : l.id + "-" + l.nama;
 const antreanHariIni = (antrean: CatatanAntrean[], tanggal: string) =>
   antrean.filter((c) => c.jenis === "Tiba" && tanggalWib.format(c.waktuHP) === tanggal);
+const ringkasDitolak = (ditolak: DokumenDitolak[]) =>
+  ditolak.map((d) => (d.nomor ?? d.id) + ": " + d.alasan).join("; ");
 const muat = async () => {
   const hasil = await rpcLogistik<Omit<CheckPoint,"selisihJam">>("hrd_checkpoint_hari");
   return { ...hasil, selisihJam: Date.parse(hasil.sekarang)-Date.now() };
 };
 
-function DaftarTujuan({ judul, data, antrean, aktif, pilih, lihat, sibuk }: {
+function DaftarTujuan({ judul, data, antrean, aktif, pilih, lihat, sibuk, infoDokumen }: {
   judul: string; data: CheckPoint; antrean: CatatanAntrean[]; aktif?: string;
-  pilih?: (id: string) => void; lihat: (ringkasan: RingkasanTujuan) => void; sibuk: boolean;
+  pilih?: (id: string, pemicu: HTMLElement) => void;
+  lihat: (ringkasan: RingkasanTujuan, pemicu: HTMLElement) => void;
+  sibuk: boolean;
+  infoDokumen: Record<string, number>;
 }) {
   const terjadwal = data.rute.outlet.length > 0;
   const outlet = [...new Set([...data.rute.outlet, ...data.catatan.map((c) => c.outlet_id), ...antrean.map((c) => c.outlet_id)])];
@@ -70,6 +91,7 @@ function DaftarTujuan({ judul, data, antrean, aktif, pilih, lihat, sibuk }: {
       const batas = batasCheckPoint(data.rute, id);
       const server = data.catatan.find((c) => c.outlet_id === id);
       const lokal = antrean.filter((c) => c.outlet_id === id);
+      const jumlahDokumen = infoDokumen[id] ?? 0;
       const baris: RingkasanTujuan[] = lokal.map((c) => ({
         nama, batas, status: "Dalam antrean", waktu: new Date(c.waktuHP).toISOString(), antrean: c,
       }));
@@ -81,14 +103,14 @@ function DaftarTujuan({ judul, data, antrean, aktif, pilih, lihat, sibuk }: {
         {baris.map((tujuan, urutan) => {
           const rincian = "checkpoint-tujuan-" + indeks + "-" + urutan;
           const catat = !!tujuan.idCatatan;
-          const waktu = tujuan.waktu && (catat ? "Dicatat " : "Di perangkat ") + jamWib.format(new Date(tujuan.waktu));
+          const waktu = tujuan.waktu && (catat ? "Dicatat " : "Di perangkat ") + jamLogistik.format(new Date(tujuan.waktu));
           return <button key={tujuan.idCatatan ?? tujuan.antrean?.id ?? id} type="button"
             aria-label={nama} aria-describedby={rincian} aria-current={terpilih || undefined}
             disabled={sibuk && (!terjadwal || dapatDipilih)}
             className={"grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2 rounded-lg p-2 text-left " +
               "hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 " +
               (terpilih ? "bg-primary/10 ring-1 ring-inset ring-primary/30" : "")}
-            onClick={() => dapatDipilih ? pilih(id) : lihat(tujuan)}>
+            onClick={(e) => dapatDipilih ? pilih(id, e.currentTarget) : lihat(tujuan, e.currentTarget)}>
             <span aria-hidden="true" className={"grid size-7 place-items-center rounded-full text-sm font-semibold " +
               (catat ? "bg-success text-success-foreground" : terpilih ? "bg-primary text-primary-foreground" : "bg-muted")}>
               {catat ? <Check className="size-4" /> : tujuan.antrean ? <WifiOff className="size-4" /> : indeks + 1}
@@ -100,6 +122,7 @@ function DaftarTujuan({ judul, data, antrean, aktif, pilih, lihat, sibuk }: {
                   {tujuan.batas ? "Batas tiba " + pendek(tujuan.batas) : "Di luar jadwal"}
                   {waktu && " · " + waktu}
                 </> : waktu && waktu + " WIB"}
+                {dapatDipilih && jumlahDokumen > 0 && " · " + angkaLogistik.format(jumlahDokumen) + " dokumen"}
                 <span className="sr-only"> · {tujuan.status}</span>
               </span>
             </span>
@@ -140,27 +163,233 @@ function DiLuarJadwalHariIni({ kelola, ...daftar }:
   </Card>;
 }
 
+function KartuDokumenTiba({ dokumen, dicentang, centang, alasan, ubahAlasan, sibuk }: {
+  dokumen: DokumenJalan;
+  dicentang: boolean;
+  centang: (v: boolean) => void;
+  alasan: string;
+  ubahAlasan: (v: string) => void;
+  sibuk: boolean;
+}) {
+  const [semua, setSemua] = useState(false);
+  const id = useId();
+  const barang = dokumen.barang ?? [];
+  return <div role="group" aria-label={dokumen.nomor}
+    className={"grid min-w-0 gap-2 rounded-lg border bg-card p-3 text-sm " +
+      (dicentang ? "border-primary" : "border-foreground/15")}>
+    <label className="flex cursor-pointer items-start gap-3">
+      <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-foreground"
+        checked={dicentang} disabled={sibuk} onChange={(e) => centang(e.target.checked)} />
+      <span className="grid min-w-0 flex-1 gap-0.5">
+        <span className="font-semibold wrap-anywhere">{dokumen.nomor}{dokumen.supplier ? " · " + dokumen.supplier : ""}</span>
+        <span className="text-muted-foreground">{angkaLogistik.format(barang.length)} barang</span>
+      </span>
+    </label>
+    {barang.length > 0 && <ul id={id} aria-label={"Barang " + dokumen.nomor} className="grid divide-y border-t sm:ms-7">
+      {(semua ? barang : barang.slice(0, 3)).map((item, indeks) => <li key={item.nama + "-" + indeks}
+        className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-1.5">
+        <span className="min-w-0 wrap-anywhere">{item.nama}</span>
+        <span className="text-right font-medium whitespace-nowrap tabular-nums">{angkaLogistik.format(item.jumlah)} {item.satuan}</span>
+      </li>)}
+    </ul>}
+    <TombolSisaBarang sisa={barang.length - 3} buka={semua} ubah={setSemua} kendali={id} className="sm:ms-7" />
+    {!dicentang && <Pilihan label={"Alasan belum diserahkan " + dokumen.nomor} placeholder="Alasan belum diserahkan"
+      value={alasan} ubah={ubahAlasan} disabled={sibuk}
+      opsi={pilihanAlasanDokumen.map((label) => ({ label, value: label }))} />}
+  </div>;
+}
+
+function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhubung, jamSekarang, sibuk, fokus, tutup, simpan }: {
+  data: CheckPoint;
+  awal: string;
+  luar: boolean;
+  opsiRute: Lokasi[];
+  opsiLuar: Lokasi[];
+  antrean: CatatanAntrean[];
+  akun: string;
+  terhubung: boolean;
+  jamSekarang: string;
+  sibuk: boolean;
+  fokus: HTMLElement | null;
+  tutup: () => void;
+  simpan: (catatan: CatatanAntrean, dariTahapLokasi: boolean) => Promise<void>;
+}) {
+  const opsi = luar ? opsiLuar : opsiRute;
+  const [pilihan, setPilihan] = useState(awal);
+  const [draf, setDraf] = useState<Record<string, DrafTiba>>({});
+  const [centang, setCentang] = useState<Record<string, boolean>>({});
+  const [alasanDok, setAlasanDok] = useState<Record<string, string>>({});
+  const [tertahan, setTertahan] = useState<{ catatan: CatatanAntrean; judul: string }>();
+  const [alasanLokasi, setAlasanLokasi] = useState("");
+  const [galatLokal, setGalatLokal] = useState("");
+  const [membacaGps, setMembacaGps] = useState(false);
+
+  const lokasi = opsi.find((l) => l.id === pilihan) ?? opsi[0];
+  const idTujuan = lokasi?.id ?? "";
+  const isian = draf[idTujuan] ?? isianKosong;
+  const ubah = (nilai: Partial<DrafTiba>) => setDraf((lama) => ({
+    ...lama,
+    [idTujuan]: { ...(lama[idTujuan] ?? isianKosong), ...nilai },
+  }));
+  const antreDiserahkan = useMemo(() => new Set(
+    antrean.flatMap((a) => (a.dokumen ?? []).filter((d) => d.diserahkan).map((d) => d.id)),
+  ), [antrean]);
+  const dokumen = useMemo(() =>
+    (data.dokumen_jalan ?? []).filter((d) => d.outlet_id === idTujuan && !antreDiserahkan.has(d.id)),
+  [antreDiserahkan, data.dokumen_jalan, idTujuan]);
+  const jumlahCentang = dokumen.filter((d) => centang[d.id]).length;
+  const semuaDicentang = dokumen.length > 0 && jumlahCentang === dokumen.length;
+  const batas = batasCheckPoint(data.rute, idTujuan)?.slice(0, 5) ?? null;
+  const luarJadwal = batas === null;
+  const waktu = statusWaktuLogistik(jamSekarang.replace(".", ":"), batas);
+  const duplikat = data.catatan.some((c) => c.jenis === "Tiba" && c.outlet_id === idTujuan) ||
+    antrean.some((c) => c.jenis === "Tiba" && c.outlet_id === idTujuan && tanggalWib.format(c.waktuHP) === data.tanggal);
+  const kendala = duplikat ? "Checkpoint untuk lokasi ini sudah dicatat atau ada di antrean." :
+    !lokasi ? "Pilih outlet tujuan." :
+      !akun ? "Tunggu akun siap." :
+        !isian.foto ? "Ambil foto bukti terlebih dahulu." :
+          luarJadwal && !isian.keterangan.trim() ? "Isi keterangan untuk tujuan di luar jadwal." :
+            waktu === "Telat" && !isian.sebab ? "Pilih penyebab keterlambatan." :
+              dokumen.some((d) => !centang[d.id] && !alasanDok[d.id]) ? "Centang dokumen yang diserahkan, atau pilih alasan belum diserahkan." : "";
+  const berubah = Object.values(draf).some((d) => !!d.foto || !!d.sebab || !!d.keterangan.trim()) ||
+    Object.values(centang).some(Boolean) ||
+    Object.values(alasanDok).some(Boolean) ||
+    !!alasanLokasi.trim();
+
+  async function kirim() {
+    if (tertahan) {
+      if (!alasanLokasi.trim() || sibuk) return;
+      setGalatLokal("");
+      await simpan({ ...tertahan.catatan, alasan_lokasi: alasanLokasi.trim() }, true);
+      return;
+    }
+    if (!lokasi || !isian.foto || !akun || kendala || sibuk || membacaGps) return;
+    setGalatLokal("");
+    setMembacaGps(true);
+    const posisi = await bacaLokasiLogistik();
+    setMembacaGps(false);
+    const catatan: CatatanAntrean = {
+      id: crypto.randomUUID(),
+      foto: isian.foto,
+      waktuHP: Date.now(),
+      offline: !navigator.onLine,
+      jenis: "Tiba",
+      outlet_id: idTujuan,
+      lintang: posisi?.lintang ?? null,
+      bujur: posisi?.bujur ?? null,
+      akurasi: posisi?.akurasi ?? null,
+      alasan_lokasi: "",
+      penyebab_telat: isian.sebab,
+      keterangan: isian.keterangan,
+      dokumen: dokumen.map((d) => ({
+        id: d.id,
+        diserahkan: !!centang[d.id],
+        alasan: centang[d.id] ? undefined : alasanDok[d.id],
+      })),
+    };
+    if (!posisi || jarakMeterLogistik(posisi, lokasi) > lokasi.radius_meter) {
+      setTertahan({ catatan, judul: posisi ? "Di luar radius" : "Lokasi tidak terbaca" });
+      return;
+    }
+    await simpan(catatan, false);
+  }
+
+  const sibukPopup = sibuk || membacaGps;
+  return <PopupLogistik
+    judul={luar ? "Catat di luar jadwal" : "Catat tiba"}
+    keterangan={(lokasi ? namaLokasi(lokasi) : "Pilih tujuan") + " · jam " + jamSekarang.replace(":", ".") + " WIB"}
+    berubah={berubah}
+    sibuk={sibukPopup}
+    fokus={fokus}
+    tutup={tutup}
+    kaki={(batalkan) => <>
+      {tertahan
+        ? <TombolAksi aksi="batal" disabled={sibukPopup} onClick={() => setTertahan(undefined)}>Kembali</TombolAksi>
+        : <TombolAksi aksi="batal" disabled={sibukPopup} onClick={batalkan}>Batal</TombolAksi>}
+      <TombolAksi
+        aksi="simpan"
+        utama
+        disabled={sibukPopup || (tertahan ? !alasanLokasi.trim() : !!kendala)}
+        onClick={() => void kirim()}
+      >
+        {membacaGps ? "Membaca lokasi…" : tertahan ? "Kirim" : !terhubung ? "Simpan di perangkat" : "Catat tiba"}
+      </TombolAksi>
+    </>}
+  >
+    {tertahan ? <>
+      <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+        {tertahan.judul}. Isi alasan untuk mengirim catatan dengan status Perlu dicek.
+      </p>
+      <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
+        <Textarea maxLength={500} value={alasanLokasi} disabled={sibukPopup} onChange={(e) => setAlasanLokasi(e.target.value)} />
+      </label>
+    </> : <>
+      {!terhubung && <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+        Offline · catatan dan centang masuk antrean perangkat, lalu terkirim bersama.
+      </p>}
+      <div className="grid gap-1">
+        <label htmlFor="checkpoint-outlet" className="text-sm font-medium">Outlet tujuan</label>
+        <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={idTujuan} ubah={setPilihan} disabled={sibukPopup}
+          opsi={opsi.map((l) => ({ value: l.id, label: namaLokasi(l) }))} />
+      </div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="inline-flex items-center gap-2 text-sm"><Clock className="size-4" aria-hidden />
+          {luarJadwal ? "Di luar jadwal" : "Batas tiba " + pendek(batas) + " WIB"}</p>
+        {luarJadwal ? <StatusCheckpoint nilai="Perlu dicek" /> : waktu === "Telat"
+          ? <StatusCheckpoint nilai="Telat" /> : <Status nilai="Dalam waktu" />}
+      </div>
+      <BuktiLogistik key={idTujuan} label="Foto tiba" foto={isian.foto} aturFoto={(foto) => ubah({ foto })}
+        galat={setGalatLokal} sibuk={sibukPopup} />
+      {(waktu === "Telat" || !terhubung) && <Pilihan label="Penyebab keterlambatan" value={isian.sebab}
+        ubah={(sebab) => ubah({ sebab })} disabled={sibukPopup} placeholder="Pilih penyebab"
+        opsi={pilihanSebab.map((label) => ({ label, value: label }))} />}
+      {dokumen.length > 0 && <fieldset className="grid min-w-0 gap-2">
+        <legend className="mb-1 text-sm font-semibold">Dokumen Dalam perjalanan · {angkaLogistik.format(dokumen.length)}</legend>
+        <p className="text-sm text-muted-foreground">Centang yang diserahkan. Satu foto tiba berlaku untuk semuanya.</p>
+        {dokumen.length > 1 && <div className="flex flex-wrap items-center justify-between gap-2">
+          <p aria-live="polite" className="text-sm font-medium">
+            {angkaLogistik.format(jumlahCentang)} dari {angkaLogistik.format(dokumen.length)} dicentang
+          </p>
+          <Button type="button" variant="outline" size="sm" disabled={sibukPopup}
+            onClick={() => setCentang((lama) => ({ ...lama, ...Object.fromEntries(dokumen.map((d) => [d.id, !semuaDicentang])) }))}>
+            {semuaDicentang ? "Hapus centang" : "Centang semua"}
+          </Button>
+        </div>}
+        {dokumen.map((dok) => <KartuDokumenTiba key={dok.id} dokumen={dok}
+          dicentang={!!centang[dok.id]}
+          centang={(v) => setCentang((lama) => ({ ...lama, [dok.id]: v }))}
+          alasan={alasanDok[dok.id] ?? ""}
+          ubahAlasan={(v) => setAlasanDok((lama) => ({ ...lama, [dok.id]: v }))}
+          sibuk={sibukPopup} />)}
+      </fieldset>}
+      <label className="grid gap-1 text-sm">{luarJadwal ? "Keterangan (wajib)" : "Keterangan (tidak wajib)"}
+        <Textarea className={latarIsian} maxLength={500} value={isian.keterangan} disabled={sibukPopup}
+          onChange={(e) => ubah({ keterangan: e.target.value })} />
+      </label>
+      <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
+    </>}
+    {galatLokal && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galatLokal}</p>}
+  </PopupLogistik>;
+}
+
 export default function LayarCheckPoint() {
   const hasil = useMuatDaftar(muat);
   const akses = useAkses();
   const kelola = akses.status === "aktif" && ["owner", "manager"].includes(akses.peran);
+  const router = useRouter();
   const tautan = useSearchParams();
-  const tabAwal = tautan.get("tab") === "pantau" ? "pantau" : "catat";
+  const tabAwal = kelola && tautan.get("tab") === "pantau" ? "pantau" : "catat";
   const [tab, setTab] = useState(tabAwal);
   const [kueriTab, setKueriTab] = useState(tabAwal);
   if (kueriTab !== tabAwal) { setKueriTab(tabAwal); setTab(tabAwal); }
-  const [catatLuar, setCatatLuar] = useState(false);
+  const tabAktif = kelola ? tab : "catat";
+  const [formTiba, setFormTiba] = useState<FormTiba>();
   const [detailTujuan, setDetailTujuan] = useState<RingkasanTujuan>();
   const data = hasil.data;
   const [akun,setAkun] = useState("");
   const [antrean,setAntrean] = useState<CatatanAntrean[]>([]);
   const [editAntrean,setEditAntrean] = useState<CatatanAntrean>();
   const [terhubung,setTerhubung] = useState(true);
-  const [tujuan,setTujuan] = useState("");
-  const [draf, setDraf] = useState({ outlet: "", ...isianKosong });
-  const [alasan,setAlasan] = useState("");
-  const [buktiTertahan, setBuktiTertahan] = useState<{ catatan: CatatanAntrean; judul: string }>();
-  const [galatBukti, setGalatBukti] = useState("");
   const [pesan,setPesan] = useState("");
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
@@ -170,9 +399,15 @@ export default function LayarCheckPoint() {
   const mengirim = useRef(false);
   const ulangDiminta = useRef(false);
   const jadwalkanAntrean = useRef<() => void>(null);
+  const pemicu = useRef<HTMLElement | null>(null);
   const segarkan = useEffectEvent((milik: string) => {
     if (milik === akun) hasil.segarkan();
   });
+
+  const idAmbilLama = tautan.get("ambil");
+  useEffect(() => {
+    if (idAmbilLama) router.replace(alamatPengantaranBarang + "?id=" + encodeURIComponent(idAmbilLama));
+  }, [idAmbilLama, router]);
 
   const mulaiKirim = useCallback(() => {
     if (mengirim.current) return false;
@@ -195,11 +430,13 @@ export default function LayarCheckPoint() {
     void _foto; void _galat;
     const offline = offlineTersimpan || catatan.jenis === "Berangkat";
     try {
-      const hasil = await rpcLogistik<{ penolakan?: string }>("hrd_catat_checkpoint", {
+      const hasil = await rpcLogistik<{ penolakan?: string; dokumen_ditolak?: DokumenDitolak[] }>("hrd_catat_checkpoint", {
         ...isian, offline, jam_hp:new Date(waktuHP).toISOString(), rekam_penolakan:offline ? undefined : true,
         jam_hp_kirim_ulang:ulang && !offline ? new Date().toISOString() : undefined,
       });
       if (hasil.penolakan) throw new Error(hasil.penolakan,{ cause:{ code:"P0001" } });
+      await hapusAntrean(milik,catatan.id);
+      return { tersimpan: true, ditolak: hasil.dokumen_ditolak ?? [] };
     } catch (e) {
       const alasan = galatAturan(e);
       if (!alasan) throw e;
@@ -208,10 +445,8 @@ export default function LayarCheckPoint() {
       } catch {
         throw new Error("Perubahan antrean belum bisa disimpan di perangkat.");
       }
-      return false;
+      return { tersimpan: false, ditolak: [] as DokumenDitolak[] };
     }
-    await hapusAntrean(milik,catatan.id);
-    return true;
   },[]);
 
   const ulangAntrean = useCallback(async (milik: string) => {
@@ -221,6 +456,7 @@ export default function LayarCheckPoint() {
       const daftar = await bacaAntrean(milik);
       let terkirim=0;
       let perluSegar = false;
+      const ditolak: DokumenDitolak[] = [];
       for (const item of daftar.sort((a,b) => a.waktuHP-b.waktuHP)) {
         if (item.galatAturan) continue;
         if (!navigator.onLine) break;
@@ -228,13 +464,21 @@ export default function LayarCheckPoint() {
           // Jaga salinan jika halaman ditutup sebelum percobaan ulang mendapat jawaban.
           if (item.offline === false) await simpanAntrean(milik,{...item,offline:true});
           if (!navigator.onLine) break;
-          if (await kirim(milik,item,true)) terkirim++;
+          const hasilKirim = await kirim(milik,item,true);
+          if (hasilKirim.tersimpan) {
+            terkirim++;
+            ditolak.push(...hasilKirim.ditolak);
+          }
           perluSegar = true;
         }
         catch (e) { setGalat(pesanLogistik(e)); }
       }
       setAntrean(await bacaAntrean(milik));
-      if (terkirim) setPesan(terkirim + " CheckPoint terkirim.");
+      if (ditolak.length) {
+        setPesan("");
+        setGalat((terkirim ? terkirim + " CheckPoint terkirim, tetapi sebagian dokumen belum diperbarui: " :
+          "Sebagian dokumen belum diperbarui: ") + ringkasDitolak(ditolak));
+      } else if (terkirim) setPesan(terkirim + " CheckPoint terkirim.");
       return perluSegar;
     } catch { setGalat("Antrean di perangkat belum bisa dibuka."); return false; }
     finally { akhiriKirim(); }
@@ -295,87 +539,57 @@ export default function LayarCheckPoint() {
   const belumTiba = data.lokasi.filter((l) => l.id !== "00" && !data.catatan.some((c) => c.outlet_id === l.id)
     && !antrean.some((c) => c.outlet_id === l.id &&
       tanggalWib.format(c.waktuHP) === data.tanggal));
-  const belumRute = outletRute.filter((id) => belumTiba.some((l) => l.id === id));
+  const opsiRute = outletRute.map((id) => belumTiba.find((l) => l.id === id)).filter((l): l is Lokasi => !!l);
   const belumLuar = belumTiba.filter((l) => !outletRute.includes(l.id));
-  const opsiTujuan = catatLuar ? belumLuar : belumRute.map((id) => belumTiba.find((l) => l.id === id)!);
-  const pilihan = (opsiTujuan.some((l) => l.id === tujuan) ? tujuan : "") || opsiTujuan[0]?.id || "";
-  const { foto, sebab, keterangan } = draf.outlet === pilihan ? draf : isianKosong;
-  const ubahDraf = (nilai: Partial<typeof isianKosong>) =>
-    setDraf((lama) => ({ ...(lama.outlet === pilihan ? lama : isianKosong), outlet: pilihan, ...nilai }));
-  const tampilIsian = tab === "catat" && data.boleh_catat && !!pilihan;
+  const bolehCatat = tabAktif === "catat" && data.boleh_catat;
+  const berikutnya = bolehCatat ? opsiRute[0]?.id : undefined;
   const antreanBelumTercatat = antrean.filter((item) => !data.catatan.some((c) => c.id === item.id));
   const antreanUntukRute = antreanHariIni(antreanBelumTercatat, data.tanggal);
   const adaCatatanRute = data.catatan.length > 0 || antreanUntukRute.length > 0;
-  const duaKolom = tab === "catat" && data.boleh_catat && (adaJadwal || (tampilIsian && adaCatatanRute));
-  const semuaTercatat = adaJadwal && outletRute.every((id) => data.catatan.some((c) => c.outlet_id === id));
-  const tempat = data.lokasi.find((l) => l.id === pilihan);
-  const batas = batasCheckPoint(data.rute,pilihan)?.slice(0,5) ?? null;
-  const jamSekarang = jamWib.format(new Date(terhubung
+  const jamSekarang = jamLogistik.format(new Date(terhubung
     ? (jam ? jam + data.selisihJam : data.sekarang)
     : (jam || Date.now())));
-  const waktu = statusWaktuLogistik(jamSekarang.replace(".",":"),batas);
-  const luarJadwal = batas === null;
-  const duplikat = data.catatan.some((c) => c.jenis === "Tiba" && c.outlet_id === pilihan) ||
-    antrean.some((c) => c.jenis === "Tiba" && c.outlet_id === pilihan && tanggalWib.format(c.waktuHP) === data.tanggal);
-  const kendala = duplikat ? "Checkpoint untuk lokasi ini sudah dicatat atau ada di antrean." :
-    !tempat ? "Pilih outlet tujuan." : !akun ? "Tunggu akun siap." :
-      !foto ? "Ambil foto bukti terlebih dahulu." :
-        luarJadwal && !keterangan.trim() ? "Isi keterangan untuk tujuan di luar jadwal." :
-          waktu === "Telat" && !sebab ? "Pilih penyebab keterlambatan." : "";
-  function kosongkanIsian() {
-    setDraf({ outlet: "", ...isianKosong }); setTujuan(""); setAlasan(""); setCatatLuar(false);
+  const infoDokumen: Record<string, number> = {};
+  const petaDokumen: Record<string, { nomor: string; supplier: string | null }> = {};
+  const antreDiserahkan = new Set(antrean.flatMap((a) => (a.dokumen ?? []).filter((d) => d.diserahkan).map((d) => d.id)));
+  for (const dok of data.dokumen_jalan ?? []) {
+    petaDokumen[dok.id] = { nomor: dok.nomor, supplier: dok.supplier };
+    if (!antreDiserahkan.has(dok.id)) infoDokumen[dok.outlet_id] = (infoDokumen[dok.outlet_id] ?? 0) + 1;
   }
-  function pilihTujuan(id: string) {
-    if (id === pilihan) return;
-    kosongkanIsian();
-    setCatatLuar(!outletRute.includes(id));
-    setTujuan(id);
-  }
-  const aksiLuar = !!belumLuar.length && tab === "catat" && data.boleh_catat && !catatLuar &&
-    <TombolAksi aksi="tambah" disabled={sibuk} onClick={() => pilihTujuan(belumLuar[0].id)}>Catat di luar jadwal</TombolAksi>;
-  async function simpan() {
-    if (!foto || !akun || !tempat || kendala || sibuk) return;
-    // Sisihkan giliran sampai GPS dan dialog alasan selesai, termasuk bila koneksi kembali.
+  const aksiLuar = !!belumLuar.length && bolehCatat &&
+    <TombolAksi aksi="tambah" disabled={sibuk} onClick={(e) => {
+      pemicu.current = e.currentTarget;
+      setPesan(""); setGalat("");
+      setFormTiba({ awal: belumLuar[0].id, luar: true });
+    }}>Catat di luar jadwal</TombolAksi>;
+
+  async function kirimLangsung(catatan: CatatanAntrean) {
     if (!mulaiKirim()) {
-      // Isian tetap di layar; jangan diam saja supaya pengguna tahu harus mencoba lagi.
-      setGalat("Antrean perangkat sedang dikirim. Coba lagi sebentar."); return;
-    }
-    const waktuHP = Date.now();
-    setSibuk(true);
-    setGalat(""); setPesan("");
-    const posisi = await bacaLokasiLogistik();
-    const catatan: CatatanAntrean = { id:crypto.randomUUID(), foto, waktuHP, offline:!navigator.onLine,
-      jenis:"Tiba", outlet_id:pilihan, lintang:posisi?.lintang ?? null,bujur:posisi?.bujur ?? null,akurasi:posisi?.akurasi ?? null,
-      alasan_lokasi:"",penyebab_telat:sebab,keterangan };
-    if (!posisi || jarakMeterLogistik(posisi,tempat) > tempat.radius_meter) {
-      setGalatBukti("");
-      setBuktiTertahan({ catatan, judul: posisi ? "Di luar radius" : "Lokasi tidak terbaca" });
-      setSibuk(false);
+      setGalat("Antrean perangkat sedang dikirim. Coba lagi sebentar.");
       return;
     }
-    await kirimLangsung(catatan);
-  }
-  function batalBukti() {
-    setBuktiTertahan(undefined); setAlasan(""); setGalatBukti("");
-    akhiriKirim();
-  }
-  async function kirimLangsung(catatan: CatatanAntrean, dariDialog = false) {
-    setSibuk(true); setGalat(""); setGalatBukti(""); setPesan("");
+    setSibuk(true); setGalat(""); setPesan("");
     try {
       // Bila kiriman terputus sebelum ada respons, salinan di perangkat masuk pemeriksaan.
       await simpanAntrean(akun,{...catatan,offline:true});
     } catch {
-      const pesan = "Bukti belum bisa disimpan di perangkat. Coba lagi.";
-      if (dariDialog) setGalatBukti(pesan);
-      else { setGalat(pesan); akhiriKirim(); }
+      setGalat("Bukti belum bisa disimpan di perangkat. Coba lagi.");
+      akhiriKirim();
       setSibuk(false);
       return;
     }
-    setBuktiTertahan(undefined);
-    kosongkanIsian();
+    setFormTiba(undefined);
     try {
       if (navigator.onLine) {
-        if (await kirim(akun,catatan)) setPesan("CheckPoint tersimpan.");
+        const hasilKirim = await kirim(akun,catatan);
+        if (hasilKirim.tersimpan) {
+          if (hasilKirim.ditolak.length) {
+            setGalat("CheckPoint tersimpan, tetapi sebagian dokumen belum diperbarui: " + ringkasDitolak(hasilKirim.ditolak));
+          } else {
+            const n = (catatan.dokumen ?? []).filter((d) => d.diserahkan).length;
+            setPesan("CheckPoint tersimpan" + (n ? " · " + angkaLogistik.format(n) + " dokumen Diserahkan." : "."));
+          }
+        }
         hasil.segarkan();
       } else setPesan("CheckPoint tersimpan di antrean perangkat.");
     } catch (e) { setGalat(pesanLogistik(e)); }
@@ -390,15 +604,15 @@ export default function LayarCheckPoint() {
     <header><h1 className={judulHalaman}>Checkpoint Logistik</h1>
       <p className="text-sm text-muted-foreground">{judulTanggalWib.format(new Date(data.tanggal + "T00:00:00+07:00"))} · Jam {terhubung ? "server" : "perangkat"} {jamSekarang.replace(":", ".")} WIB</p>
     </header>
-    <Tabs value={tab} onValueChange={setTab}>
+    {kelola && <Tabs value={tabAktif} onValueChange={setTab}>
       <TabsList variant="line" aria-label="Checkpoint Logistik">
         <TabsTrigger value="catat">Catat</TabsTrigger><TabsTrigger value="pantau">Pantau</TabsTrigger>
       </TabsList>
-    </Tabs>
+    </Tabs>}
     {!terhubung && <p className="rounded-lg bg-warning p-3 text-warning-foreground">Offline · catatan akan masuk antrean perangkat.</p>}
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
-    {tab === "catat" && antreanBelumTercatat.length > 0 && <section className={kartuIsian}>
+    {tabAktif === "catat" && antreanBelumTercatat.length > 0 && <section className={kartuIsian}>
       <h2 className="font-semibold">
         {antreanBelumTercatat.some((item) => item.offline === false) ? "Antrian data masuk ke sistem (Online)" : "Antrean offline"} · {antreanBelumTercatat.length}
       </h2>
@@ -406,8 +620,10 @@ export default function LayarCheckPoint() {
       <ul className="grid gap-2">
         {antreanBelumTercatat.map((item) => {
           const lokasi = data.lokasi.find((l) => l.id === item.outlet_id);
+          const jumlahDok = (item.dokumen ?? []).filter((d) => d.diserahkan).length;
           return <li key={item.id} className="grid gap-2 text-sm">
             <div>{item.jenis === "Tiba" ? "Tiba · " + (lokasi ? namaLokasi(lokasi) : item.outlet_id) : "Catatan rute lama"}
+              {jumlahDok > 0 && " · " + angkaLogistik.format(jumlahDok) + " dokumen"}
               {item.galatAturan && <p className="text-warning-foreground">{item.galatAturan}</p>}
             </div>
             <div className="flex flex-wrap gap-2">
@@ -428,109 +644,86 @@ export default function LayarCheckPoint() {
         try { await ulangAntrean(akun); hasil.segarkan(); } finally { setSibuk(false); }
       }}>Kirim antrean</TombolAksi>
     </section>}
-    {editAntrean && <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) setEditAntrean(undefined); }}>
-      <DialogContent showCloseButton={!sibuk}>
-        <DialogHeader><DialogTitle>Ubah keterangan CheckPoint</DialogTitle>
-          <DialogDescription>{editAntrean.galatAturan}</DialogDescription></DialogHeader>
-        <label className="grid gap-1 text-sm">Alasan lokasi
-          <Textarea maxLength={500} value={editAntrean.alasan_lokasi} disabled={sibuk}
-            onChange={(e) => setEditAntrean({...editAntrean,alasan_lokasi:e.target.value})} />
-        </label>
-        <Pilihan label="Penyebab keterlambatan" value={editAntrean.penyebab_telat} disabled={sibuk}
-          ubah={(nilai) => setEditAntrean({...editAntrean,penyebab_telat:nilai})}
-          opsi={pilihanSebab.map((label) => ({ label,value:label }))} />
-        <label className="grid gap-1 text-sm">Keterangan
-          <Textarea maxLength={500} value={editAntrean.keterangan} disabled={sibuk}
-            onChange={(e) => setEditAntrean({...editAntrean,keterangan:e.target.value})} />
-        </label>
-        <DialogFooter>
-          <TombolAksi aksi="batal" disabled={sibuk} onClick={() => setEditAntrean(undefined)}>Batal</TombolAksi>
-          <TombolAksi aksi="simpan" utama disabled={sibuk || antreanSibuk} onClick={async () => {
-            if (!mulaiKirim()) return;
-            setSibuk(true); setGalat("");
-            try {
-              await simpanAntrean(akun,{...editAntrean,galatAturan:undefined});
-              setAntrean(await bacaAntrean(akun));
-              setEditAntrean(undefined);
-              if (navigator.onLine) ulangDiminta.current=true;
-            } catch { setGalat("Keterangan antrean belum bisa disimpan."); }
-            finally { akhiriKirim(); setSibuk(false); }
-          }}>Simpan</TombolAksi>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>}
+    {editAntrean && <PopupLogistik
+      judul="Ubah keterangan CheckPoint"
+      keterangan={editAntrean.galatAturan ?? "Perbarui keterangan lalu kirim ulang."}
+      sibuk={sibuk}
+      tutup={() => setEditAntrean(undefined)}
+      kaki={(batalkan) => <>
+        <TombolAksi aksi="batal" disabled={sibuk} onClick={batalkan}>Batal</TombolAksi>
+        <TombolAksi aksi="simpan" utama disabled={sibuk || antreanSibuk} onClick={async () => {
+          if (!mulaiKirim()) return;
+          setSibuk(true); setGalat("");
+          try {
+            await simpanAntrean(akun,{...editAntrean,galatAturan:undefined});
+            setAntrean(await bacaAntrean(akun));
+            setEditAntrean(undefined);
+            if (navigator.onLine) ulangDiminta.current=true;
+          } catch { setGalat("Keterangan antrean belum bisa disimpan."); }
+          finally { akhiriKirim(); setSibuk(false); }
+        }}>Simpan</TombolAksi>
+      </>}
+    >
+      <label className="grid gap-1 text-sm">Alasan lokasi
+        <Textarea maxLength={500} value={editAntrean.alasan_lokasi} disabled={sibuk}
+          onChange={(e) => setEditAntrean({...editAntrean,alasan_lokasi:e.target.value})} />
+      </label>
+      <Pilihan label="Penyebab keterlambatan" value={editAntrean.penyebab_telat} disabled={sibuk}
+        ubah={(nilai) => setEditAntrean({...editAntrean,penyebab_telat:nilai})}
+        opsi={pilihanSebab.map((label) => ({ label,value:label }))} />
+      <label className="grid gap-1 text-sm">Keterangan
+        <Textarea maxLength={500} value={editAntrean.keterangan} disabled={sibuk}
+          onChange={(e) => setEditAntrean({...editAntrean,keterangan:e.target.value})} />
+      </label>
+    </PopupLogistik>}
     <section className="grid min-w-0 gap-3" aria-label="Antar ke outlet">
       <header className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="font-semibold">{tab === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
+        <h2 className="font-semibold">{tabAktif === "pantau" ? "Antar ke outlet hari ini" : "Antar ke outlet"}</h2>
         {aksiLuar}
       </header>
-      <div className={"grid min-w-0 items-start gap-4" + (duaKolom ? " lg:grid-cols-2" : "")}>
-        {tab === "catat" && data.boleh_catat && !pilihan && adaJadwal && <Card className={kartuIsian + " gap-3"}>
-          <h3 className="font-semibold">{semuaTercatat ? "Semua outlet sudah dicatat" : "Menunggu antrean"}</h3>
-          <p className="text-sm text-muted-foreground">{semuaTercatat ? "Lihat status tiap tujuan pada daftar rute." :
-            "Tujuan yang masih dalam antrean belum tercatat di server."}</p>
-        </Card>}
-        {tampilIsian && <section aria-labelledby="judul-catat-tiba" className="min-w-0">
-          <Card className={kartuIsian + " gap-3"}>
-            <h3 id="judul-catat-tiba" className="font-semibold">{luarJadwal ? "Catat di luar jadwal" : "Catat tiba"}</h3>
-            <div className="grid gap-1">
-              <label htmlFor="checkpoint-outlet" className="text-sm font-medium">Outlet tujuan</label>
-              <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={pilihan} ubah={pilihTujuan} disabled={sibuk}
-                opsi={opsiTujuan.map((l) => ({ value:l.id,label:namaLokasi(l) }))} />
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <p className="inline-flex items-center gap-2 text-sm"><Clock className="size-4" aria-hidden />
-                {luarJadwal ? "Di luar jadwal" : "Batas tiba " + pendek(batas) + " WIB"}</p>
-              {luarJadwal ? <StatusCheckpoint nilai="Perlu dicek" /> : waktu === "Telat"
-                ? <StatusCheckpoint nilai="Telat" /> : <Status nilai="Dalam waktu" />}
-            </div>
-            <BuktiLogistik key={pilihan} label="Foto tiba" foto={foto} aturFoto={(foto) => ubahDraf({ foto })}
-              galat={setGalat} sibuk={sibuk} />
-            {(waktu === "Telat" || !terhubung) && <Pilihan label="Penyebab keterlambatan" value={sebab} ubah={(sebab) => ubahDraf({ sebab })}
-              disabled={sibuk} placeholder="Pilih penyebab" opsi={pilihanSebab.map((label) => ({ label,value:label }))} />}
-            <label className="grid gap-1 text-sm">{luarJadwal ? "Keterangan (wajib)" : "Keterangan (tidak wajib)"}
-              <Textarea className={latarIsian} maxLength={500} value={keterangan} disabled={sibuk}
-                onChange={(e) => ubahDraf({ keterangan: e.target.value })} /></label>
-            <p className="text-sm text-muted-foreground">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
-            <TombolAksi aksi="simpan" utama disabled={sibuk || !!kendala} onClick={() => void simpan()}>
-              {!terhubung ? "Simpan di perangkat" : "Catat tiba"}
-            </TombolAksi>
-            {catatLuar && <TombolAksi aksi="batal" disabled={sibuk} onClick={kosongkanIsian}>Batal</TombolAksi>}
-          </Card>
-        </section>}
-        {adaJadwal && <RuteHariIni data={data} antrean={antreanUntukRute} kelola={kelola} aktif={tab === "catat" ? pilihan : ""}
-          pilih={tab === "catat" && data.boleh_catat ? pilihTujuan : undefined} lihat={setDetailTujuan} sibuk={sibuk} />}
-        {!adaJadwal && adaCatatanRute &&
-          <DiLuarJadwalHariIni data={data} antrean={antreanUntukRute} kelola={kelola}
-            lihat={setDetailTujuan} sibuk={sibuk} />}
-        {!adaJadwal && !adaCatatanRute &&
-          <Card className="items-center gap-2 p-6 text-center">
-            <CalendarOff aria-hidden className="size-8 text-primary" /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
-            <p className="text-sm text-muted-foreground">{data.rute.pengecualian
-              ? "Jadwal khusus: " + data.rute.pengecualian + (data.alasan_jadwal ? " · " + data.alasan_jadwal : "")
-              : "Hari ini bukan hari Jadwal Reguler."}</p>
-            <p className="text-sm">Jadwal berikutnya: {data.jadwal_berikutnya
-              ? formatTanggal(data.jadwal_berikutnya.tanggal) + " · " + data.jadwal_berikutnya.jumlah + " outlet" : "Belum ada jadwal"}</p>
-            {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
-          </Card>}
-      </div>
+      {adaJadwal && <RuteHariIni
+        data={data}
+        antrean={antreanUntukRute}
+        kelola={kelola}
+        aktif={berikutnya}
+        infoDokumen={infoDokumen}
+        pilih={bolehCatat ? (id, el) => { pemicu.current = el; setPesan(""); setGalat(""); setFormTiba({ awal: id, luar: false }); } : undefined}
+        lihat={(tujuan, el) => { pemicu.current = el; setDetailTujuan(tujuan); }}
+        sibuk={sibuk}
+      />}
+      {!adaJadwal && adaCatatanRute && <DiLuarJadwalHariIni
+        data={data}
+        antrean={antreanUntukRute}
+        kelola={kelola}
+        infoDokumen={infoDokumen}
+        lihat={(tujuan, el) => { pemicu.current = el; setDetailTujuan(tujuan); }}
+        sibuk={sibuk}
+      />}
+      {!adaJadwal && !adaCatatanRute && <Card className="items-center gap-2 p-6 text-center">
+        <CalendarOff aria-hidden className="size-8 text-primary" /><h3 className="font-semibold">Tidak ada jadwal antar hari ini</h3>
+        <p className="text-sm text-muted-foreground">{data.rute.pengecualian
+          ? "Jadwal khusus: " + data.rute.pengecualian + (data.alasan_jadwal ? " · " + data.alasan_jadwal : "")
+          : "Hari ini bukan hari Jadwal Reguler."}</p>
+        <p className="text-sm">Jadwal berikutnya: {data.jadwal_berikutnya
+          ? formatTanggal(data.jadwal_berikutnya.tanggal) + " · " + data.jadwal_berikutnya.jumlah + " outlet" : "Belum ada jadwal"}</p>
+        {kelola && <Button asChild variant="outline"><Link href="/head-office/atur-rute/">Atur rute</Link></Button>}
+      </Card>}
     </section>
-    {detailTujuan && <DialogTujuan tujuan={detailTujuan} tutup={() => setDetailTujuan(undefined)} />}
-    <DaftarAmbilBarang key={tab} catat={tab === "catat"} fokus={tautan.get("ambil") ?? undefined} />
-    {buktiTertahan && <Dialog open onOpenChange={(buka) => { if (!buka && !sibuk) batalBukti(); }}>
-      <DialogContent showCloseButton={!sibuk}>
-        <DialogHeader><DialogTitle>{buktiTertahan.judul}</DialogTitle>
-          <DialogDescription>Isi alasan untuk mengirim catatan dengan status Perlu dicek.</DialogDescription></DialogHeader>
-        <label className="grid gap-1 text-sm">Alasan lokasi
-          <Textarea maxLength={500} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
-        </label>
-        {galatBukti && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galatBukti}</p>}
-        <DialogFooter>
-          <TombolAksi aksi="batal" disabled={sibuk} onClick={batalBukti}>Batal</TombolAksi>
-          <TombolAksi aksi="kirim" utama disabled={sibuk || !alasan.trim()}
-            onClick={() => void kirimLangsung({ ...buktiTertahan.catatan, alasan_lokasi: alasan.trim() }, true)}>Kirim</TombolAksi>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>}
+    {detailTujuan && <DialogTujuan tujuan={detailTujuan} infoDokumen={petaDokumen} fokus={pemicu.current} tutup={() => setDetailTujuan(undefined)} />}
+    {formTiba && <PopupTiba
+      data={data}
+      awal={formTiba.awal}
+      luar={formTiba.luar}
+      opsiRute={opsiRute}
+      opsiLuar={belumLuar}
+      antrean={antrean}
+      akun={akun}
+      terhubung={terhubung}
+      jamSekarang={jamSekarang}
+      sibuk={sibuk}
+      fokus={pemicu.current}
+      tutup={() => setFormTiba(undefined)}
+      simpan={(catatan) => kirimLangsung(catatan)}
+    />}
   </section>;
 }

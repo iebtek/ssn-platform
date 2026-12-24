@@ -1,3 +1,9 @@
+export type DokumenAntrean = {
+  id: string;
+  diserahkan: boolean;
+  alasan?: string;
+};
+
 export type CatatanAntrean = {
   id: string;
   waktuHP: number;
@@ -11,6 +17,7 @@ export type CatatanAntrean = {
   alasan_lokasi: string;
   penyebab_telat: string;
   keterangan: string;
+  dokumen?: DokumenAntrean[];
   galatAturan?: string;
 };
 
