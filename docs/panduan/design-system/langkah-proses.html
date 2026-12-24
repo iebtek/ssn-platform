@@ -216,10 +216,10 @@ button{-webkit-tap-highlight-color:transparent}
     <div><small>Void (dibatalkan) saat dipacking</small><ol class="lp-tahap" data-tahap="pernah,batal"></ol></div>
   </div>
 
-  <h2>4. Sebelum dan sesudah: Log Produksi</h2>
+  <h2>4. Sebelum dan sesudah: Log Produksi (sudah diterapkan)</h2>
   <div class="lp-banding">
     <div class="kotak">
-      <h3>Sebelum (sekarang)</h3>
+      <h3>Sebelum (lama)</h3>
       <div class="lp-kepala" data-tiruan>
         <div class="nama"><b>Log Produksi</b><span class="st abu"><svg aria-hidden="true"><use href="#i-jam"/></svg>Belum dicatat</span></div>
         <span class="lp-kecil">Nomor otomatis saat disimpan</span>
@@ -232,7 +232,7 @@ button{-webkit-tap-highlight-color:transparent}
       <p>Tiga lencana warna-warni mirip tiga status sekaligus. Posisi sekarang hanya terlihat dari pudar atau tidaknya.</p>
     </div>
     <div class="kotak">
-      <h3>Sesudah (acuan)</h3>
+      <h3>Sesudah (dipakai sekarang)</h3>
       <div class="lp-kepala">
         <div class="nama"><b>Log Produksi</b><span class="st abu"><svg aria-hidden="true"><use href="#i-jam"/></svg>Belum dicatat</span></div>
         <span class="lp-kecil">Nomor otomatis saat disimpan</span>
@@ -260,7 +260,7 @@ button{-webkit-tap-highlight-color:transparent}
       <thead><tr><th>Menu</th><th>Bentuk</th><th>Yang berubah</th></tr></thead>
       <tbody>
         <tr><td class="t">Produk Outlet</td><td data-l="Bentuk">Formulir (1 dan 2)</td><td data-l="Yang berubah">Mengikuti acuan ini</td></tr>
-        <tr><td class="t">Log Produksi CK</td><td data-l="Bentuk">Status dokumen (3)</td><td data-l="Yang berubah">Lencana berantai diganti</td></tr>
+        <tr><td class="t">Log Produksi CK</td><td data-l="Bentuk">Status dokumen (3)</td><td data-l="Yang berubah">Sudah diterapkan</td></tr>
         <tr><td class="t">Absenkan teman</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Tidak wajib berubah</td></tr>
         <tr><td class="t">Daftar Freelance</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Tidak wajib berubah</td></tr>
       </tbody>
@@ -290,6 +290,8 @@ button{-webkit-tap-highlight-color:transparent}
         <tr><td class="t">Tombol</td><td>Kembali dan Lanjut sama gaya (bergaris tepi, berpanah). Di antara tombol, merah hanya untuk tombol simpan. Di Produk Outlet namanya Tampilkan atau Terapkan. Langkah terakhir tanpa Lanjut.</td></tr>
         <tr><td class="t">Tombol di HP</td><td>Kembali dan Lanjut satu baris, tombol simpan selebar layar di bawahnya.</td></tr>
         <tr><td class="t">Status dokumen</td><td>Satu baris. Tahap yang dilewati bergaris putus dengan tanda minus. Void memakai silang merah di tahap terakhir.</td></tr>
+        <tr><td class="t">Void</td><td>Void menggantikan tahap yang sedang berjalan. Tahap sebelumnya hanya bercentang bila terbukti dari data dokumen; yang tidak terbukti tidak ditampilkan.</td></tr>
+        <tr><td class="t">Empat tahap di HP</td><td>Jarak dan garis penghubung dirapatkan agar tetap satu baris di lebar 360. Ukuran huruf tetap.</td></tr>
         <tr><td class="t">Aksesibilitas</td><td>Posisi ditandai <code>aria-current="step"</code>. Langkah dan tombol bisa dipakai dengan keyboard dan fokusnya terlihat. Di HP bidang sentuh minimal 44 px. Status tidak boleh hanya dibedakan warna.</td></tr>
       </tbody>
     </table>
@@ -299,7 +301,7 @@ button{-webkit-tap-highlight-color:transparent}
   <div class="kotak">
     <p><b>Halaman ini acuan, belum semuanya ada di aplikasi.</b></p>
     <p>Komponen <code>Stepper</code> (<code>apps/web/app/_hrd/absensi/stepper.tsx</code>) belum bisa diklik dan belum punya status Perlu diisi serta Perlu dicek.</p>
-    <p>Log Produksi CK masih memakai lencana lama sampai tugasnya dikerjakan.</p>
+    <p>Detail Log Produksi CK memakai status dokumen satu baris (<code>apps/web/app/central-kitchen/_bersama/status-dokumen.tsx</code>).</p>
   </div>
 </main>
 
