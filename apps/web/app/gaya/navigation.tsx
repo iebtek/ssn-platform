@@ -23,6 +23,7 @@ import { alamatLama, centralKitchen, menuPath, namaMenuGrup, outlet, type MenuGr
 import { useAkses } from "../masuk/sesi";
 import { IkonMenu } from "./menu-ikon";
 import { SubgrupCiut, usePanelSubgrup } from "./menu-ciut";
+import { DaftarMenu, tampilkanMenuAktif } from "./menu-gulir";
 
 const workspaceIcons = {
   "central-kitchen": ChefHat,
@@ -154,7 +155,10 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
                     <Link
                       href={menuPath(item, item.home)}
                       aria-current={space === item ? "true" : undefined}
-                      onClick={() => setOpenMobile(false)}
+                      onClick={() => {
+                        setOpenMobile(false);
+                        window.dispatchEvent(new Event(tampilkanMenuAktif));
+                      }}
                     >
                       <span className="workspace-icon">
                         <ItemIcon className="size-5 text-sidebar-accent-foreground" />
@@ -291,35 +295,37 @@ function MenuCiut({ space, current }: { space: Workspace; current: string }) {
 
 export function MenuLinks({ space, current }: { space: Workspace; current: string }) {
   const { state, isMobile } = useSidebar();
-  if (state === "collapsed" && !isMobile)
-    return (
-      <nav aria-label={"Menu " + space.name} className="shrink-0 pt-2 pb-1.5">
-        <MenuCiut key={space.slug} space={space} current={current} />
-      </nav>
-    );
+  const ciut = state === "collapsed" && !isMobile;
+  const grup = space.groups.filter((group) => namaMenuGrup(group).length > 0);
   return (
-    <nav aria-label={"Menu " + space.name} className="flex shrink-0 flex-col gap-2">
-      <SidebarGroup>
-        <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-        <SidebarMenu>
-          <BarisMenu space={space} name={space.home} current={current} />
-        </SidebarMenu>
-      </SidebarGroup>
-      {space.groups
-        .filter((group) => namaMenuGrup(group).length > 0)
-        .map((group) => (
-          <SidebarGroup key={space.slug + group.name}>
-            {(group.children || group.subgroups) && <SidebarGroupLabel>{group.name}</SidebarGroupLabel>}
-            <SidebarMenu aria-label={group.name}>
-              {isiGrup(group).map((name) => (
-                <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
-              ))}
-              {group.subgroups?.map((subgroup) => (
-                <Subgrup key={subgroup.name} space={space} grup={subgroup} current={current} />
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
-    </nav>
+    <DaftarMenu kunci={[space.slug, current, ...grup.flatMap(namaMenuGrup)].join("|")}>
+      <nav aria-label={"Menu " + space.name} className={ciut ? "shrink-0 pt-2 pb-1.5" : "flex shrink-0 flex-col gap-2"}>
+        {ciut ? (
+          <MenuCiut key={space.slug} space={space} current={current} />
+        ) : (
+          <>
+            <SidebarGroup>
+              <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
+              <SidebarMenu>
+                <BarisMenu space={space} name={space.home} current={current} />
+              </SidebarMenu>
+            </SidebarGroup>
+            {grup.map((group) => (
+              <SidebarGroup key={space.slug + group.name}>
+                {(group.children || group.subgroups) && <SidebarGroupLabel>{group.name}</SidebarGroupLabel>}
+                <SidebarMenu aria-label={group.name}>
+                  {isiGrup(group).map((name) => (
+                    <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
+                  ))}
+                  {group.subgroups?.map((subgroup) => (
+                    <Subgrup key={subgroup.name} space={space} grup={subgroup} current={current} />
+                  ))}
+                </SidebarMenu>
+              </SidebarGroup>
+            ))}
+          </>
+        )}
+      </nav>
+    </DaftarMenu>
   );
 }

@@ -27,7 +27,6 @@ import {
 } from "../gaya/b/_ui/breadcrumb";
 import {
   Sidebar,
-  SidebarContent,
   SidebarHeader,
   SidebarInset,
   SidebarProvider,
@@ -183,9 +182,7 @@ export function WorkspaceShell({
           <SidebarHeader className="group-data-[collapsible=icon]:px-1">
             <WorkspaceBrand space={space} areas={areas} />
           </SidebarHeader>
-          <SidebarContent className="overflow-x-hidden [scrollbar-width:thin] group-data-[collapsible=icon]:overflow-y-auto">
-            <MenuLinks space={space} current={screen} />
-          </SidebarContent>
+          <MenuLinks space={space} current={screen} />
 
           {akses.status === "aktif" && <MenuAkun akses={akses} ruang={space.name} onError={() => setLogoutError(true)} />}
         </Sidebar>
