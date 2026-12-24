@@ -20,7 +20,7 @@ Cabang `codex/p137`. Tanpa migrasi database, tanpa pustaka baru.
 ## Pilihan teknis
 - Daftar menu tetap dari `workspaces.ts`. Saringan hak akses tidak diubah.
 - Popup memakai `Popover` dari `packages/ui`. Di `packages/ui` tidak ada yang diubah.
-- Tooltip memakai bawaan `SidebarMenuButton`.
+- Tooltip menu tunggal memakai bawaan `SidebarMenuButton`. Absensi/Gaji saat ciut memakai `Tooltip` dari `packages/ui` yang hanya muncul saat fokus keyboard dan popup tertutup.
 
 ## Beda yang terlihat dari sebelumnya
 - Tinggi baris menu mengikuti mockup: 32 px di laptop (dulu 44 px). HP tetap 44 px.
@@ -29,7 +29,12 @@ Cabang `codex/p137`. Tanpa migrasi database, tanpa pustaka baru.
 ## Penyesuaian tes lama
 Tes yang dulu membuka grup dengan klik sekarang langsung memakai link, atau memeriksa label grup. Pemeriksaan hak akses tidak dikurangi.
 
+## Koreksi 1
+- Keputusan PM: urutan menu Crew tetap seperti brief (1 A), ikon beranda `House` (2 A).
+- `p101-komponen-gaji`: HRD dan Finance diperiksa sebagai label, Gaji tetap tombol. Izin per peran tidak diubah.
+- `p91-alur4`, `p91-checkpoint-aman`, `p91-checkpoint-luar`: tautan `Atur rute` dicari di `main` saja karena menu kini memuat tautan bernama sama.
+- Menu ciut: tooltip Absensi/Gaji muncul saat fokus keyboard; bila menu aktif paling atas, daftar kembali ke posisi paling atas; Escape pada popup hasil sorotan mouse tidak memindahkan fokus.
+- `origin/main` digabung (BUG-81 dan P134), tanpa konflik.
+
 ## Sisa untuk PM
-- Mockup menaruh Panduan dan Lapor kerusakan (Crew) tepat di bawah beranda. Brief melarang ubah urutan, jadi urutan lama dipertahankan.
-- Ikon beranda `House`: perlu persetujuan PM atau dikembalikan ke ikon lama.
 - Warna oranye di gambar mockup dikerjakan di P138.
