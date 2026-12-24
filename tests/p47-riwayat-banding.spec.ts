@@ -5,6 +5,7 @@ import { mkdir } from "node:fs/promises";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import type { BarisAbsen, KalenderAbsen } from "../apps/web/app/outlet/riwayat-absen/data";
+import { periksaStatusKanan } from "./status-kanan";
 
 const idCrew = "P47-UJI";
 const tanggal = "2026-12-28";
@@ -120,7 +121,7 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await page.goto("/outlet/riwayat-absen/");
     const tabel = page.getByRole("table", { name: "Riwayat absen" });
     const navigasi = page.getByRole("navigation", { name: "Pagination tabel" });
-    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(tabel);
     const barisHariIni = tabel.getByRole("row", { name: /29 Des.*Pulang kosong/ });
     await expect(barisHariIni).toBeVisible();
     await expect(barisHariIni.getByRole("link", { name: /Banding/ })).toHaveCount(0);

@@ -49,9 +49,9 @@ export function DaftarTemanAbsen({ data, antrean, pesanAntrean, kembali, dariBer
           <TeksSel bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(teman.nama)}</TeksSel>
           <p className="text-xs text-muted-foreground">{teman.jabatan}</p>
         </div>,
+        jadwal ? (teman.jenis === "masuk" ? "Masuk " + jamJadwal(jadwal.jam_masuk) : "Pulang " + jamJadwal(jadwal.jam_pulang)) : "—",
         tertunda ? <Status key="status" nilai="Tertunda" varian="Menunggu" /> : <Status key="status"
           nilai={teman.jenis === "masuk" ? "Belum dicatat" : "Berjalan"} />,
-        jadwal ? (teman.jenis === "masuk" ? "Masuk " + jamJadwal(jadwal.jam_masuk) : "Pulang " + jamJadwal(jadwal.jam_pulang)) : "—",
       ],
       aksi: <Tooltip><TooltipTrigger asChild>
         <Button variant="ghost" size="icon" className="size-8" aria-label={aksi + " " + teman.nama}
@@ -70,7 +70,7 @@ export function DaftarTemanAbsen({ data, antrean, pesanAntrean, kembali, dariBer
     <LangkahTeman aktif={0} />
     <h2 className="font-semibold">Pilih teman · {namaOutletAbsen(data)}</h2>
     {pesanAntrean}
-    <TabelCK judul="Pilih teman" kolom={["Nama", "Status", "Jam Outlet"]} rows={rows} aksi page={page} setPage={setPage} toolbar={null}
+    <TabelCK judul="Pilih teman" kolom={["Nama", "Jam Outlet", "Status"]} rows={rows} aksi page={page} setPage={setPage} toolbar={null}
       kosong={{ judul: "Belum ada teman yang bisa dipilih", catatan: "Teman yang bisa diabsenkan akan muncul di sini.",
         reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}
       cari={<Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={cari} onChange={(e) => {

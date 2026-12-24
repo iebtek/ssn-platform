@@ -2,6 +2,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import type { DataBerkah, Hasil, OutletBerkah, PengaturanBerkah } from "../apps/web/app/head-office/seblak-berkah/data";
 import { contohPagination } from "./p21f-fixture-pagination";
 import { storagePeran } from "./local-auth.mjs";
+import { periksaStatusKanan } from "./status-kanan";
 
 const alamat = "/head-office/komponen-gaji/?tab=seblak-berkah";
 const bulan = "2026-12-01";
@@ -130,7 +131,7 @@ test.describe("HRD", () => {
     const { koreksi, review } = await pasangData(page);
     await page.goto(alamat);
     const tabel = page.getByRole("table", { name: "Seblak Berkah" });
-    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(tabel);
     await expect(tabel.getByRole("row")).toHaveCount(4);
     await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
     await expect(tabel.getByText("GoPay").first()).toBeVisible();

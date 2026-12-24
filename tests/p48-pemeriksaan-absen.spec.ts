@@ -7,6 +7,7 @@ import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import type { HariAbsen, RekapAbsen } from "../apps/web/app/head-office/rekap-absen/data";
 import type { FotoAbsen } from "../apps/web/app/head-office/periksa-foto/data";
 import { contohPagination } from "./p21f-fixture-pagination";
+import { periksaStatusKanan } from "./status-kanan";
 
 const jalur = portJalur();
 const dashboard = "/head-office/dashboard-hrd/";
@@ -128,7 +129,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await expect(page).toHaveURL(/periksa-foto/);
     const tabelFoto = page.getByRole("table",{ name:"Periksa foto" });
     await page.getByRole("textbox",{ name:"Cari nama" }).fill(kode);
-    await expect(tabelFoto.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(tabelFoto);
     await expect(tabelFoto.getByRole("row").filter({ hasText:nama.foto })).toBeVisible();
     const perbesar = tabelFoto.getByRole("button",{ name:"Perbesar foto Masuk " + nama.foto });
     if (page.viewportSize()?.width === 1280) {
@@ -167,7 +168,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     await tangkap(page,info,"rekapabsen");
     await page.getByRole("tab",{ name:/Perlu dicek/ }).click();
     const cek = page.getByRole("table",{ name:"Perlu dicek" });
-    await expect(cek.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(cek);
     await expect(cek.getByRole("row").filter({ hasText:nama.sah })).toContainText("Jam tidak wajar");
     const barisTolak = cek.getByRole("row").filter({ hasText:nama.tolak });
     await expect(barisTolak).toContainText("GPS gagal");

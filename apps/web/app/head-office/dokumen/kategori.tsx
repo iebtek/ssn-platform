@@ -199,7 +199,7 @@ export function KelolaKategori({ percobaan }: { percobaan: PercobaanSinkron }) {
     </header>
     {pesan && <p role="status" className="rounded-lg bg-success p-3 text-success-foreground">{pesan}</p>}
     {adaData && galatMuat}
-    <TabelCK judul="Kategori dokumen" kolom={["Kategori","Status sinkron","Sumber Drive","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir"]}
+    <TabelCK judul="Kategori dokumen" kolom={["Kategori","Sumber Drive","Berlaku untuk","Wajib","Onboarding","Sinkron terakhir","Status sinkron"]}
       kosong={{ judul: "Belum ada kategori", catatan: "Tambah kategori pertama.", aksi: tombolTambah,
         reset: !!cari.trim() && (() => { setCari(""); setPage(1); }) }}
       page={page} setPage={setPage} aksi toolbar={null}
@@ -208,12 +208,12 @@ export function KelolaKategori({ percobaan }: { percobaan: PercobaanSinkron }) {
       rows={(data.data ?? []).filter((k) => k.nama.toLowerCase().includes(cari.trim().toLowerCase())).map((k) => ({
         id: k.id, berubah: k.aktif && Boolean(k.hasil_sinkron?.galat), sel: [
           <span key="nama" className="font-semibold"><TeksSel bukaSaatDiketuk className="max-sm:max-w-20">{k.nama}</TeksSel></span>,
-          <StatusSinkron key="status" kategori={k} percobaan={percobaan[k.id]} />,
           <span key="sumber">{k.drive_id ? k.template_spk ? "Google Docs" : "Folder Google Drive" : "Belum diisi"}</span>,
           <span key="target">{k.target ? berlaku[k.target] : "—"}</span>,
           <span key="wajib">{k.wajib ? "Ya" : "—"}</span>,
           <span key="langkah">{k.langkah ? langkah.find((item) => item.value === String(k.langkah))?.label : "—"}</span>,
           k.sync_pada ? <time key="waktu" dateTime={k.sync_pada}>{waktu(k.sync_pada)}</time> : "—",
+          <StatusSinkron key="status" kategori={k} percobaan={percobaan[k.id]} />,
         ],
         aksi: <AksiBaris nama={k.nama} jumlahMaks={2} tindakan={[
           { nama: "Ubah", ikon: ikonAksi.ubah, jalankan: () => bukaEditor(k) },

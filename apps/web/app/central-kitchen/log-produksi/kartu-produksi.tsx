@@ -40,7 +40,7 @@ function DaftarProduk({ data, buka }: { data: ProduksiHariIni; buka: (aksi: Aksi
   const finance = useFinanceBacaSaja();
   return <>
     {data.baris.length > 0 && <TabelKartuRingkas judul="Produksi hari ini" labelRincian="Produk hari ini"
-      kolomStatusHP="Status" kolom={["Produk", "Batch", "Status"]} rows={data.baris.map((b) => {
+      kolom={["Produk", "Batch", "Status"]} rows={data.baris.map((b) => {
         const status = <Status nilai={b.status} />;
         return {
           id: b.id, nama: b.nama,

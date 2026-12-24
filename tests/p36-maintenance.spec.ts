@@ -6,6 +6,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { sesiUji, storageUji } from "./local-auth.mjs";
+import { periksaStatusKanan } from "./status-kanan";
 
 test.use({ actionTimeout: 10_000 });
 
@@ -205,7 +206,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await tombolRingkas.click();
     const ringkas = man.getByRole("table", { name: "Perlu verifikasi Maintenance", exact: true });
     if (man.viewportSize()!.width === 360) {
-      await expect(ringkas.getByRole("columnheader").nth(1)).toHaveText("Status");
+      await periksaStatusKanan(ringkas);
       await expect(ringkas.getByRole("columnheader").last()).toHaveText("Aksi");
       const ukuran = await ringkas.evaluate((el) => {
         const area = el.closest('[role="region"]')!;

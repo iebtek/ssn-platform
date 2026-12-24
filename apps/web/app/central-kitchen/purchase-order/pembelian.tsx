@@ -79,7 +79,7 @@ function kosong(): Dok {
 
 export function Pembelian({ jenis }: { jenis: Jenis }) {
   return (
-    <Suspense fallback={<KerangkaMuat kolom={["Nomor", "Tanggal", "Status", "Supplier", "Barang", "Total barang", "Aksi"]} />}>
+    <Suspense fallback={<KerangkaMuat kolom={["Nomor", "Tanggal", "Supplier", "Barang", "Total barang", "Status", "Aksi"]} />}>
       <DariAlamat jenis={jenis} />
     </Suspense>
   );

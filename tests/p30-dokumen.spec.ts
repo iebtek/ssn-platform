@@ -43,7 +43,7 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   await expect(daftarDokumen.getByRole("columnheader", { name: "Diperbarui" })).toBeVisible();
   const hp = page.viewportSize()?.width === 360;
   await expect(daftarDokumen.getByRole("columnheader")).toHaveText(
-    ["Judul", "Status", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Aksi"]);
+    ["Judul", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Status", "Aksi"]);
   const kelolaKategori = page.getByRole("link", { name: "Kelola kategori" });
   await expect(kelolaKategori).toHaveAttribute("data-variant", "outline");
   await expect(kelolaKategori.locator("svg.lucide-settings-2")).toHaveCount(1);
@@ -77,7 +77,7 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   await expect(page).toHaveURL(kelola);
   const tabel = page.getByRole("table", { name: "Kategori dokumen" });
   await expect(tabel.getByRole("columnheader")).toHaveText(
-    ["Kategori", "Status sinkron", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Aksi"]);
+    ["Kategori", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Status sinkron", "Aksi"]);
   if (hp) {
     const wadah = tabel.locator("..");
     expect(await wadah.evaluate((el) => el.scrollWidth)).toBeGreaterThan(await wadah.evaluate((el) => el.clientWidth));

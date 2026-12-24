@@ -143,7 +143,7 @@ export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, 
     <p className="text-sm text-muted-foreground">{outlet} · {nama} · {tanggalJadwal(hariIni)} WIB</p>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.segarkan} ulangGalatBiasa />}
-    <TabelCK judul="Riwayat versi" kolom={["Berlaku mulai", "Status", "Disimpan oleh", "Pada", "Perubahan", "Alasan"]}
+    <TabelCK judul="Riwayat versi" kolom={["Berlaku mulai", "Disimpan oleh", "Pada", "Perubahan", "Alasan", "Status"]}
       kosong={{ judul: "Belum ada versi jadwal", catatan: "Versi akan muncul setelah jadwal disimpan.",
         reset: !!cari.trim() && (() => { aturCari(""); aturHalaman(1); }) }}
       aksi memuat={hasil.menyegarkan} toolbar={null} page={halaman} setPage={aturHalaman}
@@ -171,11 +171,11 @@ export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, 
           const perubahan = baris.perubahan.map((p) => rincian(p)).join(" · ") || "Pola sama";
           return { id: String(baris.id), sel: [
             <div key="tanggal">{label}<span className="block text-xs text-muted-foreground">Versi #{baris.id}</span></div>,
-            <Status key="status" nilai={status} varian={status === "Dibatalkan" ? "Void" : undefined} />,
             peran[baris.peran_penyimpan] ?? baris.peran_penyimpan,
             waktu.format(new Date(baris.disimpan_pada)),
             <TeksSel key="perubahan" bukaSaatDiketuk>{perubahan}</TeksSel>,
             <TeksSel key="alasan" bukaSaatDiketuk>{baris.alasan}</TeksSel>,
+            <Status key="status" nilai={status} varian={status === "Dibatalkan" ? "Void" : undefined} />,
           ], aksi: <AksiBaris nama={label + " versi #" + baris.id} jumlahMaks={2} tindakan={tindakan} /> };
         })} />
     {versi && <Dialog open onOpenChange={(buka) => { if (!buka) lihat(undefined); }}>

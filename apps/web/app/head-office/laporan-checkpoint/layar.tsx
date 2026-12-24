@@ -49,10 +49,10 @@ function Ringkasan({ data, bulan, buka, putuskan }: {
         {label:"tiba telat",warna:"warning",jumlah:telat.length},
       ]}>
       {!!rows.length && <TabelKartuRingkas judul={"Kejadian " + judul.toLowerCase()}
-        kolom={["Tanggal","Status","Outlet","Jam","Batas",periksa ? "Jarak" : "Penyebab"]}
-        kolomStatusHP="Status" rows={rows.map((c) => ({
+        kolom={["Tanggal","Outlet","Jam","Batas",periksa ? "Jarak" : "Penyebab","Status"]}
+        rows={rows.map((c) => ({
           id:c.id,nama:tanggalRingkas(c.tanggal),
-          sel:[status(c),lokasi(c),jam.format(new Date(c.waktu)),jamBatas(c),periksa ? jarak(c) : c.penyebab_telat || "—"],
+          sel:[lokasi(c),jam.format(new Date(c.waktu)),jamBatas(c),periksa ? jarak(c) : c.penyebab_telat || "—",status(c)],
           aksi:periksa ? <div className="inline-flex gap-1">
             <AksiKartuRingkas ikon="batal" label={"Tolak "+identitas(c)} jalankan={() => putuskan("Tolak",[c])}>Tolak</AksiKartuRingkas>
             <AksiKartuRingkas ikon="setujui" label={"Setujui "+identitas(c)} jalankan={() => putuskan("Setujui",[c])}>Setujui</AksiKartuRingkas>
@@ -101,7 +101,7 @@ export default function LayarLaporanCheckPoint() {
         reset: !!(cari.trim() || bulan || outlet.length || statusFilter.length || offline.length) && (() => {
           setCari(""); setBulan(""); setOutlet([]); setStatus([]); setOffline([]); setPage(1);
         }) }}
-      kolom={["Tanggal","Status","Offline","Outlet","Jam","Batas","Jarak","Barang lengkap"]}
+      kolom={["Tanggal","Offline","Outlet","Jam","Batas","Jarak","Barang lengkap","Status"]}
       memuat={!data && hasil.menyegarkan} menyegarkan={!!data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       cari={<Input type="search" aria-label="Cari outlet" placeholder="Cari outlet…" value={cari}
@@ -127,10 +127,11 @@ export default function LayarLaporanCheckPoint() {
         id:r.id, pilihan:{ label:identitas(r), alasan:perluDicek(r) ? undefined : "Hanya CheckPoint yang perlu dicek" },
         sel:[
           tanggalRingkas(r.tanggal),
-          status(r),<TeksSel key="offline" bukaSaatDiketuk>{catatanWaktu(r) || "—"}</TeksSel>,
+          <TeksSel key="offline" bukaSaatDiketuk>{catatanWaktu(r) || "—"}</TeksSel>,
           <TeksSel key="outlet" bukaSaatDiketuk>{lokasi(r)}</TeksSel>,
           jam.format(new Date(r.waktu)),jamBatas(r),jarak(r),
           r.barang_lengkap === null ? "Belum dicek" : r.barang_lengkap ? "Ya" : "Tidak",
+          status(r),
         ],
         aksi:<AksiBaris nama={identitas(r)} jumlahMaks={jumlahMaks} tindakan={perluDicek(r) ? [
           {nama:"Lihat",ikon:ikonAksi.lihat,jalankan:() => buka(r)},

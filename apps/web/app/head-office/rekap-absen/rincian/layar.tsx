@@ -74,7 +74,7 @@ export default function Rincian() {
     {putus.pesan}
     {(orang || karyawan && hasil.menyegarkan) && <KartuRingkasKehadiran total={total} memuat={!orang} />}
     <Tabs value={tab} onValueChange={(t) => { setTab(t); setPage(1); }} className="min-h-0 flex-1">
-      <TabelCK judul="Rincian per hari" kolom={["Tanggal","Status","Masuk","Pulang","Total jam","Catatan"]}
+      <TabelCK judul="Rincian per hari" kolom={["Tanggal","Masuk","Pulang","Total jam","Catatan","Status"]}
         kolomAngka={["Total jam"]} page={page} setPage={setPage} aksi={bolehPutus || semua.some((r) => r.jejak.length > 0)}
         memuat={!!karyawan && !data && hasil.menyegarkan} menyegarkan={!!data && hasil.menyegarkan} toolbar={null}
         tab={{ aktif:tab, navigasi:<div className="border-b">
@@ -93,11 +93,11 @@ export default function Rincian() {
             ...(r.jejak.length ? [{ nama:"Jejak keputusan", ikon:ikonAksi.lihat, jalankan:() => setJejak(r) }] : []),
           ];
           return { id:r.id, sel:[labelHari(r.tanggal),
-            <StatusHariAbsen key="status" hari={r} />,
             jamAbsen(r.masuk),jamAbsen(r.pulang),nilai.hadir ? labelMenit(nilai.menit) : "—",
             <TeksSel key="catatan" bukaSaatDiketuk className="max-w-60">
               {[sah ? "Disahkan " + peranPengesah : "",labelSebab(r.sebab)].filter(Boolean).join(" · ") || "—"}
-            </TeksSel>],
+            </TeksSel>,
+            <StatusHariAbsen key="status" hari={r} />],
             aksi:<AksiBaris nama={labelHari(r.tanggal)} jumlahMaks={jumlahAksi} tindakan={tindakan}
               disabled={putus.sibuk || hasil.menyegarkan} /> };
         })} />

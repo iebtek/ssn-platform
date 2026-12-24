@@ -86,7 +86,7 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
         </h2>
         <p className="text-xs text-muted-foreground">Peringatan, tidak menahan langkah · dihitung ulang tiap dibuka</p>
       </header>
-      <TabelKartuRingkas judul="Temuan periode" kolom={["Temuan", "Jumlah"]} kolomAngka={["Jumlah"]} kolomStatusHP="Jumlah" namaSebaris
+      <TabelKartuRingkas judul="Temuan periode" kolom={["Temuan", "Jumlah"]} kolomAngka={["Jumlah"]} namaSebaris
         rows={temuan.map(({ nama, jumlah, href }, i) => {
           const { label, ket, satuan } = sumber[i]!;
           return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-20 text-xs font-normal text-muted-foreground md:max-w-[min(34vw,32rem)]" bukaSaatDiketuk>{ket}</TeksSel>,

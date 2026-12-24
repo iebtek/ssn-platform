@@ -225,14 +225,14 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         </TabelIsian>
       </Kartu>}
       <Kartu judul="Riwayat versi">
-        <TabelIsian judul="Riwayat versi" kolom={["Versi", "Status", "Berlaku sejak", "Berlaku sampai", "Alasan"].map((nama) => ({ nama }))}>
+        <TabelIsian judul="Riwayat versi" kolom={["Versi", "Berlaku sejak", "Berlaku sampai", "Alasan", "Status"].map((nama) => ({ nama }))}>
           {!produk.versi.some((v) => v.status !== "Draf") && <TableRow><TableCell colSpan={5}>Belum ada versi aktif.</TableCell></TableRow>}
           {produk.versi.filter((v) => v.status !== "Draf").map((v) => <TableRow key={v.nomor}>
             <TableCell className={selBeku}><Button onClick={() => bukaVersi(v)} variant="link" className="h-auto p-0 text-foreground underline">Versi {v.nomor}</Button></TableCell>
-            <TableCell><Status nilai={v.status} /></TableCell>
             <TableCell>{v.dari ? formatTanggal(v.dari) : "—"}</TableCell>
             <TableCell>{v.sampai ? formatTanggal(v.sampai) : "—"}</TableCell>
             <TableCell>{v.alasan ?? "—"}</TableCell>
+            <TableCell><Status nilai={v.status} /></TableCell>
           </TableRow>)}
         </TabelIsian>
       </Kartu>

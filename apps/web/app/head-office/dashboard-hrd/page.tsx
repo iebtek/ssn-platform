@@ -205,7 +205,7 @@ function DashboardHRD() {
             tugas.nama, karyawan + "?tab=onboarding", nilai(tugas.jumlah) + " tugas belum selesai",
             statusJumlah(tugas.jumlah, "Nonaktif"))) }]} />
     </div> : <Kosong>{hasil.galat ? "Ringkasan belum tersedia." : "Memuat ringkasan Beranda…"}</Kosong>}
-    <TabelCK judul={judulTabel} kolom={["Outlet", "Status", "Terjadwal", "Masuk sah", "Telat", "Belum masuk", "Cek lokasi", "Jam Outlet", "Catatan"]}
+    <TabelCK judul={judulTabel} kolom={["Outlet", "Terjadwal", "Masuk sah", "Telat", "Belum masuk", "Cek lokasi", "Jam Outlet", "Catatan", "Status"]}
       kolomAngka={["Terjadwal", "Masuk sah", "Telat", "Belum masuk", "Cek lokasi"]} page={page} setPage={setPage} aksi
       toolbar={<div><h2 className="font-semibold">{judulTabel}</h2><p className="text-sm text-muted-foreground">Telat termasuk dalam Masuk sah<span className="md:hidden"> · Geser tabel untuk melihat angka</span></p></div>}
       memuat={hasil.menyegarkan && !data}
@@ -216,10 +216,10 @@ function DashboardHRD() {
           .filter(Boolean).join(" · ");
         return { id: o.id, sel: [
           <TeksSel key="outlet" bukaSaatDiketuk className="max-sm:max-w-25">{namaOutlet(o)}</TeksSel>,
-          <Status key="status" nilai={status} varian={status === "Lengkap" ? "Selesai" : status === "Belum waktunya" ? "Diproses" : undefined} />,
           kondisi === "Belum ada jadwal" ? "—" : nilai(o.terjadwal), nilai(o.masuk), nilai(o.telat), nilai(o.belum), nilai(o.lokasi),
           o.jam_masuk && o.jam_pulang ? jamJadwal({ jam_masuk: o.jam_masuk, jam_pulang: o.jam_pulang }) : "—",
           <TeksSel key="catatan" bukaSaatDiketuk>{catatan || "—"}</TeksSel>,
+          <Status key="status" nilai={status} varian={status === "Lengkap" ? "Selesai" : status === "Belum waktunya" ? "Diproses" : undefined} />,
         ], aksi: <AksiBaris nama={namaOutlet(o)} jumlahMaks={1} tindakan={[{
           nama: "Lihat absensi", ikon: ikonAksi.lihat, href: rekap + "?outlet=" + o.id + (o.lokasi ? "&tab=perlu-dicek" : ""),
         }]} /> };

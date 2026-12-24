@@ -17,7 +17,7 @@ export function Butuh(layar: LayarTab) {
     tangga: layar.data.kebutuhan.aturan.tangga,
   });
   return <TabelJadwal layar={layar} tabel={{
-    judul: "Butuh per hari", kolom: ["Outlet", "Status", ...HARI_JADWAL], kolomAngka: [...HARI_JADWAL],
+    judul: "Butuh per hari", kolom: ["Outlet", ...HARI_JADWAL, "Status"], kolomAngka: [...HARI_JADWAL],
     toolbar: <p className="text-sm text-muted-foreground">Jadwal {labelBulanJadwal(bulan)} · Acuan {labelBulanJadwal(acuan)}</p>,
     memuat: !data && hasil.menyegarkan,
     pesan: hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />,
@@ -27,9 +27,9 @@ export function Butuh(layar: LayarTab) {
         id: outlet_id,
         sel: [
           outlet_id + " · " + layar.data.outlet.find(({ id }) => id === outlet_id)?.nama,
+          ...hari.map(({ orang }) => orang ?? "—"),
           jumlah === 0 ? <Status nilai="Belum ada data omzet" varian="Belum diisi" /> :
             jumlah < 7 ? <Status nilai="Data belum lengkap" varian="Menunggu" /> : <Status nilai="Ada data omzet" varian="Selesai" />,
-          ...hari.map(({ orang }) => orang ?? "—"),
         ],
       };
     }),

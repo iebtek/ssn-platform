@@ -447,13 +447,13 @@ test("P132 koreksi · Ajukan menunjukkan Telat Input jika tanggal sama dengan op
   expect(await uji.api.saldo(uji.bahan)).toBe(100);
 });
 
-test("P132 koreksi · Status berada di kolom kedua pada HP", async ({ page }) => {
+test("P132 koreksi · Status di kanan sebelum Aksi, HP sama dengan laptop", async ({ page }) => {
   const uji = await contoh();
   await uji.ajukan();
   await page.setViewportSize({ width: 360, height: 800 });
   await page.goto(jalur);
   const kolom = page.locator("main table").last().getByRole("columnheader");
-  await expect(kolom).toHaveText(["Nomor", "Status", "Tanggal", "Barang", "Total barang", "Aksi"]);
+  await expect(kolom).toHaveText(["Nomor", "Tanggal", "Barang", "Total barang", "Status", "Aksi"]);
   await page.setViewportSize({ width: 1280, height: 720 });
   await expect(kolom).toHaveText(["Nomor", "Tanggal", "Barang", "Total barang", "Status", "Aksi"]);
 });

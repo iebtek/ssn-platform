@@ -271,7 +271,7 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
         reset: !!(cari.trim() || tujuan.length || status.length || periode[0] || periode[1]) && (() => {
           setCari(""); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1);
         }) }}
-      kolom={["Dokumen","Status","Supplier","Barang","Ambil kapan","Antar ke"]}
+      kolom={["Dokumen","Supplier","Barang","Ambil kapan","Antar ke","Status"]}
       memuat={!hasil.data && hasil.menyegarkan} menyegarkan={!!hasil.data && hasil.menyegarkan}
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       cari={<Input type="search" aria-label="Cari PO, faktur, atau supplier" placeholder="Cari PO, faktur, atau supplier…" value={cari}
@@ -285,18 +285,18 @@ export function DaftarAmbilBarang({ catat, fokus }: { catat: boolean; fokus?: st
       </>}
       rows={rows.map((item) => ({ id:item.id, sel:[
         <TeksSel key="nomor" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{item.nomor}</TeksSel>,
-        <span key="status" className="inline-flex items-center gap-1">
-          {item.status === "Tertunda" && item.tertunda_dari
-            ? <StatusTertundaTabel asal={item.tertunda_dari} /> : statusAmbil(item.status)}
-          {item.alasan_lokasi && <Status nilai="Perlu dicek" />}
-        </span>,
         <TeksSel key="supplier" bukaSaatDiketuk>{item.supplier ?? "—"}</TeksSel>,
         <div key="barang" className="grid min-w-40 gap-1">
           {item.barang.slice(0,2).map((b,i) => <TeksSel key={i} bukaSaatDiketuk>{namaBarang(b)}</TeksSel>)}
           {item.barang.length > 2 && <button type="button" className="w-fit text-sm underline"
             onClick={() => buka(item,"Barang")}>+{item.barang.length-2} lainnya</button>}
         </div>,item.tanggal ? formatTanggal(item.tanggal) : "—",
-        <TeksSel key="tujuan" bukaSaatDiketuk>{item.antar_ke}</TeksSel>],
+        <TeksSel key="tujuan" bukaSaatDiketuk>{item.antar_ke}</TeksSel>,
+        <span key="status" className="inline-flex items-center gap-1">
+          {item.status === "Tertunda" && item.tertunda_dari
+            ? <StatusTertundaTabel asal={item.tertunda_dari} /> : statusAmbil(item.status)}
+          {item.alasan_lokasi && <Status nilai="Perlu dicek" />}
+        </span>],
         aksi:aksiAmbil(item),
       }))} />
     {dialog && hasil.data && <DialogAmbil key={dialog.item.id + dialog.mode} {...dialog} hariIni={hasil.data.hari_ini} tutup={tutup} pulihkanFokus={pulihkanFokus}

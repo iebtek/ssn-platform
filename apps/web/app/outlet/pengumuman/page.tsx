@@ -95,11 +95,11 @@ function KotakMasuk({ penerima }: { penerima: boolean }) {
           <span className="size-2 rounded-full bg-destructive" aria-hidden />Belum dibaca
         </span>}
       </div>,
-      <StatusKonfirmasi key="status" nilai={penerima ? status(p) : "Terkirim"} />,
       <span key="pengirim">{namaPeran[p.pengirim_peran]}
         {p.batas && <span className="block text-xs text-muted-foreground">Wajib, batas {p.batas}</span>}
       </span>,
       <time key="waktu" dateTime={p.dikirim}>{waktu(p.dikirim)}</time>,
+      <StatusKonfirmasi key="status" nilai={penerima ? status(p) : "Terkirim"} />,
     ],
     aksi: <Tooltip><TooltipTrigger asChild>
       <Button asChild variant="ghost" size="icon" className="size-8">
@@ -110,7 +110,7 @@ function KotakMasuk({ penerima }: { penerima: boolean }) {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Pengumuman</h1>
       {penerima && <p className="text-muted-foreground">{semua.filter((p) => !p.dibaca).length} belum dibaca</p>}</header>
-    <TabelCK judul="Pengumuman" kolom={["Judul", "Status", "Pengirim", "Dikirim"]}
+    <TabelCK judul="Pengumuman" kolom={["Judul", "Pengirim", "Dikirim", "Status"]}
       rows={rows} page={page} setPage={setPage} aksi menyegarkan={data.menyegarkan}
       pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
       kosong={{ judul: "Belum ada pengumuman", catatan: "Pengumuman dari tim akan muncul di sini.",

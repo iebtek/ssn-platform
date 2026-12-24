@@ -3,6 +3,7 @@ import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { batasiRincian, bekukanRekapGaji, tampilkanRekap, type OverlayGaji, type PegawaiTersaji, type PeriodeGajiTersaji, type SnapshotGaji } from "../packages/domain/src/hrd/rekap-gaji";
 import { storagePeran } from "./local-auth.mjs";
 import { contohPagination } from "./p21f-fixture-pagination";
+import { periksaStatusKanan } from "./status-kanan";
 
 const bulan = "2026-11-01";
 const awal = "/head-office/periode-gaji/?bulan=2026-11";
@@ -114,7 +115,7 @@ test.describe("P54 · alur Owner", () => {
 
     const tabel = page.getByRole("table", { name: "Rekap gaji" });
     const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
-    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(tabel);
     await expect(pagination).toBeVisible();
     await gambar(page, info, "rekap");
     if (info.project.name.startsWith("chromium")) {
@@ -143,7 +144,7 @@ test.describe("P54 · alur Owner", () => {
     expect(hasilCSV.suggestedFilename()).toBe("rekap-gaji-2026-11.csv");
     const isi = await readFile((await hasilCSV.path())!, "utf8");
     expect(isi.trim().split("\r\n")).toHaveLength(28);
-    expect(isi).toContain('"Crew Uji 27","Menunggu · Rekening kosong"');
+    expect(isi).toMatch(/"Crew Uji 27",[^\r\n]*,"Menunggu · Rekening kosong"\r\n/);
     expect(isi).toContain(",251000,122000,373000");
     expect(isi).not.toContain("Crew Uji 28");
 
@@ -386,13 +387,13 @@ test.describe("P54 · rekap Manager", () => {
       await expect(kruSah).toContainText("Rp367.000");
       await expect(kruSah.getByRole("link", { name: sah.nama, exact: true })).toHaveCount(ditutup ? 1 : 0);
       await expect(kruRiwayat).toContainText("Sudah TF 2");
-      await expect(kruRiwayat.getByRole("cell").nth(7)).toHaveText("—");
+      await expect(kruRiwayat.getByRole("cell").nth(6)).toHaveText("—");
 
       const unduh = page.waitForEvent("download");
       await page.getByRole("button", { name: "Export", exact: true }).click();
       const csv = await readFile((await (await unduh).path())!, "utf8");
-      expect(csv).toContain(',8,245000,122000,367000\r\n');
-      expect(csv).toContain('"Crew Uji 02","Sudah TF 2","P54-02","Outlet Uji","Staff",,,,\r\n');
+      expect(csv).toContain(',8,245000,122000,367000,"Sudah TF 1 & TF 2"\r\n');
+      expect(csv).toContain('"Crew Uji 02","P54-02","Outlet Uji","Staff",,,,,"Sudah TF 2"\r\n');
       expect(csv).not.toMatch(/248765|124567|125678|98765/);
     }
 
