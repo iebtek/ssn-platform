@@ -112,13 +112,13 @@ test.describe("P145 · Merah terang di mode gelap", () => {
       await pakaiTema(page, tema);
       await page.clock.setFixedTime(new Date("2026-12-13T00:00:00Z"));
       await contohPeriode(page);
-      await page.goto("/head-office/periode-gaji/?bulan=2026-11");
+      await page.goto("/head-office/periode-gaji/?bulan=2026-11&ditutup=2026-10");
       await tunggu(page);
       const langkah = page.getByRole("region", { name: "Langkah aktif" });
       await expect(langkah).toBeVisible();
       await foto(page, "ho-periode-gaji", tema);
       const teks = page.viewportSize()!.width < 640 ? langkah.getByRole("button", { name: "4 tahap" })
-        : langkah.locator('strong[class~="text-primary"]');
+        : page.getByRole("link", { name: "Buka riwayat" });
       await expect.soft(teks).toHaveCSS("color", nyala);
       if (tema === "dark") expect.soft(await kontrasKurang(page)).toEqual([]);
     });
