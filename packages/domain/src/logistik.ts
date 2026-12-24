@@ -94,8 +94,8 @@ export function statusCheckPoint({
   return waktu;
 }
 
-export type StatusAkhirAmbil = "Terambil" | "Tidak terambil" | "Dikecualikan" | "Dibatalkan";
-export type StatusAmbil = "Menunggu" | "Menunggu konfirmasi" | StatusAkhirAmbil;
+export type StatusAkhirAmbil = "Diserahkan" | "Terambil" | "Tidak terambil" | "Dikecualikan" | "Dibatalkan";
+export type StatusAmbil = "Menunggu" | "Menunggu konfirmasi" | "Dalam perjalanan" | StatusAkhirAmbil;
 export function statusAkhirAmbil({
   status, tanggal, hariIni, sekarang, jamLapor, ruteDikecualikan = false, koreksi,
 }: {

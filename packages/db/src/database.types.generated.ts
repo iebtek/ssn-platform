@@ -656,6 +656,9 @@ isOneToOne: false
 "hrd_daftar_freelance":
 { Args: { "data": Json }; Returns: Json
                            },
+"hrd_detail_checkpoint":
+{ Args: { "data": Json }; Returns: Json
+                           },
 "hrd_detail_onboarding":
 { Args: { "data": Json }; Returns: Json
                            },
@@ -685,6 +688,12 @@ isOneToOne: false
                            },
 "hrd_laporan_checkpoint":
 { Args: { "data"?: Json }; Returns: Json
+                           },
+"hrd_percobaan_ambil":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"hrd_serah_ambil":
+{ Args: { "data": Json }; Returns: string
                            },
 "hrd_m2_ajukan":
 { Args: { "data": Json }; Returns: Json
