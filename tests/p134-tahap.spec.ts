@@ -1,7 +1,9 @@
+import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
-import { storagePeran } from "./local-auth.mjs";
+import { aksesProduksi, fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
+import { pngUji } from "./foto-uji";
+import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("inventory")) });
 
@@ -12,6 +14,22 @@ const suara = {
   selesai: "selesai", sekarang: "posisi sekarang", belum: "belum",
   dilewati: "Dipacking dilewati", dilalui: "sudah dilalui", batal: "dibatalkan",
 };
+
+async function masakTidakLayakSemua(produk: string) {
+  const sesi = await sesiUji("qa-p134-" + randomUUID().slice(0, 6), "owner", true);
+  const foto = sesi.user.id + "/" + randomUUID() + ".jpg";
+  const unggah = await fetch(process.env.NEXT_PUBLIC_SUPABASE_URL + "/storage/v1/object/foto-qc/" + foto, {
+    method: "POST",
+    headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + sesi.access_token, "content-type": "image/jpeg" },
+    body: new Uint8Array(pngUji),
+  });
+  expect(unggah.ok, "unggah foto uji " + unggah.status).toBe(true);
+  const { id } = await aksesProduksi(sesi.access_token).rpc<{ id: string }>("ck_simpan_log_masak", {
+    produk_id: produk, tanggal: hariProduksi, batch: 1, hasil_real: 100, tidak_layak_masak: 100,
+    catatan: "Contoh semua tidak layak", foto: [foto],
+  });
+  return id;
+}
 
 async function fixtureTahap() {
   const uji = await fixtureProduksi();
@@ -24,6 +42,9 @@ async function fixtureTahap() {
   const selesai = (id: string) => uji.rpc("ck_selesaikan_log", { id, catatan: "" });
   const batal = (id: string) => uji.rpc("ck_void_log", { id, alasan_void: "Contoh dibatalkan" });
 
+  const dimasak = await masak(uji.produkId);
+  const tanpaPacking = await masakTidakLayakSemua(uji.produkId);
+  await selesai(tanpaPacking);
   const sub = await masak(uji.subId);
   const dipacking = await masak(uji.produkId);
   await packing(dipacking);
@@ -45,6 +66,9 @@ async function fixtureTahap() {
 
   const pendek: Butir[] = [["Dimasak", "dilalui"], ["Void", "batal", true]];
   return [
+    { nama: "dimasak", id: dimasak, butir: [["Dimasak", "sekarang", true], ["Dipacking", "belum"], ["Selesai", "belum"]] as Butir[] },
+    { nama: "tanpa-packing-selesai", id: tanpaPacking,
+      butir: [["Dimasak", "selesai"], ["Tanpa packing", "dilewati"], ["Selesai", "selesai", true]] as Butir[] },
     { nama: "sub-dimasak", id: sub, butir: [["Dimasak", "sekarang", true], ["Tanpa packing", "dilewati"], ["Selesai", "belum"]] as Butir[] },
     { nama: "dipacking", id: dipacking, butir: [["Dimasak", "selesai"], ["Dipacking", "sekarang", true], ["Selesai", "belum"]] as Butir[] },
     { nama: "selesai", id: beres, butir: [["Dimasak", "selesai"], ["Dipacking", "selesai"], ["Selesai", "selesai", true]] as Butir[] },
@@ -68,6 +92,9 @@ async function cekTahap(page: Page, butir: Butir[]) {
     if (kini) await expect(langkah.nth(i)).toHaveAttribute("aria-current", "step");
   }
   await expect(daftar.locator("[aria-current]")).toHaveCount(1);
+  const posisi = butir.find(([, , kini]) => kini)![0];
+  await expect(daftar.locator("xpath=preceding-sibling::*[1]")
+    .getByText(posisi === "Tanpa packing" ? "Dipacking" : posisi, { exact: true })).toBeVisible();
   await expect(daftar.getByRole("button").or(daftar.getByRole("link"))).toHaveCount(0);
   const ukuran = await daftar.evaluate((ol) => ({
     baris: new Set([...ol.children].map((li) => Math.round(li.getBoundingClientRect().y))).size,
@@ -100,7 +127,9 @@ test("P134 · tahap Log Produksi satu baris di semua keadaan", async ({ page, br
   }
   const finance = await browser.newContext({ storageState: await storagePeran("finance"), viewport: { width: 360, height: 800 } });
   const layar = await finance.newPage();
-  await layar.goto("/central-kitchen/log-produksi/?id=" + semua[0].id);
-  await cekTahap(layar, semua[0].butir);
+  for (const { id, butir } of semua.filter(({ nama }) => nama === "dimasak" || nama === "sub-dimasak")) {
+    await layar.goto("/central-kitchen/log-produksi/?id=" + id);
+    await cekTahap(layar, butir);
+  }
   await finance.close();
 });

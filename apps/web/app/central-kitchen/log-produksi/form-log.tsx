@@ -136,7 +136,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   useEffect(() => {
     if (packingLangsung) kepalaPacking.current?.scrollIntoView({ block: "start" });
   }, [packingLangsung]);
-  const tahapAktif = log?.selesai ? 2 : (!baca && pending) || semuaPacking.length > 0 ? 1 : 0;
+  const tahapAktif = status === "Selesai" ? 2 : status === "Dipacking" ? 1 : 0;
   const tanpaPacking = subProduk || (!!log?.selesai && semuaPacking.length === 0);
   const dilewati: TahapDokumen = { nama: "Tanpa packing", keadaan: "dilewati", suara: "Dipacking dilewati" };
   const tahapJalan = (["Dimasak", "Dipacking", "Selesai"] as const).map((nama, i): TahapDokumen => ({

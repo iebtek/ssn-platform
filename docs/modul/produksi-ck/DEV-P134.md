@@ -6,20 +6,23 @@
 - `apps/web/app/central-kitchen/log-produksi/lencana.tsx`: hanya `pudar` yang dihapus (tanpa pemakai). `ukuran="tahap"` tetap karena dipakai Layar produksi.
 - `docs/panduan/design-system/langkah-proses.html`: status penerapan, aturan Void, dan aturan HP.
 - `tests/p134-tahap.spec.ts` (baru) dan fungsi `tahap` di `tests/p8b-produksi.spec.ts`.
+- `scripts/ci/checks.py`: `p134-` masuk daftar tes `PRODUKSI`.
 
 ## Aturan tahap
 | Keadaan log | Tampilan |
 |---|---|
 | Belum dicatat / Dimasak | Dimasak (sekarang) → Dipacking → Selesai |
-| Sedang atau sudah ada packing | Dimasak ✓ → Dipacking (sekarang) → Selesai |
+| Ada packing tersimpan (status Dipacking) | Dimasak ✓ → Dipacking (sekarang) → Selesai |
 | Selesai | ketiganya ✓ |
 | Sub Produk, atau selesai tanpa packing | tahap tengah "Tanpa packing" bergaris putus |
 | Void sebelum selesai | Dimasak → Void |
 | Void sesudah selesai | Dimasak → Dipacking / Tanpa packing → Selesai → Void |
 
+- Tahap diambil dari status data log, sama dengan lencana di samping judul. Form packing yang belum disimpan tidak menggeser tahap.
 - "Pernah selesai" dibaca dari `catatanSelesai` yang terisi (teks kosong tetap dihitung). Bila tidak ada, tahap Selesai tidak ditebak.
+- Log lama yang selesai tanpa kunci catatan (`catatan_selesai` null) lalu di-Void tampil Dimasak → Void. Database tidak diubah.
 - Void menggantikan tahap yang sedang berjalan, mengikuti contoh Hub bagian 3. Log yang di-Void saat Dipacking tampil Dimasak → Void.
-- Tahap berjalan sekarang mengikuti data log, bukan mode layar. Sebelumnya akses baca saja (mis. Finance) melihat log Dimasak sebagai "Selesai".
+- Sebelum P134, akses baca saja (mis. Finance) melihat log Dimasak sebagai "Selesai".
 
 ## Tata letak
 - Letak ditiru dari kepala detail yang sudah ada (`barisKepala` di `form.module.css`): kanan identitas di 1280, bawah identitas di 360.

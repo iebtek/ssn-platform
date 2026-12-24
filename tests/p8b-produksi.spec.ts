@@ -552,7 +552,7 @@ for (const tema of ["terang", "gelap"]) {
     }
 
     await expect(aksi("Atur Kemasan").locator("svg.lucide-plus")).toBeVisible();
-    await tahap(1);
+    await tahap(0);
     await kotakRingkasan("Hasil masak dari Log ini");
     await tangkap("log-packing-1");
     await axe();
