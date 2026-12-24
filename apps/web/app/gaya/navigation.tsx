@@ -43,7 +43,8 @@ import {
   DropdownMenuTrigger,
 } from "@ssn/ui/components/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ssn/ui/components/sidebar";
-import { alamatLama, centralKitchen, menuPath, namaMenuGrup, type MenuGroup, type Workspace } from "./workspaces";
+import { alamatLama, centralKitchen, menuPath, namaMenuGrup, outlet, type MenuGroup, type Workspace } from "./workspaces";
+import { useAkses } from "../masuk/sesi";
 
 const icons = {
   Komunikasi: Megaphone,
@@ -97,16 +98,22 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
   }, []);
   const compact = state === "collapsed" && !isMobile;
   const Icon = workspaceIcons[space.slug as keyof typeof workspaceIcons];
-  const snara = space.slug === centralKitchen.slug;
+  const akses = useAkses();
+  const crew = space.slug === outlet.slug && akses.status === "aktif";
+  const lokasiDitunggu = crew && akses.lokasiKaryawan === undefined;
+  const snara = space.slug === centralKitchen.slug || (crew && akses.lokasiKaryawan === "00");
+  const usaha = snara ? "Snara Food" : "Seblak Ngambek";
   return (
     <>
       <Link
         href={menuPath(space, space.home)}
-        aria-label={"Logo " + (snara ? "Snara Food" : "Seblak Ngambek") + " · " + space.home}
+        aria-label={lokasiDitunggu ? space.home : "Logo " + usaha + " · " + space.home}
         onClick={() => setOpenMobile(false)}
         className="flex w-fit max-w-full items-center rounded-md focus-visible:outline-2"
       >
-        {snara ? (
+        {lokasiDitunggu ? (
+          <span aria-hidden="true" data-logo="menunggu" className={compact ? "size-8" : "h-16 w-[125px]"} />
+        ) : snara ? (
           compact ? (
             <Image src="/brand/logo-snara-food-simbol.png" alt="Snara Food" width={32} height={32} unoptimized />
           ) : (
