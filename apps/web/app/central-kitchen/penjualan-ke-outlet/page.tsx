@@ -91,7 +91,7 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
                 const stok = p.masuk;
                 const nominal = p.harga;
                 return <TableRow key={p.id}>
-                  <TableCell><input type="checkbox" aria-label={p.nama} checked={pilihan.includes(p.id)}
+                  <TableCell><input type="checkbox" className="accent-primary" aria-label={p.nama} checked={pilihan.includes(p.id)}
                     onChange={(e) => pilih(e.target.checked ? [...pilihan, p.id] : pilihan.filter((id) => id !== p.id))} /></TableCell>
                   <TableCell>
                     <span aria-hidden="true"><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel></span>
