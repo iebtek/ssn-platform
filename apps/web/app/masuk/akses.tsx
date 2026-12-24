@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { db, galatKoneksiCK, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
 import { GalatMuat } from "../central-kitchen/_bersama/muat";
 import { rpcHrd } from "../head-office/data-karyawan/data";
+import { komunikasi } from "../_hrd/komunikasi-data";
 
 import { idSesi, pantauAktivitas } from "./aktivitas-sesi";
 import { AksesContext, tujuan, tujuanDaftar, type Akses } from "./sesi";
@@ -75,6 +76,33 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const statusTerakhir = useRef<AksesPintu["status"]>("memeriksa");
   const cobaLagi = useRef<(() => void) | null>(null);
   const layarDibuka = useRef<(() => void) | null>(null);
+  const [pengguna, setPengguna] = useState<string | null>(null);
+  const [lokasi, setLokasi] = useState<{ pengguna: string; kode: string | null } | null>(null);
+  const lokasiDiminta = useRef<string | null>(null);
+  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet,
+    akses.status === "aktif" && akses.bolehKompensasi);
+  const pertama = workspaceAwal(areas, akses.status === "aktif" ? akses.peran : undefined);
+  const awal = menuPath(pertama, pertama.home);
+  const perluLokasi = akses.status === "aktif" && akses.teamOutlet && !login && !layarPendaftar && !hilang &&
+    pathname !== "/" && (areaHalaman(areas, pathname) ?? pertama).slug === outlet.slug ? pengguna : null;
+
+  useEffect(() => {
+    if (!perluLokasi || lokasiDiminta.current === perluLokasi) return;
+    lokasiDiminta.current = perluLokasi;
+    void komunikasi<{ outlet_id: string } | null>("hrd_data_diri")
+      .then((data) => data?.outlet_id ?? null, () => null)
+      .then((kode) => {
+        if (lokasiDiminta.current === perluLokasi) setLokasi({ pengguna: perluLokasi, kode });
+      });
+  }, [perluLokasi]);
+
+  const lokasiKaryawan = lokasi?.pengguna === pengguna ? lokasi?.kode : undefined;
+  const nilaiAkses = useMemo(
+    () => akses.status === "aktif"
+      ? { ...akses, lokasiKaryawan: akses.teamOutlet ? lokasiKaryawan : null }
+      : akses as Akses,
+    [akses, lokasiKaryawan],
+  );
 
   useEffect(() => {
     // Dokumen 404 statis juga memuat pintu ini. Pertahankan hasil OAuth sampai SDK membacanya.
@@ -238,6 +266,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
             alive = false;
             kembali(peran, teamOutlet, bolehKompensasi);
           } else {
+            setPengguna(data.session.user.id);
             tampilkan({ status: "aktif", nama: data.session.user.user_metadata.full_name || "Pengguna", peran, teamOutlet, bolehKompensasi });
           }
         }
@@ -320,10 +349,6 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />
   );
   if (login && akses.status !== "aktif" && akses.status !== "memeriksa") content = children;
-  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet,
-    akses.status === "aktif" && akses.bolehKompensasi);
-  const pertama = workspaceAwal(areas, akses.status === "aktif" ? akses.peran : undefined);
-  const awal = menuPath(pertama, pertama.home);
   useEffect(() => {
     if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(akses.status === "aktif" ? awal : "/masuk/");
   }, [pathname, akses.status, awal]);
@@ -339,7 +364,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   }
   if (layarProduksi && (akses.status === "masuk" || akses.status === "sesi-berakhir" ||
     (akses.status === "aktif" && areaHalaman(areas, pathname)))) {
-    return <AksesContext.Provider value={akses}>{children}</AksesContext.Provider>;
+    return <AksesContext.Provider value={nilaiAkses}>{children}</AksesContext.Provider>;
   }
   if (layarPendaftar && akses.status === "pendaftar") {
     return <AksesContext.Provider value={akses}>{children}</AksesContext.Provider>;
@@ -370,5 +395,5 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
       </Kerangka>
     );
   }
-  return <AksesContext.Provider value={akses}>{content}</AksesContext.Provider>;
+  return <AksesContext.Provider value={nilaiAkses}>{content}</AksesContext.Provider>;
 }
