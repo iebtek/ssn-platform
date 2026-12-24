@@ -3,7 +3,7 @@
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { formatRupiah } from "../_bersama/format-rupiah";
 import { DialogHapus, DialogVoid } from "../_bersama/dialog-konfirmasi";
-import { LabelBarangHP, paddingKartuBarangHP } from "../_bersama/kartu-barang-hp";
+import { CentangHP, TabelGeser } from "../_bersama/tabel-geser";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { InfoTelatInput } from "../_bersama/info-telat-input";
 
@@ -74,7 +74,7 @@ function Choice({
   );
 }
 
-const kolomBahan = kolomNamaBarang + " max-sm:w-auto max-sm:min-w-0 max-sm:max-w-none lg:w-auto lg:max-w-none";
+const kolomBahan = kolomNamaBarang + " lg:w-auto lg:max-w-none";
 
 const angka = parseNonNegativeNumber;
 function uang(teks: string) {
@@ -338,48 +338,48 @@ export default function IsianPembelian({
                 {memuatBarangPO ? "Memuat barang PO…" : galat && lokasiGalat === "barang" ? galat : "Belum ada barang."}
               </p>}
               {rows.length > 0 && (
+                <TabelGeser hapus={!baca && (!dariPO || !!barisNonaktif)}>
                 <div
                   onScrollCapture={gulirTabel}
-                  className="p4-beku kartu-barang-hp min-w-0 overflow-hidden rounded-lg border bg-background"
+                  className="p4-beku min-w-0 overflow-hidden rounded-lg border bg-background"
                 >
                   <Table
                     aria-label={faktur ? "Penerimaan Faktur" : "Barang Dipesan"}
-                    role="table"
                     tabIndex={0}
-                    className={paddingKartuBarangHP + " w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_td]:align-top lg:[&_th:not(:first-child)]:w-px"}
+                    className="w-full focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring [&_td]:align-top lg:[&_th:not(:first-child)]:w-px"
                   >
-                    <TableHeader role="rowgroup" className="bg-muted max-sm:sr-only">
-                      <TableRow role="row">
-                        <TableHead role="columnheader" scope="col" className={kolomBahan}>
+                    <TableHeader className="bg-muted">
+                      <TableRow>
+                        <TableHead scope="col" className={kolomBahan}>
                           Bahan
                         </TableHead>
-                        <TableHead role="columnheader" scope="col" angka>
+                        <TableHead scope="col" angka>
                           {faktur ? "Diterima" : "Jumlah"}
                         </TableHead>
-                        <TableHead role="columnheader" scope="col">Satuan</TableHead>
+                        <TableHead scope="col">Satuan</TableHead>
                         {dariPO && (
-                          <TableHead role="columnheader" scope="col" angka>
+                          <TableHead scope="col" angka>
                             Sisa
                           </TableHead>
                         )}
                         {data.izin && (
-                          <TableHead role="columnheader" scope="col" angka>
+                          <TableHead scope="col" angka>
                             {faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)"}
                           </TableHead>
                         )}
                         {data.izin && (
-                          <TableHead role="columnheader" scope="col" angka>
+                          <TableHead scope="col" angka>
                             {faktur ? "Total (Rp)" : "Subtotal (Rp)"}
                           </TableHead>
                         )}
                         {!baca && (!dariPO || barisNonaktif) && (
-                          <TableHead role="columnheader" scope="col" className="sr-only">
-                            Aksi
+                          <TableHead scope="col" className="sm:sr-only">
+                            <span className="sr-only">Aksi</span>
                           </TableHead>
                         )}
                       </TableRow>
                     </TableHeader>
-                    <TableBody role="rowgroup">
+                    <TableBody>
                       {halamanBarang.baris.map((b) => {
                         const i = rows.indexOf(b);
                         const item = katalogIsian!.bahan.find((x) => x.id === b.bahan);
@@ -441,17 +441,13 @@ export default function IsianPembelian({
                         };
                         return (
                           <Fragment key={b.bahan}>
-                          <TableRow role="row" key={b.bahan} data-testid="baris-barang"
+                          <TableRow key={b.bahan} data-testid="baris-barang"
                             className={nonaktif ? "bg-destructive/10" : undefined}>
-                            <TableCell role="cell" className={kolomBahan}>
-                              <LabelBarangHP>Bahan</LabelBarangHP>
+                            <TableCell data-nama-bahan className={kolomBahan}>
                               {baca || dariPO ? (
                                 <div className="flex h-9 min-w-0 flex-col justify-center">
                                   <div className="flex min-w-0 items-center gap-2">
                                     <TeksSel className="block max-w-full leading-5 font-medium">{nama}</TeksSel>
-                                    {bedaPO && <span className="ml-auto shrink-0 text-xs text-muted-foreground sm:hidden">
-                                      Sisa {formatNumber(sisa)} {dasar}
-                                    </span>}
                                   </div>
                                   {keterangan && (
                                     <TeksSel className="block max-w-full text-xs leading-4 text-muted-foreground">
@@ -485,8 +481,7 @@ export default function IsianPembelian({
                                 Barang ini sudah tidak aktif. Hapus baris atau aktifkan barang di Bahan Baku.
                               </p>}
                             </TableCell>
-                            <TableCell role="cell" angka className="min-w-28 max-sm:min-w-0 lg:min-w-0">
-                              <LabelBarangHP>{faktur ? "Diterima" : "Jumlah"}</LabelBarangHP>
+                            <TableCell angka className="min-w-28 max-sm:min-w-0 lg:min-w-0">
                               <div className="flex flex-wrap items-center justify-end gap-1 sm:w-28">
                                 <InputAngka
                                   title={b.jumlah}
@@ -513,8 +508,7 @@ export default function IsianPembelian({
                                 )}
                               </div>
                             </TableCell>
-                            <TableCell role="cell" className="min-w-24 max-sm:min-w-0 max-sm:[&>span]:max-w-full lg:min-w-0">
-                              <LabelBarangHP>Satuan</LabelBarangHP>
+                            <TableCell className="min-w-24 lg:min-w-0">
                               {baca ? <SatuanTersimpan nilai={b.satuan} /> : (
                                 <>
                                   <span id={"label-unit-" + i} className="sr-only">
@@ -523,7 +517,7 @@ export default function IsianPembelian({
                                   <Choice
                                     id={"unit-" + i}
                                     labelId={"label-unit-" + i}
-                                    triggerClassName={pilihanSatuan + " max-sm:w-full"}
+                                    triggerClassName={pilihanSatuan}
                                     value={b.satuan}
                                     disabled={terkunci}
                                     placeholder="Pilih satuan"
@@ -549,27 +543,19 @@ export default function IsianPembelian({
                                 </>
                               )}
                             </TableCell>
-                            {tampilIsi && <TableCell role="cell" className="col-span-full sm:hidden">{isianIsi(true)}</TableCell>}
                             {dariPO && (
-                              <TableCell role="cell" angka className={"min-w-24 max-sm:min-w-0 lg:min-w-0" + (bedaPO ? " max-sm:hidden!" : "")}>
-                                <LabelBarangHP>Sisa</LabelBarangHP>
+                              <TableCell angka className="min-w-24 lg:min-w-0">
                                 <Input
                                   aria-label="Sisa"
                                   disabled
-                                  className="text-right tabular-nums lg:w-24"
+                                  className="text-right tabular-nums max-sm:w-24 lg:w-24"
                                   value={formatNumber(sisa)}
                                 />
                                 {dasar && <span className="text-xs text-muted-foreground">{dasar}</span>}
                               </TableCell>
                             )}
-                            {data.izin && bedaPO && hargaTerkunci && <TableCell role="cell" className="col-span-full sm:hidden">
-                              <span className="text-xs text-muted-foreground">
-                                Harga beli {formatRupiah(b.hargaAsli ?? angka(harga) ?? 0)}/{b.satuan} · Total {formatRupiah(subtotal(b))}
-                              </span>
-                            </TableCell>}
                             {data.izin && (
-                              <TableCell role="cell" angka className={"min-w-32 max-sm:min-w-0 lg:min-w-0" + (bedaPO && hargaTerkunci ? " max-sm:hidden!" : "")}>
-                                <LabelBarangHP>{faktur ? "Harga Beli (Rp)" : "Harga Satuan (Rp)"}</LabelBarangHP>
+                              <TableCell angka className="min-w-32 lg:min-w-0">
                                 <InputAngka
                                   id={"harga-" + i}
                                   aria-label={faktur ? "Harga Beli" : "Harga satuan"}
@@ -592,8 +578,7 @@ export default function IsianPembelian({
                               </TableCell>
                             )}
                             {data.izin && (
-                              <TableCell role="cell" angka className={"min-w-32 max-sm:min-w-0 lg:min-w-0" + (bedaPO && hargaTerkunci ? " max-sm:hidden!" : "")}>
-                                <LabelBarangHP>{faktur ? "Total (Rp)" : "Subtotal (Rp)"}</LabelBarangHP>
+                              <TableCell angka className="min-w-32 lg:min-w-0">
                                 {!faktur ? (
                                   <output aria-label="Subtotal" className="flex h-9 items-center justify-end tabular-nums lg:w-28">
                                     {formatRupiah(subtotal(b))}
@@ -620,7 +605,7 @@ export default function IsianPembelian({
                               </TableCell>
                             )}
                             {!baca && (!dariPO || barisNonaktif) && (
-                              <TableCell role="cell" className="max-sm:col-start-2 max-sm:text-right">
+                              <TableCell>
                                 {(!dariPO || nonaktif) && <Button
                                   variant="ghost"
                                   size="icon"
@@ -634,9 +619,12 @@ export default function IsianPembelian({
                               </TableCell>
                             )}
                           </TableRow>
-                          {tampilIsi && <TableRow className="max-sm:hidden!">
+                          {tampilIsi && <TableRow>
                             <TableCell colSpan={3 + Number(dariPO) + (data.izin ? 2 : 0) + Number(!baca && (!dariPO || !!barisNonaktif))}
-                              className="pt-0">{isianIsi(false)}</TableCell>
+                              className="pt-0"><div data-geser-lebar>
+                                <div className="sm:hidden">{isianIsi(true)}</div>
+                                <div className="max-sm:hidden">{isianIsi(false)}</div>
+                              </div></TableCell>
                           </TableRow>}
                           </Fragment>
                         );
@@ -644,6 +632,7 @@ export default function IsianPembelian({
                     </TableBody>
                   </Table>
                 </div>
+                </TabelGeser>
               )}
               {halamanBarang.paging}
             </Card>
@@ -757,6 +746,7 @@ export default function IsianPembelian({
                   onChange={setKategori}
                 />
               </div>
+              <TabelGeser pemilih>
               <div
                 onScrollCapture={gulirTabel}
                 className="p4-beku p4-picker min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]"
@@ -765,6 +755,7 @@ export default function IsianPembelian({
                   <TableHeader className="sticky top-0 z-10 bg-muted">
                     <TableRow>
                       <TableHead>
+                        <CentangHP>
                         <input
                           aria-label="Pilih semua hasil"
                           type="checkbox"
@@ -782,6 +773,7 @@ export default function IsianPembelian({
                             )
                           }
                         />
+                        </CentangHP>
                       </TableHead>
                       {["Nama", "SKU", "Kategori", "Satuan"].map((c) => (
                         <TableHead key={c}>{c}</TableHead>
@@ -792,6 +784,7 @@ export default function IsianPembelian({
                     {hasilCari.map((b) => (
                       <TableRow key={b.id}>
                         <TableCell>
+                          <CentangHP>
                           <input
                             type="checkbox"
                             aria-label={b.nama + " " + b.sku}
@@ -802,6 +795,7 @@ export default function IsianPembelian({
                               )
                             }
                           />
+                          </CentangHP>
                         </TableCell>
                         <TableCell>{b.nama}</TableCell>
                         <TableCell>{b.sku}</TableCell>
@@ -817,6 +811,7 @@ export default function IsianPembelian({
                   </TableBody>
                 </Table>
               </div>
+              </TabelGeser>
               <p>{pilihan.length} dipilih</p>
             </>
           )}

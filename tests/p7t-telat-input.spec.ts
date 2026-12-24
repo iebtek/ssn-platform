@@ -154,7 +154,7 @@ test("Telat Input · popup final, kronologi stok dan jumlah dokumen aktif", asyn
     await expect(voidBaris.getByRole("link", { name: "Buka " + terlambat.nomor })).toBeVisible();
     await page.goto(opname + "?id=" + fisik.id);
     await siap(baris.getByText("Telat input · 0 dokumen", { exact: true }).filter({ visible: true })).toBeVisible();
-    await expect(baris.locator(".opname-telat, .opname-telat-hp").filter({ visible: true })).toHaveText("0 g");
+    await expect(baris.locator(".opname-telat").filter({ visible: true })).toHaveText("0 g");
   } finally {
     await context.close();
   }

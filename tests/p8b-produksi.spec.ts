@@ -1,6 +1,6 @@
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
-import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
+import { cekTabelGeser, cekTabTabel, gambarTabel } from "./cek-tabel-geser";
 import { cekJarakCetak, cekWarnaCetak } from "./cek-jarak-cetak";
 import { auditAksesibilitas } from "./audit-aksesibilitas";
 import { expect, test, type Locator, type Page } from "@playwright/test";
@@ -280,14 +280,14 @@ for (const tema of ["terang", "gelap"]) {
     const barangRencana = page.getByRole("table", { name: "Produk yang Dimasak" });
     const bahanRencana = page.getByRole("table", { name: "Total Kebutuhan Bahan" });
     if (lebar === 360) {
-      await cekKartuBarangHP(barangRencana);
-      await cekKartuBarangHP(bahanRencana);
-      await cekTabKartu(input("Batch " + minyak), input("PIC " + minyak),
+      await cekTabelGeser(barangRencana);
+      await cekTabelGeser(bahanRencana);
+      await cekTabTabel(input("Batch " + minyak), input("PIC " + minyak),
         barangRencana.getByRole("combobox", { name: "Prioritas " + minyak }));
     }
     if (tema === "terang") {
-      await gambarKartu(page, barangRencana, "rencana-produk");
-      await gambarKartu(page, bahanRencana, "rencana-bahan");
+      await gambarTabel(page, barangRencana, "rencana-produk");
+      await gambarTabel(page, bahanRencana, "rencana-bahan");
     }
     await expect(page.getByRole("button", { name: /Aktifkan|Acuan Baru|Tambah Acuan Packing/i })).toHaveCount(0);
     await expect(input("PIC " + minyak)).toHaveAccessibleDescription("14/40");
@@ -431,10 +431,10 @@ for (const tema of ["terang", "gelap"]) {
         await tabelBahan.getByRole("columnheader", { name: "Bahan", exact: true }).evaluate((el) => el.getBoundingClientRect().right),
       );
     } else {
-      await cekKartuBarangHP(tabelBahan);
-      await cekTabKartu(input("Berat sebelum diproses " + uji.bahan("kencur")), input("Berat setelah diproses " + uji.bahan("kencur")));
+      await cekTabelGeser(tabelBahan);
+      await cekTabTabel(input("Berat sebelum diproses " + uji.bahan("kencur")), input("Berat setelah diproses " + uji.bahan("kencur")));
     }
-    if (tema === "terang") await gambarKartu(page, tabelBahan, "log-bahan");
+    if (tema === "terang") await gambarTabel(page, tabelBahan, "log-bahan");
     await tangkap("log-luar-rencana");
     await aksi("Batal").click();
 
@@ -504,10 +504,10 @@ for (const tema of ["terang", "gelap"]) {
     const packingPertama = page.getByRole("table", { name: "Packing ke-1" });
     await expect(packingPertama.getByText("750 g")).toBeVisible();
     if (lebar === 360) {
-      await cekKartuBarangHP(packingPertama);
-      await cekTabKartu(input("Layak jual " + botol150), input("Tidak layak " + botol150));
+      await cekTabelGeser(packingPertama);
+      await cekTabTabel(input("Layak jual " + botol150), input("Tidak layak " + botol150));
     }
-    if (tema === "terang") await gambarKartu(page, packingPertama, "log-packing");
+    if (tema === "terang") await gambarTabel(page, packingPertama, "log-packing");
     await expect(packingPertama.getByText(/Terbuang sebelum dikemas/)).toHaveCount(0);
     await input("Layak jual " + botol150).fill("18");
     await input("Tidak layak " + botol150).fill("2");
@@ -569,6 +569,12 @@ for (const tema of ["terang", "gelap"]) {
     await input("Layak jual " + pouch).fill("5");
     await expect(aksi("Simpan packing")).toBeDisabled();
     await expect(page.getByRole("alert").filter({ hasText: "Melebihi hasil masak" })).toContainText("Hasil masak 1.200 g, kemasan memakai 1.250 g (kelebihan 50 g).");
+    for (const galat of [page.getByRole("alert").filter({ hasText: "Melebihi hasil masak" }), input("Layak jual " + pouch)]) {
+      const kotak = (await galat.boundingBox())!;
+      expect(kotak.x).toBeGreaterThanOrEqual(0);
+      expect(kotak.x + kotak.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+    }
+    await expect(input("Layak jual " + pouch)).toHaveAttribute("aria-invalid", "true");
     await tangkap("log-packing-2");
     await input("Layak jual " + pouch).fill("4");
     await input("Terbuang sebelum dikemas").fill("50");

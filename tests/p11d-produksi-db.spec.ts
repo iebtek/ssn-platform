@@ -3,7 +3,7 @@ import { klikAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, tungguDaftarLog } from "./siap-daftar-log";
 import { expect, test, type Page } from "@playwright/test";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
-import { cekKartuBarangHP } from "./cek-kartu-barang-hp";
+import { cekTabelGeser } from "./cek-tabel-geser";
 import { aksesProduksi, fixtureProduksi, hariProduksi, pilihTanggalRencana, simpanRencanaLayar, tanggalRencana } from "./fixture-produksi-db";
 
 const CK = "/central-kitchen/";
@@ -62,7 +62,7 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     await pesan("Rencana produksi tersimpan.");
     await expect(page.getByRole("table", { name: "Total Kebutuhan Bahan" })).toContainText(uji.namaBahan);
     await expect(page.getByRole("table", { name: "Produk yang Dimasak" })).toContainText("Sisa belum dikemas ± 50 g");
-    if (viewport?.width === 360) await cekKartuBarangHP(page.getByRole("table", { name: "Produk yang Dimasak" }));
+    if (viewport?.width === 360) await cekTabelGeser(page.getByRole("table", { name: "Produk yang Dimasak" }));
     await gambar(page, "rencana");
 
     await page.goto(CK + "log-produksi/");

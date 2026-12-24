@@ -2,7 +2,7 @@ import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
 import { randomUUID } from "node:crypto";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { cekKartuBarangHP } from "./cek-kartu-barang-hp";
+import { cekTabelGeser } from "./cek-tabel-geser";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")), colorScheme: "light" });
@@ -130,10 +130,12 @@ test("P10f · TabelCK memberi jeda dari Total ke Status di Penjualan", async ({ 
   await page.getByRole("button", { name: "Atur Barang" }).click();
   const pemilih = page.getByRole("dialog", { name: "Atur Barang" }).getByRole("table", { name: "Pilihan barang" });
   if (page.viewportSize()!.width < 640) {
-    await cekKartuBarangHP(pemilih);
+    await cekTabelGeser(pemilih);
     const kartu = pemilih.getByRole("row").filter({ has: page.getByRole("checkbox") }).first();
     await expect(kartu.getByRole("checkbox")).toBeVisible();
-    await expect(kartu.getByText("Stok CK", { exact: true })).toBeVisible();
+    const stok = pemilih.getByRole("columnheader", { name: "Stok CK" });
+    await stok.scrollIntoViewIfNeeded();
+    await expect(stok).toBeInViewport();
   } else {
     await expect(pemilih.getByRole("columnheader", { name: "Stok CK" })).toHaveCSS("padding-right", "24px");
   }

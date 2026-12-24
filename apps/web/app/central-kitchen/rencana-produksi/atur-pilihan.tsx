@@ -4,6 +4,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
 import { tabelLatar } from "./tampilan";
+import { CentangHP, TabelGeser } from "../_bersama/tabel-geser";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 
 type Opsi<Id extends string> = { id: Id; nama: string; rincian: string; terkunci?: boolean };
@@ -37,16 +38,16 @@ export function AturPilihan<Id extends string>({
         <Input aria-label={"Cari " + namaPilihan} placeholder="Cari nama" className="w-44 sm:w-56"
           value={cari} onChange={(e) => setCari(e.target.value)} />
       </div>
-      <div className={"min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh] " + tabelLatar}>
+      <TabelGeser pemilih><div className={"min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh] " + tabelLatar}>
         <Table aria-label={"Pilih " + namaPilihan}>
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
               <TableHead className="w-12">
-                <input aria-label="Pilih semua hasil" type="checkbox" checked={semua} disabled={!tersedia.length}
+                <CentangHP><input aria-label="Pilih semua hasil" type="checkbox" checked={semua} disabled={!tersedia.length}
                   ref={(el) => { if (el) el.indeterminate = !semua && tersedia.some((id) => pilihan.includes(id)); }}
                   onChange={(e) => ubah(e.target.checked
                     ? [...new Set([...pilihan, ...tersedia])]
-                    : pilihan.filter((id) => !tersedia.includes(id)))} />
+                    : pilihan.filter((id) => !tersedia.includes(id)))} /></CentangHP>
               </TableHead>
               <TableHead>Nama</TableHead>
               <TableHead>{kolomRincian}</TableHead>
@@ -55,8 +56,8 @@ export function AturPilihan<Id extends string>({
           <TableBody className="bg-background">
             {hasil.map((o) => <TableRow key={o.id}>
               <TableCell>
-                <input aria-label={o.nama} type="checkbox" checked={pilihan.includes(o.id)} disabled={o.terkunci}
-                  onChange={(e) => ubah(e.target.checked ? [...pilihan, o.id] : pilihan.filter((id) => id !== o.id))} />
+                <CentangHP><input aria-label={o.nama} type="checkbox" checked={pilihan.includes(o.id)} disabled={o.terkunci}
+                  onChange={(e) => ubah(e.target.checked ? [...pilihan, o.id] : pilihan.filter((id) => id !== o.id))} /></CentangHP>
               </TableCell>
               <TableCell>{o.nama}</TableCell>
               <TableCell>{o.rincian}</TableCell>
@@ -67,7 +68,7 @@ export function AturPilihan<Id extends string>({
             </div> : "Tidak ada hasil."}</TableCell></TableRow>}
           </TableBody>
         </Table>
-      </div>
+      </div></TabelGeser>
       <p>{pilihan.length} dipilih</p>
       <DialogFooter>
         <Button variant="outline" onClick={tutup}>Batal</Button>

@@ -1,7 +1,7 @@
 "use client";
 
 import { formatRupiah } from "../_bersama/format-rupiah";
-import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
+import { CentangHP, TabelGeser } from "../_bersama/tabel-geser";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Trash2 } from "lucide-react";
@@ -130,7 +130,7 @@ export function NamaBaris({ nama, keterangan }: { nama: string; keterangan: stri
 export function TabelIsian({ judul, kolom, children }: {
   judul: string; kolom: { nama: string; angka?: boolean; ikon?: boolean }[]; children: ReactNode;
 }) {
-  return <KartuBarangHP><div className="min-w-0 overflow-hidden rounded-lg border bg-background">
+  return <TabelGeser hapus={kolom.some((k) => k.ikon)}><div className="min-w-0 overflow-hidden rounded-lg border bg-background">
     <Table aria-label={judul} tabIndex={0}>
       <TableHeader className="bg-muted"><TableRow>{kolom.map(({ nama, angka, ikon }, i) =>
         <TableHead key={nama} scope="col" angka={angka} className={i === 0 ? selBeku + " bg-muted" : undefined}>
@@ -138,7 +138,7 @@ export function TabelIsian({ judul, kolom, children }: {
         </TableHead>)}</TableRow></TableHeader>
       <TableBody>{children}</TableBody>
     </Table>
-  </div></KartuBarangHP>;
+  </div></TabelGeser>;
 }
 export function HapusBaris({ nama, hapus }: { nama: string; hapus: () => void }) {
   return <Button variant="ghost" size="icon-sm" className="text-action-bahaya hover:text-action-bahaya"
@@ -173,39 +173,39 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
         {tabel && <ProductFilter label="Kategori" values={opsiKategori} selected={kategori} onChange={setKategori} />}
       </div>
       {tabel ? <>
-        <KartuBarangHP pemilih>
+        <TabelGeser pemilih>
         <div className="min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]">
           <Table aria-label="Pilih barang" tabIndex={0}>
             <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
               <TableHead className={bekuCentang + " bg-muted"}>
-                <input type="checkbox" aria-label="Pilih semua hasil" checked={semua} disabled={!tampil.length}
+                <CentangHP><input type="checkbox" aria-label="Pilih semua hasil" checked={semua} disabled={!tampil.length}
                   className="size-4 accent-primary"
                   ref={(el) => { if (el) el.indeterminate = !semua && tampil.some(({ id }) => pilih.includes(id)); }}
                   onChange={(e) => {
                     const idHasil = new Set(tampil.map(({ id }) => id));
                     setPilih(e.target.checked ? [...new Set([...pilih, ...idHasil])] : pilih.filter((id) => !idHasil.has(id)));
-                  }} />
+                  }} /></CentangHP>
               </TableHead>
-              <TableHead scope="col" className={bekuNama + " bg-muted max-sm:sr-only"}>Nama</TableHead>
-              {tabel === "sumber" && <TableHead scope="col" className="max-sm:sr-only">Jenis</TableHead>}
-              <TableHead scope="col" className="max-sm:sr-only">Kategori</TableHead><TableHead scope="col" className="max-sm:sr-only">Satuan</TableHead>
+              <TableHead scope="col" className={bekuNama + " bg-muted"}>Nama</TableHead>
+              {tabel === "sumber" && <TableHead scope="col">Jenis</TableHead>}
+              <TableHead scope="col">Kategori</TableHead><TableHead scope="col">Satuan</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {!tampil.length && <TableRow><TableCell colSpan={tabel === "sumber" ? 5 : 4}>Pilihan tidak ditemukan.</TableCell></TableRow>}
               {tampil.map(({ id, nama, jenis, kategori, satuan }) => <TableRow key={id}>
                 <TableCell className={bekuCentang + " bg-background"}>
-                  <input type="checkbox" aria-label={nama} className="size-4 accent-primary"
-                    checked={pilih.includes(id)} onChange={(e) => pilihBaris(id, e.target.checked)} />
+                  <CentangHP><input type="checkbox" aria-label={nama} className="size-4 accent-primary"
+                    checked={pilih.includes(id)} onChange={(e) => pilihBaris(id, e.target.checked)} /></CentangHP>
                 </TableCell>
-                <TableCell className={bekuNama + " bg-background max-sm:font-medium"}><TeksSel className="max-sm:max-w-full">{nama}</TeksSel></TableCell>
-                {tabel === "sumber" && <TableCell><LabelBarangHP>Jenis</LabelBarangHP><TeksSel>{jenis ?? "—"}</TeksSel></TableCell>}
-                <TableCell><LabelBarangHP>Kategori</LabelBarangHP><TeksSel>{kategori || "—"}</TeksSel></TableCell>
-                <TableCell><LabelBarangHP>Satuan</LabelBarangHP><TeksSel>{satuan}</TeksSel></TableCell>
+                <TableCell className={bekuNama + " bg-background"}><TeksSel>{nama}</TeksSel></TableCell>
+                {tabel === "sumber" && <TableCell><TeksSel>{jenis ?? "—"}</TeksSel></TableCell>}
+                <TableCell><TeksSel>{kategori || "—"}</TeksSel></TableCell>
+                <TableCell><TeksSel>{satuan}</TeksSel></TableCell>
               </TableRow>)}
             </TableBody>
           </Table>
         </div>
-        </KartuBarangHP>
+        </TabelGeser>
         <p>{pilih.length} dipilih</p>
       </> : <fieldset className="max-h-[42dvh] divide-y overflow-y-auto rounded-md border px-3">
         <legend className="sr-only">Pilihan barang</legend>

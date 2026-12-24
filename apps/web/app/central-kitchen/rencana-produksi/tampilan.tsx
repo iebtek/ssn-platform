@@ -1,6 +1,6 @@
 "use client";
 
-import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
+import { TabelGeser, useHP } from "../_bersama/tabel-geser";
 
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatNumber } from "@ssn/domain";
@@ -10,7 +10,7 @@ import { Input } from "../../gaya/b/_ui/input";
 import { usePagingDetail } from "../_bersama/paging-detail";
 import { Pilihan } from "../_bersama/pilihan";
 import { latarIsian } from "../_bersama/kartu-catatan";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
 import { InputAngka } from "../_bersama/input-angka";
 
 export function UmpanProduksi({ pesan, galat, peringatan }: { pesan: string; galat: string; peringatan?: string }) {
@@ -62,15 +62,17 @@ export function Pilih({ id, label, nilai, ubah, pilihan, disabled }: {
 export const tabelLatar = "[&_[data-slot=table-container]]:bg-background " +
   "[&_tbody_tr:hover_td]:bg-[color-mix(in_srgb,var(--muted)_50%,var(--background))]";
 
-type BarisTabel = { id: string; nilai: ReactNode[]; turunan?: BarisTabel[]; kelompok?: boolean; rentang?: number; rentangAkhir?: number; labelKartu?: string[] };
+type BarisTabel = { id: string; nilai: ReactNode[]; turunan?: BarisTabel[]; kelompok?: boolean; rentang?: number; rentangAkhir?: number };
 
-export function TabelProduksi({ nama, kolom, angka = [], judulKolom, baris, kartuHP = false }: {
+export function TabelProduksi({ nama, kolom, angka = [], judulKolom, baris, urutHP }: {
   nama: string; kolom: string[]; angka?: string[];
   judulKolom?: Record<string, ReactNode>;
   baris: BarisTabel[];
-  kartuHP?: boolean;
+  urutHP?: number[];
 }) {
-  const [acuan, ...lain] = kolom;
+  const hp = useHP();
+  const urut = (panjang: number) => hp && urutHP && panjang === kolom.length ? urutHP : [...Array(panjang).keys()];
+  const [acuan, ...lain] = urut(kolom.length).map((i) => kolom[i]!);
   const [tergeser, setTergeser] = useState(false);
   const paging = usePagingDetail(baris);
   const beku = "sticky left-0 z-[1] " + (tergeser
@@ -87,19 +89,16 @@ export function TabelProduksi({ nama, kolom, angka = [], judulKolom, baris, kart
     <TableBody className="bg-background">
       {paging.baris.map((r) => <Fragment key={r.id}>
         {[r, ...(r.turunan ?? [])].map((baris) => <TableRow key={baris.id} className={baris.kelompok ? "bg-muted font-semibold" : undefined}>
-          {baris.nilai.map((v, i) => <TableCell key={kolom[i]} colSpan={i === 0 ? baris.rentang : i === baris.nilai.length - 1 ? baris.rentangAkhir : undefined}
+          {urut(baris.nilai.length).map((i) => <TableCell key={kolom[i]} colSpan={i === 0 ? baris.rentang : i === baris.nilai.length - 1 ? baris.rentangAkhir : undefined}
             className={i === 0 && !baris.rentang ? beku + (baris.kelompok ? "bg-muted" : "bg-background font-medium") : undefined}
-            angka={angka.includes(kolom[i])}>{kartuHP && !baris.rentang ? <>
-              <LabelBarangHP>{baris.labelKartu?.[i] ?? kolom[i]}</LabelBarangHP>
-              {typeof v === "string" ? <TeksSel className="max-sm:max-w-full">{v}</TeksSel> : v}
-            </> : v}</TableCell>)}
+            angka={angka.includes(kolom[i]!)}>{baris.nilai[i]}</TableCell>)}
         </TableRow>)}
       </Fragment>)}
     </TableBody>
     </Table>
     {paging.paging}
   </div>;
-  return kartuHP ? <KartuBarangHP>{tabel}</KartuBarangHP> : tabel;
+  return <TabelGeser>{tabel}</TabelGeser>;
 }
 
 export const jumlahSatuan = (n: number, satuan?: string) => (formatNumber(n) + (satuan ? " " + satuan : ""));

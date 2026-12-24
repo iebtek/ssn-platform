@@ -1,7 +1,7 @@
 import { contohPagination } from "./p21f-fixture-pagination";
 import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
-import { cekKartuBarangHP, cekTabKartu, gambarKartu } from "./cek-kartu-barang-hp";
+import { cekTabelGeser, cekTabTabel, gambarTabel } from "./cek-tabel-geser";
 import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
@@ -71,13 +71,14 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   const pilih = page.getByRole("dialog", { name: "Atur Barang" });
   const pemilihBarang = pilih.getByRole("table", { name: "Pilihan barang" });
   if (page.viewportSize()!.width === 360) {
-    await cekKartuBarangHP(pemilihBarang);
+    await cekTabelGeser(pemilihBarang);
     const centang = pemilihBarang.getByRole("checkbox");
-    await cekTabKartu(centang.nth(0), centang.nth(1));
+    await cekTabTabel(centang.nth(0), centang.nth(1));
     const baris = pemilihBarang.getByRole("row").filter({ has: page.getByRole("checkbox", { name: minyak, exact: true }) });
-    await expect(baris.locator('span[aria-hidden="true"]').filter({ hasText: /^Satuan$/ })).toBeVisible();
+    await expect(baris).toBeVisible();
+    await expect(pemilihBarang.getByRole("columnheader", { name: "Satuan" })).toBeVisible();
   }
-  await gambarKartu(page, pemilihBarang, "penjualan-pemilih");
+  await gambarTabel(page, pemilihBarang, "penjualan-pemilih");
   await expect(pilih.getByRole("checkbox", { name: "[Contoh] Adonan Wonton", exact: true })).toHaveCount(0);
   await expect(pilih.getByRole("checkbox", { name: "[Contoh] Wonton", exact: true })).toHaveCount(0);
   await pilih.getByRole("checkbox", { name: minyak, exact: true }).check();
@@ -86,12 +87,12 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
 
   const rincian = page.getByRole("table", { name: "Barang Dijual" });
   if (page.viewportSize()!.width === 360) {
-    await cekKartuBarangHP(rincian);
-    await cekTabKartu(rincian.getByLabel("Jumlah " + minyak, { exact: true }),
+    await cekTabelGeser(rincian);
+    await cekTabTabel(rincian.getByLabel("Jumlah " + minyak, { exact: true }),
       rincian.getByLabel("Harga Jual " + minyak, { exact: true }),
       rincian.getByRole("button", { name: "Hapus " + minyak, exact: true }));
   }
-  await gambarKartu(page, rincian, "penjualan-nota");
+  await gambarTabel(page, rincian, "penjualan-nota");
   await expect(page.getByLabel("Harga Jual " + minyak, { exact: true })).toHaveValue("19.000");
   await expect(page.getByLabel("Harga Jual " + cup, { exact: true })).toHaveValue("");
   await page.getByLabel("Jumlah " + minyak, { exact: true }).fill("15");

@@ -1,7 +1,7 @@
 "use client";
 import { useFinanceBacaSaja } from "../_bersama/finance-baca-saja";
 import { Fragment, type ReactNode } from "react";
-import { KartuBarangHP, LabelBarangHP } from "../_bersama/kartu-barang-hp";
+import { CentangHP, TabelGeser, useHP } from "../_bersama/tabel-geser";
 import { SatuanTersimpan } from "../_bersama/isian";
 import { GarisMemuat, KerangkaMuat } from "../_bersama/muat";
 import { CalendarDays, Trash2 } from "lucide-react";
@@ -30,26 +30,21 @@ const alasan = ["Kedaluwarsa", "Rusak", "Tidak layak", "Lainnya"];
 const latarIsian = "bg-background dark:bg-background";
 
 const kolomTerbuang = ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan"];
-const susunStok = "max-sm:[&_table]:bg-background max-sm:[&&_tbody_td]:bg-transparent max-sm:[&_tbody_td:nth-child(2)]:col-span-full max-sm:[&_td]:min-w-0";
-
 function TabelBarangStok({ edit, kolom, baris, nama }: {
   edit?: boolean;
   kolom: string[];
   baris: { id: string; sel: ReactNode[] }[];
   nama?: string;
 }) {
-  const posisiHapus = "max-sm:[&_tbody_td:last-child:not([colspan])]:col-start-2 max-sm:[&_tbody_td:last-child:not([colspan])]:text-right";
-  return <KartuBarangHP className={[susunStok, edit && posisiHapus].filter(Boolean).join(" ")}>
-    <Tabel pagerAktif={false} nama={nama} kolom={kolom} baris={baris.map((r) => ({
+  const jumlahDulu = useHP() && edit;
+  const urut = kolom.map((_, i) => i);
+  if (jumlahDulu) urut.splice(1, 0, ...urut.splice(kolom.indexOf("Jumlah"), 1));
+  return <TabelGeser hapus={edit}>
+    <Tabel pagerAktif={false} nama={nama} kolom={urut.map((i) => kolom[i]!)} baris={baris.map((r) => ({
       ...r,
-      sel: r.sel.map((nilai, i) => (
-        <Fragment key={kolom[i]}>
-          {kolom[i] !== "Aksi" && <LabelBarangHP>{kolom[i]}</LabelBarangHP>}
-          {typeof nilai === "string" ? <TeksSel className="max-sm:max-w-full">{nilai}</TeksSel> : nilai}
-        </Fragment>
-      )),
+      sel: urut.map((i) => <Fragment key={kolom[i]}>{r.sel[i]}</Fragment>),
     }))} />
-  </KartuBarangHP>;
+  </TabelGeser>;
 }
 
 function KartuCatatan({
@@ -83,7 +78,7 @@ function NilaiTersimpan({ label, nilai }: { label: string; nilai: string }) {
       title={nilai || "—"}
       value={nilai || "—"}
       disabled
-      className="min-w-20 max-sm:w-full max-sm:min-w-0"
+      className="min-w-20"
     />
   );
 }
@@ -119,8 +114,8 @@ export default function IsianStok({
   );
   function namaBarang(n: string, galat?: string) {
     return (
-      <div className="w-28 max-sm:w-full lg:w-52">
-        <TeksSel className="block font-semibold max-sm:max-w-full">{n}</TeksSel>
+      <div className="w-28 lg:w-52">
+        <TeksSel className="block font-semibold">{n}</TeksSel>
         {galat && (
           <p className="mt-1 border-l-2 border-destructive pl-2 text-xs whitespace-normal wrap-anywhere">{galat}</p>
         )}
@@ -256,18 +251,18 @@ export default function IsianStok({
                     <div key="jumlah">
                       <InputAngka
                         aria-label="Jumlah"
-                        className={"w-24 max-sm:w-full max-sm:text-right " + latarIsian}
+                        className={"w-24 " + latarIsian}
                         value={r.qty}
                         ubah={(nilai) =>
                           ubah(r.id, { qty: nilai })
                         }
                       />
-                      {dasar && <output className="block max-sm:whitespace-normal" aria-label="Jumlah dasar">{dasar}</output>}
+                      {dasar && <output className="block" aria-label="Jumlah dasar">{dasar}</output>}
                     </div>,
                     <Pilihan
                       key="satuan"
                       label="Satuan"
-                      className={pilihanSatuan + " max-sm:w-full"}
+                      className={pilihanSatuan}
                       opsi={b.satuan.map((s) => ({ label: s.nama, value: s.nama }))}
                       placeholder="Pilih satuan"
                       value={r.satuan}
@@ -276,7 +271,6 @@ export default function IsianStok({
                     <Pilihan
                       key="alasan"
                       label="Alasan"
-                      className="max-sm:w-full"
                       opsi={alasan.map((label) => ({ label, value: label }))}
                       placeholder="Pilih alasan"
                       value={r.alasan}
@@ -333,11 +327,11 @@ export default function IsianStok({
                   return [{ id: r.id, sel: [
                     namaBarang(n, galatBaris[r.id]),
                     qty(sistem ?? (saldoTanggal.data && tanggalSaldo ? (saldoTanggal.data.get(r.id) ?? 0) : null)),
-                    <div key="jumlah" className="flex items-center gap-2 max-sm:block max-sm:whitespace-normal">
+                    <div key="jumlah" className="flex items-center gap-2">
                       <NilaiTersimpan label={"Jumlah " + n} nilai={r.qty} />
                       {dasar && r.satuan !== dasar && total != null && <span>= {qty(total)}</span>}
                     </div>,
-                    <div key="satuan" className="contents max-sm:[&>span]:max-w-full"><SatuanTersimpan nilai={r.satuan} /></div>,
+                    <div key="satuan" className="contents"><SatuanTersimpan nilai={r.satuan} /></div>,
                     <NilaiTersimpan key="alasan" label={"Alasan " + n} nilai={r.alasan} />,
                     <NilaiTersimpan key="catatan" label={"Catatan " + n} nilai={r.catatan} />,
                     <FotoTerbuang key="foto" nama={n} path={r.fotoPath} />,
@@ -415,12 +409,12 @@ export default function IsianStok({
               </Button>
             )}
           </div>
-          <div className="flex min-h-0 min-w-0 flex-col [&>div]:flex">
+          <TabelGeser pemilih><div className="flex min-h-0 min-w-0 flex-col [&>div]:flex">
             <Tabel
               nama="Pilihan barang"
               pagerAktif={false}
               pilihSemua={
-                <input
+                <CentangHP><input
                   aria-label="Pilih semua hasil"
                   type="checkbox"
                   checked={
@@ -433,7 +427,7 @@ export default function IsianStok({
                         : pilih.filter((id) => !hasil.some((b) => b.id === id)),
                     )
                   }
-                />
+                /></CentangHP>
               }
               kolom={[
                 "Pilih",
@@ -447,8 +441,7 @@ export default function IsianStok({
               baris={hasil.map((b) => ({
                 id: b.id,
                 sel: [
-                  <input
-                    key="centang"
+                  <CentangHP key="centang"><input
                     type="checkbox"
                     aria-label={namaPilihan(b) + " " + b.sku}
                     checked={chosen.has(b.id)}
@@ -459,7 +452,7 @@ export default function IsianStok({
                           : pilih.filter((id) => id !== b.id),
                       )
                     }
-                  />,
+                  /></CentangHP>,
                   <TeksSel key="nama" className="min-w-28">{namaPilihan(b)}</TeksSel>,
                   b.sku,
                   b.kategori,
@@ -471,7 +464,7 @@ export default function IsianStok({
                 ],
               }))}
             />
-          </div>
+          </div></TabelGeser>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t pt-3">
             <p className="mr-auto">{angka(pilih.length)} dipilih</p>
             <Button variant="outline" onClick={() => setDialog("")}>
