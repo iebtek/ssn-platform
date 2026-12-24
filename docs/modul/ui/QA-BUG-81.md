@@ -23,6 +23,22 @@
 
 `qa-screenshot/bug-81/`: empat popup, 360 dan 1280 px, tema terang.
 
+## Koreksi 1
+
+Diuji sesudah `origin/main` (`d296d420`) digabung ke cabang, di data lokal jalur 1.
+
+| Butir | Hasil | Bukti |
+|---|---|---|
+| 1. Tombol silang lewat `[data-tutup-popup]`, batas ukuran tetap | Lolos | 5 tes "ukuran popup" lolos; hanya cara mengambil tombol silang yang berubah |
+| 2. Ketergantungan lain pada urutan anak popup | Tidak ditemukan yang kena | Pencarian di tes, kode, dan CSS; empat berkas tes popup lolos |
+| 3. Dua batasan dicatat | Selesai | `DEV-BUG-81.md`, kode tidak diubah |
+| 4. Gabung `origin/main` | Selesai | Merge tanpa konflik |
+
+- `bug-80-popup-hapus`, `bug-81`, `p36`, `p97` di `chromium-360`, `chromium-1280`, `webkit-360`, `webkit-1280`: 175 lolos, 17 dilewati, 0 gagal.
+- `webkit-1280` adalah proyek sementara yang hanya dipakai untuk uji lokal ini. Config proyek dan CI tidak diubah.
+- `pnpm typecheck`, `pnpm lint` (3 peringatan lama), `pnpm build`, `pnpm test`: lolos.
+- Belum teruji: CI untuk commit koreksi ini, dan perilaku dua batasan di DEV.
+
 ## Belum teruji
 
 - iPhone dan Android asli (termasuk papan ketik layar yang muncul saat popup terbuka).

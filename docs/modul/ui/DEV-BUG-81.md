@@ -15,6 +15,20 @@
 - Cara memasang daftar di dalam popup mengikuti `wadahPopup` yang sudah dipakai di Verifikasi pengajuan, sekarang otomatis.
 - Tidak ada tata letak atau tombol baru.
 
+## Batasan yang belum punya pemakai
+
+Dicatat saja, kode tidak diubah.
+
+- Konteks wadah diwarisi Popover dan DropdownMenu Radix di dalam Dialog. Dropdown Base UI (`gaya/b/_ui`) yang ditaruh di dalam isi Popover atau DropdownMenu itu tetap dipasang di wadah Dialog, bukan di dalam Popover atau menunya.
+- Pemilih tanggal versi HP masih membuka popup Base UI ke `body`, termasuk bila dipanggil dari dalam Dialog `@ssn/ui`.
+
+## Koreksi 1
+
+- CI #51553749822 merah: 5 tes "ukuran popup" di `tests/bug-80-popup-hapus.spec.ts` mengambil tombol silang sebagai anak ke-4 popup. Anak ke-4 sekarang wadah dropdown (`data-wadah-popup`).
+- Tombol silang sekarang dicari lewat `[data-tutup-popup]`. Batas ukuran tidak diubah.
+- Tes dan kode lain yang bergantung pada urutan anak popup sudah dicari: tidak ada lagi yang kena. Wadahnya berposisi absolut, jadi tidak memakan baris grid atau jarak antarbagian popup.
+- `origin/main` digabung (merge, tanpa rebase, tanpa konflik).
+
 ## Popup yang diperiksa
 
 Ikut kena (popup Radix berisi dropdown atau saringan):
@@ -33,6 +47,6 @@ Tidak kena:
 
 ## Sisa untuk PM
 
-- `_bersama` pemilih tanggal versi HP membuka popup Base UI ke `body`. Saat ini tidak dipakai di popup Radix. Kalau nanti dipakai, perlu diperiksa.
+- Dua batasan di bagian "Batasan yang belum punya pemakai". Kalau nanti ada pemakainya, perlu diperiksa.
 - `apps/web/app/head-office/ambil-barang/layar.tsx:147`: dropdown "Status akhir" tidak punya label terlihat dan kotaknya kosong sebelum dipilih. Sudah begitu sebelum BUG-81, tidak diubah.
 - `pnpm jalur seed` gagal di `supabase/seed-p3a.sql` (`ck_simpan_po` menolak peran pengisi data). Di luar BUG-81.
