@@ -7,7 +7,7 @@ export type Workspace = { slug: string; name: string; subtitle: string; home: st
 export const centralKitchen: Workspace = {
   slug: "central-kitchen",
   name: "Central Kitchen",
-  subtitle: "Produksi & Tim",
+  subtitle: "Operasional dapur",
   home: "Beranda Central Kitchen",
   groups: [
     { name: "Data Utama", children: ["Bahan Baku", "Supplier", "Pembeli"] },
@@ -20,7 +20,7 @@ export const centralKitchen: Workspace = {
 export const outlet: Workspace = {
   slug: "outlet",
   name: "Crew",
-  subtitle: "Absen & data diri",
+  subtitle: "Aktivitas karyawan",
   home: "Beranda Crew",
   bolehFreelance: true,
   groups: [
@@ -40,7 +40,7 @@ export function bolehKelolaSeblakBerkah(peran: Peran | "crew") {
 export const headOffice: Workspace = {
   slug: "head-office",
   name: "Head Office",
-  subtitle: "HRD & Logistik",
+  subtitle: "Operasional kantor",
   home: "Dashboard Head Office",
   groups: [
     {

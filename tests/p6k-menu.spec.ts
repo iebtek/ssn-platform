@@ -5,7 +5,7 @@ test("Menu CK menunjukkan menu kerja dan menyembunyikan halaman contoh", async (
   await page.getByRole("heading", { name: "Beranda Central Kitchen" }).waitFor();
   await page.getByRole("button", { name: "Buka atau tutup menu", exact: true }).click();
   const sidebar = page.getByRole("navigation", { name: "Menu Central Kitchen", exact: true });
-  await expect(sidebar.getByRole("button", { name: "Data Utama", exact: true })).toBeVisible();
+  await expect(sidebar.locator("[data-sidebar=group-label]").filter({ hasText: /^Data Utama$/ })).toBeVisible();
   await expect(sidebar.getByText(/Contoh gaya|Contoh komponen|Contoh stok|Contoh faktur/i)).toHaveCount(0);
   await page.keyboard.press("Escape");
   const pemicu = page.getByRole("button", { name: /Cari menu/ });

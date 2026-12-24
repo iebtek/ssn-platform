@@ -68,9 +68,7 @@ test("P30 · satu menu Dokumen, kategori, dan hanya satu tempat sinkron", async 
   const pemicuMenu = page.getByRole("button", { name: "Buka atau tutup menu" });
   if (await pemicuMenu.getAttribute("aria-expanded") === "false") await pemicuMenu.click();
   await expect(sidebar).toBeVisible();
-  const grup = sidebar.getByRole("button", { name: "Komunikasi", exact: true });
   const menuDokumen = sidebar.getByRole("link", { name: "Dokumen", exact: true });
-  if (!await menuDokumen.isVisible()) await grup.click();
   await expect(menuDokumen).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Broadcast", exact: true })).toBeVisible();
   await expect(sidebar.getByRole("link", { name: "Sumber dokumen", exact: true, includeHidden: true })).toHaveCount(0);

@@ -55,15 +55,14 @@ for (const peran of [...peranGaji, "finance"] as const) {
       const toggle = page.getByRole("button", { name: "Buka atau tutup menu" });
       if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
       const menu = page.getByRole("navigation", { name: "Menu Head Office" });
-      for (const judul of ["HRD", "Gaji", "Finance"]) {
-        const grup = menu.getByRole("button", { name: judul, exact: true });
-        if (judul === "Finance" && peran === "hrd") {
-          await expect(grup).toHaveCount(0);
-        } else {
-          await expect(grup).toBeVisible();
-          if (await grup.getAttribute("aria-expanded") === "false") await grup.click();
-        }
-      }
+      const label = (judul: string) =>
+        menu.locator('[data-sidebar="group-label"]').getByText(judul, { exact: true });
+      await expect(label("HRD")).toBeVisible();
+      if (peran === "hrd") await expect(label("Finance")).toHaveCount(0);
+      else await expect(label("Finance")).toBeVisible();
+      const gaji = menu.getByRole("button", { name: "Gaji", exact: true });
+      await expect(gaji).toBeVisible();
+      if (await gaji.getAttribute("aria-expanded") === "false") await gaji.click();
       await expect(menu.getByRole("link", { name: "Periode gaji", exact: true })).toBeVisible();
       await expect(menu.getByRole("link", { name: "Tunjangan/Penyesuaian", exact: true }))
         .toHaveCount(peran === "owner" || peran === "hrd" ? 1 : 0);

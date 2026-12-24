@@ -22,8 +22,6 @@ async function bukaMenu(page: Page, menu: "Acuan Produksi" | "Acuan Packing") {
   await expect(sidebar).toBeVisible();
   if (await sidebar.getAttribute("aria-expanded") !== "true") await sidebar.click();
   const navigasi = page.getByRole("navigation", { name: "Menu Central Kitchen" });
-  const grup = navigasi.getByRole("button", { name: "Produksi", exact: true });
-  if (await grup.getAttribute("aria-expanded") !== "true") await grup.click();
   await navigasi.getByRole("link", { name: menu, exact: true }).click();
   await expect(page.getByRole("heading", { name: menu, exact: true })).toBeVisible();
   if (page.viewportSize()!.width > 768 && await sidebar.getAttribute("aria-expanded") === "true") await sidebar.click();

@@ -94,8 +94,6 @@ for (const peran of ["owner", "finance", "manager"] as const) {
         const toggle = page.getByRole("button", { name: "Buka atau tutup menu" });
         if (await toggle.getAttribute("aria-expanded") === "false") await toggle.click();
         const menu = page.getByRole("navigation", { name: "Menu Head Office" });
-        const finance = menu.getByRole("button", { name: "Finance", exact: true });
-        if (await finance.getAttribute("aria-expanded") === "false") await finance.click();
         await menu.getByRole("link", { name: "Pembayaran karyawan" }).scrollIntoViewIfNeeded();
         for (const gelap of [false, true]) {
           await page.evaluate((nilai) => document.documentElement.classList.toggle("dark", nilai), gelap);

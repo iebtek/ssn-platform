@@ -24,19 +24,21 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:
 .lp-stp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));list-style:none;margin:0;padding:0}
 .lp-stp>li{position:relative;min-width:0;display:flex}
 .lp-stp>li::before{content:"";position:absolute;top:21px;left:46px;right:2px;height:2px;border-radius:999px;background:var(--border)}
-.lp-stp>li.lp-garis-ok::before{background:var(--ok)}
+.lp-stp>li.lp-garis-ok::before{background:var(--selesai)}
 .lp-stp>li:last-child::before{display:none}
 .lp-langkah{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:6px 8px 8px 6px;border:0;border-radius:8px;background:transparent;text-align:left;cursor:pointer}
 .lp-langkah:hover{background:color-mix(in srgb,var(--muted) 60%,transparent)}
 .lp-bl{flex:none;width:32px;height:32px;margin-bottom:6px;border-radius:999px;display:flex;align-items:center;justify-content:center;font-weight:600;font-size:14px;border:2px solid var(--muted);background:var(--muted);color:var(--mfg)}
 .lp-bl svg{width:16px;height:16px;stroke-width:2.5}
-.lp-ok>.lp-bl{background:var(--ok);border-color:var(--ok);color:var(--bg)}
+.lp-ok>.lp-bl{background:var(--selesai);border-color:var(--selesai);color:var(--bg)}
 .lp-isi>.lp-bl{background:var(--merahbg);border-color:var(--merah);color:var(--merah)}
 .lp-dicek>.lp-bl{background:var(--ungubg);border-color:var(--ungu);color:var(--ungu)}
-[aria-current=step]>.lp-bl{background:var(--primary);border-color:var(--primary);color:#fff;box-shadow:0 0 0 4px color-mix(in srgb,var(--primary) 25%,transparent)}
+/* Berjalan: sama dengan label status kuning. Ikon seru dan segitiga tetap dipakai bila langkahnya bermasalah. */
+[aria-current=step]>.lp-bl{background:var(--warnbg);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent);color:var(--warn)}
 .lp-ket{font-size:12px;font-weight:600;text-transform:uppercase;color:var(--mfg);line-height:16px}
-.lp-ok .lp-ket{color:var(--ok)}.lp-isi .lp-ket{color:var(--merah)}.lp-dicek .lp-ket{color:var(--ungu)}
-[aria-current=step] .lp-ket{color:var(--teks-aktif)}
+.lp-ok .lp-ket{color:var(--selesai)}.lp-isi .lp-ket{color:var(--merah)}.lp-dicek .lp-ket{color:var(--ungu)}
+[aria-current=step] .lp-ket{color:var(--warn)}
+[aria-current=step] .lp-judul{color:var(--fg);font-weight:700}
 .lp-judul{font-size:15px;font-weight:600;line-height:1.3}
 .lp-belum:not([aria-current]) .lp-judul{color:var(--mfg)}
 .lp-langkah .st{margin-top:4px}
@@ -50,8 +52,8 @@ button{-webkit-tap-highlight-color:transparent}
 .lp-pemicu-atas>span{min-width:0;flex:1}
 .lp-pemicu-atas svg{width:18px;height:18px}
 .lp-pemicu[aria-expanded=true] .lp-panah{transform:rotate(180deg)}
-.lp-jalur{display:block;height:4px;margin-top:8px;border-radius:999px;background:var(--muted);overflow:hidden}
-.lp-jalur i{display:block;height:100%;background:var(--primary)}
+.lp-jalur{display:block;height:6px;margin-top:8px;border-radius:999px;background:var(--muted);overflow:hidden}
+.lp-jalur i{display:block;height:100%;border-radius:999px;background:var(--warnbg);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
 .lp-catatan{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .lp-daftar{list-style:none;margin:4px 0 0;padding:4px;border:1px solid var(--border);border-radius:12px;background:var(--card)}
 .lp-daftar .lp-langkah{width:100%;flex-direction:row;align-items:center;gap:12px;min-height:56px;padding:8px}
@@ -91,20 +93,20 @@ button{-webkit-tap-highlight-color:transparent}
 .lp-tahap{display:flex;align-items:center;gap:6px;list-style:none;margin:0;padding:4px 0;white-space:nowrap;font-size:13px}
 .lp-tahap li{display:flex;align-items:center;gap:6px;color:var(--mfg)}
 .lp-tahap li+li::before{content:"";width:16px;height:2px;border-radius:999px;background:var(--border)}
-.lp-tahap li.lp-ok+li::before{background:var(--ok)}
+.lp-tahap li.lp-ok+li::before{background:var(--selesai)}
 .lp-tahap li.lp-lewat::before,.lp-tahap li.lp-lewat+li::before{background:transparent;height:0;border-top:2px dashed var(--border)}
 .lp-titik{width:20px;height:20px;flex:none;border-radius:999px;display:flex;align-items:center;justify-content:center;background:var(--muted);color:var(--mfg);font-size:11px;font-weight:700}
 .lp-titik svg{width:12px;height:12px;stroke-width:3}
-.lp-ok .lp-titik{background:var(--ok);color:var(--bg)}
+.lp-ok .lp-titik{background:var(--selesai);color:var(--bg)}
 .lp-tahap li.lp-ok{color:var(--fg)}
 .lp-tahap li[aria-current=step]{color:var(--fg);font-weight:700}
-.lp-tahap li[aria-current=step]:not(.lp-ok) .lp-titik{background:var(--primary);color:#fff;box-shadow:0 0 0 3px color-mix(in srgb,var(--primary) 25%,transparent)}
+.lp-tahap li[aria-current=step]:not(.lp-ok):not(.lp-batal) .lp-titik{background:var(--warnbg);color:var(--warn);border:1px solid color-mix(in srgb,var(--warn) 40%,transparent)}
 .lp-lewat .lp-titik{background:var(--card);border:2px dashed var(--mfg)}
 .lp-batal .lp-titik{background:var(--merahbg);color:var(--merah)}
 .lp-tahap li.lp-batal{color:var(--merah);font-weight:700}
 .lp-pernah .lp-titik{color:var(--mfg)}
 
-.lp-posisi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px}
+.lp-posisi{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(440px,100%),1fr));gap:10px}
 .lp-posisi>div{border:1px solid var(--border);border-radius:12px;background:var(--card);padding:10px 12px;min-width:0}
 .lp-posisi small{display:block;color:var(--mfg);font-size:12px;margin-bottom:4px}
 
@@ -116,6 +118,49 @@ button{-webkit-tap-highlight-color:transparent}
 .lp-rantai{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .lp-rantai .st{font-size:13px;padding:3px 10px}
 .lp-samar{opacity:.6}
+
+/* Ruang sempit: tahap yang tidak aktif tinggal bulatan, namanya tetap dibaca pembaca layar. */
+.lp-posisi>div,.lp-kepala{container-type:inline-size}
+@container (max-width:399px){.lp-tahap.lp-empat li:not([aria-current]) .lp-nama{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+@container (max-width:479px){.lp-tahap.lp-lima li:not([aria-current]) .lp-nama{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.lp-tahap li{position:relative}
+
+/* Stepper kecil di kanan kepala, ringkasan di kanan */
+.lp-rk{container-type:inline-size;display:flex;flex-direction:column;gap:12px;min-width:0}
+.lp-rk-kepala{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px}
+.lp-rk-kepala .nama{display:flex;align-items:center;gap:8px}
+.lp-rk-kepala .nama b{font-size:20px}
+.lp-rk-kepala p{font-size:13px}
+.lp-rk-langkah{display:flex;align-items:center;min-width:0;list-style:none;margin:0;padding:0;font-size:13px;white-space:nowrap}
+.lp-rk-langkah li{display:flex;align-items:center;gap:2px}
+.lp-rk-langkah li+li::before{content:"";width:12px;height:2px;border-radius:999px;background:var(--border)}
+.lp-rk-langkah li.lp-garis-ok+li::before{background:var(--selesai)}
+.lp-rk-langkah button{display:flex;align-items:center;gap:6px;min-height:32px;padding:0 4px;border:0;border-radius:6px;background:transparent;cursor:pointer;font-size:13px}
+.lp-rk-langkah button:hover{background:var(--muted)}
+.lp-rk-langkah .lp-bl{width:20px;height:20px;margin:0;font-size:11px;font-weight:700}
+.lp-rk-langkah .lp-bl svg{width:12px;height:12px}
+.lp-rk-langkah [aria-current=step] .lp-nama{font-weight:700}
+.lp-rk-badan{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}
+.lp-rk-badan .kotak{min-width:0;display:flex;flex-direction:column;gap:8px}
+.lp-rk-badan dl{display:grid;gap:6px;margin:0;border:1px solid var(--border);border-radius:8px;background:var(--bg);padding:10px 12px;font-size:13px}
+.lp-rk-badan dl>div{display:flex;justify-content:space-between;gap:12px}
+.lp-rk-badan dl>div:last-child{border-top:1px solid var(--border);padding-top:6px;font-weight:600}
+.lp-rk-badan dt{color:var(--mfg)}.lp-rk-badan dd{margin:0;text-align:right}
+button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:space-between}
+.lp-rk-buka[aria-expanded=true] svg{transform:rotate(180deg)}
+.lp-rk-ringkasan{margin-top:8px}
+.lp-rk-buka[aria-expanded=false]+.lp-rk-ringkasan{display:none}
+@container (min-width:880px){
+  .lp-rk-badan{grid-template-columns:minmax(0,1fr) 300px}
+  button.btn.lp-rk-buka{display:none}
+  .lp-rk-buka[aria-expanded]+.lp-rk-ringkasan{display:flex;margin-top:0}
+}
+@container (max-width:519px){
+  .lp-rk-langkah li+li::before{width:8px}
+  .lp-rk-langkah button{min-height:44px}
+  .lp-rk-langkah button:not([aria-current]) .lp-nama{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+.lp-rk-langkah li,.lp-rk-langkah button{position:relative}
 
 .lp-tabel td{white-space:normal;vertical-align:top;padding:10px 16px}
 .lp-tabel th{padding:0 16px}
@@ -168,13 +213,13 @@ button{-webkit-tap-highlight-color:transparent}
 
 <main>
   <div>
-    <span class="tag">Disetujui Owner 24 Des 2026 (161 A)</span>
+    <span class="tag">Disetujui Owner 24 Des 2026 (161 A). Warna langkah: Owner 24 Des 2026, mengganti merah</span>
     <h1>Langkah proses</h1>
     <p>Satu acuan untuk semua modul: orang tahu sedang di langkah mana, apa yang sudah beres, dan apa yang masih kurang. Data di halaman ini contoh buatan.</p>
   </div>
 
   <h2>1. Di formulir (contoh: Produk Utama, 5 langkah)</h2>
-  <p>Ketuk langkah mana saja. Langkah yang sedang dibuka selalu merah bercincin. Ikon di bulatan dan tulisannya memberi tahu keadaannya, jadi tidak bergantung pada warna.</p>
+  <p>Ketuk langkah mana saja. Langkah yang sedang dibuka selalu kuning lembut bertepi tipis, namanya hitam tebal. Ikon di bulatan dan tulisannya memberi tahu keadaannya, jadi tidak bergantung pada warna.</p>
   <div class="kotak lp-lebar" id="formulir">
     <div class="lp-penuh"><ol class="lp-stp" aria-label="Langkah formulir Produk Utama"></ol></div>
     <div class="lp-ringkas"></div>
@@ -200,23 +245,46 @@ button{-webkit-tap-highlight-color:transparent}
   <div class="lp-duo">
     <div class="lp-bingkai" id="bingkai"><div class="lp-ringkas"></div><div class="lp-bilah-aksi"></div></div>
     <div class="lp-penjelasan">
-      <p>Cukup satu baris posisi dan satu garis kemajuan. Ketuk untuk membuka daftar semua langkah.</p>
+      <p>Cukup satu baris posisi dan satu garis kemajuan berwarna kuning lembut yang sama. Ketuk untuk membuka daftar semua langkah.</p>
       <p>Susunan tegak Stepper lama tidak dipakai bila langkahnya banyak, karena 5 langkah memakan sekitar 270 px, lebih dari sepertiga layar HP, sebelum isian pertama terlihat.</p>
       <p>Contoh ini tersambung dengan contoh nomor 1.</p>
     </div>
   </div>
 
-  <h2>3. Status dokumen (contoh: Log Produksi CK)</h2>
-  <p>Hanya menunjukkan posisi, jadi tidak bisa diklik. Selalu satu baris, juga di HP.</p>
+  <h2 id="ringkasan-kanan">3. Stepper kecil di kanan atas, ringkasan di kanan (pola detail Produk Utama Outlet)</h2>
+  <p>Stepper satu baris di kanan kepala halaman, isian di kiri, kartu ringkasan menempel di kanan. Di layar sempit hanya nama langkah aktif yang tampil, dan ringkasan pindah ke bawah isian sebagai buka-tutup yang awalnya tertutup. Contoh ini tersambung dengan contoh nomor 1. Pola ini baru ada di mockup Outlet, belum di aplikasi, dan bukan bagian P143.</p>
+  <div class="kotak"><div class="lp-rk"></div></div>
+  <h3>Contoh di HP (lebar 360)</h3>
+  <div class="lp-bingkai"><div class="lp-rk"></div></div>
+
+  <h2 id="status-dokumen">4. Status dokumen (contoh: Log Produksi CK)</h2>
+  <p>Hanya menunjukkan posisi, jadi tidak bisa diklik. Selalu satu baris, juga di HP. Empat tahap: Dimasak, Dipacking, Periksa, Selesai. <b>Tahap menunjukkan pekerjaan yang harus dilakukan sekarang, jadi berpindah begitu disimpan.</b> Standar disetujui, aplikasi menyusul lewat P143.</p>
   <div class="lp-posisi">
-    <div><small>Baru dimasak</small><ol class="lp-tahap" data-tahap="on,belum,belum"></ol></div>
-    <div><small>Sedang dipacking</small><ol class="lp-tahap" data-tahap="ok,on,belum"></ol></div>
-    <div><small>Sudah selesai</small><ol class="lp-tahap" data-tahap="ok,ok,akhir"></ol></div>
-    <div><small>Produk yang melewati Dipacking</small><ol class="lp-tahap" data-tahap="ok,lewat,akhir"></ol></div>
-    <div><small>Void (dibatalkan) saat dipacking</small><ol class="lp-tahap" data-tahap="pernah,batal"></ol></div>
+    <div><small>Mengisi hasil masak</small><ol class="lp-tahap" data-tahap="on,belum,belum,belum"></ol></div>
+    <div><small>Hasil masak tersimpan</small><ol class="lp-tahap" data-tahap="ok,on,belum,belum"></ol></div>
+    <div><small>Packing tersimpan, walau masih ada sisa</small><ol class="lp-tahap" data-tahap="ok,ok,on,belum"></ol></div>
+    <div><small>Log diselesaikan</small><ol class="lp-tahap" data-tahap="ok,ok,ok,akhir"></ol></div>
+    <div><small>Sub Produk, hasil masak tersimpan</small><ol class="lp-tahap" data-tahap="ok,lewat,on,belum"></ol></div>
+    <div><small>Sub Produk, Log diselesaikan</small><ol class="lp-tahap" data-tahap="ok,lewat,ok,akhir"></ol></div>
+    <div><small>Void sesudah Selesai (lima tahap)</small><ol class="lp-tahap" data-tahap="pernah,pernah,pernah,pernah,batal"></ol></div>
+    <div><small>Void saat dipacking (hanya yang terbukti)</small><ol class="lp-tahap" data-tahap="pernah,batal"></ol></div>
+  </div>
+  <div class="tb lp-tabel">
+    <table>
+      <thead><tr><th>Keadaan</th><th>Tahap yang menyala</th><th>Label di samping judul</th></tr></thead>
+      <tbody>
+        <tr><td class="t">Belum disimpan, atau sedang mengubah hasil masak</td><td data-l="Tahap">Dimasak</td><td data-l="Label">Dimasak (biru)</td></tr>
+        <tr><td class="t">Hasil masak tersimpan</td><td data-l="Tahap">Dipacking</td><td data-l="Label">Dipacking (kuning)</td></tr>
+        <tr><td class="t">Minimal satu packing tersimpan, walau masih ada sisa</td><td data-l="Tahap">Periksa</td><td data-l="Label">Periksa (ungu, ikon papan bercentang)</td></tr>
+        <tr><td class="t">Menekan Tambah packing atau Ubah packing</td><td data-l="Tahap">Dipacking selama isian terbuka; Batal kembali ke Periksa</td><td data-l="Label">Mengikuti tahap</td></tr>
+        <tr><td class="t">Sub Produk, atau tidak ada hasil layak, sesudah hasil masak tersimpan</td><td data-l="Tahap">Langsung Periksa; tahap kedua "Tanpa packing" bergaris putus</td><td data-l="Label">Periksa (ungu)</td></tr>
+        <tr><td class="t">Log diselesaikan</td><td data-l="Tahap">Selesai, semua hijau</td><td data-l="Label">Selesai (hijau)</td></tr>
+        <tr><td class="t">Void</td><td data-l="Tahap">Yang pernah dilalui abu-abu bercentang, lalu Void bersilang merah. Sesudah Selesai menjadi lima tahap</td><td data-l="Label">Void (merah)</td></tr>
+      </tbody>
+    </table>
   </div>
 
-  <h2>4. Sebelum dan sesudah: Log Produksi (sudah diterapkan)</h2>
+  <h2>5. Sebelum dan sesudah: Log Produksi</h2>
   <div class="lp-banding">
     <div class="kotak">
       <h3>Sebelum (lama)</h3>
@@ -232,52 +300,71 @@ button{-webkit-tap-highlight-color:transparent}
       <p>Tiga lencana warna-warni mirip tiga status sekaligus. Posisi sekarang hanya terlihat dari pudar atau tidaknya.</p>
     </div>
     <div class="kotak">
-      <h3>Sesudah (dipakai sekarang)</h3>
+      <h3>Sesudah (standar)</h3>
       <div class="lp-kepala">
-        <div class="nama"><b>Log Produksi</b><span class="st abu"><svg aria-hidden="true"><use href="#i-jam"/></svg>Belum dicatat</span></div>
+        <div class="nama"><b>Log Produksi</b><span class="st biru"><svg aria-hidden="true"><use href="#i-api"/></svg>Dimasak</span></div>
         <span class="lp-kecil">Nomor otomatis saat disimpan</span>
-        <ol class="lp-tahap" data-tahap="on,belum,belum"></ol>
+        <ol class="lp-tahap" data-tahap="on,belum,belum,belum"></ol>
       </div>
-      <p>Satu garis berurutan. Posisi sekarang merah, bercincin dan tebal. Yang sudah lewat bercentang.</p>
+      <p>Satu garis berurutan. Posisi sekarang kuning lembut dan tebal. Yang sudah lewat hijau bercentang. Aplikasi sekarang sudah memakai satu garis, tetapi masih tiga tahap; empat tahap dan warna ini menyusul lewat P143.</p>
     </div>
   </div>
 
-  <h2>5. Kapan memakai yang mana</h2>
+  <h2>6. Kapan memakai yang mana</h2>
   <div class="tb lp-tabel">
     <table>
       <thead><tr><th>Keadaan</th><th>Pakai</th><th>Bisa diklik</th></tr></thead>
       <tbody>
         <tr><td class="t">Mengisi formulir bertahap, di laptop</td><td data-l="Pakai">Versi formulir berjajar (nomor 1)</td><td data-l="Bisa diklik">Ya</td></tr>
         <tr><td class="t">Formulir dengan banyak langkah, di HP</td><td data-l="Pakai">Versi ringkas HP (nomor 2)</td><td data-l="Bisa diklik">Ya, lewat daftar</td></tr>
-        <tr><td class="t">Hanya melihat posisi sebuah dokumen</td><td data-l="Pakai">Status dokumen satu baris (nomor 3)</td><td data-l="Bisa diklik">Tidak</td></tr>
+        <tr><td class="t">Hanya melihat posisi sebuah dokumen</td><td data-l="Pakai">Status dokumen satu baris (nomor 4)</td><td data-l="Bisa diklik">Tidak</td></tr>
+        <tr><td class="t">Formulir bertahap dengan kartu ringkasan</td><td data-l="Pakai">Stepper kecil dengan ringkasan kanan (nomor 3)</td><td data-l="Bisa diklik">Ya</td></tr>
         <tr><td class="t">Alur pendek yang sudah memakai Stepper</td><td data-l="Pakai">Stepper yang sekarang (di HP tegak)</td><td data-l="Bisa diklik">Tidak</td></tr>
       </tbody>
     </table>
   </div>
-  <h3>Menu yang akan ikut</h3>
+  <h3>Layar yang akan ikut (P143)</h3>
   <div class="tb lp-tabel">
     <table>
-      <thead><tr><th>Menu</th><th>Bentuk</th><th>Yang berubah</th></tr></thead>
+      <thead><tr><th>Layar</th><th>Bentuk</th><th>Yang berubah</th></tr></thead>
       <tbody>
-        <tr><td class="t">Produk Outlet</td><td data-l="Bentuk">Formulir (1 dan 2)</td><td data-l="Yang berubah">Mengikuti acuan ini</td></tr>
-        <tr><td class="t">Log Produksi CK</td><td data-l="Bentuk">Status dokumen (3)</td><td data-l="Yang berubah">Sudah diterapkan</td></tr>
-        <tr><td class="t">Absenkan teman</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Tidak wajib berubah</td></tr>
-        <tr><td class="t">Daftar Freelance</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Tidak wajib berubah</td></tr>
+        <tr><td class="t">Log Produksi CK</td><td data-l="Bentuk">Status dokumen (4)</td><td data-l="Yang berubah">Empat tahap dan warna langkah</td></tr>
+        <tr><td class="t">AI membaca nota</td><td data-l="Bentuk">Progres baca nota</td><td data-l="Yang berubah">Warna langkah</td></tr>
+        <tr><td class="t">Absenkan teman</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Warna langkah</td></tr>
+        <tr><td class="t">Freelance</td><td data-l="Bentuk">Stepper sekarang</td><td data-l="Yang berubah">Warna langkah</td></tr>
+        <tr><td class="t">Onboarding Beranda Crew</td><td data-l="Bentuk">Progres onboarding</td><td data-l="Yang berubah">Warna langkah</td></tr>
+        <tr><td class="t">Periode gaji (laptop dan HP)</td><td data-l="Bentuk">Tahap periode</td><td data-l="Yang berubah">Warna langkah</td></tr>
+        <tr><td class="t">Form pendaftaran</td><td data-l="Bentuk">Langkah formulir</td><td data-l="Yang berubah">Warna langkah</td></tr>
+        <tr><td class="t">Status pendaftaran</td><td data-l="Bentuk">Langkah status</td><td data-l="Yang berubah">Warna langkah</td></tr>
       </tbody>
     </table>
   </div>
+  <p>Bentuk, ukuran, dan urutan stepper di layar itu tidak diubah, kecuali Log Produksi. Produk Outlet masih mockup dan mengikuti halaman ini saat dibangun.</p>
 
-  <h2 id="aturan">6. Aturan</h2>
+  <h2 id="aturan">7. Aturan</h2>
   <h3>Lima status</h3>
   <div class="tb lp-tabel">
     <table>
       <thead><tr><th>Status</th><th>Ikon</th><th>Warna</th><th>Arti</th></tr></thead>
       <tbody>
-        <tr><td class="t"><span class="lp-tanda"><span class="lp-ok"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-centang"/></svg></span>Selesai</span></span></td><td data-l="Ikon">Centang</td><td data-l="Warna">Hijau (<code>--ok</code>)</td><td data-l="Arti">Langkah sudah beres.</td></tr>
-        <tr><td class="t"><span class="lp-tanda"><span class="" aria-current="step"><span class="lp-bl">2</span>Sekarang</span></span></td><td data-l="Ikon">Nomor langkah dan cincin</td><td data-l="Warna">Merah (<code>--primary</code>)</td><td data-l="Arti">Langkah yang sedang dibuka. Bila sekaligus perlu diisi atau dicek, ikonnya mengikuti status itu dan labelnya tetap tampil.</td></tr>
+        <tr><td class="t"><span class="lp-tanda"><span class="lp-ok"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-centang"/></svg></span>Selesai</span></span></td><td data-l="Ikon">Centang</td><td data-l="Warna">Hijau (<code>--selesai</code>), satu hijau yang sama di semua layar</td><td data-l="Arti">Langkah sudah beres.</td></tr>
+        <tr><td class="t"><span class="lp-tanda"><span class="" aria-current="step"><span class="lp-bl">2</span>Sekarang</span></span></td><td data-l="Ikon">Nomor langkah</td><td data-l="Warna">Kuning lembut (<code>--warnbg</code>, <code>--warn</code>), tepi 1 px, tanpa lingkar luar. Nama hitam tebal</td><td data-l="Arti">Langkah yang sedang dikerjakan atau dibuka. Bila sekaligus perlu diisi atau dicek, ikonnya mengikuti status itu dan labelnya tetap tampil.</td></tr>
         <tr><td class="t"><span class="lp-tanda"><span class="lp-belum"><span class="lp-bl">4</span>Belum</span></span></td><td data-l="Ikon">Nomor langkah</td><td data-l="Warna">Abu (<code>--muted</code>, <code>--mfg</code>)</td><td data-l="Arti">Belum dikerjakan.</td></tr>
         <tr><td class="t"><span class="lp-tanda"><span class="lp-isi"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-seru"/></svg></span>Perlu diisi</span></span></td><td data-l="Ikon">Tanda seru</td><td data-l="Warna">Merah muda (<code>--merahbg</code>, <code>--merah</code>)</td><td data-l="Arti">Ada isian wajib yang kosong.</td></tr>
         <tr><td class="t"><span class="lp-tanda"><span class="lp-dicek"><span class="lp-bl"><svg aria-hidden="true"><use href="#i-awas"/></svg></span>Perlu dicek</span></span></td><td data-l="Ikon">Segitiga peringatan</td><td data-l="Warna">Ungu (<code>--ungubg</code>, <code>--ungu</code>)</td><td data-l="Arti">Sudah terisi, tetapi ada peringatan.</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <h3>Token warna penanda langkah (Owner 24 Des 2026, mengganti merah)</h3>
+  <div class="tb lp-tabel">
+    <table>
+      <thead><tr><th>Bagian</th><th>Hub</th><th>Aplikasi</th><th>Terang</th><th>Gelap</th></tr></thead>
+      <tbody>
+        <tr><td class="t">Isi bulatan berjalan</td><td data-l="Hub"><code>--warnbg</code></td><td data-l="Aplikasi"><code>bg-warning</code></td><td data-l="Terang"><code>#FFF3D6</code></td><td data-l="Gelap"><code>#33270F</code></td></tr>
+        <tr><td class="t">Angka atau ikon berjalan</td><td data-l="Hub"><code>--warn</code></td><td data-l="Aplikasi"><code>text-warning-foreground</code></td><td data-l="Terang"><code>#8A5300</code></td><td data-l="Gelap"><code>#FFC966</code></td></tr>
+        <tr><td class="t">Tepi 1 px berjalan</td><td data-l="Hub"><code>--warn</code> 40%</td><td data-l="Aplikasi"><code>border-warning-foreground/40</code></td><td data-l="Terang">40% dari <code>#8A5300</code></td><td data-l="Gelap">40% dari <code>#FFC966</code></td></tr>
+        <tr><td class="t">Selesai</td><td data-l="Hub"><code>--selesai</code></td><td data-l="Aplikasi"><code>success-foreground</code></td><td data-l="Terang"><code>#1E6B3A</code></td><td data-l="Gelap"><code>#6FD68F</code></td></tr>
+        <tr><td class="t">Belum</td><td data-l="Hub"><code>--muted</code>, <code>--mfg</code></td><td data-l="Aplikasi"><code>bg-muted text-muted-foreground</code></td><td data-l="Terang"><code>#F5F5F5</code>, <code>#666666</code></td><td data-l="Gelap"><code>#1F1F1F</code>, <code>#A3A3A3</code></td></tr>
       </tbody>
     </table>
   </div>
@@ -286,22 +373,26 @@ button{-webkit-tap-highlight-color:transparent}
     <table>
       <thead><tr><th>Hal</th><th>Aturan</th></tr></thead>
       <tbody>
+        <tr><td class="t">Berlaku untuk</td><td>Semua penanda langkah: formulir berjajar, formulir ringkas HP termasuk garis kemajuannya, stepper kecil, Stepper bersama, dan status dokumen.</td></tr>
+        <tr><td class="t">Tidak ikut</td><td>Tombol, menu aktif, tab, dan tujuan terpilih di Checkpoint tetap memakai warnanya, karena itu penanda pilihan, bukan langkah.</td></tr>
         <tr><td class="t">Klik langkah</td><td>Hanya di formulir. Status dokumen tidak bisa diklik.</td></tr>
         <tr><td class="t">Tombol</td><td>Kembali dan Lanjut sama gaya (bergaris tepi, berpanah). Di antara tombol, merah hanya untuk tombol simpan. Di Produk Outlet namanya Tampilkan atau Terapkan. Langkah terakhir tanpa Lanjut.</td></tr>
         <tr><td class="t">Tombol di HP</td><td>Kembali dan Lanjut satu baris, tombol simpan selebar layar di bawahnya.</td></tr>
-        <tr><td class="t">Status dokumen</td><td>Satu baris. Tahap yang dilewati bergaris putus dengan tanda minus. Void memakai silang merah di tahap terakhir.</td></tr>
+        <tr><td class="t">Status dokumen</td><td>Satu baris. Tahap menunjukkan pekerjaan yang harus dilakukan sekarang. Tahap yang dilewati bergaris putus dengan tanda minus. Void memakai silang merah di tahap terakhir.</td></tr>
         <tr><td class="t">Void</td><td>Void menggantikan tahap yang sedang berjalan. Tahap sebelumnya hanya bercentang bila terbukti dari data dokumen; yang tidak terbukti tidak ditampilkan.</td></tr>
-        <tr><td class="t">Empat tahap di HP</td><td>Jarak dan garis penghubung dirapatkan agar tetap satu baris di lebar 360. Ukuran huruf tetap.</td></tr>
+        <tr><td class="t">Empat atau lima tahap di HP</td><td>Tetap satu baris di lebar 360 tanpa geser samping. Bila tidak muat, tahap yang tidak aktif tinggal bulatannya; namanya tetap dibaca pembaca layar. Ukuran huruf tetap.</td></tr>
         <tr><td class="t">Aksesibilitas</td><td>Posisi ditandai <code>aria-current="step"</code>. Langkah dan tombol bisa dipakai dengan keyboard dan fokusnya terlihat. Di HP bidang sentuh minimal 44 px. Status tidak boleh hanya dibedakan warna.</td></tr>
       </tbody>
     </table>
   </div>
 
-  <h2 id="penerapan">7. Status penerapan di aplikasi</h2>
+  <h2 id="penerapan">8. Status penerapan di aplikasi</h2>
   <div class="kotak">
-    <p><b>Halaman ini acuan, belum semuanya ada di aplikasi.</b></p>
+    <p><b>Standar disetujui, aplikasi menyusul lewat P143.</b> Halaman ini acuan, belum semuanya ada di aplikasi.</p>
+    <p>Sampai P143 terpasang, aplikasi masih menampilkan langkah berjalan berwarna merah dan Log Produksi masih tiga tahap. Onboarding di Data Karyawan tidak ikut P143.</p>
     <p>Komponen <code>Stepper</code> (<code>apps/web/app/_hrd/absensi/stepper.tsx</code>) belum bisa diklik dan belum punya status Perlu diisi serta Perlu dicek.</p>
     <p>Detail Log Produksi CK memakai status dokumen satu baris (<code>apps/web/app/central-kitchen/_bersama/status-dokumen.tsx</code>).</p>
+    <p>Stepper kecil dengan ringkasan kanan (nomor 3) baru ada di mockup Outlet.</p>
   </div>
 </main>
 
@@ -387,7 +478,49 @@ button{-webkit-tap-highlight-color:transparent}
     });
   }
 
+  /* Stepper kecil dengan ringkasan kanan: digambar dari data yang sama dengan contoh 1. */
+  const pendek = ["Informasi", "Harga", "Ekstra", "Outlet", "Periksa"];
+  const rk = [...document.querySelectorAll(".lp-rk")].map((el, n) => {
+    el.innerHTML = `<div class="lp-rk-kepala">
+        <div><p>${ikon("kiri")} Kembali ke Produk Utama</p><div class="nama"><b>Produk Utama</b><span class="st hijau">${ikon("bulatcek")}Tampil</span></div><p>Paket Contoh A</p></div>
+        <ol class="lp-rk-langkah" aria-label="Bagian formulir"></ol>
+      </div>
+      <div class="lp-rk-badan">
+        <div class="kotak"><b data-rk-judul></b><p data-rk-catatan></p></div>
+        <aside>
+          <button type="button" class="btn lp-rk-buka" aria-expanded="false" aria-controls="rk-${n}">Ringkasan ${ikon("bawah")}</button>
+          <div class="kotak lp-rk-ringkasan" id="rk-${n}"><b>Ringkasan</b><dl>
+            <div><dt>Nama</dt><dd>Paket Contoh A</dd></div>
+            <div><dt>Kategori</dt><dd>Contoh</dd></div>
+            <div><dt>Harga jual</dt><dd data-rk-harga></dd></div>
+            <div><dt>Outlet</dt><dd data-rk-outlet></dd></div>
+            <div><dt>Harga modal</dt><dd>Rp11.500</dd></div>
+          </dl></div>
+        </aside>
+      </div>`;
+    const buka = el.querySelector(".lp-rk-buka"), daftar = el.querySelector(".lp-rk-langkah");
+    buka.addEventListener("click", () => buka.setAttribute("aria-expanded", buka.getAttribute("aria-expanded") !== "true"));
+    daftar.addEventListener("click", e => {
+      const t = e.target.closest("[data-i]");
+      if (!t) return;
+      aktif = +t.dataset.i; gambar();
+      daftar.querySelector(`[data-i="${aktif}"]`).focus();
+    });
+    return { el, daftar };
+  });
+
+  function gambarKecil() {
+    for (const r of rk) {
+      r.daftar.innerHTML = data.map((b, i) => `<li class="${b.status === "ok" ? "lp-garis-ok" : ""}"><button type="button" class="lp-${b.status}" data-i="${i}" aria-label="${labelAkses(b, i)}"${i === aktif ? ' aria-current="step"' : ""}><span class="lp-bl" aria-hidden="true">${isiBulat(b.status, i, i === aktif)}</span><span class="lp-nama">${pendek[i]}</span></button></li>`).join("");
+      r.el.querySelector("[data-rk-judul]").textContent = data[aktif].judul;
+      r.el.querySelector("[data-rk-catatan]").textContent = data[aktif].status === "ok" && data[aktif].beres ? data[aktif].beres : data[aktif].catatan;
+      r.el.querySelector("[data-rk-harga]").textContent = data[1].status === "ok" ? "Rp15.000" : "Rp12.000";
+      r.el.querySelector("[data-rk-outlet]").textContent = data[3].status === "ok" ? "Outlet Contoh 1" : "—";
+    }
+  }
+
   function gambar(pesan = "", asal) {
+    gambarKecil();
     penuh.innerHTML = data.map((b, i) => `<li class="${b.status === "ok" ? "lp-garis-ok" : ""}">${tombolLangkah(b, i, false)}</li>`).join("");
     const kini = data[aktif];
     for (const r of ringkas) {
@@ -433,9 +566,11 @@ button{-webkit-tap-highlight-color:transparent}
   gambar();
 
   /* ---------- Status dokumen ---------- */
-  const tahap = ["Dimasak", "Dipacking", "Selesai"];
+  const tahap = ["Dimasak", "Dipacking", "Periksa", "Selesai"];
   for (const ol of document.querySelectorAll("[data-tahap]")) {
     ol.setAttribute("aria-label", "Tahap produksi");
+    const jumlah = ol.dataset.tahap.split(",").length;
+    if (jumlah > 3) ol.classList.add(jumlah > 4 ? "lp-lima" : "lp-empat");
     ol.innerHTML = ol.dataset.tahap.split(",").map((s, i) => {
       let kelas = "", bulat = i + 1, teks = tahap[i], suara = "", kini = false;
       if (s === "ok") { kelas = "lp-ok"; bulat = ikon("centang"); suara = "selesai"; }
@@ -445,7 +580,7 @@ button{-webkit-tap-highlight-color:transparent}
       if (s === "lewat") { kelas = "lp-lewat"; bulat = ikon("minus"); teks = "Tanpa packing"; suara = "Dipacking dilewati"; }
       if (s === "pernah") { kelas = "lp-pernah"; bulat = ikon("centang"); suara = "sudah dilalui"; }
       if (s === "batal") { kelas = "lp-batal"; bulat = ikon("silang"); teks = "Void"; kini = true; suara = "dibatalkan"; }
-      return `<li class="${kelas}"${kini ? ' aria-current="step"' : ""}><span class="lp-titik" aria-hidden="true">${bulat}</span><span>${teks}<span class="lp-sr">, ${suara}</span></span></li>`;
+      return `<li class="${kelas}"${kini ? ' aria-current="step"' : ""}><span class="lp-titik" aria-hidden="true">${bulat}</span><span class="lp-nama">${teks}<span class="lp-sr">, ${suara}</span></span></li>`;
     }).join("");
   }
 

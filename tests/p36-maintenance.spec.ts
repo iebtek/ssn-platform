@@ -93,6 +93,10 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await pelapor.getByRole("main").locator("header").getByRole("button", { name: "Lapor kerusakan", exact: true }).click();
     const dialogLapor = pelapor.getByRole("dialog", { name: "Lapor kerusakan", exact: true });
     await expect(dialogLapor.getByRole("combobox", { name: "Lokasi kerusakan" })).toContainText("Kaliombo");
+    await pilih(pelapor, "Lokasi kerusakan", "Kendaraan");
+    await expect(dialogLapor.getByRole("combobox", { name: "Lokasi kerusakan" })).toContainText("Kendaraan");
+    await pilih(pelapor, "Lokasi kerusakan", "Kaliombo");
+    await expect(dialogLapor.getByRole("combobox", { name: "Lokasi kerusakan" })).toContainText("Kaliombo");
     await pelapor.getByLabel("Nama aset").fill(aset);
     await pelapor.getByLabel("Deskripsi").fill("Api kecil dan regulator perlu diperiksa.");
     await pelapor.getByLabel("Tambah foto").setInputFiles(foto);

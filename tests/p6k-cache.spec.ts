@@ -30,14 +30,10 @@ test("Inventori Stok menampilkan data sesi sambil mengambil saldo terbaru", asyn
   await page.goto("/central-kitchen/inventori-stok/");
   await expect(bahan).toBeVisible();
 
-  async function navigasi(nama: string, grup?: string) {
+  async function navigasi(nama: string) {
     const sidebar = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
     if (await sidebar.getAttribute("aria-expanded") !== "true") await sidebar.click();
     const menu = page.getByRole("navigation", { name: "Menu Central Kitchen", exact: true });
-    if (grup) {
-      const tombol = menu.getByRole("button", { name: grup, exact: true });
-      if (await tombol.getAttribute("aria-expanded") !== "true") await tombol.click();
-    }
     await menu.getByRole("link", { name: nama, exact: true }).click();
   }
   await navigasi("Beranda Central Kitchen");
@@ -46,7 +42,7 @@ test("Inventori Stok menampilkan data sesi sambil mengambil saldo terbaru", asyn
   kunjunganUlang = true;
   try {
     const bacaRekap = page.waitForRequest(rekap);
-    await navigasi("Inventori Stok", "Stok");
+    await navigasi("Inventori Stok");
     await bacaRekap;
     await expect(bahan).toBeVisible();
     const status = page.getByRole("status").filter({ hasText: "Memuat dokumen" });
