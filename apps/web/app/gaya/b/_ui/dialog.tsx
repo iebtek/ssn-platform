@@ -5,6 +5,7 @@ import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
 import { useMergedRefs } from '@base-ui/utils/useMergedRefs';
 
 import { fokusAwalDialog, kelasTutupDialog, ruangTutupDialog } from '@ssn/ui/components/dialog';
+import { KonteksWadahPopup } from '@ssn/ui/components/wadah-popup';
 import { cn } from '@ssn/ui/utils';
 import { Button } from './button';
 import { IconX } from '@tabler/icons-react';
@@ -65,7 +66,7 @@ function DialogContent({
         ref={ref}
         initialFocus={initialFocus ?? (() => wadah.current ? fokusAwalDialog(wadah.current) ?? true : true)}
       >
-        {children}
+        <KonteksWadahPopup.Provider value={null}>{children}</KonteksWadahPopup.Provider>
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot='dialog-close'
