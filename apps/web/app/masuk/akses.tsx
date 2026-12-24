@@ -91,7 +91,9 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     lokasiDiminta.current = perluLokasi;
     void komunikasi<{ outlet_id: string } | null>("hrd_data_diri")
       .then((data) => data?.outlet_id ?? null, () => null)
-      .then((kode) => setLokasi({ pengguna: perluLokasi, kode }));
+      .then((kode) => {
+        if (lokasiDiminta.current === perluLokasi) setLokasi({ pengguna: perluLokasi, kode });
+      });
   }, [perluLokasi]);
 
   const lokasiKaryawan = lokasi?.pengguna === pengguna ? lokasi?.kode : undefined;
