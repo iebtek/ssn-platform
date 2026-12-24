@@ -79,7 +79,12 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const [pengguna, setPengguna] = useState<string | null>(null);
   const [lokasi, setLokasi] = useState<{ pengguna: string; kode: string | null } | null>(null);
   const lokasiDiminta = useRef<string | null>(null);
-  const perluLokasi = akses.status === "aktif" && akses.teamOutlet && dikenal?.slug === outlet.slug ? pengguna : null;
+  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet,
+    akses.status === "aktif" && akses.bolehKompensasi);
+  const pertama = workspaceAwal(areas, akses.status === "aktif" ? akses.peran : undefined);
+  const awal = menuPath(pertama, pertama.home);
+  const perluLokasi = akses.status === "aktif" && akses.teamOutlet && !login && !layarPendaftar && !hilang &&
+    pathname !== "/" && (areaHalaman(areas, pathname) ?? pertama).slug === outlet.slug ? pengguna : null;
 
   useEffect(() => {
     if (!perluLokasi || lokasiDiminta.current === perluLokasi) return;
@@ -342,10 +347,6 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
     <main aria-label="Memeriksa sesi" aria-busy="true" className="min-h-dvh animate-pulse bg-muted/30" />
   );
   if (login && akses.status !== "aktif" && akses.status !== "memeriksa") content = children;
-  const areas = areaPeran(akses.status === "aktif" ? akses.peran : undefined, akses.status === "aktif" && akses.teamOutlet,
-    akses.status === "aktif" && akses.bolehKompensasi);
-  const pertama = workspaceAwal(areas, akses.status === "aktif" ? akses.peran : undefined);
-  const awal = menuPath(pertama, pertama.home);
   useEffect(() => {
     if (pathname === "/" && (akses.status === "aktif" || akses.status === "masuk")) location.replace(akses.status === "aktif" ? awal : "/masuk/");
   }, [pathname, akses.status, awal]);
