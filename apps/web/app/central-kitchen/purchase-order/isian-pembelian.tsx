@@ -443,7 +443,7 @@ export default function IsianPembelian({
                           <Fragment key={b.bahan}>
                           <TableRow key={b.bahan} data-testid="baris-barang"
                             className={nonaktif ? "bg-destructive/10" : undefined}>
-                            <TableCell className={kolomBahan}>
+                            <TableCell data-nama-bahan className={kolomBahan}>
                               {baca || dariPO ? (
                                 <div className="flex h-9 min-w-0 flex-col justify-center">
                                   <div className="flex min-w-0 items-center gap-2">
