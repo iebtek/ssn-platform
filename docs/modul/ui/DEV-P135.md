@@ -12,6 +12,11 @@ Cabang `codex/p135`, agent C#2. Tanpa migrasi, tanpa paket baru.
 Layar contoh yang ditiru: susunan `WorkspaceBrand` yang sudah ada (tinggi baris 64 px, simbol ciut 32 px).
 
 ## Perilaku yang perlu diketahui
+## Koreksi 1 (tinjauan Orchestrator)
+- Lokasi diminta menurut ruang yang benar-benar tampil (`areaHalaman(areas, pathname) ?? pertama`). Sebelumnya logo Crew kosong terus di halaman "Halaman ini bukan untuk peranmu" (`/central-kitchen/`, `/head-office/...`, `/gaya/`). Halaman Masuk, pendaftar, beranda `/`, dan 404 tidak meminta lokasi.
+- Jawaban lokasi milik akun sebelumnya diabaikan bila akun sudah berganti.
+
+## Perilaku yang perlu diketahui
 - Beranda Crew sejak sebelumnya membaca `hrd_data_diri` sendiri tiap dibuka. P135 tidak mengubah itu; kerangka hanya menambah satu pembacaan per akun.
 - Bila pembacaan gagal, logo Seblak Ngambek dipakai sampai halaman dimuat ulang.
 - Bila permintaan menggantung, ruang logo tetap kosong sampai permintaan selesai.
