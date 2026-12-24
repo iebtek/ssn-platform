@@ -78,7 +78,7 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   await inspect();
   if (mobile) await switchWorkspace("Central Kitchen");
   if (mobile) await menu.click();
-  await expect(page.getByAltText("Seblak Ngambek", { exact: true })).toBeVisible();
+  await expect(page.getByAltText("Snara Food", { exact: true })).toBeVisible();
   const stokGroup = page.getByRole("navigation", { name: "Menu Central Kitchen" })
     .getByRole("button", { name: "Stok", exact: true });
   await stokGroup.click();

@@ -27,6 +27,8 @@ HP:
 
 Kode mockup hanya acuan tampilan: `docs/modul/hrd/referensi-pengantaran/kode-mockup/`. Baris berawalan MU, "Asal di luar rute", dan "Diterima, tanpa Logistik" adalah contoh mutasi: **jangan dibuat sekarang**. Kerangka menu di gambar bukan acuan; ikuti P137.
 
+**Beda dari gambar (Owner 24 Des 2026, 194 dan 197 B):** kolom Status di tabel Pengantaran berada paling kanan sebelum Aksi, di laptop dan HP. Urutannya: Dokumen, Jenis, Ambil di, Ambil kapan, Antar ke, Status, Aksi. Gambar lama masih menaruhnya di kolom ke-2.
+
 ## Bacaan (cukup ini)
 - `docs/modul/hrd/PRD-LOGISTIK-PENGANTARAN.md` bagian 2.1–2.3 (US-1 sampai US-4, US-6, US-7) dan 4.
 - `apps/web/app/head-office/checkpoint/` dan `apps/web/app/head-office/ambil-barang/`.
