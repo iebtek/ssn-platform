@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
+import { useDaftarDalamPopup } from "@ssn/ui/components/wadah-popup";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 
@@ -57,25 +58,36 @@ export function PopupLogistik({ judul, keterangan, berubah = false, sibuk = fals
   children: ReactNode;
 }) {
   const { batal, dialog } = useBatalUbah();
+  const daftar = useDaftarDalamPopup();
   const batalkan = () => { if (!sibuk) batal(berubah, tutup); };
   return <Dialog open onOpenChange={(buka, rinci) => {
-    if (sibuk) return;
+    if (sibuk) { rinci.cancel(); return; }
     const sasaran = rinci.event?.target;
-    if (!buka && !(sasaran instanceof Element && sasaran.closest("[role=alertdialog]"))) batalkan();
+    if (!buka) {
+      if (rinci.reason === "escape-key" || rinci.reason === "outside-press") {
+        const tahan = new Event("cancel", { cancelable: true });
+        if (rinci.reason === "escape-key") daftar.tahanEscape(tahan);
+        else daftar.tahanKlikLuar(tahan);
+        if (tahan.defaultPrevented) { rinci.cancel(); return; }
+      }
+      if (!(sasaran instanceof Element && sasaran.closest("[role=alertdialog]"))) batalkan();
+    }
   }}>
     <DialogContent
       showCloseButton={!sibuk}
       finalFocus={() => (fokus?.isConnected ? fokus : true)}
-      className={"max-h-[85dvh] gap-3 overflow-hidden sm:max-w-lg " +
+      className={"max-h-[85dvh] gap-3 sm:max-w-lg " +
         (kaki ? "grid-rows-[auto_minmax(0,1fr)_auto]" : "grid-rows-[auto_minmax(0,1fr)]")}
     >
-      <DialogHeader className="border-b pb-3">
-        <DialogTitle className="min-w-0 leading-tight wrap-anywhere">{judul}</DialogTitle>
-        <DialogDescription>{keterangan}</DialogDescription>
-      </DialogHeader>
-      <div className="grid min-w-0 auto-rows-max content-start gap-3 overflow-y-auto px-1 py-1">{children}</div>
-      {kaki && <DialogFooter className="max-sm:grid max-sm:grid-cols-2 max-sm:[&>:only-child]:col-span-2">{kaki(batalkan)}</DialogFooter>}
-      {dialog}
+      {daftar.isi(<>
+        <DialogHeader className="border-b pb-3">
+          <DialogTitle className="min-w-0 leading-tight wrap-anywhere">{judul}</DialogTitle>
+          <DialogDescription>{keterangan}</DialogDescription>
+        </DialogHeader>
+        <div className="grid min-w-0 auto-rows-max content-start gap-3 overflow-y-auto px-1 py-1">{children}</div>
+        {kaki && <DialogFooter className="max-sm:grid max-sm:grid-cols-2 max-sm:[&>:only-child]:col-span-2">{kaki(batalkan)}</DialogFooter>}
+        {dialog}
+      </>)}
     </DialogContent>
   </Dialog>;
 }
