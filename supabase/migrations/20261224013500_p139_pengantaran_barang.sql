@@ -337,6 +337,7 @@ end $$;
 -- Bukti kedua manual (untuk tujuan CK, alamat lain, atau barang yang belum ikut diserahkan saat Checkpoint tiba).
 create or replace function public.hrd_serah_ambil(data jsonb) returns text
 language plpgsql security definer set search_path='' as $$
+<<serah>>
 declare
   faktur uuid := (data->>'id')::uuid;
   dokumen hrd.dokumen_ambil;
@@ -378,8 +379,8 @@ begin
     status='Diserahkan',
     koreksi=null,dikoreksi_oleh=null,dikoreksi_pada=null,alasan_koreksi=null,
     checkpoint_id=null,
-    foto_serah=foto,lintang_serah=lintang,bujur_serah=bujur,
-    alasan_lokasi_serah=case when lintang is null then alasan_lokasi end,
+    foto_serah=serah.foto,lintang_serah=serah.lintang,bujur_serah=serah.bujur,
+    alasan_lokasi_serah=case when serah.lintang is null then serah.alasan_lokasi end,
     keterangan_serah=catatan,
     diserahkan_oleh=auth.uid(),peran_serah=peran,diserahkan_pada=sekarang,
     alasan_belum_serah=null,tanpa_bukti_serah=false
@@ -587,6 +588,39 @@ begin
   );
 end $$;
 
+-- Kecualikan riwayat aksi Koreksi agar tidak terbaca sebagai percobaan pengambilan palsu.
+create or replace function hrd.percobaan_ambil(ambil hrd.ambil_barang, status_dokumen text) returns jsonb
+language sql stable set search_path='' as $$
+  with percobaan as (
+    select r.id,(coalesce(waktu.lapor,waktu.koreksi) at time zone 'Asia/Jakarta')::date tanggal,
+      coalesce(waktu.lapor,waktu.koreksi) waktu,coalesce(r.laporan_lama->>'hasil','Koreksi') hasil,
+      coalesce(r.laporan_lama->>'status_akhir','Tidak terambil') status,
+      coalesce(r.peran_pelaku,d.peran_pelaku) peran_penolak,r.laporan_lama->>'penutup' penutup,
+      coalesce(r.keputusan='Tolak' or r.laporan_lama->>'keputusan'='Tolak',false) ditolak
+    from hrd.ambil_barang_riwayat r
+    cross join lateral (select (r.laporan_lama->>'dilaporkan_pada')::timestamptz lapor,
+      (r.laporan_lama->>'dikoreksi_pada')::timestamptz koreksi) waktu
+    left join lateral (
+      select k.peran_pelaku from hrd.ambil_barang_riwayat k
+      where k.ambil_id=r.ambil_id and k.aksi='Konfirmasi' and k.keputusan='Tolak'
+        and k.waktu=(r.laporan_lama->>'diputuskan_pada')::timestamptz
+      order by k.id desc limit 1
+    ) d on r.aksi in ('Atur ulang','Tutup percobaan')
+    where r.ambil_id=ambil.id and r.aksi<>'Koreksi' and (waktu.lapor is not null or waktu.koreksi is not null)
+    union all
+    select null,(ambil.dilaporkan_pada at time zone 'Asia/Jakarta')::date,ambil.dilaporkan_pada,ambil.hasil,hrd.status_ambil(ambil,status_dokumen,statement_timestamp()),
+      d.peran_pelaku,null::text,coalesce(ambil.keputusan='Tolak',false)
+    from (select 1) q
+    left join lateral (
+      select r.peran_pelaku from hrd.ambil_barang_riwayat r
+      where r.ambil_id=ambil.id and r.aksi='Konfirmasi' and r.keputusan='Tolak' and r.waktu=ambil.diputuskan_pada
+      order by r.id desc limit 1
+    ) d on true
+    where ambil.hasil is not null and ambil.dilaporkan_pada is not null
+  )
+  select coalesce(jsonb_agg(to_jsonb(p) order by p.id desc nulls first),'[]') from percobaan p
+$$;
+
 create or replace function public.hrd_percobaan_ambil(data jsonb) returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 begin
@@ -595,6 +629,7 @@ begin
     select hrd.percobaan_ambil(a,d.status)
     from hrd.ambil_barang a join hrd.dokumen_ambil d on d.id=a.po_id and d.dari_po
     where a.po_id=(data->>'id')::uuid and d.status<>'Draf'
+      and (public.peran_saya()<>'purchasing' or d.dibuat_oleh=auth.uid())
   ),'[]');
 end $$;
 
@@ -634,6 +669,7 @@ begin
       join hrd.dokumen_ambil d on d.id=a.id and d.dari_po=(a.po_id is not null)
       left join ck.supplier s on s.id=d.supplier_id
       where a.outlet_id is not null and d.status='Diterima'
+        and coalesce(a.koreksi,a.status)='Dalam perjalanan'
         and hrd.status_ambil(a,d.status,kini)='Dalam perjalanan'));
 end $$;
 
@@ -803,15 +839,16 @@ begin
       if diserahkan then
         update hrd.ambil_barang a set
           status='Diserahkan',
+          koreksi=null,dikoreksi_oleh=null,dikoreksi_pada=null,alasan_koreksi=null,
           checkpoint_id=id_baru,
           foto_serah=foto_baru,
-          lintang_serah=lintang,
-          bujur_serah=bujur,
-          alasan_lokasi_serah=nullif(alasan,''),
+          lintang_serah=catat.lintang,
+          bujur_serah=catat.bujur,
+          alasan_lokasi_serah=nullif(catat.alasan,''),
           keterangan_serah=null,
           diserahkan_oleh=auth.uid(),
           peran_serah=peran,
-          diserahkan_pada=sekarang,
+          diserahkan_pada=catat.waktu,
           alasan_belum_serah=null,
           tanpa_bukti_serah=false
         where a.id=id_dok;
