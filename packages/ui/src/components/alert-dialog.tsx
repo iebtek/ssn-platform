@@ -7,6 +7,7 @@ import { cn } from "../utils"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { Button } from "./button"
+import { useDaftarDalamPopup } from "./wadah-popup"
 
 function AlertDialog({
   ...props
@@ -53,12 +54,14 @@ function AlertDialogContent({
   children,
   onOpenAutoFocus,
   onCloseAutoFocus,
+  onEscapeKeyDown,
   ...props
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
   showCloseButton?: boolean
 }) {
   const pemicu = React.useRef<HTMLElement | null>(null)
+  const daftar = useDaftarDalamPopup()
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -89,9 +92,13 @@ function AlertDialogContent({
             pemicu.current.focus()
           }
         }}
+        onEscapeKeyDown={(event) => {
+          onEscapeKeyDown?.(event)
+          daftar.tahanEscape(event)
+        }}
         {...props}
       >
-        {children}
+        {daftar.isi(children)}
         {showCloseButton && <AlertDialogPrimitive.Action type="button" aria-label="Tutup" data-tutup-popup className={kelasTutupDialog}>
           <XIcon aria-hidden className="size-4" />
         </AlertDialogPrimitive.Action>}

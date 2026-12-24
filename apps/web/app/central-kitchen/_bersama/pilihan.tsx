@@ -16,7 +16,6 @@ export function Pilihan({
   placeholder,
   labelledBy,
   className,
-  wadahPopup,
 }: {
   id?: string;
   name?: string;
@@ -28,7 +27,6 @@ export function Pilihan({
   placeholder?: string;
   labelledBy?: string;
   className?: string;
-  wadahPopup?: HTMLElement | null;
 }) {
   return (
     <Select.Select name={name} items={opsi} value={value === "" && !opsi.some((o) => o.value === "") ? null : value} disabled={disabled}
@@ -38,7 +36,7 @@ export function Pilihan({
         <Select.SelectValue placeholder={placeholder} title={opsi.find((o) => o.value === value)?.label}
           className="block! min-w-0 overflow-hidden! text-ellipsis! whitespace-nowrap!" />
       </Select.SelectTrigger>
-      <Select.SelectContent alignItemWithTrigger={false} wadah={wadahPopup}>
+      <Select.SelectContent alignItemWithTrigger={false}>
         {opsi.map((o) => (
           <Select.SelectItem key={o.value} value={o.value} disabled={o.disabled}>{o.label}</Select.SelectItem>
         ))}
