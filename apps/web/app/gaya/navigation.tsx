@@ -131,7 +131,7 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
                   <>
                     <span className="flex min-w-0 flex-col">
                       <span className="truncate text-sm font-semibold">{space.name} </span>
-                      <span className="text-xs text-muted-foreground">{space.subtitle}</span>
+                      <span className="whitespace-nowrap text-xs text-muted-foreground">{space.subtitle}</span>
                     </span>
                     <ChevronsUpDown className="ml-auto text-muted-foreground" />
                   </>
