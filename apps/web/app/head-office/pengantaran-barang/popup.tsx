@@ -1,0 +1,606 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { db } from "@ssn/db";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
+import { Textarea } from "../../gaya/b/_ui/textarea";
+import { formatTanggal } from "../../central-kitchen/_bersama/isian";
+import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { Status } from "../../central-kitchen/_bersama/status";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { alamatCheckPoint } from "../../gaya/workspaces";
+import { bacaLokasiLogistik, BuktiLogistik, bucketFotoLogistik, unggahBuktiLogistik, type PosisiLogistik } from "../checkpoint/bukti";
+import { formatKoordinat, labelPeranLogistik, PopupLogistik, TabelBarangLogistik, waktuWibLogistik } from "../checkpoint/popup";
+import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
+import { namaTujuanTugas, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
+
+const alasanGagal = ["Supplier tutup", "Barang belum siap", "Lainnya"];
+const tanggalPendek = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "2-digit" });
+
+const varianStatus: Record<string, Parameters<typeof Status>[0]["varian"]> = {
+  Menunggu: "Menunggu",
+  Tertunda: "Menunggu",
+  Terlewat: "Gagal",
+  "Perlu atur ulang": "Menunggu",
+  "Menunggu konfirmasi": "Menunggu",
+  "Dalam perjalanan": "Diproses",
+  Diserahkan: "Selesai",
+  "Tidak terambil": "Gagal",
+  Dikecualikan: "Nonaktif",
+  Dibatalkan: "Nonaktif",
+  Terambil: "Selesai",
+};
+
+export function StatusTugas({ tugas, tanpaTanda, sebaris }: { tugas: TugasAmbil; tanpaTanda?: boolean; sebaris?: boolean }) {
+  const label = tugas.status === "Tertunda" && tugas.tertunda_dari
+    ? "Tertunda dari " + tanggalPendek.format(new Date(tugas.tertunda_dari + "T00:00:00Z"))
+    : tugas.status;
+  return <span className={"inline-flex items-center gap-1 " + (sebaris ? "flex-nowrap" : "flex-wrap")}>
+    <Status nilai={label} varian={varianStatus[tugas.status] ?? "Nonaktif"} />
+    {!tanpaTanda && <>
+      {tugas.tanpa_bukti_serah && <Status nilai="Tanpa bukti serah" varian="Perlu dicek" />}
+      {tugas.perlu_dicek && <Status nilai="Perlu dicek" />}
+    </>}
+  </span>;
+}
+
+export function aksiTugas(tugas: TugasAmbil, data: DaftarPengantaran, pantau: boolean) {
+  const aksi: { mode?: ModeTugas; href?: string; nama: string; ikon: typeof ikonAksi.lihat; disabled?: boolean }[] = [];
+  if (!pantau && data.lapor && tugas.boleh_lapor) {
+    aksi.push({ mode: "ambil", nama: "Sudah diambil", ikon: ikonAksi.setujui });
+    if (tugas.boleh_lapor_gagal) {
+      aksi.push({ mode: "gagal", nama: "Tidak bisa diambil", ikon: ikonAksi.kirim });
+    }
+  }
+  if (!pantau && data.lapor && tugas.boleh_serah) {
+    aksi.push({ mode: "serah", nama: "Sudah diserahkan", ikon: ikonAksi.setujui });
+  }
+  if (data.konfirmasi && tugas.status === "Menunggu konfirmasi") {
+    const sendiri = tugas.dilaporkan_oleh === data.akun_id;
+    aksi.push({
+      mode: "konfirmasi",
+      nama: sendiri ? "Konfirmasi (laporanmu sendiri)" : "Konfirmasi Tidak bisa diambil",
+      ikon: ikonAksi.setujui,
+      disabled: sendiri,
+    });
+  }
+  if (tugas.po_id && tugas.boleh_jadwal_ulang) {
+    aksi.push({ href: "/central-kitchen/purchase-order/?id=" + tugas.po_id, nama: "Jadwalkan ulang", ikon: ikonAksi.ubah });
+  }
+  if (pantau && data.koreksi && tugas.boleh_koreksi) {
+    aksi.push({ mode: "koreksi", nama: "Koreksi", ikon: ikonAksi.ubah });
+  }
+  return aksi;
+}
+
+function Peringatan({ children }: { children: ReactNode }) {
+  return <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{children}</p>;
+}
+
+function TombolFotoBukti({ path, label }: { path: string; label: string }) {
+  const [tautan, setTautan] = useState("");
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  if (tautan) {
+    return <a href={tautan} target="_blank" rel="noreferrer" className="w-fit text-sm underline">{label}</a>;
+  }
+  return <div className="grid gap-1">
+    <TombolAksi aksi="lihat" disabled={sibuk} onClick={async () => {
+      setSibuk(true); setGalat("");
+      const { data } = await db().storage.from(bucketFotoLogistik).createSignedUrl(path, 60);
+      setSibuk(false);
+      if (data) setTautan(data.signedUrl);
+      else setGalat("Foto sudah kedaluwarsa atau belum dapat dibuka.");
+    }}>{sibuk ? "Menyiapkan…" : "Siapkan " + label.toLowerCase()}</TombolAksi>
+    {galat && <p role="alert" className="text-sm text-warning-foreground">{galat}</p>}
+  </div>;
+}
+
+function BlokBukti({ judul, nama, peran, waktu, alasan, lintang, bujur, alasanLokasi, keterangan, foto, dariTiba, kosong }: {
+  judul: string;
+  nama?: string | null;
+  peran?: string | null;
+  waktu?: string | null;
+  alasan?: string | null;
+  lintang?: number | null;
+  bujur?: number | null;
+  alasanLokasi?: string | null;
+  keterangan?: string | null;
+  foto?: string | null;
+  dariTiba?: boolean;
+  kosong: string;
+}) {
+  return <section aria-label={judul} className="grid gap-2 rounded-lg border p-3 text-sm">
+    <h3 className="font-semibold">{judul}</h3>
+    {!waktu ? <p className="text-muted-foreground">{kosong}</p> : <>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1">
+        <dt className="text-muted-foreground">Pencatat</dt><dd className="wrap-anywhere">{nama ?? "Pengguna"}</dd>
+        <dt className="text-muted-foreground">Peran</dt><dd>{labelPeranLogistik(peran)}</dd>
+        <dt className="text-muted-foreground">Waktu</dt><dd>{waktuWibLogistik.format(new Date(waktu))}</dd>
+        {alasan && <><dt className="text-muted-foreground">Alasan</dt><dd className="wrap-anywhere">{alasan}</dd></>}
+        <dt className="text-muted-foreground">Lokasi</dt><dd className="wrap-anywhere">{formatKoordinat(lintang, bujur)}</dd>
+        {alasanLokasi && <><dt className="text-muted-foreground">Alasan lokasi</dt><dd className="wrap-anywhere">{alasanLokasi}</dd></>}
+        {keterangan && <><dt className="text-muted-foreground">Keterangan</dt><dd className="wrap-anywhere">{keterangan}</dd></>}
+      </dl>
+      {foto && <TombolFotoBukti path={foto} label={"Foto " + judul.toLowerCase()} />}
+      {dariTiba && <p className="text-muted-foreground">Memakai foto catat tiba di Checkpoint.</p>}
+    </>}
+  </section>;
+}
+
+function PopupLapor({ tugas, akunId, hariIni, awal, tutup, fokus, selesai }: {
+  tugas: TugasAmbil;
+  akunId: string;
+  hariIni: string;
+  awal: "ambil" | "gagal";
+  tutup: () => void;
+  fokus?: HTMLElement | null;
+  selesai: (pesan: string) => void;
+}) {
+  const [mode, setMode] = useState(awal);
+  const [foto, setFoto] = useState<Blob | null>(null);
+  const [alasan, setAlasan] = useState("");
+  const [keterangan, setKeterangan] = useState("");
+  const [setujuTanggal, setSetujuTanggal] = useState(false);
+  const [posisiTertahan, setPosisiTertahan] = useState<boolean>(false);
+  const [alasanLokasi, setAlasanLokasi] = useState("");
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+
+  const ambil = mode === "ambil";
+  const bedaHari = !!tugas.tanggal && tugas.tanggal !== hariIni;
+  const kendala = bedaHari && !setujuTanggal ? "Centang konfirmasi tanggal terlebih dahulu." :
+    ambil ? (!foto ? "Ambil foto barang terlebih dahulu." : "") : !alasan ? "Pilih alasan terlebih dahulu." : "";
+  const berubah = !!foto || !!alasan || !!keterangan.trim() || setujuTanggal || !!alasanLokasi.trim();
+
+  async function kirim(posisi: PosisiLogistik | null, alasanLoc?: string) {
+    setSibuk(true); setGalat("");
+    try {
+      let fotoId: string | undefined;
+      if (foto) {
+        fotoId = crypto.randomUUID();
+        await unggahBuktiLogistik(akunId, fotoId, foto);
+      }
+      const hasil = await rpcLogistik<string>("hrd_lapor_ambil", {
+        id: tugas.id,
+        dari_po: !!tugas.po_id,
+        hasil: ambil ? "Sudah diambil" : "Tidak bisa diambil",
+        alasan: ambil ? undefined : alasan,
+        keterangan: keterangan.trim(),
+        foto_id: fotoId,
+        lintang: posisi?.lintang ?? null,
+        bujur: posisi?.bujur ?? null,
+        alasan_lokasi: alasanLoc,
+        konfirmasi_tanggal: bedaHari ? setujuTanggal : undefined,
+      });
+      selesai(hasil === "Dalam perjalanan"
+        ? tugas.nomor + " tersimpan, Dalam perjalanan."
+        : "Laporan " + tugas.nomor + " menunggu konfirmasi.");
+    } catch (masalah) {
+      setGalat(pesanLogistik(masalah));
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  async function simpan() {
+    if (sibuk) return;
+    if (posisiTertahan) {
+      if (!alasanLokasi.trim()) return;
+      await kirim(null, alasanLokasi.trim());
+      return;
+    }
+    if (kendala) return;
+    setSibuk(true); setGalat("");
+    const posisi = await bacaLokasiLogistik();
+    if (!posisi) {
+      setPosisiTertahan(true);
+      setSibuk(false);
+      return;
+    }
+    await kirim(posisi);
+  }
+
+  return <PopupLogistik
+    judul={(ambil ? "Sudah diambil" : "Tidak bisa diambil") + " · " + tugas.nomor}
+    keterangan={(tugas.supplier ?? "Supplier") + " · antar ke " + namaTujuanTugas(tugas)}
+    berubah={berubah}
+    sibuk={sibuk}
+    fokus={fokus}
+    tutup={tutup}
+    kaki={(batalkan) => <>
+      {posisiTertahan
+        ? <TombolAksi aksi="batal" disabled={sibuk} onClick={() => setPosisiTertahan(false)}>Kembali</TombolAksi>
+        : <TombolAksi aksi="batal" disabled={sibuk} onClick={batalkan}>Batal</TombolAksi>}
+      <TombolAksi
+        aksi={ambil ? "simpan" : "kirim"}
+        utama
+        disabled={sibuk || (posisiTertahan ? !alasanLokasi.trim() : !!kendala)}
+        onClick={() => void simpan()}
+      >
+        {sibuk ? "Menyimpan…" : ambil ? "Simpan" : "Kirim laporan"}
+      </TombolAksi>
+    </>}
+  >
+    {posisiTertahan ? <>
+      <Peringatan>Lokasi tidak terbaca. Isi alasan; tugas ditandai Perlu dicek. Isian lain tetap tersimpan di popup ini.</Peringatan>
+      <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
+        <Textarea maxLength={500} value={alasanLokasi} disabled={sibuk} onChange={(e) => setAlasanLokasi(e.target.value)} />
+      </label>
+    </> : <>
+      {tugas.boleh_lapor_gagal && <ToggleGroup type="single" variant="outline" aria-label="Hasil pengambilan"
+        value={mode} className="flex-wrap" disabled={sibuk}
+        onValueChange={(v) => { if (v === "ambil" || v === "gagal") setMode(v); }}>
+        <ToggleGroupItem value="ambil">Sudah diambil</ToggleGroupItem>
+        <ToggleGroupItem value="gagal">Tidak bisa diambil</ToggleGroupItem>
+      </ToggleGroup>}
+      <TabelBarangLogistik barang={tugas.barang} />
+      {bedaHari && tugas.tanggal && <label className="flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+        <input type="checkbox" className="mt-0.5 size-4 shrink-0 accent-foreground"
+          checked={setujuTanggal} disabled={sibuk} onChange={(e) => setSetujuTanggal(e.target.checked)} />
+        <span>Saya mengonfirmasi pengambilan di luar jadwal {formatTanggal(tugas.tanggal)}.</span>
+      </label>}
+      {!ambil && <div className="grid gap-2">
+        <p className="text-sm font-medium">Alasan</p>
+        <ToggleGroup type="single" aria-label="Alasan" variant="outline" value={alasan}
+          className="flex-wrap" disabled={sibuk} onValueChange={setAlasan}>
+          {alasanGagal.map((a) => <ToggleGroupItem key={a} value={a}>{a}</ToggleGroupItem>)}
+        </ToggleGroup>
+      </div>}
+      <label className="grid gap-1 text-sm">Keterangan
+        <Textarea maxLength={500} value={keterangan} disabled={sibuk} onChange={(e) => setKeterangan(e.target.value)} />
+      </label>
+      <BuktiLogistik label={ambil ? "Foto barang" : "Foto bukti (tidak wajib)"} foto={foto}
+        aturFoto={setFoto} galat={setGalat} sibuk={sibuk} />
+      <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
+    </>}
+    {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}
+  </PopupLogistik>;
+}
+
+function PopupSerah({ tugas, akunId, tutup, fokus, selesai }: {
+  tugas: TugasAmbil;
+  akunId: string;
+  tutup: () => void;
+  fokus?: HTMLElement | null;
+  selesai: (pesan: string) => void;
+}) {
+  const [foto, setFoto] = useState<Blob | null>(null);
+  const [keterangan, setKeterangan] = useState("");
+  const [posisiTertahan, setPosisiTertahan] = useState(false);
+  const [alasanLokasi, setAlasanLokasi] = useState("");
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+
+  const keOutlet = tugas.tujuan !== "00" && tugas.tujuan !== "lain";
+  const kendala = !foto ? "Ambil foto serah terlebih dahulu." : "";
+  const berubah = !!foto || !!keterangan.trim() || !!alasanLokasi.trim();
+
+  async function kirim(posisi: PosisiLogistik | null, alasanLoc?: string) {
+    if (!foto) return;
+    setSibuk(true); setGalat("");
+    try {
+      const fotoId = crypto.randomUUID();
+      await unggahBuktiLogistik(akunId, fotoId, foto);
+      await rpcLogistik<string>("hrd_serah_ambil", {
+        id: tugas.id,
+        dari_po: !!tugas.po_id,
+        foto_id: fotoId,
+        keterangan: keterangan.trim(),
+        lintang: posisi?.lintang ?? null,
+        bujur: posisi?.bujur ?? null,
+        alasan_lokasi: alasanLoc,
+      });
+      selesai(tugas.nomor + " sudah Diserahkan.");
+    } catch (masalah) {
+      setGalat(pesanLogistik(masalah));
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  async function simpan() {
+    if (sibuk) return;
+    if (posisiTertahan) {
+      if (!alasanLokasi.trim()) return;
+      await kirim(null, alasanLokasi.trim());
+      return;
+    }
+    if (kendala) return;
+    setSibuk(true); setGalat("");
+    const posisi = await bacaLokasiLogistik();
+    if (!posisi) {
+      setPosisiTertahan(true);
+      setSibuk(false);
+      return;
+    }
+    await kirim(posisi);
+  }
+
+  return <PopupLogistik
+    judul={"Sudah diserahkan · " + tugas.nomor}
+    keterangan={(tugas.supplier ?? "Supplier") + " · diserahkan ke " + namaTujuanTugas(tugas)}
+    berubah={berubah}
+    sibuk={sibuk}
+    fokus={fokus}
+    tutup={tutup}
+    kaki={(batalkan) => <>
+      {posisiTertahan
+        ? <TombolAksi aksi="batal" disabled={sibuk} onClick={() => setPosisiTertahan(false)}>Kembali</TombolAksi>
+        : <TombolAksi aksi="batal" disabled={sibuk} onClick={batalkan}>Batal</TombolAksi>}
+      <TombolAksi aksi="simpan" utama disabled={sibuk || (posisiTertahan ? !alasanLokasi.trim() : !!kendala)} onClick={() => void simpan()}>
+        {sibuk ? "Menyimpan…" : "Simpan"}
+      </TombolAksi>
+    </>}
+  >
+    {posisiTertahan ? <>
+      <Peringatan>Lokasi tidak terbaca. Isi alasan; tugas ditandai Perlu dicek. Isian lain tetap tersimpan di popup ini.</Peringatan>
+      <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
+        <Textarea maxLength={500} value={alasanLokasi} disabled={sibuk} onChange={(e) => setAlasanLokasi(e.target.value)} />
+      </label>
+    </> : <>
+      {tugas.alasan_belum_serah && <Peringatan>Belum diserahkan saat catat tiba: {tugas.alasan_belum_serah}.</Peringatan>}
+      {keOutlet && <div className="grid gap-2 rounded-lg border p-3 text-sm">
+        <p>Lewat Checkpoint, satu foto tiba berlaku untuk semua dokumen outlet ini.</p>
+        <Link href={alamatCheckPoint} className="inline-flex w-fit items-center underline">Buka Checkpoint</Link>
+      </div>}
+      <TabelBarangLogistik barang={tugas.barang} />
+      <label className="grid gap-1 text-sm">Keterangan
+        <Textarea maxLength={500} value={keterangan} disabled={sibuk} onChange={(e) => setKeterangan(e.target.value)} />
+      </label>
+      <BuktiLogistik label="Foto serah" foto={foto} aturFoto={setFoto} galat={setGalat} sibuk={sibuk} />
+      <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
+    </>}
+    {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}
+  </PopupLogistik>;
+}
+
+function PopupKonfirmasi({ tugas, akunId, tutup, fokus, selesai }: {
+  tugas: TugasAmbil;
+  akunId: string;
+  tutup: () => void;
+  fokus?: HTMLElement | null;
+  selesai: (pesan: string) => void;
+}) {
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const sendiri = tugas.dilaporkan_oleh === akunId;
+
+  async function putuskan(keputusan: "Terima" | "Tolak") {
+    if (sendiri || sibuk) return;
+    setSibuk(true); setGalat("");
+    try {
+      await rpcLogistik<string>("hrd_konfirmasi_ambil", {
+        id: tugas.id,
+        dari_po: !!tugas.po_id,
+        keputusan,
+        dilaporkan_pada: tugas.dilaporkan_pada,
+      });
+      selesai("Laporan " + tugas.nomor + (keputusan === "Terima" ? " diterima." : " ditolak."));
+    } catch (masalah) {
+      setGalat(pesanLogistik(masalah));
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  return <PopupLogistik
+    judul={"Konfirmasi Tidak bisa diambil · " + tugas.nomor}
+    keterangan={tugas.mode === "otomatis"
+      ? "Jika laporan ditolak, pengambilan dijadwalkan lagi pada hari rute berikutnya."
+      : "Terima laporan atau tandai pengambilan gagal."}
+    sibuk={sibuk}
+    fokus={fokus}
+    tutup={tutup}
+    kaki={() => <>
+      <TombolAksi aksi="batal" disabled={sendiri || sibuk} onClick={() => void putuskan("Tolak")}>Tolak</TombolAksi>
+      <TombolAksi aksi="setujui" utama disabled={sendiri || sibuk} onClick={() => void putuskan("Terima")}>Terima</TombolAksi>
+    </>}
+  >
+    {sendiri && <Peringatan>Ini laporanmu sendiri. Konfirmasi dilakukan akun Purchasing lain, Manager, atau Owner.</Peringatan>}
+    <TabelBarangLogistik barang={tugas.barang} />
+    <BlokBukti
+      judul="Laporan Tidak bisa diambil"
+      nama={tugas.nama_lapor}
+      peran={tugas.peran_lapor}
+      waktu={tugas.dilaporkan_pada}
+      alasan={tugas.alasan}
+      lintang={tugas.lintang}
+      bujur={tugas.bujur}
+      alasanLokasi={tugas.alasan_lokasi}
+      keterangan={tugas.keterangan}
+      foto={tugas.foto}
+      kosong="Belum ada laporan."
+    />
+    {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}
+  </PopupLogistik>;
+}
+
+function PopupKoreksi({ tugas, tutup, fokus, selesai }: {
+  tugas: TugasAmbil;
+  tutup: () => void;
+  fokus?: HTMLElement | null;
+  selesai: (pesan: string) => void;
+}) {
+  const [akhir, setAkhir] = useState("");
+  const [alasan, setAlasan] = useState("");
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const opsi = tugas.versi_alur === 1
+    ? ["Terambil", "Tidak terambil", "Dikecualikan", "Dibatalkan"]
+    : [...(tugas.foto ? ["Dalam perjalanan", "Diserahkan"] : []), "Tidak terambil", "Dikecualikan", "Dibatalkan"];
+
+  async function simpan() {
+    if (!akhir || !alasan.trim() || sibuk) return;
+    setSibuk(true); setGalat("");
+    try {
+      await rpcLogistik<string>("hrd_koreksi_ambil", {
+        id: tugas.id,
+        dari_po: !!tugas.po_id,
+        koreksi: akhir,
+        alasan: alasan.trim(),
+        status_sebelum: tugas.status,
+      });
+      selesai("Koreksi " + tugas.nomor + " tersimpan.");
+    } catch (masalah) {
+      setGalat(pesanLogistik(masalah));
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  return <PopupLogistik
+    judul={"Koreksi · " + tugas.nomor}
+    keterangan={(tugas.supplier ?? "Supplier") + " · " + namaTujuanTugas(tugas)}
+    berubah={!!akhir || !!alasan.trim()}
+    sibuk={sibuk}
+    fokus={fokus}
+    tutup={tutup}
+    kaki={(batalkan) => <>
+      <TombolAksi aksi="batal" disabled={sibuk} onClick={batalkan}>Batal</TombolAksi>
+      <TombolAksi aksi="simpan" utama disabled={sibuk || !akhir || !alasan.trim()} onClick={() => void simpan()}>
+        {sibuk ? "Menyimpan…" : "Simpan"}
+      </TombolAksi>
+    </>}
+  >
+    <div className="flex flex-wrap items-center gap-2 text-sm">Status sekarang <StatusTugas tugas={tugas} tanpaTanda /></div>
+    <Pilihan label="Status akhir" placeholder="Pilih status akhir" value={akhir} ubah={setAkhir} disabled={sibuk}
+      opsi={opsi.filter((s) => s !== tugas.status).map((s) => ({ label: s, value: s }))} />
+    {akhir === "Diserahkan" && !tugas.foto_serah &&
+      <Peringatan>Belum ada foto serah. Status Diserahkan akan diberi tanda Tanpa bukti serah.</Peringatan>}
+    <label className="grid gap-1 text-sm">Alasan koreksi (wajib)
+      <Textarea maxLength={500} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
+    </label>
+    {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}
+  </PopupLogistik>;
+}
+
+function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
+  tugas: TugasAmbil;
+  data: DaftarPengantaran;
+  pantau: boolean;
+  ubahMode: (mode: ModeTugas) => void;
+  tutup: () => void;
+  fokus?: HTMLElement | null;
+}) {
+  const aksi = aksiTugas(tugas, data, pantau).filter((a) => a.mode);
+  const jadwalUlang = tugas.po_id && tugas.boleh_jadwal_ulang;
+  const satuBukti = tugas.versi_alur === 1;
+  const adaLaporanGagal = tugas.hasil === "Tidak bisa diambil";
+
+  return <PopupLogistik
+    judul={"Rincian · " + tugas.nomor}
+    keterangan={"PO Supplier · " + (tugas.supplier ?? "Supplier") + " ke " + namaTujuanTugas(tugas)}
+    fokus={fokus}
+    tutup={tutup}
+    kaki={aksi.length || jadwalUlang ? () => <>
+      {aksi.map((a, i) => <TombolAksi
+        key={a.mode}
+        utama={i === 0 && !a.disabled}
+        disabled={a.disabled}
+        aksi={a.mode === "koreksi" ? "ubah" : a.mode === "gagal" ? "kirim" : "setujui"}
+        onClick={() => a.mode && ubahMode(a.mode)}
+      >{a.nama}</TombolAksi>)}
+      {jadwalUlang && <Link href={"/central-kitchen/purchase-order/?id=" + tugas.po_id}
+        className="inline-flex h-9 items-center justify-center rounded-md border px-3 text-sm font-medium hover:bg-accent">
+        Jadwalkan ulang
+      </Link>}
+    </> : undefined}
+  >
+    <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} /></div>
+    {tugas.tanpa_bukti_serah && <Peringatan>Tertutup tanpa bukti serah. Owner atau Manager perlu memeriksa.</Peringatan>}
+    {tugas.alasan_belum_serah && <Peringatan>Belum diserahkan saat catat tiba: {tugas.alasan_belum_serah}.</Peringatan>}
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+      <dt className="text-muted-foreground">Ambil kapan</dt><dd>{tugas.tanggal ? formatTanggal(tugas.tanggal) : "—"}</dd>
+      <dt className="text-muted-foreground">Ambil di</dt><dd className="wrap-anywhere">{tugas.supplier ?? "—"}</dd>
+      <dt className="text-muted-foreground">Antar ke</dt><dd className="wrap-anywhere">{namaTujuanTugas(tugas)}</dd>
+      {tugas.catatan && <><dt className="text-muted-foreground">Catatan</dt><dd className="wrap-anywhere">{tugas.catatan}</dd></>}
+    </dl>
+    <TabelBarangLogistik barang={tugas.barang} />
+    {adaLaporanGagal && <BlokBukti
+      judul="Laporan Tidak bisa diambil"
+      nama={tugas.nama_lapor}
+      peran={tugas.peran_lapor}
+      waktu={tugas.dilaporkan_pada}
+      alasan={tugas.alasan}
+      lintang={tugas.lintang}
+      bujur={tugas.bujur}
+      alasanLokasi={tugas.alasan_lokasi}
+      keterangan={tugas.keterangan}
+      foto={tugas.foto}
+      kosong="Belum ada laporan."
+    />}
+    <BlokBukti
+      judul="Bukti ambil"
+      nama={!adaLaporanGagal ? tugas.nama_lapor : null}
+      peran={!adaLaporanGagal ? tugas.peran_lapor : null}
+      waktu={!adaLaporanGagal ? tugas.dilaporkan_pada : null}
+      lintang={!adaLaporanGagal ? tugas.lintang : null}
+      bujur={!adaLaporanGagal ? tugas.bujur : null}
+      alasanLokasi={!adaLaporanGagal ? tugas.alasan_lokasi : null}
+      keterangan={!adaLaporanGagal ? tugas.keterangan : null}
+      foto={!adaLaporanGagal ? tugas.foto : null}
+      kosong="Belum ada bukti ambil."
+    />
+    {!satuBukti && <BlokBukti
+      judul="Bukti serah"
+      nama={tugas.nama_serah}
+      peran={tugas.peran_serah}
+      waktu={tugas.diserahkan_pada}
+      lintang={tugas.lintang_serah}
+      bujur={tugas.bujur_serah}
+      alasanLokasi={tugas.alasan_lokasi_serah}
+      keterangan={tugas.keterangan_serah}
+      foto={tugas.foto_serah}
+      dariTiba={!!tugas.checkpoint_id}
+      kosong="Belum ada bukti serah."
+    />}
+    {tugas.alasan_koreksi && <section aria-label="Koreksi" className="grid gap-1 rounded-lg border p-3 text-sm">
+      <h3 className="font-semibold">Alasan koreksi</h3>
+      <p className="wrap-anywhere">{tugas.alasan_koreksi}</p>
+    </section>}
+    {tugas.riwayat.length > 0 && <section aria-label="Riwayat" className="grid gap-1 text-sm">
+      <h3 className="font-semibold">Riwayat</h3>
+      <ul className="divide-y">
+        {tugas.riwayat.map((r, i) => <li key={r.waktu + "-" + i} className="grid gap-0.5 py-2">
+          <span className="font-medium">
+            {r.aksi}{r.keputusan ? " · " + r.keputusan : ""}
+            {r.aksi === "Koreksi" && r.laporan_lama && typeof r.laporan_lama.status_akhir === "string"
+              ? " · " + r.laporan_lama.status_akhir : ""}
+          </span>
+          <span className="text-muted-foreground">
+            {r.nama_pelaku ?? "Pengguna"}{r.peran_pelaku ? " (" + labelPeranLogistik(r.peran_pelaku) + ")" : ""} · {waktuWibLogistik.format(new Date(r.waktu))}
+          </span>
+          {r.aksi === "Koreksi" && r.laporan_lama && typeof r.laporan_lama.alasan_koreksi === "string" &&
+            <span className="wrap-anywhere">{r.laporan_lama.alasan_koreksi}</span>}
+        </li>)}
+      </ul>
+    </section>}
+  </PopupLogistik>;
+}
+
+export function PopupTugas({ tugas, mode, data, pantau, fokus, ubahMode, tutup, selesai }: {
+  tugas: TugasAmbil;
+  mode: ModeTugas;
+  data: DaftarPengantaran;
+  pantau: boolean;
+  fokus?: HTMLElement | null;
+  ubahMode: (mode: ModeTugas) => void;
+  tutup: () => void;
+  selesai: (pesan: string) => void;
+}) {
+  if (mode === "ambil" || mode === "gagal") {
+    return <PopupLapor tugas={tugas} akunId={data.akun_id} hariIni={data.hari_ini} awal={mode} tutup={tutup} fokus={fokus} selesai={selesai} />;
+  }
+  if (mode === "serah") {
+    return <PopupSerah tugas={tugas} akunId={data.akun_id} tutup={tutup} fokus={fokus} selesai={selesai} />;
+  }
+  if (mode === "konfirmasi") {
+    return <PopupKonfirmasi tugas={tugas} akunId={data.akun_id} tutup={tutup} fokus={fokus} selesai={selesai} />;
+  }
+  if (mode === "koreksi") {
+    return <PopupKoreksi tugas={tugas} tutup={tutup} fokus={fokus} selesai={selesai} />;
+  }
+  return <PopupRincian tugas={tugas} data={data} pantau={pantau} ubahMode={ubahMode} tutup={tutup} fokus={fokus} />;
+}
