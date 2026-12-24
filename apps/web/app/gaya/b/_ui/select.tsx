@@ -4,6 +4,7 @@ import * as React from 'react';
 import { Select as SelectPrimitive } from '@base-ui/react/select';
 
 import { cn } from '@ssn/ui/utils';
+import { useWadahPopup } from '@ssn/ui/components/wadah-popup';
 import { IconSelector, IconCheck, IconChevronUp, IconChevronDown } from '@tabler/icons-react';
 
 const Select = SelectPrimitive.Root;
@@ -62,15 +63,15 @@ function SelectContent({
   align = 'center',
   alignOffset = 0,
   alignItemWithTrigger = true,
-  wadah,
   ...props
 }: SelectPrimitive.Popup.Props &
   Pick<
     SelectPrimitive.Positioner.Props,
     'align' | 'alignOffset' | 'side' | 'sideOffset' | 'alignItemWithTrigger'
-  > & { wadah?: HTMLElement | null }) {
+  >) {
+  const wadah = useWadahPopup();
   return (
-    <SelectPrimitive.Portal container={wadah}>
+    <SelectPrimitive.Portal container={wadah ?? undefined}>
       <SelectPrimitive.Positioner
         side={side}
         sideOffset={sideOffset}

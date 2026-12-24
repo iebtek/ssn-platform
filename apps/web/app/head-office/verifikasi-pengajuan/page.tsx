@@ -25,7 +25,6 @@ function DialogPutusan({ pilihan, tutup, selesai }: { pilihan: Putusan; tutup: (
   const rekan = useMuatDaftar(ambilPenerima);
   const penerimaAwal = rekan.data?.find((r) => r.tetap)?.id ?? "";
   const [penerima,setPenerima] = useState<string>();
-  const [wadahPopup, setWadahPopup] = useState<HTMLDivElement | null>(null);
   const [catatan,setCatatan] = useState("");
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
@@ -44,7 +43,7 @@ function DialogPutusan({ pilihan, tutup, selesai }: { pilihan: Putusan; tutup: (
     finally { mengirim.current = false; setSibuk(false); }
   }
   return <DetailPengajuan ajuan={ajuan} judul={tolak ? "Tolak pengajuan" : "Setujui pengajuan"} tutup={() => { if (!sibuk) tutup(); }}
-    keputusan={{ pemicu: pilihan.pemicu }} wadahPopup={setWadahPopup}
+    keputusan={{ pemicu: pilihan.pemicu }}
     kaki={<>
       <Button variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>
       <TombolAksi aksi={tolak ? "batal" : "setujui"} utama disabled={sibuk || (tolak && !catatan.trim())}
@@ -52,7 +51,7 @@ function DialogPutusan({ pilihan, tutup, selesai }: { pilihan: Putusan; tutup: (
     </>}>
     {aturPenerima && <Isian label="Penerima transfer">
       {rekan.menyegarkan ? <p role="status" className="text-sm text-muted-foreground">Memuat pilihan penerima…</p>
-        : <Pilihan label="Penerima transfer" value={penerima ?? penerimaAwal} ubah={setPenerima} disabled={sibuk} wadahPopup={wadahPopup}
+        : <Pilihan label="Penerima transfer" value={penerima ?? penerimaAwal} ubah={setPenerima} disabled={sibuk}
           opsi={penerimaAwal && rekan.data ? opsiKaryawan(rekan.data)
             : [{ value: "", label: (ajuan.nama_penerima ? formatNamaOrang(ajuan.nama_penerima) : "Pengaju") + " (saat ini)" },
               ...opsiKaryawan(rekan.data ?? [])]} />}

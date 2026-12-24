@@ -6,6 +6,7 @@ import { XIcon } from "lucide-react"
 import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "./button"
+import { useDaftarDalamPopup } from "./wadah-popup"
 
 function Dialog({
   ...props
@@ -71,6 +72,7 @@ function DialogContent({
   labelTutup?: string
 }) {
   const pemicu = React.useRef<HTMLElement | null>(null)
+  const daftar = useDaftarDalamPopup()
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -99,7 +101,7 @@ function DialogContent({
         }}
         {...props}
       >
-        {children}
+        {daftar.isi(children)}
         {showCloseButton && (
           <DialogPrimitive.Close
             data-slot="dialog-close"
