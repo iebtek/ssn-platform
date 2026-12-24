@@ -7,6 +7,7 @@ import { sesiUji, storageUji } from "./local-auth.mjs";
 import { pilihTanggal } from "./pilih-tanggal";
 import { klikAksiBilah } from "./bilah-aksi";
 import { fotoP91, sqlP91 } from "./p91-lokal";
+import { geserKeUjung, periksaStatusKanan } from "./status-kanan";
 
 const PO = "/central-kitchen/purchase-order/";
 const faktur = "/central-kitchen/faktur-pembelian/";
@@ -220,12 +221,13 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     });
     const tabel = catat.getByRole("table", { name: "Ambil barang", exact: true });
     await catat.getByRole("searchbox", { name: "Cari PO, faktur, atau supplier" }).fill(draf.nomor);
-    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(tabel);
     const barisAmbil = tabel.getByRole("row").filter({ hasText: draf.nomor });
     const statusAmbil = barisAmbil.getByText("Terlewat", { exact: true });
     await expect(statusAmbil).toBeVisible();
     await expect(barisAmbil.getByRole("cell", { name: tujuan, exact: true })).toBeVisible();
     if (info.project.use.viewport?.width === 360) {
+      await geserKeUjung(tabel);
       const [status, aksi] = await Promise.all([statusAmbil.boundingBox(), barisAmbil.getByRole("cell").last().boundingBox()]);
       expect(status && aksi).toBeTruthy();
       expect(status!.x + status!.width).toBeLessThanOrEqual(aksi!.x + 1);

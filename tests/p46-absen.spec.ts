@@ -305,7 +305,7 @@ test("P46 · daftar teman, foto wakil, GPS gagal dan pulang cepat Izin", async (
     const jarakKakiTabel = await navigasi.evaluate((el) =>
       el.parentElement!.getBoundingClientRect().bottom - el.getBoundingClientRect().bottom);
     expect(Math.abs(jarakKakiTabel)).toBeLessThanOrEqual(2);
-    await expect(tabel.getByRole("columnheader")).toHaveText(["Nama", "Status", "Jam Outlet", "Aksi"]);
+    await expect(tabel.getByRole("columnheader")).toHaveText(["Nama", "Jam Outlet", "Status", "Aksi"]);
     expect(await tabel.locator("th").first().evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
     expect(await tabel.locator("th").last().evaluate((el) => getComputedStyle(el).position)).toBe("sticky");
     await expect(page.getByRole("button", { name: "Absen masuk Teman Uji 01" })).toBeVisible();

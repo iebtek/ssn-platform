@@ -1,11 +1,12 @@
 import { mkdir } from "node:fs/promises";
 import { expect, type Locator, type Page } from "@playwright/test";
+import { periksaStatusKanan } from "./status-kanan";
 
 export async function periksaTabelKartuHP(page: Page, tabel: Locator, nama: string, status = false) {
   await expect(tabel).toBeVisible();
   if (page.viewportSize()!.width === 360) {
     const area = tabel.locator("xpath=../..");
-    if (status) await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    if (status) await periksaStatusKanan(tabel);
     const ukuran = await area.evaluate((el) => {
       const pertama = el.querySelector("tbody tr td:first-child")!;
       const aksi = el.querySelector("tbody tr td:last-child a, tbody tr td:last-child button");

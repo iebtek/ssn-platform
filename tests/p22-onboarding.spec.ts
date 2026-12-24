@@ -125,7 +125,8 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       await cekTabelKartu(kartu.getByRole("tabpanel").getByRole("table"));
     };
     if (page.viewportSize()!.width === 1280) await cekTinggiBaris();
-    await periksaTabelKartuHP(page, kartu.getByRole("tabpanel").getByRole("table"), "onboarding", true);
+    await expect(kartu.getByRole("tabpanel").getByRole("table").getByRole("columnheader")).toHaveText(["Karyawan", "Outlet", "Mulai", "Kemajuan", "Yang ditunggu", "Aksi"]);
+    await periksaTabelKartuHP(page, kartu.getByRole("tabpanel").getByRole("table"), "onboarding");
     await buktiKartu(page, kartu, "hrd-onboarding");
     await gambar("hrd-onboarding");
     await bandingP22(page, info, "a-kartu-onb");
@@ -145,7 +146,8 @@ test("P22 · ringkasan, detail onboarding, dan pengganti dari outlet yang sama",
       expect(Math.abs(subjudul!.y - judul!.y)).toBeLessThan(4);
       await cekTinggiBaris();
     }
-    await periksaTabelKartuHP(page, kartu.getByRole("tabpanel").getByRole("table"), "pengganti", true);
+    await expect(kartu.getByRole("tabpanel").getByRole("table").getByRole("columnheader")).toHaveText(["Karyawan", "Outlet", "Jabatan", "Keluar", "Aksi"]);
+    await periksaTabelKartuHP(page, kartu.getByRole("tabpanel").getByRole("table"), "pengganti");
     await buktiKartu(page, kartu, "hrd-pengganti");
     await gambar("hrd-pengganti");
     await bandingP22(page, info, "a-kartu-ganti");

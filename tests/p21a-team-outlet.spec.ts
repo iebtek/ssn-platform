@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { sesiUji, storageUji } from "./local-auth.mjs";
+import { geserKeUjung } from "./status-kanan";
 
 const base = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const jalur = portJalur();
@@ -84,10 +85,11 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     const baris = tabel.getByRole("row").filter({ hasText: judul });
     const sel = baris.getByRole("cell");
     const baca = sel.last().getByRole("link", { name: judul, exact: true });
-    const status = sel.nth(1).getByText("Belum konfirmasi", { exact: true });
+    const status = sel.nth(3).getByText("Belum konfirmasi", { exact: true });
     const wajib = baris.getByText(/^Wajib, batas /);
-    await expect(tabel.getByRole("columnheader")).toHaveText(["Judul", "Status", "Pengirim", "Dikirim", "Aksi"]);
+    await expect(tabel.getByRole("columnheader")).toHaveText(["Judul", "Pengirim", "Dikirim", "Status", "Aksi"]);
     await expect(baris.getByText("Belum dibaca", { exact: true })).toBeInViewport();
+    if (page.viewportSize()!.width === 360) await geserKeUjung(tabel);
     await expect(status).toBeInViewport();
     const wadah = tabel.locator("..");
     const lebarGulir = await wadah.evaluate((el) => el.scrollWidth - el.clientWidth);
@@ -105,13 +107,15 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
       expect(lencana.x).toBeGreaterThanOrEqual(awal.x + awal.width - 1);
       expect(lencana.x + lencana.width).toBeLessThanOrEqual(sebelum[1] + 1);
 
+      const ujung = await wadah.evaluate((el) => el.scrollLeft);
+      expect(ujung).toBeGreaterThan(0);
       const geser = await wajib.evaluate((el) => {
         const row = el.closest("tr")!;
         const container = row.closest<HTMLElement>("[data-slot=table-container]")!;
         container.scrollLeft += el.getBoundingClientRect().left - row.cells[0].getBoundingClientRect().right - 6;
         return container.scrollLeft;
       });
-      expect(geser).toBeGreaterThan(0);
+      expect(geser).toBeLessThan(ujung);
       const sesudah = await posisi();
       sesudah.forEach((x, i) => expect(Math.abs(x - sebelum[i])).toBeLessThanOrEqual(1));
       const batas = (await wajib.boundingBox())!;
@@ -133,6 +137,7 @@ test("P21a · akses Finance yang terhubung, lonceng, dan batas informasi pribadi
     await page.getByRole("button", { name: "Saya sudah membaca" }).click();
     await expect(page.getByRole("status").filter({ hasText: "konfirmasi tercatat" })).toBeVisible();
     await page.getByRole("link", { name: "Kembali ke Pengumuman" }).click();
+    if (page.viewportSize()!.width === 360) await geserKeUjung(tabel);
     await expect(baris.getByText("Sudah konfirmasi", { exact: true })).toBeInViewport();
     await expect(baris.getByText("Belum dibaca", { exact: true })).toHaveCount(0);
     await page.goto("/outlet/data-diri/");

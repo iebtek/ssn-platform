@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { sesiUji, storageUji } from "./local-auth.mjs";
+import { periksaStatusKanan } from "./status-kanan";
 
 const konteks = { id:"uji-spv", nama:"Penyelia Contoh", outlet_id:"01", jabatan:"SPV", hari_ini:"2026-12-10",
   batas_sesudah:1, batas_mendadak:3, kuota_sakit:2, nominal_kompensasi:40000, tenggat_banding:null, sakit:{},
@@ -63,7 +64,7 @@ test("P37 Staff mengirim izin dan membuka Banding serta Kompensasi", async ({ br
     await expect(daftar).toBeVisible();
     await expect(daftar).not.toHaveAttribute("aria-busy", "true");
     await expect(page.getByText(ajuan.nomor,{ exact:true })).toBeVisible();
-    await expect(daftar.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(daftar);
     await expect(page.getByRole("navigation",{ name:"Pagination tabel" })).toHaveCount(0);
     await foto(page,"pengajuan-saya");
     await page.getByRole("button",{ name:"Lihat " + ajuan.nomor }).click();

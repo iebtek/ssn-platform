@@ -2,6 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { expect, test, type Locator, type Page, type TestInfo } from "@playwright/test";
 import { contohPagination } from "./p21f-fixture-pagination";
 import { storagePeran } from "./local-auth.mjs";
+import { periksaStatusKanan } from "./status-kanan";
 
 const judul = "Lapor kerusakan";
 const alamat = "/outlet/lapor-kerusakan/";
@@ -54,7 +55,7 @@ test("form hanya muncul di popup dan mengikuti filter Outlet", async ({ page }, 
   await expect(main.getByLabel("Nama aset", { exact: true })).toHaveCount(0);
   const tabel = page.getByRole("table", { name: "Laporan outlet ini" });
   await expect(tabel.getByRole("row")).toHaveCount(8);
-  await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+  await periksaStatusKanan(tabel);
   if (page.viewportSize()!.width === 360) {
     const gulir = await tabel.evaluate((el) => {
       const wadah = el.closest("[data-slot=table-container]")!;
