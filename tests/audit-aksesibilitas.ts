@@ -21,7 +21,8 @@ export async function tungguTampilanStabil(page: Page) {
 
 type Temuan = Awaited<ReturnType<AxeBuilder["analyze"]>>["violations"];
 
-export function tanpaPengecualianSnara(violations: Temuan) {
+export async function tanpaPengecualianSnara(page: Page, violations: Temuan) {
+  if (!await page.locator('[data-merek="snara"]').count()) return violations;
   return violations.flatMap((temuan) => {
     if (temuan.id !== "color-contrast") return [temuan];
     const nodes = temuan.nodes.filter((simpul) => !(simpul.any.length && simpul.any.every(({ data }) =>
@@ -34,5 +35,5 @@ export async function auditAksesibilitas(page: Page) {
   await tungguTampilanStabil(page);
   // Base UI memakai tombol tersembunyi sebagai penjaga fokus VoiceOver di WebKit.
   const hasil = await new AxeBuilder({ page }).exclude("[data-base-ui-focus-guard][role='button']").analyze();
-  return { ...hasil, violations: tanpaPengecualianSnara(hasil.violations) };
+  return { ...hasil, violations: await tanpaPengecualianSnara(page, hasil.violations) };
 }

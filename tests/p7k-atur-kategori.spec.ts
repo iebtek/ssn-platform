@@ -13,7 +13,7 @@ async function cek(page: Page) {
   });
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
   const { violations } = await new AxeBuilder({ page }).analyze();
-  expect(tanpaPengecualianSnara(violations).map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
+  expect((await tanpaPengecualianSnara(page, violations)).map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
 }
 
 test("P7k · Inventory mengatur kategori Bahan Baku", async ({ page }, info) => {

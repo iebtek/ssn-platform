@@ -290,6 +290,38 @@ test.describe("P138 · Warna Snara", () => {
   }
 
   for (const tema of ["light", "dark"] as const) {
+    test("ikon Hapus baris Penjualan tetap merah · " + tema, async ({ page }) => {
+      await pakaiTema(page, tema);
+      await penjualanContohUntukTes(page);
+      await page.goto("/central-kitchen/penjualan-ke-outlet/");
+      await tunggu(page);
+      await page.getByRole("row").filter({ hasText: "Draf" }).first().getByRole("button", { name: /^Aksi / }).click();
+      await page.getByRole("menuitem", { name: "Ubah", exact: true }).click();
+      const ikon = page.getByRole("table", { name: "Barang Dijual" })
+        .getByRole("button", { name: /^Hapus / }).first().locator("svg");
+      await expect(ikon).toBeVisible();
+      expect(await token(page.locator("html"))).toBe(oranye);
+      const bahaya = await page.evaluate(() => {
+        const contoh = document.body.appendChild(document.createElement("span"));
+        contoh.style.color = "var(--action-bahaya)";
+        const warna = getComputedStyle(contoh).color;
+        contoh.remove();
+        return warna;
+      });
+      await expect(ikon).toHaveCSS("color", bahaya);
+    });
+  }
+
+  test("pengecualian kontras hanya berlaku di halaman bermerek Snara", async ({ page }) => {
+    const isi = (atribut: string) => '<html lang="id"><head><title>Contoh</title></head><body><main ' + atribut +
+      '><h1>Contoh</h1><p style="color:#fff;background:#fd5720">Tulisan contoh</p></main></body></html>';
+    await page.setContent(isi(""));
+    expect(await kontrasKurang(page)).toHaveLength(1);
+    await page.setContent(isi('data-merek="snara"'));
+    expect(await kontrasKurang(page)).toEqual([]);
+  });
+
+  for (const tema of ["light", "dark"] as const) {
     test("hover tombol utama Central Kitchen memakai oranye tua · " + tema, async ({ page }) => {
       await pakaiTema(page, tema);
       await contohPagination(page, "supplier", 3);

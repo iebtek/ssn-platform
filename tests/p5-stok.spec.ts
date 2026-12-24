@@ -71,7 +71,7 @@ test("P5 · alur stok", async ({ page }) => {
     });
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(
-      tanpaPengecualianSnara(violations).map((v) => [
+      (await tanpaPengecualianSnara(page, violations)).map((v) => [
         v.id,
         v.nodes.map((node) => [node.target, node.html, node.failureSummary]),
       ]),

@@ -56,7 +56,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     );
     await tungguTampilanStabil(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(tanpaPengecualianSnara(violations).map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
+    expect((await tanpaPengecualianSnara(page, violations)).map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
   }
   async function cekPencatatCetak(cetak: Locator, nama: string) {
     const pasangan = cetak.locator(".ck-info-cetak > div")

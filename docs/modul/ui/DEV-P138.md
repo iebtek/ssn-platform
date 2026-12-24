@@ -18,14 +18,14 @@ Cabang `codex/p138`. Tanpa migrasi database, tanpa pustaka baru, tanpa perubahan
 - Crew yang lokasinya belum terbaca memakai warna netral (`data-merek="menunggu"`), supaya tidak berkilat merah lalu oranye.
 - Dokumen Seblak ditandai `data-merek="seblak"` dan tetap merah di ruang mana pun.
 
-## Tambahan di luar tujuh butir (perlu dicek PM)
+## Tambahan di luar tujuh butir (disetujui PM, 1 A)
 - Hover tombol utama di ruang Snara memakai `#B93C0B`. Pudar bawaan (`bg-primary/90`) membuat tulisan putih tinggal 2,91:1, di bawah pengecualian 3,2:1 yang dipilih Owner. Dengan oranye tua kontrasnya sekitar 5,7:1.
 
 ## Layar contoh yang ditiru
 Tidak ada tata letak, tombol, atau dialog baru. Hanya warna dan ketebalan tulisan.
 
 ## Penyesuaian tes lama
-- Audit kontras memakai `tanpaPengecualianSnara` (`tests/audit-aksesibilitas.ts`): hanya `#ffffff` di atas `#fd5720` yang dilewati. Aturan lain tetap menyala.
+- Audit kontras memakai `tanpaPengecualianSnara` (`tests/audit-aksesibilitas.ts`): hanya `#ffffff` di atas `#fd5720` yang dilewati, dan hanya di halaman yang memiliki `[data-merek="snara"]`. Aturan lain tetap menyala.
 - `p8a-acuan` dan `p12h-tombol-aksi`: harapan kelas tombol bahaya pindah dari `primary` ke `bahaya`.
 
 ## Sisa untuk PM

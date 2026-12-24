@@ -17,6 +17,6 @@ for (const [grup, slug, judul] of [
     await expect(utama.locator("[data-kerangka]")).toHaveCount(0, { timeout: 20_000 });
     await tungguTampilanStabil(page);
     const { violations } = await new AxeBuilder({ page }).include("main").withRules(["color-contrast"]).analyze();
-    expect(tanpaPengecualianSnara(violations).map(({ nodes }) => nodes.map(({ target }) => target))).toEqual([]);
+    expect((await tanpaPengecualianSnara(page, violations)).map(({ nodes }) => nodes.map(({ target }) => target))).toEqual([]);
   });
 }

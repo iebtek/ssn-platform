@@ -152,7 +152,7 @@ for (const layar of halaman) {
         }
         if (!terbuka) {
           const audit = await new AxeBuilder({ page }).include('[aria-label="' + layar.judul + '"][role="region"]').withRules(["color-contrast"]).analyze();
-          expect(tanpaPengecualianSnara(audit.violations)).toEqual([]);
+          expect(await tanpaPengecualianSnara(page, audit.violations)).toEqual([]);
         }
       } finally {
         lepasDaftar?.();
