@@ -30,8 +30,7 @@ for (const peran of ["owner", "manager", "hrd"] as const) {
       const tombolMenu = page.getByRole("button", { name: "Buka atau tutup menu", exact: true });
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
       const menu = page.getByRole("navigation", { name: "Menu Crew", exact: true });
-      const absensi = menu.getByRole("button", { name: "Absensi", exact: true });
-      if (await absensi.getAttribute("aria-expanded") === "false") await absensi.click();
+      await expect(menu.getByRole("link", { name: "Riwayat absen", exact: true })).toBeVisible();
       await expect(menu.getByRole("link", { name: "Absen", exact: true })).toHaveCount(0);
       expect((await (await respons).json()).id).toBe("P97-" + kode);
       const laci = page.getByRole("dialog", { name: "Menu workspace" });
@@ -39,8 +38,6 @@ for (const peran of ["owner", "manager", "hrd"] as const) {
       await expect(page.getByRole("region", { name: "Jam kerja hari ini" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Absenkan teman / freelance", exact: true })).toHaveCount(peran === "owner" ? 1 : 0);
       if (await tombolMenu.getAttribute("aria-expanded") === "false") await tombolMenu.click();
-      const pengajuan = menu.getByRole("button", { name: "Pengajuan", exact: true });
-      if (await pengajuan.getAttribute("aria-expanded") === "false") await pengajuan.click();
       await menu.getByRole("link", { name: "Pengajuan saya", exact: true }).click();
       await expect(page.getByRole("table", { name: "Pengajuan saya" })).toBeVisible();
       await expect(page.getByText("Belum ada pengajuan", { exact: true })).toBeVisible();

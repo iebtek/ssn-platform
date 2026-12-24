@@ -37,8 +37,6 @@ test.use({ storageState: async ({}, lanjut) => lanjut(await storagePeran("invent
 test("P8c · grup Produksi memuat Acuan Packing dan satu Log Produksi", async ({ page }, info) => {
   await page.goto(ck);
   const nav = await sidebar(page);
-  const produksi = nav.getByRole("button", { name: "Produksi", exact: true });
-  if ((await produksi.getAttribute("aria-expanded")) !== "true") await produksi.click();
   await expect(nav.getByRole("link", { name: /^(Acuan Produksi|Acuan Packing|Rencana Produksi|Log Produksi)$/ }))
     .toHaveText(["Acuan Produksi", "Acuan Packing", "Rencana Produksi", "Log Produksi"]);
   await expect(nav.getByRole("link", { name: "Daftar Log", exact: true })).toHaveCount(0);
@@ -52,8 +50,6 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await pembeliContohUntukTes(page);
   await page.goto(ck);
   const nav = await sidebar(page);
-  const grup = nav.getByRole("button", { name: "Penjualan", exact: true });
-  if (await grup.getAttribute("aria-expanded") !== "true") await grup.click();
   await nav.getByRole("link", { name: "Penjualan", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Penjualan", exact: true })).toBeVisible();
   await cek(page);

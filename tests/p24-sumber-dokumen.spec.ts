@@ -70,7 +70,6 @@ test("P24 · Manager menguji link, menyimpan kategori, dan melihat hasil sinkron
     const pemicuMenu = page.getByRole("button", { name: "Buka atau tutup menu" });
     if (await pemicuMenu.getAttribute("aria-expanded") === "false") await pemicuMenu.click();
     await expect(sidebar).toBeVisible();
-    if (!await menuDokumen.isVisible()) await sidebar.getByRole("button", { name: "Komunikasi", exact: true }).click();
     await expect(menuDokumen).toHaveAttribute("href", alamatDokumen);
     await expect(sidebar.getByRole("link", { name: "Sumber dokumen", exact: true })).toHaveCount(0);
     if (page.viewportSize()?.width === 360) await page.keyboard.press("Escape");

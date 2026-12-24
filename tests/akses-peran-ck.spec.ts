@@ -118,11 +118,9 @@ for (const peran of peranCK) {
       await page.getByRole("button", { name: "Buka atau tutup menu", exact: true }).click();
       const nav = page.getByRole("navigation", { name: "Menu Central Kitchen" });
       await expect(nav.getByRole("link", { name: "Beranda Central Kitchen" })).toBeVisible();
-      for (const [grup, menus] of Object.entries({
+      for (const menus of Object.values({
         ...kelompokMenu, Produksi: ["Acuan Produksi", "Acuan Packing", "Rencana Produksi", "Log Produksi"],
       })) {
-        const tombol = nav.getByRole("button", { name: grup, exact: true });
-        if (await tombol.getAttribute("aria-expanded") !== "true") await tombol.click();
         for (const menu of menus) await expect(nav.getByRole("link", { name: menu, exact: true })).toBeVisible();
       }
       await expect(nav.getByText("Contoh gaya", { exact: true })).toHaveCount(0);
