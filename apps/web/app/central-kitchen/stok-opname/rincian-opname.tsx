@@ -11,6 +11,8 @@ import { kelompokOpname } from "./kelompok-opname";
 import { fisik, jumlah, type detail, type Isian } from "./transaksi";
 import { TandaJadwal, type StatusJadwal } from "./kartu-opname-hari-ini";
 import "./rincian-opname.css";
+import { TabelGeser, useHP } from "../_bersama/tabel-geser";
+import type { ReactNode } from "react";
 
 type Baris = Awaited<ReturnType<typeof detail>>["baris"][number];
 type Nilai = { row: Isian; sistem: number | null; total: number | null; selisih: number | null; telat?: number; jumlahDokumen?: number; awal?: boolean };
@@ -39,6 +41,9 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   tandaJadwal?: Map<string, StatusJadwal>;
 }) {
   const edit = !!rows;
+  const hp = useHP();
+  const fisikDulu = hp && !cetak;
+  const sebelahSistem = (sistem: ReactNode, fisik: ReactNode) => fisikDulu ? [fisik, sistem] : [sistem, fisik];
   const data: Nilai[] = baris ?? (rows ?? []).map((row) => {
     const sistem = saldo ? saldo.get(row.id) ?? 0 : null;
     const total = hitung(row, barang.get(row.id));
@@ -49,8 +54,9 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
       .some((nama) => (nama ?? "").toLowerCase().includes(cari.trim().toLowerCase())));
   const halaman = usePagingDetail(kelompok);
   const tampil = cetak ? kelompok : halaman.baris;
-  const kolom = edit ? ["Barang", "Stok Sistem", "Stok Fisik", "Selisih", "Catatan", "Aksi"]
-    : ["Barang", "Stok Sistem", "Stok Fisik", "Selisih saat hitung", "Telat Input", "Total", "Catatan"];
+  const urutStok = fisikDulu ? ["Stok Fisik", "Stok Sistem"] : ["Stok Sistem", "Stok Fisik"];
+  const kolom = edit ? ["Barang", ...urutStok, "Selisih", "Catatan", "Aksi"]
+    : ["Barang", ...urutStok, "Selisih saat hitung", "Telat Input", "Total", "Catatan"];
 
   function fisikInput(row: Isian, unit: string, label: string, tampil: string) {
     return edit
@@ -75,17 +81,15 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
     <td role="cell" data-angka className={"opname-telat " + angkaSel}>{qty(nilai.telat ?? null, dasar)}</td>
     <td role="cell" data-angka className={"opname-total " + angkaSel}>{qty(nilai.selisih === null ? null : (nilai.awal ? 0 : nilai.selisih) + (nilai.telat ?? 0), dasar)}</td>
   </>;
-  const ringkasTelat = (nilai: Nilai, dasar: string) => !edit && nilai.selisih !== null &&
-    <span className="block text-xs text-muted-foreground"><span>Telat input · {angka(nilai.jumlahDokumen ?? 0)} dokumen</span>
-      <span className="sm:hidden"> · <span className="opname-telat-hp">{qty(nilai.telat ?? 0, dasar)}</span> · Total <span>{qty((nilai.awal ? 0 : nilai.selisih) + (nilai.telat ?? 0), dasar)}</span></span>
-    </span>;
+  const ringkasTelat = (nilai: Nilai) => !edit && nilai.selisih !== null &&
+    <span className="block text-xs text-muted-foreground">Telat input · {angka(nilai.jumlahDokumen ?? 0)} dokumen</span>;
   const beda = (nilai: Nilai, dasar: string) => nilai.awal ? "Awal · " + qty(nilai.selisih, dasar)
     : nilai.selisih === null && nilai.total === null ? "belum dihitung" : qty(nilai.selisih, dasar);
   const peringatan = (id: string) => galat?.[id] && <p className="mt-1 border-l-2 border-destructive pl-2 text-xs whitespace-normal wrap-anywhere">{galat[id]}</p>;
   const indentasi = <CornerDownRight aria-hidden className="inline size-3.5 shrink-0 text-muted-foreground" />;
 
-  const tabel = <div className="opname-tabel">
-    <table role="table" aria-label={edit ? "Rincian Barang" : kolom.join(", ")}>
+  const tabel = <div className="opname-tabel" data-slot={cetak ? undefined : "table-container"}>
+    <table role="table" tabIndex={edit || cetak ? undefined : 0} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" aria-label={edit ? "Rincian Barang" : kolom.join(", ")}>
       <thead><tr role="row">{kolom.map((judul, i) => <th key={judul} scope="col" data-angka={i > 0 && i < kolom.length - (edit ? 2 : 1) || undefined} className={i > 0 && i < kolom.length - (edit ? 2 : 1) ? angkaSel : undefined}>{judul}</th>)}</tr></thead>
       {!tampil.length && <tbody role="rowgroup"><tr role="row"><td role="cell" colSpan={kolom.length} className="text-center">Data kosong.</td></tr></tbody>}
       {tampil.map(({ id, barang: b, anggota }) => {
@@ -107,11 +111,11 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
           };
           const sistemSetara = setara("sistem"), fisikSetara = setara("total");
           return <tbody role="rowgroup" key={id} data-opname-barang={nama} className="opname-kelompok">
-            <tr role="row" className="opname-kepala opname-produk">
-              <td role="cell" colSpan={kolom.length - (edit ? 1 : 0)}>
+            <tr role="row" className="opname-kepala opname-produk bg-muted">
+              <td role="cell" colSpan={kolom.length - (edit ? 1 : 0)}><div data-geser-lebar>
                 <strong>{nama}</strong>{tanda}
                 <span className="opname-keterangan">Produk · Belum dikemas + {varian} varian kemasan · setara {sistemSetara == null ? "—" : angka(sistemSetara)} → {qty(fisikSetara, b.dasar)}</span>
-              </td>
+              </div></td>
               {edit && <td role="cell" className="opname-aksi">{aksi(id, nama)}</td>}
             </tr>
             {anggota.map((item) => {
@@ -119,23 +123,15 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
               const unit = barang.get(row.id)?.dasar ?? Object.keys(row.rincian)[0] ?? "";
               const label = namaAnak(barang.get(row.id), row.id === id);
               return <tr role="row" key={row.id} className="opname-anak">
-                <th scope="row">{indentasi} {label}<span className="opname-sistem-hp">sistem {qty(sistem, unit)}</span>{ringkasTelat(item, unit)}{peringatan(row.id)}</th>
-                <td role="cell" data-angka className={"opname-sistem " + angkaSel}>{qty(sistem, unit)}</td>
-                <td role="cell" data-angka className={angkaSel}>{fisikInput(row, unit, "Stok fisik " + label + " · " + nama, total === null ? "—" : angka(total))}</td>
+                <th scope="row">{indentasi} {label}{ringkasTelat(item)}{peringatan(row.id)}</th>
+                {sebelahSistem(<td key="sistem" role="cell" data-angka className={"opname-sistem " + angkaSel}>{qty(sistem, unit)}</td>,
+                  <td key="fisik" role="cell" data-angka className={angkaSel}>{fisikInput(row, unit, "Stok fisik " + label + " · " + nama, total === null ? "—" : angka(total))}</td>)}
                 <td role="cell" data-angka className={angkaSel + " " + selisihKelas(item.selisih)}>{beda(item, unit)}</td>
                 {telat(item, unit)}
                 <td role="cell" className="opname-catatan">{catatan(row, label + " · " + nama)}</td>
                 {edit && <td role="cell" className="opname-aksi" />}
               </tr>;
             })}
-            {!cetak && <tr role="row" className="opname-catatan-hp"><td role="cell" colSpan={kolom.length}>
-              <details><summary>Catatan per varian</summary>
-                {anggota.map(({ row }) => {
-                  const label = namaAnak(barang.get(row.id), row.id === id);
-                  return <label key={row.id} className="mt-2 block">{label}{catatan(row, label + " · " + nama)}</label>;
-                })}
-              </details>
-            </td></tr>}
           </tbody>;
         }
         const item = anggota[0], { row, sistem, total } = item;
@@ -146,10 +142,10 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
         const jumlahDasar = (n: number | null) => qty(n === null ? null : kg ? n / 1000 : n, kg ? "kg" : dasar);
         const campur = Object.entries(row.rincian).some(([u, v]) => u !== dasar && v.trim());
         return <tbody role="rowgroup" key={id} data-opname-barang={nama} className="opname-kelompok">
-          <tr role="row" className="opname-kepala opname-bahan">
-            <td role="cell"><strong>{nama}</strong>{tanda}{b && <span className="opname-keterangan">{b.jenis === "bahan" ? "Bahan" : "Sub Produk"} · {unit.length} satuan{unit.length > 1 && " · hitung campur satuan"}</span>}{ringkasTelat(item, dasar)}{peringatan(id)}</td>
-            <td role="cell" data-angka className={"opname-sistem " + angkaSel}>{jumlahDasar(sistem)}</td>
-            <td role="cell" data-angka className={"opname-fisik " + angkaSel}>{(campur ? "= " : "") + jumlahDasar(total)}</td>
+          <tr role="row" className="opname-kepala opname-bahan bg-muted">
+            <td role="cell"><strong>{nama}</strong>{tanda}{b && <span className="opname-keterangan">{b.jenis === "bahan" ? "Bahan" : "Sub Produk"} · {unit.length} satuan{unit.length > 1 && " · hitung campur satuan"}</span>}{ringkasTelat(item)}{peringatan(id)}</td>
+            {sebelahSistem(<td key="sistem" role="cell" data-angka className={"opname-sistem " + angkaSel}>{jumlahDasar(sistem)}</td>,
+              <td key="fisik" role="cell" data-angka className={"opname-fisik " + angkaSel}>{(campur ? "= " : "") + jumlahDasar(total)}</td>)}
             <td role="cell" data-angka className={"opname-selisih " + angkaSel + " " + selisihKelas(item.selisih)}>{item.awal && "Awal · "}{jumlahDasar(item.selisih)}</td>
             {telat(item, dasar)}
             <td role="cell" className="opname-catatan">{catatan(row, nama)}</td>
@@ -160,23 +156,15 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
             try { const n = jumlah(row.rincian[u] ?? ""); if (n !== null && faktor) nilai = n * faktor; } catch { /* Isian belum valid. */ }
             return <tr role="row" key={u} className="opname-anak">
               <th scope="row">{indentasi} {u}{faktor > 1 && <span className="opname-konversi"> (isi {jumlahDasar(faktor)})</span>}</th>
-              <td role="cell" data-angka className={"opname-sistem " + angkaSel}>—</td>
-              <td role="cell" data-angka className={angkaSel}>{fisikInput(row, u, edit ? u : u + " · " + nama, row.rincian[u] || "—")}</td>
+              {sebelahSistem(<td key="sistem" role="cell" data-angka className={"opname-sistem " + angkaSel}>—</td>,
+                <td key="fisik" role="cell" data-angka className={angkaSel}>{fisikInput(row, u, edit ? u : u + " · " + nama, row.rincian[u] || "—")}</td>)}
               <td role="cell" data-angka className={angkaSel}>{u !== dasar || unit.length > 1 ? jumlahDasar(nilai) : "—"}</td>
               <td role="cell" colSpan={kolom.length - 4} className="opname-kosong" />
             </tr>;
           })}
-          {!cetak && <tr role="row" className="opname-ringkas-hp"><td role="cell" colSpan={kolom.length}>
-            <div className="grid grid-cols-3 gap-2">
-              <span>Sistem <strong>{jumlahDasar(sistem)}</strong></span>
-              <span>Fisik <strong>{jumlahDasar(total)}</strong></span>
-              <span className="text-right">Selisih <strong className={selisihKelas(item.selisih)}>{item.awal && "Awal · "}{jumlahDasar(item.selisih)}</strong></span>
-            </div>
-            <label className="mt-2 block">Catatan{catatan(row, nama)}</label>
-          </td></tr>}
         </tbody>;
       })}
     </table>
   </div>;
-  return <>{tabel}{!cetak && halaman.paging}</>;
+  return <>{cetak ? tabel : <TabelGeser hapus={edit}>{tabel}</TabelGeser>}{!cetak && halaman.paging}</>;
 }

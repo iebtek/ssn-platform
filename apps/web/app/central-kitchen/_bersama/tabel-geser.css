@@ -1,0 +1,106 @@
+@media screen and (width < 40rem) {
+  [data-tabel-geser] [data-slot="table-container"] {
+    container-type: inline-size;
+    overflow-x: auto;
+  }
+  [data-tabel-geser="isian"] [data-slot="table-container"] {
+    scroll-padding-left: 7.25rem;
+  }
+  [data-tabel-geser="pemilih"] [data-slot="table-container"] {
+    scroll-padding-left: 12.5rem;
+  }
+  [data-tabel-geser][data-hapus] [data-slot="table-container"] {
+    scroll-padding-right: 3.5rem;
+  }
+  [data-tabel-geser] tr > :first-child:not([colspan]),
+  [data-tabel-geser="pemilih"] tr > :nth-child(2):not([colspan]),
+  [data-tabel-geser][data-hapus] tr > :last-child:not([colspan], :first-child, .opname-kosong) {
+    position: sticky;
+    z-index: 2;
+    background-color: var(--latar-beku, var(--background));
+  }
+  [data-tabel-geser] thead tr > :is(:first-child, :last-child),
+  [data-tabel-geser] thead tr > :nth-child(2),
+  [data-tabel-geser] tr.bg-muted > * {
+    background-color: var(--muted) !important;
+  }
+  [data-tabel-geser] tbody tr:hover {
+    --latar-beku: color-mix(in srgb, var(--muted) 50%, var(--background));
+  }
+  [data-tabel-geser] tbody tr.bg-destructive\/10 {
+    --latar-beku: color-mix(in srgb, var(--destructive) 10%, var(--background));
+  }
+  [data-tabel-geser] tbody tr.bg-destructive\/10 > * {
+    background-color: color-mix(in srgb, var(--destructive) 10%, var(--background));
+  }
+
+  [data-tabel-geser="isian"] tr > :first-child:not([colspan]) {
+    left: 0;
+    width: 7.25rem;
+    min-width: 7.25rem;
+    max-width: 7.25rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-tabel-geser="isian"] tbody tr > :first-child:not([colspan]) > :not(.sr-only, svg) {
+    width: 100%;
+    min-width: 0;
+    max-width: 5.875rem;
+  }
+  [data-tabel-geser="isian"][data-bergeser] tr > :first-child:not([colspan]) {
+    box-shadow: 6px 0 6px -6px color-mix(in srgb, var(--foreground) 30%, transparent);
+  }
+  [data-tabel-geser="isian"] tbody tr > :nth-child(2):not([colspan]):has(input) > :not(.sr-only) {
+    width: 6rem;
+    min-width: 0;
+    max-width: 6rem;
+    margin-inline: auto 0;
+  }
+  [data-tabel-geser="isian"] tbody tr > :nth-child(2):not([colspan]):has(input) :is(p, output) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  [data-tabel-geser][data-hapus] tr > :last-child:not([colspan], :first-child, .opname-kosong) {
+    right: 0;
+    width: 3.5rem;
+    min-width: 3.5rem;
+    text-align: right;
+    box-shadow: -6px 0 6px -6px color-mix(in srgb, var(--foreground) 30%, transparent);
+  }
+
+  [data-tabel-geser="pemilih"] tr > :first-child:not([colspan]) {
+    left: 0;
+    width: 3.5rem;
+    min-width: 3.5rem;
+    max-width: 3.5rem;
+  }
+  [data-tabel-geser="pemilih"] tr > :nth-child(2):nth-child(2):not([colspan]) {
+    left: 3.5rem;
+    width: 9rem;
+    min-width: 9rem;
+    max-width: 9rem;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  [data-tabel-geser] tbody tr > [colspan]:only-child > *,
+  [data-tabel-geser] [data-geser-lebar] {
+    position: sticky;
+    left: 1rem;
+    max-width: calc(100cqw - 2rem);
+    white-space: normal;
+  }
+  [data-tabel-geser] tbody tr > [colspan]:only-child > span:not(.sr-only) {
+    display: block;
+  }
+  [data-tabel-geser][data-hapus] tbody tr > [colspan]:not(:only-child) > [data-geser-lebar] {
+    max-width: calc(100cqw - 5rem);
+  }
+
+  [data-tabel-geser] td :is(input:not([type="checkbox"], [type="radio"], [type="file"]), button:not([role="switch"])) {
+    min-height: 2.75rem;
+  }
+  [data-tabel-geser] td button[aria-label^="Hapus"] {
+    min-width: 2.75rem;
+  }
+}
