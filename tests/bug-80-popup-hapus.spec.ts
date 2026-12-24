@@ -484,7 +484,8 @@ test.describe("simulasi BUG-80", () => {
       await expect(popup(page)).toHaveAccessibleName("Bahan baku tidak bisa dihapus");
       await expect(popup(page).getByText("Stok −1.003 ml")).toBeVisible();
       const ukuran = await popup(page).evaluate((el) => {
-        const [kepala, isi, kaki, silang] = Array.from(el.children);
+        const [kepala, isi, kaki] = Array.from(el.children);
+        const silang = el.querySelector("[data-tutup-popup]")!;
         return { lebar: el.getBoundingClientRect().width, radius: getComputedStyle(el).borderRadius,
           garis: getComputedStyle(kepala).borderBottomWidth, isiBergulir: isi.scrollHeight > isi.clientHeight,
           kaki: kaki.getBoundingClientRect().bottom, judulKanan: kepala.firstElementChild!.getBoundingClientRect().right,

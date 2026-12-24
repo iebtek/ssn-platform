@@ -194,7 +194,7 @@ for (const tema of ["terang", "gelap"]) {
       await contoh.getByRole("cell").first().hover();
       await expect.poll(async () => new Set(await warna()).size).toBe(1);
     }
-    async function tahap(aktif: number, sejajar = lebar === 1280) {
+    async function tahap(aktif: number, sejajar = lebar === 1280, tanpaPacking = false) {
       const daftar = page.getByRole("list", { name: "Tahap Log Produksi" });
       const langkah = daftar.getByRole("listitem");
       await expect(langkah).toHaveCount(3);
@@ -207,16 +207,22 @@ for (const tema of ["terang", "gelap"]) {
         expect(penanda.y).toBeGreaterThanOrEqual(identitas.y + identitas.height);
         expect(penanda.x).toBe(identitas.x);
       }
-      for (const [i, nama] of ["Dimasak", "Dipacking", "Selesai"].entries()) {
-        const lencana = langkah.nth(i).getByText(nama, { exact: true });
-        const ikon = lencana.locator("svg");
-        await expect(ikon).toBeVisible();
-        await expect(ikon).toHaveCSS("width", "16px");
-        await expect(ikon).toHaveCSS("height", "16px");
-        await expect(lencana).toHaveCSS("font-size", "14px");
-        await expect(ikon).toHaveCSS("opacity", i > aktif ? "0.4" : "1");
+      await expect(daftar).toHaveCSS("font-size", "13px");
+      for (const [i, nama] of ["Dimasak", tanpaPacking ? "Tanpa packing" : "Dipacking", "Selesai"].entries()) {
+        const keadaan = tanpaPacking && i === 1 ? "dilewati" : aktif === 2 || i < aktif ? "selesai" : i === aktif ? "sekarang" : "belum";
+        const suara = { dilewati: "Dipacking dilewati", selesai: "selesai", sekarang: "posisi sekarang", belum: "belum" }[keadaan];
+        const butir = langkah.nth(i);
+        const titik = butir.locator("[data-titik]");
+        await expect(butir).toHaveText((keadaan === "sekarang" || keadaan === "belum" ? String(i + 1) : "") + nama + ", " + suara);
+        await expect(butir).toHaveAttribute("data-keadaan", keadaan);
+        await expect(titik).toHaveCSS("width", "20px");
+        await expect(titik.locator("svg.lucide-check")).toHaveCount(keadaan === "selesai" ? 1 : 0);
+        await expect(titik.locator("svg.lucide-minus")).toHaveCount(keadaan === "dilewati" ? 1 : 0);
       }
+      await expect(daftar.locator("[aria-current]")).toHaveCount(1);
       await expect(langkah.nth(aktif)).toHaveAttribute("aria-current", "step");
+      const tengah = await langkah.evaluateAll((butir) => butir.map((li) => Math.round(li.getBoundingClientRect().y)));
+      expect(new Set(tengah).size).toBe(1);
     }
     const input = (nama: string) => page.getByRole("textbox", { name: nama, exact: true });
     async function kirim(nama: string) {
@@ -438,6 +444,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByText(/curah/i)).toHaveCount(0);
     await expect(aksi("Simpan packing")).toHaveCount(0);
     await expect(aksi("Selesaikan Log")).toBeVisible();
+    await tahap(0, lebar === 1280, true);
     await bilahMenempel();
     await kotakRingkasan("Stok Sub Produk");
     await tangkap("log-sub-produk");
@@ -543,7 +550,7 @@ for (const tema of ["terang", "gelap"]) {
     }
 
     await expect(aksi("Atur Kemasan").locator("svg.lucide-plus")).toBeVisible();
-    await tahap(1);
+    await tahap(0);
     await kotakRingkasan("Hasil masak dari Log ini");
     await tangkap("log-packing-1");
     await axe();
@@ -674,6 +681,7 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Selesaikan").click();
     await expect(page.getByText(/curah/i)).toHaveCount(0);
     await expect(aksi("Ubah hasil masak")).toHaveCount(0);
+    await tahap(2, lebar === 1280, true);
     await tangkap("log-sub-produk-selesai");
     await menuProduksi(page, "Rencana Produksi");
     await cariRencana.fill(uji.kode);
