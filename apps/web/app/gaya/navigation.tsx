@@ -43,7 +43,7 @@ import {
   DropdownMenuTrigger,
 } from "@ssn/ui/components/dropdown-menu";
 import { SidebarMenu, SidebarMenuButton, SidebarMenuItem, useSidebar } from "@ssn/ui/components/sidebar";
-import { alamatLama, menuPath, namaMenuGrup, type MenuGroup, type Workspace } from "./workspaces";
+import { alamatLama, centralKitchen, menuPath, namaMenuGrup, type MenuGroup, type Workspace } from "./workspaces";
 
 const icons = {
   Komunikasi: Megaphone,
@@ -97,15 +97,31 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
   }, []);
   const compact = state === "collapsed" && !isMobile;
   const Icon = workspaceIcons[space.slug as keyof typeof workspaceIcons];
+  const snara = space.slug === centralKitchen.slug;
   return (
     <>
       <Link
         href={menuPath(space, space.home)}
-        aria-label={"Logo Seblak Ngambek · " + space.home}
+        aria-label={"Logo " + (snara ? "Snara Food" : "Seblak Ngambek") + " · " + space.home}
         onClick={() => setOpenMobile(false)}
         className="flex w-fit max-w-full items-center rounded-md focus-visible:outline-2"
       >
-        {compact ? (
+        {snara ? (
+          compact ? (
+            <Image src="/brand/logo-snara-food-simbol.png" alt="Snara Food" width={32} height={32} unoptimized />
+          ) : (
+            <span className="flex h-16 items-center">
+              <Image
+                src="/brand/logo-snara-food-panjang.png"
+                alt="Snara Food"
+                width={620}
+                height={208}
+                unoptimized
+                className="h-[42px] w-[125px]"
+              />
+            </span>
+          )
+        ) : compact ? (
           <Image
             src="/brand/maskot.png"
             alt="Kepala maskot Seblak Ngambek"
