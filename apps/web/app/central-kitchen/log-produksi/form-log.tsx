@@ -30,6 +30,7 @@ import { GarisMemuat } from "../_bersama/muat";
 import { InfoTelatInput, useInfoTelatInput } from "../_bersama/info-telat-input";
 import Link from "next/link";
 import { LencanaLog } from "./lencana";
+import { StatusDokumen, type TahapDokumen } from "../_bersama/status-dokumen";
 import { CetakLog, type BagianLog } from "./cetak-log";
 import { PilihFotoQC, PratinjauFotoQC } from "./foto-qc";
 import style from "./form.module.css";
@@ -135,7 +136,13 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
   useEffect(() => {
     if (packingLangsung) kepalaPacking.current?.scrollIntoView({ block: "start" });
   }, [packingLangsung]);
-  const tahapAktif = baca ? 2 : pending || semuaPacking.length > 0 ? 1 : 0;
+  const tahapAktif = log?.selesai ? 2 : (!baca && pending) || semuaPacking.length > 0 ? 1 : 0;
+  const tanpaPacking = subProduk || (!!log?.selesai && semuaPacking.length === 0);
+  const tahap = (["Dimasak", "Dipacking", "Selesai"] as const).map((nama, i): TahapDokumen => ({
+    ...(i === 1 && tanpaPacking ? { nama: "Tanpa packing", keadaan: "dilewati", suara: "Dipacking dilewati" }
+      : { nama, keadaan: log?.selesai || i < tahapAktif ? "selesai" : i === tahapAktif ? "sekarang" : "belum" }),
+    kini: i === tahapAktif,
+  }));
   const dataPending: Packing | undefined = pending && {
     tanggal: pending.tanggal, pic: pending.pic.trim(), dibuang: n(pending.dibuang), catatan: pending.catatan.trim(), fotoQC: pending.fotoQC,
     baris: pending.baris.map((r) => ({ id: r.id, jumlah: n(r.layak) + n(r.gagal), gagal: n(r.gagal) }))
@@ -421,14 +428,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
           <KepalaDetail judul="Log Produksi" identitas={(log?.nomor ?? nomorOtomatis) + (p ? " · " + p.nama : "")} />
           <LencanaLog status={status} />
         </div>
-        <ol aria-label="Tahap Log Produksi" className="flex flex-wrap items-center gap-x-1.5 gap-y-1">
-          {(["Dimasak", "Dipacking", "Selesai"] as const).map((tahap, i) => (
-            <li key={tahap} aria-current={i === tahapAktif ? "step" : undefined} className="flex items-center gap-1.5">
-              {i > 0 && <span aria-hidden="true" className="text-xs text-muted-foreground">›</span>}
-              <LencanaLog status={tahap} pudar={i > tahapAktif || (subProduk && i === 1)} ukuran="tahap" />
-            </li>
-          ))}
-        </ol>
+        <StatusDokumen label="Tahap Log Produksi" tahap={tahap} />
       </div>
       <UmpanProduksi pesan={pesan} galat={galat}
         peringatan={peringatanSimpan || (log?.alasanVoid ? "Alasan Void: " + log.alasanVoid
