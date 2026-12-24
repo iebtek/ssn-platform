@@ -83,10 +83,10 @@ test.describe("P86 Beranda dan Jadwal", () => {
     const tabel = page.getByRole("table", { name: "Absensi hari ini per Outlet" });
     await expect(tabel.locator("tbody tr")).toHaveCount(6);
     for (const [i, label] of ["Lengkap", "Belum ada jadwal", "Semua libur", "Belum waktunya", "Menunggu", "Perlu dicek"].entries()) {
-      await expect(tabel.locator("tbody tr").nth(i).getByRole("cell").nth(1)).toHaveText(label);
+      await expect(tabel.locator("tbody tr").nth(i).getByRole("cell").nth(-2)).toHaveText(label);
     }
     await expect(tabel.locator("tbody tr").last()).toContainText("Semua libur");
-    await expect(tabel.locator("tbody tr").last().getByRole("cell").nth(2)).toHaveText("0");
+    await expect(tabel.locator("tbody tr").last().getByRole("cell").nth(1)).toHaveText("0");
     await expect(page.getByRole("link", { name: "Lihat riwayat versi" })).toHaveAttribute("href", jadwal + "?outlet=01&riwayat=1");
     await expect(page.getByRole("link", { name: "Banding", exact: true })).toHaveAttribute("href", /status=menunggu&jenis=banding/);
     await expect(page.getByRole("link", { name: /^Verifikasi .*11/ })).toBeVisible();
@@ -197,8 +197,8 @@ test.describe("P86 Beranda dan Jadwal", () => {
     const terjadwal = tabel.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell");
     for (const [i, hari] of ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"].entries()) {
       const baris = rincian.getByRole("row", { name: new RegExp("^" + hari + " ") });
-      await expect(terjadwal.nth(i + 1)).toHaveText(await baris.getByRole("cell").nth(4).innerText());
-      await expect(kebutuhan.nth(i + 1)).toHaveText(await baris.getByRole("cell").nth(3).innerText());
+      await expect(terjadwal.nth(i + 1)).toHaveText(await baris.getByRole("cell").nth(3).innerText());
+      await expect(kebutuhan.nth(i + 1)).toHaveText(await baris.getByRole("cell").nth(2).innerText());
     }
     await expect(rincian.getByRole("row", { name: /^Jum / })).toContainText("Omzet belum tersedia");
     await expect(rincian.getByRole("row", { name: /^Min / })).toContainText("Hanya simulasi");

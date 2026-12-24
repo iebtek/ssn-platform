@@ -81,6 +81,8 @@ Acuan brief di `docs/modul/ui/referensi-kolom-status/` (mockup Purchase Order Ou
 ## Penyesuaian tes lama
 Cek "Status = kolom ke-2" diganti pembantu bersama `tests/status-kanan.ts`. Nomor sel dan isi CSV disesuaikan dengan urutan baru.
 
+CI pertama (51621388099) menemukan lima tes lama lain yang masih menunjuk nomor kolom lama: `p10c`, `p10f`, `p49`, `p50`, `p86`. Nomornya disesuaikan, isi yang diperiksa tetap. Di PO dan Faktur, `p10f` sekarang mengukur jarak Total ke Status atau Pembayaran, bukan ke Aksi. Tes P140 juga menunggu baris data sebelum membaca judul, karena kolom Total baru muncul sesudah data dimuat.
+
 ## Sisa untuk PM
 - `apps/web/app/central-kitchen/_bersama/dokumen.tsx:66` (`DaftarDokumen`) masih menaruh Status di kolom ke-3. Hanya dipakai halaman `contoh-komponen`, di luar daftar brief.
 - Bila ada yang membaca CSV Rekap gaji menurut posisi kolom, beri tahu bahwa Status sekarang di kanan.

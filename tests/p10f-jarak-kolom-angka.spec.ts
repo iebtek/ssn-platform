@@ -96,7 +96,7 @@ test("P10f · jeda setelah angka di Detail Stok dan daftar pembelian", async ({ 
   const harga = page.getByRole("table", { name: /Modal sesudah/ });
   await expect(gerakan.getByRole("link", { name: "Buka " + faktur.nomor })).toBeVisible();
   await cekBatasAngka(gerakan, "Stok Setelah", "Dokumen");
-  await cekBatasAngka(harga, "Modal sesudah", "Status");
+  await cekBatasAngka(harga, "Modal sesudah", "Dokumen");
   if (page.viewportSize()!.width === 360) {
     await tangkap(page, gerakan, "pergerakan-stok");
     await tangkap(page, harga, "riwayat-harga-beli");
@@ -104,16 +104,16 @@ test("P10f · jeda setelah angka di Detail Stok dan daftar pembelian", async ({ 
     await tangkap(page, gerakan, "detail-stok");
   }
 
-  for (const [jalur, nama, nomor] of [
-    ["purchase-order", "Purchase Order", po.nomor],
-    ["faktur-pembelian", "Faktur Pembelian", faktur.nomor],
+  for (const [jalur, nama, nomor, sesudahTotal] of [
+    ["purchase-order", "Purchase Order", po.nomor, "Status"],
+    ["faktur-pembelian", "Faktur Pembelian", faktur.nomor, "Pembayaran"],
   ]) {
     await page.goto("/central-kitchen/" + jalur + "/");
     await page.getByRole("textbox", { name: "Cari dokumen" }).fill(nomor);
     const tabel = page.getByRole("table", { name: nama, exact: true });
     await expect(tabel.locator("tbody tr")).toHaveCount(1);
     await expect(tabel.getByRole("cell", { name: nomor, exact: true })).toBeVisible();
-    await cekBatasAngka(tabel, "Total", "Aksi");
+    await cekBatasAngka(tabel, "Total", sesudahTotal);
     await tangkap(page, tabel, jalur);
   }
 });

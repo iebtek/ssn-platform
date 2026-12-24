@@ -297,7 +297,7 @@ test.describe("HRD · Pengaturan jadwal", () => {
     await bukaTab(page, "Butuh per hari");
     await expect(tabel(page).getByText("Belum ada data omzet", { exact: true })).toHaveCount(1);
     await expect(tabel(page).getByText("Central Kitchen")).toHaveCount(0);
-    await expect(tabel(page).getByRole("row").filter({ hasText: "Outlet Uji A" }).getByRole("cell").nth(2)).toHaveText("4");
+    await expect(tabel(page).getByRole("row").filter({ hasText: "Outlet Uji A" }).getByRole("cell").nth(1)).toHaveText("4");
     await gambar(page, info, "butuh-per-hari");
     if (page.viewportSize()?.width === 360) {
       const wadah = tabel(page).locator("..");

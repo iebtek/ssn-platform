@@ -16,8 +16,9 @@ const view = (page: Page, nama: string, hasil: unknown) =>
 const tabelBernama = (page: Page, nama: string) => page.getByRole("table", { name: nama, exact: true });
 
 async function periksaDaftar(tabel: Locator, isi: Isi | Isi[], judul: string[] = ["Status"]) {
-  await periksaStatusKanan(tabel, judul);
   const harapan = Array.isArray(isi) ? isi : [isi];
+  await expect(tabel.locator("tbody tr").filter({ hasText: harapan[0] }).first()).toBeVisible();
+  await periksaStatusKanan(tabel, judul);
   const kepala = (await tabel.getByRole("columnheader").allTextContents()).map((teks) => teks.trim());
   const awal = kepala.length - (kepala.at(-1) === "Aksi" ? 1 : 0) - judul.length;
   const sel = tabel.locator(`tbody tr:has(> :nth-child(${kepala.length}))`).first().locator(":scope > *:visible");
