@@ -7,10 +7,10 @@ const referensi = "docs/modul/ui/referensi-logo-snara";
 
 type Lokasi = "00" | "03" | "kosong" | "gagal";
 
-async function siapkanCrew(page: Page, lokasi: Lokasi, tahan?: Promise<void>) {
+async function siapkanCrew(page: Page, lokasi: Lokasi, tahan?: Promise<void>, tim = true) {
   const panggilan = { jumlah: 0 };
   for (const [nama, json] of Object.entries({
-    peran_saya: "crew", hrd_team_outlet: true, hrd_boleh_ajukan_kompensasi: false, hrd_pengumuman: [],
+    peran_saya: "crew", hrd_team_outlet: tim, hrd_boleh_ajukan_kompensasi: false, hrd_pengumuman: [],
   })) await page.route("**/rpc/" + nama, (rute) => rute.fulfill({ json }));
   await page.route("**/rpc/hrd_data_diri", async (rute) => {
     panggilan.jumlah += 1;
@@ -140,6 +140,24 @@ test.describe("P135 · Logo menu samping", () => {
       expect((await pemilih.boundingBox())!.y).toBe(sebelum);
     });
   }
+
+  for (const [lokasi, snara] of [["00", true], ["03", false]] as const) {
+    test("kerangka Crew di alamat Central Kitchen · lokasi " + lokasi, async ({ page }) => {
+      await pakaiTema(page, "light");
+      await siapkanCrew(page, lokasi);
+      await page.goto("/central-kitchen/");
+      await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu" })).toBeVisible();
+      await periksaLogo(page, snara, "crew-alamat-ck-" + lokasi);
+    });
+  }
+
+  test("akun di luar team outlet tidak meminta lokasi", async ({ page }) => {
+    await pakaiTema(page, "light");
+    const panggilan = await siapkanCrew(page, "00", undefined, false);
+    await page.goto("/outlet/");
+    await periksaLogo(page, false, "bukan-team-outlet");
+    expect(panggilan.jumlah).toBe(0);
+  });
 
   test("lokasi tidak diminta ulang saat pindah halaman", async ({ page }) => {
     await pakaiTema(page, "light");
