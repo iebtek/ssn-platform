@@ -29,11 +29,13 @@ export type IsianAmbil = JadwalAmbil & { tujuan: string; alamat: string | null; 
 export type BarangAmbil = { nama: string; jumlah: number; satuan: string };
 export type PercobaanAmbil = {
   id: number | null; tanggal: string; waktu: string; hasil: string; status: string;
-  peran_penolak: "owner" | "purchasing" | null; ditolak: boolean; penutup?: string | null;
+  peran_penolak: "owner" | "manager" | "purchasing" | null; ditolak: boolean; penutup?: string | null;
 };
 type DokumenAmbil = Omit<IsianAmbil,"tanggal"> & {
   percobaan?: PercobaanAmbil[];
   tanggal: string | null; tertunda_dari?: string | null; boleh_jadwal_ulang?: boolean;
+  boleh_konfirmasi?: boolean; dilaporkan_oleh?: string | null; tanpa_bukti_serah?: boolean;
+  diserahkan_pada?: string | null; versi_alur?: number;
   id: string; faktur_id: string | null; po_id: string | null; nomor: string; supplier: string | null; barang: BarangAmbil[];
   status: string; perlu_dicek: boolean; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string | null;
   foto: string | null; lintang: number | null; bujur: number | null;
@@ -133,15 +135,16 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses, memuatRingkas }: 
   if (!bacaSaja && !hasil.data.boleh_atur) return null;
   const laporan = hasil.data.pengambilan;
   const bolehKonfirmasi = hasil.data.boleh_putus && bacaSaja && !!laporan?.id;
+  const bisaPutusLaporan = bolehKonfirmasi && laporan?.boleh_konfirmasi !== false;
   return <>
     <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk} faktur={pengambilan.faktur}
-      konfirmasi={bolehKonfirmasi && laporan ? () => setKonfirmasi(laporan.id) : undefined}
+      konfirmasi={bisaPutusLaporan && laporan ? () => setKonfirmasi(laporan.id) : undefined}
       aturUlang={bolehKonfirmasi && laporan?.boleh_jadwal_ulang &&
         <JadwalkanUlang key={laporan.id} opsi={hasil.data} laporan={laporan} selesai={() => {
           hasil.muat();
           sukses("Tanggal pengambilan diperbarui.");
         }} />} />
-    {bolehKonfirmasi && bacaSaja && laporan?.status === "Menunggu konfirmasi" && konfirmasiId === laporan.id &&
+    {bisaPutusLaporan && bacaSaja && laporan?.status === "Menunggu konfirmasi" && konfirmasiId === laporan.id &&
       <KonfirmasiPengambilan data={laporan} tutup={() => setKonfirmasi(undefined)} selesai={() => {
         setKonfirmasi(undefined);
         hasil.muat();
@@ -162,9 +165,9 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
 }) {
   const id = useId();
   const akses = useAkses();
-  const bisaPantau = akses.status === "aktif" && ["owner","manager"].includes(akses.peran);
+  const bisaPantau = akses.status === "aktif" && ["owner","manager","purchasing"].includes(akses.peran);
   const idTugas = opsi.pengambilan?.id;
-  const tautanTugas = bisaPantau && idTugas ? "/head-office/checkpoint/?tab=pantau&ambil=" + idTugas :
+  const tautanTugas = bisaPantau && idTugas ? "/head-office/pengantaran-barang/?id=" + encodeURIComponent(idTugas) :
     faktur && opsi.pengambilan?.po_id ? "/central-kitchen/purchase-order/?id=" + opsi.pengambilan.po_id : undefined;
   if (bacaSaja && !nilai) return null;
   const tujuan = opsi.tujuan.map((v) => ({ value:v.id,label:v.id === "00" ? v.nama : v.id + "-" + v.nama }));
@@ -212,8 +215,11 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
     </>)}
     {bacaSaja && opsi.pengambilan?.id && <div className="flex flex-wrap items-center gap-2 border-t pt-3">
       <Status nilai={opsi.pengambilan.tertunda_dari ? "Tertunda dari " + formatTanggal(opsi.pengambilan.tertunda_dari) : opsi.pengambilan.status}
-        varian={opsi.pengambilan.status === "Terambil" ? "Selesai" : opsi.pengambilan.status === "Dibatalkan" ? "Void" :
+        varian={opsi.pengambilan.status === "Terambil" || opsi.pengambilan.status === "Diserahkan" ? "Selesai" :
+          opsi.pengambilan.status === "Dalam perjalanan" ? "Diproses" :
+          opsi.pengambilan.status === "Dibatalkan" ? "Void" :
           opsi.pengambilan.status === "Terlewat" ? "Gagal" : "Menunggu"} />
+      {opsi.pengambilan.tanpa_bukti_serah && <Status nilai="Tanpa bukti serah" varian="Perlu dicek" />}
       {opsi.pengambilan.perlu_dicek && <Status nilai="Perlu dicek" />}
       {tautanTugas && <Link className="text-sm text-action-primary hover:underline" href={tautanTugas}>Lihat tugas</Link>}
     </div>}
@@ -228,8 +234,11 @@ export function RiwayatPercobaanAmbil({ percobaan }: { percobaan?: PercobaanAmbi
   if (!percobaan?.length) return null;
   const baris = percobaan.map((laporan) => {
     const penolak = laporan.peran_penolak === "owner" ? "Owner" :
-      laporan.peran_penolak === "purchasing" ? "Purchasing pembuat PO" : "";
-    const status = laporan.ditolak ? "Ditolak" : laporan.status === "Terambil" ? "Selesai" :
+      laporan.peran_penolak === "manager" ? "Manager" :
+      laporan.peran_penolak === "purchasing" ? "Purchasing" : "";
+    const status = laporan.ditolak ? "Ditolak" :
+      laporan.status === "Terambil" || laporan.status === "Diserahkan" ? "Selesai" :
+      laporan.status === "Dalam perjalanan" ? "Diproses" :
       laporan.status === "Menunggu konfirmasi" ? "Menunggu" : laporan.status;
     return {
       id: laporan.id ?? "laporan-aktif",
