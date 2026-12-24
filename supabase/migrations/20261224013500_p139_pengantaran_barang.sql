@@ -628,7 +628,8 @@ begin
       'id',a.id,'po_id',a.po_id,'faktur_id',a.faktur_id,'nomor',d.nomor,
       'outlet_id',a.outlet_id,'supplier',s.nama,'tanggal',a.tanggal,
       'status',hrd.status_ambil(a,d.status,kini),
-      'alasan_belum_serah',a.alasan_belum_serah) order by d.nomor),'[]')
+      'alasan_belum_serah',a.alasan_belum_serah,
+      'barang',case when d.dari_po then hrd.barang_ambil_po(d.id) else hrd.barang_ambil(d.id) end) order by d.nomor),'[]')
       from hrd.ambil_barang a
       join hrd.dokumen_ambil d on d.id=a.id and d.dari_po=(a.po_id is not null)
       left join ck.supplier s on s.id=d.supplier_id
