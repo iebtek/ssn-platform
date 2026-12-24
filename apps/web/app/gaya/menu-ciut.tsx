@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
 import { SidebarMenuButton, SidebarMenuItem } from "@ssn/ui/components/sidebar";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
 import { IkonMenu } from "./menu-ikon";
 import { menuPath, type MenuGroup, type Workspace } from "./workspaces";
 
@@ -32,6 +33,7 @@ export function SubgrupCiut({ space, grup, current, kendali }: {
   const isi = useRef<HTMLDivElement>(null);
   const lewatKeyboard = useRef(false);
   const kembalikanFokus = useRef(false);
+  const [fokusKeyboard, aturFokusKeyboard] = useState(false);
   const berisiAktif = !!grup.children?.includes(current);
 
   const tutup = () => aturPanel((lama) => (lama?.nama === grup.name ? null : lama));
@@ -85,36 +87,43 @@ export function SubgrupCiut({ space, grup, current, kendali }: {
   return (
     <SidebarMenuItem>
       <Popover open={buka} onOpenChange={(terbuka) => !terbuka && tutup()}>
-        <PopoverTrigger asChild>
-          <SidebarMenuButton
-            ref={pemicu}
-            type="button"
-            aria-label={grup.name}
-            aria-current={berisiAktif ? "true" : undefined}
-            data-ikon-subgrup={grup.name}
-            isActive={berisiAktif}
-            className="relative data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-            onPointerEnter={sorot}
-            onPointerLeave={tinggalkan}
-            onClick={(event) => {
-              event.preventDefault();
-              if (buka && panel.disematkan && event.detail > 0) tutup();
-              else bukaPanel(event.detail === 0);
-            }}
-            onKeyDown={(event) => {
-              if (event.key !== "ArrowRight") return;
-              event.preventDefault();
-              bukaPanel(true);
-            }}
-          >
-            <IkonMenu nama={grup.name} />
-            <span className="sr-only">{grup.name}</span>
-            {berisiAktif && (
-              <span aria-hidden="true" data-tanda-aktif
-                className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary" />
-            )}
-          </SidebarMenuButton>
-        </PopoverTrigger>
+        <Tooltip open={fokusKeyboard && !buka} onOpenChange={(terbuka) => !terbuka && aturFokusKeyboard(false)}>
+          <PopoverTrigger asChild>
+            <TooltipTrigger asChild>
+              <SidebarMenuButton
+                ref={pemicu}
+                type="button"
+                aria-label={grup.name}
+                aria-current={berisiAktif ? "true" : undefined}
+                data-ikon-subgrup={grup.name}
+                isActive={berisiAktif}
+                className="relative data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                onPointerEnter={sorot}
+                onPointerLeave={tinggalkan}
+                onFocus={(event) => aturFokusKeyboard(event.currentTarget.matches(":focus-visible"))}
+                onBlur={() => aturFokusKeyboard(false)}
+                onClick={(event) => {
+                  event.preventDefault();
+                  if (buka && panel.disematkan && event.detail > 0) tutup();
+                  else bukaPanel(event.detail === 0);
+                }}
+                onKeyDown={(event) => {
+                  if (event.key !== "ArrowRight") return;
+                  event.preventDefault();
+                  bukaPanel(true);
+                }}
+              >
+                <IkonMenu nama={grup.name} />
+                <span className="sr-only">{grup.name}</span>
+                {berisiAktif && (
+                  <span aria-hidden="true" data-tanda-aktif
+                    className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary" />
+                )}
+              </SidebarMenuButton>
+            </TooltipTrigger>
+          </PopoverTrigger>
+          <TooltipContent side="right">{grup.name}</TooltipContent>
+        </Tooltip>
         <PopoverContent
           ref={isi}
           side="right"
@@ -134,7 +143,7 @@ export function SubgrupCiut({ space, grup, current, kendali }: {
           }}
           onEscapeKeyDown={() => {
             tunda();
-            kembalikanFokus.current = true;
+            kembalikanFokus.current = !!panel?.disematkan || !!isi.current?.contains(document.activeElement);
           }}
           onPointerEnter={(event) => event.pointerType === "mouse" && tunda()}
           onPointerLeave={tinggalkan}

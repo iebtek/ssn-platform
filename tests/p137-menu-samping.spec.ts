@@ -225,6 +225,14 @@ test.describe("P137 · tata letak dan perilaku", () => {
         await expect(page).toHaveURL(/\/head-office\/dashboard-hrd\/$/);
         await aktifTerlihat(page);
 
+        await page.goto("/head-office/periksa-foto/");
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+        await isiMenu(page).evaluate((kotak) => { kotak.scrollTop = kotak.scrollHeight; });
+        await page.getByRole("navigation", { name: "Jejak halaman" }).getByRole("link", { name: "Head Office" }).click();
+        await expect(page).toHaveURL(/\/head-office\/$/);
+        await expect.poll(() => isiMenu(page).evaluate((kotak) => kotak.scrollTop)).toBe(0);
+        await expect(nav.locator('[data-sidebar="group-label"]').first()).toBeInViewport({ ratio: 1 });
+
         await page.goto("/head-office/pengaturan-wallet/");
         await ciutkan(page);
         nav = page.getByRole("navigation", { name: "Menu Head Office" });
@@ -268,6 +276,31 @@ test.describe("P137 · tata letak dan perilaku", () => {
         if (gambar) await foto(page, "ho-ciut-popup");
         await gaji.click();
         await expect(popup).toBeHidden();
+        await page.mouse.move(700, 400, { steps: 12 });
+
+        await page.reload();
+        await expect(gaji).toBeVisible();
+        await absensi.focus();
+        await page.keyboard.press("Tab");
+        await expect(gaji).toBeFocused();
+        await expect(tooltip).toContainText("Gaji");
+        await page.keyboard.press("Shift+Tab");
+        await expect(absensi).toBeFocused();
+        await expect(tooltip).toContainText("Absensi");
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("dialog", { name: "Menu Absensi" })).toBeVisible();
+        await expect(tooltip).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(absensi).toBeFocused();
+
+        const tombolTema = page.getByRole("button", { name: "Ganti tema terang atau gelap" });
+        await tombolTema.focus();
+        await expect(tooltip.filter({ hasText: /^(Absensi|Gaji)$/ })).toHaveCount(0);
+        await gaji.hover();
+        await expect(popup).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(popup).toBeHidden();
+        await expect(tombolTema).toBeFocused();
         await page.mouse.move(700, 400, { steps: 12 });
 
         for (const tombol of ["Enter", "Space", "ArrowRight"]) {

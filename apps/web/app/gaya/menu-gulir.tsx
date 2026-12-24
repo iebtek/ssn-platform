@@ -30,6 +30,10 @@ export function DaftarMenu({ kunci, children }: { kunci: string; children: React
       const kotak = wadah.current;
       const aktif = kotak?.querySelector('[aria-current="page"], [data-ikon-subgrup][aria-current="true"]');
       if (!kotak || !aktif) return;
+      if (aktif === kotak.querySelector("a")) {
+        kotak.scrollTop = 0;
+        return;
+      }
       const batas = kotak.getBoundingClientRect();
       const baris = aktif.getBoundingClientRect();
       const bawah = batas.bottom - tinggiPetunjuk;
