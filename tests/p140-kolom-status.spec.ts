@@ -30,6 +30,11 @@ async function foto(page: Page, nama: string) {
   if (!folder || page.context().browser()?.browserType().name() !== "chromium") return;
   await mkdir(folder, { recursive: true });
   await page.screenshot({ path: folder + "/" + nama + "-" + page.viewportSize()!.width + ".png", animations: "disabled" });
+  if (page.viewportSize()!.width >= 640) return;
+  await page.locator("[data-slot=table-container], [role=region]").evaluateAll((wadah) => {
+    for (const el of wadah) el.scrollLeft = el.scrollWidth;
+  });
+  await page.screenshot({ path: folder + "/" + nama + "-360-geser.png", animations: "disabled" });
 }
 
 async function bukaKartu(page: Page, judul: string) {
