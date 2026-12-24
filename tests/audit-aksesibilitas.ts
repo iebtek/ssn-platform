@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
 
-async function tungguTampilanStabil(page: Page) {
+export async function tungguTampilanStabil(page: Page) {
   await page.evaluate(async () => {
     const frame = () => new Promise<void>((selesai) => requestAnimationFrame(() => selesai()));
     for (let tenang = 0; tenang < 2;) {

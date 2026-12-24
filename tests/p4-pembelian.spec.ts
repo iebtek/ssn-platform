@@ -5,7 +5,7 @@ import { pilihTanggal } from "./pilih-tanggal";
 import { mkdir } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import AxeBuilder from "@axe-core/playwright";
-import { tanpaPengecualianSnara } from "./audit-aksesibilitas";
+import { tanpaPengecualianSnara, tungguTampilanStabil } from "./audit-aksesibilitas";
 import { test, expect, type Locator } from "@playwright/test";
 import { terbuangDenganFoto, unggahFotoUji } from "./p5-foto-fixture.mjs";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
@@ -54,6 +54,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
       page.viewportSize()!.width,
     );
+    await tungguTampilanStabil(page);
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(tanpaPengecualianSnara(violations).map((v) => [v.id, v.nodes.map((n) => [n.target, n.failureSummary])])).toEqual([]);
   }
