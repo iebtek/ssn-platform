@@ -270,7 +270,7 @@ ujiOwner("Owner melihat daftar, detail, dan tata letak draf Acuan Produksi", asy
     await expect(gambar).toHaveCount(1);
     await expect(gambar).toHaveClass(new RegExp("\\blucide-" + ikon + "\\b"));
   }
-  await expect(bilah.locator('button[data-aksi="hapus"]')).toHaveClass(/border-primary\/35.*text-action-primary/);
+  await expect(bilah.locator('button[data-aksi="hapus"]')).toHaveClass(/border-bahaya\/35.*text-action-bahaya/);
   await bukti(page, info, "draf");
 });
 

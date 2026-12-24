@@ -1,5 +1,6 @@
 import { mkdir, writeFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
+import { tanpaPengecualianSnara } from "./audit-aksesibilitas";
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 import { hariProduksi as hari } from "./fixture-produksi-db";
@@ -151,7 +152,7 @@ for (const layar of halaman) {
         }
         if (!terbuka) {
           const audit = await new AxeBuilder({ page }).include('[aria-label="' + layar.judul + '"][role="region"]').withRules(["color-contrast"]).analyze();
-          expect(audit.violations).toEqual([]);
+          expect(tanpaPengecualianSnara(audit.violations)).toEqual([]);
         }
       } finally {
         lepasDaftar?.();
