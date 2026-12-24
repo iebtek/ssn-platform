@@ -30,8 +30,8 @@ create function pg_temp.riwayat(n text) returns jsonb language sql as $$
 $$;
 set local role authenticated;
 select pg_temp.sebagai('lain');
-select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',pg_temp.uid('po'),'dari_po',true,'keputusan','Terima'))$$,
-  '42501','AKSES_DITOLAK','Purchasing lain tidak boleh memutuskan');
+select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',pg_temp.uid('po'),'dari_po',true,'keputusan','Batal'))$$,
+  'P0001','Pilih Terima atau Tolak.','Purchasing lain lolos cek akses konfirmasi dan tetap divalidasi input keputusannya');
 select throws_ok($$select hrd_jadwalkan_ulang_ambil(jsonb_build_object('id',pg_temp.uid('faktur'),'tanggal','2099-03-15'))$$,
   '42501','AKSES_DITOLAK','Purchasing lain tidak boleh menjadwal ulang');
 select pg_temp.sebagai('pembuat');

@@ -49,7 +49,7 @@ select throws_ok($$select pg_temp.lapor_ambil(3,'Sudah diambil')$$,'P0001','Peng
 select throws_ok($$select pg_temp.lapor_ambil(1,'Tidak bisa diambil')$$,'P0001',
   'Konfirmasi pengambilan di luar tanggal yang dijadwalkan.','Tanggal berbeda wajib dikonfirmasi');
 select throws_ok($$select pg_temp.lapor_ambil(2,'Sudah diambil','{"lintang":0,"bujur":0}')$$,'P0001',
-  'Tambahkan foto dan lokasi.','Keberhasilan harus punya foto dan lokasi');
+  'Tambahkan foto bukti.','Keberhasilan harus punya foto bukti');
 select throws_ok($$select pg_temp.lapor_ambil(2,'Tidak bisa diambil','{"lintang":0,"bujur":0}')$$,'P0001',
   'Pilih alasan pengambilan gagal.','Laporan gagal perlu alasan');
 select is(pg_temp.lapor_ambil(1,'Tidak bisa diambil','{"lintang":1,"bujur":2,"alasan":"Supplier tutup","konfirmasi_tanggal":true}'),
@@ -62,7 +62,7 @@ select is(hrd_pemberitahuan()->>'belum','0','Pengirim tidak menerima pemberitahu
 select throws_ok($$select pg_temp.lapor_ambil(2,'Sudah diambil',jsonb_build_object('lintang',20,'bujur',30,
   'foto_id',pg_temp.ambil_id(9)))$$,'P0001','Foto bukti belum diunggah.','Bukti harus milik pengirim dan sudah terunggah');
 select is(pg_temp.lapor_ambil(2,'Sudah diambil',jsonb_build_object('lintang',20,'bujur',30,'foto_id',pg_temp.ambil_id(10))),
-  'Terambil','Pengambilan dengan foto dan lokasi tidak menilai jarak');
+  'Dalam perjalanan','Pengambilan dengan foto dan lokasi masuk Dalam perjalanan');
 select throws_ok($$select hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.ambil_id(4),'koreksi','Terambil','alasan','Uji'))$$,
   '42501','AKSES_DITOLAK','Logistik tidak melakukan koreksi');
 
@@ -75,9 +75,9 @@ select ok(hrd_boleh_baca_foto_logistik(pg_temp.uid_ambil('logistik')||'/'||pg_te
 select is(hrd_konfirmasi_ambil(jsonb_build_object('id',pg_temp.ambil_id(4),'keputusan','Terima')),
   'Dikecualikan','Terima berarti tidak dihitung gagal');
 select pg_temp.peran_ambil('manager');
-select is(hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.ambil_id(1),'koreksi','Terambil','alasan','Sudah diterima')),
-  'Terambil','Manager dapat menyimpan koreksi');
-select is(pg_temp.status_terlihat(1),'Terambil','Koreksi mengalahkan status otomatis');
+select is(hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.ambil_id(1),'koreksi','Diserahkan','alasan','Sudah diterima')),
+  'Diserahkan','Manager dapat menyimpan koreksi');
+select is(pg_temp.status_terlihat(1),'Diserahkan','Koreksi mengalahkan status otomatis');
 
 reset role;
 select ok((select di_luar_jadwal and dilaporkan_pada is not null and foto is null from hrd.ambil_barang where faktur_id=pg_temp.ambil_id(1)),
@@ -89,7 +89,7 @@ select is(pg_temp.status_terlihat(5),'Dikecualikan','Rute Tidak jalan mengecuali
 select throws_ok($$select pg_temp.lapor_ambil(5,'Sudah diambil','{"konfirmasi_tanggal":true}')$$,'P0001',
   'Pengambilan sudah berubah. Muat ulang daftar.','Pengambilan yang dikecualikan tidak bisa dilaporkan');
 reset role;
--- Data Faktur lama tidak mengikuti pengecualian bukti GPS yang hanya berlaku untuk PO.
+-- Keputusan Owner 4A: semua tugas termasuk Faktur lama boleh memakai alasan_lokasi saat GPS tidak terbaca.
 insert into ck.faktur(id,nomor,tanggal,status,sumber,dibuat_oleh)
 select pg_temp.ambil_id(i),'P38-LEGASI-'||i,pg_temp.hari_ambil(),'Diterima','Tanpa PO',pg_temp.uid_ambil('purchasing')
 from generate_series(6,8) i;
@@ -97,17 +97,17 @@ insert into hrd.ambil_barang(faktur_id,tanggal,outlet_id)
 select pg_temp.ambil_id(i),pg_temp.hari_ambil(),'00' from generate_series(6,8) i;
 set local role authenticated;
 select pg_temp.peran_ambil('logistik');
-select throws_ok($$select pg_temp.lapor_ambil(6,'Sudah diambil',jsonb_build_object(
-  'foto_id',pg_temp.ambil_id(11),'alasan_lokasi','GPS tidak terbaca'))$$,'P0001',
-  'Tambahkan foto dan lokasi.','Faktur lama tidak bisa berhasil dengan foto dan alasan GPS saja');
-select throws_ok($$select pg_temp.lapor_ambil(7,'Tidak bisa diambil',
-  '{"alasan":"Supplier tutup","alasan_lokasi":"GPS tidak terbaca"}')$$,'P0001',
-  'Tambahkan foto atau lokasi.','Faktur lama yang gagal tetap perlu foto atau GPS');
+select is(pg_temp.lapor_ambil(6,'Sudah diambil',jsonb_build_object(
+  'foto_id',pg_temp.ambil_id(11),'alasan_lokasi','GPS tidak terbaca')),
+  'Dalam perjalanan','Faktur lama dapat berhasil dengan foto dan alasan GPS');
+select is(pg_temp.lapor_ambil(7,'Tidak bisa diambil',
+  '{"alasan":"Supplier tutup","alasan_lokasi":"GPS tidak terbaca"}'),
+  'Menunggu konfirmasi','Faktur lama yang gagal dapat memakai alasan GPS');
 select is(pg_temp.lapor_ambil(8,'Tidak bisa diambil',jsonb_build_object(
   'foto_id',pg_temp.ambil_id(12),'alasan','Supplier tutup','alasan_lokasi','GPS tidak terbaca')),
   'Menunggu konfirmasi','Faktur lama dapat gagal dengan foto dan alasan kegagalan');
 reset role;
-select is((select alasan_lokasi from hrd.ambil_barang where faktur_id=pg_temp.ambil_id(8)),null::text,
-  'Aturan GPS baru tidak melekat pada data Faktur lama');
+select is((select alasan_lokasi from hrd.ambil_barang where faktur_id=pg_temp.ambil_id(8)),'GPS tidak terbaca',
+  'Alasan GPS disimpan pada tugas Faktur lama');
 select * from finish();
 rollback;

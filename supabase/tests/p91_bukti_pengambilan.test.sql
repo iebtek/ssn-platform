@@ -55,7 +55,7 @@ select is((select count(*) from storage.objects where bucket_id='hrd-logistik' a
 select pg_temp.sebagai('lain');
 select ok(pg_temp.tanpa_bukti(pg_temp.po()),'Purchasing lain hanya melihat ringkasan PO');
 select ok(pg_temp.tanpa_bukti(pg_temp.faktur('faktur')),'Purchasing lain hanya melihat ringkasan Faktur dari PO');
-select ok(not hrd_boleh_baca_foto_logistik(pg_temp.foto('lama')),'Pembaca Faktur lain tidak berhak melihat foto lama');
+select ok(hrd_boleh_baca_foto_logistik(pg_temp.foto('lama')),'Purchasing lain dapat melihat foto bukti di Pengantaran barang');
 
 select is(pg_temp.faktur('draf')#>'{pengambilan}','null'::jsonb,'Purchasing lain tidak membuka tugas Draf Faktur lama');
 select pg_temp.sebagai('pembuat-faktur');
@@ -63,7 +63,7 @@ select is(pg_temp.faktur('draf')#>>'{pengambilan,faktur_id}',pg_temp.uid('draf')
 select is(pg_temp.faktur('draf')->>'boleh_putus','false','Tugas Faktur lama belum bisa diputuskan selagi Draf');
 select ok(pg_temp.tanpa_bukti(pg_temp.faktur('faktur')),'Pembuat Faktur tidak mewarisi hak bukti pembuat PO');
 select is(pg_temp.faktur('faktur')->>'boleh_putus','false','Faktur dari PO hanya untuk dibaca');
-select ok(not hrd_boleh_baca_foto_logistik(pg_temp.foto('po')),'Pembuat Faktur tidak diberi foto PO');
+select ok(hrd_boleh_baca_foto_logistik(pg_temp.foto('po')),'Purchasing pembuat Faktur dapat melihat foto bukti di Pengantaran barang');
 select is(pg_temp.faktur('lama')#>>'{pengambilan,foto}',pg_temp.foto('lama'),'Pembuat Faktur lama menerima bukti tugasnya');
 select is((select count(*) from storage.objects where bucket_id='hrd-logistik' and name=pg_temp.foto('lama')),1::bigint,'RLS mengizinkan pembuat Faktur atas bukti sendiri');
 
@@ -71,7 +71,7 @@ select pg_temp.sebagai('pembuat-po');
 select is(pg_temp.po()#>>'{pengambilan,foto}',pg_temp.foto('po'),'Pembuat PO menerima foto dari rincian PO');
 select is(pg_temp.faktur('faktur')#>>'{pengambilan,lintang}','1','Hak bukti mengikuti pembuat sumber tugas saat membaca Faktur');
 select ok(hrd_boleh_baca_foto_logistik(pg_temp.foto('po')),'Pembuat PO berhak membuka bukti');
-select ok(not hrd_boleh_baca_foto_logistik(pg_temp.foto('lama')),'Hak PO tidak meluas ke Faktur lama milik pembuat lain');
+select ok(hrd_boleh_baca_foto_logistik(pg_temp.foto('lama')),'Purchasing pembuat PO dapat melihat foto bukti di Pengantaran barang');
 
 select pg_temp.sebagai('owner');
 select is(pg_temp.po()#>>'{pengambilan,alasan_koreksi}','Koreksi uji PO','Owner menerima bukti dan alasan koreksi PO');

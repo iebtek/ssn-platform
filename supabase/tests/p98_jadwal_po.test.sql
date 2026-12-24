@@ -70,7 +70,7 @@ select is((select pg_temp.tugas(manual)->>'boleh_jadwal_ulang' from fixture),'fa
 update hrd.ambil_barang a set perlu_atur_ulang=true from fixture where a.po_id=manual;
 select set_config('request.jwt.claim.sub',pg_temp.uid('owner')::text,true);
 select is((select pg_temp.tugas(manual)->>'boleh_koreksi' from fixture),'false','Terlewat dari draf lama masih perlu penjadwalan sebelum koreksi');
-select throws_ok($$select hrd_koreksi_ambil(jsonb_build_object('id',manual,'dari_po',true,'koreksi','Terambil','alasan','Uji P98')) from fixture$$,
+select throws_ok($$select hrd_koreksi_ambil(jsonb_build_object('id',manual,'dari_po',true,'koreksi','Diserahkan','alasan','Uji P98')) from fixture$$,
   'P0001','Pengambilan belum tersedia.','RPC juga menjaga syarat penjadwalan sebelum koreksi');
 
 set local role authenticated;
@@ -148,8 +148,8 @@ select is((select pg_temp.percobaan(otomatis)#>>'{1,hasil}' from fixture),'Tidak
 select ok(hrd_boleh_baca_foto_logistik(pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg'),
   'Owner tetap dapat membuka bukti percobaan pertama setelah dua penolakan');
 select set_config('request.jwt.claim.sub',pg_temp.uid('lain')::text,true);
-select ok(not hrd_boleh_baca_foto_logistik(pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg'),
-  'Purchasing lain tidak membaca bukti lama');
+select ok(hrd_boleh_baca_foto_logistik(pg_temp.uid('logistik')||'/'||pg_temp.uid('foto')||'.jpg'),
+  'Purchasing lain dapat membuka bukti di Pengantaran barang');
 select is((select pg_temp.percobaan(otomatis) from fixture),null::jsonb,'Laporan milik Purchasing lain tidak menampilkan percobaan');
 reset role;
 select set_config('request.jwt.claim.sub',pg_temp.uid('logistik')::text,true);
