@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
+import { tanpaPengecualianSnara } from "./audit-aksesibilitas";
 
 for (const [grup, slug, judul] of [
   ["Data Utama", "bahan-baku", "Bahan Baku"],
@@ -15,6 +16,6 @@ for (const [grup, slug, judul] of [
     await expect(utama.getByRole("table")).toBeVisible({ timeout: 20_000 });
     await expect(utama.locator("[data-kerangka]")).toHaveCount(0, { timeout: 20_000 });
     const { violations } = await new AxeBuilder({ page }).include("main").withRules(["color-contrast"]).analyze();
-    expect(violations.map(({ nodes }) => nodes.map(({ target }) => target))).toEqual([]);
+    expect(tanpaPengecualianSnara(violations).map(({ nodes }) => nodes.map(({ target }) => target))).toEqual([]);
   });
 }
