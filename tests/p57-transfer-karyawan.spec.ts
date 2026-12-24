@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { createRequire } from "node:module";
 import { storagePeran } from "./local-auth.mjs";
+import { geserKeUjung } from "./status-kanan";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
@@ -102,8 +103,8 @@ test("P57 lima tab memakai tabel, filter dan menu bersama", async ({ page }) => 
   await expect(page.getByRole("tab", { name: "Gaji TF 1 27" })).toHaveAttribute("aria-selected", "true");
   await expect(tabel.getByRole("columnheader", { name: "Akun Wallet" })).toHaveCount(0);
   const urutan = await tabel.getByRole("columnheader").allTextContents();
-  expect(urutan.slice(0, 2)).toEqual(["Nama", "Status bayar"]);
-  expect(urutan.at(-1)).toBe("Aksi");
+  expect(urutan[0]).toBe("Nama");
+  expect(urutan.slice(-3)).toEqual(["Status bayar", "Status Wallet", "Aksi"]);
   await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toBeVisible();
   const muat = await page.evaluate(() => ({ layar: window.innerWidth, halaman: document.documentElement.scrollWidth }));
   expect(muat.halaman).toBeLessThanOrEqual(muat.layar);
@@ -242,6 +243,7 @@ test("P119 bulan berjalan, banner tagihan lama dan Freelance Rp0", async ({ page
   const nol = page.getByRole("row").filter({ hasText: data.zero.nama });
   await expect(nol.getByRole("button", { name: "Bayar " + data.zero.nama, exact: true })).toBeDisabled();
   await expect(nol.getByText("Nominal Rp0", { exact: true })).toBeVisible();
+  await geserKeUjung(tabel);
   const status = await nol.getByText("Belum dibayar", { exact: true }).boundingBox();
   const aksiNol = await nol.getByRole("cell").last().boundingBox();
   expect(status!.x + status!.width).toBeLessThanOrEqual(aksiNol!.x + 1);

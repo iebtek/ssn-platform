@@ -72,7 +72,7 @@ export default function LaporKerusakan() {
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     <Card data-pagination-dalam-viewport className="flex min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
       <h2 className="font-semibold">Laporan outlet ini</h2>
-      <TabelCK judul="Laporan outlet ini" kolom={["Nomor", "Status", "Nama aset", "Lokasi", "Dilaporkan"]}
+      <TabelCK judul="Laporan outlet ini" kolom={["Nomor", "Nama aset", "Lokasi", "Dilaporkan", "Status"]}
         toolbar={<FilterOutlet opsi={opsiOutlet} outlet={outlet} ubah={ubahFilter} />}
         kosong={{ judul: "Belum ada laporan", catatan: "Laporan kerusakan outlet ini akan muncul di sini.",
           aksi: bisaLapor && <TombolAksi aksi="tambah" type="button" onClick={bukaForm}>{judul}</TombolAksi>,
@@ -81,7 +81,7 @@ export default function LaporKerusakan() {
           value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         rows={(daftar.data?.laporan ?? []).filter((r) => (!owner || r.outlet_id === outlet?.value) &&
           (r.nomor + " " + r.aset).toLowerCase().includes(kataCari))
-          .map((r) => ({ id: r.id, sel: [r.nomor, <StatusLaporan key="status" status={r.status} />, r.aset, r.lokasi, jamMaintenance(r.dibuat)],
+          .map((r) => ({ id: r.id, sel: [r.nomor, r.aset, r.lokasi, jamMaintenance(r.dibuat), <StatusLaporan key="status" status={r.status} />],
             aksi: <AksiBaris nama={r.nomor} jumlahMaks={1} tindakan={[{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => pilihDetail(r.id) }]} /> }))}
         aksi page={page} setPage={setPage} memuat={!daftar.data && daftar.menyegarkan} />
     </Card>

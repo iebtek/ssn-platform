@@ -8,6 +8,7 @@ import { hitungBayarFreelance } from "../packages/domain/src/hrd/freelance";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { alamatUji, sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { contohPagination } from "./p21f-fixture-pagination";
+import { periksaStatusKanan } from "./status-kanan";
 
 const alamat = "/outlet/freelance/";
 const jalur = portJalur();
@@ -469,7 +470,7 @@ test("HRD menyaring shift, tertahan sebelum foto OK, dan menyimpan alasan penola
     const tabel = page.getByRole("table", { name: "Freelance" });
     const baris = tabel.getByRole("row").filter({ hasText: registri.namaPertama });
     await expect(baris).toContainText("Rp44.500");
-    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
+    await periksaStatusKanan(tabel);
     await expect(tabel.getByRole("columnheader").last()).toHaveText("Aksi");
     const filter = page.getByRole("button", { name: /^Filter Status/ });
     await filter.click();

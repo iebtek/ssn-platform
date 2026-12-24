@@ -6,7 +6,7 @@ import { useMuatDaftar } from "../_bersama/muat";
 import { segarkanCacheDaftar } from "../_bersama/cache-ck";
 import { daftarRencana, kunciKatalogProduksi, logPadaTanggal, muatKatalog, resepProduksi } from "./data";
 import { susunProduksiHariIni } from "./ringkasan-harian";
-import { hariIni, statusLog } from "./sesi";
+import { hariIni, statusLog, tahapLog } from "./sesi";
 
 export const jarakSegarProduksi = 15 * 60_000;
 const pukul = new Intl.DateTimeFormat("id-ID", { hour: "2-digit", minute: "2-digit", timeZone: "Asia/Jakarta" });
@@ -25,11 +25,13 @@ async function ambilProduksiHariIni() {
   return {
     hari: beranda.hari, waktu: Date.now(),
     ...susunProduksiHariIni(barisRencanaHari, logHari.flatMap((l) => {
-      const status = statusLog(l);
-      if (status === "Belum dicatat") return [];
+      const asli = statusLog(l);
       const resep = resepProduksi(katalog, l.produk, l.versiId);
+      const status = tahapLog(l, resep?.jenis);
+      // Log tersimpan tidak pernah Belum dicatat/Dimasak; syarat ini menyempitkan tipe.
+      if (status === "Belum dicatat" || status === "Dimasak") return [];
       return [{ id: l.id, nomor: l.nomor ?? "—", produk: l.produk, rencanaId: l.rencanaId, status, batch: l.masak.batch,
-        bisaPacking: (status === "Dimasak" || status === "Dipacking") && resep?.jenis === "Produk" && (l.sisa ?? 0) > 0 }];
+        bisaPacking: (asli === "Dimasak" || asli === "Dipacking") && resep?.jenis === "Produk" && (l.sisa ?? 0) > 0 }];
     }), nama),
     sisa: beranda.produksi.belumDikemas.map((b) => {
       const versi = katalog.versi.find((r) => nama(r.produk_id) === b.nama);

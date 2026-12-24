@@ -1,9 +1,10 @@
-import { Ban, Clock, Flame, Package, CircleCheck } from "lucide-react";
+import { Ban, Clock, ClipboardCheck, Flame, Package, CircleCheck } from "lucide-react";
 
 export const badge = {
   "Belum dicatat": [Clock, "bg-muted text-muted-foreground"],
   Dimasak: [Flame, "text-blue-900 dark:text-blue-200", "bg-blue-100 dark:bg-blue-950"],
   Dipacking: [Package, "text-warning-foreground", "bg-warning"],
+  Periksa: [ClipboardCheck, "text-violet-900 dark:text-violet-200", "bg-violet-100 dark:bg-violet-950"],
   Selesai: [CircleCheck, "text-success-foreground", "bg-success"],
   Void: [Ban, "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]"],
 } as const;

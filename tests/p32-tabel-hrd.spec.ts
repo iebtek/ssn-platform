@@ -1,6 +1,7 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
+import { geserKeUjung } from "./status-kanan";
 
 const waktu = "2026-12-09T13:20:00+07:00";
 const judul = "Panduan Penutupan Shift Outlet Contoh";
@@ -31,20 +32,20 @@ const pengajuan = { id: "pengajuan-contoh", nama_lengkap: "Karyawan Contoh Dua",
 
 const daftar = [
   { nama: "Broadcast", berkas: "broadcast", url: "/head-office/broadcast/", rpc: "hrd_daftar_broadcast",
-    isi: [broadcast], kolom: ["Judul", "Status", "Penerima", "Dikirim", "Konfirmasi", "Aksi"] },
+    isi: [broadcast], kolom: ["Judul", "Penerima", "Dikirim", "Konfirmasi", "Status", "Aksi"] },
   { nama: "Dokumen", berkas: "dokumen", url: "/head-office/dokumen/", rpc: "hrd_daftar_dokumen",
-    isi: { dokumen: [dokumen] }, kolom: ["Judul", "Status", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Aksi"] },
+    isi: { dokumen: [dokumen] }, kolom: ["Judul", "Kategori", "Berlaku untuk", "Wajib", "Onboarding", "Diperbarui", "Status", "Aksi"] },
   { nama: "Kategori dokumen", berkas: "kategori", url: "/head-office/dokumen/?kelola=kategori", rpc: "hrd_sumber_dokumen",
-    isi: semuaKategori, kolom: ["Kategori", "Status sinkron", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Aksi"] },
+    isi: semuaKategori, kolom: ["Kategori", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Status sinkron", "Aksi"] },
   { nama: "Data Karyawan", berkas: "data-karyawan", url: "/head-office/data-karyawan/", rpc: "hrd_daftar_karyawan",
     isi: { karyawan: [karyawan], pengajuan: [pengajuan] },
-    kolom: ["Nama", "Status", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding", "Aksi"] },
+    kolom: ["Nama", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding", "Status", "Aksi"] },
   { nama: "Panduan", berkas: "panduan", url: "/outlet/panduan/", rpc: "hrd_panduan",
     isi: [{ ...dokumen, perlu_konfirmasi: true, diperbarui: waktu, isi: [] }],
-    kolom: ["Judul", "Status", "Diperbarui", "Aksi"] },
+    kolom: ["Judul", "Diperbarui", "Status", "Aksi"] },
   { nama: "Pengumuman", berkas: "pengumuman", url: "/outlet/pengumuman/", rpc: "hrd_pengumuman",
     isi: [{ ...broadcast, pengirim_peran: "hrd", dibaca: null, dikonfirmasi: null }],
-    kolom: ["Judul", "Status", "Pengirim", "Dikirim", "Aksi"] },
+    kolom: ["Judul", "Pengirim", "Dikirim", "Status", "Aksi"] },
 ];
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
@@ -95,12 +96,14 @@ for (const layar of daftar) {
       await expect(baris.locator("time")).toHaveAttribute("datetime", dokumen.diperbarui);
     }
     if (viewport?.width === 360) {
-      const lencana = baris.getByRole("cell").nth(1).locator("span.inline-flex").first();
+      await geserKeUjung(tabel);
+      const lencana = baris.getByRole("cell").nth(layar.kolom.length - 2).locator("span.inline-flex").first();
       const status = await lencana.boundingBox();
       const kanan = await aksi.boundingBox();
       const kiri = await awal.boundingBox();
       expect(status!.x).toBeGreaterThanOrEqual(kiri!.x + kiri!.width - 1);
       expect(status!.x + status!.width).toBeLessThanOrEqual(kanan!.x + 1);
+      await wadah.evaluate((el) => { el.scrollLeft = 0; });
     }
     await simpan("awal");
     const tepi = async () => [
@@ -149,9 +152,9 @@ test("P32 · status sinkron dan galat lengkap mengikuti barisnya", async ({ page
   await expect(berhasil.getByText("Tersinkron", { exact: true })).toBeVisible();
   await expect(berhasil.getByText("1 dokumen · 0 file dilewati")).toBeVisible();
   await expect(berhasil.locator("time")).toHaveAttribute("datetime", waktu);
-  await expect(kosong.getByRole("cell").nth(1)).toContainText("Belum diisi");
-  await expect(gagal.getByRole("cell").nth(1).locator("svg.lucide-triangle-alert")).toHaveCount(1);
-  await expect(gagal.getByRole("cell").nth(1)).toContainText("Gagal");
+  await expect(kosong.getByRole("cell").nth(6)).toContainText("Belum diisi");
+  await expect(gagal.getByRole("cell").nth(6).locator("svg.lucide-triangle-alert")).toHaveCount(1);
+  await expect(gagal.getByRole("cell").nth(6)).toContainText("Gagal");
   await expect(gagal.getByRole("cell").first()).not.toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   const potongan = gagal.getByRole("button", { name: galat, exact: true });
   await expect(potongan).toHaveCSS("text-overflow", "ellipsis");

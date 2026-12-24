@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ArrowRight, Check, ClipboardList } from "lucide-react";
 import { KartuRingkasHariIni } from "../central-kitchen/_bersama/kartu-ringkas-hari-ini";
+import { warnaLangkah } from "../_kerangka/warna-langkah";
 import { namaLangkah, tanggalOnboarding, type Langkah, type OnboardingSaya } from "./onboarding-data";
 
 const tujuan: Record<number, string> = {
@@ -41,11 +42,12 @@ export function OnboardingBeranda({ data }: { data?: OnboardingSaya | null }) {
       : l.bacaan_berikutnya ? "Lanjut: " + l.bacaan_berikutnya.judul
       : l.langkah === 4 ? "Belum ditandatangani" : "Belum selesai";
     const isi = <>
-      <span aria-hidden={!l.tuntas || undefined} className={"grid size-6 shrink-0 place-items-center rounded-full border" + (l.tuntas ? " bg-success text-success-foreground" : sedang ? " bg-muted border-primary text-primary" : " bg-muted")}>
-        {l.tuntas ? <Check aria-label="Selesai" className="size-3 text-success-foreground" /> : lama ? l.langkah - 1 : l.langkah}
+      <span aria-hidden={!l.tuntas || undefined} className={"grid size-6 shrink-0 place-items-center rounded-full border " +
+        warnaLangkah[l.tuntas ? "selesai" : sedang ? "sekarang" : "belum"]}>
+        {l.tuntas ? <Check aria-label="Selesai" className="size-3" /> : lama ? l.langkah - 1 : l.langkah}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block font-medium">{namaTugas(l, judulSPK)}
+        <span className={"block " + (sedang ? "font-bold" : "font-medium")}>{namaTugas(l, judulSPK)}
           {!!l.total && (l.tuntas ? " (" + l.total + " dokumen)" : " · " + (l.dibaca ?? 0) + "/" + l.total)}
         </span>
         <span className="block text-xs text-muted-foreground">{keterangan}</span>

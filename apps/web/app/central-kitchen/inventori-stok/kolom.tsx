@@ -76,7 +76,7 @@ export function MenuKolom({
               checked={rincian.includes(nama)}
               onChange={(e) => ubahRincian(ubah(rincian, nama, e.target.checked))}
             />
-            <span className="block h-5 w-9 rounded-full border bg-input after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-background after:transition-transform peer-checked:bg-primary peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-ring" />
+            <span className="block h-5 w-9 rounded-full border bg-input after:absolute after:left-0.5 after:top-0.5 after:size-4 after:rounded-full after:bg-background after:transition-transform peer-checked:bg-sakelar peer-checked:after:translate-x-4 peer-focus-visible:ring-2 peer-focus-visible:ring-ring" />
             </span>
             <span>
               <span id={"rincian-nama-" + index} className="block font-semibold">{nama}</span>

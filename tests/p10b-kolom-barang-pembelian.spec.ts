@@ -70,8 +70,9 @@ for (const menu of dokumen) {
     const tabel = page.getByRole("table", { name: menu.judul, exact: true });
     const kepala = tabel.getByRole("columnheader");
     const cari = page.getByPlaceholder("Cari nomor, supplier, atau barang…");
-    const awalKolom = ["Nomor", "Tanggal", "Status", ...(menu.rpc === "faktur" ? ["Pembayaran"] : []), "Supplier"];
-    await expect(kepala).toHaveText([...awalKolom, "Barang", "Total barang", "Total", "Aksi"]);
+    const awalKolom = ["Nomor", "Tanggal", "Supplier"];
+    const statusKolom = [...(menu.rpc === "faktur" ? ["Pembayaran"] : []), "Status"];
+    await expect(kepala).toHaveText([...awalKolom, "Barang", "Total barang", "Total", ...statusKolom, "Aksi"]);
     await expect(kepala.filter({ hasText: /^Total barang$/ })).toHaveCSS("text-align", "right");
 
     const barisCocok = tabel.getByRole("row").filter({ hasText: cocok.nomor });
@@ -106,7 +107,7 @@ for (const menu of dokumen) {
     await page.getByRole("option", { name: "Barang", exact: true }).click();
     await page.getByRole("option", { name: "Total barang", exact: true }).click();
     await page.keyboard.press("Escape");
-    await expect(kepala).toHaveText([...awalKolom, "Total", "Aksi"]);
+    await expect(kepala).toHaveText([...awalKolom, "Total", ...statusKolom, "Aksi"]);
     await expect(barisCocok).toBeVisible();
   });
 

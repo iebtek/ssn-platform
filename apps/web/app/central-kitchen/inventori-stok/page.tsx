@@ -181,8 +181,8 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                   "Tanggal",
                   "Harga faktur",
                   "Modal sesudah",
-                  "Status",
                   "Dokumen",
+                  "Status",
                 ]}
                 baris={data.riwayat.map((r) => ({
                   id: String(r.id),
@@ -190,8 +190,8 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
                     tanggalTabel(r.tanggal),
                     formatRupiah(r.harga_faktur_per_dasar ?? 0, true),
                     formatRupiah(r.harga_modal_sesudah ?? 0, true),
-                    <LabelStatus key="status" nilai={r.void ? "Void" : "Final"} />,
                     link(r.faktur_id),
+                    <LabelStatus key="status" nilai={r.void ? "Void" : "Final"} />,
                   ],
                 }))}
               />

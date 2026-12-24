@@ -98,7 +98,7 @@ export function PratinjauSPK() {
   const hasil = useMuatDaftar(pratinjau);
   const salinan = useMuatDaftar(bacaSPK);
   const spk = hasil.data;
-  return <section className={formHalaman}>
+  return <section data-merek="seblak" className={formHalaman}>
     <Link href="/outlet/" className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground"><ArrowLeft className="size-4" aria-hidden />Kembali ke Beranda</Link>
     <header>
       <h1 className={judulHalaman}>Surat Perjanjian Kerja</h1>
@@ -109,6 +109,6 @@ export function PratinjauSPK() {
       : hasil.menyegarkan || salinan.menyegarkan ? <GarisMemuat />
       : spk ? <FormSPK key={spk.versi_id} spk={spk} selesai={salinan.segarkan} />
       : <p>Pratinjau SPK belum tersedia. Hubungi HRD.</p>}
-    {galatDataDiri(hasil.galat) && <Link href="/outlet/data-diri/" className="text-primary underline">Buka Data diri</Link>}
+    {galatDataDiri(hasil.galat) && <Link href="/outlet/data-diri/" className="text-action-primary underline">Buka Data diri</Link>}
   </section>;
 }

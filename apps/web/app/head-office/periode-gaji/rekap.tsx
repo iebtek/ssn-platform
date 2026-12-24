@@ -16,7 +16,7 @@ import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 
 const angka = ["Hadir", "TF 1", "TF 2", "Total"];
-const kolom = ["Nama", "Status", "ID", "Outlet", "Jabatan", ...angka];
+const kolom = ["Nama", "ID", "Outlet", "Jabatan", ...angka, "Status"];
 const status = Object.entries(statusRekapGaji).filter(([nilai]) => nilai !== "belum_tersedia");
 function opsi(semua: string, daftar: readonly (readonly [string, string])[]) {
   return [{ value: "", label: semua }, ...daftar.map(([value, label]) => ({ value, label }))];
@@ -32,8 +32,8 @@ function selCsv(nilai: string | number | null | undefined) {
 function unduhRekap(data: PeriodeGajiTersaji, orang: readonly PegawaiTersaji[]) {
   const rows = orang.map((o) => {
     const { label, sebab } = statusPerOrang(data, o.id);
-    return [formatNamaOrang(o.nama), sebab ? label + " · " + sebab : label, o.id, o.outlet, o.jabatan,
-      o.ringkasanHadir ?? undefined, o.nominal?.tf1, o.nominal?.tf2, o.nominal?.total];
+    return [formatNamaOrang(o.nama), o.id, o.outlet, o.jabatan,
+      o.ringkasanHadir ?? undefined, o.nominal?.tf1, o.nominal?.tf2, o.nominal?.total, sebab ? label + " · " + sebab : label];
   });
   const csv = "\uFEFF" + [kolom, ...rows].map((row) => row.map(selCsv).join(",")).join("\r\n") + "\r\n";
   const alamat = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -88,9 +88,9 @@ export function Rekap({ bulan, data, memuat }: { bulan: string; data?: PeriodeGa
             sel: [oBuka ? <Link key="nama" data-tujuan-rincian href={buka(o.id)}
               aria-label={o.nama}><TeksSel className="max-w-28 sm:max-w-44">{formatNamaOrang(o.nama)}</TeksSel></Link>
               : <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{formatNamaOrang(o.nama)}</TeksSel>,
-            <StatusRekapGaji key="status" data={data} id={o.id} />,
             o.id, o.outlet, o.jabatan, o.ringkasanHadir === null ? "—" : formatNumber(o.ringkasanHadir),
-            rupiahGaji(o.nominal?.tf1), rupiahGaji(o.nominal?.tf2), rupiahGaji(o.nominal?.total)],
+            rupiahGaji(o.nominal?.tf1), rupiahGaji(o.nominal?.tf2), rupiahGaji(o.nominal?.total),
+            <StatusRekapGaji key="status" data={data} id={o.id} />],
             aksi: oBuka && <AksiBaris nama={o.nama} jumlahMaks={1}
               tindakan={[{ nama: "Lihat rincian", ikon: ikonAksi.lihat, href: buka(o.id) }]} />,
           };

@@ -73,7 +73,7 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   const lipat = kartu.getByRole("button", { name: /Buka atau tutup Produksi hari ini/i });
   await expect(lipat).toHaveAttribute("aria-expanded", "false");
   await expect(kartu).toContainText("69%");
-  await expect(kartu.getByRole("img", { name: "5 selesai, 3 dipacking, 1 dimasak, 4 belum dicatat" })).toBeVisible();
+  await expect(kartu.getByRole("img", { name: "5 selesai, 1 dipacking, 3 periksa, 4 belum dicatat" })).toBeVisible();
   if (viewport!.width === 1280) {
     const [garis, penuh, tombol] = await Promise.all([
       kartu.getByRole("img").boundingBox(), kartu.getByRole("link", { name: "Layar penuh" }).boundingBox(), lipat.boundingBox(),
@@ -126,7 +126,7 @@ test("P13c · kartu terlipat, aksi masak/packing, dan sisa rujuk Log yang tepat"
   const konfirmasi = page.getByRole("alertdialog", { name: "Simpan packing?" });
   await expect(konfirmasi).toBeVisible();
   await konfirmasi.getByRole("button", { name: "Ya, Simpan", exact: true }).click();
-  await expect(page.getByText("Packing ke-2 tersimpan.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Packing ke-2 tersimpan. Periksa lalu selesaikan Log.", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Kembali ke Log Produksi" }).click();
   await expect.poll(data.muat).toBeGreaterThan(muatSebelumSimpan);
   await expect(lipat).toHaveAttribute("aria-expanded", "false");
@@ -168,7 +168,7 @@ test("P13c · Rencana Selesai tetap dihitung di kartu dan monitor", async ({ pag
     kepala("Selesai", "dimsum", 4), kepala("Draf", "siomay", 3), kepala("Void", "kencur", 2),
   ] }));
   await page.route("**/rest/v1/rpc/ck_log_produksi", (r) => r.fulfill({ json: [pilih] }));
-  const namaSegmen = "4 selesai, 0 dipacking, 0 dimasak, 0 belum dicatat";
+  const namaSegmen = "4 selesai, 0 dipacking, 0 periksa, 0 belum dicatat";
   await page.goto(logPath);
   const kartu = page.getByRole("region", { name: "Produksi hari ini" });
   await expect(kartu).toContainText("100%");

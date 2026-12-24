@@ -36,7 +36,7 @@ const aksiBaris = {
   wa: { label: "Kirim ke WA", icon: ikonAksi.wa },
   faktur: { label: "Buat Faktur Pembelian", icon: ikonAksi.faktur },
 };
-const kolomBawaan = ["Tanggal", "Status", "Supplier", "Barang", "Total barang"];
+const kolomBawaan = ["Tanggal", "Supplier", "Barang", "Total barang"];
 
 function JatuhTempoFaktur({ dok, hari }: { dok: Dok; hari: string }) {
   if (!dok.jatuhTempo) return "—";
@@ -94,10 +94,10 @@ export function Daftar({
     [urut, setUrut] = useState(false);
   const [pilihBayar, setBayar] = useState<string[]>([]);
   const [tanpaNota, setTanpaNota] = useState(false);
-  const dasarKolom = jenis === "faktur" ? ["Tanggal", "Status", "Pembayaran", ...kolomBawaan.slice(2)] : kolomBawaan;
-  const pilihanKolom = jenis === "faktur" ? [...dasarKolom.slice(0, 3), "Jatuh tempo", ...dasarKolom.slice(3)] : dasarKolom;
-  const opsi = [...pilihanKolom, ...(data?.izin ? ["Total"] : [])];
-  const [kolom, setKolom] = useState([...dasarKolom, "Total"]);
+  const statusKolom = jenis === "faktur" ? ["Pembayaran", "Status"] : ["Status"];
+  const opsi = [...(jenis === "faktur" ? ["Tanggal", "Jatuh tempo", ...kolomBawaan.slice(1)] : kolomBawaan),
+    ...(data?.izin ? ["Total"] : []), ...statusKolom];
+  const [kolom, setKolom] = useState([...kolomBawaan, "Total", ...statusKolom]);
   const hari = hariIni();
   const pemasok = new Map(data?.supplier.map((s) => [s.id, s.nama]));
   const nama = (d: Dok) => pemasok.get(d.supplier) ?? "Supplier terhapus";
@@ -251,16 +251,6 @@ export function Daftar({
                   {kolom.includes("Tanggal") && (
                     <TableCell>{d.tanggal.split("-").reverse().join("/")}</TableCell>
                   )}
-                  {kolom.includes("Status") && (
-                    <TableCell>
-                      <Status nilai={d.status} />
-                    </TableCell>
-                  )}
-                  {jenis === "faktur" && kolom.includes("Pembayaran") && (
-                    <TableCell>{d.status !== "Void" && d.statusBayar
-                      ? <><LencanaPembayaran nilai={d.statusBayar} />{(d.alasanTanpaNota != null || d.notaLama) && <> <LencanaTanpaNota /></>}</>
-                      : "—"}</TableCell>
-                  )}
                   {jenis === "faktur" && kolom.includes("Jatuh tempo") && <TableCell>
                     <JatuhTempoFaktur dok={d} hari={hari} />
                   </TableCell>}
@@ -272,6 +262,16 @@ export function Daftar({
                     <TableCell angka>{d.barang == null ? "—" : formatNumber(d.barang.length)}</TableCell>
                   )}
                   {data?.izin && kolom.includes("Total") && <TableCell angka>{formatRupiah(d.total)}</TableCell>}
+                  {jenis === "faktur" && kolom.includes("Pembayaran") && (
+                    <TableCell>{d.status !== "Void" && d.statusBayar
+                      ? <><LencanaPembayaran nilai={d.statusBayar} />{(d.alasanTanpaNota != null || d.notaLama) && <> <LencanaTanpaNota /></>}</>
+                      : "—"}</TableCell>
+                  )}
+                  {kolom.includes("Status") && (
+                    <TableCell>
+                      <Status nilai={d.status} />
+                    </TableCell>
+                  )}
                   <TableCell className="sticky right-0 bg-background">
                     <AksiBaris nama={d.nomor} jumlahMaks={jumlahMaks} tindakan={tindakan} disabled={sibuk} />
                   </TableCell>

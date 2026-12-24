@@ -22,7 +22,7 @@ const tanggalPanjang = new Intl.DateTimeFormat("id-ID", {
 const statusWarna = {
   Selesai: styles.selesai,
   Dipacking: styles.dipacking,
-  Dimasak: styles.dimasak,
+  Periksa: styles.periksa,
   "Belum dicatat": styles.belum,
 } as const;
 
@@ -69,7 +69,7 @@ function Ubin({ data }: { data: ProduksiHariIni }) {
   return <div className="grid gap-3">
     <h2 className="flex flex-wrap items-center gap-2 text-lg font-semibold">
       <CookingPot aria-hidden size={20} className="text-warning-foreground" /> Status per produk
-      <small className="text-sm font-normal text-muted-foreground">· Rencana Produksi {tanggalPendek(data.hari)} · urut Dimasak, Dipacking, Belum dicatat, Selesai</small>
+      <small className="text-sm font-normal text-muted-foreground">· Rencana Produksi {tanggalPendek(data.hari)} · urut Dipacking, Periksa, Belum dicatat, Selesai</small>
     </h2>
     {data.total === 0 && <p className="text-muted-foreground">Belum ada Rencana Produksi hari ini</p>}
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -125,7 +125,7 @@ function Monitor() {
     return () => window.removeEventListener("keydown", keluar);
   }, []);
   const data = hasil.data;
-  return <main className="flex h-dvh min-w-0 flex-col gap-4 overflow-hidden bg-muted px-4 pt-4 sm:px-6 sm:pt-5 dark:bg-background">
+  return <main data-merek="snara" className="flex h-dvh min-w-0 flex-col gap-4 overflow-hidden bg-muted px-4 pt-4 sm:px-6 sm:pt-5 dark:bg-background">
     <header className="flex shrink-0 items-end justify-between gap-4">
       <div>
         <h1 className="text-3xl font-bold tracking-tight">Produksi hari ini</h1>
@@ -160,7 +160,7 @@ function LoginMonitor({ berakhir }: { berakhir: boolean }) {
       setSibuk(false);
     }
   }
-  return <main className="grid min-h-dvh place-items-center bg-muted/60 p-4">
+  return <main data-merek="snara" className="grid min-h-dvh place-items-center bg-muted/60 p-4">
     <Card className="aspect-video w-full max-w-130 items-center justify-center gap-3 px-6 py-6 text-center shadow-xs">
       <LockKeyhole aria-hidden size={40} className="text-muted-foreground" />
       <div className="space-y-1">

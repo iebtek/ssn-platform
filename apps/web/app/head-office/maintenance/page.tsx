@@ -72,7 +72,7 @@ function LayarMaintenance() {
         { label: perluVerif ? "tepat waktu" : "hari ini", jumlah: baris.length - jumlah, warna: "blue" },
         { label: perluVerif ? "lewat SLA" : "sejak kemarin atau lebih", jumlah, warna: perluVerif ? "destructive" : "warning" },
       ]}>
-      <TabelKartuRingkas judul={judul + " Maintenance"} kolomStatusHP="Status" kolomAngka={["Tunjangan"]}
+      <TabelKartuRingkas judul={judul + " Maintenance"} kolomAngka={["Tunjangan"]}
         kolom={perluVerif ? ["Nomor", "Aset", "Tingkat", "Selesai", "Tunjangan", "Status"]
           : ["Nomor", "Outlet", "Aset", "Dibuat", "Status"]} rows={baris.map((r) => ({
           id: r.id, nama: r.nomor, sel: [

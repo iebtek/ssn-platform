@@ -138,7 +138,7 @@ test("P10c · kolom Dijual ke Outlet bisa ditampilkan dan disembunyikan", async 
   await page.keyboard.press("Escape");
   await expect(judul).toBeVisible();
   await expect(tersedia.getByRole("cell", { name: "Ya", exact: true })).toBeVisible();
-  await expect(biasa.getByRole("cell").nth(-2)).toHaveText("—");
+  await expect(biasa.getByRole("cell").nth(-3)).toHaveText("—");
   await judul.scrollIntoViewIfNeeded();
   await tabel.locator("..").evaluate((wadah) => { wadah.scrollLeft = wadah.scrollWidth; });
   await kolom.blur();

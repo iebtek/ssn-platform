@@ -66,15 +66,15 @@ export default function Page() {
       pesan={pesan}
       kategori={kategori}
       cocokKategori={(r, id) => r.kategori_id === id}
-      kolom={["SKU", "Nama", "Satuan dasar", "Kategori", "Status", "Dijual ke Outlet"]}
+      kolom={["SKU", "Nama", "Satuan dasar", "Kategori", "Dijual ke Outlet", "Status"]}
       kolomTersembunyiAwal={["Dijual ke Outlet"]}
       sel={(r) => [
         r.sku,
         r.nama,
         r.satuan[0]?.nama,
         kategori.find((k) => k.id === r.kategori_id)?.nama ?? "—",
-        r.status === "aktif" ? "Aktif" : "Nonaktif",
         r.bisa_dijual ? "Ya" : "—",
+        r.status === "aktif" ? "Aktif" : "Nonaktif",
       ]}
       satuanDasar={(r) => r.satuan[0]?.nama}
       cari={(r) => r.nama + " " + r.sku}

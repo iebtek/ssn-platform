@@ -8,6 +8,7 @@ import { Input } from "@ssn/ui/components/input";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { PratinjauFoto } from "../../_hrd/pratinjau-foto";
+import { warnaLangkah } from "../../_kerangka/warna-langkah";
 import { hrd, unggahFotoKaryawan, type Isi, type Outlet, type Pengajuan } from "./data";
 import { Bagian, bidang, IsianBidang, IsianHrd, type Kunci } from "./isian";
 import { cekPengajuanKaryawan, diriPengajuan, kerjaPengajuan, rekeningPengajuan } from "../../../../../packages/domain/src/karyawan-pengajuan";
@@ -125,10 +126,9 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
     {daftar && <ol aria-label="Langkah pendaftaran" className="isolate flex w-full max-w-[35rem]">
       {langkah.map((label, i) => <li key={label} aria-current={halaman === i ? "step" : undefined}
         className="relative flex flex-1 flex-col items-center gap-1.5 text-center text-xs md:text-[13px]">
-        {i > 0 && <span aria-hidden className={"absolute top-3.5 -z-10 h-px w-[calc(100%-2.5rem)] right-[calc(50%+1.25rem)] " + (i <= halaman ? "bg-foreground" : "bg-border")} />}
+        {i > 0 && <span aria-hidden className={"absolute top-3.5 -z-10 h-px w-[calc(100%-2.5rem)] right-[calc(50%+1.25rem)] " + (i <= halaman ? "bg-success-foreground" : "bg-border")} />}
         <span className={"grid size-7 place-items-center rounded-full border text-xs font-semibold " +
-          (i < halaman ? "border-foreground bg-foreground text-background" :
-            i === halaman ? "border-primary bg-primary text-primary-foreground" : "bg-card text-muted-foreground")}>
+          warnaLangkah[i < halaman ? "selesai" : i === halaman ? "sekarang" : "belum"]}>
           {i < halaman ? <Check className="size-4" aria-label="Selesai" /> : i + 1}
         </span>
         <span className={i === halaman ? "font-semibold" : "text-muted-foreground"}>{label}</span>

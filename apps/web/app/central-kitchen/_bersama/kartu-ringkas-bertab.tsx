@@ -82,7 +82,7 @@ export function AksiKartuRingkas({ href, jalankan, disabled, label, ringkas, iko
       disabled={disabled} onClick={jalankan}>{children}</button>;
 }
 
-const teksUmurLama = "text-[color-mix(in_srgb,var(--primary)_75%,var(--foreground))] dark:text-sidebar-accent-foreground";
+const teksUmurLama = "text-bahaya-penanda";
 
 export function UmurKartuRingkas({ umur, batas }: { umur: number; batas: number | "peringatan" }) {
   const lama = typeof batas === "number" && umur > batas;
@@ -126,13 +126,11 @@ function NamaBaris({ baris, hp, namaSebaris }: { baris: Baris; hp?: boolean; nam
   return <TeksSel className={hp ? lebarHP : undefined} bukaSaatDiketuk={hp || namaSebaris}>{baris.nama}</TeksSel>;
 }
 
-export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, kolomStatusHP, sembunyikanHP, namaSebaris = false }: {
-  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; kolomStatusHP?: string; sembunyikanHP?: readonly string[]; namaSebaris?: boolean;
+export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAngka, rows, catatan, sembunyikanHP, namaSebaris = false }: {
+  judul: string; labelRincian?: string; kolom: string[]; kolomAngka?: string[]; rows: Baris[]; catatan?: ReactNode; sembunyikanHP?: readonly string[]; namaSebaris?: boolean;
 }) {
   const adaAksi = rows.some((row) => row.aksi != null);
-  const indeksStatus = kolomStatusHP ? kolom.indexOf(kolomStatusHP) : -1;
-  const indeksHP = kolom.map((_, i) => i).filter((i) => i === 0 || (i !== indeksStatus && !sembunyikanHP?.includes(kolom[i])));
-  if (indeksStatus > 0) indeksHP.splice(1, 0, indeksStatus);
+  const indeksHP = kolom.map((_, i) => i).filter((i) => i === 0 || !sembunyikanHP?.includes(kolom[i]));
   return <div className="grid min-w-0 gap-3">
     <div tabIndex={0} role="region" aria-label={labelRincian}
       className="hidden max-h-[238px] overflow-auto overscroll-contain rounded-lg border bg-card [scrollbar-width:thin] md:block [&>[data-slot=table-container]]:overflow-visible">
@@ -163,7 +161,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
           {indeksHP.map((i) => <TableHead scope="col" key={kolom[i]} angka={!namaSebaris && kolomAngka?.includes(kolom[i])}
             className={"h-9 text-muted-foreground " + (i === 0 ? "sticky left-0 z-[2] bg-muted" : "")}>
-            {i === indeksStatus ? "Status" : kolom[i]}
+            {kolom[i]}
           </TableHead>)}
           {adaAksi && <TableHead scope="col" className="sticky right-0 z-[1] h-9 bg-muted">
             {namaSebaris ? "Aksi" : <span className="sr-only">Aksi</span>}

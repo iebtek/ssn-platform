@@ -6,6 +6,7 @@ import { aksesProduksi } from "./fixture-produksi-db";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { pilihTanggal } from "./pilih-tanggal";
 import { fotoP91, sqlP91 } from "./p91-lokal";
+import { geserKeUjung, periksaStatusKanan } from "./status-kanan";
 
 const rutePO = "/central-kitchen/purchase-order/";
 const pengantaran = "/head-office/pengantaran-barang/";
@@ -167,6 +168,7 @@ for (const jumlah of [25,26,117]) {
       const tabel = page.getByRole("table",{ name:"Tugas pengantaran terbuka",exact:true });
       const nav = page.getByRole("navigation",{ name:"Pagination tabel",exact:true });
       await expect(tabel.getByRole("columnheader").nth(5)).toHaveText("Status");
+      await periksaStatusKanan(tabel);
       const baris = tabel.locator("tbody tr");
       await expect(baris).toHaveCount(25);
       const barisAwal = tabel.getByRole("row").filter({ hasText:"PO-UJI-000001" });
@@ -179,10 +181,7 @@ for (const jumlah of [25,26,117]) {
       await page.keyboard.press("Escape");
       if (page.viewportSize()!.width === 360) {
         await page.evaluate(async () => { await document.fonts.ready; });
-        await tabel.evaluate((el) => {
-          const wadah = el.closest('[data-slot="table-container"]');
-          if (wadah) wadah.scrollLeft = wadah.scrollWidth;
-        });
+        await geserKeUjung(tabel);
         await expect(barisAwal.getByRole("cell").first()).toContainText("PO-UJI-000001");
         await expect(barisAwal.getByRole("cell").first().getByRole("button")).toHaveCount(0);
         const [status,aksi] = await Promise.all([statusAwal.boundingBox(),barisAwal.getByRole("cell").last().boundingBox()]);
@@ -369,18 +368,14 @@ test("Owner melihat status Manual Terlewat di samping menu tiga aksi", async ({ 
       const tabel = page.getByRole("table",{ name:kasus.tabel,exact:true });
       await expect(tabel.getByRole("columnheader").first()).toHaveText("Dokumen");
       await expect(tabel.getByRole("columnheader").nth(5)).toHaveText("Status");
+      await periksaStatusKanan(tabel);
       const baris = tabel.getByRole("row").filter({ hasText:nomor });
       const status = baris.getByText("Terlewat",{ exact:true });
       const kolomAksi = baris.getByRole("cell").last();
       const menu = kolomAksi.getByRole("button",{ name:"Aksi " + nomor,exact:true });
       await expect(status).toBeVisible();
       await expect(kolomAksi.getByRole("button")).toHaveCount(1);
-      if (page.viewportSize()!.width === 360) {
-        await tabel.evaluate((el) => {
-          const wadah = el.closest('[data-slot="table-container"]');
-          if (wadah) wadah.scrollLeft = wadah.scrollWidth;
-        });
-      }
+      await geserKeUjung(tabel);
       const [label,kotak] = await Promise.all([status.boundingBox(),kolomAksi.boundingBox()]);
       expect(kotak!.x - (label!.x + label!.width)).toBeGreaterThanOrEqual(4);
       await menu.click();

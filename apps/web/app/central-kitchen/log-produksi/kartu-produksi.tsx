@@ -16,7 +16,7 @@ import type { AksiProduksi, BarisProduksi } from "./ringkasan-harian";
 const simpanan = buatSimpananKartu<ProduksiHariIni>();
 const segmen: { status: keyof ProduksiHariIni["batch"]; warna: SegmenHariIni["warna"] }[] = [
   { status: "Selesai", warna: "success" }, { status: "Dipacking", warna: "warning" },
-  { status: "Dimasak", warna: "blue" }, { status: "Belum dicatat", warna: "muted" },
+  { status: "Periksa", warna: "violet" }, { status: "Belum dicatat", warna: "muted" },
 ];
 
 function labelAksi(aksi: AksiProduksi) {
@@ -40,7 +40,7 @@ function DaftarProduk({ data, buka }: { data: ProduksiHariIni; buka: (aksi: Aksi
   const finance = useFinanceBacaSaja();
   return <>
     {data.baris.length > 0 && <TabelKartuRingkas judul="Produksi hari ini" labelRincian="Produk hari ini"
-      kolomStatusHP="Status" kolom={["Produk", "Batch", "Status"]} rows={data.baris.map((b) => {
+      kolom={["Produk", "Batch", "Status"]} rows={data.baris.map((b) => {
         const status = <Status nilai={b.status} />;
         return {
           id: b.id, nama: b.nama,

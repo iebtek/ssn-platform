@@ -7,6 +7,7 @@ import { formatNumber, formatRupiah } from "@ssn/domain";
 import { bolehTutupGaji, langkahGaji, periodeGaji } from "../../../../../packages/domain/src/hrd/periode-gaji";
 import { peranTransfer } from "../../../../../packages/domain/src/hrd/transfer-karyawan";
 import { alamatTransfer, statusPerOrang, urlPeriode, type PeriodeGajiTersaji } from "../../_hrd/gaji/data";
+import { warnaLangkah } from "../../_kerangka/warna-langkah";
 import { useAkses } from "../../masuk/sesi";
 import { gradasiKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { AksiKartuRingkas, TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
@@ -86,7 +87,7 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
         </h2>
         <p className="text-xs text-muted-foreground">Peringatan, tidak menahan langkah · dihitung ulang tiap dibuka</p>
       </header>
-      <TabelKartuRingkas judul="Temuan periode" kolom={["Temuan", "Jumlah"]} kolomAngka={["Jumlah"]} kolomStatusHP="Jumlah" namaSebaris
+      <TabelKartuRingkas judul="Temuan periode" kolom={["Temuan", "Jumlah"]} kolomAngka={["Jumlah"]} namaSebaris
         rows={temuan.map(({ nama, jumlah, href }, i) => {
           const { label, ket, satuan } = sumber[i]!;
           return { id: nama, nama, tambahanNama: <TeksSel className="block max-w-20 text-xs font-normal text-muted-foreground md:max-w-[min(34vw,32rem)]" bukaSaatDiketuk>{ket}</TeksSel>,
@@ -141,8 +142,8 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
   }
   const aksi = <section aria-label="Langkah aktif" className="grid min-w-0 gap-2 rounded-xl border bg-card p-3">
       <div className="flex items-center justify-between gap-2 sm:hidden">
-        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold text-primary">
-          <span aria-hidden className="grid size-6 shrink-0 place-items-center rounded-full bg-primary text-xs text-primary-foreground">
+        <span className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+          <span aria-hidden className={"grid size-6 shrink-0 place-items-center rounded-full text-xs " + warnaLangkah[aktif ? "sekarang" : "selesai"]}>
             {aktif ? langkah + 1 : <Check className="size-4" />}
           </span>{aktif?.judul ?? "Ditutup"}
         </span>
@@ -157,11 +158,11 @@ export function Periode({ bulan, data, segarkan }: { bulan: string; data?: Perio
         {langkahIsi.map(({ judul, keterangan }, i) => <li key={judul} aria-current={i === langkah ? "step" : undefined}
           className="flex min-w-0 items-center gap-2 sm:px-3 sm:first:ps-0 sm:last:pe-0">
           <span className={"grid size-7 shrink-0 place-items-center rounded-full text-xs font-semibold " +
-            (i < langkah ? "bg-success/15 text-success" : i === langkah ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground")}>
+            warnaLangkah[i < langkah ? "selesai" : i === langkah ? "sekarang" : "belum"]}>
             {i < langkah ? <Check aria-label="Selesai" className="size-4" /> : i + 1}
           </span>
           <span className="min-w-0 text-xs">
-            <strong className={i === langkah ? "text-primary" : undefined}>{judul}</strong>
+            <strong>{judul}</strong>
             <span className="block text-muted-foreground">{keterangan}</span>
           </span>
         </li>)}

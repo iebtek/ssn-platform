@@ -8,6 +8,7 @@ import { portJalur } from "../scripts/lokal/port.mjs";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
 import { sesiUji, storageUji } from "./local-auth.mjs";
 import { pilihTanggal } from "./pilih-tanggal";
+import { geserKeUjung, periksaStatusKanan } from "./status-kanan";
 
 const laporan = "/head-office/laporan-checkpoint/";
 const foto = { name:"bukti.png", mimeType:"image/png", buffer:Buffer.from(
@@ -161,9 +162,10 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(tabel.getByRole("columnheader", { name: "Jenis", exact: true })).toHaveCount(0);
     await expect(tabel.getByText("Berangkat", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Filter Jenis" })).toHaveCount(0);
-    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Status");
-    await expect(tabel.getByRole("columnheader").nth(2)).toHaveText("Offline");
+    await periksaStatusKanan(tabel);
+    await expect(tabel.getByRole("columnheader").nth(1)).toHaveText("Offline");
     if (info.project.use.viewport?.width === 360) {
+      await geserKeUjung(tabel);
       const status = await tiba.getByText("Perlu dicek",{exact:true}).boundingBox();
       const aksi = await tiba.getByRole("cell").last().boundingBox();
       expect(status!.x + status!.width).toBeLessThanOrEqual(aksi!.x + 1);

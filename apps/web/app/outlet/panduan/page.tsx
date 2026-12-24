@@ -90,8 +90,8 @@ function PanduanDaftar() {
     kelompok: { id: k, judul: k },
     sel: [
       <TeksSel key="judul" bukaSaatDiketuk className="font-medium max-sm:max-w-20">{p.judul}</TeksSel>,
-      <StatusKonfirmasi key="status" nilai={status(p)} />,
       <time key="waktu" dateTime={p.diperbarui}>{waktu(p.diperbarui)}</time>,
+      <StatusKonfirmasi key="status" nilai={status(p)} />,
     ],
     aksi: <Tooltip>
       <TooltipTrigger asChild>
@@ -105,7 +105,7 @@ function PanduanDaftar() {
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <header><h1 className={judulHalaman}>Panduan</h1>
       <p className="text-muted-foreground">Peraturan SN dan SOP · {semua.filter((p) => p.perlu_konfirmasi && !p.dikonfirmasi).length} belum dikonfirmasi</p></header>
-    <TabelCK judul="Panduan" kolom={["Judul", "Status", "Diperbarui"]} rows={rows} aksi page={page} setPage={setPage}
+    <TabelCK judul="Panduan" kolom={["Judul", "Diperbarui", "Status"]} rows={rows} aksi page={page} setPage={setPage}
       menyegarkan={data.menyegarkan} pesan={data.galat && <GalatMuat galat={data.galat} coba={data.muat} />}
       kosong={{ judul: "Belum ada panduan", catatan: "Panduan yang tersedia untuk peranmu akan muncul di sini.",
         reset: !!(cari.trim() || kategori.length || pilihStatus.length) && (() => { aturCari(""); aturKategori([]); aturStatus([]); setPage(1); }) }}

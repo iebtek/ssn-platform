@@ -1,4 +1,5 @@
 import { Check, Minus, X } from "lucide-react";
+import { warnaLangkah } from "../../_kerangka/warna-langkah";
 
 export type TahapDokumen = {
   nama: string;
@@ -14,9 +15,9 @@ const suaraBawaan = {
 const ikon = { selesai: Check, dilalui: Check, dilewati: Minus, batal: X };
 const abu = "bg-muted text-muted-foreground";
 const warnaTitik = {
-  selesai: "bg-success-foreground text-background",
-  sekarang: "bg-primary text-primary-foreground ring-[3px] ring-primary/25",
-  belum: abu,
+  selesai: warnaLangkah.selesai,
+  sekarang: warnaLangkah.sekarang,
+  belum: warnaLangkah.belum,
   dilewati: "border-2 border-dashed border-muted-foreground bg-card text-muted-foreground",
   dilalui: abu,
   batal: "bg-destructive/10 text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]",
@@ -30,6 +31,8 @@ const warnaTeks = {
 export function StatusDokumen({ label, tahap }: { label: string; tahap: TahapDokumen[] }) {
   const padat = tahap.length > 3;
   const jarak = padat ? " max-md:gap-0.5" : " max-md:gap-1";
+  // Ruang sempit: tahap yang tidak aktif tinggal bulatan; namanya tetap dibaca pembaca layar.
+  const sembunyi = tahap.length > 4 ? "@max-[480px]:sr-only" : padat ? "@max-[400px]:sr-only" : undefined;
   return <ol aria-label={label} className={"flex items-center gap-1.5 whitespace-nowrap py-1 text-[13px]" + jarak}>
     {tahap.map(({ nama, keadaan, kini, suara }, i) => {
       const aktif = kini || keadaan === "sekarang" || keadaan === "batal";
@@ -39,11 +42,11 @@ export function StatusDokumen({ label, tahap }: { label: string; tahap: TahapDok
         (keadaan === "dilewati" || sebelumnya === "dilewati" ? "before:border-t-2 before:border-dashed before:border-border"
           : "before:h-0.5 before:rounded-full " + (sebelumnya === "selesai" ? "before:bg-success-foreground" : "before:bg-border"));
       return <li key={nama} data-keadaan={keadaan} aria-current={aktif ? "step" : undefined}
-        className={"flex items-center gap-1.5" + jarak + " " + warnaTeks[keadaan] + (aktif ? " font-bold " : " ") + garis}>
+        className={"relative flex items-center gap-1.5" + jarak + " " + warnaTeks[keadaan] + (aktif ? " font-bold " : " ") + garis}>
         <span aria-hidden="true" data-titik className={"flex size-5 flex-none items-center justify-center rounded-full text-[11px] font-bold " + warnaTitik[keadaan]}>
           {Ikon ? <Ikon className="size-3 stroke-[3]" /> : i + 1}
         </span>
-        <span>{nama}<span className="sr-only">, {suara ?? suaraBawaan[keadaan]}</span></span>
+        <span className={aktif ? undefined : sembunyi}>{nama}<span className="sr-only">, {suara ?? suaraBawaan[keadaan]}</span></span>
       </li>;
     })}
   </ol>;

@@ -27,7 +27,7 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, tampilPe
     && (!tingkat.length || tingkat.includes(r.tingkat ?? "—"))
     && (!pelaksana.length || pelaksana.includes(r.pelaksana ?? "—"))
     && [r.nomor, r.aset, r.outlet].some((t) => t?.toLowerCase().includes(dicari)));
-  const kolom = ["Nomor", "Status", "Outlet", "Nama aset", "Tingkat", ...(tampilPelaksana ? ["Pelaksana"] : []), "Tunjangan", "Jatuh tempo SLA"];
+  const kolom = ["Nomor", "Outlet", "Nama aset", "Tingkat", ...(tampilPelaksana ? ["Pelaksana"] : []), "Tunjangan", "Jatuh tempo SLA", "Status"];
   return <Card data-pagination-dalam-viewport className="flex min-h-0 min-w-0 flex-1 flex-col overflow-clip p-4 md:px-6">
     <TabelCK judul={judul} kolom={kolom} kolomAngka={["Tunjangan"]} memuat={memuat}
       kosong={{ judul: "Belum ada laporan maintenance", catatan: "Laporan kerusakan yang masuk akan muncul di sini.",
@@ -52,10 +52,11 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, tampilPe
       rows={rows.map((r) => ({
         id: r.id, sel: [
           <TeksSel key="nomor" className="max-md:max-w-26" bukaSaatDiketuk>{r.nomor}</TeksSel>,
-          <StatusLaporan key="status" status={r.status} />, r.outlet ?? r.outlet_id, r.aset,
+          r.outlet ?? r.outlet_id, r.aset,
           r.tingkat ?? "—", ...(tampilPelaksana ? [r.pelaksana ?? "—"] : []), r.nominal === null ? "—" : formatRupiah(r.nominal),
           <span key="sla" className="inline-flex items-center gap-2">{tanggalMaintenance(r.jatuh_tempo)}
             {lewatSlaMaintenance(r, Date.parse(sekarang ?? "")) && <Status nilai="Lewat SLA" varian="Lewat 5 hari" />}</span>,
+          <StatusLaporan key="status" status={r.status} />,
         ], aksi: aksi(r),
       }))} />
   </Card>;

@@ -65,16 +65,16 @@ function DaftarBerkah({ aktif, data, bulan, pilihBulan, menyegarkan, bukaPengatu
     </div>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {!data.outlet_diatur && <PesanInduk menunggu>Outlet untuk Seblak Berkah bulan ini belum diatur.</PesanInduk>}
-    <TabelCK judul="Seblak Berkah" kolom={["Nama", "Status", "Outlet", "Alpa", "E-wallet"]}
+    <TabelCK judul="Seblak Berkah" kolom={["Nama", "Outlet", "Alpa", "E-wallet", "Status"]}
       kolomAngka={["Alpa"]} aksi={bolehKoreksi || bolehReview} page={halaman} setPage={setHalaman} menyegarkan={menyegarkan}
       rows={baris.map((h) => ({
         id: h.karyawan_id,
         sel: [
           <TeksSel key="nama" bukaSaatDiketuk className="font-medium max-sm:max-w-24">{formatNamaOrang(h.nama)}</TeksSel>,
-          <LabelBerkah key="status" hasil={h} />,
           nama.get(h.outlet_id) ?? h.outlet_id,
           h.kejadian.filter((a) => a.jendela === "ini" && a.status === "alpa").length,
           h.dompet ?? "—",
+          <LabelBerkah key="status" hasil={h} />,
         ],
         aksi: !menyegarkan && <AksiBaris nama={h.nama} jumlahMaks={2} tindakan={
           bolehReview && h.dibayar_pada ? [{ nama: "Catat review", ikon: ikonAksi.ubah, jalankan: () => {

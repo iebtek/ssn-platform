@@ -19,8 +19,9 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@ssn/ui/components/sidebar";
-import { alamatLama, centralKitchen, menuPath, namaMenuGrup, outlet, type MenuGroup, type Workspace } from "./workspaces";
+import { alamatLama, menuPath, namaMenuGrup, type MenuGroup, type Workspace } from "./workspaces";
 import { useAkses } from "../masuk/sesi";
+import { merekRuang } from "../_kerangka/merek";
 import { IkonMenu } from "./menu-ikon";
 import { SubgrupCiut, usePanelSubgrup } from "./menu-ciut";
 import { DaftarMenu, tampilkanMenuAktif } from "./menu-gulir";
@@ -54,9 +55,9 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
   const compact = state === "collapsed" && !isMobile;
   const Icon = workspaceIcons[space.slug as keyof typeof workspaceIcons];
   const akses = useAkses();
-  const crew = space.slug === outlet.slug && akses.status === "aktif";
-  const lokasiDitunggu = crew && akses.lokasiKaryawan === undefined;
-  const snara = space.slug === centralKitchen.slug || (crew && akses.lokasiKaryawan === "00");
+  const merek = merekRuang(space.slug, akses);
+  const lokasiDitunggu = merek === "menunggu";
+  const snara = merek === "snara";
   const usaha = snara ? "Snara Food" : "Seblak Ngambek";
   return (
     <>

@@ -146,7 +146,7 @@ export function JamKerja(layar: LayarTab) {
   return <>
     <TabelJadwal layar={layar} pesan={pesan} tabel={{
       judul: "Jam kerja per Outlet",
-      kolom: ["Outlet", "Status", "Berlaku mulai", "Jam masuk", "Jam pulang", "Toleransi telat", "Batas pulang cepat", "Lembur"],
+      kolom: ["Outlet", "Berlaku mulai", "Jam masuk", "Jam pulang", "Toleransi telat", "Batas pulang cepat", "Lembur", "Status"],
       kolomAngka: ["Toleransi telat", "Batas pulang cepat"],
       toolbar: null,
       aksi: data?.boleh_ubah,
@@ -159,14 +159,14 @@ export function JamKerja(layar: LayarTab) {
           id: outlet.id + (mendatang ? "-" + versi?.berlaku_mulai : ""),
           sel: [
             labelOutlet(outlet),
-            versi ? (mendatang ? <Status key="status" nilai="Terjadwal" varian="Direncanakan" /> : <Status key="status" nilai="Aktif" />)
-              : <Status key="status" nilai="Belum diatur" varian="Belum diisi" />,
             versi ? (versi.berlaku_mulai === "1900-01-01" ? "Aturan awal" : formatTanggal(versi.berlaku_mulai)) : "—",
             versi ? jamTampil(versi.jam_masuk) : "—",
             versi ? jamTampil(versi.jam_pulang) : "—",
             versi ? angkaLokal(versi.toleransi_telat_menit) + " mnt" : "—",
             versi ? angkaLokal(versi.batas_pulang_cepat_menit) + " mnt" : "—",
             modeLembur(outlet.id) === "per_jam" ? "Per jam" : "Per hari",
+            versi ? (mendatang ? <Status key="status" nilai="Terjadwal" varian="Direncanakan" /> : <Status key="status" nilai="Aktif" />)
+              : <Status key="status" nilai="Belum diatur" varian="Belum diisi" />,
           ],
           aksi: <AksiBaris nama={labelOutlet(outlet) + (mendatang && versi ? " " + formatTanggal(versi.berlaku_mulai) : "")}
             jumlahMaks={2} disabled={hasil.menyegarkan} tindakan={[{

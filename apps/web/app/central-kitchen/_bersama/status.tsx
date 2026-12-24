@@ -38,6 +38,7 @@ const status = {
   "Dalam waktu": [Clock, hijau],
   Dimasak: [Flame, biru],
   Dipacking: [Package, kuning],
+  Periksa: [ClipboardCheck, ungu],
   "Menunggu packing": [Package, kuning],
   Selesai: [CircleCheck, hijau],
   Diserahkan: [CircleCheck, hijau],

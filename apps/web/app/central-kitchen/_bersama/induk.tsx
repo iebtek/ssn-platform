@@ -62,7 +62,7 @@ export function Sakelar({
       <span
         className={
           "inline-flex h-6 w-11 items-center rounded-full border border-input px-0.5 " +
-          (aktif ? "bg-primary" : "bg-muted-foreground")
+          (aktif ? "bg-sakelar" : "bg-muted-foreground")
         }
       >
         <span
