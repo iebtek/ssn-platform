@@ -23,9 +23,10 @@ async function periksa(tabel: Locator) {
     const wadah = el.closest<HTMLElement>("[data-slot=table-container]")!;
     const jenis = el.closest("[data-tabel-geser]")!.getAttribute("data-tabel-geser");
     const punyaHapus = el.closest("[data-tabel-geser]")!.hasAttribute("data-hapus");
-    const sel = [...el.querySelectorAll("tbody tr")]
+    const baris = [...el.querySelectorAll("tbody tr")]
       .map((baris) => [...baris.children] as HTMLElement[])
-      .find((isi) => isi.length > 1 && !isi.some((s) => s.hasAttribute("colspan")))!;
+      .filter((isi) => isi.length > 1 && !isi.some((s) => s.hasAttribute("colspan")));
+    const sel = baris.find((isi) => isi[1].querySelector("input:not([type=checkbox])")) ?? baris[0];
     wadah.scrollLeft = 0;
     const beku = jenis === "pemilih" ? sel.slice(0, 2) : sel.slice(0, 1);
     const awal = beku.map((s) => s.getBoundingClientRect().left);
@@ -56,17 +57,17 @@ async function periksa(tabel: Locator) {
 
 export async function cekTabTabel(...kontrol: Locator[]) {
   const chromium = kontrol[0].page().context().browser()?.browserType().name() === "chromium";
-  if (chromium) await kontrol[0].focus();
+  await kontrol[0].focus();
+  await expect(kontrol[0]).toBeFocused();
   const letak = (k: Locator) => k.evaluate((el) => {
     const sel = el.closest("td")!;
     return (sel.parentElement as HTMLTableRowElement).rowIndex * 100 + sel.cellIndex;
   });
   for (let i = 1; i < kontrol.length; i++) {
     expect(await letak(kontrol[i])).toBeGreaterThan(await letak(kontrol[i - 1]));
-    if (chromium) {
-      await kontrol[i].page().keyboard.press("Tab");
-      await expect(kontrol[i]).toBeFocused();
-    }
+    if (chromium) await kontrol[i].page().keyboard.press("Tab");
+    else await kontrol[i].focus();
+    await expect(kontrol[i]).toBeFocused();
   }
 }
 
