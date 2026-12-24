@@ -20,16 +20,16 @@ const tanggalPendek = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "
 
 const varianStatus: Record<string, Parameters<typeof Status>[0]["varian"]> = {
   Menunggu: "Menunggu",
-  Tertunda: "Menunggu",
-  Terlewat: "Gagal",
-  "Perlu atur ulang": "Menunggu",
-  "Menunggu konfirmasi": "Menunggu",
-  "Dalam perjalanan": "Diproses",
-  Diserahkan: "Selesai",
-  "Tidak terambil": "Gagal",
+  Tertunda: "Tertunda",
+  Terlewat: "Terlewat",
+  "Perlu atur ulang": "Perlu atur ulang",
+  "Menunggu konfirmasi": "Menunggu konfirmasi",
+  "Dalam perjalanan": "Dalam perjalanan",
+  Diserahkan: "Diserahkan",
+  "Tidak terambil": "Tidak terambil",
   Dikecualikan: "Nonaktif",
   Dibatalkan: "Nonaktif",
-  Terambil: "Selesai",
+  Terambil: "Terambil",
 };
 
 export function StatusTugas({ tugas, tanpaTanda, sebaris }: { tugas: TugasAmbil; tanpaTanda?: boolean; sebaris?: boolean }) {
@@ -39,7 +39,7 @@ export function StatusTugas({ tugas, tanpaTanda, sebaris }: { tugas: TugasAmbil;
   return <span className={"inline-flex items-center gap-1 " + (sebaris ? "flex-nowrap" : "flex-wrap")}>
     <Status nilai={label} varian={varianStatus[tugas.status] ?? "Nonaktif"} />
     {!tanpaTanda && <>
-      {tugas.tanpa_bukti_serah && <Status nilai="Tanpa bukti serah" varian="Perlu dicek" />}
+      {tugas.tanpa_bukti_serah && <Status nilai="Tanpa bukti serah" />}
       {tugas.perlu_dicek && <Status nilai="Perlu dicek" />}
     </>}
   </span>;
