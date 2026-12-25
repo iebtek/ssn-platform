@@ -357,7 +357,7 @@ export function FormBahan({
           <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:gap-x-8">
             <h2 className="text-base font-semibold sm:self-center">Persediaan</h2>
             <div className="flex items-center gap-3 sm:block sm:space-y-2">
-              <p className="text-sm font-medium">Monitor</p>
+              <p className="text-sm leading-snug font-medium">Monitor</p>
               <Sakelar label="Monitor" aktif={monitor} ubah={setMonitor} />
             </div>
             {monitor && (
