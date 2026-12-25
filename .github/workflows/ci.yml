@@ -419,8 +419,8 @@ jobs:
     if: ${{ !cancelled() && !inputs.runner_laptop && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') }}
     runs-on: ubuntu-24.04
     name: WebKit (${{ matrix.shard }}/3)
-    # Batas suite 18 menit menyisakan waktu untuk setup, laporan, dan cleanup.
-    timeout-minutes: 24
+    # Batas suite 18 menit; ruang 14 menit untuk setup browser/cache, build, laporan, dan cleanup (puncak 19,5 mnt).
+    timeout-minutes: 32
     strategy:
       fail-fast: false
       matrix:
