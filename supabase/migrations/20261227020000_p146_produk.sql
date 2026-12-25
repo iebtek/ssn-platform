@@ -1875,6 +1875,9 @@ begin
     if coalesce((v_isi->>'jumlah')::integer, 0) < 1 then
       raise exception 'Jumlah isi paket minimal 1.';
     end if;
+    if not exists (select 1 from outlet.produk_utama where id = (v_isi->>'produk_utama_id')::uuid and dihapus_pada is null) then
+      raise exception 'Produk utama isi paket tidak ditemukan.';
+    end if;
     insert into outlet.produk_paket_isi(versi_id, urutan, produk_utama_id, jumlah)
     values (v_versi_id, v_urut, (v_isi->>'produk_utama_id')::uuid, (v_isi->>'jumlah')::integer);
   end loop;
