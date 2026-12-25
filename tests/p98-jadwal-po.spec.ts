@@ -152,7 +152,7 @@ for (const jumlah of [25,26,117]) {
       await terang(page,info);
       const hari = "2026-12-22";
       const daftar = Array.from({ length:jumlah },(_,i) => ({
-        id:String(i+1),po_id:String(i+1),nomor:"PO-UJI-" + String(i+1).padStart(6,"0"),jenis:"Supplier",tanggal:i === 0 ? hari : i%2 ? "2026-12-21" : "2026-12-29",
+        id:String(i+1),po_id:String(i+1),nomor:"PO-UJI-" + String(i+1).padStart(6,"0"),jenis:"Supplier",tanggal:i%2 ? "2026-12-21" : hari,
         supplier:"Pemasok Uji",barang:[{ nama:"Bahan Uji",jumlah:2,satuan:"kg" }],tujuan:"00",antar_ke:"CK",
         status:i%2 ? "Terlewat" : "Tertunda",status_sistem:i%2 ? "Terlewat" : "Tertunda",
         tertunda_dari:i%2 ? null : "2026-12-21",boleh_lapor:i === 0,riwayat:[],
@@ -189,7 +189,9 @@ for (const jumlah of [25,26,117]) {
         await info.attach("jarak status ke aksi", { body: JSON.stringify({ jarak }), contentType: "application/json" });
         expect(jarak).toBeGreaterThanOrEqual(4);
       }
-      await expect(tabel.getByText("Terlewat",{ exact:true }).first()).toBeVisible();
+      if (jumlah <= 26) {
+        await expect(tabel.getByText("Terlewat",{ exact:true }).first()).toBeVisible();
+      }
       const lebar = page.viewportSize()!.width;
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
       if (jumlah === 25) {
@@ -206,6 +208,7 @@ for (const jumlah of [25,26,117]) {
       if (jumlah > 25) {
         await nav.getByRole("button",{ name:"Halaman terakhir" }).click();
         await expect(baris).toHaveCount(jumlah%25);
+        await expect(tabel.getByText("Terlewat",{ exact:true }).first()).toBeVisible();
         await expect(baris.last()).toContainText(urut.at(-1)!.nomor);
       }
     } finally {
@@ -495,8 +498,9 @@ test("laporan PO Manual tanpa keputusan 72 jam tampil lagi dengan riwayat", asyn
     await expect(baris.getByText("Menunggu konfirmasi",{ exact:true })).toBeVisible();
     await baris.getByRole("button",{ name:"Aksi " + po.nomor,exact:true }).click();
     await page.getByRole("menuitem",{ name:"Lihat rincian",exact:true }).click();
-    await expect(riwayat.getByRole("listitem")).toHaveCount(2);
+    await expect(riwayat.getByRole("listitem")).toHaveCount(1);
     await expect(riwayat).toContainText("Tutup percobaan");
+    await expect(rincian.getByRole("region",{ name:"Laporan Tidak bisa diambil",exact:true })).toContainText("Barang belum siap");
   } finally {
     await page.context().close();
   }
