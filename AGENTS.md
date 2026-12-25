@@ -42,6 +42,7 @@ Semua berkas di worktree, **kecuali**: `CLAUDE.md`, `AGENTS.md`, `docs/STATUS.md
 
 ## Aturan kode
 - Sederhana dulu, perubahan sekecil mungkin yang menyelesaikan brief. Ikuti struktur monorepo di `CLAUDE.md` bagian Stack.
+- **Dokumentasi pustaka (Owner 26 Des 2026):** sebelum memakai fitur Next.js yang belum dipakai di repo, baca panduannya di `apps/web/node_modules/next/dist/docs/` (cocok dengan versi terpasang). Untuk pustaka lain pakai dokumentasi resminya. Context7 tidak dipasang.
 - Aturan bisnis di `packages/domain` (TypeScript murni) dengan tes unit. Akses data lewat `packages/db`. Keamanan data lewat RLS di database, bukan hanya di layar.
 - Perubahan database hanya lewat berkas migrasi di `supabase/migrations/` (diuji di Supabase lokal).
 - Tampilan: komponen shadcn dari `packages/ui`; jangan menulis warna/ukuran mentah di halaman, pakai token tema.
