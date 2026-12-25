@@ -71,7 +71,7 @@ export async function katalog() {
         .map((u) => ({ nama: u.satuan, faktor: u.konversi_ke_dasar }))
         .sort((a, b) => b.faktor - a.faktor),
       saldo: saldoMap.get(b.id)?.saldo ?? 0,
-      min: b.min_stok,
+      min: b.monitor ? b.min_stok : null,
       monitor: b.monitor,
       bolehPilih: b.status === "aktif",
     };

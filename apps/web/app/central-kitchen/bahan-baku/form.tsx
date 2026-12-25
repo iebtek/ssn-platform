@@ -158,10 +158,10 @@ export function FormBahan({
         sku: nilai(f, "sku"),
         status: nilai(f, "status") as Status,
         kategori_id: kat || undefined,
-        min_stok: Number(min),
+        min_stok: monitor ? Number(min) : (bahan?.min_stok ?? 0),
         monitor,
         bisa_dijual: tandaTersedia ? bisaDijual : undefined,
-        frekuensi_opname: JSON.parse(nilai(f, "jadwal")),
+        frekuensi_opname: monitor ? JSON.parse(nilai(f, "jadwal")) : (bahan?.frekuensi_opname ?? null),
         satuan: units.map((s) => ({
           satuan: s.nama.trim(),
           sku: s.sku.trim() || null,
@@ -354,17 +354,21 @@ export function FormBahan({
           </div>
         </Card>
         <Card className={kartu}>
-          <h2 className="text-base font-semibold">Persediaan</h2>
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="space-y-1">
+          <div className="flex flex-col items-start gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:gap-10">
+            <h2 className="text-base font-semibold">Persediaan</h2>
+            <div className="flex items-center gap-3 lg:flex-col lg:items-start lg:gap-1">
               <p>Monitor</p>
               <Sakelar label="Monitor" aktif={monitor} ubah={setMonitor} />
             </div>
-            <Isian label={"Min (" + (units[0]?.nama || "satuan dasar") + ")"}>
-              <Angka value={min} ubah={setMin} wajib desimal={3} />
-            </Isian>
+            {monitor && <div className="w-40">
+              <Isian label={"Stok minimum (" + (units[0]?.nama || "satuan dasar") + ")"}>
+                <Angka value={min} ubah={setMin} wajib desimal={3} />
+              </Isian>
+            </div>}
+            <div hidden={!monitor}>
+              <Frekuensi tersimpan={bahan?.frekuensi_opname} />
+            </div>
           </div>
-          <Frekuensi tersimpan={bahan?.frekuensi_opname} />
         </Card>
         <BilahAksi ringkasan={<AngkaBilah label="Jumlah satuan" nilai={units.length} />}
           sekunder={[
