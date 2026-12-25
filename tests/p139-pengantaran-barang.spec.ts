@@ -173,7 +173,7 @@ test("P139 · centang dokumen di popup Catat tiba dan wajib alasan belum diserah
   await tombolCatat.click();
 
   await expect(popup).toBeHidden();
-  await expect(page.getByRole("status")).toContainText("CheckPoint tersimpan · 1 dokumen Diserahkan.");
+  await expect(page.getByRole("status").filter({ hasText: "CheckPoint tersimpan · 1 dokumen Diserahkan." })).toBeVisible();
   expect(kiriman).toMatchObject({
     outlet_id: "01",
     offline: false,
@@ -219,8 +219,9 @@ test("P139 · penolakan parsial dokumen tampil di peringatan tanpa membatalkan C
   await popup.getByRole("button", { name: "Catat tiba", exact: true }).click();
 
   await expect(popup).toBeHidden();
-  await expect(page.getByRole("alert")).toContainText("CheckPoint tersimpan, tetapi sebagian dokumen belum diperbarui:");
-  await expect(page.getByRole("alert")).toContainText("PO-UJI-0001");
+  const peringatan = page.getByRole("alert").filter({ hasText: "CheckPoint tersimpan, tetapi sebagian dokumen belum diperbarui:" });
+  await expect(peringatan).toBeVisible();
+  await expect(peringatan).toContainText("PO-UJI-0001");
 });
 
 test("P139 · serah manual lewat popup rincian, filter Jenis & Ambil di, dan warna status popup", async ({ page, baseURL }) => {
@@ -320,7 +321,7 @@ test("P139 · serah manual lewat popup rincian, filter Jenis & Ambil di, dan war
   await serah.getByRole("button", { name: "Simpan", exact: true }).click();
 
   await expect(serah).toBeHidden();
-  await expect(page.getByRole("status")).toContainText("PO-UJI-SERAH sudah Diserahkan.");
+  await expect(page.getByRole("status").filter({ hasText: "PO-UJI-SERAH sudah Diserahkan." })).toBeVisible();
   expect(kirimanSerah).toMatchObject({
     id: "tugas-serah",
     dari_po: true,
@@ -393,7 +394,7 @@ test("P139 · konfirmasi laporan Tidak bisa diambil menolak pelapor sendiri (2B)
     await konfirmasi.getByRole("button", { name: "Tolak", exact: true }).click();
 
     await expect(konfirmasi).toBeHidden();
-    await expect(halamanLain.getByRole("status")).toContainText("Laporan PO-UJI-2B ditolak.");
+    await expect(halamanLain.getByRole("status").filter({ hasText: "Laporan PO-UJI-2B ditolak." })).toBeVisible();
     expect(kirimanKonfirmasi).toMatchObject({
       id: "tugas-2b",
       dari_po: true,
@@ -444,7 +445,7 @@ test("P139 · offline menyimpan centang dokumen di antrean lalu mengirim ulang s
   await popup.getByRole("button", { name: "Simpan di perangkat", exact: true }).click();
 
   await expect(popup).toBeHidden();
-  await expect(page.getByRole("status")).toContainText("CheckPoint tersimpan di antrean perangkat.");
+  await expect(page.getByRole("status").filter({ hasText: "CheckPoint tersimpan di antrean perangkat." })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Antrean offline · 1", exact: true })).toBeVisible();
   await expect(page.getByText(/1 dokumen/)).toBeVisible();
 
@@ -472,6 +473,6 @@ test("P139 · offline menyimpan centang dokumen di antrean lalu mengirim ulang s
     offline: true,
     dokumen: [{ id: "dok-1", diserahkan: true }],
   });
-  await expect(page.getByRole("status")).toContainText("1 CheckPoint terkirim.");
+  await expect(page.getByRole("status").filter({ hasText: "1 CheckPoint terkirim." })).toBeVisible();
   await expect(page.getByRole("heading", { name: /Antrean offline/ })).toHaveCount(0);
 });
