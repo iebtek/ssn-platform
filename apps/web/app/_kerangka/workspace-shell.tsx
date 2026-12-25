@@ -201,7 +201,7 @@ export function WorkspaceShell({
               <BreadcrumbList className={"flex-nowrap gap-0.5 whitespace-nowrap [&_[data-slot=breadcrumb-separator]>svg]:size-2.5 sm:[&_[data-slot=breadcrumb-separator]>svg]:size-3.5 text-xs sm:gap-1.5 sm:text-sm" +
                 (detail ? " max-sm:gap-0 max-sm:[&_[data-slot=breadcrumb-separator]>svg]:size-2" : "") +
                 (detail?.anak ? " max-sm:flex-wrap" : "")}>
-                {screen !== space.home && (
+                {(screen !== space.home || item) && (
                   <>
                     <BreadcrumbItem className={detail ? "shrink-0" : "min-w-0"}>
                       <BreadcrumbLink className={gayaTautan} render={<Link href={beranda} />}>

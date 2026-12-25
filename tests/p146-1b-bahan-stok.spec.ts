@@ -421,6 +421,50 @@ test.describe("P146-1b · Finance", () => {
   });
 });
 
+test("P164 · Crew membuka Inventori Stok dari pemilih workspace", async ({ page }, info) => {
+  await pasangMock(page, "crew", "light", "02");
+  await page.route("**/rpc/hrd_onboarding_saya", (r) => r.fulfill({ json: null }));
+  await page.goto("/");
+  await expect(page).toHaveURL(/\/outlet\/$/);
+
+  const tombol = page.getByRole("button", { name: "Buka atau tutup menu" });
+  const lebar = page.viewportSize()!.width;
+  const bukti = process.env.P164_BUKTI === "1" && info.project.name.startsWith("chromium");
+  const folder = "docs/modul/outlet/qa-screenshot/p164";
+  const mask = [page.getByRole("button", { name: /Menu akun/ })];
+
+  await expect(tombol).toHaveAttribute("aria-expanded", /^(true|false)$/);
+  if (await tombol.getAttribute("aria-expanded") === "false") await tombol.click();
+  const crew = page.getByRole("navigation", { name: "Menu Crew", exact: true });
+  await expect(crew.getByRole("link", { name: "Beranda Crew", exact: true })).toBeVisible();
+  await expect(crew.getByRole("link", { name: "Inventori Stok", exact: true })).toHaveCount(0);
+  await expect(page.locator("header").getByRole("combobox", { name: /outlet/i })).toHaveCount(0);
+  if (bukti) {
+    await mkdir(folder, { recursive: true });
+    await page.screenshot({ path: `${folder}/menu-crew-${lebar}.png`, animations: "disabled", scale: "css", mask });
+  }
+
+  await page.locator(".workspace-trigger").click();
+  const pindah = page.getByRole("menuitem", { name: /^Outlet Operasional outlet$/ });
+  await expect(pindah).toHaveAttribute("href", "/outlet/inventori-stok/");
+  await pindah.click();
+  await expect(page).toHaveURL(/\/outlet\/inventori-stok\/$/);
+  await expect(page.getByRole("heading", { name: "Inventori Stok", exact: true })).toBeVisible();
+  const terkunci = page.getByRole("combobox", { name: "Outlet 02 Warujayeng, tidak bisa diganti" });
+  await expect(terkunci).toBeDisabled();
+  const tabel = page.getByRole("table", { name: "Inventori Stok" });
+  await expect(tabel.getByRole("button", { name: "Lihat stok Tepung Outlet Uji 02 Warujayeng" })).toBeVisible();
+  await expect(tabel.getByRole("button", { name: /Lihat stok.*(01 Loceret|03 Kaliombo)/ })).toHaveCount(0);
+  await expect(page.getByRole("navigation", { name: "Jejak halaman" }).getByRole("link", { name: "Outlet" })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
+  if (bukti) await page.screenshot({ path: `${folder}/inventori-crew-${lebar}.png`, animations: "disabled", scale: "css", mask });
+
+  if (await tombol.getAttribute("aria-expanded") === "false") await tombol.click();
+  const outlet = page.getByRole("navigation", { name: "Menu Outlet", exact: true });
+  await expect(outlet.getByRole("link")).toHaveText(["Inventori Stok"]);
+  await expect(outlet.getByRole("link", { name: "Inventori Stok" })).toHaveAttribute("aria-current", "page");
+});
+
 test.describe("P146-1b · Crew", () => {
   test("terkunci ke outlet 02 dan ditolak mengakses Bahan Baku atau outlet 01", async ({ page }) => {
     await pasangMock(page, "crew", "dark", "02");
