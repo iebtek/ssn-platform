@@ -331,14 +331,14 @@ test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", asy
     await foto(page).setInputFiles(fotoP91);
     await isi(page).fill("Keterangan khusus tujuan A");
     const catatTiba = page.getByRole("button", { name: "Catat tiba", exact: true });
-    await catatTiba.click();
-    await expect(page.getByText("Antrean perangkat sedang dikirim. Coba lagi sebentar.", { exact: true })).toBeVisible();
+    await expect(catatTiba).toBeDisabled();
     await expect(isi(page)).toHaveValue("Keterangan khusus tujuan A");
     await expect(alasan(page)).toHaveCount(0);
     expect(kiriman.filter((x) => x.outlet_id === "01")).toHaveLength(0);
     await buktiVisualP91(page, info, "checkpoint-antrean-sedang-dikirim");
     lepas();
     await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
+    await expect(catatTiba).toBeEnabled();
     await catatTiba.click();
     await expect(alasan(page)).toBeVisible();
     await alasan(page).getByRole("textbox", { name: "Alasan lokasi (wajib)" }).fill("Izin lokasi ditolak pada uji");
