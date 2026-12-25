@@ -20,11 +20,13 @@ export function Frekuensi({ tersimpan }: { tersimpan: unknown }) {
     <div className="space-y-2">
       <h3 className="font-medium">Frekuensi opname</h3>
       <input type="hidden" name="jadwal" value={JSON.stringify(diganti ? nilai : (tersimpan ?? null))} />
-      <p>{nilai ? ringkasJadwalOpname(nilai) : tersimpan && !diganti ? "Jadwal tersimpan" : "Belum dijadwalkan"}</p>
-      <DialogJadwalOpname nilai={nilai} simpan={(jadwal) => {
-        setNilai(jadwal);
-        setDiganti(true);
-      }} />
+      <div className="flex flex-col items-start gap-2 lg:flex-row lg:items-center lg:gap-3">
+        <p className="text-muted-foreground">{nilai ? ringkasJadwalOpname(nilai) : tersimpan && !diganti ? "Jadwal tersimpan" : "Belum dijadwalkan"}</p>
+        <DialogJadwalOpname nilai={nilai} simpan={(jadwal) => {
+          setNilai(jadwal);
+          setDiganti(true);
+        }} />
+      </div>
     </div>
   );
 }
