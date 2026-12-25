@@ -82,6 +82,8 @@ class PantauAgentTest(unittest.TestCase):
                     awal=self.awal, mulai=mulai or time.time())
 
     def jalan_cli(self, skrip, *args):
+        if "--lanjut" in args:
+            args = (*args, "--tanpa-ponytail")
         env = dict(os.environ, PATH=os.pathsep.join(
             [str(self.tools), str(Path(sys.executable).parent), os.environ["PATH"]]))
         return subprocess.Popen(["bash", str(self.tools / skrip), *args], env=env,
@@ -724,6 +726,9 @@ class TungguTugasTest(unittest.TestCase):
         ]))
 
     def cli(self, *args):
+        # Tes di berkas ini menguji di luar Ponytail; bawaan menyala diuji di tes_p152.py.
+        if args[0] == "lanjut-tugas":
+            args = (*args, "--tanpa-ponytail")
         with patch.object(sys, "argv", ["pantau_agent.py", *args]), \
                 redirect_stdout(StringIO()) as stdout, redirect_stderr(StringIO()) as stderr:
             kode = alat.main()
