@@ -341,6 +341,11 @@ export default function IsianStok({
           <Card className={kartu}>
             <RiwayatStatus baris={isi.data?.riwayat ?? []} />
           </Card>
+          {memutuskan && (
+            <p role="note" className="rounded-md bg-warning p-3 text-sm text-warning-foreground">
+              Periksa kembali stok tersedia sebelum menyetujui dokumen ini.
+            </p>
+          )}
           <KartuCatatan nilai={doc!.catatan ?? ""} />
           <Ringkasan jumlah={hitungBarang(isi.data?.baris.map(({ row }) => row) ?? [])}
             sekunder={[

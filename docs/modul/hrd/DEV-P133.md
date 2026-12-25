@@ -16,7 +16,7 @@ Supabase lokal jalur 2, sebagai Manager. Data sintetis Januari 2024 berisi 82 ka
 - `supabase/migrations/20261224013300_hrd_percepat_rekap_absen.sql` mengganti fungsi Rekap. Versi jadwal diambil sekali per outlet dan tanggal. Posisi anggota terawal menentukan pola dalam satu versi, lalu jadwal Masuk di outlet mana pun mengungguli Libur untuk hari kosong.
 - Hari yang memiliki kejadian atau pengajuan menggunakan `hrd.riwayat_absen_hari` seperti sebelumnya. Definisi pembantu bersama tetap dipakai oleh Riwayat absen, Jadwal, Dashboard HRD, dan Periode gaji.
 - `supabase/tests/p133_rekap_absen.test.sql` menyimpan definisi lama dalam skema sementara transaksi dan membandingkan objek JSON secara utuh. PostgreSQL membandingkan isi objek serta urutan elemen daftar.
-- Nomor migrasi akhir `20261224013300` diperiksa terhadap `origin/main` dan migrasi P132 `20261224013400` di cabang lokal. Isi SQL yang telah diuji sama dengan berkas bernomor akhir.
+- Nomor migrasi akhir `20261224013300` diperiksa terhadap `origin/main` dan migrasi P132 `20261224010000` di cabang lokal. Isi SQL yang telah diuji sama dengan berkas bernomor akhir.
 
 ## Pengukuran sesudah migrasi
 

@@ -116,15 +116,17 @@ function useLayarStok({ jenis }: { jenis: Jenis }) {
   const kunciRincian = id + "/" + versi;
   const sudahDisegarkan = daftarSudahDisegarkan === kunciRincian;
   const { segarkan: segarkanDaftar, menyegarkan: daftarMemuat } = docs;
+  const { segarkan: segarkanIsi, menyegarkan: isiMemuat } = isi;
   useEffect(() => {
-    if (!versiBerbeda || sudahDisegarkan || daftarMemuat) return;
+    if (!versiBerbeda || sudahDisegarkan || daftarMemuat || isiMemuat) return;
     const timer = window.setTimeout(() => {
       setDaftarSudahDisegarkan(kunciRincian);
       segarkanDaftar();
+      segarkanIsi();
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [versiBerbeda, sudahDisegarkan, daftarMemuat, kunciRincian, segarkanDaftar]);
-  const galatVersi = versiBerbeda && sudahDisegarkan && !daftarMemuat ? "Status dokumen berubah. Muat ulang." : "";
+  }, [versiBerbeda, sudahDisegarkan, daftarMemuat, isiMemuat, kunciRincian, segarkanDaftar, segarkanIsi]);
+  const galatVersi = versiBerbeda && sudahDisegarkan && !daftarMemuat && !isiMemuat ? "Status dokumen berubah. Muat ulang." : "";
   const target = sasaran ?? doc;
   const versiPopupSiap = keputusanSiap && target?.diubah_pada === versiRincian;
   const menungguDraf = dialog === "final" && !edit && (!target || !isi.data || (!!finalDaftar && !katalogData.data));

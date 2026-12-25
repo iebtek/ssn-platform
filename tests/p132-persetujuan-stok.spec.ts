@@ -124,6 +124,7 @@ for (const tetapBasi of [false, true]) {
     const uji = await contoh();
     const dok = await uji.ajukan();
     let daftarDiminta = 0;
+    let isiDiminta = 0;
     await page.route("**/rest/v1/ck_stok_terbuang?*", async (route) => {
       const query = new URL(route.request().url()).searchParams;
       if (!query.has("order")) return route.continue();
@@ -136,14 +137,17 @@ for (const tetapBasi of [false, true]) {
       }
       await route.fulfill({ response, json: daftar });
     });
-    if (tetapBasi) {
-      await page.route(barisTerbuang, async (route) => {
+    await page.route(barisTerbuang, async (route) => {
+      isiDiminta += 1;
+      if (tetapBasi) {
         const response = await route.fetch();
         const baris: { ck_stok_terbuang: { diubah_pada: string } }[] = await response.json();
         for (const row of baris) row.ck_stok_terbuang.diubah_pada = "2000-01-01T00:00:00+00:00";
         await route.fulfill({ response, json: baris });
-      });
-    }
+      } else {
+        await route.continue();
+      }
+    });
     const isiDimuat = page.waitForResponse(barisTerbuang);
     await page.goto(jalur + "?id=" + dok.id);
     const respons = await isiDimuat;
@@ -158,6 +162,7 @@ for (const tetapBasi of [false, true]) {
       await expect(tombol(page, "Tolak")).toBeEnabled();
     }
     expect(daftarDiminta).toBe(2);
+    expect(isiDiminta).toBe(2);
   });
 }
 
@@ -256,6 +261,7 @@ test("P132 · Manager tolak, Inventory perbaiki, Finance hanya melihat, Owner bi
     await ubah.getByRole("alertdialog").getByRole("button", { name: "Ajukan", exact: true }).click();
     await expect(judulStatus(ubah, "Menunggu persetujuan")).toBeVisible();
     await expect(ubah.getByText("Periksa kembali jumlah contoh.", { exact: true })).toBeVisible();
+    await expect(ubah.getByText("Periksa kembali stok tersedia sebelum menyetujui dokumen ini.", { exact: true })).toHaveCount(0);
 
     await baca.reload();
     await expect(judulStatus(baca, "Menunggu persetujuan")).toBeVisible();
@@ -263,11 +269,68 @@ test("P132 · Manager tolak, Inventory perbaiki, Finance hanya melihat, Owner bi
     await expect(tombol(baca, "Tolak")).toHaveCount(0);
     const pemilik = await owner.newPage();
     await pemilik.goto(jalur + "?id=" + draf.id);
+    await expect(pemilik.getByText("Periksa kembali stok tersedia sebelum menyetujui dokumen ini.", { exact: true })).toBeVisible();
     await expect(tombol(pemilik, "Setujui")).toBeEnabled();
     await expect(tombol(pemilik, "Tolak")).toBeEnabled();
   } finally {
     await Promise.all([manager.close(), finance.close(), owner.close(), inventory.close()]);
   }
+});
+
+test("P132 · Perbaiki dengan foto pengganti menyimpan dan mengajukan foto baru", async ({ browser }, info) => {
+  const uji = await contoh();
+  const dok = await uji.ajukan();
+  const managerAkun = await sesiUji("qa-p132-mgr-foto-" + uji.kode, "manager", true);
+  const manager = await browser.newContext({ ...info.project.use, storageState: storageUji(managerAkun) });
+  const inventory = await browser.newContext({ ...info.project.use, storageState: storageUji(uji.akun) });
+  try {
+    const mgr = await manager.newPage();
+    await mgr.goto(jalur + "?id=" + dok.id);
+    await tombol(mgr, "Tolak").click();
+    const dialog = mgr.getByRole("alertdialog", { name: "Tolak dokumen?" });
+    await dialog.getByLabel("Alasan penolakan").fill("Foto belum jelas.");
+    await dialog.getByRole("button", { name: "Tolak", exact: true }).click();
+    await expect(judulStatus(mgr, "Ditolak")).toBeVisible();
+
+    const inv = await inventory.newPage();
+    await inv.goto(jalur + "?id=" + dok.id);
+    await tombol(inv, "Perbaiki").click();
+    const unggah = inv.waitForResponse((res) =>
+      res.url().includes("/storage/v1/object/ck-terbuang-foto/") && res.request().method() === "POST" && res.ok(),
+    );
+    await inv.getByLabel("Ganti foto " + uji.nama).setInputFiles(fotoContoh);
+    await tombol(inv, "Simpan Draf").click();
+    await unggah;
+    await expect(judulStatus(inv, "Draf")).toBeVisible();
+    await expect(tombol(inv, "Perbesar foto " + uji.nama)).toBeEnabled();
+    await tombol(inv, "Ajukan").click();
+    await inv.getByRole("alertdialog", { name: "Ajukan dokumen?" }).getByRole("button", { name: "Ajukan", exact: true }).click();
+    await expect(judulStatus(inv, "Menunggu persetujuan")).toBeVisible();
+  } finally {
+    await Promise.all([manager.close(), inventory.close()]);
+  }
+});
+
+test("P132 · popup Setujui berisi info Telat Input muat di 360x520", async ({ page }) => {
+  const kemarin = new Date(hariProduksi + "T00:00:00Z");
+  kemarin.setUTCDate(kemarin.getUTCDate() - 1);
+  const uji = await contoh(kemarin.toISOString().slice(0, 10));
+  await uji.api.rpc("ck_simpan_opname", {
+    tanggal: hariProduksi, baris: [{ item_id: uji.bahan, rincian_satuan: { g: 100 } }],
+  });
+  const dok = await uji.ajukan();
+  await page.setViewportSize({ width: 360, height: 520 });
+  await page.goto(jalur + "?id=" + dok.id);
+  await expect(page.getByText("Periksa kembali stok tersedia sebelum menyetujui dokumen ini.", { exact: true })).toBeVisible();
+  await tombol(page, "Setujui").click();
+  const dialog = page.getByRole("alertdialog", { name: "Setujui dokumen?" });
+  await expect(dialog.getByText(/Selisihnya dicatat sebagai Telat Input/)).toBeVisible();
+  const aksi = dialog.getByRole("button", { name: "Setujui", exact: true });
+  await expect(aksi).toBeInViewport();
+  const kotak = (await dialog.boundingBox())!;
+  expect(kotak.width).toBeLessThanOrEqual(360 - 32);
+  expect(kotak.height).toBeLessThanOrEqual(520 - 32);
+  await lebarPas(page);
 });
 
 test("P132 · galat jaringan bisa dicoba ulang, klik ganda dan dua tab hanya menghasilkan satu keputusan", async ({ page, context }) => {
@@ -319,7 +382,7 @@ for (const tema of ["light", "dark"] as const) {
     const draf = await uji.ajukan();
     async function tangkap(nama: string) {
       await lebarPas(page);
-      if (process.env.P132_BUKTI && info.project.name.startsWith("chromium") && (tema === "light" || nama === "tolak" || nama === "kartu")) {
+      if (process.env.P132_BUKTI && info.project.name.startsWith("chromium")) {
         await page.screenshot({ path: process.env.P132_BUKTI + "/" + nama + "-" + page.viewportSize()!.width + "-" + tema + ".png", animations: "disabled" });
       }
     }
@@ -333,9 +396,15 @@ for (const tema of ["light", "dark"] as const) {
     await tangkap("kartu");
     await tabel.getByRole("button", { name: draf.nomor }).click();
     await expect(judulStatus(page, "Menunggu persetujuan")).toBeVisible();
+    await expect(page.getByText("Periksa kembali stok tersedia sebelum menyetujui dokumen ini.", { exact: true })).toBeVisible();
     await expect(tombol(page, "Setujui")).toBeVisible();
     await tangkap("rincian");
     if (hp) await page.setViewportSize({ width: 360, height: 520 });
+    await tombol(page, "Setujui").click();
+    const dialogSetujui = page.getByRole("alertdialog", { name: "Setujui dokumen?" });
+    await expect(dialogSetujui.getByRole("button", { name: "Setujui", exact: true })).toBeInViewport();
+    await tangkap("setujui");
+    await dialogSetujui.getByRole("button", { name: "Batal", exact: true }).click();
     await tombol(page, "Tolak").click();
     const dialog = page.getByRole("alertdialog", { name: "Tolak dokumen?" });
     await expect(dialog.getByLabel("Alasan penolakan")).toBeInViewport();
@@ -344,6 +413,21 @@ for (const tema of ["light", "dark"] as const) {
     expect(kotak.width).toBeLessThanOrEqual(page.viewportSize()!.width - 32);
     expect(kotak.height).toBeLessThanOrEqual(page.viewportSize()!.height - 32);
     await tangkap("tolak");
+    await dialog.getByLabel("Alasan penolakan").fill("Periksa jumlah.");
+    await dialog.getByRole("button", { name: "Tolak", exact: true }).click();
+    await expect(judulStatus(page, "Ditolak")).toBeVisible();
+    if (hp) await page.setViewportSize({ width: 360, height: 800 });
+    await tangkap("ditolak");
+    await page.goto(jalur);
+    await expect(page.getByText("Ditolak", { exact: true }).first()).toBeVisible();
+    await tangkap("daftar");
+    const drafBaru = await uji.api.rpc<{ id: string }>("ck_simpan_terbuang", { ...uji.data, draf: true });
+    await page.goto(jalur + "?id=" + drafBaru.id);
+    if (hp) await page.setViewportSize({ width: 360, height: 520 });
+    await tombol(page, "Ajukan").click();
+    await expect(page.getByRole("alertdialog", { name: "Ajukan dokumen?" })).toBeVisible();
+    await tangkap("ajukan");
+    await page.getByRole("alertdialog", { name: "Ajukan dokumen?" }).getByRole("button", { name: "Batal", exact: true }).click();
 
     await page.route("**/rest/v1/ck_stok_terbuang?*", (route) => route.fulfill({ json: [] }));
     await page.goto(jalur);
