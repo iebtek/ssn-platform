@@ -479,7 +479,8 @@ begin
     alasan_koreksi=sebab,
     dikoreksi_pada=sekarang,
     dikoreksi_oleh=auth.uid(),
-    tanpa_bukti_serah=kurang_bukti
+    tanpa_bukti_serah=kurang_bukti,
+    versi_alur=versi_efektif
   where a.id=faktur;
   insert into hrd.ambil_barang_riwayat(ambil_id,pelaku,waktu,aksi,laporan_lama,peran_pelaku)
   values(ambil.id,auth.uid(),sekarang,'Koreksi',
