@@ -31,7 +31,10 @@ const komponenGaji = "/head-office/komponen-gaji/";
 const tarifGaji = komponenGaji + "?tab=tarif-gaji";
 const seblakBerkah = komponenGaji + "?tab=seblak-berkah";
 const pengaturanWallet = "/head-office/pengaturan-wallet/";
+// Bilah di dua halaman ini hanya berada di dalam popup pengajuan, bukan di halaman daftar.
+const hanyaBilahPopup = new Set(["/outlet/pengajuan-saya/", "/outlet/riwayat-absen/"]);
 const daftar = halaman.filter((f) => punyaBilah(resolve(akar, f))).map(jalur)
+  .filter((path) => !hanyaBilahPopup.has(path))
   .flatMap((path) => path === komponenGaji ? [tarifGaji, seblakBerkah] : [path]).sort();
 const pintu: Record<string, string> = {
   "/central-kitchen/acuan-packing/": "Tambah Acuan Packing",
