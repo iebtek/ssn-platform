@@ -117,6 +117,8 @@ test("P149 · filter Jenis dan Ambil di, lalu titipan diambil dan diserahkan", a
     if (rpc === "hrd_daftar_ambil") {
       return daftar("logistik", [tugasSupplier, {
         ...titipan, status, boleh_batal: false, boleh_lapor: status === "Menunggu", boleh_serah: status === "Dalam perjalanan",
+      }, {
+        ...titipan, id: "tugas-titipan-2", nomor: "TT-UJI-2", supplier: "Gudang Uji", boleh_batal: false,
       }]);
     }
     if (rpc === "hrd_lapor_ambil") return (status = "Dalam perjalanan");
@@ -125,16 +127,17 @@ test("P149 · filter Jenis dan Ambil di, lalu titipan diambil dan diserahkan", a
   });
   await page.goto(pengantaran);
   const tabel = page.getByRole("table", { name: "Tugas pengantaran terbuka", exact: true });
-  await expect(tabel.locator("tbody tr")).toHaveCount(2);
+  await expect(tabel.locator("tbody tr")).toHaveCount(3);
   await expect(page.getByRole("button", { name: "Tambah titipan", exact: true })).toHaveCount(0);
   await page.getByRole("button", { name: "Filter Jenis", exact: true }).click();
   await page.getByRole("option", { name: /Titipan/ }).click();
   await page.keyboard.press("Escape");
-  await expect(tabel.locator("tbody tr")).toHaveCount(1);
+  await expect(tabel.locator("tbody tr")).toHaveCount(2);
   await page.getByRole("button", { name: "Filter Ambil di", exact: true }).click();
   await page.getByRole("option", { name: /Toko Uji/ }).click();
   await page.keyboard.press("Escape");
   await expect(tabel.locator("tbody tr")).toHaveCount(1);
+  await expect(tabel.locator("tbody tr")).toContainText("TT-UJI-1");
   await tidakMelebar(page);
   await page.screenshot({ path: "docs/modul/hrd/qa-screenshot/p149/pengantaran-" + info.project.use.viewport!.width + ".png" });
 
@@ -158,21 +161,36 @@ test("P149 · filter Jenis dan Ambil di, lalu titipan diambil dan diserahkan", a
   await expect(page.getByRole("status").filter({ hasText: "TT-UJI-1 sudah Diserahkan." })).toBeVisible();
 });
 
-test("P149 · pembuat membatalkan titipan yang belum diambil", async ({ page }) => {
-  let dibatalkan = false;
-  await siapkan(page, "owner", (rpc) => {
-    if (rpc === "hrd_daftar_ambil") return daftar("owner", dibatalkan ? [] : [titipan]);
-    if (rpc === "hrd_batalkan_titipan") dibatalkan = true;
+test("P149 · pembuat membatalkan titipan yang belum diambil", async ({ page }, info) => {
+  const gambar = (nama: string) => page.screenshot({
+    path: "docs/modul/hrd/qa-screenshot/p149/" + nama + "-" + info.project.use.viewport!.width + ".png", animations: "disabled",
+  });
+  let kiriman: Record<string, unknown> | undefined;
+  await siapkan(page, "owner", (rpc, data) => {
+    if (rpc === "hrd_daftar_ambil") return daftar("owner", kiriman ? [] : [titipan]);
+    if (rpc === "hrd_batalkan_titipan") kiriman = data;
     return [];
   });
   await page.goto(pengantaran);
-  const rincian = await bukaRincian(page, "TT-UJI-1");
+  let rincian = await bukaRincian(page, "TT-UJI-1");
+  await expect(rincian.locator("[data-slot=dialog-footer] button").first()).toHaveText("Batalkan titipan");
+  await gambar("rincian");
   await rincian.getByRole("button", { name: "Batalkan titipan", exact: true }).click();
-  const popup = page.getByRole("dialog", { name: "Batalkan titipan · TT-UJI-1", exact: true });
-  await popup.getByRole("button", { name: "Batalkan titipan", exact: true }).click();
+  const popup = page.getByRole("alertdialog", { name: "Void titipan TT-UJI-1?", exact: true });
+  await popup.getByRole("button", { name: "Batal", exact: true }).click();
+  await expect(popup).toBeHidden();
+  await expect(page.getByRole("button", { name: "Aksi TT-UJI-1", exact: true })).toBeFocused();
+
+  rincian = await bukaRincian(page, "TT-UJI-1");
+  await rincian.getByRole("button", { name: "Batalkan titipan", exact: true }).click();
+  const konfirmasi = popup.getByRole("button", { name: "Batalkan titipan", exact: true });
+  await expect(konfirmasi).toBeDisabled();
+  await popup.getByLabel("Alasan Void").fill("Uji batal");
+  await gambar("void-titipan");
+  await konfirmasi.click();
   await expect(popup).toBeHidden();
   await expect(page.getByRole("status").filter({ hasText: "Titipan TT-UJI-1 dibatalkan." })).toBeVisible();
-  expect(dibatalkan).toBe(true);
+  expect(kiriman).toMatchObject({ id: titipan.id, alasan: "Uji batal" });
 });
 
 test("BUG-83 · tugas Faktur selesai bertanggal hari ini tidak tampil di Catat", async ({ page }) => {

@@ -13,6 +13,7 @@ create table hrd.titipan (
   dibuat_pada timestamptz not null default now(),
   dibatalkan_oleh uuid references auth.users,
   dibatalkan_pada timestamptz,
+  alasan_batal text check (char_length(alasan_batal) between 1 and 500),
   check ((asal_id is null) <> (asal_alamat is null))
 );
 create table hrd.titipan_barang (
@@ -47,6 +48,35 @@ begin
 end $$;
 create trigger isi_id_ambil before insert or update of po_id,faktur_id,titipan_id on hrd.ambil_barang
 for each row execute function hrd.isi_id_ambil();
+
+-- Foto titipan tidak boleh dipakai ulang sebagai bukti. Kunci yang sama dipakai hrd_buat_titipan untuk arah sebaliknya.
+create function hrd.tolak_foto_titipan() returns trigger
+language plpgsql set search_path='' as $$
+declare
+  jalur text[] := array[new.foto,to_jsonb(new)->>'foto_serah'];
+begin
+  perform pg_advisory_xact_lock(hashtextextended(j,149)) from unnest(jalur) j where j is not null;
+  if exists(select from hrd.titipan t where t.foto=any(jalur)) then
+    raise exception 'Foto sudah dipakai pada titipan. Ambil foto baru.';
+  end if;
+  return new;
+end $$;
+create trigger tolak_foto_titipan before insert or update of foto,foto_serah on hrd.ambil_barang
+for each row execute function hrd.tolak_foto_titipan();
+create trigger tolak_foto_titipan before insert or update of foto on hrd.log_checkpoint
+for each row execute function hrd.tolak_foto_titipan();
+
+-- Foto titipan disimpan 60 hari sejak titipan dibuat.
+create or replace function public.hrd_foto_logistik_kedaluwarsa() returns setof text
+language sql stable security definer set search_path='' as $$
+  select o.name from storage.objects o
+  where o.bucket_id='hrd-logistik' and o.created_at<=statement_timestamp()-interval '60 days'
+    and not exists(select from hrd.log_checkpoint c where c.foto=o.name and c.jam_server>statement_timestamp()-interval '60 days')
+    and not exists(select from hrd.ambil_barang a where a.foto=o.name and a.dilaporkan_pada>statement_timestamp()-interval '60 days')
+    and not exists(select from hrd.ambil_barang a where a.foto_serah=o.name and a.diserahkan_pada>statement_timestamp()-interval '60 days')
+    and not exists(select from hrd.titipan t where t.foto=o.name and t.dibuat_pada>statement_timestamp()-interval '60 days')
+  order by o.created_at,o.name limit 500
+$$;
 
 create or replace view hrd.dokumen_ambil as
 select f.id, f.nomor::text, f.supplier_id, f.status, f.dibuat_oleh, false as dari_po,
@@ -168,6 +198,7 @@ returns jsonb language sql stable set search_path='' as $$
         and status_efektif not in ('Dalam perjalanan','Diserahkan','Terambil')
         and (public.peran_saya()='owner' or (public.peran_saya() in ('manager','purchasing') and d.dibuat_oleh=auth.uid())),
       'foto_titipan',(select t.foto from hrd.titipan t where t.id=a.id))
+    || jsonb_build_object('alasan_batal',(select t.alasan_batal from hrd.titipan t where t.id=a.id))
   from (values (1)) seed
   left join ck.supplier s on s.id=d.supplier_id left join hrd.outlet o on o.id=a.outlet_id
 $$;
@@ -415,6 +446,16 @@ begin
     and o.name=jalur_foto and o.created_at>=statement_timestamp()-interval '72 hours') then
     raise exception 'Unggah kembali foto barang.';
   end if;
+  if jalur_foto is not null then
+    perform pg_advisory_xact_lock(hashtextextended(jalur_foto,149));
+    if exists(select from hrd.titipan t where t.foto=jalur_foto)
+      or exists(select from hrd.log_checkpoint c where c.foto=jalur_foto)
+      or exists(select from hrd.ambil_barang a where jalur_foto in (a.foto,a.foto_serah))
+      or exists(select from hrd.ambil_barang_riwayat r
+        where jalur_foto in (r.laporan_lama->>'foto',r.laporan_lama->>'foto_serah')) then
+      raise exception 'Foto sudah dipakai. Ambil foto baru.';
+    end if;
+  end if;
   if tanggal_ambil is null then
     tanggal_ambil:=hrd.tanggal_antar(tujuan,statement_timestamp());
   elsif tanggal_ambil<hari_ini then
@@ -436,6 +477,7 @@ language plpgsql security definer set search_path='' as $$
 declare
   titip hrd.titipan;
   ambil hrd.ambil_barang;
+  sebab text := btrim(coalesce(data->>'alasan',''));
 begin
   perform hrd.periksa(array['owner','manager','purchasing']::public.peran[]);
   select * into titip from hrd.titipan t where t.id=(data->>'id')::uuid for update;
@@ -446,11 +488,12 @@ begin
   if coalesce(ambil.koreksi,ambil.status) in ('Dalam perjalanan','Diserahkan','Terambil') then
     raise exception 'Barang sudah diambil. Titipan tidak bisa dibatalkan.';
   end if;
-  update hrd.titipan t set dibatalkan_oleh=auth.uid(),dibatalkan_pada=statement_timestamp()
+  if char_length(sebab) not between 1 and 500 then raise exception 'Isi alasan Void, maksimal 500 karakter.'; end if;
+  update hrd.titipan t set dibatalkan_oleh=auth.uid(),dibatalkan_pada=statement_timestamp(),alasan_batal=sebab
     where t.id=titip.id and t.dibatalkan_pada is null;
 end $$;
 
-revoke all on function hrd.isi_id_ambil(),hrd.tanggal_antar(text,timestamptz),
+revoke all on function hrd.isi_id_ambil(),hrd.tolak_foto_titipan(),hrd.tanggal_antar(text,timestamptz),
   public.hrd_opsi_titipan(jsonb),public.hrd_buat_titipan(jsonb),public.hrd_batalkan_titipan(jsonb)
   from public,anon,authenticated;
 grant execute on function public.hrd_opsi_titipan(jsonb),public.hrd_buat_titipan(jsonb),

@@ -221,6 +221,7 @@ returns jsonb language sql stable set search_path='' as $$
         and (public.peran_saya()='owner' or (public.peran_saya() in ('manager','purchasing') and d.dibuat_oleh=auth.uid())),
       'foto_titipan',(select t.foto from hrd.titipan t where t.id=a.id),
       'nota_void',a.nota_void,
+      'alasan_batal',(select t.alasan_batal from hrd.titipan t where t.id=a.id),
       'perlu_dicek',a.alasan_lokasi is not null or a.alasan_lokasi_serah is not null or a.nota_void)
   from (values (1)) seed
   left join ck.supplier s on s.id=d.supplier_id left join hrd.outlet o on o.id=a.outlet_id

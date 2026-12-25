@@ -18,6 +18,14 @@ Cabang `codex/p149`. Butir **Titipan**, **CK**, dan **BUG-83** selesai.
 - Layar: isian **Outlet** di form Pembeli, kartu **Pengantaran** di Nota (`pengantaran.tsx`), jenis **CK** di Pengantaran barang.
 - Contoh yang ditiru: isian lain di form Pembeli dan kartu `kartuIsian` di rincian Nota.
 
+## Temuan peninjau kedua
+
+- Tes filter **Ambil di** sekarang gagal bila saringan asal di `layar.tsx` rusak (dicoba dengan merusaknya).
+- Foto titipan: trigger `hrd.tolak_foto_titipan` menolak foto titipan sebagai bukti ambil, bukti serah, dan foto Checkpoint. `hrd_buat_titipan` menolak foto yang sudah dipakai, termasuk oleh titipan lain (dulu galat mentah 23505). Retensi 60 hari menghitung `hrd.titipan.dibuat_pada`.
+- Koreksi **Dibatalkan** pada Titipan sudah mengikuti PO di server. Ditambah asersi pgTAP, termasuk Owner membuat dan membatalkan titipan.
+- U31: **Batalkan titipan** paling kiri dan memakai `DialogVoid` (contoh yang ditiru: `_bersama/dokumen.tsx`). Karena dialog itu mewajibkan alasan, alasannya disimpan di `hrd.titipan.alasan_batal` dan tampil di rincian.
+- Migrasi P149 diubah langsung karena belum masuk `main`. Database lokal yang sudah memasang versi lama perlu di-reset.
+
 ## BUG-83
 
 `tampilDiCatat` menyembunyikan tugas selesai untuk semua jenis. Rincian di `docs/brief/bug/BUG-83-catat-tugas-selesai.md`.

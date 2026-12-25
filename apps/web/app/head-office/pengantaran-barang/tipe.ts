@@ -65,6 +65,7 @@ export type TugasAmbil = {
   riwayat: RiwayatAmbil[];
   boleh_batal?: boolean;
   foto_titipan?: string | null;
+  alasan_batal?: string | null;
   nota_void?: boolean;
 };
 

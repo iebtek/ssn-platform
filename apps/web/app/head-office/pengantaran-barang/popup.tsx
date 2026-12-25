@@ -10,6 +10,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { alamatCheckPoint } from "../../gaya/workspaces";
+import { DialogVoid } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { bacaLokasiLogistik, BuktiLogistik, bucketFotoLogistik, unggahBuktiLogistik, type PosisiLogistik } from "../checkpoint/bukti";
 import { formatKoordinat, labelPeranLogistik, PopupLogistik, TabelBarangLogistik, waktuWibLogistik } from "../checkpoint/popup";
 import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
@@ -489,13 +490,18 @@ function PopupBatal({ tugas, tutup, fokus, selesai }: {
 }) {
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const [alasan, setAlasan] = useState("");
+
+  // DialogVoid tidak mengatur fokus. Pemicunya ada di rincian yang sudah ditutup, jadi kembali ke tombol baris.
+  const kembalikanFokus = () => setTimeout(() => fokus?.focus());
 
   async function batalkan() {
     if (sibuk) return;
     setSibuk(true); setGalat("");
     try {
-      await rpcLogistik("hrd_batalkan_titipan", { id: tugas.id });
+      await rpcLogistik("hrd_batalkan_titipan", { id: tugas.id, alasan });
       selesai("Titipan " + tugas.nomor + " dibatalkan.");
+      kembalikanFokus();
     } catch (masalah) {
       setGalat(pesanLogistik(masalah));
     } finally {
@@ -503,21 +509,17 @@ function PopupBatal({ tugas, tutup, fokus, selesai }: {
     }
   }
 
-  return <PopupLogistik
-    judul={"Batalkan titipan · " + tugas.nomor}
-    keterangan={(tugas.supplier ?? "—") + " · antar ke " + namaTujuanTugas(tugas)}
+  return <DialogVoid
+    open
+    nama={"titipan " + tugas.nomor}
+    deskripsi={galat || "Tugas ini dibatalkan dan tidak bisa diambil lagi."}
+    labelAksi="Batalkan titipan"
+    alasan={alasan}
+    isiAlasan={setAlasan}
     sibuk={sibuk}
-    fokus={fokus}
-    tutup={tutup}
-    kaki={(kembali) => <>
-      <TombolAksi aksi="batal" disabled={sibuk} onClick={kembali}>Tidak</TombolAksi>
-      <TombolAksi aksi="void" utama disabled={sibuk} onClick={() => void batalkan()}>Batalkan titipan</TombolAksi>
-    </>}
-  >
-    <Peringatan>Tugas ini dibatalkan dan tidak bisa diambil lagi.</Peringatan>
-    <TabelBarangLogistik barang={tugas.barang} />
-    {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}
-  </PopupLogistik>;
+    tutup={() => { tutup(); kembalikanFokus(); }}
+    konfirmasi={batalkan}
+  />;
 }
 
 function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
@@ -528,7 +530,10 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
   tutup: () => void;
   fokus?: HTMLElement | null;
 }) {
-  const aksi = aksiTugas(tugas, data, pantau).filter((a) => a.mode);
+  // U31: tombol merusak paling kiri.
+  const aksi = aksiTugas(tugas, data, pantau).filter((a) => a.mode)
+    .sort((a, b) => Number(b.mode === "batal") - Number(a.mode === "batal"));
+  const aksiUtama = aksi.find((a) => a.mode !== "batal");
   const jadwalUlang = tugas.po_id && tugas.boleh_jadwal_ulang;
   const satuBukti = tugas.versi_alur === 1;
   const adaLaporanGagal = tugas.hasil === "Tidak bisa diambil";
@@ -540,9 +545,9 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
     fokus={fokus}
     tutup={tutup}
     kaki={aksi.length || jadwalUlang ? () => <>
-      {aksi.map((a, i) => <TombolAksi
+      {aksi.map((a) => <TombolAksi
         key={a.mode}
-        utama={i === 0 && !a.disabled && a.mode !== "batal"}
+        utama={a === aksiUtama && !a.disabled}
         disabled={a.disabled}
         aksi={a.mode === "koreksi" ? "ubah" : a.mode === "gagal" ? "kirim" : a.mode === "batal" ? "void" : "setujui"}
         onClick={() => a.mode && ubahMode(a.mode)}
@@ -562,6 +567,7 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
       <dt className="text-muted-foreground">Ambil di</dt><dd className="wrap-anywhere">{tugas.supplier ?? "—"}</dd>
       <dt className="text-muted-foreground">Antar ke</dt><dd className="wrap-anywhere">{namaTujuanTugas(tugas)}</dd>
       {tugas.catatan && <><dt className="text-muted-foreground">Catatan</dt><dd className="wrap-anywhere">{tugas.catatan}</dd></>}
+      {tugas.alasan_batal && <><dt className="text-muted-foreground">Alasan Void</dt><dd className="wrap-anywhere">{tugas.alasan_batal}</dd></>}
     </dl>
     <TabelBarangLogistik barang={tugas.barang} />
     {tugas.foto_titipan && <TombolFotoBukti path={tugas.foto_titipan} label="Foto barang titipan" />}

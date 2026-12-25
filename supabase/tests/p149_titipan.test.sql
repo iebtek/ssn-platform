@@ -21,6 +21,12 @@ $$;
 create function pg_temp.lapor(n text, foto text, hasil text default 'Sudah diambil') returns jsonb language sql as $$
   select jsonb_build_object('id',pg_temp.uid(n),'dari_po',false,'hasil',hasil,'foto_id',pg_temp.uid(foto),'lintang',0,'bujur',0)
 $$;
+create function pg_temp.batal(n text, alasan text default 'Alasan uji') returns jsonb language sql as $$
+  select jsonb_build_object('id',pg_temp.uid(n),'alasan',alasan)
+$$;
+create function pg_temp.foto(akun text, nama text) returns text language sql as $$
+  select pg_temp.uid(akun)::text||'/'||pg_temp.uid(nama)::text||'.jpg'
+$$;
 
 delete from hrd.rute_param;
 insert into hrd.rute_param(hari,outlet,berangkat,tiba)
@@ -42,7 +48,12 @@ from unnest(array['owner','manager','purchasing-a','purchasing-b','logistik','in
 
 insert into storage.objects(bucket_id,name)
 select 'hrd-logistik',pg_temp.uid(p)::text||'/'||pg_temp.uid(f)::text||'.jpg' from (values
-  ('logistik','ambil-1'),('logistik','serah-1'),('manager','ambil-ganda'),('logistik','ambil-3'),('purchasing-a','barang')) x(p,f);
+  ('logistik','ambil-1'),('logistik','serah-1'),('manager','ambil-ganda'),('logistik','ambil-3'),('purchasing-a','barang'),
+  ('manager','bukti'),('manager','tiba'),('logistik','ambil-5'),('logistik','ambil-6')) x(p,f);
+insert into hrd.log_checkpoint(id,pelaku,tanggal,jenis,outlet_id,jam_server,waktu,status_waktu,
+  jadwal_dikecualikan,foto,radius_meter)
+values(pg_temp.uid('cp-1'),pg_temp.uid('manager'),'2038-12-01','Berangkat','00',statement_timestamp(),
+  statement_timestamp(),'Tepat',false,pg_temp.foto('manager','tiba'),100);
 
 set local role authenticated;
 
@@ -68,6 +79,26 @@ select throws_ok($$select hrd_buat_titipan(pg_temp.isian('t-1'))$$,'42501','AKSE
 select is(pg_temp.tugas('t-1')->>'boleh_batal','false','Purchasing lain tidak bisa membatalkan');
 select throws_ok($$select hrd_batalkan_titipan(jsonb_build_object('id',pg_temp.uid('t-1')))$$,
   '42501','AKSES_DITOLAK','Server menolak batal oleh akun lain');
+
+-- Foto titipan hanya untuk satu pemakaian.
+select pg_temp.sebagai('purchasing-a');
+select throws_ok($$select hrd_buat_titipan(pg_temp.isian('t-ganda',jsonb_build_object('foto_id',pg_temp.uid('barang'))))$$,
+  'P0001','Foto sudah dipakai. Ambil foto baru.','Foto titipan lain ditolak dengan pesan, bukan 23505');
+select throws_ok($$select hrd_lapor_ambil(pg_temp.lapor('t-1','barang'))$$,
+  'P0001','Foto sudah dipakai pada titipan. Ambil foto baru.','Foto titipan tidak jadi bukti ambil');
+reset role;
+select throws_ok($$update hrd.ambil_barang set foto_serah=pg_temp.foto('purchasing-a','barang') where id=pg_temp.uid('t-1')$$,
+  'P0001','Foto sudah dipakai pada titipan. Ambil foto baru.','Foto titipan tidak jadi bukti serah');
+select throws_ok($$update hrd.log_checkpoint set foto=pg_temp.foto('purchasing-a','barang') where id=pg_temp.uid('cp-1')$$,
+  'P0001','Foto sudah dipakai pada titipan. Ambil foto baru.','Foto titipan tidak jadi foto Checkpoint');
+set local role authenticated;
+select pg_temp.sebagai('manager');
+select throws_ok($$select hrd_buat_titipan(pg_temp.isian('t-cp',jsonb_build_object('foto_id',pg_temp.uid('tiba'))))$$,
+  'P0001','Foto sudah dipakai. Ambil foto baru.','Foto Checkpoint tidak jadi foto titipan');
+select lives_ok($$select hrd_buat_titipan(pg_temp.isian('t-bukti','{"tujuan":"HO"}'))$$,'Titipan untuk bukti manager');
+select is(hrd_lapor_ambil(pg_temp.lapor('t-bukti','bukti')),'Dalam perjalanan','Manager memakai foto bukti');
+select throws_ok($$select hrd_buat_titipan(pg_temp.isian('t-balik',jsonb_build_object('foto_id',pg_temp.uid('bukti'))))$$,
+  'P0001','Foto sudah dipakai. Ambil foto baru.','Foto bukti tidak jadi foto titipan');
 
 select pg_temp.sebagai('logistik');
 select is(pg_temp.tugas('t-1')->>'jenis','Titipan','Jenis Titipan');
@@ -100,7 +131,10 @@ insert into hrd.rute_pengecualian(tanggal,jenis) values (pg_temp.hari(),'Tidak j
 set local role authenticated;
 select pg_temp.sebagai('manager');
 select is(pg_temp.tugas('t-2')->>'status','Menunggu','Hari tanpa rute tidak mengecualikan titipan');
-select lives_ok($$select hrd_batalkan_titipan(jsonb_build_object('id',pg_temp.uid('t-2')))$$,'Pembuat membatalkan');
+select throws_ok($$select hrd_batalkan_titipan(pg_temp.batal('t-2',' '))$$,
+  'P0001','Isi alasan Void, maksimal 500 karakter.','Batal tanpa alasan ditolak');
+select lives_ok($$select hrd_batalkan_titipan(pg_temp.batal('t-2'))$$,'Pembuat membatalkan');
+select is(pg_temp.tugas('t-2')->>'alasan_batal','Alasan uji','Alasan Void tersimpan');
 select is(pg_temp.tugas('t-2')->>'status','Dibatalkan','Status Dibatalkan');
 select pg_temp.sebagai('logistik');
 select throws_ok($$select hrd_lapor_ambil(pg_temp.lapor('t-2','ambil-3'))$$,
@@ -127,6 +161,34 @@ update hrd.ambil_barang set status='Menunggu konfirmasi',hasil='Tidak bisa diamb
   dilaporkan_pada=statement_timestamp()-interval '73 hours' where id=pg_temp.uid('t-3');
 select is((select hrd.status_ambil(a,'Diterima',statement_timestamp()) from hrd.ambil_barang a where a.id=pg_temp.uid('t-3')),
   'Tertunda','72 jam tanpa konfirmasi jadi Tertunda');
+
+-- Koreksi Dibatalkan sama dengan PO (P98): tetap bisa diambil selama titipan belum dibatalkan pembuatnya.
+set local role authenticated;
+select pg_temp.sebagai('purchasing-a');
+select lives_ok($$select hrd_buat_titipan(pg_temp.isian('t-5','{"tujuan":"HO"}'))$$,'Titipan untuk koreksi');
+select lives_ok($$select hrd_buat_titipan(pg_temp.isian('t-6','{"tujuan":"HO"}'))$$,'Titipan untuk koreksi lalu batal');
+select pg_temp.sebagai('owner');
+select is(hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.uid(n),'dari_po',false,'koreksi','Dibatalkan','alasan','Koreksi uji')),
+  'Dibatalkan','Koreksi Dibatalkan '||n) from unnest(array['t-5','t-6']) n;
+select is(pg_temp.tugas('t-5')->>'boleh_lapor','true','Koreksi Dibatalkan tidak menutup pengambilan');
+select is(pg_temp.tugas('t-6')->>'boleh_batal','true','Owner boleh membatalkan titipan akun lain');
+select lives_ok($$select hrd_batalkan_titipan(pg_temp.batal('t-6'))$$,'Owner membatalkan titipan akun lain');
+select is(pg_temp.tugas('t-6')->>'boleh_lapor','false','Titipan yang dibatalkan tidak bisa diambil');
+select lives_ok($$select hrd_buat_titipan(pg_temp.isian('t-owner','{"tujuan":"HO"}'))$$,'Owner membuat titipan');
+select pg_temp.sebagai('logistik');
+select is(hrd_lapor_ambil(pg_temp.lapor('t-5','ambil-5')),'Dalam perjalanan','Diambil sesudah koreksi Dibatalkan');
+select throws_ok($$select hrd_lapor_ambil(pg_temp.lapor('t-6','ambil-6'))$$,
+  'P0001','Pengambilan belum tersedia.','Titipan dibatalkan menolak pengambilan');
+
+-- Retensi: foto titipan disimpan 60 hari sejak titipan dibuat.
+reset role;
+update storage.objects set created_at=statement_timestamp()-interval '61 days'
+where bucket_id='hrd-logistik' and name=pg_temp.foto('purchasing-a','barang');
+select ok(pg_temp.foto('purchasing-a','barang') not in (select public.hrd_foto_logistik_kedaluwarsa()),
+  'Foto titipan baru belum kedaluwarsa');
+update hrd.titipan set dibuat_pada=statement_timestamp()-interval '61 days' where id=pg_temp.uid('t-1');
+select ok(pg_temp.foto('purchasing-a','barang') in (select public.hrd_foto_logistik_kedaluwarsa()),
+  'Sesudah 60 hari foto titipan kedaluwarsa');
 
 select * from finish();
 rollback;
