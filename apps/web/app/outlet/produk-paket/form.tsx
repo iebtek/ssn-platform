@@ -16,9 +16,11 @@ import {
 } from "../_bersama/data-produk";
 import {
   formatHargaTeks,
+  formatModalRentang,
   formatWaktuWIB,
   hargaKeTeks,
   hargaKosong,
+  hitungModalPaketOutlet,
   kodeDijualOutlet,
   menjualDiOutlet,
   normalTeks,
@@ -222,6 +224,9 @@ export function FormPaket({
           </div>
           <IsiPaket
             daftarUtama={data.utama}
+            daftarBahan={data.bahan}
+            daftarMaster={data.master_resep}
+            outletIds={kodeOutlet}
             isi={d.isi}
             boleh={boleh}
             ubah={(isi) => ubah({ isi })}
@@ -281,7 +286,7 @@ export function FormPaket({
       ["Outlet", d.jual_semua ? "Semua" : kodeOutlet.join(", ") || "—"],
       ["Tampil di kasir", kasirAktif ? "Ya" : "Tidak"],
       ...(jadwalWaktu ? ([["Jadwal", formatWaktuWIB(jadwalWaktu).replace(" WIB", "")]] as const) : []),
-      ["Harga modal", "Belum ada harga"],
+      ["Harga modal", formatModalRentang(kodeOutlet.map((oid) => hitungModalPaketOutlet(d.isi, oid, data.utama, data.bahan, data.master_resep)))],
     ] as const,
   };
 
@@ -308,7 +313,7 @@ export function FormPaket({
         berubah={berubah}
         kembali={kembali}
         hapus={hapus}
-        ringkasan={<AngkaBilah label="Harga modal" nilai="Belum ada harga" />}
+        ringkasan={<AngkaBilah label="Harga modal" nilai={formatModalRentang(kodeOutlet.map((oid) => hitungModalPaketOutlet(d.isi, oid, data.utama, data.bahan, data.master_resep)))} />}
         samping={samping}
         bagian={bagian}
         namaData={d.nama.trim()}

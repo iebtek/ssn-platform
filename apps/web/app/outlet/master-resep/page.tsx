@@ -21,7 +21,7 @@ import {
   type VersiMasterResep,
 } from "../_bersama/data-produk";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
-import { formatWaktuWIB } from "../_bersama/produk-logika";
+import { formatModalRentang, formatWaktuWIB, modalResepLintasOutlet } from "../_bersama/produk-logika";
 import { NamaJadwal, StatusTerbit } from "../_produk/terbit-ui";
 import { FormMasterResep } from "./form";
 
@@ -260,7 +260,7 @@ export default function MasterResepPage() {
               </div>,
               `${String(r.berlaku.hasil_jumlah).replace(".", ",")} ${r.berlaku.satuan_nama || "—"}`,
               `${jumlahDipakai(r.id)} pemakai`,
-              "Belum ada harga",
+              formatModalRentang(modalResepLintasOutlet(r.berlaku.resep, outletAktif === "semua" ? (data?.outlets ?? []).map((o) => o.id) : [outletAktif], data?.bahan ?? [])),
               <StatusTerbit key="status" tayang={r.status === "aktif"} punyaDraf={!!r.draf} jadwal={r.jadwal} kata="terapkan" />,
             ],
             aksi: (

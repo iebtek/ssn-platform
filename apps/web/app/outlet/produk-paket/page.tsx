@@ -21,7 +21,7 @@ import {
   type VersiPaket,
 } from "../_bersama/data-produk";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
-import { formatHargaTeks, formatWaktuWIB } from "../_bersama/produk-logika";
+import { formatHargaTeks, formatModalRentang, formatWaktuWIB, hitungModalPaketOutlet, kodeDijualOutlet } from "../_bersama/produk-logika";
 import { SelOutletProduk } from "../_produk/sel-outlet";
 import { NamaJadwal, StatusTerbit } from "../_produk/terbit-ui";
 import { FormPaket } from "./form";
@@ -284,7 +284,7 @@ export default function ProdukPaketPage() {
               </div>,
               p.berlaku.kategori_nama || "—",
               formatHargaTeks(p.berlaku.harga.kasir, true),
-              "Belum ada harga",
+              formatModalRentang((outletAktif === "semua" ? kodeDijualOutlet(p.berlaku.jual_semua, p.berlaku.outlet_ids, data?.outlets ?? []) : [outletAktif]).map((oid) => hitungModalPaketOutlet(p.berlaku.isi, oid, data?.utama ?? [], data?.bahan ?? [], data?.master_resep ?? []))),
               `${p.berlaku.isi.length} produk`,
               <SelOutletProduk
                 key="outlet"

@@ -18,10 +18,13 @@ import {
 } from "../_bersama/data-produk";
 import {
   formatHargaTeks,
+  formatModalRentang,
   formatWaktuWIB,
   hargaKeTeks,
   hargaKosong,
   kodeDijualOutlet,
+  marginKotorProduk,
+  modalResepLintasOutlet,
   normalTeks,
   outletTerhalang,
   teksKeHarga,
@@ -157,10 +160,12 @@ export function FormUtama({
           : undefined;
 
   const tanpaWajib = !ekstraTerpilih.some((e) => e.berlaku.wajib && e.status === "aktif");
-  const modalTeks = "Belum ada harga";
   const namaKat = data.kategori.find((k) => k.id === d.kategori_id)?.nama ?? "—";
   const namaSat = data.satuan.find((s) => s.id === d.satuan_id)?.nama ?? "—";
   const kodeOutlet = kodeDijualOutlet(d.jual_semua, d.outlet_ids, data.outlets);
+  const modalList = modalResepLintasOutlet(d.resep, kodeOutlet, data.bahan, data.master_resep);
+  const modalTeks = formatModalRentang(modalList);
+  const margin = marginKotorProduk(d.harga.kasir, modalList);
 
   function catatanOutlet(kode: string, dipilih: boolean): CatatanOutlet[] {
     const out: CatatanOutlet[] = [];
@@ -269,8 +274,15 @@ export function FormUtama({
             ubah={(resep) => ubah({ resep })}
             boleh={boleh}
             daftarMaster={data.master_resep}
+            daftarBahan={data.bahan}
+            outletIds={kodeOutlet}
             terhubungBahan={data.terhubung_bahan}
           />
+          {margin.rugi && (
+            <p role="status" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
+              Harga jual Kasir di bawah harga modal di salah satu outlet ({modalTeks}).
+            </p>
+          )}
         </div>
       ),
     },
@@ -350,7 +362,7 @@ export function FormUtama({
       ["Tampil di kasir", kasirAktif ? "Ya" : "Tidak"],
       ...(jadwalWaktu ? ([["Jadwal", formatWaktuWIB(jadwalWaktu).replace(" WIB", "")]] as const) : []),
       ["Harga modal", modalTeks],
-      ["Margin kotor", "—"],
+      ["Margin kotor", margin.teks],
     ] as const,
   };
 

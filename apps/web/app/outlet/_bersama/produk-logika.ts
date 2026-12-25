@@ -159,3 +159,68 @@ export function formatModalRentang(modalPerOutlet: (number | null)[], kosong = "
   const max = Math.max(...lengkap);
   return min === max ? formatRupiahProduk(min) : `${formatRupiahProduk(min)} – ${formatRupiahProduk(max)}`;
 }
+
+type BahanModalRef = {
+  id: string;
+  satuan: { id: string; konversi_ke_dasar: number }[];
+  harga_modal: Record<string, number | null>;
+};
+
+type MasterModalRef = {
+  id: string;
+  berlaku: { hasil_jumlah: number; resep: ResepData };
+};
+
+export function hitungModalResepOutlet(
+  resep: ResepData,
+  outletId: string,
+  bahanList: BahanModalRef[],
+  masterList: MasterModalRef[] = [],
+): number | null {
+  if (!resep.bahan.length && !resep.master.length) return null;
+  let total = 0;
+  for (const row of resep.bahan) {
+    const b = bahanList.find((item) => item.id === row.bahan_id);
+    if (!b) return null;
+    const satuan = row.bahan_satuan_id ? b.satuan.find((s) => s.id === row.bahan_satuan_id) : b.satuan[0];
+    const hargaDasar = b.harga_modal[outletId];
+    if (!satuan || hargaDasar === null || hargaDasar === undefined) return null;
+    total += row.jumlah * Number(satuan.konversi_ke_dasar) * Number(hargaDasar);
+  }
+  for (const row of resep.master) {
+    const mr = masterList.find((item) => item.id === row.id);
+    if (!mr || mr.berlaku.hasil_jumlah <= 0) return null;
+    const modalMaster = hitungModalResepOutlet(mr.berlaku.resep, outletId, bahanList, []);
+    if (modalMaster === null) return null;
+    total += (row.jumlah / mr.berlaku.hasil_jumlah) * modalMaster;
+  }
+  return total;
+}
+
+export function modalResepLintasOutlet(
+  resep: ResepData,
+  outletIds: string[],
+  bahanList: BahanModalRef[],
+  masterList: MasterModalRef[] = [],
+): (number | null)[] {
+  return outletIds.map((id) => hitungModalResepOutlet(resep, id, bahanList, masterList));
+}
+
+export function hitungModalPaketOutlet(
+  isi: { produk_utama_id: string; jumlah: number }[],
+  outletId: string,
+  utamaList: { id: string; berlaku: { resep: ResepData } }[],
+  bahanList: BahanModalRef[],
+  masterList: MasterModalRef[],
+): number | null {
+  if (!isi.length) return null;
+  let total = 0;
+  for (const row of isi) {
+    const u = utamaList.find((item) => item.id === row.produk_utama_id);
+    if (!u) return null;
+    const modal = hitungModalResepOutlet(u.berlaku.resep, outletId, bahanList, masterList);
+    if (modal === null) return null;
+    total += row.jumlah * modal;
+  }
+  return total;
+}

@@ -279,6 +279,8 @@ export function FormEkstra({
                     nilai={pil.resep}
                     boleh={boleh}
                     daftarMaster={data.master_resep}
+                    daftarBahan={data.bahan}
+                    outletIds={d.jual_semua ? data.outlets.map((o) => o.id) : d.outlet_ids}
                     terhubungBahan={data.terhubung_bahan}
                     judulBahan="Bahan inventori & Master Resep"
                     ubah={(resep) =>

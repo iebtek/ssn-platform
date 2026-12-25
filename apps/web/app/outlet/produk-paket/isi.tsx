@@ -26,18 +26,24 @@ import {
 } from "../../central-kitchen/_bersama/tabel-dasar";
 import { CentangTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import type { IsiPaketBaris, UtamaItem } from "../_bersama/data-produk";
-import { formatHargaTeks, normalTeks } from "../_bersama/produk-logika";
+import type { BahanProduk, IsiPaketBaris, MasterResepItem, UtamaItem } from "../_bersama/data-produk";
+import { formatHargaTeks, formatModalRentang, modalResepLintasOutlet, normalTeks } from "../_bersama/produk-logika";
 
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
 
 export function IsiPaket({
   daftarUtama,
+  daftarBahan = [],
+  daftarMaster = [],
+  outletIds = [],
   isi,
   ubah,
   boleh,
 }: {
   daftarUtama: UtamaItem[];
+  daftarBahan?: BahanProduk[];
+  daftarMaster?: MasterResepItem[];
+  outletIds?: string[];
   isi: IsiPaketBaris[];
   ubah: (baru: IsiPaketBaris[]) => void;
   boleh: boolean;
@@ -113,7 +119,7 @@ export function IsiPaket({
                       />
                     </TableCell>
                     <TableCell angka>{m ? formatHargaTeks(m.berlaku.harga.kasir, true) : "—"}</TableCell>
-                    <TableCell angka>Belum ada harga</TableCell>
+                    <TableCell angka>{m && outletIds.length ? formatModalRentang(modalResepLintasOutlet(m.berlaku.resep, outletIds, daftarBahan, daftarMaster).map((n) => (n === null ? null : n * item.jumlah))) : "Belum ada harga"}</TableCell>
                     {boleh && (
                       <TableCell angka>
                         <Button

@@ -8,9 +8,12 @@ import {
   hargaEfektif,
   hargaKeTeks,
   hargaKosong,
+  hitungModalPaketOutlet,
+  hitungModalResepOutlet,
   kodeDijualOutlet,
   kodeOtomatis,
   marginKotorProduk,
+  modalResepLintasOutlet,
   outletTerhalang,
   sekarangWIB,
   teksKeHarga,
@@ -70,4 +73,30 @@ test("rentang HPP dan margin kotor tidak menganggap belum ada harga sebagai Rp0"
   assert.deepEqual(marginKotorProduk(10000, [null]), { teks: "—", rugi: false });
   assert.equal(marginKotorProduk(10000, [12000]).rugi, true);
   assert.equal(marginKotorProduk(10000, [6000]).teks, "40%\nRp4.000");
+});
+
+test("perhitungan harga modal resep, master resep, paket, dan nilai kosong per outlet", () => {
+  const bahan = [
+    {
+      id: "b1",
+      satuan: [
+        { id: "s-g", konversi_ke_dasar: 1 },
+        { id: "s-kg", konversi_ke_dasar: 1000 },
+      ],
+      harga_modal: { "01": 100, "02": 150, "03": null },
+    },
+  ];
+  const mr = [
+    {
+      id: "m1",
+      berlaku: { hasil_jumlah: 2, resep: { master: [], bahan: [{ bahan_id: "b1", bahan_satuan_id: "s-g", jumlah: 10 }] } },
+    },
+  ];
+  const resep = { master: [{ id: "m1", jumlah: 1 }], bahan: [{ bahan_id: "b1", bahan_satuan_id: "s-kg", jumlah: 0.01 }] };
+  assert.equal(hitungModalResepOutlet(resep, "01", bahan, mr), 1500);
+  assert.equal(hitungModalResepOutlet(resep, "02", bahan, mr), 2250);
+  assert.equal(hitungModalResepOutlet(resep, "03", bahan, mr), null);
+  assert.equal(formatModalRentang(modalResepLintasOutlet(resep, ["01", "02"], bahan, mr)), "Rp1.500 – Rp2.250");
+  assert.equal(formatModalRentang(modalResepLintasOutlet(resep, ["01", "03"], bahan, mr)), "Belum ada harga");
+  assert.equal(hitungModalPaketOutlet([{ produk_utama_id: "u1", jumlah: 2 }], "01", [{ id: "u1", berlaku: { resep } }], bahan, mr), 3000);
 });

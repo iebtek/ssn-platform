@@ -7,6 +7,24 @@ export type OutletLayak = { id: string; nama: string; status: "Buka" | "Belum le
 
 export type MasterItem = { id: string; nama: string; dipakai: number };
 
+export type BahanSatuanProduk = {
+  id: string;
+  urutan: number;
+  satuan: string;
+  konversi_ke_dasar: number;
+  status: "aktif" | "nonaktif";
+};
+
+export type BahanProduk = {
+  id: string;
+  sku: string;
+  nama: string;
+  status: "aktif" | "nonaktif";
+  satuan: BahanSatuanProduk[];
+  outlet_ids: string[];
+  harga_modal: Record<string, number | null>;
+};
+
 export type JadwalItem<V> = { waktu: string; gagal: string | null; versi: V };
 
 export type RiwayatItem = {
@@ -119,6 +137,7 @@ export type DataProdukMuat = {
   terhubung_bahan: boolean;
   sekarang_wib: string;
   outlets: OutletLayak[];
+  bahan: BahanProduk[];
   kategori: MasterItem[];
   satuan: MasterItem[];
   master_resep: MasterResepItem[];

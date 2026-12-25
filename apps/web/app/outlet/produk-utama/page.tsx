@@ -21,7 +21,7 @@ import {
   type VersiUtama,
 } from "../_bersama/data-produk";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
-import { formatHargaTeks, formatWaktuWIB } from "../_bersama/produk-logika";
+import { formatHargaTeks, formatModalRentang, formatWaktuWIB, kodeDijualOutlet, modalResepLintasOutlet } from "../_bersama/produk-logika";
 import { SelOutletProduk } from "../_produk/sel-outlet";
 import { NamaJadwal, StatusTerbit } from "../_produk/terbit-ui";
 import { FormUtama } from "./form";
@@ -284,7 +284,7 @@ export default function ProdukUtamaPage() {
               </div>,
               m.berlaku.kategori_nama || "—",
               formatHargaTeks(m.berlaku.harga.kasir, true),
-              "Belum ada harga",
+              formatModalRentang(modalResepLintasOutlet(m.berlaku.resep, outletAktif === "semua" ? kodeDijualOutlet(m.berlaku.jual_semua, m.berlaku.outlet_ids, data?.outlets ?? []) : [outletAktif], data?.bahan ?? [], data?.master_resep ?? [])),
               `${m.berlaku.ekstra_ids.length} kelompok`,
               <SelOutletProduk
                 key="outlet"

@@ -32,7 +32,7 @@ import {
   type MasterResepItem,
   type VersiMasterResep,
 } from "../_bersama/data-produk";
-import { normalTeks } from "../_bersama/produk-logika";
+import { formatModalRentang, modalResepLintasOutlet, normalTeks } from "../_bersama/produk-logika";
 import { SatuanProduk } from "../_produk/kategori-satuan";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
@@ -127,6 +127,10 @@ export function FormMasterResep({
   ];
 
   const namaSat = data.satuan.find((s) => s.id === d.satuan_id)?.nama ?? "—";
+  const kodeSemuaOutlet = data.outlets.map((o) => o.id);
+  const modalResepTeks = formatModalRentang(modalResepLintasOutlet(d.resep, kodeSemuaOutlet, data.bahan));
+  const modalLamaResep = item ? modalResepLintasOutlet(item.berlaku.resep, kodeSemuaOutlet, data.bahan) : [];
+  const modalBaruResep = modalResepLintasOutlet(d.resep, kodeSemuaOutlet, data.bahan);
   const dipakaiDi = [
     menuTerdampak.length ? `${menuTerdampak.length} menu` : "",
     pilihanTerdampak.length ? `${pilihanTerdampak.length} pilihan` : "",
@@ -141,7 +145,7 @@ export function FormMasterResep({
       ["Hasil resep", d.hasil_jumlah > 0 && d.satuan_id ? `${String(d.hasil_jumlah).replace(".", ",")} ${namaSat}` : "—"],
       ["Jumlah bahan", d.resep.bahan.length ? `${d.resep.bahan.length} bahan` : "—"],
       ["Dipakai di", dipakaiDi || "—"],
-      ["Harga modal", "Belum ada harga"],
+      ["Harga modal", modalResepTeks],
     ] as const,
   };
 
@@ -237,6 +241,8 @@ export function FormMasterResep({
               ubah={(resep) => ubah({ resep })}
               boleh={boleh}
               daftarMaster={data.master_resep}
+              daftarBahan={data.bahan}
+              outletIds={kodeSemuaOutlet}
               terhubungBahan={data.terhubung_bahan}
               tampilkanMaster={false}
               judulBahan="Bahan resep"
@@ -246,7 +252,7 @@ export function FormMasterResep({
         </TataLetakRingkas>
         {boleh ? (
           <BilahAksi
-            ringkasan={<div className={kelasBilahProduk.angka}><AngkaBilah label="Modal resep" nilai="Belum ada harga" /></div>}
+            ringkasan={<div className={kelasBilahProduk.angka}><AngkaBilah label="Modal resep" nilai={modalResepTeks} /></div>}
             className={kelasBilahProduk.wadah}
             classNameAksi={kelasBilahProduk.aksi}
             sekunder={[
@@ -257,7 +263,7 @@ export function FormMasterResep({
           />
         ) : (
           <BilahAksi
-            ringkasan={<div className={kelasBilahProduk.angka}><AngkaBilah label="Modal resep" nilai="Belum ada harga" /></div>}
+            ringkasan={<div className={kelasBilahProduk.angka}><AngkaBilah label="Modal resep" nilai={modalResepTeks} /></div>}
             className={kelasBilahProduk.wadah}
             classNameAksi={kelasBilahProduk.aksi}
             sekunder={[{ aksi: "batal", label: "Kembali", jalankan: kembali }]}
@@ -302,8 +308,8 @@ export function FormMasterResep({
                           <span className="block font-medium">{row.nama}</span>
                           <TeksSel className="block max-w-full text-xs text-muted-foreground">{row.ket}</TeksSel>
                         </TableCell>
-                        <TableCell angka>Belum ada harga</TableCell>
-                        <TableCell angka>Belum ada harga</TableCell>
+                        <TableCell angka>{formatModalRentang(modalLamaResep)}</TableCell>
+                        <TableCell angka>{formatModalRentang(modalBaruResep)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
