@@ -17,6 +17,8 @@ const varianStatusWallet = {
   belum_tercatat: "Menunggu", tercatat: "Final", gagal: "Gagal", manual: "Final",
   dibatalkan: "Nonaktif", menghapus: "Menunggu", gagal_hapus: "Gagal", hapus_manual: "Menipis",
 } as const;
+export const varianFilterWallet = Object.fromEntries(Object.entries(labelStatusWallet)
+  .map(([kode, label]) => [label, varianStatusWallet[kode as NilaiStatusWallet]]));
 
 export function StatusWallet({ status }: { status: NilaiStatusWallet }) {
   return <Status nilai={labelStatusWallet[status]} varian={varianStatusWallet[status]} />;

@@ -26,6 +26,8 @@ type FilterProps = {
   onChange: (next: string[]) => void;
 };
 
+const labelFilterStatus = ["Status", "Status bayar", "Status Wallet", "Wallet"];
+
 // Kiranism/next-shadcn-dashboard-starter · src/components/data-table/{data-table-faceted-filter,data-table-view-options}.tsx
 export function ProductFilter({
   label,
@@ -43,7 +45,7 @@ export function ProductFilter({
   /** Diisi bila tabel menu ini menampilkan status dengan warna status lain. */
   varianStatus?: Partial<Record<string, VarianStatus>>;
 }) {
-  const status = !columns && label === "Status";
+  const status = !columns && labelFilterStatus.includes(label);
   const statusTunggal = tampilkanStatusTunggal && selected.length === 1;
   const teksJumlah = selected.length + (status ? " dipilih" : "");
   const teksLencana = statusTunggal ? selected[0] : teksJumlah;

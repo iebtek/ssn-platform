@@ -14,7 +14,7 @@ import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { formatTanggal, formatRupiah } from "../../central-kitchen/_bersama/isian";
-import { StatusWallet, labelStatusWallet } from "../../_finance/status-wallet";
+import { StatusWallet, labelStatusWallet, varianFilterWallet } from "../../_finance/status-wallet";
 import { hariIni } from "../../central-kitchen/_bersama/tanggal-ck";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { isiKeputusan, kakiKeputusan, kepalaKeputusan, wadahKeputusan } from "../../central-kitchen/_bersama/dialog-keputusan";
@@ -214,7 +214,7 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }
           onChange={(v) => { setOutlet(v); setPage(1); }} />}
         <ProductFilter label={finance ? "Status bayar" : "Status"} values={finance ? ["Belum dibayar","Sudah dibayar"] : statusPengajuan} selected={status} statusBaris={semua.map((a) => finance ? statusBayar(a) : a.status)}
           onChange={(v) => { setStatus(v); setPage(1); }} />
-        {finance && <ProductFilter label="Status Wallet" values={Object.values(labelStatusWallet)} selected={wallet}
+        {finance && <ProductFilter label="Status Wallet" varianStatus={varianFilterWallet} values={Object.values(labelStatusWallet)} selected={wallet}
           onChange={(v) => { setWallet(v); setPage(1); }} />}
         <PilihBulan label="Bulan" semuaBulan nilai={bulan ? bulan + "-01" : ""}
           ubah={(v) => { setBulan(v.slice(0, 7)); setPage(1); }} opsi={bulanAda.map((b) => b + "-01")} />

@@ -21,7 +21,7 @@ import { GalatMuat, useMuatDaftar } from "../central-kitchen/_bersama/muat";
 import { KartuRingkasHariIni } from "../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { rpcPembayaran } from "./rpc";
 import { aksiUntukWallet, DialogTindakanWallet, labelAksiWallet, type AksiWallet } from "./dialog-tindakan-wallet";
-import { StatusWallet, labelStatusWallet as status } from "./status-wallet";
+import { StatusWallet, labelStatusWallet as status, varianFilterWallet } from "./status-wallet";
 import { alamatLaporanPembayaran, kueriLaporanPembayaran } from "./alamat-pembayaran-supplier";
 import { PesanInduk } from "../central-kitchen/_bersama/induk";
 
@@ -185,7 +185,7 @@ export function LaporanPembayaran({ bolehUlang, bolehBatal, navigasi, banner }: 
         <ProductFilter label="Supplier" values={[...new Set(semua.map((r) => r.supplier))].sort()}
           selected={supplier} onChange={filter("supplier")} />
         <ProductFilter label="Metode" values={Object.values(metode)} selected={pilihMetode} onChange={filter("metode")} />
-        <ProductFilter label="Wallet" values={Object.values(status)} selected={pilihStatus} onChange={filter("wallet")} />
+        <ProductFilter label="Wallet" varianStatus={varianFilterWallet} values={Object.values(status)} selected={pilihStatus} onChange={filter("wallet")} />
       </>}
       rows={rows.map((r) => ({
         id: r.id,

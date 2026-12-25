@@ -12,7 +12,7 @@ import { perluTindakanTransfer, peranTransfer, tabTransfer } from "../../../../.
 import { DialogBukti } from "../../_finance/dialog-bukti";
 import { AksesKomunikasi } from "../../_hrd/komunikasi-ui";
 import { aksiUntukWallet, DialogTindakanWallet, labelAksiWallet, type AksiWallet } from "../../_finance/dialog-tindakan-wallet";
-import { BantuanSambunganWallet, StatusWallet, WalletTerputus, labelStatusWallet } from "../../_finance/status-wallet";
+import { BantuanSambunganWallet, StatusWallet, WalletTerputus, labelStatusWallet, varianFilterWallet } from "../../_finance/status-wallet";
 import { AksiBaris, type TindakanBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -270,7 +270,7 @@ function DaftarPembayaran({ saringBelumDibayar }: { saringBelumDibayar: boolean 
             onChange={(v) => { setOutlet(v); setHalaman(1); }} />
           <ProductFilter label="Status bayar" values={["Belum dibayar", "Sudah dibayar"]} selected={bayar}
             onChange={(v) => { setBayar(v); setHalaman(1); }} />
-          <ProductFilter label="Status Wallet" values={Object.values(labelStatusWallet).filter((label) => label !== "Dibatalkan")}
+          <ProductFilter label="Status Wallet" varianStatus={varianFilterWallet} values={Object.values(labelStatusWallet).filter((label) => label !== "Dibatalkan")}
             selected={wallet} onChange={(v) => { setWallet(v); setHalaman(1); }} />
           {tab === "seblak_berkah" && <ProductFilter label="Voucher" values={["Voucher 1", "Voucher 2"]} selected={voucher}
             onChange={(v) => { setVoucher(v); setHalaman(1); }} />}
