@@ -733,7 +733,26 @@ begin
   select * into simpan from hrd.log_checkpoint c where c.id=id_baru;
   if found then
     if simpan.pelaku<>auth.uid() then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if;
-    return to_jsonb(simpan)||jsonb_build_object('status',hrd.status_checkpoint(simpan),'dokumen_ditolak','[]'::jsonb);
+    if simpan.jenis='Tiba' and jsonb_typeof(data->'dokumen')='array' then
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id',u.id_dok,
+        'nomor',d.nomor,
+        'alasan',case when a.id is null then 'Dokumen tidak ditemukan.'
+          else 'Dokumen sudah berubah atau dibatalkan.' end
+      ) order by u.id_dok),'[]'::jsonb)
+      into dokumen_ditolak
+      from (
+        select distinct on ((e->>'id')::uuid) (e->>'id')::uuid as id_dok,
+          coalesce((e->>'diserahkan')::boolean,false) as diserahkan
+        from jsonb_array_elements(data->'dokumen') e
+        where nullif(e->>'id','') is not null
+        order by (e->>'id')::uuid
+      ) u
+      left join hrd.ambil_barang a on a.id=u.id_dok
+      left join hrd.dokumen_ambil d on d.id=a.id and d.dari_po=(a.po_id is not null)
+      where u.diserahkan and (a.id is null or a.checkpoint_id is distinct from simpan.id);
+    end if;
+    return to_jsonb(simpan)||jsonb_build_object('status',hrd.status_checkpoint(simpan),'dokumen_ditolak',dokumen_ditolak);
   end if;
   if id_baru is null or jenis_baru is null or jenis_baru not in ('Berangkat','Tiba')
     or (jenis_baru='Berangkat' and outlet_baru is distinct from '00') or (jenis_baru='Tiba' and outlet_baru='00') then
@@ -790,7 +809,26 @@ begin
     and c.jenis=jenis_baru and c.outlet_id=outlet_baru;
   if found then
     if simpan.id=id_baru and simpan.pelaku=auth.uid() then
-      return to_jsonb(simpan)||jsonb_build_object('status',hrd.status_checkpoint(simpan),'dokumen_ditolak','[]'::jsonb);
+      if simpan.jenis='Tiba' and jsonb_typeof(data->'dokumen')='array' then
+        select coalesce(jsonb_agg(jsonb_build_object(
+          'id',u.id_dok,
+          'nomor',d.nomor,
+          'alasan',case when a.id is null then 'Dokumen tidak ditemukan.'
+            else 'Dokumen sudah berubah atau dibatalkan.' end
+        ) order by u.id_dok),'[]'::jsonb)
+        into dokumen_ditolak
+        from (
+          select distinct on ((e->>'id')::uuid) (e->>'id')::uuid as id_dok,
+            coalesce((e->>'diserahkan')::boolean,false) as diserahkan
+          from jsonb_array_elements(data->'dokumen') e
+          where nullif(e->>'id','') is not null
+          order by (e->>'id')::uuid
+        ) u
+        left join hrd.ambil_barang a on a.id=u.id_dok
+        left join hrd.dokumen_ambil d on d.id=a.id and d.dari_po=(a.po_id is not null)
+        where u.diserahkan and (a.id is null or a.checkpoint_id is distinct from simpan.id);
+      end if;
+      return to_jsonb(simpan)||jsonb_build_object('status',hrd.status_checkpoint(simpan),'dokumen_ditolak',dokumen_ditolak);
     end if;
     raise exception 'CheckPoint untuk lokasi ini sudah tercatat hari itu.';
   end if;
