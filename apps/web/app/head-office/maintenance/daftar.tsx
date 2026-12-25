@@ -8,7 +8,7 @@ import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
 import { tanggalMaintenance, type Laporan } from "./data";
-import { StatusLaporan } from "./tampilan";
+import { StatusLaporan, varianLaporan } from "./tampilan";
 import { Status } from "../../central-kitchen/_bersama/status";
 
 export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, tampilPelaksana }: {
@@ -46,7 +46,7 @@ export function DaftarLaporan({ judul, laporan, memuat, sekarang, aksi, tampilPe
           <ProductFilter label="Pelaksana" values={[...new Set(laporan.map((r) => r.pelaksana ?? "—"))]}
             selected={pelaksana} onChange={(v) => { setPelaksana(v); setPage(1); }} />
         </>}
-        <ProductFilter label="Status" values={[...new Set(laporan.map((r) => r.status))]}
+        <ProductFilter label="Status" varianStatus={varianLaporan} values={[...new Set(laporan.map((r) => r.status))]}
           selected={statuses} onChange={(v) => { setStatuses(v); setPage(1); }} />
       </>}
       rows={rows.map((r) => ({

@@ -3,6 +3,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius);
   background: var(--background);
+  /* Pembungkus ini mengecat latarnya sendiri, jadi sel beku mengikutinya (P147). */
+  --latar-tabel: var(--background);
 }
 .opname-tabel table {
   width: 100%;

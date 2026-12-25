@@ -1,0 +1,61 @@
+/* Anti belang (temuan Owner, mode gelap): kolom beku memakai --background, padahal popup dan kartu
+   berlatar lain. Satu tempat untuk semua tabel aplikasi (P147). */
+/* Hanya mode gelap: tanpa @layer aturan ini mengalahkan utility, jadi mode terang tidak boleh terkena. */
+:where(.dark) {
+
+  /* 1. Catat warna wadah tempat tabel berada. Kelas latar ditulis terakhir supaya menang; sel dan baris
+     dikecualikan dari .bg-background karena saling merujuk dengan aturan 2 (warnanya jadi tembus). */
+  body { --latar-halaman: var(--background); --latar-tabel: var(--background); }
+  [data-slot="card"] { --latar-tabel: var(--card); }
+  [data-slot="dialog-content"], [data-slot="popover-content"] { --latar-tabel: var(--popover); }
+  [data-slot="alert-dialog-content"], [data-slot="sheet-content"] { --latar-tabel: var(--background); }
+  .bg-card { --latar-tabel: var(--card); }
+  .bg-popover { --latar-tabel: var(--popover); }
+  .bg-sidebar { --latar-tabel: var(--sidebar); }
+  .bg-background:not(tr, th, td), [class*="table-container]]:bg-background"] > [data-slot="table-container"] {
+    --latar-tabel: var(--background);
+  }
+  /* Tabel di dalam popup/popover mengikuti warna bidang isian (--background, gelap pekat di mode gelap). */
+  :is([data-slot="dialog-content"], [data-slot="popover-content"]) [data-slot="table-container"] {
+    background-color: var(--background);
+    --latar-tabel: var(--background);
+  }
+
+  /* Rincian bersusun di HP melukis tabelnya sendiri dengan latar halaman. */
+  @media (max-width: 639px) {
+    [class*="[&_table]:bg-background"] [data-slot="table-container"] { --latar-tabel: var(--background); }
+    /* Sel dibiarkan tembus (gaya modul inventori mengalahkan bg-transparent) supaya sorotan baris rata. */
+    [class*="[&_table]:bg-background"] [data-slot="table-container"] tbody tr > td { background-color: transparent; }
+  }
+
+  /* 2. Baris dan sel memakai warna wadah; isi sel (isian, tombol, sakelar) tetap warna halaman. */
+  [data-slot="table-container"] :is(tr, th, td) { --background: var(--latar-tabel); }
+  [data-slot="table-container"] :is(th, td) > * { --background: var(--latar-halaman); }
+
+  /* 3. Sel beku ikut sorotan barisnya (disorot, menu terbuka, terpilih). :where menjaga gaya
+     modul inventori dan p4-beku tetap menang. Baris berwarna sendiri dan tabel polos dilewati. */
+  :where(table:not([class*="tbody_td]:bg-background"]) > tbody > tr:has([aria-expanded="true"]):not(.bg-muted, [class*="bg-warning"]))
+    > :where(td.sticky:is(.bg-background, .bg-card, .bg-popover)) {
+    background-color: color-mix(in srgb, var(--muted) 50%, var(--latar-tabel));
+  }
+  :where(table:not([class*="tbody_td]:bg-background"]) > tbody > tr[data-state="selected"]) > :where(td.sticky:is(.bg-background, .bg-card, .bg-popover)) {
+    background-color: var(--muted);
+  }
+  .p4-beku tbody tr:has([aria-expanded="true"]) > td:first-child,
+  .p4-picker tbody tr:has([aria-expanded="true"]) > td:nth-child(2) {
+    background-color: color-mix(in srgb, var(--muted) 50%, var(--latar-tabel));
+  }
+  @media (hover: hover) {
+    :where(table:not([class*="tbody_td]:bg-background"]) > tbody > tr:hover:not(.bg-muted, [class*="bg-warning"]))
+      > :where(td.sticky:is(.bg-background, .bg-card, .bg-popover)) {
+      background-color: color-mix(in srgb, var(--muted) 50%, var(--latar-tabel));
+    }
+    /* Tabel ber-tabelLatar (Rencana, Log Produksi) mewarnai sorotan semua selnya sendiri. */
+    :where(table:not([class*="tbody_td]:bg-background"], [class*="tbody_tr:hover_td"] *) > tbody > tr[class~="hover:bg-muted"]:hover) > :where(td.sticky:is(.bg-background, .bg-card, .bg-popover)) {
+      background-color: var(--muted);
+    }
+    :where(tbody > tr.bg-muted:hover) { background-color: var(--muted); }
+  }
+  /* Baris bertanda (satuan dasar) tidak berganti warna saat disorot atau menunya terbuka. */
+  :where(tbody > tr.bg-muted:has([aria-expanded="true"])) { background-color: var(--muted); }
+}

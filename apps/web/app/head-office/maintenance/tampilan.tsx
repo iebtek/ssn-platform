@@ -9,13 +9,13 @@ import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { bukaFotoMaintenance, type FotoMaintenance } from "./data";
 import type { StatusMaintenance } from "@ssn/domain";
 
-const varian = {
+export const varianLaporan = {
   "Belum dikerjakan": "Belum dicatat", Ditangani: "Diproses",
   Selesai: "Selesai", "Belum selesai": "Menunggu", Dikecualikan: "Void",
 } as const;
 
 export function StatusLaporan({ status }: { status: StatusMaintenance }) {
-  return <Status nilai={status} varian={status in varian ? varian[status as keyof typeof varian] : undefined} />;
+  return <Status nilai={status} varian={status in varianLaporan ? varianLaporan[status as keyof typeof varianLaporan] : undefined} />;
 }
 
 function PratinjauFoto({ file }: { file: File }) {

@@ -220,7 +220,7 @@ test("P119 bulan berjalan, banner tagihan lama dan Freelance Rp0", async ({ page
   await expect(banner).toBeVisible();
   await page.getByRole("link", { name: "Lihat Desember", exact: true }).click();
   await expect(page).toHaveURL(/bulan=2024-12&tab=tf2&status=belum_dibayar/);
-  await expect(page.getByRole("button", { name: "Filter Status bayar 1", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Filter Status bayar 1 dipilih", exact: true })).toBeVisible();
   const tabel = page.getByRole("table", { name: "Pembayaran karyawan" });
   await expect(tabel.getByText("Karyawan Lama Uji", { exact: true })).toBeVisible();
   await expect(tabel.getByText("Karyawan Lunas Uji", { exact: true })).toHaveCount(0);

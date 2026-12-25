@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@ssn/ui/theme.css";
+@import "./central-kitchen/_bersama/tabel-beku.css";
 @source "../../../packages/ui/src";
 @custom-variant dark (&:where(.dark, .dark *));
 

@@ -24,6 +24,7 @@ import { LabelShiftFreelance, statusFreelance } from "../../outlet/freelance/sta
 import { bacaShiftHrd, isiPulangHrd, putusShiftHrd, type ShiftHrd } from "./data";
 
 const statusDaftar = Object.values(statusFreelance).map(([label]) => label);
+const varianDaftar = Object.fromEntries(Object.values(statusFreelance));
 const peringatan = {
   jam_pulang_kosong: "Jam pulang belum tercatat",
   kurang_dari_1_jam: "Kurang dari 1 jam",
@@ -183,7 +184,7 @@ function DaftarShiftHrd({ bolehPutus }: { bolehPutus: boolean }) {
         onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
       toolbar={<>
         <ProductFilter label="Outlet" values={outletDaftar} selected={outlet} onChange={(v) => { setOutlet(v); setPage(1); }} />
-        <ProductFilter label="Status" values={statusDaftar} selected={status} onChange={(v) => { setStatus(v); setPage(1); }} />
+        <ProductFilter label="Status" varianStatus={varianDaftar} values={statusDaftar} selected={status} onChange={(v) => { setStatus(v); setPage(1); }} />
       </>} />
     {putusan && <DialogPutusan putusan={putusan} tutup={() => setPutusan(undefined)} selesai={() => {
       setPutusan(undefined);

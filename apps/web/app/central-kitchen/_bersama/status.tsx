@@ -64,13 +64,35 @@ const status = {
   Minus: [CircleMinus, merah],
   Menipis: [TriangleAlert, kuning],
   Nonaktif: [CircleMinus, netral],
+  Layak: [CircleCheck, hijau],
+  Hangus: [TriangleAlert, merah],
+  "Tidak layak": [CircleMinus, netral],
+  "Sudah dibayar": [CircleCheck, hijau],
+  "Belum dibayar": [Clock, kuning],
+  "Menunggu pembayaran": [Clock, kuning],
+  "Ditolak HRD": [TriangleAlert, merah],
+  Ditransfer: [CircleCheck, hijau],
+  Tepat: [CircleCheck, hijau],
+  Telat: [TriangleAlert, merah],
+  "Tidak dihitung": [CircleMinus, netral],
+  "Belum dikerjakan": [Clock, netral],
+  Ditangani: [RotateCw, biru],
+  "Belum selesai": [Clock, kuning],
+  Dikecualikan: [CircleMinus, netral],
+  Dibatalkan: [CircleMinus, netral],
+  Kosong: [CircleMinus, netral],
+  Diarsipkan: [CircleMinus, netral],
+  "Tidak ada di Drive": [CircleMinus, netral],
+  "Kolom tidak dikenal": [CircleMinus, netral],
 } as const;
 const waktuWIB = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta", day: "2-digit", month: "2-digit", year: "numeric",
   hour: "2-digit", minute: "2-digit", hourCycle: "h23",
 });
 
-export function Status({ nilai, rincian, ringkasHP, varian }: { nilai: string; rincian?: string; ringkasHP?: boolean; varian?: keyof typeof status }) {
+export type VarianStatus = keyof typeof status;
+
+export function Status({ nilai, rincian, ringkasHP, varian }: { nilai: string; rincian?: string; ringkasHP?: boolean; varian?: VarianStatus }) {
   const [Ikon, warna] = status[varian ?? nilai as keyof typeof status] ?? [CircleMinus, netral];
   return (
     <span className={"inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-xs font-medium " + warna}>

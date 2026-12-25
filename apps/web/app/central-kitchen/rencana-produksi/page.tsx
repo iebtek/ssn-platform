@@ -85,7 +85,7 @@ export default function RencanaProduksi() {
       cari={<Input aria-label="Cari tanggal atau produk" placeholder="Cari tanggal atau produk…" value={cari}
         onChange={(e) => { setCari(e.target.value); setHalaman(1); }} />}
       toolbar={<><RentangTanggal nilai={periode} semuaTanggal ubah={(a, b) => { setPeriode([a, b]); setHalaman(1); }} />
-        <ProductFilter label="Status" statusBaris={dasar.map((r) => r.tahap)} values={[...Object.keys(statusRencana), "Void"]} selected={status}
+        <ProductFilter label="Status" varianStatus={{ Draf: "Direncanakan" }} statusBaris={dasar.map((r) => r.tahap)} values={[...Object.keys(statusRencana), "Void"]} selected={status}
           onChange={(v) => { setStatus(v); setHalaman(1); }} /></>}
       memuat={(!daftar.data || !master.data) && menyegarkan && !galat}
       menyegarkan={!!daftar.data && menyegarkan && !galat} rows={baris.map((r) => {
