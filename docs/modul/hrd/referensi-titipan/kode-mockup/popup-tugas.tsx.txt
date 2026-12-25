@@ -1,0 +1,284 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import Link from "next/link";
+import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
+import { Textarea } from "../../../gaya/b/_ui/textarea";
+import { formatTanggal } from "../../../central-kitchen/_bersama/isian";
+import { Pilihan } from "../../../central-kitchen/_bersama/pilihan";
+import { Status } from "../../../central-kitchen/_bersama/status";
+import { ikonAksi, TombolAksi } from "../../../central-kitchen/_bersama/tombol-aksi";
+import { DialogKonfirmasi } from "../../../central-kitchen/_bersama/dialog-konfirmasi";
+import { alamat } from "../_kerangka/kerangka";
+import {
+  belumDiambil, hak, hariIni, masihTerbuka, namaJenis, namaTujuan, outlet, pencatat, titikContoh, useData, waktuSim,
+  type Bukti, type Sim, type StatusTugas, type Tugas,
+} from "../_kerangka/data";
+import { fotoContoh, FotoTiruan, Popup, RincianBukti, StatusTugas as LabelStatus, TabelBarang, waktuWib } from "./bersama";
+
+export type Mode = "ambil" | "gagal" | "serah" | "konfirmasi" | "koreksi" | "batal" | "rincian";
+type Dasar = { tugas: Tugas; tutup: () => void; fokus?: HTMLElement | null; selesai: (pesan: string) => void };
+
+export const laporanSendiri = (tugas: Tugas, sim: Sim) => sim.peran === "Purchasing" && tugas.lapor?.peran === "Purchasing";
+
+// Satu daftar aksi untuk tabel dan rincian, supaya hak tiap peran tidak berbeda.
+export function aksiTugas(tugas: Tugas, sim: Sim, { pantau, antre }: { pantau: boolean; antre: boolean }) {
+  const h = hak(sim.peran);
+  const aksi: { mode: Mode; nama: string; ikon: typeof ikonAksi.lihat; disabled?: boolean }[] = [];
+  if (h.catat && !pantau && belumDiambil.includes(tugas.status)) {
+    aksi.push({ mode: "ambil", nama: "Sudah diambil", ikon: ikonAksi.setujui });
+    if (tugas.status === "Menunggu" || tugas.status === "Tertunda") aksi.push({ mode: "gagal", nama: "Tidak bisa diambil", ikon: ikonAksi.kirim });
+  }
+  if (h.catat && !pantau && tugas.status === "Dalam perjalanan" && !antre) aksi.push({ mode: "serah", nama: "Sudah diserahkan", ikon: ikonAksi.setujui });
+  if (h.konfirmasi && tugas.status === "Menunggu konfirmasi") {
+    const sendiri = laporanSendiri(tugas, sim);
+    aksi.push({ mode: "konfirmasi", nama: sendiri ? "Konfirmasi (laporanmu sendiri)" : "Konfirmasi Tidak bisa diambil", ikon: ikonAksi.setujui, disabled: sendiri });
+  }
+  if (h.koreksi && pantau && tugas.status !== "Perlu atur ulang") aksi.push({ mode: "koreksi", nama: "Koreksi", ikon: ikonAksi.ubah });
+  // Pembuat titipan (dan Owner sebagai superadmin) boleh membatalkan selama barang belum diambil.
+  if (tugas.jenis === "Titipan" && h.titipan && (sim.peran === tugas.dibuatOleh || sim.peran === "Owner") &&
+    !tugas.ambil && masihTerbuka.includes(tugas.status)) aksi.push({ mode: "batal", nama: "Batalkan titipan", ikon: ikonAksi.batal });
+  return aksi;
+}
+
+const Peringatan = ({ children }: { children: ReactNode }) =>
+  <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{children}</p>;
+
+function IsianLokasi({ nilai, ubah }: { nilai: string; ubah: (v: string) => void }) {
+  return <>
+    <Peringatan>Lokasi tidak terbaca. Isi alasan; tugas ditandai Perlu dicek. Isian lain tetap tersimpan di popup ini.</Peringatan>
+    <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
+      <Textarea maxLength={500} value={nilai} autoFocus onChange={(e) => ubah(e.target.value)} />
+    </label>
+  </>;
+}
+
+function PopupLapor({ awal, tugas, tutup, fokus, selesai }: Dasar & { awal: "ambil" | "gagal" }) {
+  const { sim, ubahTugas } = useData();
+  const [mode, setMode] = useState(awal);
+  const [foto, setFoto] = useState(false);
+  const [alasan, setAlasan] = useState("");
+  const [keterangan, setKeterangan] = useState("");
+  const [setuju, setSetuju] = useState(false);
+  const [tahapLokasi, setTahapLokasi] = useState(false);
+  const [alasanLokasi, setAlasanLokasi] = useState("");
+  const ambil = mode === "ambil";
+  const bedaHari = tugas.tanggal !== hariIni;
+  const bolehGagal = tugas.status === "Menunggu" || tugas.status === "Tertunda";
+  const offline = sim.koneksi === "Offline";
+  const tutupDi = { Supplier: "Supplier tutup", Mutasi: "Outlet tutup", Titipan: "Tempat ambil tutup", CK: "Central Kitchen tutup" }[tugas.jenis];
+  const opsiAlasan = [tutupDi, "Barang belum siap", "Lainnya"];
+  const kendala = offline ? "Perlu koneksi untuk menyimpan. Isian tetap di sini." :
+    bedaHari && !setuju ? "Centang konfirmasi tanggal terlebih dahulu." :
+      ambil ? (!foto ? "Ambil foto barang terlebih dahulu." : "") : !alasan ? "Pilih alasan terlebih dahulu." : "";
+  const berubah = foto || !!alasan || !!keterangan || setuju || !!alasanLokasi;
+
+  function simpan() {
+    if (sim.lokasi === "Tidak terbaca" && !tahapLokasi) { setTahapLokasi(true); return; }
+    const bukti: Bukti = {
+      ...pencatat(sim.peran), waktu: waktuSim(sim), foto, keterangan,
+      lokasi: tahapLokasi ? null : titikContoh, alasanLokasi: tahapLokasi ? alasanLokasi.trim() : undefined,
+    };
+    const status: StatusTugas = ambil ? "Dalam perjalanan" : "Menunggu konfirmasi";
+    ubahTugas(tugas.id, (t) => ({
+      ...t, status, ...(ambil ? { ambil: bukti } : { lapor: { ...bukti, alasan } }),
+      riwayat: [...t.riwayat, { waktu: bukti.waktu, status, catatan: (ambil ? "" : alasan + " · ") + bukti.peran }],
+    }));
+    selesai(ambil ? tugas.nomor + " tersimpan, Dalam perjalanan." : "Laporan " + tugas.nomor + " menunggu konfirmasi.");
+  }
+
+  return <Popup judul={(ambil ? "Sudah diambil" : "Tidak bisa diambil") + " · " + tugas.nomor}
+    keterangan={tugas.asal + " · antar ke " + namaTujuan(tugas)} berubah={berubah} tutup={tutup} fokus={fokus}
+    kaki={(batalkan) => <>
+      {tahapLokasi ? <TombolAksi aksi="batal" onClick={() => setTahapLokasi(false)}>Kembali</TombolAksi>
+        : <TombolAksi aksi="batal" onClick={batalkan}>Batal</TombolAksi>}
+      <TombolAksi aksi={ambil ? "simpan" : "kirim"} utama disabled={!!kendala || (tahapLokasi && !alasanLokasi.trim())} onClick={simpan}>
+        {ambil ? "Simpan" : "Kirim laporan"}
+      </TombolAksi>
+    </>}>
+    {tahapLokasi ? <IsianLokasi nilai={alasanLokasi} ubah={setAlasanLokasi} /> : <>
+      {bolehGagal && <ToggleGroup type="single" variant="outline" aria-label="Hasil pengambilan" value={mode} className="flex-wrap"
+        onValueChange={(v) => { if (v === "ambil" || v === "gagal") setMode(v); }}>
+        <ToggleGroupItem value="ambil">Sudah diambil</ToggleGroupItem>
+        <ToggleGroupItem value="gagal">Tidak bisa diambil</ToggleGroupItem>
+      </ToggleGroup>}
+      <TabelBarang barang={tugas.barang} />
+      {bedaHari && <label data-mockup-sentuh className="flex items-center gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground">
+        <input type="checkbox" className="size-4 shrink-0 accent-foreground" checked={setuju} onChange={(e) => setSetuju(e.target.checked)} />
+        Saya mengonfirmasi pengambilan di luar jadwal {formatTanggal(tugas.tanggal)}.
+      </label>}
+      {!ambil && <div className="grid gap-2">
+        <p className="text-sm font-medium">Alasan</p>
+        <ToggleGroup type="single" aria-label="Alasan" variant="outline" value={alasan} className="flex-wrap" onValueChange={setAlasan}>
+          {opsiAlasan.map((a) => <ToggleGroupItem key={a} value={a}>{a}</ToggleGroupItem>)}
+        </ToggleGroup>
+      </div>}
+      <label className="grid gap-1 text-sm">Keterangan
+        <Textarea maxLength={500} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
+      </label>
+      <FotoTiruan label={ambil ? "Foto barang" : "Foto bukti (tidak wajib)"} ada={foto} ambil={() => setFoto(true)} />
+      <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
+    </>}
+  </Popup>;
+}
+
+function PopupSerah({ tugas, tutup, fokus, selesai }: Dasar) {
+  const { sim, ubahTugas, tiba, antrean } = useData();
+  const [foto, setFoto] = useState(false);
+  const [keterangan, setKeterangan] = useState("");
+  const [tahapLokasi, setTahapLokasi] = useState(false);
+  const [alasanLokasi, setAlasanLokasi] = useState("");
+  const keOutlet = tugas.tujuan in outlet;
+  const sudahTiba = [...tiba.filter((t) => sim.jadwal === "Ada jadwal" || !t.contoh), ...antrean].some((t) => t.outlet === tugas.tujuan);
+  const kendala = sim.koneksi === "Offline" ? "Perlu koneksi untuk menyimpan. Isian tetap di sini." : !foto ? "Ambil foto serah terlebih dahulu." : "";
+
+  function simpan() {
+    if (sim.lokasi === "Tidak terbaca" && !tahapLokasi) { setTahapLokasi(true); return; }
+    const serah: Bukti = {
+      ...pencatat(sim.peran), waktu: waktuSim(sim), foto: true, keterangan,
+      lokasi: tahapLokasi ? null : titikContoh, alasanLokasi: tahapLokasi ? alasanLokasi.trim() : undefined,
+    };
+    ubahTugas(tugas.id, (t) => ({
+      ...t, status: "Diserahkan", serah, tertinggal: undefined,
+      riwayat: [...t.riwayat, { waktu: serah.waktu, status: "Diserahkan", catatan: serah.peran }],
+    }));
+    selesai(tugas.nomor + " sudah Diserahkan.");
+  }
+
+  return <Popup judul={"Sudah diserahkan · " + tugas.nomor} keterangan={tugas.asal + " · diserahkan ke " + namaTujuan(tugas)}
+    berubah={foto || !!keterangan || !!alasanLokasi} tutup={tutup} fokus={fokus}
+    kaki={(batalkan) => <>
+      {tahapLokasi ? <TombolAksi aksi="batal" onClick={() => setTahapLokasi(false)}>Kembali</TombolAksi>
+        : <TombolAksi aksi="batal" onClick={batalkan}>Batal</TombolAksi>}
+      <TombolAksi aksi="simpan" utama disabled={!!kendala || (tahapLokasi && !alasanLokasi.trim())} onClick={simpan}>Simpan</TombolAksi>
+    </>}>
+    {tahapLokasi ? <IsianLokasi nilai={alasanLokasi} ubah={setAlasanLokasi} /> : <>
+      {tugas.tertinggal && <Peringatan>Belum diserahkan saat catat tiba: {tugas.tertinggal}.</Peringatan>}
+      {keOutlet && !sudahTiba && hak(sim.peran).catatTiba && <div className="grid gap-2 rounded-lg border p-3 text-sm">
+        <p>Outlet ini belum dicatat tiba hari ini. Lewat Checkpoint, satu foto tiba berlaku untuk semua dokumennya.</p>
+        <Link data-mockup-sentuh href={alamat.checkpoint} className="inline-flex w-fit items-center underline">Buka Checkpoint</Link>
+      </div>}
+      <TabelBarang barang={tugas.barang} />
+      <label className="grid gap-1 text-sm">Keterangan
+        <Textarea maxLength={500} value={keterangan} onChange={(e) => setKeterangan(e.target.value)} />
+      </label>
+      <FotoTiruan label="Foto serah" ada={foto} ambil={() => setFoto(true)} />
+      <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
+    </>}
+  </Popup>;
+}
+
+function PopupKonfirmasi({ tugas, tutup, fokus, selesai }: Dasar) {
+  const { sim, ubahTugas } = useData();
+  const sendiri = laporanSendiri(tugas, sim);
+  function putuskan(keputusan: "Terima" | "Tolak") {
+    const status: StatusTugas = keputusan === "Terima" ? "Dikecualikan" : tugas.otomatis ? "Tertunda" : "Tidak terambil";
+    ubahTugas(tugas.id, (t) => ({
+      ...t, status, ...(status === "Tertunda" ? { tertundaDari: t.tanggal, tanggal: "2026-12-26" } : {}),
+      riwayat: [...t.riwayat, { waktu: waktuSim(sim), status, catatan: "Laporan " + (keputusan === "Terima" ? "diterima" : "ditolak") + " · " + sim.peran }],
+    }));
+    selesai("Laporan " + tugas.nomor + (keputusan === "Terima" ? " diterima." : " ditolak."));
+  }
+  return <Popup judul={"Konfirmasi Tidak bisa diambil · " + tugas.nomor}
+    keterangan={tugas.otomatis ? "Jika laporan ditolak, pengambilan dijadwalkan lagi pada hari rute berikutnya." : "Terima laporan atau tandai pengambilan gagal."}
+    tutup={tutup} fokus={fokus}
+    kaki={() => <>
+      <TombolAksi aksi="batal" disabled={sendiri} onClick={() => putuskan("Tolak")}>Tolak</TombolAksi>
+      <TombolAksi aksi="setujui" utama disabled={sendiri} onClick={() => putuskan("Terima")}>Terima</TombolAksi>
+    </>}>
+    {sendiri && <Peringatan>Ini laporanmu sendiri. Konfirmasi dilakukan Manager atau Owner.</Peringatan>}
+    <TabelBarang barang={tugas.barang} />
+    <RincianBukti judul="Laporan Tidak bisa diambil" bukti={tugas.lapor} kosong="Belum ada laporan." />
+  </Popup>;
+}
+
+function PopupKoreksi({ tugas, tutup, fokus, selesai }: Dasar) {
+  const { sim, ubahTugas } = useData();
+  const [akhir, setAkhir] = useState("");
+  const [alasan, setAlasan] = useState("");
+  const opsi: StatusTugas[] = tugas.lama ? ["Terambil", "Tidak terambil", "Dikecualikan", "Dibatalkan"]
+    : [...(tugas.ambil ? ["Dalam perjalanan", "Diserahkan"] as StatusTugas[] : []), "Tidak terambil", "Dikecualikan", "Dibatalkan"];
+  function simpan() {
+    const status = akhir as StatusTugas;
+    ubahTugas(tugas.id, (t) => ({
+      ...t, status, tanpaBuktiSerah: status === "Diserahkan" && !t.serah,
+      riwayat: [...t.riwayat, { waktu: waktuSim(sim), status, catatan: "Koreksi · " + sim.peran + " · " + alasan.trim() }],
+    }));
+    selesai("Koreksi " + tugas.nomor + " tersimpan.");
+  }
+  return <Popup judul={"Koreksi · " + tugas.nomor} keterangan={tugas.asal + " · " + namaTujuan(tugas)}
+    berubah={!!akhir || !!alasan} tutup={tutup} fokus={fokus}
+    kaki={(batalkan) => <>
+      <TombolAksi aksi="batal" onClick={batalkan}>Batal</TombolAksi>
+      <TombolAksi aksi="simpan" utama disabled={!akhir || !alasan.trim()} onClick={simpan}>Simpan</TombolAksi>
+    </>}>
+    <div className="flex flex-wrap items-center gap-2 text-sm">Status sekarang <LabelStatus tugas={tugas} tanpaTanda /></div>
+    <Pilihan label="Status akhir" placeholder="Pilih status akhir" value={akhir} ubah={setAkhir}
+      opsi={opsi.filter((s) => s !== tugas.status).map((s) => ({ label: s, value: s }))} />
+    <label className="grid gap-1 text-sm">Alasan koreksi (wajib)
+      <Textarea maxLength={500} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
+    </label>
+  </Popup>;
+}
+
+function PopupRincian({ tugas, tutup, fokus, pantau, ubahMode }: Dasar & { pantau: boolean; ubahMode: (mode: Mode) => void }) {
+  const { sim, antrean } = useData();
+  const antre = antrean.some((a) => a.dokumen.some((d) => d.id === tugas.id && d.diserahkan));
+  const aksi = aksiTugas(tugas, sim, { pantau, antre });
+  const satuBukti = tugas.lama || tugas.status === "Diterima, tanpa Logistik";
+  return <Popup judul={"Rincian · " + tugas.nomor} keterangan={namaJenis[tugas.jenis] + " · " + tugas.asal + " ke " + namaTujuan(tugas)}
+    tutup={tutup} fokus={fokus}
+    kaki={aksi.length ? () => <>{aksi.map((a, i) => <TombolAksi key={a.mode} utama={i === 0 && !a.disabled && a.mode !== "batal"} disabled={a.disabled}
+      aksi={a.mode === "koreksi" ? "ubah" : a.mode === "gagal" ? "kirim" : a.mode === "batal" ? "batal" : "setujui"} onClick={() => ubahMode(a.mode)}>{a.nama}</TombolAksi>)}</> : undefined}>
+    <div className="flex flex-wrap items-center gap-2"><LabelStatus tugas={tugas} />{antre && <Status nilai="Menunggu kirim" varian="Menunggu" />}</div>
+    {tugas.tanpaBuktiSerah && <Peringatan>Tertutup tanpa bukti serah. Owner atau Manager perlu memeriksa.</Peringatan>}
+    {tugas.status === "Diterima, tanpa Logistik" && <p className="rounded-lg border p-3 text-sm">Tanpa Logistik. Tertutup otomatis saat penerima menyimpan Terima Mutasi.</p>}
+    {tugas.notaVoid && <Peringatan>Nota Penjualan di-Void sesudah barang diambil. Perlu dicek.</Peringatan>}
+    {tugas.luarRute && <Peringatan>Asal di luar rute pada hari pengambilan.</Peringatan>}
+    {tugas.tertinggal && <Peringatan>Belum diserahkan saat catat tiba: {tugas.tertinggal}.</Peringatan>}
+    <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
+      <dt className="text-muted-foreground">Ambil kapan</dt><dd>{formatTanggal(tugas.tanggal)}</dd>
+      <dt className="text-muted-foreground">Ambil di</dt><dd>{tugas.asal}</dd>
+      <dt className="text-muted-foreground">Antar ke</dt><dd className="wrap-anywhere">{namaTujuan(tugas)}</dd>
+      {tugas.dibuatOleh && <><dt className="text-muted-foreground">Dibuat oleh</dt><dd>{tugas.dibuatOleh}</dd></>}
+      {tugas.catatan && <><dt className="text-muted-foreground">Catatan</dt><dd className="wrap-anywhere">{tugas.catatan}</dd></>}
+    </dl>
+    <TabelBarang barang={tugas.barang} />
+    {/* eslint-disable-next-line @next/next/no-img-element */}
+    {tugas.foto && <img src={fotoContoh} alt="Foto barang titipan" className="h-24 w-fit max-w-full rounded-md border" />}
+    {tugas.lapor && <RincianBukti judul="Laporan Tidak bisa diambil" bukti={tugas.lapor} kosong="" />}
+    <RincianBukti judul="Bukti ambil" bukti={tugas.ambil} kosong={tugas.status === "Diterima, tanpa Logistik" ? "Tidak dicatat Logistik." : "Belum ada."} />
+    {!(satuBukti && !tugas.serah) && <RincianBukti judul="Bukti serah" bukti={tugas.serah} kosong="Belum ada." />}
+    {tugas.lama && <p className="text-sm text-muted-foreground">Tugas lama: selesai dengan satu bukti, tidak diminta bukti serah.</p>}
+    <section aria-label="Riwayat status" className="grid gap-1 text-sm">
+      <h3 className="font-semibold">Riwayat status</h3>
+      <ul className="divide-y">{tugas.riwayat.map((r, i) => <li key={i} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
+        <time dateTime={r.waktu} className="text-muted-foreground">{waktuWib.format(new Date(r.waktu))}</time>
+        <LabelStatus tugas={{ ...tugas, status: r.status as StatusTugas, tertundaDari: undefined }} tanpaTanda />
+        {r.catatan && <span>{r.catatan}</span>}
+      </li>)}</ul>
+    </section>
+  </Popup>;
+}
+
+function PopupBatal({ tugas, tutup, fokus, selesai }: Dasar) {
+  const { sim, ubahTugas } = useData();
+  return <DialogKonfirmasi open judul={"Batalkan titipan " + tugas.nomor + "?"}
+    deskripsi="Titipan hilang dari daftar tugas Logistik dan tetap tercatat di Pantau sebagai Dibatalkan."
+    labelAksi="Batalkan titipan" tutup={tutup} fokusKembali={() => fokus?.focus()}
+    konfirmasi={() => {
+      ubahTugas(tugas.id, (t) => ({
+        ...t, status: "Dibatalkan", riwayat: [...t.riwayat, { waktu: waktuSim(sim), status: "Dibatalkan", catatan: "Dibatalkan pembuat · " + sim.peran }],
+      }));
+      selesai("Titipan " + tugas.nomor + " dibatalkan.");
+    }} />;
+}
+
+export function PopupTugas({ mode, ...props }: Dasar & { mode: Mode; pantau: boolean; ubahMode: (mode: Mode) => void }) {
+  if (mode === "ambil" || mode === "gagal") return <PopupLapor key={props.tugas.id} awal={mode} {...props} />;
+  if (mode === "serah") return <PopupSerah {...props} />;
+  if (mode === "konfirmasi") return <PopupKonfirmasi {...props} />;
+  if (mode === "koreksi") return <PopupKoreksi {...props} />;
+  if (mode === "batal") return <PopupBatal {...props} />;
+  return <PopupRincian {...props} />;
+}
