@@ -24,7 +24,7 @@ import status_model as model_orchestrator
 import pantau_agent
 from pantau_agent import (EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, agen_terdaftar,
                           hasil_bertanya, nama_model, nama_slot_panel, penjawab_agen,
-                          model_diminta, nama_penjawab)
+                          model_diminta, nama_penjawab, luar_rantai)
 
 ALAMAT = "127.0.0.1"
 PORT = 6868
@@ -370,7 +370,8 @@ def model_agent(a, pemakaian=None):
 
 def riwayat_model(a, pemakaian):
     riwayat = pemakaian.get(a.get("sesi"), {}).get("riwayat", {})
-    return [{"name": nama_penjawab(model, model_diminta(a)), "requests": jumlah, "outputTokens": token}
+    return [{"name": nama_penjawab(model, model_diminta(a)), "requests": jumlah, "outputTokens": token,
+             "outside": luar_rantai(model, model_diminta(a))}
             for model, (jumlah, token) in riwayat.items()]
 
 

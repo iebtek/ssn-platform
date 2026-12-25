@@ -230,9 +230,10 @@ function agentCard(agent) {
   if (agent.modelHistory?.length) {
     const history = element('p', 'agent-history', 'Penjawab:');
     for (const item of agent.modelHistory) {
-      history.append(element('span', '',
+      history.append(element('span', item.outside ? 'stage-fail' : '',
         [item.name, fmt(item.requests) + ' permintaan', fmt(item.outputTokens) + ' token keluaran'].join(' · ')));
     }
+    if (agent.modelHistory.some(item => item.outside)) card.classList.add('agent-outside');
     top.append(history);
   }
   const progress = element('div', 'agent-progress');

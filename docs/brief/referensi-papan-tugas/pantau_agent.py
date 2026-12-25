@@ -279,9 +279,16 @@ def nama_model(model, *, singkat=False):
     return model
 
 
+def luar_rantai(model, diminta):
+    return not (sesuai_diminta(model, diminta) or model == "gemini-helium"
+                or model.startswith(("gpt-", "claude-sonnet-")))
+
+
 def nama_penjawab(model, diminta):
     nama = nama_model("claude/" + model if model.startswith("claude-") else model)
     nama = "Gemini Helium" if model == "gemini-helium" else nama.removeprefix("claude/")
+    if luar_rantai(model, diminta):
+        return f"⚠ {nama} (di luar rantai)"
     if sesuai_diminta(model, diminta) or not (model == "gemini-helium" or model.startswith("claude-sonnet-")):
         return nama
     return f"{nama} (cadangan)"
