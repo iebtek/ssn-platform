@@ -3,8 +3,15 @@
 import { formatNamaOrang } from "@ssn/domain";
 import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useRouter } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type MutableRefObject } from "react";
 import { Input } from "@ssn/ui/components/input";
+import {
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+} from "@ssn/ui/components/dialog";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
+  AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@ssn/ui/components/alert-dialog";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
@@ -16,6 +23,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { cn } from "@ssn/ui/utils";
 import { AksesKaryawanCrew } from "../akses-karyawan";
 import { aturanIzin, jamMasukSebagianSah, opsiBandingHari, tanggalPengajuan, type RincianBanding } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { konteksKompensasi, konteksPengajuan, daftarSaya, opsiKaryawan, rpcPengajuan, unggahBukti, type JenisPengajuan, type Konteks, type KonteksKompensasi } from "./data";
@@ -35,13 +43,39 @@ const kirim = { izin: "Kirim pengajuan", banding: "Kirim banding", kompensasi: "
 const pilihanJam = [{ value: "masuk", label: "Jam masuk" },{ value: "pulang", label: "Jam pulang" },{ value: "keduanya", label: "Keduanya" }];
 
 const hariBandingWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", timeStyle: "short", timeZone: "Asia/Jakarta" });
-type RujukanBanding = { tanggal: string; rincian?: RincianBanding };
+export type RujukanBanding = { tanggal: string; rincian?: RincianBanding };
 
-function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKompensasi & Partial<Konteks>; rujukan?: RujukanBanding }) {
+function adaPopupAnakTerbuka(target?: EventTarget | null) {
+  if (target instanceof Element && target.closest('[data-slot="popover-content"], [data-slot="select-content"], [data-slot="alert-dialog-content"], [data-slot="dialog-overlay"]')) {
+    return true;
+  }
+  const kontenAnak = target instanceof Element ? target.closest('[data-slot="dialog-content"]') : null;
+  if (kontenAnak && !kontenAnak.hasAttribute("data-popup-pengajuan")) return true;
+  if (document.querySelector('[data-slot="popover-content"][data-open], [data-slot="select-content"][data-open], [data-slot="alert-dialog-content"]')) {
+    return true;
+  }
+  return document.querySelectorAll('[data-slot="dialog-content"]').length > 1;
+}
+
+function Form({
+  jenis, data, rujukan, mode = "halaman", kotorRef, sibukRef, onTutup, onTerkirim,
+}: {
+  jenis: JenisPengajuan;
+  data: KonteksKompensasi & Partial<Konteks>;
+  rujukan?: RujukanBanding;
+  mode?: "halaman" | "popup";
+  kotorRef?: MutableRefObject<boolean>;
+  sibukRef?: MutableRefObject<boolean>;
+  onTutup?: () => void;
+  onTerkirim?: (nomor: string) => void;
+}) {
   const router = useRouter();
-  const [rincian, setRincian] = useState(jenis === "izin" ? "tidak_masuk" : "lupa_absen");
+  const formId = useId();
+  const awalRincian = jenis === "izin" ? "tidak_masuk" : "lupa_absen";
+  const awalTanggal = rujukan?.tanggal ?? data.hari_ini;
+  const [rincian, setRincian] = useState(awalRincian);
   const [sebab, setSebab] = useState<"sakit" | "pribadi">("sakit");
-  const [tanggal, setTanggal] = useState(rujukan?.tanggal ?? data.hari_ini);
+  const [tanggal, setTanggal] = useState(awalTanggal);
   const [sampai, setSampai] = useState("");
   const [masuk, setMasuk] = useState("");
   const [pulang, setPulang] = useState("");
@@ -54,6 +88,25 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKo
   const izin = jenis === "izin";
   const banding = jenis === "banding";
   const tidakMasuk = izin && rincian === "tidak_masuk";
+  const popup = mode === "popup";
+  const kotor = rincian !== awalRincian
+    || sebab !== "sakit"
+    || tanggal !== awalTanggal
+    || sampai !== ""
+    || masuk !== ""
+    || pulang !== ""
+    || pilihanBanding !== undefined
+    || absen !== ""
+    || alasan.length > 0
+    || foto.length > 0;
+
+  useEffect(() => {
+    if (kotorRef) kotorRef.current = kotor;
+  }, [kotor, kotorRef]);
+  useEffect(() => {
+    if (sibukRef) sibukRef.current = sibuk;
+  }, [sibuk, sibukRef]);
+
   const tanggalTerpilih = tanggalPengajuan(tanggal, izin ? sampai || tanggal : tanggal);
   const bulan = tanggal.slice(0, 7);
   const sisa = Math.max(0, (data.kuota_sakit ?? 0) - (data.sakit?.[bulan] ?? 0));
@@ -73,7 +126,8 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKo
         : hariBanding && !rincianBanding ? "Tidak ada catatan yang bisa dibanding pada tanggal ini." : "");
   const bisaKirimBanding = !!rincianBanding && (fase === "normal" || fase === "tf2");
   const alamatKembali = rujukan ? "/outlet/riwayat-absen/?bulan=" + rujukan.tanggal.slice(0, 7) : daftarSaya;
-  const kembali = () => router.push(alamatKembali);
+  const kembali = () => popup ? onTutup?.() : router.push(alamatKembali);
+  const ringkasan = izin ? "Setelah dikirim · Menunggu HRD" : fase === "tf2" ? "Koreksi masuk TF 2 jika disetujui" : batasBanding ? "Batas · " + batasBanding : undefined;
   async function simpan() {
     setGalat("");
     if (banding && !bisaKirimBanding) return;
@@ -104,85 +158,226 @@ function Form({ jenis, data, rujukan }: { jenis: JenisPengajuan; data: KonteksKo
         ...(tidakMasuk && { sebab }), ...(izin && rincian === "masuk_sebagian" && { masuk,pulang }),
         ...(banding && { subjek_id: data.id, absen_kosong: hariBanding?.bagian_kosong ?? null }), ...(jenis === "kompensasi" && { absen }),
       });
-      router.push(alamatKembali + (rujukan ? "&" : "?") + "terkirim=" + encodeURIComponent(hasil.map((a) => a.nomor).join(", ")));
+      const nomor = hasil.map((a) => a.nomor).join(", ");
+      if (popup) onTerkirim?.(nomor);
+      else router.push(alamatKembali + (rujukan ? "&" : "?") + "terkirim=" + encodeURIComponent(nomor));
     } catch (e) { setGalat(e instanceof Error ? e.message : "Pengajuan belum terkirim."); }
     finally { setSibuk(false); }
   }
+
+  const isiKolom = <fieldset disabled={sibuk} className="grid min-w-0 gap-4">
+    {(izin || (banding && opsiBanding.length > 0)) && <fieldset>
+      <legend className="mb-2 text-sm font-medium">Jenis</legend>
+      {rujukan && <p className="mb-2 text-xs text-muted-foreground">Terkunci</p>}
+      <ToggleGroup type="single" bentuk="kartu" role="radiogroup" aria-label="Jenis" value={banding ? rincianBanding : rincian} disabled={!!rujukan}
+        onValueChange={(v) => {
+          if (v && izin) setRincian(v);
+          if (v && banding) setPilihanBanding(v as RincianBanding);
+        }}>
+        {(izin ? jenisIzin : jenisBanding.filter((j) => opsiBanding.includes(j.value))).map((item) => <ToggleGroupItem key={item.value} value={item.value}>
+          <strong>{item.label}</strong><span data-keterangan-pilihan className="text-xs text-muted-foreground">{item.info}</span>
+        </ToggleGroupItem>)}
+      </ToggleGroup>
+    </fieldset>}
+    {tidakMasuk && <fieldset>
+      <legend className="mb-2 text-sm font-medium">Alasan</legend>
+      <ToggleGroup type="single" role="radiogroup" aria-label="Alasan" variant="outline" value={sebab}
+        onValueChange={(v) => { if (v === "sakit" || v === "pribadi") setSebab(v); }}>
+        <ToggleGroupItem value="sakit">Sakit</ToggleGroupItem><ToggleGroupItem value="pribadi">Izin pribadi</ToggleGroupItem>
+      </ToggleGroup>
+      {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
+    </fieldset>}
+    {rujukan && <p className="text-sm">Pengaju · {formatNamaOrang(data.nama)}</p>}
+    <Isian label="Tanggal"><PilihTanggal nilai={tanggal} maks={jenis === "kompensasi" ? data.hari_ini : undefined} disabled={!!rujukan} ubah={(nilai) => {
+      setTanggal(nilai);
+      if (banding) { setPilihanBanding(undefined); setGalat(""); }
+    }} /></Isian>
+    {izin && <Isian label="Sampai"><PilihTanggal nilai={sampai || tanggal} ubah={setSampai} /></Isian>}
+    {izin && rincian === "masuk_sebagian" && <>
+      <Isian label="Jam masuk"><PilihJam value={masuk} ubah={setMasuk} /></Isian>
+      <Isian label="Jam pulang"><PilihJam value={pulang} ubah={setPulang} /></Isian>
+    </>}
+    {banding && rincianBanding === "lupa_absen" && <p className="text-sm">
+      Yang kosong · {pilihanJam.find((j) => j.value === hariBanding?.bagian_kosong)?.label}
+    </p>}
+    {jenis === "kompensasi" && <>
+      <Isian label="Yang tidak masuk"><Pilihan label="Yang tidak masuk" value={absen} ubah={setAbsen}
+        opsi={opsiKaryawan(data.rekan)} placeholder="Pilih karyawan" /></Isian>
+      <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
+    </>}
+    <Isian label={izin ? "Keterangan" : "Alasan"}><Textarea className="bg-background" value={alasan} maxLength={izin ? 480 : 500}
+      onChange={(e) => setAlasan(e.target.value)} /></Isian>
+    {jenis !== "kompensasi" && <Isian label="Bukti foto"><Input type="file" accept="image/jpeg,image/png,image/webp" multiple
+      onChange={(e) => {
+        const berkas = Array.from(e.target.files ?? []);
+        if (berkas.length > 3) {
+          e.target.value = ""; setFoto([]); setGalat("Unggah paling banyak 3 foto."); return;
+        }
+        setGalat(""); setFoto(berkas);
+      }} /></Isian>}
+    {(galat || (banding && galatBanding)) && <PesanInduk gagal>{galat || galatBanding}</PesanInduk>}
+  </fieldset>;
+
+  const kartuAturan = izin && <Card className={cn(kartuIsian, popup && "gap-3 p-4")}>
+    {tidakMasuk && <><h2 className="font-semibold">{sebab === "sakit" ? "Aturan sakit" : "Aturan izin pribadi"}</h2>
+      <p className={popup ? "text-sm text-muted-foreground" : undefined}>Batas kirim H+{data.batas_sesudah}</p>
+      {sebab === "sakit" ? <><p className={popup ? "text-sm text-muted-foreground" : undefined}>Kuota tanpa bukti {data.kuota_sakit} hari/bulan · sisa {sisa}</p>
+        <p className={popup ? "text-sm text-muted-foreground" : undefined}>Setelah kuota habis, unggah nota obat atau surat dokter.</p></> :
+        <p className={popup ? "text-sm text-muted-foreground" : undefined}>Pengajuan kurang dari H-{data.batas_mendadak} ditandai Mendadak.</p>}</>}
+    <h2 className="font-semibold">Alur</h2>
+    <ol className={cn("list-decimal space-y-2 pl-5", popup && "text-sm")}><li>Kamu kirim</li><li>HRD memeriksa</li><li>Hasilnya tampil di Pengajuan saya</li></ol>
+  </Card>;
+
+  if (popup) {
+    return <>
+      <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-5">
+        <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); if (!sibuk) void simpan(); }}>
+          <div className={cn("grid items-start gap-4", izin && "md:grid-cols-[minmax(0,1fr)_15.5rem]")}>
+            {isiKolom}
+            {kartuAturan}
+          </div>
+        </form>
+      </div>
+      <DialogFooter data-bilah-aksi className="grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        {ringkasan && <span className="text-xs text-muted-foreground sm:text-sm">{ringkasan}</span>}
+        <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
+          <TombolAksi type="button" aksi="batal" disabled={sibuk} onClick={kembali}>Batal</TombolAksi>
+          <TombolAksi aksi="kirim" type="submit" form={formId} utama disabled={sibuk || (banding && !bisaKirimBanding)}>{kirim[jenis]}</TombolAksi>
+        </div>
+      </DialogFooter>
+    </>;
+  }
+
   return <form className={formHalaman} onSubmit={(e) => { e.preventDefault(); if (!sibuk) void simpan(); }}>
     <header className="space-y-1">
       <KembaliInduk judul={rujukan ? "Riwayat absen" : "Pengajuan saya"} href={alamatKembali} kembali={kembali} />
       <h1 className={judulHalaman}>{judul[jenis]}</h1>
     </header>
     <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_18.75rem]">
-      <Card className={kartuIsian}>
-        <fieldset disabled={sibuk} className="grid min-w-0 gap-4">
-          {(izin || (banding && opsiBanding.length > 0)) && <fieldset>
-            <legend className="mb-2 text-sm font-medium">Jenis</legend>
-            {rujukan && <p className="mb-2 text-xs text-muted-foreground">Terkunci</p>}
-            <ToggleGroup type="single" bentuk="kartu" role="radiogroup" aria-label="Jenis" value={banding ? rincianBanding : rincian} disabled={!!rujukan}
-              onValueChange={(v) => {
-                if (v && izin) setRincian(v);
-                if (v && banding) setPilihanBanding(v as RincianBanding);
-              }}>
-              {(izin ? jenisIzin : jenisBanding.filter((j) => opsiBanding.includes(j.value))).map((item) => <ToggleGroupItem key={item.value} value={item.value}>
-                <strong>{item.label}</strong><span data-keterangan-pilihan className="text-xs text-muted-foreground">{item.info}</span>
-              </ToggleGroupItem>)}
-            </ToggleGroup>
-          </fieldset>}
-          {tidakMasuk && <fieldset>
-            <legend className="mb-2 text-sm font-medium">Alasan</legend>
-            <ToggleGroup type="single" role="radiogroup" aria-label="Alasan" variant="outline" value={sebab}
-              onValueChange={(v) => { if (v === "sakit" || v === "pribadi") setSebab(v); }}>
-              <ToggleGroupItem value="sakit">Sakit</ToggleGroupItem><ToggleGroupItem value="pribadi">Izin pribadi</ToggleGroupItem>
-            </ToggleGroup>
-            {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
-          </fieldset>}
-          {rujukan && <p className="text-sm">Pengaju · {formatNamaOrang(data.nama)}</p>}
-          <Isian label="Tanggal"><PilihTanggal nilai={tanggal} maks={jenis === "kompensasi" ? data.hari_ini : undefined} disabled={!!rujukan} ubah={(nilai) => {
-            setTanggal(nilai);
-            if (banding) { setPilihanBanding(undefined); setGalat(""); }
-          }} /></Isian>
-          {izin && <Isian label="Sampai"><PilihTanggal nilai={sampai || tanggal} ubah={setSampai} /></Isian>}
-          {izin && rincian === "masuk_sebagian" && <>
-            <Isian label="Jam masuk"><PilihJam value={masuk} ubah={setMasuk} /></Isian>
-            <Isian label="Jam pulang"><PilihJam value={pulang} ubah={setPulang} /></Isian>
-          </>}
-          {banding && rincianBanding === "lupa_absen" && <p className="text-sm">
-            Yang kosong · {pilihanJam.find((j) => j.value === hariBanding?.bagian_kosong)?.label}
-          </p>}
-          {jenis === "kompensasi" && <>
-            <Isian label="Yang tidak masuk"><Pilihan label="Yang tidak masuk" value={absen} ubah={setAbsen}
-              opsi={opsiKaryawan(data.rekan)} placeholder="Pilih karyawan" /></Isian>
-            <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
-          </>}
-          <Isian label={izin ? "Keterangan" : "Alasan"}><Textarea className="bg-background" value={alasan} maxLength={izin ? 480 : 500}
-            onChange={(e) => setAlasan(e.target.value)} /></Isian>
-          {jenis !== "kompensasi" && <Isian label="Bukti foto"><Input type="file" accept="image/jpeg,image/png,image/webp" multiple
-            onChange={(e) => {
-              const berkas = Array.from(e.target.files ?? []);
-              if (berkas.length > 3) {
-                e.target.value = ""; setFoto([]); setGalat("Unggah paling banyak 3 foto."); return;
-              }
-              setGalat(""); setFoto(berkas);
-            }} /></Isian>}
-          {(galat || (banding && galatBanding)) && <PesanInduk gagal>{galat || galatBanding}</PesanInduk>}
-        </fieldset>
-      </Card>
-      {izin && <Card className={kartuIsian}>
-        {tidakMasuk && <><h2 className="font-semibold">{sebab === "sakit" ? "Aturan sakit" : "Aturan izin pribadi"}</h2>
-          <p>Batas kirim H+{data.batas_sesudah}</p>
-          {sebab === "sakit" ? <><p>Kuota tanpa bukti {data.kuota_sakit} hari/bulan · sisa {sisa}</p>
-            <p>Setelah kuota habis, unggah nota obat atau surat dokter.</p></> :
-            <p>Pengajuan kurang dari H-{data.batas_mendadak} ditandai Mendadak.</p>}</>}
-        <h2 className="font-semibold">Alur</h2>
-        <ol className="list-decimal space-y-2 pl-5"><li>Kamu kirim</li><li>HRD memeriksa</li><li>Hasilnya tampil di Pengajuan saya</li></ol>
-      </Card>}
+      <Card className={kartuIsian}>{isiKolom}</Card>
+      {kartuAturan}
     </div>
-    <BilahAksi ringkasan={izin ? "Setelah dikirim · Menunggu HRD" : fase === "tf2" ? "Koreksi masuk TF 2 jika disetujui" : batasBanding ? "Batas · " + batasBanding : undefined}
+    <BilahAksi ringkasan={ringkasan}
       classNameAksi={jenis === "kompensasi" ? "md:col-span-full md:justify-between" : undefined}
       sekunder={[{ aksi:"batal",label:"Batal",jalankan:kembali,disabled:sibuk }]}
       utama={<TombolAksi aksi="kirim" type="submit" utama disabled={sibuk || (banding && !bisaKirimBanding)}>{kirim[jenis]}</TombolAksi>} />
   </form>;
+}
+
+function IsiPopup({
+  jenis, rujukan, kotorRef, sibukRef, onTutup, onTerkirim,
+}: {
+  jenis: JenisPengajuan;
+  rujukan?: RujukanBanding;
+  kotorRef: MutableRefObject<boolean>;
+  sibukRef: MutableRefObject<boolean>;
+  onTutup: () => void;
+  onTerkirim: (nomor: string) => void;
+}) {
+  const ambil = useCallback(() => jenis === "kompensasi" ? konteksKompensasi() : konteksPengajuan(), [jenis]);
+  const konteks = useMuatDaftar<KonteksKompensasi & Partial<Konteks>>(ambil);
+  if (konteks.galat) {
+    return <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-5"><GalatMuat galat={konteks.galat} coba={konteks.muat} /></div>;
+  }
+  if (!konteks.data) {
+    return <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-5"><GarisMemuat /></div>;
+  }
+  return <Form jenis={jenis} data={konteks.data} rujukan={rujukan} mode="popup"
+    kotorRef={kotorRef} sibukRef={sibukRef} onTutup={onTutup} onTerkirim={onTerkirim} />;
+}
+
+export function PopupPengajuan({
+  jenis, rujukan, buka, pemicu, tutup, terkirim,
+}: {
+  jenis: JenisPengajuan;
+  rujukan?: RujukanBanding;
+  buka: boolean;
+  pemicu?: HTMLElement | null;
+  tutup: () => void;
+  terkirim: (nomor: string) => void;
+}) {
+  const [konfirmasiBuang, setKonfirmasiBuang] = useState(false);
+  const kotorRef = useRef(false);
+  const sibukRef = useRef(false);
+
+  function tutupPaksa() {
+    kotorRef.current = false;
+    setKonfirmasiBuang(false);
+    tutup();
+  }
+
+  function mintaTutup() {
+    if (sibukRef.current) return;
+    if (kotorRef.current) {
+      setKonfirmasiBuang(true);
+      return;
+    }
+    tutupPaksa();
+  }
+
+  return <>
+    <Dialog open={buka} onOpenChange={(aktif) => { if (!aktif) mintaTutup(); }}>
+      <DialogContent
+        data-popup-pengajuan=""
+        className={cn(
+          "grid grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden bg-card p-0",
+          "max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:h-[calc(100dvh-1.125rem)] max-sm:max-h-[calc(100dvh-1.125rem)] max-sm:w-full max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none",
+          "sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100dvh-2.25rem)] sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl",
+          jenis === "izin" ? "sm:max-w-[840px]" : "sm:max-w-[560px]",
+        )}
+        onOpenAutoFocus={(event) => {
+          if (rujukan) {
+            const alasanEl = event.currentTarget.querySelector<HTMLTextAreaElement>("textarea");
+            if (alasanEl) {
+              event.preventDefault();
+              alasanEl.focus();
+            }
+          }
+        }}
+        onCloseAutoFocus={pemicu ? (event) => {
+          if (pemicu.isConnected && pemicu !== document.body) {
+            event.preventDefault();
+            pemicu.focus();
+          }
+        } : undefined}
+        onEscapeKeyDown={(event) => {
+          if (sibukRef.current || konfirmasiBuang || adaPopupAnakTerbuka(event.target)) event.preventDefault();
+        }}
+        onPointerDownOutside={(event) => {
+          if (sibukRef.current || konfirmasiBuang || adaPopupAnakTerbuka(event.target)) event.preventDefault();
+        }}
+        onFocusOutside={(event) => {
+          if (konfirmasiBuang || adaPopupAnakTerbuka(event.target)) event.preventDefault();
+        }}
+      >
+        <div className="border-b py-3 pr-12 pl-4 sm:py-4 sm:pl-5">
+          <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-border sm:hidden" />
+          <DialogHeader className="text-left">
+            <DialogTitle>{judul[jenis]}</DialogTitle>
+            <DialogDescription className="sr-only">Formulir {judul[jenis]}</DialogDescription>
+          </DialogHeader>
+        </div>
+        {buka && <IsiPopup jenis={jenis} rujukan={rujukan} kotorRef={kotorRef} sibukRef={sibukRef}
+          onTutup={mintaTutup} onTerkirim={(nomor) => {
+            kotorRef.current = false;
+            setKonfirmasiBuang(false);
+            terkirim(nomor);
+          }} />}
+      </DialogContent>
+    </Dialog>
+    <AlertDialog open={konfirmasiBuang} onOpenChange={(aktif) => { if (!aktif) setKonfirmasiBuang(false); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Buang isian?</AlertDialogTitle>
+          <AlertDialogDescription>Isian yang belum dikirim akan hilang.</AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Lanjut mengisi</AlertDialogCancel>
+          <AlertDialogAction variant="destructive" onClick={tutupPaksa}>Buang</AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  </>;
 }
 
 function MuatForm({ jenis, rujukan }: { jenis: JenisPengajuan; rujukan?: RujukanBanding }) {
