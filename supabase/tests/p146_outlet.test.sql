@@ -27,11 +27,6 @@ insert into auth.users(id, email, raw_app_meta_data)
 select md5('p146-' || nama)::uuid, pg_temp.mail(nama), '{"provider":"google"}'
 from unnest(array['owner','manager','purchasing','finance','hrd','logistik','inventory','crew02','crewresign','freelance']) as nama;
 
-insert into public.profil(id, undangan_id)
-select md5('p146-' || nama)::uuid, u.id
-from unnest(array['owner','manager','purchasing','finance','hrd','logistik','inventory','crew02','crewresign']) as nama
-join public.undangan u on u.alamat = pg_temp.mail(nama);
-
 insert into hrd.karyawan(id, akun_id, outlet_id, nama_lengkap, jabatan, tampil_di_web, tanggal_keluar) values
   ('P146-CREW-02', md5('p146-crew02')::uuid, '02', 'Crew Uji Outlet Dua', 'Kasir', true, null),
   ('P146-RESIGN', md5('p146-crewresign')::uuid, '02', 'Crew Resign Uji', 'Staff', true, current_date - 2),
@@ -75,7 +70,7 @@ select is(
   'Manager menambah outlet 06 dan statusnya Belum lengkap'
 );
 select is(
-  (select aktif from hrd.outlet where id = '06'),
+  (select (o->>'aktif')::boolean from jsonb_array_elements(public.outlet_daftar()) o where o->>'kode' = '06'),
   false,
   'Outlet baru mulai nonaktif sampai lengkap'
 );
