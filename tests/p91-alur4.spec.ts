@@ -157,21 +157,24 @@ test.describe("Owner · rute dan Checkpoint", () => {
       catatan: [],
     } }));
     await page.goto(checkpoint);
-    await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toBeVisible();
-    await expect(page.getByText(/berangkat/i)).toHaveCount(0);
-    await expect(page.getByText("Selasa, 15 Des 2026 · Jam server 07.46 WIB", { exact: true })).toBeVisible();
-    await expect(page.getByText("Dalam waktu", { exact: true })).toBeVisible();
-    await expect(page.locator("label").filter({ hasText: /^Outlet tujuan$/ })).toBeVisible();
-    await page.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
-    await page.getByRole("option", { name: "02-Outlet Uji Dua", exact: true }).click();
-    await expect(page.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();
     const tujuan = page.getByRole("list", { name: "Rute hari ini", exact: true });
     await expect(tujuan.getByRole("listitem").filter({ hasText: "02-Outlet Uji Dua" })).toContainText("12.30");
+    await tujuan.getByRole("button", { name: "01-Outlet Uji Satu", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Catat tiba", exact: true });
+    await expect(dialog).toBeVisible();
+    await expect(page.getByText(/berangkat/i)).toHaveCount(0);
+    await expect(page.getByText("Selasa, 15 Des 2026 · Jam server 07.46 WIB", { exact: true })).toBeVisible();
+    await expect(dialog.getByText("Dalam waktu", { exact: true })).toBeVisible();
+    await expect(dialog.locator("label").filter({ hasText: /^Outlet tujuan$/ })).toBeVisible();
+    await dialog.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
+    await page.getByRole("option", { name: "02-Outlet Uji Dua", exact: true }).click();
+    await expect(dialog.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();
     await gambar(page, info, "cp");
+    await page.keyboard.press("Escape");
+    await expect(dialog).toBeHidden();
     await page.getByRole("tab", { name: "Pantau", exact: true }).click();
-    await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Antar ke outlet hari ini", exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: "Filter Periode", exact: true })).toHaveText("Periode");
+    await expect(page.getByRole("button", { name: "Filter Periode", exact: true })).toHaveCount(0);
     await gambar(page, info, "checkpoint-pantau-periode");
   });
 
@@ -189,16 +192,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
       lokasi: [{ id: "01", nama: "Outlet uji", lintang: 0, bujur: 0, radius_meter: 100 }],
       catatan: [], alasan_jadwal: "Kendaraan diperiksa", jadwal_berikutnya: { tanggal: "2026-12-15", jumlah: 2 },
     } }));
-    await page.route("**/rpc/hrd_daftar_ambil", (route) => route.fulfill({ json: {
-      hari_ini: "2026-12-14", koreksi: true, lapor: true, daftar: [{
-        id: "po-uji-p91", po_id: "po-uji-p91", nomor: "PO-UJI-P91", tanggal: "2026-12-11",
-        supplier: "Pemasok Uji", barang: [], tujuan: "00", antar_ke: "CK",
-        status: "Menunggu konfirmasi", hasil: "Tidak bisa diambil", alasan_lokasi: "Izin lokasi ditolak",
-      }],
-    } }));
     await page.goto(checkpoint);
-    await expect(page.getByRole("table", { name: "Ambil barang", exact: true })
-      .getByText("Perlu dicek", { exact: true })).toBeVisible();
     const judulKosong = page.getByRole("heading", { name: "Tidak ada jadwal antar hari ini" });
     await expect(judulKosong).toBeVisible();
     await expect(page.getByRole("region", { name: "Di luar jadwal hari ini" })).toHaveCount(0);
@@ -226,15 +220,15 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await gambar(page, info, "checkpoint-tanpa-jadwal");
     const antar = page.getByRole("region", { name: "Antar ke outlet", exact: true });
     await antar.getByRole("button", { name: "Catat di luar jadwal" }).click();
-    const catat = antar.getByRole("region", { name: "Catat di luar jadwal", exact: true });
+    const catat = page.getByRole("dialog", { name: "Catat di luar jadwal", exact: true });
     await expect(catat.getByText("Perlu dicek", { exact: true })).toBeVisible();
     await catat.getByLabel("Foto tiba", { exact: true }).setInputFiles(fotoP91);
     await catat.getByLabel("Keterangan (wajib)").fill("Antar sintetis di luar jadwal");
     await catat.getByRole("button", { name: "Catat tiba", exact: true }).click();
-    const alasan = page.getByRole("dialog", { name: "Lokasi tidak terbaca", exact: true });
-    await expect(alasan.getByRole("button", { name: "Kirim", exact: true })).toBeDisabled();
-    await alasan.getByLabel("Alasan lokasi").fill("Izin lokasi ditolak");
-    await expect(alasan.getByRole("button", { name: "Kirim", exact: true })).toBeEnabled();
+    await expect(catat.getByText(/Lokasi tidak terbaca\./)).toBeVisible();
+    await expect(catat.getByRole("button", { name: "Kirim", exact: true })).toBeDisabled();
+    await catat.getByLabel("Alasan lokasi (wajib)").fill("Izin lokasi ditolak");
+    await expect(catat.getByRole("button", { name: "Kirim", exact: true })).toBeEnabled();
     await gambar(page, info, "checkpoint-alasan-lokasi");
   });
 });
@@ -269,15 +263,16 @@ test("Owner menyinkronkan dua Tiba offline melalui RPC lokal dan menyimpan antre
   }
   async function catat(page: Page, indeks: number, keterangan: string, offline: boolean) {
     await page.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
-    await page.getByRole("combobox", { name: "Outlet tujuan" }).click();
+    const dialog = page.getByRole("dialog", { name: "Catat di luar jadwal", exact: true });
+    await dialog.getByRole("combobox", { name: "Outlet tujuan" }).click();
     await page.getByRole("option", { name: namaTujuan(indeks), exact: true }).click();
-    await page.getByLabel("Foto tiba", { exact: true }).setInputFiles(fotoP91);
-    await page.getByLabel("Keterangan (wajib)").fill(keterangan);
-    await page.getByRole("button", { name: offline ? "Simpan di perangkat" : "Catat tiba", exact: true }).click();
-    const alasan = page.getByRole("dialog", { name: "Lokasi tidak terbaca" });
-    const kirim = alasan.getByRole("button", { name: "Kirim", exact: true });
+    await dialog.getByLabel("Foto tiba", { exact: true }).setInputFiles(fotoP91);
+    await dialog.getByLabel("Keterangan (wajib)").fill(keterangan);
+    await dialog.getByRole("button", { name: offline ? "Simpan di perangkat" : "Catat tiba", exact: true }).click();
+    await expect(dialog.getByText(/Lokasi tidak terbaca\./)).toBeVisible();
+    const kirim = dialog.getByRole("button", { name: "Kirim", exact: true });
     await expect(kirim).toBeDisabled();
-    await alasan.getByLabel("Alasan lokasi").fill("Izin lokasi ditolak pada uji");
+    await dialog.getByLabel("Alasan lokasi (wajib)").fill("Izin lokasi ditolak pada uji");
     if (offline) {
       await kirim.click();
       return;
@@ -385,10 +380,10 @@ test("Owner menyinkronkan dua Tiba offline melalui RPC lokal dan menyimpan antre
       { id: sukses.id, pelaku: owner.user.id, foto: true }]);
 
     await pelakuLain.reload();
-    await pelakuLain.getByRole("tab", { name: "Pantau", exact: true }).click();
-    const pantauLain = pelakuLain.getByRole("region", { name: judul, exact: true });
-    await expect(pantauLain.getByRole("button", { name: namaTujuan(0), exact: true })).toHaveCount(1);
-    await pantauLain.getByRole("button", { name: namaTujuan(1), exact: true }).click();
+    await expect(pelakuLain.getByRole("tab", { name: "Pantau", exact: true })).toHaveCount(0);
+    const daftarLain = pelakuLain.getByRole("region", { name: judul, exact: true });
+    await expect(daftarLain.getByRole("button", { name: namaTujuan(0), exact: true })).toHaveCount(1);
+    await daftarLain.getByRole("button", { name: namaTujuan(1), exact: true }).click();
     const detailLain = pelakuLain.getByRole("dialog", { name: namaTujuan(1), exact: true });
     await expect(detailLain.getByRole("button", { name: "Siapkan foto bukti" })).toHaveCount(0);
     await expect(detailLain.getByText("Catatan yang berhasil disinkronkan", { exact: true })).toHaveCount(0);

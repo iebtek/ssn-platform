@@ -15,10 +15,11 @@ const dataHari = { sekarang, tanggal, boleh_catat: true, rute: { outlet: ["01", 
 const pilihan = (page: Page) => page.getByRole("combobox", { name: "Outlet tujuan" });
 const isi = (page: Page) => page.getByRole("textbox", { name: "Keterangan (tidak wajib)" });
 const foto = (page: Page) => page.getByLabel("Foto tiba", { exact: true });
-const alasan = (page: Page) => page.getByRole("dialog", { name: "Lokasi tidak terbaca" });
+const dialogTiba = (page: Page) => page.getByRole("dialog", { name: "Catat tiba" });
+const alasan = (page: Page) => dialogTiba(page).filter({ hasText: "Lokasi tidak terbaca." });
 const kirim = (page: Page) => alasan(page).getByRole("button", { name: "Kirim", exact: true });
 
-async function buka(page: Page) {
+async function buka(page: Page, bukaForm = true) {
   await page.clock.setFixedTime(new Date(sekarang));
   await page.route(hari, (r) => r.fulfill({ json: { ...dataHari, catatan: [] } }));
   await page.addInitScript(() => {
@@ -28,30 +29,33 @@ async function buka(page: Page) {
     });
   });
   await page.goto(checkpoint);
-  await expect(pilihan(page)).toContainText("01-Outlet Uji 01");
+  await expect(page.getByRole("region", { name: "Antar ke outlet", exact: true })).toBeVisible();
+  if (bukaForm) {
+    await page.getByRole("list", { name: "Rute hari ini" })
+      .getByRole("button", { name: "01-Outlet Uji 01", exact: true }).click();
+    await expect(pilihan(page)).toContainText("01-Outlet Uji 01");
+  }
 }
 
-test("P99 · Catat tiba mendahului rute dan aksi luar jadwal ada di kepala bagian", async ({ page }, info) => {
-  await buka(page);
+test("P99 · Rute hari ini tampil ringkas dan Catat tiba/luar jadwal terbuka sebagai popup", async ({ page }, info) => {
+  await buka(page, false);
   const antar = page.getByRole("region", { name: "Antar ke outlet", exact: true });
   const kepala = antar.getByRole("heading", { name: "Antar ke outlet", exact: true }).locator("..");
   const aksi = kepala.getByRole("button", { name: "Catat di luar jadwal", exact: true });
-  const form = antar.getByRole("region", { name: "Catat tiba", exact: true });
   const rute = antar.getByRole("region", { name: "Rute hari ini", exact: true });
   await expect(aksi).toBeVisible();
   await expect(rute.getByRole("list", { name: "Rute hari ini" }).getByRole("listitem")).toHaveCount(2);
-  const posisiForm = (await form.boundingBox())!;
-  const posisiRute = (await rute.boundingBox())!;
-  if (page.viewportSize()!.width >= 1024) {
-    expect(posisiForm.x + posisiForm.width).toBeLessThan(posisiRute.x);
-    expect(posisiForm.y).toBe(posisiRute.y);
-  } else {
-    expect(posisiForm.y + posisiForm.height).toBeLessThan(posisiRute.y);
-  }
+  await expect(dialogTiba(page)).toHaveCount(0);
   await buktiVisualP91(page, info, "p99-checkpoint-catat");
+  await rute.getByRole("list", { name: "Rute hari ini" })
+    .getByRole("button", { name: "01-Outlet Uji 01", exact: true }).click();
+  await expect(dialogTiba(page)).toBeVisible();
+  await dialogTiba(page).getByRole("button", { name: "Batal", exact: true }).click();
   await aksi.click();
-  await expect(antar.getByRole("textbox", { name: "Keterangan (wajib)" })).toBeVisible();
+  const luar = page.getByRole("dialog", { name: "Catat di luar jadwal" });
+  await expect(luar.getByRole("textbox", { name: "Keterangan (wajib)" })).toBeVisible();
   await buktiVisualP91(page, info, "p99-checkpoint-luar");
+  await luar.getByRole("button", { name: "Batal", exact: true }).click();
   await page.getByRole("tab", { name: "Pantau", exact: true }).click();
   await expect(rute.getByRole("list", { name: "Rute hari ini" })).toBeVisible();
   await expect(aksi).toHaveCount(0);
@@ -62,7 +66,7 @@ async function siap(page: Page, namaTombol = "Catat tiba") {
   await foto(page).setInputFiles(fotoP91);
   await isi(page).fill("Keterangan khusus tujuan A");
   await page.getByRole("button", { name: namaTombol, exact: true }).click();
-  await alasan(page).getByRole("textbox", { name: "Alasan lokasi" }).fill("Izin lokasi ditolak pada uji");
+  await alasan(page).getByRole("textbox", { name: "Alasan lokasi (wajib)" }).fill("Izin lokasi ditolak pada uji");
 }
 
 async function online(page: Page, aktif: boolean) {
@@ -105,10 +109,7 @@ test("bukti A aman di antrean saat unggah gagal dan isian B tetap kosong", async
   await siap(page);
   await kirim(page).click();
   await expect(page.getByText("Foto belum bisa diunggah. Coba lagi.", { exact: true })).toBeVisible();
-  await expect(pilihan(page)).toContainText("02-Outlet Uji 02");
-  await expect(isi(page)).toHaveValue("");
-  await expect(page.getByText("Foto siap dikirim. Ganti foto", { exact: true })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Catat tiba", exact: true })).toBeDisabled();
+  await expect(dialogTiba(page)).toHaveCount(0);
   await buktiVisualP91(page, info, "checkpoint-unggah-gagal");
   const a = page.getByRole("list", { name: "Rute hari ini" }).getByRole("button", { name: "01-Outlet Uji 01", exact: true });
   await a.click();
@@ -164,9 +165,13 @@ test("alasan tetap aman saat antrean lama mulai sinkron dan simpan lokal sempat 
     await foto(page).setInputFiles(fotoP91);
     await isi(page).fill("Keterangan khusus tujuan A");
     await page.getByRole("button", { name: "Simpan di perangkat", exact: true }).click();
-    const alasanIsian = alasan(page).getByRole("textbox", { name: "Alasan lokasi" });
+    const alasanIsian = alasan(page).getByRole("textbox", { name: "Alasan lokasi (wajib)" });
     await alasanIsian.fill("Izin lokasi ditolak pada uji");
     await online(page, true);
+    await expect(kirim(page)).toBeDisabled();
+    await expect(alasanIsian).toHaveValue("Izin lokasi ditolak pada uji");
+    lepas();
+    await expect(kirim(page)).toBeEnabled();
     await page.evaluate(() => {
       const asli = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (nilai, key) {
@@ -180,16 +185,13 @@ test("alasan tetap aman saat antrean lama mulai sinkron dan simpan lokal sempat 
     await kirim(page).click();
     await expect(alasanIsian).toHaveValue("Izin lokasi ditolak pada uji");
     await expect(alasan(page).getByRole("alert")).toBeVisible();
-    // Dialog modal menyembunyikan latar dari pohon aksesibilitas, jadi isian latar dicari dengan includeHidden.
-    await expect(page.getByRole("textbox", { name: "Keterangan (tidak wajib)", includeHidden: true })).toHaveValue("Keterangan khusus tujuan A");
     await buktiVisualP91(page, info, "checkpoint-alasan-tersimpan");
-    lepas();
     await kirim(page).click();
     await expect(alasan(page)).toHaveCount(0);
     await expect.poll(() => kiriman.filter((x) => x.outlet_id === "01")).toMatchObject([
       { outlet_id: "01", keterangan: "Keterangan khusus tujuan A", alasan_lokasi: "Izin lokasi ditolak pada uji" },
     ]);
-    // Antrean lama dilanjutkan sesudah kiriman baru selesai, tepat satu kali.
+    // Antrean lama terkirim tepat satu kali tanpa menggandakan kiriman.
     await expect.poll(() => kiriman.filter((x) => x.id === id).length).toBe(1);
   } finally {
     lepas();
@@ -260,7 +262,9 @@ for (const keadaan of ["pindah layar", "ganti akun"]) {
         await tahan;
         await r.fulfill({ json: { penolakan } });
       });
-      await buka(page);
+      const muatAwal = page.waitForResponse(hari);
+      await buka(page, false);
+      await muatAwal;
       await page.route(hari, (r) => {
         pembacaan++;
         return r.fulfill({ json: { ...dataHari, catatan: [] } });
@@ -327,17 +331,17 @@ test("kiriman baru tidak hilang diam-diam saat antrean lama sedang dikirim", asy
     await foto(page).setInputFiles(fotoP91);
     await isi(page).fill("Keterangan khusus tujuan A");
     const catatTiba = page.getByRole("button", { name: "Catat tiba", exact: true });
-    await catatTiba.click();
-    await expect(page.getByText("Antrean perangkat sedang dikirim. Coba lagi sebentar.", { exact: true })).toBeVisible();
+    await expect(catatTiba).toBeDisabled();
     await expect(isi(page)).toHaveValue("Keterangan khusus tujuan A");
     await expect(alasan(page)).toHaveCount(0);
     expect(kiriman.filter((x) => x.outlet_id === "01")).toHaveLength(0);
     await buktiVisualP91(page, info, "checkpoint-antrean-sedang-dikirim");
     lepas();
     await expect(page.getByText("1 CheckPoint terkirim.", { exact: true })).toBeVisible();
+    await expect(catatTiba).toBeEnabled();
     await catatTiba.click();
     await expect(alasan(page)).toBeVisible();
-    await alasan(page).getByRole("textbox", { name: "Alasan lokasi" }).fill("Izin lokasi ditolak pada uji");
+    await alasan(page).getByRole("textbox", { name: "Alasan lokasi (wajib)" }).fill("Izin lokasi ditolak pada uji");
     await kirim(page).click();
     await expect.poll(() => kiriman.filter((x) => x.outlet_id === "01").length).toBe(1);
   } finally {
@@ -366,7 +370,7 @@ test("aksi tulis antrean nonaktif selama giliran kirim berjalan", async ({ page 
         await r.fulfill({ json: { id: data.id } });
       }
     });
-    await buka(page);
+    await buka(page, false);
     const offline = page.getByText("Offline · catatan akan masuk antrean perangkat.", { exact: true });
     await online(page, false);
     await expect(offline).toBeVisible();

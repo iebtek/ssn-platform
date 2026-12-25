@@ -3,10 +3,10 @@
 import { useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { alamatCheckPoint } from "../../gaya/workspaces";
+import { alamatPengantaranBarang } from "../../gaya/workspaces";
 
 export default function AlamatAmbilBarangLama() {
   const router = useRouter();
-  useEffect(() => { router.replace(alamatCheckPoint); }, [router]);
-  return <Link href={alamatCheckPoint}>Buka Checkpoint Logistik</Link>;
+  useEffect(() => { router.replace(alamatPengantaranBarang); }, [router]);
+  return <Link href={alamatPengantaranBarang}>Buka Pengantaran barang</Link>;
 }

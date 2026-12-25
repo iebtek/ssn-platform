@@ -70,15 +70,15 @@ select throws_ok($$select pg_temp.lapor('hasil',false)$$,'P0001',
 select is((select pg_temp.lapor('hasil',true) where exists(
   select from jsonb_array_elements(hrd_daftar_ambil()->'daftar') r
     where r->>'id'=pg_temp.kunci('hasil')::text and r->>'boleh_lapor'='true')),
-  'Terambil','Logistik dapat mengambil PO setelah laporan gagal diterima');
+  'Dalam perjalanan','Logistik dapat mengambil PO setelah laporan gagal diterima');
 select is((select pg_temp.lapor('ubah',true) where exists(
   select from jsonb_array_elements(hrd_daftar_ambil()->'daftar') r
     where r->>'id'=pg_temp.kunci('ubah')::text and r->>'boleh_lapor'='true')),
-  'Terambil','Jadwal lampau yang perlu diatur ulang dapat dicatat bila barang sudah diambil');
+  'Dalam perjalanan','Jadwal lampau yang perlu diatur ulang dapat dicatat bila barang sudah diambil');
 select is((select pg_temp.lapor('tunggu',true) where exists(
   select from jsonb_array_elements(hrd_daftar_ambil()->'daftar') r
     where r->>'id'=pg_temp.kunci('tunggu')::text and r->>'boleh_lapor'='true')),
-  'Terambil','Pengambilan aktual boleh dicatat ketika laporan gagal masih menunggu');
+  'Dalam perjalanan','Pengambilan aktual boleh dicatat ketika laporan gagal masih menunggu');
 select ok(hrd_boleh_baca_foto_logistik(pg_temp.kunci('logistik')||'/'||pg_temp.kunci('foto-bukti-gagal')||'.jpg'),
   'Bukti gagal masih dapat dibuka setelah catat sukses');
 reset role;

@@ -398,7 +398,7 @@ test("P123 · PO terlewat bisa berganti mode di Jadwalkan ulang", async ({ page 
   });
   await page.goto("/central-kitchen/faktur-pembelian/?id=" + faktur.id);
   await expect(panel.getByText("Terlewat", { exact: true })).toBeVisible();
-  await expect(panel.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", "/head-office/checkpoint/?tab=pantau&ambil=" + po.id);
+  await expect(panel.getByRole("link", { name: "Lihat tugas" })).toHaveAttribute("href", "/head-office/pengantaran-barang/?id=" + po.id);
   await expect(panel.getByRole("button", { name: "Jadwalkan ulang", exact: true })).toHaveCount(0);
   await expect(otomatis).toHaveCount(0);
   await expect(manual).toHaveCount(0);
@@ -486,12 +486,17 @@ test("P123 · Logistik memilih alasan Tidak bisa diambil dari tautan tugas", asy
   try {
     const page = await context.newPage();
     await page.goto("/head-office/ambil-barang/");
-    await expect(page).toHaveURL(/\/head-office\/checkpoint\//);
+    await expect(page).toHaveURL(/\/head-office\/pengantaran-barang\//);
     await page.goto("/head-office/checkpoint/?ambil=" + po.id);
-    const cari = page.getByRole("searchbox", { name: "Cari PO, faktur, atau supplier" });
+    await expect(page).toHaveURL((url) => url.pathname === "/head-office/pengantaran-barang/" && url.searchParams.get("id") === po.id);
+    await page.goto("/head-office/pengantaran-barang/");
+    const cari = page.getByRole("searchbox", { name: "Cari dokumen atau asal" });
     await expect(cari).toBeVisible();
     await cari.fill(po.nomor);
-    const aksiGagal = page.getByRole("button", { name: "Tidak bisa diambil " + po.nomor, exact: true });
+    await page.getByRole("button", { name: "Aksi " + po.nomor, exact: true }).click();
+    await page.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    const rincian = page.getByRole("dialog", { name: "Rincian · " + po.nomor });
+    const aksiGagal = rincian.getByRole("button", { name: "Tidak bisa diambil", exact: true });
     await expect(aksiGagal).toBeVisible();
     await aksiGagal.click();
     const dialog = page.getByRole("dialog", { name: "Tidak bisa diambil · " + po.nomor });

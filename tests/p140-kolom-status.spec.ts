@@ -185,17 +185,15 @@ test.describe("P140 · HRD", () => {
 test.describe("P140 · Owner", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
-  test("Ambil barang", async ({ page }) => {
+  test("Pengantaran barang", async ({ page }) => {
     const hari = "2026-12-22";
-    await rpc(page, "hrd_checkpoint_hari", { sekarang: hari + "T02:00:00Z", tanggal: hari, boleh_catat: true,
-      rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [] });
     await rpc(page, "hrd_daftar_ambil", { hari_ini: hari, koreksi: true, lapor: true, daftar: [{
-      id: "1", po_id: "1", nomor: "PO-UJI-1", tanggal: hari, supplier: "Pemasok Uji",
+      id: "1", po_id: "1", nomor: "PO-UJI-1", jenis: "Supplier", tanggal: hari, supplier: "Pemasok Uji",
       barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK", status: "Terlewat",
-      status_sistem: "Terlewat", tertunda_dari: null, boleh_lapor: false,
+      status_sistem: "Terlewat", tertunda_dari: null, boleh_lapor: false, riwayat: [],
     }] });
-    await page.goto("/head-office/checkpoint/");
-    await periksaDaftar(tabelBernama(page, "Ambil barang"), "Terlewat");
+    await page.goto("/head-office/pengantaran-barang/");
+    await periksaDaftar(tabelBernama(page, "Tugas pengantaran terbuka"), "Terlewat");
   });
 
   test("Freelance HO", async ({ page }) => {

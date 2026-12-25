@@ -53,7 +53,7 @@ export const headOffice: Workspace = {
     },
     { name: "Komunikasi", children: ["Broadcast", "Dokumen"] },
     { name: "Maintenance", children: ["Maintenance", "Tugas maintenance"] },
-    { name: "Logistik", children: ["Checkpoint Logistik", "Laporan CheckPoint", "Atur rute"] },
+    { name: "Logistik", children: ["Checkpoint Logistik", "Pengantaran barang", "Laporan CheckPoint", "Atur rute"] },
     { name: "Finance", children: ["Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"] },
   ],
 };
@@ -138,6 +138,7 @@ export const alamatLaporanPembayaranLama = "/head-office/laporan-pembayaran/";
 export const alamatCheckPointLama = "/head-office/checkpoint-logistik/";
 export const alamatCheckPoint = "/head-office/checkpoint/";
 export const alamatAmbilBarangLama = "/head-office/ambil-barang/";
+export const alamatPengantaranBarang = "/head-office/pengantaran-barang/";
 export const alamatKompensasiFinanceLama = "/head-office/kompensasi/";
 export const alamatPembayaranKaryawan = "/head-office/transfer-karyawan/";
 
@@ -185,13 +186,18 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
       if (g.name === "Maintenance" && peran !== "owner") {
         return { ...g, children: [peran === "manager" ? "Maintenance" : "Tugas maintenance"] };
       }
-      if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik"] };
+      if (g.name === "Logistik" && !semua) return { ...g, children: ["Checkpoint Logistik", "Pengantaran barang"] };
       if (g.name === "Finance")
         return { ...g, children: g.children?.filter((nama) => peran === "owner" || nama !== "Pengaturan Wallet") };
       return g;
     });
   if (peran === "hrd") groups.push(headOffice.groups.find((g) => g.name === "Komunikasi")!);
-  if (peran === "purchasing") groups.push({ name: "Finance", children: ["Pembayaran Supplier"] });
+  if (peran === "purchasing") {
+    groups.push(
+      { name: "Logistik", children: ["Pengantaran barang"] },
+      { name: "Finance", children: ["Pembayaran Supplier"] },
+    );
+  }
   return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }
 

@@ -3,6 +3,7 @@ import {
   Archive, Banknote, Beef, Blocks, BookOpen, Boxes, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
   Circle, CircleDollarSign, ClipboardCheck, ClipboardList, Coins, Diff, Factory, FileChartColumn, FileText,
   Fingerprint, Hammer, HandCoins, History, House, IdCard, LayoutDashboard, MapPinCheck, Megaphone, NotebookText, Package, Receipt,
+  PackageCheck,
   ReceiptText, Route, Scale, ScanFace, Send, ShoppingCart, Store, Trash2, TriangleAlert, Truck, UserRoundPlus, Users,
   Wallet, Wrench, type LucideIcon, type LucideProps,
 } from "lucide-react";
@@ -42,6 +43,7 @@ const ikon: Record<string, LucideIcon> = {
   Maintenance: Wrench,
   "Tugas maintenance": Hammer,
   "Checkpoint Logistik": MapPinCheck,
+  "Pengantaran barang": PackageCheck,
   "Laporan CheckPoint": FileChartColumn,
   "Atur rute": Route,
   "Pembayaran Supplier": ReceiptText,

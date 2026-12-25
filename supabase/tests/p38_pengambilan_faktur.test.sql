@@ -73,9 +73,9 @@ select throws_ok($$select hrd_lapor_ambil(jsonb_build_object('id',po,'dari_po',t
   'alasan','Supplier tutup')) from fixture$$,'P0001','Isi alasan saat GPS tidak terbaca.','GPS gagal perlu alasan');
 select is(hrd_lapor_ambil(jsonb_build_object('id',po,'dari_po',true,'hasil','Tidak bisa diambil',
   'alasan','Supplier tutup','alasan_lokasi','GPS ditolak')),'Menunggu konfirmasi','Laporan GPS gagal tetap masuk') from fixture;
-select pg_temp.sebagai('lain');
+select pg_temp.sebagai('inventory');
 select throws_ok($$select hrd_konfirmasi_ambil(jsonb_build_object('id',po,'dari_po',true,'keputusan','Terima')) from fixture$$,
-  '42501','AKSES_DITOLAK','Purchasing lain tidak dapat mengonfirmasi');
+  '42501','AKSES_DITOLAK','Inventory tidak dapat mengonfirmasi');
 select pg_temp.sebagai('pembuat');
 select is((select item->>'alamat' from jsonb_array_elements(hrd_pemberitahuan()->'pesan') item
   where item->>'judul'='Tidak bisa diambil' limit 1),'/central-kitchen/purchase-order/?id='||po::text,'Lonceng mengarah ke PO') from fixture;

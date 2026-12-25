@@ -99,23 +99,25 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await expect(log.getByText(/Berangkat/i)).toHaveCount(0);
     await gambar(log,info,"cp");
     await aturGPS(log, 0, 0);
-    const outlet = log.getByRole("combobox",{name:"Outlet tujuan",exact:true});
-    await outlet.click();
-    const pilihan = log.getByRole("option",{name:new RegExp("^"+idOutlet+"-")});
-    const nama = (await pilihan.textContent())!.trim();
-    await pilihan.click();
+    const nama = (await log.getByRole("list",{name:"Rute hari ini",exact:true})
+      .getByRole("button",{name:new RegExp("^"+idOutlet+"-")}).getAttribute("aria-label"))!.trim();
+    await log.getByRole("list",{name:"Rute hari ini",exact:true})
+      .getByRole("button",{name:nama,exact:true}).click();
+    const popup = log.getByRole("dialog",{name:"Catat tiba",exact:true});
+    await expect(popup).toBeVisible();
     await aturOffline(log,true);
-    await expect(log.getByText("Offline · catatan akan masuk antrean perangkat.",{exact:true})).toBeVisible();
-    await log.getByLabel("Foto tiba",{exact:true}).setInputFiles(foto);
-    await log.getByLabel(/Keterangan/).fill("Kunjungan sintetis P91");
-    await log.getByRole("combobox",{name:"Penyebab keterlambatan"}).click();
+    await expect(popup.getByText("Offline · catatan dan centang masuk antrean perangkat, lalu terkirim bersama.",{exact:true})).toBeVisible();
+    await popup.getByLabel("Foto tiba",{exact:true}).setInputFiles(foto);
+    await popup.getByLabel(/Keterangan/).fill("Kunjungan sintetis P91");
+    await popup.getByRole("combobox",{name:"Penyebab keterlambatan"}).click();
     await log.getByRole("option",{name:"Lalu lintas",exact:true}).click();
-    const catat = log.getByRole("button",{name:"Simpan di perangkat",exact:true});
+    const catat = popup.getByRole("button",{name:"Simpan di perangkat",exact:true});
     await expect(catat).toBeEnabled();
     await catat.click();
-    const alasan = log.getByRole("dialog",{name:"Di luar radius",exact:true});
-    await alasan.getByLabel("Alasan lokasi",{exact:true}).fill("Lokasi uji di luar radius");
-    await alasan.getByRole("button",{name:"Kirim",exact:true}).click();
+    await expect(popup.getByText(/Di luar radius\./)).toBeVisible();
+    await popup.getByLabel("Alasan lokasi (wajib)",{exact:true}).fill("Lokasi uji di luar radius");
+    await popup.getByRole("button",{name:"Kirim",exact:true}).click();
+    await expect(popup).toBeHidden();
     await expect(log.getByRole("heading",{name:"Antrean offline · 1"})).toBeVisible();
     await log.clock.setFixedTime(Date.now()-60_000);
     let idAntrean: string | undefined;

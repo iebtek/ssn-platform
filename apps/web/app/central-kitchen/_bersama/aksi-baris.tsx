@@ -28,16 +28,23 @@ export function AksiBaris({
   teksLaptop?: boolean;
 }) {
   const pemicuMenu = useRef<HTMLButtonElement>(null);
+  const jumlahDialog = useRef(0);
   if (!tindakan.length) return null;
   if (jumlahMaks > 2) {
     return (
-      <DropdownMenu>
+      <DropdownMenu onOpenChange={(buka) => {
+        if (buka) jumlahDialog.current = document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length;
+      }}>
         <DropdownMenuTrigger asChild>
           <Button ref={pemicuMenu} type="button" variant="ghost" size="icon" aria-label={"Aksi " + nama} title={judulMenu} disabled={disabled}>
             <Ellipsis />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" onCloseAutoFocus={(event) => {
+          if (document.querySelectorAll('[role="dialog"], [role="alertdialog"]').length > jumlahDialog.current) {
+            event.preventDefault();
+          }
+        }}>
           {tindakan.map((aksi) => {
             const { nama: label, ikon: Ikon, disabled: mati } = aksi;
             const isi = <><Ikon aria-hidden="true" />{label}</>;

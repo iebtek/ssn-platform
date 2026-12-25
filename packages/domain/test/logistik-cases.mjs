@@ -95,5 +95,8 @@ describe("P38 · pengambilan", () => {
     assert.equal(statusAkhirAmbil({ ...waktu, status: "Terambil", ruteDikecualikan: true }), "Dikecualikan");
     assert.equal(statusAkhirAmbil({ ...waktu, status: "Dibatalkan", ruteDikecualikan: true }), "Dibatalkan");
     assert.equal(statusAkhirAmbil({ ...waktu, status: "Menunggu", ruteDikecualikan: true, koreksi: "Terambil" }), "Terambil");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Dalam perjalanan" }), "Dalam perjalanan");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Diserahkan" }), "Diserahkan");
+    assert.equal(statusAkhirAmbil({ ...waktu, status: "Dalam perjalanan", koreksi: "Diserahkan" }), "Diserahkan");
   });
 });

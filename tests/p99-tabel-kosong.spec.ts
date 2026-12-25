@@ -140,18 +140,14 @@ const layar: Layar[] = [
     },
   },
   ...[true, false].map((catat): Layar => ({
-    id: catat ? "ambil-barang" : "riwayat-ambil-barang", rute: "/head-office/checkpoint/" + (catat ? "" : "?tab=pantau"),
-    peran: "owner", tabel: catat ? "Ambil barang" : "Riwayat ambil barang",
-    kosong: catat ? "Tidak ada tugas ambil barang" : "Belum ada pengambilan barang",
-    data: "**/rest/v1/rpc/hrd_daftar_ambil", cari: "Cari PO, faktur, atau supplier",
+    id: catat ? "pengantaran-terbuka" : "riwayat-pengantaran", rute: "/head-office/pengantaran-barang/" + (catat ? "" : "?tab=pantau"),
+    peran: "owner", tabel: catat ? "Tugas pengantaran terbuka" : "Riwayat pengantaran",
+    kosong: catat ? "Tidak ada tugas pengantaran" : "Belum ada riwayat pengantaran",
+    data: "**/rest/v1/rpc/hrd_daftar_ambil", cari: "Cari dokumen atau asal",
     baris: (i) => ({ id: String(i), nomor: "PO-UJI-" + i, tanggal: "2026-12-16", supplier: "Pemasok Uji",
-      barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",
-      status: "Menunggu", status_sistem: "Menunggu", boleh_lapor: true }),
-    bungkus: (daftar) => ({ hari_ini: "2026-12-16", koreksi: true, lapor: true, daftar }),
-    siapkan: (page) => page.route("**/rest/v1/rpc/hrd_checkpoint_hari", (route) => route.fulfill({ json: {
-      sekarang: waktu, tanggal: "2026-12-16", boleh_catat: true,
-      rute: { outlet: [], tiba: [] }, catatan: [], lokasi: [],
-    } })),
+      jenis: "Supplier", barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",
+      status: "Menunggu", status_sistem: "Menunggu", boleh_lapor: true, riwayat: [] }),
+    bungkus: (daftar) => ({ hari_ini: "2026-12-16", akun_id: "p99-akun", koreksi: true, lapor: true, konfirmasi: true, daftar }),
   })),
 ];
 

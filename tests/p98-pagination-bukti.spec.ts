@@ -105,12 +105,15 @@ async function fixture(page: Page, origin: string, peran: "owner" | "logistik", 
     localStorage.setItem("ssn-theme", "light");
   }, sesi);
   const daftar = Array.from({ length: jumlah }, (_, i) => ({
-    id: String(i + 1), po_id: String(i + 1), nomor: nomor(i + 1),
+    id: String(i + 1), po_id: String(i + 1), nomor: nomor(i + 1), jenis: "Supplier",
     tanggal: i % 2 ? "2026-12-21" : hari, supplier: "Pemasok Uji",
     barang: [{ nama: "Bahan Uji", jumlah: 2, satuan: "kg" }], tujuan: "00", antar_ke: "CK",
     status: i % 2 ? "Terlewat" : "Tertunda", tertunda_dari: i % 2 ? null : "2026-12-21",
-    boleh_lapor: true, boleh_jadwal_ulang: peran === "owner" && i % 2 === 1,
+    boleh_lapor: true, boleh_jadwal_ulang: peran === "owner" && i % 2 === 1, riwayat: [],
   }));
+  const peringkat = (t: (typeof daftar)[number]) =>
+    t.status === "Tertunda" ? 0 : (t.tanggal === hari || t.status === "Dalam perjalanan" ? 1 : 2);
+  const urut = [...daftar].sort((a, b) => peringkat(a) - peringkat(b) || b.tanggal.localeCompare(a.tanggal));
   await page.route(/^https?:\/\//, async (route) => {
     const url = new URL(route.request().url());
     if (route.request().method() === "OPTIONS") {
@@ -124,15 +127,14 @@ async function fixture(page: Page, origin: string, peran: "owner" | "logistik", 
     if (url.pathname.startsWith("/rest/v1/rpc/")) {
       const json = rpc === "peran_saya" ? peran : rpc === "hrd_team_outlet" ? false :
         rpc === "hrd_pemberitahuan" ? { pesan: [], belum: 0 } :
-        rpc === "hrd_checkpoint_hari" ? { sekarang: hari + "T02:00:00Z", tanggal: hari, boleh_catat: true,
-          rute: { outlet: [], tiba: [], pengecualian: "Tidak jalan" }, catatan: [], lokasi: [] } :
-        rpc === "hrd_daftar_ambil" ? { hari_ini: hari, koreksi: peran === "owner", lapor: true, daftar } : [];
+        rpc === "hrd_daftar_ambil" ? { hari_ini: hari, akun_id: user.id, koreksi: peran === "owner", lapor: true, konfirmasi: peran === "owner", daftar } : [];
       return route.fulfill({ json, headers: { "access-control-allow-origin": "*" } });
     }
     if (url.pathname === "/auth/v1/user") return route.fulfill({ json: user });
     if (url.origin === origin) return route.continue();
     return route.abort();
   });
+  return urut;
 }
 
 for (const peran of ["owner", "logistik"] as const)
@@ -141,14 +143,14 @@ for (const peran of ["owner", "logistik"] as const)
       test(`Pagination P98 · ${tab} · ${peran} · ${jumlah}`, async ({ page, baseURL }, info) => {
         const lebar = page.viewportSize()!.width;
         await page.setViewportSize({ width: lebar, height: 720 });
-        await fixture(page, baseURL!, peran, jumlah);
-        await page.goto("/head-office/checkpoint/" + (tab === "pantau" ? "?tab=pantau" : ""));
-        const tabel = page.getByRole("table", { name: tab === "catat" ? "Ambil barang" : "Riwayat ambil barang", exact: true });
+        const urut = await fixture(page, baseURL!, peran, jumlah);
+        await page.goto("/head-office/pengantaran-barang/" + (tab === "pantau" ? "?tab=pantau" : ""));
+        const tabel = page.getByRole("table", { name: tab === "catat" ? "Tugas pengantaran terbuka" : "Riwayat pengantaran", exact: true });
         const nav = page.getByRole("navigation", { name: "Pagination tabel", exact: true });
         const baris = tabel.locator("tbody tr");
         const pemilih = nav.getByRole("combobox", { name: "Baris per halaman" });
         await expect(baris).toHaveCount(25);
-        await expect(baris.last()).toContainText(nomor(25));
+        await expect(baris.last()).toContainText(urut[24].nomor);
         await page.evaluate(() => document.fonts.ready.then(() => undefined));
 
         const rekam: Record<string, Awaited<ReturnType<typeof ukur>>> = {};
@@ -194,7 +196,7 @@ for (const peran of ["owner", "logistik"] as const)
           const sisa = jumlah % 25;
           await expect(nav).toContainText(Math.ceil(jumlah / 25) + " dari " + Math.ceil(jumlah / 25));
           await expect(baris).toHaveCount(sisa);
-          await expect(baris.last()).toContainText(nomor(jumlah));
+          await expect(baris.last()).toContainText(urut.at(-1)!.nomor);
           await catat("terakhir-25", sisa);
           await gulirMentok(tabel);
           await catat("terakhir-25-mentok", sisa, true);
@@ -216,7 +218,7 @@ for (const peran of ["owner", "logistik"] as const)
           const halaman = Math.ceil(jumlah / 50);
           await expect(nav).toContainText(halaman + " dari " + halaman);
           await expect(baris).toHaveCount(akhir);
-          await expect(baris.last()).toContainText(nomor(jumlah));
+          await expect(baris.last()).toContainText(urut.at(-1)!.nomor);
           await catat("terakhir-50", akhir);
           await gulirMentok(tabel);
           await catat("terakhir-50-mentok", akhir, true, true);

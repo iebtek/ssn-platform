@@ -16,7 +16,7 @@ async function tangkapan(page: Page, layar: string) {
   await page.screenshot({ path: `${folder}/${layar}-${page.viewportSize()?.width}.png`, animations: "disabled" });
 }
 
-async function bukaCheckPoint(page: Page, jamServer: string, tanggal: string) {
+async function bukaCheckPoint(page: Page, jamServer: string, tanggal: string, bukaForm = true) {
   await page.route("**/rpc/hrd_checkpoint_hari", (route) => route.fulfill({ json: {
     sekarang: jamServer, tanggal, boleh_catat: true,
     rute: { tiba: ["09:30"], outlet: ["01"] },
@@ -30,7 +30,11 @@ async function bukaCheckPoint(page: Page, jamServer: string, tanggal: string) {
     });
   });
   await page.goto(checkpoint);
-  await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toBeVisible();
+  if (bukaForm) {
+    await page.getByRole("list", { name: "Rute hari ini" })
+      .getByRole("button", { name: "01-Outlet contoh", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Catat tiba", exact: true })).toBeVisible();
+  }
 }
 
 for (const selisih of [4, 50]) {
@@ -152,7 +156,7 @@ for (const penanda of [undefined, false]) {
       await page.route("**/rpc/hrd_catat_checkpoint", (route) => route.fulfill({ json: { id, status: "Perlu dicek", offline: true } }));
       const [respons] = await Promise.all([
         page.waitForResponse("**/rpc/hrd_catat_checkpoint"),
-        bukaCheckPoint(page, jamServer, jamServer.slice(0, 10)),
+        bukaCheckPoint(page, jamServer, jamServer.slice(0, 10), false),
       ]);
       const dikirim = respons.request().postDataJSON().data;
       expect(dikirim).toMatchObject({ id, jenis: "Berangkat", offline: true, jam_hp: expect.any(String) });
