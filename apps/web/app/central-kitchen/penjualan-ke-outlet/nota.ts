@@ -44,6 +44,11 @@ export type Nota = {
   baris: Baris[];
   catatan: string;
   riwayat: { id: number; status: string; waktu: string; catatan?: string }[];
+  diantar?: boolean;
+  // Tanggal antar pilihan manual; kosong berarti otomatis mengikuti rute.
+  ambilKapan?: string;
+  // Tugas Logistik yang sudah dibuat saat Final.
+  antar?: { outlet: string; tanggal: string };
 };
 
 export const barangBaris = (baris: Baris, katalog: readonly Barang[] = []): Barang => {

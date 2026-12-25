@@ -5,9 +5,12 @@ import { useDaftarDalamPopup } from "@ssn/ui/components/wadah-popup";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 
-export type BarangLogistik = { nama: string; jumlah: number; satuan: string };
+// Jumlah titipan diketik bebas ("2 dus"), jadi bisa berupa teks.
+export type BarangLogistik = { nama: string; jumlah: number | string; satuan: string };
 
 export const angkaLogistik = new Intl.NumberFormat("id-ID", { maximumFractionDigits: 3 });
+export const jumlahLogistik = (jumlah: number | string) =>
+  typeof jumlah === "number" ? angkaLogistik.format(jumlah) : jumlah;
 export const jamLogistik = new Intl.DateTimeFormat("id-ID", {
   timeZone: "Asia/Jakarta",
   hour: "2-digit",
@@ -128,7 +131,7 @@ export function TabelBarangLogistik({ barang, label = "Barang" }: { barang: Bara
       <tbody>
         {(semua ? barang : barang.slice(0, 5)).map((item, indeks) => <tr key={item.nama + "-" + indeks} className="align-top">
           <td className="wrap-anywhere">{item.nama}</td>
-          <td className="px-2 text-right tabular-nums">{angkaLogistik.format(item.jumlah)}</td>
+          <td className="px-2 text-right tabular-nums wrap-anywhere">{jumlahLogistik(item.jumlah)}</td>
           <td className="wrap-anywhere">{item.satuan}</td>
         </tr>)}
       </tbody>

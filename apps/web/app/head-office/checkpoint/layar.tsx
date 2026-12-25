@@ -28,7 +28,7 @@ import { bacaAntrean, hapusAntrean, simpanAntrean, type CatatanAntrean } from ".
 import { bacaLokasiLogistik, BuktiLogistik, unggahBuktiLogistik } from "./bukti";
 import { pesanLogistik, rpcLogistik } from "./rpc";
 import { DialogTujuan, StatusCheckpoint, type RingkasanTujuan } from "./detail";
-import { angkaLogistik, jamLogistik, PopupLogistik, TombolSisaBarang, type BarangLogistik } from "./popup";
+import { angkaLogistik, jamLogistik, jumlahLogistik, PopupLogistik, TombolSisaBarang, type BarangLogistik } from "./popup";
 
 type Lokasi = TitikLogistik & { id: string; nama: string; radius_meter: number };
 type Catatan = { id: string; jenis: "Tiba"; outlet_id: string; waktu: string; urutan: number | null;
@@ -189,7 +189,7 @@ function KartuDokumenTiba({ dokumen, dicentang, centang, alasan, ubahAlasan, sib
       {(semua ? barang : barang.slice(0, 3)).map((item, indeks) => <li key={item.nama + "-" + indeks}
         className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-3 py-1.5">
         <span className="min-w-0 wrap-anywhere">{item.nama}</span>
-        <span className="text-right font-medium whitespace-nowrap tabular-nums">{angkaLogistik.format(item.jumlah)} {item.satuan}</span>
+        <span className="text-right font-medium whitespace-nowrap tabular-nums">{jumlahLogistik(item.jumlah)} {item.satuan}</span>
       </li>)}
     </ul>}
     <TombolSisaBarang sisa={barang.length - 3} buka={semua} ubah={setSemua} kendali={id} className="sm:ms-7" />

@@ -341,6 +341,8 @@ ROLLBACK TO nomor_normal;
             ("INSERT INTO hrd.maintenance_bulan(bulan,ringkasan) VALUES (DATE '2026-12-01','{}');", "bulan_terkunci"),
             ("INSERT INTO hrd.karyawan(id,outlet_id,nama_lengkap,jabatan) VALUES ('P90-01','HO','Benturan','Staff');", "tertahan"),
             ("UPDATE hrd.outlet SET aktif=false WHERE id='HO';", "prasyarat_gagal"),
+            ("ALTER TABLE hrd.log_checkpoint DISABLE TRIGGER tolak_foto_titipan;", "tertahan"),
+            ("CREATE TRIGGER p90_asing AFTER INSERT ON hrd.karyawan FOR EACH ROW EXECUTE FUNCTION hrd.tolak_foto_titipan();", "tertahan"),
         ):
             with self.subTest(status=status):
                 hasil, = self.db("BEGIN ISOLATION LEVEL SERIALIZABLE;\n" + p90.INISIASI + sql + "\n"

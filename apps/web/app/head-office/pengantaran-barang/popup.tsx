@@ -10,12 +10,12 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { alamatCheckPoint } from "../../gaya/workspaces";
+import { DialogVoid } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { bacaLokasiLogistik, BuktiLogistik, bucketFotoLogistik, unggahBuktiLogistik, type PosisiLogistik } from "../checkpoint/bukti";
 import { formatKoordinat, labelPeranLogistik, PopupLogistik, TabelBarangLogistik, waktuWibLogistik } from "../checkpoint/popup";
 import { pesanLogistik, rpcLogistik } from "../checkpoint/rpc";
 import { namaTujuanTugas, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
 
-const alasanGagal = ["Supplier tutup", "Barang belum siap", "Lainnya"];
 const tanggalPendek = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "2-digit" });
 
 const varianStatus: Record<string, Parameters<typeof Status>[0]["varian"]> = {
@@ -70,6 +70,9 @@ export function aksiTugas(tugas: TugasAmbil, data: DaftarPengantaran, pantau: bo
   }
   if (pantau && data.koreksi && tugas.boleh_koreksi) {
     aksi.push({ mode: "koreksi", nama: "Koreksi", ikon: ikonAksi.ubah });
+  }
+  if (tugas.boleh_batal) {
+    aksi.push({ mode: "batal", nama: "Batalkan titipan", ikon: ikonAksi.batal });
   }
   return aksi;
 }
@@ -149,6 +152,9 @@ function PopupLapor({ tugas, akunId, hariIni, awal, tutup, fokus, selesai }: {
   const [sibuk, setSibuk] = useState(false);
 
   const ambil = mode === "ambil";
+  const tempatTutup = tugas.jenis === "Titipan" ? "Tempat ambil tutup"
+    : tugas.jenis === "CK" ? "Central Kitchen tutup" : "Supplier tutup";
+  const alasanGagal = [tempatTutup, "Barang belum siap", "Lainnya"];
   const bedaHari = !!tugas.tanggal && tugas.tanggal !== hariIni;
   const kendala = bedaHari && !setujuTanggal ? "Centang konfirmasi tanggal terlebih dahulu." :
     ambil ? (!foto ? "Ambil foto barang terlebih dahulu." : "") : !alasan ? "Pilih alasan terlebih dahulu." : "";
@@ -273,7 +279,7 @@ function PopupSerah({ tugas, akunId, tutup, fokus, selesai }: {
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
 
-  const keOutlet = tugas.tujuan !== "00" && tugas.tujuan !== "lain";
+  const keOutlet = !["00", "HO", "lain"].includes(tugas.tujuan);
   const kendala = !foto ? "Ambil foto serah terlebih dahulu." : "";
   const berubah = !!foto || !!keterangan.trim() || !!alasanLokasi.trim();
 
@@ -476,6 +482,46 @@ function PopupKoreksi({ tugas, tutup, fokus, selesai }: {
   </PopupLogistik>;
 }
 
+function PopupBatal({ tugas, tutup, fokus, selesai }: {
+  tugas: TugasAmbil;
+  tutup: () => void;
+  fokus?: HTMLElement | null;
+  selesai: (pesan: string) => void;
+}) {
+  const [galat, setGalat] = useState("");
+  const [sibuk, setSibuk] = useState(false);
+  const [alasan, setAlasan] = useState("");
+
+  // DialogVoid tidak mengatur fokus. Pemicunya ada di rincian yang sudah ditutup, jadi kembali ke tombol baris.
+  const kembalikanFokus = () => setTimeout(() => fokus?.focus());
+
+  async function batalkan() {
+    if (sibuk) return;
+    setSibuk(true); setGalat("");
+    try {
+      await rpcLogistik("hrd_batalkan_titipan", { id: tugas.id, alasan });
+      selesai("Titipan " + tugas.nomor + " dibatalkan.");
+      kembalikanFokus();
+    } catch (masalah) {
+      setGalat(pesanLogistik(masalah));
+    } finally {
+      setSibuk(false);
+    }
+  }
+
+  return <DialogVoid
+    open
+    nama={"titipan " + tugas.nomor}
+    deskripsi={galat || "Tugas ini dibatalkan dan tidak bisa diambil lagi."}
+    labelAksi="Batalkan titipan"
+    alasan={alasan}
+    isiAlasan={setAlasan}
+    sibuk={sibuk}
+    tutup={() => { tutup(); kembalikanFokus(); }}
+    konfirmasi={batalkan}
+  />;
+}
+
 function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
   tugas: TugasAmbil;
   data: DaftarPengantaran;
@@ -484,22 +530,26 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
   tutup: () => void;
   fokus?: HTMLElement | null;
 }) {
-  const aksi = aksiTugas(tugas, data, pantau).filter((a) => a.mode);
+  // U31: tombol merusak paling kiri.
+  const aksi = aksiTugas(tugas, data, pantau).filter((a) => a.mode)
+    .sort((a, b) => Number(b.mode === "batal") - Number(a.mode === "batal"));
+  const aksiUtama = aksi.find((a) => a.mode !== "batal");
   const jadwalUlang = tugas.po_id && tugas.boleh_jadwal_ulang;
   const satuBukti = tugas.versi_alur === 1;
   const adaLaporanGagal = tugas.hasil === "Tidak bisa diambil";
 
   return <PopupLogistik
     judul={"Rincian · " + tugas.nomor}
-    keterangan={"PO Supplier · " + (tugas.supplier ?? "Supplier") + " ke " + namaTujuanTugas(tugas)}
+    keterangan={(tugas.jenis === "Titipan" || tugas.jenis === "CK" ? tugas.jenis : "PO Supplier") + " · " +
+      (tugas.supplier ?? "Supplier") + " ke " + namaTujuanTugas(tugas)}
     fokus={fokus}
     tutup={tutup}
     kaki={aksi.length || jadwalUlang ? () => <>
-      {aksi.map((a, i) => <TombolAksi
+      {aksi.map((a) => <TombolAksi
         key={a.mode}
-        utama={i === 0 && !a.disabled}
+        utama={a === aksiUtama && !a.disabled}
         disabled={a.disabled}
-        aksi={a.mode === "koreksi" ? "ubah" : a.mode === "gagal" ? "kirim" : "setujui"}
+        aksi={a.mode === "koreksi" ? "ubah" : a.mode === "gagal" ? "kirim" : a.mode === "batal" ? "void" : "setujui"}
         onClick={() => a.mode && ubahMode(a.mode)}
       >{a.nama}</TombolAksi>)}
       {jadwalUlang && <Link href={"/central-kitchen/purchase-order/?id=" + tugas.po_id}
@@ -509,6 +559,7 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
     </> : undefined}
   >
     <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} /></div>
+    {tugas.nota_void && <Peringatan>Nota Penjualan di-Void sesudah barang diambil. Perlu dicek.</Peringatan>}
     {tugas.tanpa_bukti_serah && <Peringatan>Tertutup tanpa bukti serah. Owner atau Manager perlu memeriksa.</Peringatan>}
     {tugas.alasan_belum_serah && <Peringatan>Belum diserahkan saat catat tiba: {tugas.alasan_belum_serah}.</Peringatan>}
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">
@@ -516,8 +567,10 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
       <dt className="text-muted-foreground">Ambil di</dt><dd className="wrap-anywhere">{tugas.supplier ?? "—"}</dd>
       <dt className="text-muted-foreground">Antar ke</dt><dd className="wrap-anywhere">{namaTujuanTugas(tugas)}</dd>
       {tugas.catatan && <><dt className="text-muted-foreground">Catatan</dt><dd className="wrap-anywhere">{tugas.catatan}</dd></>}
+      {tugas.alasan_batal && <><dt className="text-muted-foreground">Alasan Void</dt><dd className="wrap-anywhere">{tugas.alasan_batal}</dd></>}
     </dl>
     <TabelBarangLogistik barang={tugas.barang} />
+    {tugas.foto_titipan && <TombolFotoBukti path={tugas.foto_titipan} label="Foto barang titipan" />}
     {adaLaporanGagal && <BlokBukti
       judul="Laporan Tidak bisa diambil"
       nama={tugas.nama_lapor}
@@ -603,6 +656,9 @@ export function PopupTugas({ tugas, mode, data, pantau, fokus, ubahMode, tutup, 
   }
   if (mode === "koreksi") {
     return <PopupKoreksi tugas={tugas} tutup={tutup} fokus={fokus} selesai={selesai} />;
+  }
+  if (mode === "batal") {
+    return <PopupBatal tugas={tugas} tutup={tutup} fokus={fokus} selesai={selesai} />;
   }
   return <PopupRincian tugas={tugas} data={data} pantau={pantau} ubahMode={ubahMode} tutup={tutup} fokus={fokus} />;
 }
