@@ -232,14 +232,14 @@ export default function InventoriStokOutletPage() {
 
   const muatRekap = useCallback(
     () => {
-      if (!bolehLihat || (adalahCrew && !pilihanOutlet.data)) return Promise.resolve([] as BarisRekapStokOutlet[]);
+      if (!bolehLihat || !pilihanOutlet.data) return Promise.resolve({ siap: false, rows: [] as BarisRekapStokOutlet[] });
       return rpcBahan("outlet_rekap_stok", {
         outlet_id: modeSemua ? null : outletEfektif,
         mulai,
         akhir,
-      });
+      }).then((rows) => ({ siap: true, rows }));
     },
-    [bolehLihat, adalahCrew, pilihanOutlet.data, modeSemua, outletEfektif, mulai, akhir],
+    [bolehLihat, pilihanOutlet.data, modeSemua, outletEfektif, mulai, akhir],
   );
   const rekap = useMuatDaftar(muatRekap);
 
@@ -253,7 +253,7 @@ export default function InventoriStokOutletPage() {
 
   const hasil = useMemo(() => {
     const kata = cari.trim().toLocaleLowerCase("id-ID");
-    const daftar = (rekap.data ?? []).filter((item) => {
+    const daftar = (rekap.data?.rows ?? []).filter((item) => {
       const label = labelOutlet(item.outlet_id, item.outlet_nama);
       const cocokCari = !kata || `${item.nama} ${item.sku} ${label}`.toLocaleLowerCase("id-ID").includes(kata);
       const cocokStatus = !status.length || status.includes(item.status_stok);
@@ -344,7 +344,12 @@ export default function InventoriStokOutletPage() {
     return { id: item.id, sel: kolomTampil.map((k) => nilai[k]) };
   });
 
-  const sedangMemuat = !rekap.data && !rekap.galat;
+  const galatMuat = pilihanOutlet.galat ?? rekap.galat;
+  const sedangMemuat = !galatMuat && (!pilihanOutlet.data || !rekap.data?.siap);
+  const cobaMuat = () => {
+    if (pilihanOutlet.galat) pilihanOutlet.muat();
+    else rekap.muat();
+  };
   return (
     <section className={"relative " + daftarLayout}>
       <header>
@@ -386,7 +391,7 @@ export default function InventoriStokOutletPage() {
           />
         }
       />
-      {!rekap.galat && (
+      {!galatMuat && (
         <KartuRingkasHariIni
           kunci={`outlet-stok:${mulai}/${akhir}/${outletEfektif}`}
           judul="Jumlah barang"
@@ -401,8 +406,8 @@ export default function InventoriStokOutletPage() {
         />
       )}
       {rekap.data && rekap.menyegarkan && <GarisMemuat />}
-      {rekap.galat ? (
-        <GalatMuat galat={rekap.galat} coba={rekap.muat} ulangGalatBiasa />
+      {galatMuat ? (
+        <GalatMuat galat={galatMuat} coba={cobaMuat} ulangGalatBiasa />
       ) : sedangMemuat ? (
         <KerangkaMuat kolom={kolomTampil} />
       ) : (

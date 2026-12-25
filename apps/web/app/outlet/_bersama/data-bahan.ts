@@ -31,10 +31,10 @@ export type OutletBahan = {
 export type TautanCkInfo = {
   jenis_item: "bahan" | "produk";
   item_id: string;
-  sku: string;
-  nama: string;
+  sku: string | null;
+  nama: string | null;
   nama_varian: string | null;
-  satuan: string;
+  satuan: string | null;
   harga_jual: number | null;
 };
 
@@ -72,6 +72,7 @@ export type MuatanSimpanBahan = {
   tautan_ck_jenis?: "bahan" | "produk" | null;
   tautan_ck_item_id?: string | null;
   satuan: {
+    id?: string;
     satuan: string;
     konversi_ke_dasar: number;
     sku?: string | null;
@@ -184,8 +185,9 @@ export async function rpcBahan<N extends keyof KontrakBahan>(
   return hasil.data;
 }
 
-export function cariSatuanCocok<T extends { satuan: string }>(satuan: T[], nama: string): T | undefined {
-  const dicari = nama.trim().toLowerCase();
+export function cariSatuanCocok<T extends { satuan: string }>(satuan: T[], nama: string | null | undefined): T | undefined {
+  const dicari = nama?.trim().toLowerCase() ?? "";
+  if (!dicari) return undefined;
   return satuan.find((item) => item.satuan.trim().toLowerCase() === dicari);
 }
 

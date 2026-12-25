@@ -49,7 +49,7 @@ export function PilihBarangCk({
   const bisaDipilih = (kunci: string) => daftar.some((item) => item.kunci === kunci && !item.alasan);
   const hasil = daftar
     .filter(({ barang }) => `${barang.nama} ${barang.sku} ${barang.nama_varian ?? ""}`.toLowerCase().includes(kata))
-    .sort((a, b) => a.urutan - b.urutan || a.barang.nama.localeCompare(b.barang.nama, "id"));
+    .sort((a, b) => a.urutan - b.urutan || (a.barang.nama ?? "").localeCompare(b.barang.nama ?? "", "id"));
 
   return (
     <>

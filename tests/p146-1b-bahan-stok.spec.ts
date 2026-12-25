@@ -21,7 +21,7 @@ type MockBahan = {
   sumber: "Supplier luar" | "CK";
   tautan_ck_jenis: "bahan" | "produk" | null;
   tautan_ck_item_id: string | null;
-  tautan_ck: { jenis_item: "bahan" | "produk"; item_id: string; sku: string; nama: string; nama_varian: string | null; satuan: string; harga_jual: number | null } | null;
+  tautan_ck: { jenis_item: "bahan" | "produk"; item_id: string; sku: string | null; nama: string | null; nama_varian: string | null; satuan: string | null; harga_jual: number | null } | null;
   satuan: { id?: string; urutan?: number; satuan: string; konversi_ke_dasar: number; sku: string | null; harga_beli: number | null; status: "aktif" | "nonaktif" }[];
   outlet: { outlet_id: string; outlet_nama: string; berlaku: boolean; min_stok: number | null; harga_modal_awal: number | null; saldo: number; harga_modal: number | null; punya_faktur: boolean }[];
 };
@@ -298,6 +298,22 @@ test.describe("P146-1b · Purchasing", () => {
     await page.getByRole("button", { name: "Simpan" }).click();
     await expect(page.getByText("Bahan baku tersimpan.")).toBeVisible();
   });
+
+  test("barang CK tidak lagi dijual tidak crash dan tetap bisa disimpan bila tautan tetap", async ({ page }) => {
+    const daftar = buatBahanAwal();
+    daftar[1] = {
+      ...daftar[1],
+      tautan_ck: { jenis_item: "bahan", item_id: "ck-2", sku: null, nama: null, nama_varian: null, satuan: null, harga_jual: null },
+    };
+    await pasangMock(page, "purchasing", "light");
+    await page.route("**/rpc/outlet_daftar_bahan", (r) => r.fulfill({ json: daftar }));
+    await page.route("**/rpc/outlet_pilihan_ck", (r) => r.fulfill({ json: [ckAwal[0]] }));
+    await page.goto("/outlet/bahan-baku/");
+    await page.getByRole("button", { name: "Ubah Minyak Nonaktif Uji" }).click();
+    await expect(page.locator("#sumber-bahan")).toContainText("Barang CK tidak lagi dijual");
+    await page.getByRole("button", { name: "Simpan" }).click();
+    await expect(page.getByText("Bahan baku tersimpan.")).toBeVisible();
+  });
 });
 
 test.describe("P146-1b · Manager", () => {
@@ -382,6 +398,14 @@ test.describe("P146-1b · Owner", () => {
     await expect(page.getByText("Riwayat Harga Beli")).toBeVisible();
     await expect(page.getByText("Belum ada pembelian")).toBeVisible();
     await simpanBukti(page, "detail-stok-terang");
+  });
+
+  test("galat outlet_pilihan menampilkan pesan galat bukan Belum ada barang", async ({ page }) => {
+    await pasangMock(page, "owner", "light", "semua");
+    await page.route("**/rpc/outlet_pilihan", (r) => r.fulfill({ status: 500, json: { message: "Gangguan server" } }));
+    await page.goto("/outlet/inventori-stok/");
+    await expect(page.getByRole("alert")).toBeVisible();
+    await expect(page.getByText("Belum ada barang")).toHaveCount(0);
   });
 });
 

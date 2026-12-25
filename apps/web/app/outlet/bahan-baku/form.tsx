@@ -36,6 +36,7 @@ import { PilihBarangCk } from "./pilih-barang-ck";
 
 type BarisSatuanForm = {
   key: string;
+  id?: string;
   satuan: string;
   faktor: string;
   sku: string;
@@ -96,6 +97,7 @@ export function FormBahanOutlet({
     bahan?.satuan.length
       ? bahan.satuan.map((u) => ({
           key: u.id ?? crypto.randomUUID(),
+          id: u.id,
           satuan: u.satuan,
           faktor: String(u.konversi_ke_dasar),
           sku: u.sku ?? "",
@@ -125,7 +127,13 @@ export function FormBahanOutlet({
   const namaKepanjangan = jumlahKarakter > maksNama && nama.trim() !== bahan?.nama;
   const satuanDasar = units[0]?.satuan.trim() || "dasar";
   const dariCk = sumber === "CK";
-  const satuanCkCocok = ckTerpilih ? cariSatuanCocok(units, ckTerpilih.satuan) : undefined;
+  const ckTidakDijual = Boolean(dariCk && ckTerpilih && !ckTerpilih.satuan);
+  const ckSamaDenganLama = Boolean(
+    bahan?.tautan_ck_item_id && ckTerpilih
+    && ckTerpilih.jenis_item === bahan.tautan_ck_jenis
+    && ckTerpilih.item_id === bahan.tautan_ck_item_id,
+  );
+  const satuanCkCocok = ckTerpilih?.satuan ? cariSatuanCocok(units, ckTerpilih.satuan) : undefined;
   const faktorCk = Number(satuanCkCocok?.faktor ?? 0);
   const semuaBerlaku = useMemo(() => outletState.length > 0 && outletState.every((o) => o.berlaku), [outletState]);
 
@@ -133,6 +141,8 @@ export function FormBahanOutlet({
     : !ckTerpilih ? "Pilih barang CK sebelum menyimpan."
     : ckTerpilih.dipakai_oleh_id && ckTerpilih.dipakai_oleh_id !== bahan?.id
       ? `Barang CK sudah dipakai ${ckTerpilih.dipakai_oleh_nama}. Pilih barang lain.`
+    : ckTidakDijual
+      ? (ckSamaDenganLama ? "" : "Barang CK tidak lagi dijual. Pilih barang CK lain.")
     : !satuanCkCocok
       ? `Satuan ${ckTerpilih.satuan} belum ada di bahan ini. Tambahkan di tabel Satuan bahan atau pilih barang CK lain.`
     : "";
@@ -208,6 +218,7 @@ export function FormBahanOutlet({
       tautan_ck_jenis: dariCk ? ckTerpilih?.jenis_item ?? null : null,
       tautan_ck_item_id: dariCk ? ckTerpilih?.item_id ?? null : null,
       satuan: units.map((u, i) => ({
+        id: u.id,
         satuan: u.satuan.trim(),
         konversi_ke_dasar: i === 0 ? 1 : Number(u.faktor),
         sku: u.sku.trim() || null,
@@ -311,7 +322,7 @@ export function FormBahanOutlet({
                 {units.map((u, index) => {
                   const dasar = index === 0;
                   const terkunciCk = Boolean(
-                    dariCk && ckTerpilih && u.satuan.trim().toLowerCase() === ckTerpilih.satuan.trim().toLowerCase(),
+                    dariCk && ckTerpilih?.satuan && u.satuan.trim().toLowerCase() === ckTerpilih.satuan.trim().toLowerCase(),
                   );
                   const terkunciNama = !bolehUbah || (dasar && Boolean(bahan)) || terkunciCk;
                   const terkunciHapus = dasar || terkunciCk;
@@ -529,7 +540,7 @@ export function FormBahanOutlet({
                           <TeksSel>{o.berlaku ? formatRupiahOutlet(o.harga_modal_awal) : "—"}</TeksSel>
                         )}
                         {o.berlaku && o.punya_faktur && (
-                          <p className="mt-1 text-xs text-muted-foreground">Mengikuti Faktur</p>
+                          <p className="mt-1 text-xs text-muted-foreground">Mengikuti pergerakan stok</p>
                         )}
                       </TableCell>
                     </TableRow>
@@ -574,21 +585,27 @@ export function FormBahanOutlet({
                 <div className="flex flex-wrap items-center gap-3 border-t pt-3">
                   {ckTerpilih ? (
                     <div className="flex min-w-0 flex-1 flex-col gap-1 sm:flex-row sm:items-center sm:gap-4">
-                      <span className="font-medium">{ckTerpilih.nama}</span>
-                      <span className="text-muted-foreground">{ckTerpilih.sku}</span>
-                      <span className="font-medium tabular-nums sm:ml-auto sm:text-right">
-                        <span className="whitespace-nowrap">
-                          {formatRupiahOutlet(ckTerpilih.harga_jual)} / {ckTerpilih.satuan}
-                        </span>
-                        {satuanCkCocok && satuanCkCocok !== units[0] && faktorCk > 0 && ckTerpilih.harga_jual != null && (
-                          <>
-                            {" · "}
+                      {ckTidakDijual ? (
+                        <span className="font-medium text-destructive">Barang CK tidak lagi dijual</span>
+                      ) : (
+                        <>
+                          <span className="font-medium">{ckTerpilih.nama}</span>
+                          <span className="text-muted-foreground">{ckTerpilih.sku}</span>
+                          <span className="font-medium tabular-nums sm:ml-auto sm:text-right">
                             <span className="whitespace-nowrap">
-                              {formatRupiahOutlet(ckTerpilih.harga_jual / faktorCk)} / {satuanDasar}
+                              {formatRupiahOutlet(ckTerpilih.harga_jual)} / {ckTerpilih.satuan}
                             </span>
-                          </>
-                        )}
-                      </span>
+                            {satuanCkCocok && satuanCkCocok !== units[0] && faktorCk > 0 && ckTerpilih.harga_jual != null && (
+                              <>
+                                {" · "}
+                                <span className="whitespace-nowrap">
+                                  {formatRupiahOutlet(ckTerpilih.harga_jual / faktorCk)} / {satuanDasar}
+                                </span>
+                              </>
+                            )}
+                          </span>
+                        </>
+                      )}
                     </div>
                   ) : (
                     <p className="grow text-muted-foreground">Belum ada barang CK dipilih</p>
