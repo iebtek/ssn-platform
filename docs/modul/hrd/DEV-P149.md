@@ -26,6 +26,10 @@ Cabang `codex/p149`. Butir **Titipan**, **CK**, dan **BUG-83** selesai.
 - U31: **Batalkan titipan** paling kiri dan memakai `DialogVoid` (contoh yang ditiru: `_bersama/dokumen.tsx`). Karena dialog itu mewajibkan alasan, alasannya disimpan di `hrd.titipan.alasan_batal` dan tampil di rincian.
 - Migrasi P149 diubah langsung karena belum masuk `main`. Database lokal yang sudah memasang versi lama perlu di-reset.
 
+## CI
+
+CI 51732986966 gagal di data contoh P90: pengamannya hanya mengenal tiga trigger. `scripts/data-contoh/p90_pemicu.sql` sekarang juga mendaftar `tolak_foto_titipan` pada `hrd.log_checkpoint`. Pengisian P90 di Staging baru aman sesudah migrasi P149 terpasang.
+
 ## BUG-83
 
 `tampilDiCatat` menyembunyikan tugas selesai untuk semua jenis. Rincian di `docs/brief/bug/BUG-83-catat-tugas-selesai.md`.
