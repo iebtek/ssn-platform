@@ -25,6 +25,10 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     terlihat.push("Inventori Stok");
     rute.push("Inventori Stok");
   }
+  if (["owner", "manager", "purchasing"].includes(peran)) {
+    terlihat.push("Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep");
+    rute.push("Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep");
+  }
   if (punya) {
     terlihat.push("Panduan");
     rute.push("Panduan", "SPK", "Onboarding", "Onboarding Tim");
@@ -95,6 +99,13 @@ test("susunan kelompok dan contoh wajib P161", () => {
   assert.deepEqual(finance.groups, [
     { name: "Data Utama", children: ["Bahan Baku"] },
     { name: "Stok", children: ["Inventori Stok"] },
+    { name: "Akun", children: ["Payslip saya", "Data diri"] },
+  ]);
+  const purchasing = areaPeran("purchasing", false).find(({ slug }) => slug === "outlet");
+  assert.deepEqual(purchasing.groups, [
+    { name: "Data Utama", children: ["Bahan Baku"] },
+    { name: "Stok", children: ["Inventori Stok"] },
+    { name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] },
     { name: "Akun", children: ["Payslip saya", "Data diri"] },
   ]);
 });
