@@ -13,6 +13,7 @@ WIB = timezone(timedelta(hours=7))
 BUKTI_MAKS = timedelta(hours=2)
 KUOTA_MAKS = timedelta(minutes=15)
 RIWAYAT = timedelta(hours=24)
+MODEL_AMAN = re.compile(r"[A-Za-z0-9][A-Za-z0-9._-]{0,79}")
 SONNET = re.compile(r"(?:claude/)?claude-sonnet-[0-9]+(?:-[0-9]+)*", re.I)
 ASTRA = re.compile(r"(?:codex/)?gpt-6\.2-astra", re.I)
 SOL = re.compile(r"(?:codex/)?gpt-6\.2-sol", re.I)
@@ -35,6 +36,12 @@ def sesi_uuid(nilai):
         return None
 
 
+def berhasil(row):
+    # Flag dari CSV berupa teks. Nilai tak dikenal tidak membuktikan sukses.
+    return bool(re.fullmatch(r"2\d\d", row.get("status") or "")) and all(
+        (row.get(kolom) or "").strip().lower() in {"", "false", "0"} for kolom in ("error", "rejected"))
+
+
 def bukti_permintaan(baris, sesi, kini):
     if sesi is None:
         return {}
@@ -45,11 +52,7 @@ def bukti_permintaan(baris, sesi, kini):
             continue
         if row.get("agent") != "claude" or sesi_uuid(row.get("session")) != sesi:
             continue
-        if not re.fullmatch(r"2\d\d", row.get("status") or "") or not SONNET.fullmatch(row.get("requested_model") or ""):
-            continue
-        # Flag dari CSV berupa teks. Nilai tak dikenal tidak membuktikan sukses.
-        if any((row.get(kolom) or "").strip().lower() not in {"", "false", "0"}
-               for kolom in ("error", "rejected")):
+        if not berhasil(row) or not SONNET.fullmatch(row.get("requested_model") or ""):
             continue
         jam = waktu(row.get("time"))
         if not jam or not kini - RIWAYAT <= jam <= kini:
@@ -164,3 +167,40 @@ def status_model(alat, kini=None):
         return simpulkan(csv.DictReader(io.StringIO(mentah)), kuota, sesi, kini or datetime.now(timezone.utc))
     except (OSError, subprocess.SubprocessError, ValueError, csv.Error):
         return {"state": "unknown", "quota": None}
+
+
+def pemakaian_worker(baris, sesi, kini):
+    """Per sesi worker: model penjawab terbaru (None bila basi) dan pemakaian per model."""
+    dicari = {sesi_uuid(nilai): nilai for nilai in sesi if sesi_uuid(nilai)}
+    hasil, jam_terakhir = {}, {}
+    for row in baris:
+        nilai = dicari.get(sesi_uuid(row.get("session")))
+        # kind terisi = panggilan internal (mis. pemeriksa izin), bukan model penulis.
+        if (not nilai or row.get("agent") != "codex" or row.get("kind") != "" or not berhasil(row)
+                or "codex-auto-review" in (row.get("requested_model") or "")):
+            continue
+        model = (row.get("served_model") or "").rsplit("/", 1)[-1]
+        jam = waktu(row.get("time"))
+        if not MODEL_AMAN.fullmatch(model) or not jam or jam > kini:
+            continue
+        catatan = hasil.setdefault(nilai, {"terakhir": None, "riwayat": {}})
+        jumlah = catatan["riwayat"].setdefault(model, [0, 0])
+        token = row.get("output_tokens") or ""
+        jumlah[0] += 1
+        jumlah[1] += int(token) if token.isdecimal() else 0
+        if nilai not in jam_terakhir or jam > jam_terakhir[nilai]:
+            jam_terakhir[nilai] = jam
+            catatan["terakhir"] = model if kini - jam <= BUKTI_MAKS else None
+    return hasil
+
+
+def status_worker(agen, kini=None):
+    sesi = [a["sesi"] for a in agen if a.get("judul") != "Siaga" and sesi_uuid(a.get("sesi"))]
+    if not sesi:
+        return {}
+    try:
+        # shortcut: jendela tetap 7 hari; perbesar bila ada tugas yang berjalan lebih lama.
+        mentah = perintah("usage", "--csv", "--last", "7d")
+        return pemakaian_worker(csv.DictReader(io.StringIO(mentah)), sesi, kini or datetime.now(timezone.utc))
+    except (OSError, subprocess.SubprocessError, ValueError, csv.Error):
+        return {}

@@ -178,6 +178,8 @@ test("Tampilan kartu PO di tema terang/gelap, dengan gulir internal dan keadaan 
     await pemicu.click();
     const area = kartu.getByRole("region", { name: /Rincian PO/ });
     await expect(area).toBeVisible();
+    await expect(area.getByRole("columnheader", { name: "Aksi", exact: true })).toBeVisible();
+    await expect(area.locator("thead .sr-only")).toHaveCount(0);
     expect(await area.evaluate((el) => {
       const batas = el.getBoundingClientRect();
       const baris = [...el.querySelectorAll("tbody tr")];
