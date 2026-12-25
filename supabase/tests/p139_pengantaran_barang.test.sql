@@ -217,5 +217,127 @@ select is((select foto_serah from hrd.ambil_barang where po_id=pg_temp.uid('po-1
   (select foto_serah from hrd.ambil_barang where po_id=pg_temp.uid('po-2')),
   'Satu foto Checkpoint dapat dipakai oleh beberapa dokumen');
 
+-- Butir 2: Koreksi baris lama (versi_alur=1, Menunggu tanpa laporan) menyimpan versi_alur=2.
+insert into ck.purchase_order(id,nomor,tanggal,status,dibuat_oleh)
+values (pg_temp.uid('po-lama-menunggu'),'P139-PO-LAMA-M',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a'));
+insert into hrd.ambil_barang(po_id,tanggal,outlet_id,status,versi_alur)
+values (pg_temp.uid('po-lama-menunggu'),pg_temp.hari(),'01','Menunggu',1);
+set local role authenticated;
+select pg_temp.sebagai('manager');
+select is(hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.uid('po-lama-menunggu'),'dari_po',true,
+  'koreksi','Dalam perjalanan','alasan','Migrasi ke dua bukti')),
+  'Dalam perjalanan','Koreksi baris lama Menunggu ke Dalam perjalanan berhasil');
+select throws_ok($$select hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.uid('po-lama-menunggu'),'dari_po',true,
+  'koreksi','Terambil','alasan','Coba status lama'))$$,
+  'P0001','Gunakan status Dalam perjalanan atau Diserahkan.',
+  'Setelah dikoreksi, baris lama versi 2 menolak status Terambil');
+reset role;
+select is((select versi_alur from hrd.ambil_barang where po_id=pg_temp.uid('po-lama-menunggu')),2::smallint,
+  'Koreksi menyimpan versi_alur=2 pada baris lama Menunggu');
+
+-- Butir 3: Kirim ulang hrd_catat_checkpoint menghitung ulang dokumen_ditolak.
+set local role authenticated;
+select pg_temp.sebagai('logistik');
+select is(
+  (select jsonb_agg(e order by e->>'id') from jsonb_array_elements(
+    hrd_catat_checkpoint(jsonb_build_object(
+      'id',pg_temp.uid('cp-tiba-1'),'jenis','Tiba','outlet_id','01','offline',false,
+      'jam_hp',statement_timestamp(),'lintang',0,'bujur',0,
+      'dokumen',jsonb_build_array(
+        jsonb_build_object('id',pg_temp.uid('po-1'),'diserahkan',true),
+        jsonb_build_object('id',pg_temp.uid('po-batal'),'diserahkan',true),
+        jsonb_build_object('id',pg_temp.uid('dok-tidak-ada'),'diserahkan',true)
+      )
+    ))->'dokumen_ditolak') e),
+  (select jsonb_agg(e order by e->>'id') from jsonb_array_elements(jsonb_build_array(
+    jsonb_build_object('id',pg_temp.uid('po-batal'),'nomor','P139-PO-BATAL','alasan','Dokumen sudah berubah atau dibatalkan.'),
+    jsonb_build_object('id',pg_temp.uid('dok-tidak-ada'),'nomor',null,'alasan','Dokumen tidak ditemukan.')
+  )) e),
+  'Kirim ulang Checkpoint menghitung ulang dokumen_ditolak untuk dokumen yang tidak tertaut');
+reset role;
+
+-- Butir 4: status Dalam perjalanan dan Diserahkan kebal terhadap rute Tidak jalan/Diganti dan perlu_atur_ulang di ck_simpan_faktur.
+select is(
+  (select hrd.status_ambil_dengan_rute(a,'Diterima',statement_timestamp(),null,false,'Tidak jalan')
+   from hrd.ambil_barang a where a.faktur_id=pg_temp.uid('fp-lama')),
+  'Dalam perjalanan','Faktur lama Dalam perjalanan tidak berubah ke Dikecualikan saat rute Tidak jalan');
+select is(
+  (select hrd.status_ambil_dengan_rute(a,'Diterima',statement_timestamp(),null,false,'Diganti')
+   from hrd.ambil_barang a where a.faktur_id=pg_temp.uid('fp-lama')),
+  'Dalam perjalanan','Faktur lama Dalam perjalanan tidak berubah ke Dikecualikan saat rute Diganti');
+insert into hrd.rute_pengecualian(tanggal,jenis,outlet,berangkat,tiba,keterangan)
+values (pg_temp.hari()-3,'Tidak jalan','{}',null,'{}','Uji libur rute')
+on conflict (tanggal) do update set jenis='Tidak jalan',outlet='{}',berangkat=null,tiba='{}';
+insert into ck.faktur(id,nomor,tanggal,status,sumber,dibuat_oleh)
+values
+  (pg_temp.uid('fp-jalan'),'P139-FP-JALAN',pg_temp.hari()-3,'Diterima','Tanpa PO',pg_temp.uid('purchasing-a')),
+  (pg_temp.uid('fp-serah'),'P139-FP-SERAH',pg_temp.hari()-3,'Diterima','Tanpa PO',pg_temp.uid('purchasing-a'));
+insert into hrd.ambil_barang(faktur_id,tanggal,outlet_id,status)
+values
+  (pg_temp.uid('fp-jalan'),pg_temp.hari()-3,'01','Dalam perjalanan'),
+  (pg_temp.uid('fp-serah'),pg_temp.hari()-3,'01','Diserahkan');
+select is((select hrd.status_ambil(a,'Diterima',statement_timestamp()) from hrd.ambil_barang a where a.faktur_id=pg_temp.uid('fp-jalan')),
+  'Dalam perjalanan','hrd.status_ambil menjaga Dalam perjalanan meski rute Tidak jalan');
+select is((select hrd.status_ambil(a,'Diterima',statement_timestamp()) from hrd.ambil_barang a where a.faktur_id=pg_temp.uid('fp-serah')),
+  'Diserahkan','hrd.status_ambil menjaga Diserahkan meski rute Tidak jalan');
+
+-- ck_simpan_faktur tidak menyetel perlu_atur_ulang untuk status Dalam perjalanan / Diserahkan.
+insert into ck.supplier(id,nama) values (pg_temp.uid('sup-1'),'Supplier P139');
+insert into ck.bahan(id,sku,nama) values (pg_temp.uid('bhn-1'),'P139-BHN','Bahan P139');
+insert into ck.bahan_satuan(bahan_id,urutan,satuan,konversi_ke_dasar) values (pg_temp.uid('bhn-1'),1,'g',1);
+insert into storage.objects(bucket_id,name)
+values
+  ('ck-nota',pg_temp.foto_path('purchasing-a','nota-fp-1')),
+  ('ck-nota',pg_temp.foto_path('purchasing-a','nota-fp-2'));
+insert into ck.faktur(id,nomor,tanggal,supplier_id,status,sumber,dibuat_oleh)
+values
+  (pg_temp.uid('fp-simpan-jalan'),'P139-FP-SJ',pg_temp.hari()-3,pg_temp.uid('sup-1'),'Draf','Tanpa PO',pg_temp.uid('purchasing-a')),
+  (pg_temp.uid('fp-simpan-tunggu'),'P139-FP-ST',pg_temp.hari()-3,pg_temp.uid('sup-1'),'Draf','Tanpa PO',pg_temp.uid('purchasing-a'));
+insert into hrd.ambil_barang(faktur_id,tanggal,outlet_id,status)
+values
+  (pg_temp.uid('fp-simpan-jalan'),pg_temp.hari()-3,'01','Dalam perjalanan'),
+  (pg_temp.uid('fp-simpan-tunggu'),pg_temp.hari()-3,'01','Menunggu');
+set local role authenticated;
+select pg_temp.sebagai('purchasing-a');
+select public.ck_simpan_faktur(jsonb_build_object(
+  'id',pg_temp.uid('fp-simpan-jalan'),'tanggal',pg_temp.hari()-3,'supplier_id',pg_temp.uid('sup-1'),
+  'foto_nota',jsonb_build_array(pg_temp.foto_path('purchasing-a','nota-fp-1')),
+  'baris',jsonb_build_array(jsonb_build_object('bahan_id',pg_temp.uid('bhn-1'),'satuan','g','qty',10,'harga_satuan',100))));
+select public.ck_simpan_faktur(jsonb_build_object(
+  'id',pg_temp.uid('fp-simpan-tunggu'),'tanggal',pg_temp.hari()-3,'supplier_id',pg_temp.uid('sup-1'),
+  'foto_nota',jsonb_build_array(pg_temp.foto_path('purchasing-a','nota-fp-2')),
+  'baris',jsonb_build_array(jsonb_build_object('bahan_id',pg_temp.uid('bhn-1'),'satuan','g','qty',10,'harga_satuan',100))));
+reset role;
+select is((select perlu_atur_ulang from hrd.ambil_barang where faktur_id=pg_temp.uid('fp-simpan-jalan')),false,
+  'ck_simpan_faktur tidak menyetel perlu_atur_ulang untuk Faktur Dalam perjalanan');
+select is((select perlu_atur_ulang from hrd.ambil_barang where faktur_id=pg_temp.uid('fp-simpan-tunggu')),true,
+  'ck_simpan_faktur tetap menyetel perlu_atur_ulang untuk Faktur Menunggu yang lewat jadwal');
+
+-- Butir 5: Dua akun menyimpan tugas yang sama (status sudah berubah).
+insert into ck.purchase_order(id,nomor,tanggal,status,dibuat_oleh)
+values (pg_temp.uid('po-balap'),'P139-PO-BALAP',pg_temp.hari(),'Menunggu',pg_temp.uid('purchasing-a'));
+insert into hrd.ambil_barang(po_id,tanggal,outlet_id)
+values (pg_temp.uid('po-balap'),pg_temp.hari(),'01');
+insert into storage.objects(bucket_id,name)
+values
+  ('hrd-logistik',pg_temp.foto_path('logistik','foto-balap-1')),
+  ('hrd-logistik',pg_temp.foto_path('purchasing-b','foto-balap-2'));
+set local role authenticated;
+select pg_temp.sebagai('logistik');
+select is(hrd_lapor_ambil(jsonb_build_object('id',pg_temp.uid('po-balap'),'dari_po',true,'hasil','Sudah diambil',
+  'foto_id',pg_temp.uid('foto-balap-1'),'lintang',0,'bujur',0)),
+  'Dalam perjalanan','Akun pertama berhasil mencatat pengambilan tugas');
+select pg_temp.sebagai('purchasing-b');
+select throws_ok($$select hrd_lapor_ambil(jsonb_build_object('id',pg_temp.uid('po-balap'),'dari_po',true,'hasil','Sudah diambil',
+  'foto_id',pg_temp.uid('foto-balap-2'),'lintang',0,'bujur',0))$$,
+  'P0001','Pengambilan sudah berubah. Muat ulang daftar.',
+  'Akun kedua yang menyimpan tugas yang sama mendapat pesan jelas');
+select pg_temp.sebagai('manager');
+select throws_ok($$select hrd_koreksi_ambil(jsonb_build_object('id',pg_temp.uid('po-balap'),'dari_po',true,
+  'koreksi','Diserahkan','alasan','Stale','status_sebelum','Menunggu'))$$,
+  'P0001','Pengambilan sudah berubah. Muat ulang daftar.',
+  'Koreksi dengan status_sebelum basi ditolak dengan pesan jelas');
+reset role;
+
 select * from finish();
 rollback;
