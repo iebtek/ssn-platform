@@ -190,7 +190,7 @@ test("P13b · jadwal mengisi bahan dan produk, lalu final menghitung Sudah", asy
   const kemarin = hariLalu.toISOString().slice(0, 10);
   const hari = new Intl.DateTimeFormat("id", { weekday: "long", timeZone: "UTC" }).format(hariLalu);
   const bahan = await uji.rpc<string>("ck_simpan_bahan", {
-    nama, sku: "P13B-" + uji.kode, frekuensi_opname: jadwal(kemarin, [hari]), satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
+    nama, sku: "P13B-" + uji.kode, monitor: true, frekuensi_opname: jadwal(kemarin, [hari]), satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
   });
   const balasan = await page.request.post(process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/ck_ubah_jadwal_opname_produk", {
     headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, Authorization: "Bearer " + uji.token },
@@ -234,7 +234,7 @@ test("P13b · lanjutkan Draf menambah kelompok yang kurang tanpa mengganti nilai
   const nama = ["Garam Draf ", "Tepung Baru "].map((n) => n + uji.kode);
   const ids: string[] = [];
   for (const n of nama) ids.push(await uji.rpc<string>("ck_simpan_bahan", {
-    nama: n, sku: n.replaceAll(" ", "-"), frekuensi_opname: jadwal(hariProduksi), satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
+    nama: n, sku: n.replaceAll(" ", "-"), monitor: true, frekuensi_opname: jadwal(hariProduksi), satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
   }));
   const draf = await uji.rpc<{ id: string; nomor: string }>("ck_simpan_opname", {
     tanggal: hariProduksi, draf: true, baris: [{ item_id: ids[0], rincian_satuan: { g: 8 } }],

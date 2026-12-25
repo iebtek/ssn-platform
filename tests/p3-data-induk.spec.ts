@@ -122,7 +122,7 @@ test.describe("Owner", () => {
       await expect(pak.getByLabel("Konversi ke g")).toHaveValue("1.250,5");
       await pak.getByLabel("SKU satuan").fill(kode + "-PAK");
       await page.getByRole("switch", { name: "Monitor" }).click();
-      await page.getByLabel("Min (g)").fill("10000");
+      await page.getByLabel("Stok minimum (g)").fill("10000");
       await btn(page, "Atur frekuensi").click();
       await btn(page, "Terapkan").click();
       await cek(page);
@@ -134,7 +134,7 @@ test.describe("Owner", () => {
       await page.getByRole("table", { name: "Satuan bahan", exact: true }).waitFor();
       await expect(page.getByLabel("SKU satuan").first()).toHaveValue("");
       await expect(page.getByLabel("Nama satuan").first()).toBeDisabled();
-      await expect(page.getByLabel("Min (g)")).toHaveValue("10.000");
+      await expect(page.getByLabel("Stok minimum (g)")).toHaveValue("10.000");
       await expect(page.getByLabel("Harga beli").first()).toHaveValue("Rp111.213");
       await expect(page.getByText("Setiap 1 minggu pada Senin.")).toBeVisible();
       await page.getByRole("switch", { name: "Status", exact: true }).click();

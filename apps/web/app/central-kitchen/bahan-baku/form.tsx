@@ -158,7 +158,7 @@ export function FormBahan({
         sku: nilai(f, "sku"),
         status: nilai(f, "status") as Status,
         kategori_id: kat || undefined,
-        min_stok: Number(min),
+        min_stok: min === "" && !monitor ? (bahan?.min_stok ?? 0) : Number(min),
         monitor,
         bisa_dijual: tandaTersedia ? bisaDijual : undefined,
         frekuensi_opname: JSON.parse(nilai(f, "jadwal")),
@@ -354,17 +354,23 @@ export function FormBahan({
           </div>
         </Card>
         <Card className={kartu}>
-          <h2 className="text-base font-semibold">Persediaan</h2>
-          <div className="flex flex-wrap items-end gap-4">
-            <div className="space-y-1">
-              <p>Monitor</p>
+          <div className="flex flex-col items-start gap-3 sm:flex-row sm:flex-wrap sm:gap-x-8">
+            <h2 className="text-base font-semibold sm:self-center">Persediaan</h2>
+            <div className="flex items-center gap-3 sm:block sm:space-y-2">
+              <p className="text-sm font-medium">Monitor</p>
               <Sakelar label="Monitor" aktif={monitor} ubah={setMonitor} />
             </div>
-            <Isian label={"Min (" + (units[0]?.nama || "satuan dasar") + ")"}>
-              <Angka value={min} ubah={setMin} wajib desimal={3} />
-            </Isian>
+            {monitor && (
+              <div className="min-w-40 [&_input]:w-40">
+                <Isian label={"Stok minimum (" + (units[0]?.nama || "satuan dasar") + ")"}>
+                  <Angka value={min} ubah={setMin} wajib desimal={3} />
+                </Isian>
+              </div>
+            )}
+            <div hidden={!monitor}>
+              <Frekuensi tersimpan={bahan?.frekuensi_opname} />
+            </div>
           </div>
-          <Frekuensi tersimpan={bahan?.frekuensi_opname} />
         </Card>
         <BilahAksi ringkasan={<AngkaBilah label="Jumlah satuan" nilai={units.length} />}
           sekunder={[

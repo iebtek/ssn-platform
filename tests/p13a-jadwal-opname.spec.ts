@@ -86,7 +86,7 @@ test("P13a · Beranda menghitung produk Belum dikemas dan bahan menurut jadwal y
   const namaHari = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"];
   const namaBahan = ["Tepung", "Gula", "Garam", "Merica", "Minyak", "Wijen", "Kecap", "Kaldu"].map((nama) => nama + " " + uji.kode);
   const bahan = await Promise.all(namaBahan.map((nama, i) => uji.rpc<string>("ck_simpan_bahan", {
-    nama, sku: "P13A-" + uji.kode + "-" + i, frekuensi_opname: i < 6 ? jadwal
+    nama, sku: "P13A-" + uji.kode + "-" + i, monitor: true, frekuensi_opname: i < 6 ? jadwal
       : { ...jadwal, periode: "minggu", hari: [namaHari[urutHari(kemarin)]], mulai: kemarin },
     satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
   })));

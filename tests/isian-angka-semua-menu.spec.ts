@@ -14,8 +14,13 @@ async function buatBahan(page: Page) {
   await tombol(page, "Buat bahan baku").click();
 }
 
-async function aturFrekuensi(page: Page) {
+async function buatBahanDimonitor(page: Page) {
   await buatBahan(page);
+  await page.getByRole("switch", { name: "Monitor", exact: true }).click();
+}
+
+async function aturFrekuensi(page: Page) {
+  await buatBahanDimonitor(page);
   await tombol(page, "Atur frekuensi").click();
 }
 
@@ -100,7 +105,7 @@ const isian: Isian[] = [
     await buatBahan(page);
     await tombol(page, "Tambah satuan").click();
   }, label: "Konversi ke satuan dasar", pilih: (page) => page.getByRole("textbox", { name: /^Konversi ke / }).last() },
-  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: buatBahan, label: "Min", pilih: (page) => page.getByRole("textbox", { name: /^Min \(/ }) },
+  { menu: "Bahan Baku", jalur: "bahan-baku", peran: "inventory", buka: buatBahanDimonitor, label: "Stok minimum", pilih: (page) => page.getByRole("textbox", { name: /^Stok minimum \(/ }) },
   { menu: "Bahan Baku · Frekuensi opname", jalur: "bahan-baku", peran: "inventory", buka: aturFrekuensi, label: "Ulangi setiap", bulat: true },
   { menu: "Bahan Baku · Frekuensi opname", jalur: "bahan-baku", peran: "inventory", buka: tanggalBulanan, label: "Tanggal", bulat: true,
     pilih: (page) => page.getByRole("dialog").getByLabel("Tanggal", { exact: true }) },

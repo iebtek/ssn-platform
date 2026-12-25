@@ -115,6 +115,7 @@ test("Acuan Packing mengelompokkan ulang jumlah dan menghitung modal", async ({ 
 test("Frekuensi opname memvalidasi tanggal bulanan 1–31", async ({ page }) => {
   await page.goto("/central-kitchen/bahan-baku/");
   await tombol(page, "Buat bahan baku").click();
+  await page.getByRole("switch", { name: "Monitor", exact: true }).click();
   await tombol(page, "Atur frekuensi").click();
   const dialog = page.getByRole("dialog", { name: "Frekuensi opname" });
   await dialog.getByRole("combobox").first().click();
