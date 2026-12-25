@@ -23,7 +23,7 @@ import time
 import status_model as model_orchestrator
 import pantau_agent
 from pantau_agent import (EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, agen_terdaftar,
-                          hasil_bertanya, nama_model, nama_slot_panel)
+                          hasil_bertanya, nama_model, nama_slot_panel, penjawab_agen)
 
 ALAMAT = "127.0.0.1"
 PORT = 6868
@@ -356,8 +356,9 @@ def metadata_epic(papan):
     return hasil
 
 
-def model_agent(a):
-    label = nama_model(teks(a.get("model"), MODEL_AGEN))
+def model_agent(a, pemakaian=None):
+    label = (nama_model(teks(a.get("model"), MODEL_AGEN)) if pemakaian is None
+             else teks(penjawab_agen(a, pemakaian)))
     effort = a.get("effort")
     if effort in PILIHAN_EFFORT or not effort:
         ponytail = pantau_agent.label_ponytail(a)
@@ -432,7 +433,7 @@ def perkiraan_agent(agent, mulai, kini, ci):
     return None
 
 
-def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
+def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None, pemakaian=None):
     papan = json_lokal(alat / "papan.json", None)
     agen = json_lokal(alat / "agents.json", None)
     sumber_hilang = [nama for nama, tersedia in (
@@ -498,7 +499,7 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None):
                  "progress": None, "stale": False,
                  "ci": {k: ci[k] for k in ("status", "run", "duration")} if ci else None}
         if a:
-            agent["model"] = model_agent(a)
+            agent["model"] = model_agent(a, pemakaian if kode else None)
         if a.get("prioritas") == "Alat PM":
             agent["priority"] = "Alat PM"
         if kode:
@@ -979,6 +980,7 @@ class Sumber:
         self.galat = None
         self.model = ringkasan_model({"state": "unknown"})
         self.documents = {}
+        self.pemakaian = {}
 
     def snapshot(self):
         with self.lock:
@@ -993,10 +995,12 @@ class Sumber:
                 except GitHubGagal as exc:
                     self.galat = PESAN_GH[exc.args[0]]
                 self.model = ringkasan_model(model_orchestrator.status_model(self.alat))
+                self.pemakaian = model_orchestrator.status_worker(agents)
                 self.documents = dokumen_terverifikasi(self.repo)
                 self.kedaluwarsa = time.monotonic() + 45
             tugas, agents, hilang, judul_tugas = lokal(
                 self.repo, self.alat, self.progres, kini, self.ci, self.utama, browser=self.gh.bukti_browser,
+                pemakaian=self.pemakaian,
             )
             if self.galat:
                 for agent in agents:

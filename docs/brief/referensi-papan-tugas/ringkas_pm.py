@@ -180,6 +180,7 @@ def cek_pm():
         main, ci_main = main_per_tugas(agents)
         panel = None
         baris, laporan = [], {}
+        pemakaian = model_orchestrator.status_worker(terdaftar.values())
         for nama, a in terdaftar.items():
             cab = a.get("cabang", "")
             baru = bool(a.get("mulai") and pantau.laporan_baru(a))
@@ -198,7 +199,7 @@ def cek_pm():
                     status = "○ Stopped"
             tahap = main.get(nama)
             tambahan = f" · {tahap}Main" if tahap else ""
-            if model := pantau.label_model_agen(a):
+            if model := pantau.label_model_agen(a, pemakaian):
                 tambahan += f" · {model}"
             baris.append(f"{nama} {judul} · {pendek(cab, 65) or '—'} · {status} · origin {sha} · laporan {'baru' if baru else '—'}{tambahan}")
         jalan = kini["berjalan"]
