@@ -45,6 +45,7 @@ import { Kembali } from "../inventori-stok/tampilan";
 import { CetakNota } from "./cetak";
 import { CetakSuratJalan, dataSuratJalan, logoSuratJalan, pengukurSuratJalan } from "./cetak-surat-jalan";
 import { PilihCetakan, type JenisCetakPenjualan } from "./pilih-cetakan";
+import { KartuPengantaran } from "./pengantaran";
 import { mmKePt, tataSuratJalan, type LembarSJ } from "./surat-jalan";
 import { angka, barangBaris, hargaManual, cekStok, jenisBarang, kategoriBarang, kelompokJual, subtotal, total, type Baris, type Barang, type Nota } from "./nota";
 
@@ -216,6 +217,9 @@ export default function Penjualan() {
     opsiPembeli.push({ value: nilaiPembeli, label: nota.pembeli });
   const minus = nota ? cekStok(nota, bahan.data) : [];
   const target = sasaran ?? nota;
+  // Sakelar antar hanya untuk pembeli beroutlet. Nota Final tanpa tugas tampil bila sakelarnya dimatikan.
+  const outletPembeli = masterPembeli.data?.find((p) => p.id === nota?.pembeliId)?.outlet_id;
+  const outletAntar = nota?.antar?.outlet ?? (nota?.status === "Draf" || nota?.diantar === false ? outletPembeli : undefined);
   const cetakSurat = aksi === "cetak" && jenisCetak === "surat";
   const katalogBelumSiap = bahan.menyegarkan && !bahan.data.length;
   const lembarSurat = useMemo(() => cetakSurat && target && !katalogBelumSiap
@@ -361,6 +365,7 @@ export default function Penjualan() {
       const pembaruan = hasil.harga_diperbarui?.map(({ barang, lama, baru }) =>
         barang + " " + nominal(lama) + " → " + nominal(baru)) ?? [];
       setPesan(hasil.nomor + (draf ? " tersimpan sebagai draf." : " tersimpan.") +
+        (hasil.tugas_antar ? " Tugas antar masuk daftar Logistik." : "") +
         (pembaruan.length ? " Harga diperbarui: " + pembaruan.join(", ") + "." : ""));
       const kurang = hasil.peringatan?.map(({ barang, satuan, kurang }) => barang + " " + formatNumber(kurang) + " " + satuan) ?? [];
       setPeringatan(kurang.length ? "Stok minus: " + kurang.join(", ") + ". Koreksi lewat Log Produksi atau Stok Opname." : "");
@@ -556,6 +561,7 @@ export default function Penjualan() {
       <Rincian key={nota.nomor + Number(edit)} nota={nota} edit={edit} bolehUbahHarga={bolehUbahHarga} minus={nota.status === "Draf" ? minus : []} katalog={bahan.data} tambah={() => setPilih(true)}
         ubah={(id, patch) => ubah({ baris: nota.baris.map((r) => r.barang === id ? { ...r, ...patch } : r) })}
         hapus={(id) => ubah({ baris: nota.baris.filter((r) => r.barang !== id) })} />
+      {outletAntar && <KartuPengantaran nota={nota} edit={edit} outletId={outletAntar} hari={hari} ubah={ubah} />}
       {!edit && <Card className={kartuIsian}><RiwayatStatus baris={nota.riwayat} /></Card>}
       <BilahAksi ringkasan={<AngkaBilah label="Total" nilai={formatRupiah(total(nota))} />}
         sekunder={edit ? [

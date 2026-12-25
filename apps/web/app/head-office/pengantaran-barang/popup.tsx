@@ -151,7 +151,9 @@ function PopupLapor({ tugas, akunId, hariIni, awal, tutup, fokus, selesai }: {
   const [sibuk, setSibuk] = useState(false);
 
   const ambil = mode === "ambil";
-  const alasanGagal = [tugas.jenis === "Titipan" ? "Tempat ambil tutup" : "Supplier tutup", "Barang belum siap", "Lainnya"];
+  const tempatTutup = tugas.jenis === "Titipan" ? "Tempat ambil tutup"
+    : tugas.jenis === "CK" ? "Central Kitchen tutup" : "Supplier tutup";
+  const alasanGagal = [tempatTutup, "Barang belum siap", "Lainnya"];
   const bedaHari = !!tugas.tanggal && tugas.tanggal !== hariIni;
   const kendala = bedaHari && !setujuTanggal ? "Centang konfirmasi tanggal terlebih dahulu." :
     ambil ? (!foto ? "Ambil foto barang terlebih dahulu." : "") : !alasan ? "Pilih alasan terlebih dahulu." : "";
@@ -533,7 +535,7 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
 
   return <PopupLogistik
     judul={"Rincian · " + tugas.nomor}
-    keterangan={(tugas.jenis === "Titipan" ? "Titipan" : "PO Supplier") + " · " +
+    keterangan={(tugas.jenis === "Titipan" || tugas.jenis === "CK" ? tugas.jenis : "PO Supplier") + " · " +
       (tugas.supplier ?? "Supplier") + " ke " + namaTujuanTugas(tugas)}
     fokus={fokus}
     tutup={tutup}
@@ -552,6 +554,7 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
     </> : undefined}
   >
     <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} /></div>
+    {tugas.nota_void && <Peringatan>Nota Penjualan di-Void sesudah barang diambil. Perlu dicek.</Peringatan>}
     {tugas.tanpa_bukti_serah && <Peringatan>Tertutup tanpa bukti serah. Owner atau Manager perlu memeriksa.</Peringatan>}
     {tugas.alasan_belum_serah && <Peringatan>Belum diserahkan saat catat tiba: {tugas.alasan_belum_serah}.</Peringatan>}
     <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 text-sm">

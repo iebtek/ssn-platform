@@ -217,7 +217,7 @@ export default function LayarPengantaranBarang() {
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       kosong={{
         judul: pantau ? "Belum ada riwayat pengantaran" : "Tidak ada tugas pengantaran",
-        catatan: "PO Supplier dan Titipan akan muncul di sini.",
+        catatan: "PO Supplier, Titipan, dan CK akan muncul di sini.",
         reset: adaFilter && (() => { setCari(""); setJenis([]); setAsal([]); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1); }),
       }}
       cari={<Input
