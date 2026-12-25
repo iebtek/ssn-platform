@@ -409,6 +409,136 @@ select throws_ok($$select public.outlet_rekap_stok('{}'::jsonb)$$, '42501', 'AKS
 
 -- Pastikan saldo dan kartu stok CK sama sekali tidak berubah.
 reset role;
+
+-- 8. Koreksi 1: id satuan tetap saat simpan ulang (termasuk tukar urutan/nama satuan 2 & 3).
+select pg_temp.login('owner');
+with awal as (
+  select public.outlet_simpan_bahan(jsonb_build_object(
+    'sku', 'OB-SAT-ID', 'nama', 'Bahan Id Satuan', 'status', 'aktif', 'monitor', false,
+    'satuan', jsonb_build_array(
+      jsonb_build_object('satuan', 'gram', 'konversi_ke_dasar', 1),
+      jsonb_build_object('satuan', 'pak', 'konversi_ke_dasar', 100),
+      jsonb_build_object('satuan', 'dus', 'konversi_ke_dasar', 1000)
+    ),
+    'outlet', jsonb_build_array(jsonb_build_object('outlet_id', '02', 'berlaku', true))
+  )) as j
+)
+select (j->>'id')::uuid as bahan_id,
+       (j->'satuan'->0->>'id')::uuid as id1,
+       (j->'satuan'->1->>'id')::uuid as id2,
+       (j->'satuan'->2->>'id')::uuid as id3
+into temp satuan_id_awal from awal;
+
+with ulang as (
+  select public.outlet_simpan_bahan(jsonb_build_object(
+    'id', (select bahan_id from satuan_id_awal),
+    'sku', 'OB-SAT-ID', 'nama', 'Bahan Id Satuan', 'status', 'aktif', 'monitor', false,
+    'satuan', jsonb_build_array(
+      jsonb_build_object('id', (select id1 from satuan_id_awal), 'satuan', 'gram', 'konversi_ke_dasar', 1),
+      jsonb_build_object('id', (select id3 from satuan_id_awal), 'satuan', 'pak', 'konversi_ke_dasar', 500),
+      jsonb_build_object('id', (select id2 from satuan_id_awal), 'satuan', 'dus', 'konversi_ke_dasar', 100)
+    ),
+    'outlet', jsonb_build_array(jsonb_build_object('outlet_id', '02', 'berlaku', true))
+  )) as j
+)
+select is(
+  (select jsonb_build_array((j->'satuan'->0->>'id')::uuid, (j->'satuan'->1->>'id')::uuid, (j->'satuan'->2->>'id')::uuid) from ulang),
+  (select jsonb_build_array(id1, id3, id2) from satuan_id_awal),
+  'Simpan ulang dan tukar satuan mempertahankan id satuan'
+);
+
+-- 9. Koreksi 1: outlet baru belum dipakai dengan saldo 0 tanpa kartu stok bisa ganti kode & dihapus; yang terpakai ditolak jelas.
+insert into hrd.outlet(id, nama, aktif) values ('99', 'Outlet Uji Baru', false);
+select lives_ok(
+  $$select public.outlet_simpan_bahan(jsonb_build_object(
+    'sku', 'OB-OUT-99', 'nama', 'Bahan Semua Outlet', 'status', 'aktif',
+    'satuan', jsonb_build_array(jsonb_build_object('satuan', 'pcs', 'konversi_ke_dasar', 1)),
+    'outlet', jsonb_build_array(jsonb_build_object('outlet_id', '99', 'berlaku', true, 'harga_modal_awal', 1000))
+  ))$$,
+  'Menyimpan bahan pada outlet baru 99 berhasil'
+);
+select lives_ok(
+  $$select public.outlet_simpan('{"id_lama":"99","kode":"98","nama":"Outlet Uji Ganti"}'::jsonb)$$,
+  'Outlet baru 99 dengan saldo 0 tanpa kartu stok bisa diganti kode ke 98'
+);
+select is(
+  (select count(*)::int from outlet.stok_saldo where outlet_id = '98' and saldo = 0),
+  1,
+  'Ganti kode outlet ikut memindahkan stok_saldo lewat ON UPDATE CASCADE'
+);
+select lives_ok(
+  $$select public.outlet_hapus('{"kode":"98"}'::jsonb)$$,
+  'Outlet 98 dengan saldo 0 tanpa kartu stok bisa dihapus'
+);
+
+reset role;
+insert into hrd.outlet(id, nama, aktif) values ('97', 'Outlet Uji Terpakai', false);
+insert into outlet.bahan_outlet(bahan_id, outlet_id, berlaku) values ('22222222-2222-4222-8222-222222222201', '97', true);
+insert into outlet.stok_saldo(outlet_id, bahan_id, saldo, status_stok) values ('97', '22222222-2222-4222-8222-222222222201', 0, 'Normal');
+insert into outlet.kartu_stok(outlet_id, bahan_id, tanggal, jenis_mutasi, kolom_daftar, perubahan, stok_setelah, jenis_dokumen, dokumen_id, dibuat_oleh)
+values ('97', '22222222-2222-4222-8222-222222222201', current_date, 'awal', 'Awal', 0, 0, 'SALDO', gen_random_uuid(), md5('p146-1b-owner')::uuid);
+select pg_temp.login('owner');
+select throws_ok(
+  $$select public.outlet_hapus('{"kode":"97"}'::jsonb)$$,
+  'P0001', 'Outlet sudah dipakai sehingga tidak bisa dihapus. Ubah status menjadi Tutup.',
+  'Outlet yang punya kartu stok ditolak hapus dengan pesan jelas'
+);
+select throws_ok(
+  $$select public.outlet_simpan('{"id_lama":"97","kode":"96","nama":"Outlet Uji Terpakai"}'::jsonb)$$,
+  'P0001', 'Kode terkunci karena outlet sudah dipakai.',
+  'Outlet yang punya kartu stok ditolak ganti kode dengan pesan jelas'
+);
+
+-- 10. Koreksi 1: barang CK tidak lagi dijual tetap bisa disimpan bila tautan tidak berubah, tautan baru ditolak.
+reset role;
+insert into ck.bahan(id, sku, nama, status, bisa_dijual) values ('11111111-1111-4111-8111-111111111199', 'CK-UJI-OFF', 'Bumbu CK Nonaktif', 'aktif', true);
+insert into ck.bahan_satuan(bahan_id, urutan, satuan, konversi_ke_dasar, status) values ('11111111-1111-4111-8111-111111111199', 1, 'kg', 1, 'aktif');
+insert into ck.harga_jual(jenis_item, item_id, harga, diubah_oleh, diubah_pada) values ('bahan', '11111111-1111-4111-8111-111111111199', 20000, md5('p146-1b-owner')::uuid, now());
+select pg_temp.login('owner');
+select (public.outlet_simpan_bahan(jsonb_build_object(
+  'sku', 'OB-CK-OFF', 'nama', 'Bahan CK Off', 'status', 'aktif', 'sumber', 'CK',
+  'tautan_ck_jenis', 'bahan', 'tautan_ck_item_id', '11111111-1111-4111-8111-111111111199',
+  'satuan', jsonb_build_array(jsonb_build_object('satuan', 'kg', 'konversi_ke_dasar', 1)),
+  'outlet', jsonb_build_array(jsonb_build_object('outlet_id', '02', 'berlaku', true))
+))->>'id')::uuid as id into temp bahan_ck_off;
+reset role;
+update ck.bahan set bisa_dijual = false where id = '11111111-1111-4111-8111-111111111199';
+select pg_temp.login('owner');
+select lives_ok(
+  $$select public.outlet_simpan_bahan(jsonb_build_object(
+    'id', (select id from bahan_ck_off),
+    'sku', 'OB-CK-OFF', 'nama', 'Bahan CK Off Ubah', 'status', 'aktif', 'sumber', 'CK',
+    'tautan_ck_jenis', 'bahan', 'tautan_ck_item_id', '11111111-1111-4111-8111-111111111199',
+    'satuan', jsonb_build_array(jsonb_build_object('satuan', 'kg', 'konversi_ke_dasar', 1)),
+    'outlet', jsonb_build_array(jsonb_build_object('outlet_id', '02', 'berlaku', true))
+  ))$$,
+  'Bahan dengan barang CK tidak lagi dijual tetap bisa disimpan jika tautannya tetap'
+);
+select throws_ok(
+  $$select public.outlet_simpan_bahan(jsonb_build_object(
+    'sku', 'OB-CK-OFF-2', 'nama', 'Bahan CK Off Baru', 'status', 'aktif', 'sumber', 'CK',
+    'tautan_ck_jenis', 'bahan', 'tautan_ck_item_id', '11111111-1111-4111-8111-111111111199',
+    'satuan', jsonb_build_array(jsonb_build_object('satuan', 'kg', 'konversi_ke_dasar', 1)),
+    'outlet', jsonb_build_array(jsonb_build_object('outlet_id', '02', 'berlaku', true))
+  ))$$,
+  'P0001', 'Barang CK tidak ditemukan atau sudah tidak dijual.',
+  'Tautan baru ke barang CK yang tidak lagi dijual tetap ditolak'
+);
+
+-- 11. Koreksi 1: harga_modal tidak ditimpa harga_modal_awal jika pasangan bahan-outlet sudah punya kartu stok (non-Faktur).
+select public.outlet_simpan_bahan(jsonb_build_object(
+  'id', '22222222-2222-4222-8222-222222222201',
+  'sku', 'BHN-SEED-1B', 'nama', 'Bahan Seed Kartu', 'status', 'aktif', 'monitor', true, 'min_stok', 10,
+  'satuan', jsonb_build_array(jsonb_build_object('satuan', 'gram', 'konversi_ke_dasar', 1)),
+  'outlet', jsonb_build_array(jsonb_build_object('outlet_id', '02', 'berlaku', true, 'harga_modal_awal', 9999))
+));
+select is(
+  (select harga_modal from outlet.stok_saldo where outlet_id = '02' and bahan_id = '22222222-2222-4222-8222-222222222201'),
+  1500::numeric,
+  'harga_modal tidak tertimpa harga_modal_awal saat kartu_stok non-Faktur sudah ada'
+);
+
+reset role;
 select ok(
   not exists (
     (select jenis_item, item_id, saldo, harga_modal, status_stok from ck.stok_saldo except select * from ck_saldo_awal)

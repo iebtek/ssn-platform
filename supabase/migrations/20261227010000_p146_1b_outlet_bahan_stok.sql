@@ -50,7 +50,7 @@ create table outlet.bahan_satuan (
   sku text check (sku is null or btrim(sku) <> ''),
   harga_beli numeric check (harga_beli is null or (harga_beli >= 0 and harga_beli < 'Infinity')),
   status text not null default 'aktif' check (status in ('aktif', 'nonaktif')),
-  unique (bahan_id, urutan),
+  constraint outlet_bahan_satuan_urutan_unik unique (bahan_id, urutan) deferrable initially deferred,
   unique (bahan_id, satuan)
 );
 
@@ -59,7 +59,7 @@ create unique index outlet_bahan_satuan_nama_unik
 
 create table outlet.bahan_outlet (
   bahan_id uuid not null references outlet.bahan(id) on delete cascade,
-  outlet_id text not null references hrd.outlet(id) on delete restrict check (outlet_id not in ('00', 'HO')),
+  outlet_id text not null references hrd.outlet(id) on update cascade on delete restrict check (outlet_id not in ('00', 'HO')),
   berlaku boolean not null default true,
   min_stok numeric check (min_stok is null or (min_stok >= 0 and min_stok = round(min_stok, 3) and min_stok < 'Infinity')),
   harga_modal_awal numeric check (harga_modal_awal is null or (harga_modal_awal >= 0 and harga_modal_awal < 'Infinity')),
@@ -67,7 +67,7 @@ create table outlet.bahan_outlet (
 );
 
 create table outlet.stok_saldo (
-  outlet_id text not null references hrd.outlet(id) on delete restrict check (outlet_id not in ('00', 'HO')),
+  outlet_id text not null references hrd.outlet(id) on update cascade on delete restrict check (outlet_id not in ('00', 'HO')),
   bahan_id uuid not null references outlet.bahan(id) on delete restrict,
   saldo numeric not null default 0 check (saldo = round(saldo, 3) and abs(saldo) < 1e15),
   harga_modal numeric check (harga_modal is null or (harga_modal >= 0 and harga_modal < 'Infinity')),
@@ -304,7 +304,7 @@ begin
             'harga_modal', s.harga_modal,
             'punya_faktur', exists(
               select 1 from outlet.kartu_stok k
-              where k.outlet_id = o.id and k.bahan_id = b.id and k.kolom_daftar = 'Faktur'
+              where k.outlet_id = o.id and k.bahan_id = b.id
             )
           ) order by o.id)
           from hrd.outlet o
@@ -343,6 +343,11 @@ declare
   v_satuan_dasar_baru text;
   v_unit record;
   v_unit_seen text[] := array[]::text[];
+  v_kept_ids uuid[] := array[]::uuid[];
+  v_satuan_map jsonb := '[]'::jsonb;
+  v_unit_row record;
+  v_unit_raw_id uuid;
+  v_match_id uuid;
   v_unit_nama text;
   v_konversi numeric;
   v_harga_beli numeric;
@@ -352,8 +357,9 @@ declare
   v_min_outlet numeric;
   v_modal_awal numeric;
   v_saldo numeric;
-  v_punya_faktur boolean;
+  v_punya_kartu boolean;
   v_ck_satuan_ada boolean := false;
+  v_tautan_tetap boolean := false;
 begin
   perform outlet.periksa_tulis_bahan(false);
   perform pg_advisory_xact_lock(hashtext('outlet.bahan_simpan'));
@@ -446,10 +452,12 @@ begin
       raise exception 'Pilih barang CK sebelum menyimpan.';
     end if;
 
+    v_tautan_tetap := v_id is not null and v_lama.tautan_ck_jenis = v_ck_jenis and v_lama.tautan_ck_item_id = v_ck_id;
+
     select h.jenis_item, h.item_id, h.nama, h.satuan into v_ck
     from public.ck_harga_produk h
     where h.jenis_item = v_ck_jenis and h.item_id = v_ck_id;
-    if not found then
+    if not found and not v_tautan_tetap then
       raise exception 'Barang CK tidak ditemukan atau sudah tidak dijual.';
     end if;
 
@@ -464,12 +472,14 @@ begin
       raise exception 'Barang CK sudah dipakai bahan %. Pilih barang lain.', v_pemakai;
     end if;
 
-    v_ck_satuan_ada := lower(btrim(v_ck.satuan)) = any(v_unit_seen);
-    if not v_ck_satuan_ada then
-      if v_id is not null and v_lama.tautan_ck_jenis = v_ck_jenis and v_lama.tautan_ck_item_id = v_ck_id then
-        raise exception 'Satuan % masih tertaut ke barang CK %. Nama satuan tidak bisa diubah atau dihapus.', v_ck.satuan, v_ck.nama;
+    if v_ck.satuan is not null then
+      v_ck_satuan_ada := lower(btrim(v_ck.satuan)) = any(v_unit_seen);
+      if not v_ck_satuan_ada then
+        if v_tautan_tetap then
+          raise exception 'Satuan % masih tertaut ke barang CK %. Nama satuan tidak bisa diubah atau dihapus.', v_ck.satuan, v_ck.nama;
+        end if;
+        raise exception 'Satuan % belum ada di bahan ini. Tambahkan di tabel Satuan bahan atau pilih barang CK lain.', v_ck.satuan;
       end if;
-      raise exception 'Satuan % belum ada di bahan ini. Tambahkan di tabel Satuan bahan atau pilih barang CK lain.', v_ck.satuan;
     end if;
   else
     v_ck_jenis := null;
@@ -515,20 +525,80 @@ begin
         diubah_oleh = auth.uid(),
         diubah_pada = now()
     where id = v_id;
-    delete from outlet.bahan_satuan where bahan_id = v_id;
   end if;
 
+  -- Perbarui baris satuan di tempat agar id tetap stabil untuk rujukan resep Produk.
   for v_unit in select value, ordinality from jsonb_array_elements(data->'satuan') with ordinality loop
-    insert into outlet.bahan_satuan (bahan_id, urutan, satuan, konversi_ke_dasar, sku, harga_beli, status)
-    values (
-      v_id,
-      v_unit.ordinality,
-      btrim(v_unit.value->>'satuan'),
-      (v_unit.value->>'konversi_ke_dasar')::numeric,
-      nullif(btrim(coalesce(v_unit.value->>'sku', '')), ''),
-      nullif(btrim(coalesce(v_unit.value->>'harga_beli', '')), '')::numeric,
-      case when coalesce(v_unit.value->>'status', 'aktif') = 'nonaktif' then 'nonaktif' else 'aktif' end
-    );
+    v_match_id := null;
+    if v_unit.ordinality = 1 then
+      select u.id into v_match_id
+      from outlet.bahan_satuan u
+      where u.bahan_id = v_id and u.urutan = 1
+      limit 1;
+    else
+      v_unit_raw_id := nullif(btrim(coalesce(v_unit.value->>'id', '')), '')::uuid;
+      if v_unit_raw_id is not null then
+        select u.id into v_match_id
+        from outlet.bahan_satuan u
+        where u.bahan_id = v_id and u.id = v_unit_raw_id and u.urutan > 1 and not (u.id = any(v_kept_ids))
+        limit 1;
+      end if;
+      if v_match_id is null then
+        select u.id into v_match_id
+        from outlet.bahan_satuan u
+        where u.bahan_id = v_id and u.urutan > 1
+          and lower(btrim(u.satuan)) = lower(btrim(v_unit.value->>'satuan'))
+          and not (u.id = any(v_kept_ids))
+        limit 1;
+      end if;
+    end if;
+    if v_match_id is not null then
+      v_kept_ids := array_append(v_kept_ids, v_match_id);
+    end if;
+    v_satuan_map := v_satuan_map || jsonb_build_array(jsonb_build_object(
+      'id', v_match_id,
+      'urutan', v_unit.ordinality,
+      'satuan', btrim(v_unit.value->>'satuan'),
+      'konversi_ke_dasar', (v_unit.value->>'konversi_ke_dasar')::numeric,
+      'sku', nullif(btrim(coalesce(v_unit.value->>'sku', '')), ''),
+      'harga_beli', nullif(btrim(coalesce(v_unit.value->>'harga_beli', '')), '')::numeric,
+      'status', case when coalesce(v_unit.value->>'status', 'aktif') = 'nonaktif' then 'nonaktif' else 'aktif' end
+    ));
+  end loop;
+
+  delete from outlet.bahan_satuan
+  where bahan_id = v_id and not (id = any(v_kept_ids));
+
+  -- Hindari bentrok nama unik sementara saat satuan 2 dan 3 bertukar nama.
+  if cardinality(v_kept_ids) > 1 then
+    update outlet.bahan_satuan
+    set satuan = '__tmp_' || id::text
+    where bahan_id = v_id and urutan > 1 and id = any(v_kept_ids);
+  end if;
+
+  for v_unit_row in select value from jsonb_array_elements(v_satuan_map) loop
+    v_match_id := nullif(v_unit_row.value->>'id', '')::uuid;
+    if v_match_id is not null then
+      update outlet.bahan_satuan
+      set urutan = (v_unit_row.value->>'urutan')::smallint,
+          satuan = v_unit_row.value->>'satuan',
+          konversi_ke_dasar = (v_unit_row.value->>'konversi_ke_dasar')::numeric,
+          sku = nullif(v_unit_row.value->>'sku', ''),
+          harga_beli = nullif(v_unit_row.value->>'harga_beli', '')::numeric,
+          status = v_unit_row.value->>'status'
+      where id = v_match_id and bahan_id = v_id;
+    else
+      insert into outlet.bahan_satuan (bahan_id, urutan, satuan, konversi_ke_dasar, sku, harga_beli, status)
+      values (
+        v_id,
+        (v_unit_row.value->>'urutan')::smallint,
+        v_unit_row.value->>'satuan',
+        (v_unit_row.value->>'konversi_ke_dasar')::numeric,
+        nullif(v_unit_row.value->>'sku', ''),
+        nullif(v_unit_row.value->>'harga_beli', '')::numeric,
+        v_unit_row.value->>'status'
+      );
+    end if;
   end loop;
 
   -- Validasi & simpan pengaturan berlaku, minimum, dan harga modal awal per outlet.
@@ -570,13 +640,13 @@ begin
         end if;
       end if;
 
-      v_punya_faktur := exists (
+      v_punya_kartu := exists (
         select 1 from outlet.kartu_stok k
-        where k.outlet_id = v_outlet_id and k.bahan_id = v_id and k.kolom_daftar = 'Faktur'
+        where k.outlet_id = v_outlet_id and k.bahan_id = v_id
       );
       if not v_berlaku then
         v_modal_awal := null;
-      elsif v_punya_faktur then
+      elsif v_punya_kartu then
         select bo.harga_modal_awal into v_modal_awal
         from outlet.bahan_outlet bo
         where bo.bahan_id = v_id and bo.outlet_id = v_outlet_id;
@@ -601,7 +671,7 @@ begin
           outlet.hitung_status_stok(0, v_monitor, coalesce(v_min_outlet, v_min))
         )
         on conflict (outlet_id, bahan_id) do update
-          set harga_modal = case when v_punya_faktur then outlet.stok_saldo.harga_modal else excluded.harga_modal end;
+          set harga_modal = case when v_punya_kartu then outlet.stok_saldo.harga_modal else excluded.harga_modal end;
       end if;
     end loop;
   end if;
@@ -809,3 +879,75 @@ grant execute on function public.outlet_pilihan_ck(), public.outlet_daftar_bahan
   public.outlet_simpan_bahan(jsonb), public.outlet_hapus_bahan(jsonb),
   public.outlet_rekap_stok(jsonb), public.outlet_detail_stok(jsonb)
   to authenticated;
+
+-- Perbarui pemeriksaan pakai dan hapus outlet agar saldo 0 tanpa kartu stok tidak menghalangi hapus outlet baru.
+create or replace function hrd.outlet_dipakai(p_outlet text) returns boolean
+language sql stable set search_path = '' as $$
+  select
+    exists(select 1 from hrd.karyawan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.pengajuan_data where outlet_id = p_outlet)
+    or exists(select 1 from hrd.pengajuan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.kerusakan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.absen_kejadian where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jam_kerja_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.wallet_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.log_checkpoint where outlet_id = p_outlet)
+    or exists(select 1 from hrd.ambil_barang where outlet_id = p_outlet)
+    or exists(select 1 from hrd.titipan where asal_id = p_outlet)
+    or exists(select 1 from hrd.freelance where outlet_daftar_id = p_outlet)
+    or exists(select 1 from hrd.freelance_shift where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jadwal_omzet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jadwal_outlet_versi where outlet_id = p_outlet)
+    or exists(select 1 from hrd.berkah_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.berkah_hasil where outlet_id = p_outlet)
+    or exists(select 1 from hrd.p55_pembagian where outlet_id = p_outlet)
+    or exists(select 1 from hrd.p57_transfer where outlet_id = p_outlet)
+    or exists(select 1 from ck.pembeli where outlet_id = p_outlet)
+    or exists(select 1 from hrd.rute_param where p_outlet = any(outlet))
+    or exists(select 1 from hrd.rute_pengecualian where p_outlet = any(outlet))
+    or exists(select 1 from outlet.stok_saldo where outlet_id = p_outlet and saldo <> 0)
+    or exists(select 1 from outlet.kartu_stok where outlet_id = p_outlet)
+$$;
+revoke all on function hrd.outlet_dipakai(text) from public, anon, authenticated;
+
+create or replace function public.outlet_hapus(data jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  kode text := btrim(coalesce(data->>'kode', ''));
+  awal hrd.outlet;
+  sebelum jsonb;
+begin
+  perform hrd.periksa(array['owner', 'manager']::public.peran[]);
+  perform pg_advisory_xact_lock(hashtext('hrd.outlet_simpan'));
+  perform pg_advisory_xact_lock(hashtext('outlet.bahan_simpan'));
+
+  if kode = '' or kode in ('00', 'HO') then
+    raise exception 'Outlet tidak bisa dihapus.';
+  end if;
+
+  select * into awal from hrd.outlet where id = kode for update;
+  if awal.id is null then
+    raise exception 'Outlet tidak ditemukan.';
+  end if;
+
+  if hrd.outlet_dipakai(awal.id) then
+    raise exception 'Outlet sudah dipakai sehingga tidak bisa dihapus. Ubah status menjadi Tutup.';
+  end if;
+
+  sebelum := hrd.outlet_snapshot(awal) - 'dipakai';
+  delete from outlet.stok_saldo
+  where outlet_id = awal.id
+    and saldo = 0
+    and not exists (
+      select 1 from outlet.kartu_stok k
+      where k.outlet_id = awal.id and k.bahan_id = outlet.stok_saldo.bahan_id
+    );
+  delete from outlet.bahan_outlet where outlet_id = awal.id;
+  delete from hrd.titik_logistik where outlet_id = awal.id;
+  delete from hrd.outlet where id = awal.id;
+
+  insert into hrd.outlet_riwayat(outlet_id, outlet_uid, aksi, sebelum, sesudah)
+  values (awal.id, awal.outlet_uid, 'hapus', sebelum, null);
+end $$;
+revoke all on function public.outlet_hapus(jsonb) from public, anon, authenticated;
+grant execute on function public.outlet_hapus(jsonb) to authenticated;
