@@ -150,6 +150,41 @@ jobs:
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
           key: ${{ steps.browser-cache.outputs.cache-primary-key }}
+      - &edge-versi
+        name: Baca versi image Edge Runtime untuk cache Linux
+        id: edge-versi
+        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || (github.job == 'check' && steps.scope.outputs.db == 'true'))
+        run: |
+          versi="$(node --input-type=module -e 'import { execFileSync } from "node:child_process"; const { services } = JSON.parse(execFileSync("node_modules/.bin/supabase", ["services", "--output-format", "json"], { encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] })); const v = services.find(({ name }) => name === "supabase/edge-runtime")?.local; if (!v) throw new Error("Versi image Edge Runtime tidak ditemukan."); console.log(v);')"
+          printf 'versi=%s\nfile=%s/docker-edge-runtime.tar\n' "$versi" "$RUNNER_TEMP" >> "$GITHUB_OUTPUT"
+      - &edge-cache
+        uses: actions/cache/restore@v5
+        id: edge-cache
+        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || (github.job == 'check' && steps.scope.outputs.db == 'true'))
+        with:
+          path: ${{ steps.edge-versi.outputs.file }}
+          key: edge-runtime-v1-${{ runner.arch }}-${{ steps.edge-versi.outputs.versi }}
+      - &edge-load
+        name: Muat cache image Edge Runtime ke Docker
+        if: runner.os == 'Linux' && steps.edge-cache.outputs.cache-hit == 'true'
+        run: |
+          docker load -i "${{ steps.edge-versi.outputs.file }}"
+          rm -f "${{ steps.edge-versi.outputs.file }}"
+      - name: Unduh dan siapkan arsip cache image Edge Runtime Linux
+        id: edge-tar
+        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || steps.scope.outputs.db == 'true') && steps.edge-cache.outputs.cache-hit != 'true'
+        run: |
+          node --input-type=module -e 'import { siapkanImageEdge } from "./scripts/lokal/image-edge.mjs"; siapkanImageEdge("node_modules/.bin/supabase", process.cwd());'
+          docker save -o "${{ steps.edge-versi.outputs.file }}" "public.ecr.aws/supabase/edge-runtime:${{ steps.edge-versi.outputs.versi }}"
+      - name: Simpan cache image Edge Runtime Linux
+        if: runner.os == 'Linux' && steps.edge-tar.outcome == 'success'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ steps.edge-versi.outputs.file }}
+          key: ${{ steps.edge-cache.outputs.cache-primary-key }}
+      - name: Hapus arsip sementara image Edge Runtime
+        if: always() && runner.os == 'Linux' && steps.edge-tar.outcome != '' && steps.edge-tar.outcome != 'skipped'
+        run: rm -f "${{ steps.edge-versi.outputs.file }}"
       - &supabase
         name: Jalankan Supabase lokal dan terapkan migrasi
         id: supabase
@@ -319,6 +354,9 @@ jobs:
       - *browser-env
       - *browser-cache
       - *browser-install
+      - *edge-versi
+      - *edge-cache
+      - *edge-load
       - *supabase
       - *build
       - *browser-test
@@ -361,6 +399,9 @@ jobs:
         with:
           path: ${{ env.PLAYWRIGHT_BROWSERS_PATH }}
           key: ${{ steps.browser-cache.outputs.cache-primary-key }}
+      - *edge-versi
+      - *edge-cache
+      - *edge-load
       - *supabase
       - *build
       - *browser-test
