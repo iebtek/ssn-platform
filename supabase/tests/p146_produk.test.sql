@@ -1,0 +1,523 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select no_plan();
+
+create function pg_temp.login(nama text) returns void language sql as $$
+  select set_config('request.jwt.claim.sub', md5('p146p-' || nama)::uuid::text, true)::text
+$$;
+create function pg_temp.mail(nama text) returns text language sql immutable as $$
+  select 'uji.p146p.' || nama || chr(64) || 'example.test'
+$$;
+
+insert into public.undangan(alamat, peran)
+select pg_temp.mail(nama), peran::public.peran from (values
+  ('owner', 'owner'),
+  ('manager', 'manager'),
+  ('purchasing', 'purchasing'),
+  ('finance', 'finance'),
+  ('hrd', 'hrd'),
+  ('logistik', 'logistik'),
+  ('inventory', 'inventory'),
+  ('crew02', 'crew')
+) as u(nama, peran);
+
+insert into auth.users(id, email, raw_app_meta_data)
+select md5('p146p-' || nama)::uuid, pg_temp.mail(nama), '{"provider":"google"}'
+from unnest(array['owner','manager','purchasing','finance','hrd','logistik','inventory','crew02','freelance']) as nama;
+
+insert into hrd.karyawan(id, akun_id, outlet_id, nama_lengkap, jabatan, tampil_di_web, wajib_absen, tanggal_tercatat, tanggal_keluar)
+values ('P146P-CREW-02', md5('p146p-crew02')::uuid, '02', 'Crew Uji Produk', 'Kasir', true, true, (now() at time zone 'Asia/Jakarta')::date - 5, null);
+
+-- Pastikan outlet 01 dan 02 ada dan layak; tambahkan outlet 07 Tutup lengkap (tidak boleh dipilih).
+insert into fin.wallet_akun_diizinkan(id_akun, nama, tersedia, diizinkan)
+values ('p146p-akun-07', 'Akun Uji 07', true, true)
+on conflict (id_akun) do nothing;
+
+insert into hrd.outlet(id, nama, aktif, ditutup)
+values ('07', 'Outlet Uji Tutup', false, true)
+on conflict (id) do update set aktif = false, ditutup = true;
+insert into hrd.titik_logistik(outlet_id, lintang, bujur, radius_meter)
+values ('07', -7.6, 112.0, 100)
+on conflict (outlet_id) do update set lintang = excluded.lintang, bujur = excluded.bujur, radius_meter = excluded.radius_meter;
+insert into hrd.jam_kerja_outlet(outlet_id, berlaku_mulai, buka, tutup)
+values ('07', '2026-01-01', '08:00', '22:00')
+on conflict do nothing;
+insert into hrd.wallet_outlet(outlet_id, akun)
+values ('07', 'p146p-akun-07')
+on conflict (outlet_id) do update set akun = excluded.akun;
+
+-- 1. Skema, RLS, bucket privat, dan penolakan hak langsung.
+select has_table('outlet', 'kategori_produk', 'Tabel kategori_produk tersedia');
+select has_table('outlet', 'satuan_produk', 'Tabel satuan_produk tersedia');
+select has_table('outlet', 'master_resep', 'Tabel master_resep tersedia');
+select has_table('outlet', 'produk_ekstra', 'Tabel produk_ekstra tersedia');
+select has_table('outlet', 'produk_utama', 'Tabel produk_utama tersedia');
+select has_table('outlet', 'produk_paket', 'Tabel produk_paket tersedia');
+select has_table('outlet', 'resep_baris', 'Tabel resep_baris tersedia');
+select has_table('outlet', 'produk_riwayat', 'Tabel produk_riwayat tersedia');
+select ok(
+  not has_table_privilege('authenticated', 'outlet.produk_utama', 'SELECT')
+  and not has_table_privilege('authenticated', 'outlet.resep_baris', 'SELECT')
+  and not has_table_privilege('authenticated', 'outlet.produk_riwayat', 'SELECT'),
+  'Tabel produk dan resep tidak bisa dibaca langsung oleh authenticated'
+);
+select ok(
+  not has_function_privilege('anon', 'public.outlet_produk_muat()', 'EXECUTE')
+  and not has_function_privilege('anon', 'public.outlet_produk_simpan(jsonb)', 'EXECUTE'),
+  'Anon tidak bisa memanggil RPC produk'
+);
+select is(
+  (select public from storage.buckets where id = 'outlet-produk'),
+  false,
+  'Bucket outlet-produk bersifat privat'
+);
+
+-- 2. Riwayat hanya-tambah (tolak UPDATE, DELETE, TRUNCATE).
+insert into outlet.produk_riwayat(entitas_tipe, entitas_id, pelaku, pelaku_peran, aksi, perubahan)
+values ('utama', gen_random_uuid(), 'Uji', 'owner', 'tambah', '[]'::jsonb);
+select throws_ok(
+  $$update outlet.produk_riwayat set pelaku = 'Ubah'$$,
+  null,
+  'RIWAYAT_PRODUK_HANYA_TAMBAH',
+  'UPDATE langsung ke produk_riwayat ditolak'
+);
+select throws_ok(
+  $$delete from outlet.produk_riwayat$$,
+  null,
+  'RIWAYAT_PRODUK_HANYA_TAMBAH',
+  'DELETE langsung ke produk_riwayat ditolak'
+);
+select throws_ok(
+  $$truncate outlet.produk_riwayat$$,
+  null,
+  'RIWAYAT_PRODUK_HANYA_TAMBAH',
+  'TRUNCATE langsung ke produk_riwayat ditolak'
+);
+
+-- 3. Penolakan peran yang tidak berhak (baca dan tulis).
+set local role authenticated;
+do $$
+declare
+  v_peran text;
+begin
+  foreach v_peran in array array['crew02', 'finance', 'hrd', 'logistik', 'inventory', 'freelance'] loop
+    perform pg_temp.login(v_peran);
+    begin
+      perform public.outlet_produk_muat();
+      raise exception 'Peran % seharusnya ditolak baca produk', v_peran;
+    exception when sqlstate '42501' then
+      null;
+    end;
+    begin
+      perform public.outlet_kategori_simpan('{"nama":"Uji Tolak"}'::jsonb);
+      raise exception 'Peran % seharusnya ditolak tulis kategori', v_peran;
+    exception when sqlstate '42501' then
+      null;
+    end;
+  end loop;
+end $$;
+select pass('Crew, Finance, HRD, Logistik, Inventory CK, dan Freelance ditolak baca maupun tulis Produk/Resep');
+
+-- 4. Purchasing hanya lihat saja.
+select pg_temp.login('purchasing');
+select lives_ok($$select public.outlet_produk_muat()$$, 'Purchasing bisa membaca daftar produk dan resep');
+select throws_ok($$select public.outlet_kategori_simpan('{"nama":"Kat P"}'::jsonb)$$, '42501', 'AKSES_DITOLAK', 'Purchasing ditolak tambah kategori');
+select throws_ok($$select public.outlet_satuan_simpan('{"nama":"Sat P"}'::jsonb)$$, '42501', 'AKSES_DITOLAK', 'Purchasing ditolak tambah satuan');
+select throws_ok($$select public.outlet_produk_simpan('{"tipe":"utama","mode":"simpan","versi":{"nama":"Menu P"}}'::jsonb)$$, '42501', 'AKSES_DITOLAK', 'Purchasing ditolak simpan produk');
+
+-- 5. Manager membuat Kategori, Satuan, Master Resep, Produk Ekstra, Produk Utama, dan Paket.
+select pg_temp.login('manager');
+select set_config('test.kat_id', (public.outlet_kategori_simpan('{"nama":"Seblak Uji"}'::jsonb)->>'id'), true);
+select set_config('test.sat_id', (public.outlet_satuan_simpan('{"nama":"porsi uji"}'::jsonb)->>'id'), true);
+
+select throws_ok(
+  $$select public.outlet_kategori_simpan('{"nama":"seblak uji"}'::jsonb)$$,
+  null,
+  'Nama kategori ini sudah dipakai.',
+  'Kategori duplikat case-insensitive ditolak'
+);
+
+-- Outlet 07 Tutup tidak masuk daftar layak dan ditolak saat dipilih.
+select ok(
+  not exists (
+    select 1 from jsonb_array_elements(public.outlet_produk_muat()->'outlets') o
+    where o->>'id' = '07'
+  ),
+  'Outlet berstatus Tutup tidak tampil di pilihan outlet Produk'
+);
+
+-- Master Resep otomatis RS-001 dan menolak referensi ke Master Resep lain.
+select set_config('test.mr_id', (
+  public.outlet_produk_simpan(jsonb_build_object(
+    'tipe', 'master_resep',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Kuah Uji',
+      'hasil_jumlah', 1,
+      'satuan_id', current_setting('test.sat_id'),
+      'resep', '{"master":[],"bahan":[]}'::jsonb
+    )
+  ))->>'id'
+), true);
+
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'master_resep',
+    'mode', 'simpan',
+    'versi', jsonb_build_object(
+      'nama', 'Resep Bersarang',
+      'hasil_jumlah', 1,
+      'satuan_id', current_setting('test.sat_id'),
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
+    )
+  )),
+  null,
+  'Master Resep tidak boleh berisi Master Resep lain.',
+  'Master Resep menolak referensi ke Master Resep lain'
+);
+
+-- Produk Utama dengan harga GrabFood null (ikut Kasir) dan GoFood 0 (gratis).
+select set_config('test.pu_semua_id', (
+  public.outlet_produk_simpan(jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Ori Uji',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 12000, 'grabfood', null, 'gofood', 0, 'shopeefood', null, 'qpon', null, 'tiktok', null),
+      'jual_semua', true,
+      'outlet_ids', '[]'::jsonb,
+      'ekstra_ids', '[]'::jsonb,
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
+    )
+  ))->>'id'
+), true);
+
+select is(
+  (select jsonb_typeof(p->'berlaku'->'harga'->'grabfood')
+   from jsonb_array_elements(public.outlet_produk_muat()->'utama') p
+   where p->>'id' = current_setting('test.pu_semua_id')),
+  'null',
+  'Harga saluran kosong tersimpan sebagai null (ikut Kasir)'
+);
+select is(
+  (select (p->'berlaku'->'harga'->>'gofood')::numeric
+   from jsonb_array_elements(public.outlet_produk_muat()->'utama') p
+   where p->>'id' = current_setting('test.pu_semua_id')),
+  0::numeric,
+  'Harga saluran 0 tersimpan eksplisit sebagai 0 (gratis)'
+);
+select is(
+  (select (p->'berlaku'->>'jual_semua')::boolean
+   from jsonb_array_elements(public.outlet_produk_muat()->'utama') p
+   where p->>'id' = current_setting('test.pu_semua_id')),
+  true,
+  'Produk baru tersimpan dengan penanda jual_semua = true'
+);
+
+-- Outlet 07 Tutup ditolak saat dipilih secara eksplisit.
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'simpan',
+    'versi', jsonb_build_object(
+      'nama', 'Menu Outlet Tutup',
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('07')
+    )
+  )),
+  null,
+  'Outlet 07 tidak bisa dipilih (status Tutup atau tidak tersedia).',
+  'Memilih outlet berstatus Tutup ditolak server'
+);
+
+-- Kategori, Satuan, dan Master Resep yang sedang dipakai tidak bisa dihapus.
+select throws_ok(
+  format($$select public.outlet_kategori_hapus(%L::jsonb)$$, jsonb_build_object('id', current_setting('test.kat_id'))),
+  null,
+  'Kategori masih dipakai. Pindahkan dulu produknya ke kategori lain.',
+  'Kategori yang masih dipakai ditolak dihapus'
+);
+select throws_ok(
+  format($$select public.outlet_satuan_hapus(%L::jsonb)$$, jsonb_build_object('id', current_setting('test.sat_id'))),
+  null,
+  'Satuan masih dipakai. Ganti dulu satuannya.',
+  'Satuan yang masih dipakai ditolak dihapus'
+);
+select throws_ok(
+  format($$select public.outlet_produk_hapus(%L::jsonb)$$, jsonb_build_object('tipe', 'master_resep', 'id', current_setting('test.mr_id'))),
+  null,
+  'Master Resep masih dipakai di: Seblak Ori Uji.',
+  'Master Resep yang masih dipakai produk ditolak dihapus'
+);
+
+-- 6. Produk Ekstra wajib + Salin kelompok + US-9.
+select set_config('test.ek_wajib_id', (
+  public.outlet_produk_simpan(jsonb_build_object(
+    'tipe', 'ekstra',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Level Uji',
+      'wajib', true,
+      'beberapa', false,
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('02'),
+      'pilihan', jsonb_build_array(jsonb_build_object(
+        'nama', 'Level 1',
+        'tipe', 'baru',
+        'harga', jsonb_build_object('kasir', 0, 'grabfood', null, 'gofood', null, 'shopeefood', null, 'qpon', null, 'tiktok', null)
+      ))
+    )
+  ))->>'id'
+), true);
+
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'sekarang',
+    'id', current_setting('test.pu_semua_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Ori Uji',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 12000),
+      'jual_semua', true,
+      'outlet_ids', '[]'::jsonb,
+      'ekstra_ids', jsonb_build_array(current_setting('test.ek_wajib_id')),
+      'resep', '{"master":[],"bahan":[]}'::jsonb
+    )
+  )),
+  null,
+  'Ekstra wajib Level Uji tidak dijual di diatur Semua Outlet (termasuk outlet baru).',
+  'Memasang ekstra wajib yang tidak dijual di semua outlet produk ditolak'
+);
+
+-- Salin kelompok Ekstra -> nonaktif dan belum terpasang di menu mana pun.
+select set_config('test.ek_salin_id', (
+  public.outlet_produk_ekstra_salin(jsonb_build_object('id', current_setting('test.ek_wajib_id')))->>'id'
+), true);
+select is(
+  (select e->>'status' from jsonb_array_elements(public.outlet_produk_muat()->'ekstra') e where e->>'id' = current_setting('test.ek_salin_id')),
+  'nonaktif',
+  'Salin kelompok Ekstra menghasilkan salinan nonaktif (belum tampil)'
+);
+select is(
+  (select e->'berlaku'->>'nama' from jsonb_array_elements(public.outlet_produk_muat()->'ekstra') e where e->>'id' = current_setting('test.ek_salin_id')),
+  'Level Uji (salinan)',
+  'Nama salinan kelompok Ekstra diberi penanda (salinan)'
+);
+
+-- 7. Produk Paket hanya boleh di outlet yang menjual seluruh isinya; melepas outlet isi paket ditolak.
+select set_config('test.pu_02_id', (
+  public.outlet_produk_simpan(jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Menu Khusus 02',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 15000),
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('02'),
+      'ekstra_ids', '[]'::jsonb,
+      'resep', '{"master":[],"bahan":[]}'::jsonb
+    )
+  ))->>'id'
+), true);
+
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'paket',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Paket Gagal',
+      'kategori_id', current_setting('test.kat_id'),
+      'harga', jsonb_build_object('kasir', 25000),
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('01', '02'),
+      'isi', jsonb_build_array(jsonb_build_object('produk_utama_id', current_setting('test.pu_02_id'), 'jumlah', 1))
+    )
+  )),
+  null,
+  'Paket hanya bisa dijual di outlet yang menjual seluruh isinya: Menu Khusus 02 tidak dijual di 01.',
+  'Paket ditolak di outlet yang tidak menjual seluruh isinya'
+);
+
+select set_config('test.pk_02_id', (
+  public.outlet_produk_simpan(jsonb_build_object(
+    'tipe', 'paket',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Paket 02',
+      'kategori_id', current_setting('test.kat_id'),
+      'harga', jsonb_build_object('kasir', 25000),
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('02'),
+      'isi', jsonb_build_array(jsonb_build_object('produk_utama_id', current_setting('test.pu_02_id'), 'jumlah', 1))
+    )
+  ))->>'id'
+), true);
+
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'sekarang',
+    'id', current_setting('test.pu_02_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Menu Khusus 02',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 15000),
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('01'),
+      'ekstra_ids', '[]'::jsonb,
+      'resep', '{"master":[],"bahan":[]}'::jsonb
+    )
+  )),
+  null,
+  'Outlet masih dipakai paket: Paket 02 (02). Bereskan dulu di Produk Paket.',
+  'Melepas outlet dari produk yang masih menjadi isi paket ditolak'
+);
+
+-- 8. Jadwal WIB: tolak waktu lampau, simpan versi terpisah, edit tetap menjaga jadwal, mati batalkan jadwal.
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'jadwal',
+    'waktu', '2020-01-01T08:00',
+    'id', current_setting('test.pu_semua_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Ori Uji',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 13000),
+      'jual_semua', true
+    )
+  )),
+  null,
+  'Waktu itu sudah lewat. Pilih tanggal dan jam WIB yang belum lewat.',
+  'Menjadwalkan waktu WIB yang sudah lewat ditolak'
+);
+
+select set_config('test.waktu_depan', to_char((now() at time zone 'Asia/Jakarta') + interval '2 days', 'YYYY-MM-DD"T"10:00'), true);
+select lives_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'jadwal',
+    'waktu', current_setting('test.waktu_depan'),
+    'id', current_setting('test.pu_semua_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Ori Uji',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 13000),
+      'jual_semua', true
+    )
+  )),
+  'Menjadwalkan perubahan produk yang sedang tampil berhasil'
+);
+select is(
+  (select (p->'berlaku'->'harga'->>'kasir')::numeric from jsonb_array_elements(public.outlet_produk_muat()->'utama') p where p->>'id' = current_setting('test.pu_semua_id')),
+  12000::numeric,
+  'Versi berlaku tetap 12000 selama jadwal belum tiba'
+);
+select lives_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'tetap',
+    'id', current_setting('test.pu_semua_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Ori Uji',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 14000),
+      'jual_semua', true
+    )
+  )),
+  'Menyunting isi versi terjadwal tetap menjaga jadwal'
+);
+select is(
+  (select p->'jadwal'->>'waktu' from jsonb_array_elements(public.outlet_produk_muat()->'utama') p where p->>'id' = current_setting('test.pu_semua_id')),
+  current_setting('test.waktu_depan'),
+  'Waktu jadwal tidak berubah saat isi terjadwal disunting'
+);
+select is(
+  (select (p->'jadwal'->'versi'->'harga'->>'kasir')::numeric from jsonb_array_elements(public.outlet_produk_muat()->'utama') p where p->>'id' = current_setting('test.pu_semua_id')),
+  14000::numeric,
+  'Isi versi terjadwal terbarui menjadi 14000'
+);
+
+-- Simulasi waktu jadwal tiba: versi berlaku otomatis berganti ke 14000 saat data dibaca.
+reset role;
+update outlet.produk_utama
+set jadwal_waktu = (now() at time zone 'Asia/Jakarta')::timestamp - interval '1 minute'
+where id = current_setting('test.pu_semua_id')::uuid;
+set local role authenticated;
+select pg_temp.login('purchasing');
+select is(
+  (select (p->'berlaku'->'harga'->>'kasir')::numeric from jsonb_array_elements(public.outlet_produk_muat()->'utama') p where p->>'id' = current_setting('test.pu_semua_id')),
+  14000::numeric,
+  'Jadwal jatuh tempo otomatis mempromosikan versi terjadwal menjadi versi berlaku'
+);
+
+-- Matikan Tampil di kasir membatalkan jadwal aktif tanpa menghapus isi.
+select pg_temp.login('manager');
+select lives_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'jadwal',
+    'waktu', current_setting('test.waktu_depan'),
+    'id', current_setting('test.pu_semua_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Ori Uji',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 14500),
+      'jual_semua', true
+    )
+  )),
+  'Jadwal baru dibuat sebelum mematikan sakelar Tampil di kasir'
+);
+select lives_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'mati',
+    'id', current_setting('test.pu_semua_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Ori Uji',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 14500),
+      'jual_semua', true
+    )
+  )),
+  'Mematikan Tampil di kasir berhasil dan membatalkan jadwal'
+);
+select is(
+  (select (p->>'tampil')::boolean from jsonb_array_elements(public.outlet_produk_muat()->'utama') p where p->>'id' = current_setting('test.pu_semua_id')),
+  false,
+  'Produk tidak tampil di kasir setelah sakelar dimatikan'
+);
+select is(
+  (select p->'jadwal' from jsonb_array_elements(public.outlet_produk_muat()->'utama') p where p->>'id' = current_setting('test.pu_semua_id')),
+  'null'::jsonb,
+  'Jadwal aktif dibatalkan saat Tampil di kasir dimatikan'
+);
+
+-- 9. Produk pernah terjual tidak bisa dihapus.
+reset role;
+update outlet.produk_utama set terjual = true where id = current_setting('test.pu_semua_id')::uuid;
+set local role authenticated;
+select pg_temp.login('manager');
+select throws_ok(
+  format($$select public.outlet_produk_hapus(%L::jsonb)$$, jsonb_build_object('tipe', 'utama', 'id', current_setting('test.pu_semua_id'))),
+  null,
+  'Produk pernah terjual sehingga tidak bisa dihapus. Matikan Tampil di kasir untuk menyembunyikannya.',
+  'Produk yang pernah terjual tidak bisa dihapus'
+);
+
+select * from finish();
+rollback;
+
