@@ -464,6 +464,17 @@ export default function Page() {
           kolomAngka={kolomAngka}
           kolom={cols}
           baris={rows.flatMap(({ baris }) => baris)}
+          kosong={{
+            catatan: "Tambahkan bahan atau produk untuk mulai memantau stok.",
+            reset: cari || jenis.length + kategori.length + status.length > 0
+              ? () => {
+                  setCari("");
+                  setJenis([]);
+                  setKategori([]);
+                  setStatus([]);
+                }
+              : false,
+          }}
         />
       )}
     </section>

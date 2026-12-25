@@ -5,6 +5,7 @@ import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
 import { usePagingDetail } from "../_bersama/paging-detail";
+import { IsiTabelKosong } from "../_bersama/tabel";
 import { angka } from "../inventori-stok/tampilan";
 import type { Barang } from "../inventori-stok/data";
 import { kelompokOpname } from "./kelompok-opname";
@@ -28,7 +29,7 @@ function hitung(row: Isian, barang?: Barang) {
   try { return barang ? fisik(row, barang) : null; } catch { return null; }
 }
 
-export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, cari = "", cetak, tandaJadwal }: {
+export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, cari = "", resetCari, cetak, tandaJadwal }: {
   barang: Map<string, Barang>;
   baris?: Baris[];
   rows?: Isian[];
@@ -37,6 +38,7 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   hapus?: (id: string) => void;
   ubah?: (id: string, patch: Partial<Isian>) => void;
   cari?: string;
+  resetCari?: () => void;
   cetak?: boolean;
   tandaJadwal?: Map<string, StatusJadwal>;
 }) {
@@ -88,10 +90,15 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   const peringatan = (id: string) => galat?.[id] && <p className="mt-1 border-l-2 border-destructive pl-2 text-xs whitespace-normal wrap-anywhere">{galat[id]}</p>;
   const indentasi = <CornerDownRight aria-hidden className="inline size-3.5 shrink-0 text-muted-foreground" />;
 
-  const tabel = <div className="opname-tabel" data-slot={cetak ? undefined : "table-container"}>
+  const tabel = <div className={cetak ? "opname-tabel" : "opname-tabel @container"} data-slot={cetak ? undefined : "table-container"}>
     <table role="table" tabIndex={!edit && !cetak && hp ? 0 : undefined} className="focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring" aria-label={edit ? "Rincian Barang" : kolom.join(", ")}>
       <thead><tr role="row">{kolom.map((judul, i) => <th key={judul} scope="col" data-angka={i > 0 && i < kolom.length - (edit ? 2 : 1) || undefined} className={i > 0 && i < kolom.length - (edit ? 2 : 1) ? angkaSel : undefined}>{judul}</th>)}</tr></thead>
-      {!tampil.length && <tbody role="rowgroup"><tr role="row"><td role="cell" colSpan={kolom.length} className="text-center">Data kosong.</td></tr></tbody>}
+      {!tampil.length && <tbody role="rowgroup"><tr role="row"><td role="cell" colSpan={kolom.length} className="text-center whitespace-normal">
+        <IsiTabelKosong
+          catatan={edit ? "Pilih barang untuk mulai mengisi stok opname." : "Belum ada barang pada dokumen ini."}
+          reset={cari.trim() && resetCari ? resetCari : false}
+        />
+      </td></tr></tbody>}
       {tampil.map(({ id, barang: b, anggota }) => {
         const nama = b?.nama ?? "Barang tidak tersedia";
         const terjadwal = edit && tandaJadwal?.get(id);

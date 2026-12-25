@@ -6,6 +6,7 @@ import { BilahAksi, type TindakanBilah } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useMuatDaftar } from "../_bersama/muat";
 import { Pagination } from "../_bersama/pagination";
+import { IsiTabelKosong, type KosongTabel } from "../_bersama/tabel";
 import { useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
@@ -117,6 +118,7 @@ export function Tabel({
   periode,
   nama,
   urut,
+  kosong,
 }: {
   kolom: string[];
   baris: BarisStok[];
@@ -130,6 +132,7 @@ export function Tabel({
   periode?: string;
   nama?: string;
   urut?: () => void;
+  kosong?: KosongTabel;
 }) {
   const [halaman, setHalaman] = useState(1),
     [ukuran, setUkuran] = useState(25);
@@ -182,6 +185,7 @@ export function Tabel({
           geser && styles.scrolled,
           rapat && "md:[&_tbody_td]:py-1.5 md:[&_tbody_td:last-child_button]:size-7",
           wadahTabelDaftar,
+          "@container",
           pilihSemua ? "min-h-0" : !pagerAktif && baris.length > ukuranAwalDetail && "h-[65dvh] flex-none",
         )}
       >
@@ -291,8 +295,8 @@ export function Tabel({
             ))}
             {!baris.length && (
               <TableRow>
-                <TableCell colSpan={kolom.length} className="h-24 text-center">
-                  Data kosong.
+                <TableCell colSpan={kolom.length} className="h-24 text-center whitespace-normal">
+                  <IsiTabelKosong {...kosong} />
                 </TableCell>
               </TableRow>
             )}

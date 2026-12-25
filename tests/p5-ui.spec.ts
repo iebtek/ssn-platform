@@ -212,7 +212,7 @@ test("P5 · periode, detail dan tabel stok", async ({ page, viewport }) => {
     await expect(isian).toHaveCSS("height", viewport!.width < 640 ? "44px" : "36px");
     if (viewport!.width >= 640) await cekJarakTabel(barang);
     await barang.getByRole("button", { name: "Hapus Ayam Fillet" }).click();
-    await expect(barang).toContainText("Data kosong.");
+    await expect(barang).toContainText("Belum ada data");
   }
 });
 
