@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(6);
+select plan(8);
 
 insert into public.undangan(alamat,peran) values ('qa-p151-owner' || chr(64) || 'example.test','owner');
 insert into auth.users(id,email,raw_app_meta_data)
@@ -29,6 +29,34 @@ select is(ck_beranda('{}')->'opname'->'baris',ck_opname_hari_ini((ck_beranda('{}
   'Beranda memakai daftar yang sama');
 select ok(has_function_privilege('authenticated','public.ck_opname_hari_ini(date)','execute'),'authenticated tetap boleh');
 select ok(not has_function_privilege('anon','public.ck_opname_hari_ini(date)','execute'),'anon tetap ditolak');
+
+select ck_simpan_bahan(jsonb_build_object('nama','P151 data ' || nama,'sku','P151-D-' || nama,'min_stok',100,
+  'frekuensi_opname',case when berjadwal then pg_temp.jadwal() end,'satuan','[{"satuan":"g","konversi_ke_dasar":1}]'::jsonb))
+from (values ('berjadwal',true),('minus',true),('polos',false),('terhapus',true)) b(nama,berjadwal);
+reset role;
+update ck.bahan set dihapus_pada=now() where nama='P151 data terhapus';
+update ck.stok_saldo s set saldo=case when b.nama='P151 data minus' then -1 else 50 end,status_stok='Normal'
+from ck.bahan b where b.nama like 'P151 data %' and s.jenis_item='bahan' and s.item_id=b.id;
+
+create function pg_temp.data_uji() returns table(nama text,monitor boolean,status text,lain jsonb) language sql as $$
+  select b.nama::text,b.monitor,s.status_stok::text,
+    jsonb_build_object('bahan',to_jsonb(b)-'monitor','saldo',s.saldo)
+  from ck.bahan b join ck.stok_saldo s on s.jenis_item='bahan' and s.item_id=b.id
+  where b.nama like 'P151 data %' order by b.nama
+$$;
+create temp table sebelum as select * from pg_temp.data_uji();
+-- Jalankan ulang statement data dari migrasi asli, bukan salinannya.
+do $$ begin
+  execute (select s from supabase_migrations.schema_migrations m, unnest(m.statements) s
+    where m.version='20261225010000' and s like '%update ck.bahan set monitor%');
+end $$;
+
+select results_eq('select nama,monitor,status from pg_temp.data_uji()',
+  $$values ('P151 data berjadwal',true,'Di bawah Min'),('P151 data minus',true,'Minus'),
+    ('P151 data polos',false,'Normal'),('P151 data terhapus',false,'Normal')$$,
+  'Migrasi data hanya menyalakan bahan berjadwal yang belum dihapus');
+select results_eq('select nama,lain from pg_temp.data_uji()','select nama,lain from sebelum order by nama',
+  'Kolom bahan lain dan saldo tidak berubah');
 
 select * from finish();
 rollback;

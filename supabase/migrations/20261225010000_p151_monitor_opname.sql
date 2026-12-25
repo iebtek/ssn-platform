@@ -8,3 +8,12 @@ begin
   if definisi=asli then raise exception 'Daftar bahan opname tidak ditemukan'; end if;
   execute definisi;
 end $$;
+
+-- P151 (208 A): sekali saja, bahan yang sudah berjadwal ikut dimonitor.
+with diubah as (
+  update ck.bahan set monitor=true
+  where dihapus_pada is null and not monitor and jsonb_typeof(frekuensi_opname)='object'
+  returning id,min_stok
+)
+update ck.stok_saldo s set status_stok=case when s.saldo<0 then 'Minus' else ck.status_min(s.saldo,d.min_stok) end
+from diubah d where s.jenis_item='bahan' and s.item_id=d.id;
