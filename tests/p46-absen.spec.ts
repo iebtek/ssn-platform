@@ -86,10 +86,10 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
         kanvas.width = 320;
         kanvas.height = 480;
         const gambar = kanvas.getContext("2d")!;
-        const gerak = kanvas.captureStream(8);
-        let frame = 0;
+        let selang = false;
         function lukis() {
-          gambar.fillStyle = "#73665a";
+          // Ubah warna sedikit tiap bingkai agar WebKit memicu onPlaying.
+          gambar.fillStyle = selang ? "#7b6d60" : "#73665a";
           gambar.fillRect(0, 0, 320, 480);
           gambar.fillStyle = "#dbc6b0";
           gambar.beginPath();
@@ -97,13 +97,17 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
           gambar.fill();
           gambar.fillStyle = "#616979";
           gambar.fillRect(82, 294, 156, 140);
-          frame = requestAnimationFrame(lukis);
+          selang = !selang;
         }
+        // Isi kanvas sebelum captureStream agar bingkai pertama langsung tersedia.
+        lukis();
+        const gerak = kanvas.captureStream();
+        function kirimFrame() { lukis(); frame = requestAnimationFrame(kirimFrame); }
+        let frame = requestAnimationFrame(kirimFrame);
         for (const track of gerak.getTracks()) {
           const stop = track.stop.bind(track);
           track.stop = () => { cancelAnimationFrame(frame); stop(); };
         }
-        lukis();
         return gerak;
       },
     } });
