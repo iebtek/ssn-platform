@@ -35,7 +35,24 @@ async function cekTanpaHasil(nama: string, page: Page, wadah: Page | Locator, is
   if (process.env.P156_BUKTI && test.info().project.name.startsWith("chromium")) {
     await page.screenshot({ path: `${process.env.P156_BUKTI}/${nama}-${page.viewportSize()!.width}.png`, animations: "disabled" });
   }
-  await wadah.getByRole("button", { name: "Hapus pencarian dan filter", exact: true }).click();
+  const tombol = wadah.getByRole("button", { name: "Hapus pencarian dan filter", exact: true });
+  const kotakTombol = (await tombol.boundingBox())!;
+  expect(kotakTombol.height).toBeLessThanOrEqual(48);
+  expect(kotakTombol.width).toBeGreaterThan(kotakTombol.height);
+  const barisTeks = await tombol.evaluate((elemen) => {
+    const range = document.createRange();
+    const atas = new Set<number>();
+    for (const node of elemen.childNodes) {
+      if (node.nodeType !== Node.TEXT_NODE || !node.textContent?.trim()) continue;
+      range.selectNodeContents(node);
+      for (const rect of range.getClientRects()) {
+        if (rect.width > 0 && rect.height > 0) atas.add(Math.round(rect.top));
+      }
+    }
+    return atas.size;
+  });
+  expect(barisTeks).toBe(1);
+  await tombol.click();
   await expect(isian).toHaveValue("");
   await expect(pesan).toHaveCount(0);
   await expect(hasil).toBeVisible();
