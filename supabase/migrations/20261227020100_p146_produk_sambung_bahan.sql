@@ -184,7 +184,7 @@ begin
       select b.ref_tipe, b.bahan_id, b.master_resep_id
       from outlet.resep_baris b
       where b.pemilik_versi_id = p_versi_id
-        and b.pemilik_tipe = case when p_tipe = 'ekstra' then 'ekstra_pilihan' else 'produk_utama' end
+        and b.pemilik_tipe = p_tipe
     ),
     bahan_dipakai as (
       select distinct bl.bahan_id
@@ -232,12 +232,55 @@ begin
   end if;
 end $$;
 
+create function outlet.validasi_us9_master_versi(p_master_id uuid, p_versi_id uuid) returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  r record;
+  v_masalah text[] := '{}'::text[];
+begin
+  for r in
+    select 'Produk Utama ' || v.nama as nama, v.jual_semua, v.outlet_ids
+    from outlet.produk_utama p
+    join outlet.produk_utama_versi v on v.produk_id = p.id
+    where p.dihapus_pada is null
+      and ((p.tampil and v.id = p.berlaku_versi_id)
+        or (p.jadwal_gagal is null and v.id = p.jadwal_versi_id))
+      and exists (
+        select 1 from outlet.resep_baris b
+        where b.pemilik_tipe = 'produk_utama' and b.pemilik_versi_id = v.id and b.master_resep_id = p_master_id
+      )
+    union
+    select 'Ekstra ' || v.nama || ' (' || pilihan.nama || ')', v.jual_semua, v.outlet_ids
+    from outlet.produk_ekstra e
+    join outlet.produk_ekstra_versi v on v.ekstra_id = e.id
+    join outlet.produk_ekstra_pilihan pilihan on pilihan.versi_id = v.id
+    where e.dihapus_pada is null
+      and ((e.status = 'aktif' and v.id = e.berlaku_versi_id)
+        or (e.jadwal_gagal is null and v.id = e.jadwal_versi_id))
+      and exists (
+        select 1 from outlet.resep_baris b
+        where b.pemilik_tipe = 'ekstra_pilihan' and b.pemilik_versi_id = v.id
+          and b.pilihan_id = pilihan.id and b.master_resep_id = p_master_id
+      )
+    order by 1, 2, 3
+  loop
+    begin
+      perform outlet.validasi_bahan_outlet_resep('master_resep', p_versi_id, r.jual_semua, r.outlet_ids);
+    exception when raise_exception then
+      v_masalah := array_append(v_masalah, r.nama || ' · ' || sqlerrm);
+    end;
+  end loop;
+
+  if cardinality(v_masalah) > 0 then
+    raise exception 'Master Resep tidak bisa diterapkan: %', array_to_string(v_masalah, '; ');
+  end if;
+end $$;
+
 create or replace function outlet.validasi_us9_utama_versi(p_produk_id uuid, p_versi_id uuid, p_wajib_resep boolean default false) returns void
 language plpgsql stable security definer set search_path = '' as $$
 declare
   v outlet.produk_utama_versi;
   r_ekstra record;
-  r_paket record;
   v_kurang text;
   v_jml_resep integer;
   v_daftar_masalah text;
@@ -278,24 +321,7 @@ begin
     raise exception '%', v_daftar_masalah || '.';
   end if;
 
-  v_daftar_masalah := '';
-  for r_paket in
-    select distinct pk.id, pv.nama, pv.jual_semua, pv.outlet_ids
-    from outlet.produk_paket pk
-    join outlet.produk_paket_versi pv on pv.paket_id = pk.id
-      and pv.id in (pk.berlaku_versi_id, pk.draf_versi_id, pk.jadwal_versi_id)
-    join outlet.produk_paket_isi pi on pi.versi_id = pv.id and pi.produk_utama_id = p_produk_id
-    where pk.dihapus_pada is null
-  loop
-    v_kurang := outlet.cakupan_kurang(r_paket.jual_semua, r_paket.outlet_ids, v.jual_semua, v.outlet_ids);
-    if v_kurang is not null then
-      v_daftar_masalah := v_daftar_masalah || case when v_daftar_masalah = '' then '' else '; ' end ||
-        format('%s (%s)', r_paket.nama, v_kurang);
-    end if;
-  end loop;
-  if v_daftar_masalah <> '' then
-    raise exception 'Outlet masih dipakai paket: %. Bereskan dulu di Produk Paket.', v_daftar_masalah;
-  end if;
+  perform outlet.validasi_outlet_pemakai_paket(p_produk_id, v.jual_semua, v.outlet_ids);
 end $$;
 
 create or replace function outlet.validasi_us9_ekstra_versi(p_ekstra_id uuid, p_versi_id uuid) returns void
@@ -313,7 +339,7 @@ begin
   perform outlet.validasi_daftar_outlet(v.jual_semua, v.outlet_ids);
 
   -- Bahan pilihan inventori (termasuk lewat Master Resep) wajib berlaku di seluruh outlet ekstra.
-  perform outlet.validasi_bahan_outlet_resep('ekstra', v.id, v.jual_semua, v.outlet_ids);
+  perform outlet.validasi_bahan_outlet_resep('ekstra_pilihan', v.id, v.jual_semua, v.outlet_ids);
 
   if not v.wajib then
     return;
@@ -533,6 +559,8 @@ declare
   v_pakai_resep text;
 begin
   perform outlet.periksa_tulis_bahan(false);
+  -- Ambil kunci Produk sebelum mengubah bahan yang bisa dipakai resep.
+  perform pg_advisory_xact_lock(hashtext('outlet.produk'));
   perform pg_advisory_xact_lock(hashtext('outlet.bahan_simpan'));
 
   if v_nama = '' then
@@ -896,6 +924,7 @@ declare
   v_pakai_resep text;
 begin
   perform outlet.periksa_tulis_bahan(true);
+  perform pg_advisory_xact_lock(hashtext('outlet.produk'));
   perform pg_advisory_xact_lock(hashtext('outlet.bahan_simpan'));
 
   if v_id is null then
@@ -951,6 +980,7 @@ end $$;
 -- ============================================================
 revoke all on function
   outlet.bahan_dipakai_resep(uuid, text, uuid),
-  outlet.validasi_bahan_outlet_resep(text, uuid, boolean, text[])
+  outlet.validasi_bahan_outlet_resep(text, uuid, boolean, text[]),
+  outlet.validasi_us9_master_versi(uuid, uuid)
 from public, anon, authenticated;
 

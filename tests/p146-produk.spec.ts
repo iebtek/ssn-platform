@@ -1,10 +1,11 @@
 import { mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import type { DataProdukMuat } from "../apps/web/app/outlet/_bersama/data-produk";
 import { storagePeran } from "./local-auth.mjs";
 
 const folderQA = "docs/modul/outlet/qa-screenshot/p146-produk";
 
-const dataProdukAwal = {
+const dataProdukAwal: DataProdukMuat = {
   terhubung_bahan: true,
   sekarang_wib: "2026-12-26T09:00",
   outlets: [
@@ -209,6 +210,45 @@ test.describe("P146 Produk · Owner", () => {
     await expect(tabel).toContainText("Kuah Seblak Uji");
     await expect(tabel).toContainText("Rp10.000 – Rp15.000");
     await cekTidakMeluber(page);
+  });
+
+  test("draf baru tetap terbuka sesudah jadwal gagal dan outlet lama dibuang dari kiriman", async ({ page }) => {
+    await siapkanMockProduk(page);
+    const data = structuredClone(dataProdukAwal);
+    const item = data.utama[0]!;
+    item.berlaku.jual_semua = false;
+    item.berlaku.outlet_ids = ["01", "05", "hilang"];
+    item.jadwal = {
+      ...item.jadwal!,
+      gagal: "Pilih minimal satu outlet.",
+      versi: { ...item.jadwal!.versi, nama: "Nama jadwal gagal" },
+    };
+    await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) => route.fulfill({ json: data }));
+    await page.route("**/rest/v1/rpc/outlet_produk_simpan", async (route) => {
+      const { data: kiriman } = route.request().postDataJSON();
+      expect(kiriman.mode).toBe("simpan");
+      expect(kiriman.versi.outlet_ids).toEqual(["01"]);
+      item.draf = kiriman.versi;
+      await route.fulfill({ json: { id: item.id } });
+    });
+    const ubah = () => page.getByRole("button", { name: "Ubah Seblak Ori Uji", exact: true }).click();
+    const nama = page.getByRole("textbox", { name: "Nama produk" });
+
+    await page.goto("/outlet/produk-utama/");
+    await ubah();
+    await expect(nama).toHaveValue("Seblak Ori Uji");
+    await nama.fill("Nama draf koreksi");
+    for (let i = 0; i < 4; i++) {
+      await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+    }
+    await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Tampilkan Nama draf koreksi?" });
+    await dialog.getByText("Simpan tanpa ditampilkan", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByText("Nama draf koreksi disimpan tanpa ditampilkan.")).toBeVisible();
+    await page.reload();
+    await ubah();
+    await expect(nama).toHaveValue("Nama draf koreksi");
   });
 
   test("menu Produk Ekstra dan Produk Paket merender daftar dengan HPP terhitung", async ({ page }) => {

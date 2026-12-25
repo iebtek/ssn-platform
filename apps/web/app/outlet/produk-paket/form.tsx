@@ -8,7 +8,7 @@ import { Isian, Sakelar } from "../../central-kitchen/_bersama/induk";
 import {
   semuaVersiItem,
   terjadwalMenunggu,
-  versiFormulir,
+  versiFormulirOutlet,
   type CaraSimpan,
   type DataProdukMuat,
   type PaketItem,
@@ -73,7 +73,7 @@ export function FormPaket({
   muatUlang: () => Promise<void>;
   galatServer?: string;
 }) {
-  const [asal] = useState<VersiPaket>(() => (item ? structuredClone(versiFormulir(item)) : versiKosong()));
+  const [asal] = useState<VersiPaket>(() => (item ? versiFormulirOutlet(item, data.outlets) : versiKosong()));
   const [d, setD] = useState<VersiPaket>(asal);
   const [kasirAktif, setKasirAktif] = useState(() => !item || item.tampil || terjadwalMenunggu(item.jadwal));
   const [membacaFoto, setMembacaFoto] = useState(false);

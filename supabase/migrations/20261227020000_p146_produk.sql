@@ -499,7 +499,6 @@ create function outlet.validasi_daftar_outlet(p_semua boolean, p_ids text[]) ret
 language plpgsql stable security definer set search_path = '' as $$
 declare
   v_bersih text[];
-  v_salah text;
 begin
   if p_semua then
     return '{}'::text[];
@@ -507,19 +506,12 @@ begin
   select coalesce(array_agg(distinct btrim(x) order by btrim(x)), '{}'::text[])
   into v_bersih
   from unnest(coalesce(p_ids, '{}'::text[])) as x
-  where nullif(btrim(x), '') is not null;
+  where exists (select 1 from outlet.produk_outlet_layak() o where o.id = btrim(x));
 
   if cardinality(v_bersih) = 0 then
     raise exception 'Pilih minimal satu outlet.';
   end if;
 
-  select string_agg(x, ', ' order by x) into v_salah
-  from unnest(v_bersih) as x
-  where not exists (select 1 from outlet.produk_outlet_layak() o where o.id = x);
-
-  if v_salah is not null then
-    raise exception 'Outlet % tidak bisa dipilih (status Tutup atau tidak tersedia).', v_salah;
-  end if;
   return v_bersih;
 end $$;
 
@@ -540,9 +532,31 @@ begin
     return 'diatur Semua Outlet (termasuk outlet baru)';
   end if;
   select string_agg(x.id, ', ' order by x.id) into v_kurang
-  from unnest(p_pemakai_ids) as x(id)
-  where not (x.id = any(coalesce(p_penyedia_ids, '{}'::text[])));
+  from outlet.produk_outlet_layak() x
+  where x.id = any(p_pemakai_ids)
+    and not (x.id = any(coalesce(p_penyedia_ids, '{}'::text[])));
   return v_kurang;
+end $$;
+
+create function outlet.validasi_outlet_pemakai_paket(p_produk_id uuid, p_semua boolean, p_ids text[]) returns void
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_masalah text;
+begin
+  select string_agg(distinct label, ', ' order by label) into v_masalah
+  from (
+    select format('%s (%s)', pv.nama, kurang.outlet) as label
+    from outlet.produk_paket pk
+    join outlet.produk_paket_versi pv on pv.paket_id = pk.id
+      and pv.id in (pk.berlaku_versi_id, pk.draf_versi_id, pk.jadwal_versi_id)
+    join outlet.produk_paket_isi pi on pi.versi_id = pv.id and pi.produk_utama_id = p_produk_id
+    cross join lateral (select outlet.cakupan_kurang(pv.jual_semua, pv.outlet_ids, p_semua, p_ids) as outlet) kurang
+    where pk.dihapus_pada is null and kurang.outlet is not null
+  ) pemakai;
+
+  if v_masalah is not null then
+    raise exception 'Outlet masih dipakai paket: %. Bereskan dulu di Produk Paket.', v_masalah;
+  end if;
 end $$;
 
 create function outlet.validasi_us9_utama_versi(p_produk_id uuid, p_versi_id uuid, p_wajib_resep boolean default false) returns void
@@ -550,7 +564,6 @@ language plpgsql stable security definer set search_path = '' as $$
 declare
   v outlet.produk_utama_versi;
   r_ekstra record;
-  r_paket record;
   v_kurang text;
   v_jml_resep integer;
   v_daftar_masalah text;
@@ -591,25 +604,7 @@ begin
     raise exception '%', v_daftar_masalah || '.';
   end if;
 
-  -- Cek paket yang berisi produk ini: melepas outlet yang masih dipakai paket harus ditolak.
-  v_daftar_masalah := '';
-  for r_paket in
-    select distinct pk.id, pv.nama, pv.jual_semua, pv.outlet_ids
-    from outlet.produk_paket pk
-    join outlet.produk_paket_versi pv on pv.paket_id = pk.id
-      and pv.id in (pk.berlaku_versi_id, pk.draf_versi_id, pk.jadwal_versi_id)
-    join outlet.produk_paket_isi pi on pi.versi_id = pv.id and pi.produk_utama_id = p_produk_id
-    where pk.dihapus_pada is null
-  loop
-    v_kurang := outlet.cakupan_kurang(r_paket.jual_semua, r_paket.outlet_ids, v.jual_semua, v.outlet_ids);
-    if v_kurang is not null then
-      v_daftar_masalah := v_daftar_masalah || case when v_daftar_masalah = '' then '' else '; ' end ||
-        format('%s (%s)', r_paket.nama, v_kurang);
-    end if;
-  end loop;
-  if v_daftar_masalah <> '' then
-    raise exception 'Outlet masih dipakai paket: %. Bereskan dulu di Produk Paket.', v_daftar_masalah;
-  end if;
+  perform outlet.validasi_outlet_pemakai_paket(p_produk_id, v.jual_semua, v.outlet_ids);
 end $$;
 
 create function outlet.validasi_us9_ekstra_versi(p_ekstra_id uuid, p_versi_id uuid) returns void
@@ -692,6 +687,7 @@ declare
   v_nama text;
   v_kode text;
 begin
+  perform pg_advisory_xact_lock(hashtext('outlet.produk'));
   -- Urutan: master_resep -> ekstra -> utama -> paket agar dependensi ikut mutakhir.
   for r in
     select id, jadwal_waktu, jadwal_versi_id, berlaku_versi_id
@@ -701,6 +697,7 @@ begin
     order by jadwal_waktu, id
   loop
     begin
+      perform outlet.validasi_us9_master_versi(r.id, r.jadwal_versi_id);
       select kode, nama into v_kode, v_nama from outlet.master_resep_versi where id = r.jadwal_versi_id;
       update outlet.master_resep
       set status = 'aktif',
@@ -734,6 +731,9 @@ begin
   loop
     begin
       perform outlet.validasi_us9_ekstra_versi(r.id, r.jadwal_versi_id);
+      update outlet.produk_ekstra_versi
+      set outlet_ids = outlet.validasi_daftar_outlet(jual_semua, outlet_ids)
+      where id = r.jadwal_versi_id and not jual_semua;
       select nama into v_nama from outlet.produk_ekstra_versi where id = r.jadwal_versi_id;
       update outlet.produk_ekstra
       set status = 'aktif',
@@ -766,6 +766,9 @@ begin
   loop
     begin
       perform outlet.validasi_us9_utama_versi(r.id, r.jadwal_versi_id, true);
+      update outlet.produk_utama_versi
+      set outlet_ids = outlet.validasi_daftar_outlet(jual_semua, outlet_ids)
+      where id = r.jadwal_versi_id and not jual_semua;
       select sku, nama into v_kode, v_nama from outlet.produk_utama_versi where id = r.jadwal_versi_id;
       update outlet.produk_utama
       set tampil = true,
@@ -799,6 +802,9 @@ begin
   loop
     begin
       perform outlet.validasi_us9_paket_versi(r.jadwal_versi_id);
+      update outlet.produk_paket_versi
+      set outlet_ids = outlet.validasi_daftar_outlet(jual_semua, outlet_ids)
+      where id = r.jadwal_versi_id and not jual_semua;
       select sku, nama into v_kode, v_nama from outlet.produk_paket_versi where id = r.jadwal_versi_id;
       update outlet.produk_paket
       set tampil = true,
@@ -1434,6 +1440,10 @@ begin
 
     perform outlet.simpan_resep_baris('master_resep', v_versi_id, null, v_versi->'resep');
 
+    if v_mode <> 'simpan' or not v_sudah_tayang then
+      perform outlet.validasi_us9_master_versi(v_id, v_versi_id);
+    end if;
+
     if v_mode = 'sekarang' then
       update outlet.master_resep
       set status = 'aktif', kode_berlaku = v_kode, nama_berlaku = v_nama,
@@ -1673,7 +1683,7 @@ begin
     select coalesce(array_agg(distinct x::uuid), '{}'::uuid[]) into v_ekstra_ids
     from jsonb_array_elements_text(coalesce(v_versi->'ekstra_ids', '[]'::jsonb)) as x;
 
-    if v_mode = 'mati' and v_lama_ut.id is not null then
+    if v_mode = 'mati' and v_sudah_tayang then
       select string_agg(distinct pv.nama, ', ' order by pv.nama) into v_penghalang
       from outlet.produk_paket pk
       join outlet.produk_paket_versi pv on pv.paket_id = pk.id
@@ -1729,6 +1739,8 @@ begin
 
     if v_mode in ('sekarang', 'jadwal', 'tetap') then
       perform outlet.validasi_us9_utama_versi(v_id, v_versi_id, true);
+    elsif v_mode = 'mati' or (v_mode = 'simpan' and not v_sudah_tayang) then
+      perform outlet.validasi_outlet_pemakai_paket(v_id, v_jual_semua, v_outlet_ids);
     end if;
 
     if v_mode = 'sekarang' then
@@ -1961,7 +1973,10 @@ begin
   end if;
   select * into v_versi_sumber
   from outlet.produk_ekstra_versi
-  where id = coalesce(v_sumber.jadwal_versi_id, v_sumber.draf_versi_id, v_sumber.berlaku_versi_id);
+  where id = coalesce(
+    case when v_sumber.jadwal_gagal is null then v_sumber.jadwal_versi_id end,
+    v_sumber.draf_versi_id, v_sumber.berlaku_versi_id
+  );
 
   v_nama_baru := v_versi_sumber.nama || ' (salinan)';
   while exists (
@@ -2024,8 +2039,10 @@ begin
     from outlet.master_resep where id = v_id and dihapus_pada is null for update;
     if v_waktu is null then raise exception 'Tidak ada jadwal aktif.'; end if;
     update outlet.master_resep
-    set draf_versi_id = case when v_tayang then v_versi else null end,
-        berlaku_versi_id = case when v_tayang then berlaku_versi_id else v_versi end,
+    set draf_versi_id = case when v_tayang then coalesce(
+          case when jadwal_gagal is not null then draf_versi_id end, v_versi
+        ) end,
+        berlaku_versi_id = case when v_tayang or jadwal_gagal is not null then berlaku_versi_id else v_versi end,
         jadwal_waktu = null, jadwal_versi_id = null, jadwal_gagal = null, diubah_pada = now()
     where id = v_id;
   elsif v_tipe = 'ekstra' then
@@ -2033,8 +2050,10 @@ begin
     from outlet.produk_ekstra where id = v_id and dihapus_pada is null for update;
     if v_waktu is null then raise exception 'Tidak ada jadwal aktif.'; end if;
     update outlet.produk_ekstra
-    set draf_versi_id = case when v_tayang then v_versi else null end,
-        berlaku_versi_id = case when v_tayang then berlaku_versi_id else v_versi end,
+    set draf_versi_id = case when v_tayang then coalesce(
+          case when jadwal_gagal is not null then draf_versi_id end, v_versi
+        ) end,
+        berlaku_versi_id = case when v_tayang or jadwal_gagal is not null then berlaku_versi_id else v_versi end,
         jadwal_waktu = null, jadwal_versi_id = null, jadwal_gagal = null, diubah_pada = now()
     where id = v_id;
   elsif v_tipe = 'utama' then
@@ -2042,8 +2061,10 @@ begin
     from outlet.produk_utama where id = v_id and dihapus_pada is null for update;
     if v_waktu is null then raise exception 'Tidak ada jadwal aktif.'; end if;
     update outlet.produk_utama
-    set draf_versi_id = case when v_tayang then v_versi else null end,
-        berlaku_versi_id = case when v_tayang then berlaku_versi_id else v_versi end,
+    set draf_versi_id = case when v_tayang then coalesce(
+          case when jadwal_gagal is not null then draf_versi_id end, v_versi
+        ) end,
+        berlaku_versi_id = case when v_tayang or jadwal_gagal is not null then berlaku_versi_id else v_versi end,
         jadwal_waktu = null, jadwal_versi_id = null, jadwal_gagal = null, diubah_pada = now()
     where id = v_id;
   elsif v_tipe = 'paket' then
@@ -2051,8 +2072,10 @@ begin
     from outlet.produk_paket where id = v_id and dihapus_pada is null for update;
     if v_waktu is null then raise exception 'Tidak ada jadwal aktif.'; end if;
     update outlet.produk_paket
-    set draf_versi_id = case when v_tayang then v_versi else null end,
-        berlaku_versi_id = case when v_tayang then berlaku_versi_id else v_versi end,
+    set draf_versi_id = case when v_tayang then coalesce(
+          case when jadwal_gagal is not null then draf_versi_id end, v_versi
+        ) end,
+        berlaku_versi_id = case when v_tayang or jadwal_gagal is not null then berlaku_versi_id else v_versi end,
         jadwal_waktu = null, jadwal_versi_id = null, jadwal_gagal = null, diubah_pada = now()
     where id = v_id;
   else
@@ -2209,6 +2232,7 @@ revoke all on function
   outlet.kode_berikutnya(text, text),
   outlet.validasi_daftar_outlet(boolean, text[]),
   outlet.cakupan_kurang(boolean, text[], boolean, text[]),
+  outlet.validasi_outlet_pemakai_paket(uuid, boolean, text[]),
   outlet.validasi_us9_utama_versi(uuid, uuid, boolean),
   outlet.validasi_us9_ekstra_versi(uuid, uuid),
   outlet.validasi_us9_paket_versi(uuid),

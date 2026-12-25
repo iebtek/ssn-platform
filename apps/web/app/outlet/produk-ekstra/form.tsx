@@ -11,7 +11,7 @@ import { Isian } from "../../central-kitchen/_bersama/induk";
 import {
   semuaVersiItem,
   terjadwalMenunggu,
-  versiFormulir,
+  versiFormulirOutlet,
   type CaraSimpan,
   type DataProdukMuat,
   type EkstraItem,
@@ -74,7 +74,7 @@ export function FormEkstra({
   ubahWaktuJadwal?: (waktu: string) => Promise<void>;
   galatServer?: string;
 }) {
-  const [asal] = useState<VersiEkstra>(() => (item ? structuredClone(versiFormulir(item)) : versiKosong()));
+  const [asal] = useState<VersiEkstra>(() => (item ? versiFormulirOutlet(item, data.outlets) : versiKosong()));
   const [d, setD] = useState<VersiEkstra>(asal);
   const [kasirAktif, setKasirAktif] = useState(() => !item || item.status === "aktif" || terjadwalMenunggu(item.jadwal));
   const [konfirmasiMati, setKonfirmasiMati] = useState(false);

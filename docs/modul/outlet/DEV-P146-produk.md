@@ -53,5 +53,11 @@ Selesai pada commit sambungan pasca-merge `origin/main` (`fd63fb49`):
 ### Sisa untuk PM
 
 1. **Teks deskripsi dialog kategori** (`apps/web/app/central-kitchen/_bersama/atur-kategori.tsx`): untuk `jenis="produk"`, kalimat bawaan masih berbunyi `Kategori untuk Acuan Produksi.`. Di luar wilayah cabang ini; pertimbangkan penambahan prop deskripsi di tugas terpisah.
-2. **Validasi `keseragaman-daftar.spec.ts`**: di lokal jalur 4 gagal 503 saat unggah foto nota uji karena `storage-api` tidak dinyalakan di `scripts/lokal/jalur.mjs` selain `ci`/`ci2`/`NOTA_AI_MODE=contoh`; dijalankan di CI.
+
+## Koreksi 1
+
+- Master Resep mengecek bahan usulan terhadap cakupan outlet versi Produk Utama dan pilihan Ekstra yang tampil atau menunggu jadwal. Pesan penolakan menyebut pemakai, bahan, dan outlet. Pengecekan yang sama diulang saat jadwal tiba.
+- Evaluasi jadwal mengambil kunci transaksi Produk sebelum membaca antrean. Simpan dan hapus bahan mengambil kunci yang sama lalu kunci 1b untuk menjaga urutan perubahan bahan dan resep.
+- Form membuka draf terbaru jika jadwal gagal. Membatalkan jadwal gagal mempertahankan draf baru. Penyimpanan dan penerbitan jadwal menyaring outlet Tutup atau terhapus, dengan minimal satu outlet layak untuk cakupan Sebagian.
+- Jika simpan atau mati mengganti versi berlaku Produk Utama, server memeriksa bahwa cakupan outlet paket pemakai tetap terpenuhi. Penyimpanan draf untuk produk yang tampil mempertahankan versi berlaku.
 

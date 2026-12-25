@@ -1,7 +1,7 @@
 "use client";
 
 import { db, pesanGalatCK } from "@ssn/db";
-import type { HargaSaluran, ResepData } from "./produk-logika";
+import { kodeDijualOutlet, type HargaSaluran, type ResepData } from "./produk-logika";
 
 export type OutletLayak = { id: string; nama: string; status: "Buka" | "Belum lengkap" };
 
@@ -202,7 +202,16 @@ export function terjadwalMenunggu(jadwal: JadwalItem<unknown> | null | undefined
 }
 
 export function versiFormulir<V>(item: { berlaku: V; draf: V | null; jadwal: JadwalItem<V> | null }): V {
-  return item.jadwal?.versi ?? item.draf ?? item.berlaku;
+  return (item.jadwal?.gagal ? undefined : item.jadwal?.versi) ?? item.draf ?? item.berlaku;
+}
+
+export function versiFormulirOutlet<V extends { jual_semua: boolean; outlet_ids: string[] }>(
+  item: { berlaku: V; draf: V | null; jadwal: JadwalItem<V> | null },
+  outlets: OutletLayak[],
+): V {
+  const versi = structuredClone(versiFormulir(item));
+  versi.outlet_ids = versi.jual_semua ? [] : kodeDijualOutlet(false, versi.outlet_ids, outlets);
+  return versi;
 }
 
 export function jualDiOutlet(jualSemua: boolean, outletIds: string[], aktif: string): boolean {

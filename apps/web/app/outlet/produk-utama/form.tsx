@@ -10,7 +10,7 @@ import { latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import {
   semuaVersiItem,
   terjadwalMenunggu,
-  versiFormulir,
+  versiFormulirOutlet,
   type CaraSimpan,
   type DataProdukMuat,
   type UtamaItem,
@@ -79,7 +79,7 @@ export function FormUtama({
   muatUlang: () => Promise<void>;
   galatServer?: string;
 }) {
-  const [asal] = useState<VersiUtama>(() => (item ? structuredClone(versiFormulir(item)) : versiBaruKosong()));
+  const [asal] = useState<VersiUtama>(() => (item ? versiFormulirOutlet(item, data.outlets) : versiBaruKosong()));
   const [d, setD] = useState<VersiUtama>(asal);
   const [kasirAktif, setKasirAktif] = useState(() => !item || item.tampil || terjadwalMenunggu(item.jadwal));
   const [membacaFoto, setMembacaFoto] = useState(false);
