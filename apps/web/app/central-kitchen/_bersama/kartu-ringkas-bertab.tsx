@@ -138,8 +138,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
         <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
           {kolom.map((label) => <TableHead key={label} scope="col" angka={kolomAngka?.includes(label)}
             className="h-9 text-muted-foreground">{label}</TableHead>)}
-          {adaAksi && <TableHead scope="col" className={namaSebaris ? "h-9 text-right text-muted-foreground" : "h-9 text-muted-foreground"}>
-            {namaSebaris ? "Aksi" : <span className="sr-only">Aksi</span>}</TableHead>}
+          {adaAksi && <TableHead scope="col" className="h-9 text-right text-muted-foreground">Aksi</TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="h-10 bg-card">
           <TableCell className="font-semibold">
@@ -163,9 +162,7 @@ export function TabelKartuRingkas({ judul, labelRincian = judul, kolom, kolomAng
             className={"h-9 text-muted-foreground " + (i === 0 ? "sticky left-0 z-[2] bg-muted" : "")}>
             {kolom[i]}
           </TableHead>)}
-          {adaAksi && <TableHead scope="col" className="sticky right-0 z-[1] h-9 bg-muted">
-            {namaSebaris ? "Aksi" : <span className="sr-only">Aksi</span>}
-          </TableHead>}
+          {adaAksi && <TableHead scope="col" className="sticky right-0 z-[1] h-9 bg-muted text-right text-muted-foreground">Aksi</TableHead>}
         </TableRow></TableHeader>
         <TableBody>{rows.map((row) => <TableRow key={row.id} className="group h-10 bg-card">
           <TableCell className="sticky left-0 z-[2] bg-card font-semibold group-hover:bg-muted">
