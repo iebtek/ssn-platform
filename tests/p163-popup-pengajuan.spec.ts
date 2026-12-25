@@ -213,6 +213,7 @@ test("P163 · Buang isian? lewat 4 cara tutup dan aman terhadap PilihTanggal", a
   const pilih24 = page.getByRole("button", { name: "24 Desember 2026", exact: true });
   await expect(pilih24).toBeVisible();
   await pilih24.click();
+  await expect(page.getByRole("dialog", { name: "Pilih tanggal" })).toBeHidden();
   await expect(popup).toBeVisible();
   await expect(page.getByRole("alertdialog", { name: "Buang isian?" })).toHaveCount(0);
 

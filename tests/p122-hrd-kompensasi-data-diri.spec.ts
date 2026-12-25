@@ -101,11 +101,15 @@ async function cekBilah(page: Page, info: TestInfo, nama: string) {
   const lebar = page.viewportSize()!.width;
   for (const mentok of [false, true]) {
     const ukuran = await page.locator("[data-bilah-aksi]").evaluate((bilah, mentok) => {
-      let gulir = bilah.parentElement;
-      while (gulir && !/auto|scroll/.test(getComputedStyle(gulir).overflowY)) gulir = gulir.parentElement;
+      const popup = bilah.closest('[data-slot="dialog-content"]');
+      let gulir: Element | null = popup ? popup.querySelector(".overflow-y-auto") : bilah.parentElement;
+      if (!popup) {
+        while (gulir && !/auto|scroll/.test(getComputedStyle(gulir).overflowY)) gulir = gulir.parentElement;
+      }
       if (!gulir) throw new Error("Wadah gulir formulir hilang.");
       gulir.scrollTop = mentok ? gulir.scrollHeight : 0;
-      return { bawah: bilah.getBoundingClientRect().bottom, batas: gulir.getBoundingClientRect().bottom,
+      const batas = (popup ?? gulir).getBoundingClientRect().bottom;
+      return { bawah: bilah.getBoundingClientRect().bottom, batas,
         tinggi: innerHeight, posisi: gulir.scrollTop, kiri: bilah.getBoundingClientRect().left,
         kanan: bilah.getBoundingClientRect().right, lebar: innerWidth };
     }, mentok);

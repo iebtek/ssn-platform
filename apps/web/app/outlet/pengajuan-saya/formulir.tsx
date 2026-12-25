@@ -230,7 +230,7 @@ function Form({
 
   if (popup) {
     return <>
-      <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-5">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
         <form id={formId} noValidate onSubmit={(e) => { e.preventDefault(); if (!sibuk) void simpan(); }}>
           <div className={cn("grid items-start gap-4", izin && "md:grid-cols-[minmax(0,1fr)_15.5rem]")}>
             {isiKolom}
@@ -238,9 +238,9 @@ function Form({
           </div>
         </form>
       </div>
-      <DialogFooter data-bilah-aksi className="flex flex-col gap-2 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <DialogFooter data-bilah-aksi className="flex shrink-0 flex-col gap-2 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-5">
         {ringkasan && <span className="text-xs text-muted-foreground sm:text-sm">{ringkasan}</span>}
-        <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
+        <div className={cn("grid grid-cols-2 gap-2 sm:flex", jenis === "kompensasi" ? "sm:w-full sm:justify-between" : "sm:ml-auto")}>
           <TombolAksi type="button" aksi="batal" disabled={sibuk} onClick={kembali}>Batal</TombolAksi>
           <TombolAksi aksi="kirim" type="submit" form={formId} utama disabled={sibuk || (banding && !bisaKirimBanding)}>{kirim[jenis]}</TombolAksi>
         </div>
@@ -320,9 +320,9 @@ export function PopupPengajuan({
       <DialogContent
         data-popup-pengajuan=""
         className={cn(
-          "grid grid-rows-[auto_minmax(0,1fr)_auto] gap-0 overflow-hidden bg-card p-0",
+          "flex flex-col gap-0 overflow-hidden bg-card p-0 transition-none",
           "max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:h-[calc(100dvh-1.125rem)] max-sm:max-h-[calc(100dvh-1.125rem)] max-sm:w-full max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none",
-          "sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100dvh-2.25rem)] sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl",
+          "sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100%-2.25rem)] sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl",
           jenis === "izin" ? "sm:max-w-[840px]" : "sm:max-w-[560px]",
         )}
         onOpenAutoFocus={(event) => {
@@ -350,7 +350,7 @@ export function PopupPengajuan({
           if (konfirmasiBuang || adaPopupAnakTerbuka(event.target)) event.preventDefault();
         }}
       >
-        <div className="border-b py-3 pr-12 pl-4 sm:py-4 sm:pl-5">
+        <div className="shrink-0 border-b py-3 pr-12 pl-4 sm:py-4 sm:pl-5">
           <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-border sm:hidden" />
           <DialogHeader className="text-left">
             <DialogTitle>{judul[jenis]}</DialogTitle>
