@@ -35,7 +35,8 @@ async function fixture() {
 
 async function buatNota(page: Page, barang: string, pembeli: string) {
   await page.goto(penjualan);
-  await tombol(page, "Buat dokumen").click();
+  // Daftar kosong memunculkan tombol kedua, jadi pakai tombol di kepala halaman.
+  await page.getByRole("main").locator("header").getByRole("button", { name: "Buat dokumen", exact: true }).click();
   await page.getByRole("combobox", { name: /Pembeli/ }).click();
   await page.getByRole("option", { name: pembeli, exact: true }).click();
   await tombol(page, "Atur Barang").click();

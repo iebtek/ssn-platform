@@ -308,14 +308,14 @@ isOneToOne: false
                   ]
                 },"ck_riwayat_status": {
                   Row: {
-                    "catatan": string | null,"dokumen_id": string,"id": number,"jenis_dokumen": string,"oleh": string,"status": string,"waktu": string
+                    "catatan": string | null,"dokumen_id": string,"id": number,"jenis_dokumen": string,"oleh": string,"peran": Database["public"]['Enums']["peran"] | null,"status": string,"waktu": string
                   }
                   ComputedFields: never
                   Insert: {
-                           "catatan"?: string | null,"dokumen_id"?: string | null,"id"?: number | null,"jenis_dokumen"?: string | null,"oleh"?: string | null,"status"?: string | null,"waktu"?: string | null
+                           "catatan"?: string | null,"dokumen_id"?: string | null,"id"?: number | null,"jenis_dokumen"?: string | null,"oleh"?: string | null,"peran"?: Database["public"]['Enums']["peran"] | null,"status"?: string | null,"waktu"?: string | null
                          }
                         Update: {
-                           "catatan"?: string | null,"dokumen_id"?: string | null,"id"?: number | null,"jenis_dokumen"?: string | null,"oleh"?: string | null,"status"?: string | null,"waktu"?: string | null
+                           "catatan"?: string | null,"dokumen_id"?: string | null,"id"?: number | null,"jenis_dokumen"?: string | null,"oleh"?: string | null,"peran"?: Database["public"]['Enums']["peran"] | null,"status"?: string | null,"waktu"?: string | null
                          }
                         Relationships: [
 

@@ -9,7 +9,8 @@ test("Alamat lama Inventori Stok meneruskan parameter dan fragmen", async ({ pag
   if (process.env.P9R_GAMBAR && test.info().project.name.startsWith("chromium")) {
     // Gunakan pencarian kosong supaya tangkapan tidak memuat data lokal yang pernah dipakai tes lain.
     await page.getByRole("textbox", { name: "Cari barang", exact: true }).fill("p9r-tanpa-hasil");
-    await expect(page.getByText("Data kosong.", { exact: true })).toBeVisible();
+    await expect(page.getByText("Tidak ada hasil yang cocok", { exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Hapus pencarian dan filter", exact: true })).toBeVisible();
     await page.screenshot({ path: `docs/modul/produksi-ck/qa-screenshot/p9r/inventori-stok-${page.viewportSize()!.width}.png`, animations: "disabled" });
   }
 });

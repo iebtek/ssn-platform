@@ -8,6 +8,8 @@ Migrasi P132 dinaikkan ke `20261224013400` agar berada di atas migrasi P133. Kep
 
 Dokumen yang memiliki riwayat Ditolak diberi penanda baca `pernah_ditolak`. Penanda itu menyembunyikan Hapus di daftar, detail, dan formulir. Server juga melindungi dokumen Draf hasil Perbaiki dari Hapus. Kartu dan tabel HP menempatkan Status setelah Nomor. Popup Ajukan menampilkan Info Telat Input yang sama dengan popup Setujui.
 
+Keputusan Owner 186 A: draf yang pernah ditolak tetap tidak bisa dihapus.
+
 Kegagalan CI WebKit P46, P88, dan P90 tidak berasal dari diff P132. P46 terkait kamera WebKit dan lulus saat diulang. P88 adalah timeout RPC Rekap Absen dan sudah tertangani di P133 pada main. P90 adalah benturan kunci `public.undangan` pada fixture data contoh. Ketiganya lulus saat diulang terpisah di jalur lokal.
 
 ## Koreksi 2

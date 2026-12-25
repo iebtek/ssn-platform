@@ -1,3 +1,4 @@
+import { labelPeran, type Peran } from "@ssn/domain/peran";
 import { Ban, Circle, CircleCheck, CircleDashed, CircleMinus, ClipboardCheck, Clock, Flame, Package, Pencil, RotateCw, Send, TriangleAlert } from "lucide-react";
 
 const netral = "bg-muted text-muted-foreground";
@@ -103,7 +104,7 @@ export function Status({ nilai, rincian, ringkasHP, varian }: { nilai: string; r
 }
 
 export function RiwayatStatus({ baris }: {
-  baris: { id: string | number; waktu: string; status: string; catatan?: string | null }[];
+  baris: { id: string | number; waktu: string; status: string; catatan?: string | null; peran?: Peran | null }[];
 }) {
   return (
     <>
@@ -113,6 +114,7 @@ export function RiwayatStatus({ baris }: {
           <li key={s.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
             <time dateTime={s.waktu} className="text-sm text-muted-foreground">{waktuWIB.format(new Date(s.waktu))}</time>
             <Status nilai={s.status} />
+            {s.peran && labelPeran[s.peran] && <span className="text-sm text-muted-foreground">· {labelPeran[s.peran]}</span>}
             {s.catatan && <span className="text-sm">{s.catatan}</span>}
           </li>
         ))}

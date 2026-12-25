@@ -133,6 +133,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
             <Tabel
               pagerAktif={false}
               kolomAngka={["Perubahan", "Stok Setelah"]}
+              kosong={{ catatan: "Pergerakan stok barang ini akan muncul di sini." }}
               kolom={[
                 "Tanggal",
                 "Gerakan",
@@ -177,6 +178,7 @@ function Detail({ b, kembali }: { b: Barang; kembali: () => void }) {
               <Tabel
                 kolomAngka={["Harga faktur", "Modal sesudah"]}
                 pagerAktif={false}
+                kosong={{ catatan: "Harga dari faktur pembelian akan muncul di sini." }}
                 kolom={[
                   "Tanggal",
                   "Harga faktur",
@@ -464,6 +466,17 @@ export default function Page() {
           kolomAngka={kolomAngka}
           kolom={cols}
           baris={rows.flatMap(({ baris }) => baris)}
+          kosong={{
+            catatan: "Tambahkan bahan atau produk untuk mulai memantau stok.",
+            reset: cari || jenis.length + kategori.length + status.length > 0
+              ? () => {
+                  setCari("");
+                  setJenis([]);
+                  setKategori([]);
+                  setStatus([]);
+                }
+              : false,
+          }}
         />
       )}
     </section>
