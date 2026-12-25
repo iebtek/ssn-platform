@@ -8,11 +8,17 @@ for (const tertaut of [false, true]) {
   for (const peran of ["owner", "manager", "hrd", "crew", "finance", "logistik", "inventory"]) {
     test(`${peran}, tertaut = ${tertaut}`, () => {
       const crew = areaPeran(peran, tertaut).find(({ slug }) => slug === "outlet");
-      const diharapkan = peran === "owner" || peran === "crew" ? lengkap
-        : ["manager", "hrd"].includes(peran) ? tertaut ? lengkap.filter((g) => g !== "Lapor kerusakan") : dasar
+      const diharapkan = peran === "owner" ? ["Data Utama", ...lengkap]
+        : peran === "crew" ? lengkap
+        : peran === "manager" ? ["Data Utama", ...(tertaut ? lengkap.filter((g) => g !== "Lapor kerusakan") : dasar)]
+        : peran === "hrd" ? tertaut ? lengkap.filter((g) => g !== "Lapor kerusakan") : dasar
           : tertaut ? dasar : ["Data diri"];
       assert.deepEqual(crew.groups.map(({ name }) => name), diharapkan);
       assert.ok(!menuItems(crew).some(({ name }) => name === "Kompensasi"));
+      assert.equal(
+        menuItems(crew).some(({ name }) => name === "Daftar Outlet"),
+        peran === "owner" || peran === "manager",
+      );
     });
   }
 }

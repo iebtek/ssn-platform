@@ -24,6 +24,7 @@ export const outlet: Workspace = {
   home: "Beranda Crew",
   bolehFreelance: true,
   groups: [
+    { name: "Data Utama", children: ["Daftar Outlet"] },
     { name: "Absensi", children: ["Riwayat absen", "Jadwal"] },
     { name: "Panduan" },
     { name: "Pengajuan", children: ["Pengajuan saya", "Perizinan", "Banding", "Kompensasi"] },
@@ -154,6 +155,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
     ...outlet,
     bolehFreelance: crew || (peran === "owner" && teamOutlet),
     groups: pengelola || teamOutlet || crew ? outlet.groups.filter((g) => {
+      if (g.name === "Data Utama") return peran === "owner" || peran === "manager";
       if (crew || peran === "owner") return true;
       if (g.name === "Lapor kerusakan") return false;
       if (g.name === "Pengajuan") return (pengelola && teamOutlet) || bolehKompensasi;

@@ -12,6 +12,7 @@ const ikon: Record<string, LucideIcon> = {
   "Beranda Central Kitchen": House,
   "Beranda Crew": House,
   "Dashboard Head Office": House,
+  "Daftar Outlet": Store,
   "Bahan Baku": Beef,
   Supplier: Truck,
   Pembeli: Users,

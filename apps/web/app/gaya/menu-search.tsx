@@ -12,7 +12,7 @@ import {
 } from "@ssn/ui/components/command";
 import { alamatLama, menuItems, menuPath, type Workspace } from "./workspaces";
 
-export function MenuSearch({ space }: { space: Workspace }) {
+export function MenuSearch({ space, tanpaJarakKiri }: { space: Workspace; tanpaJarakKiri?: boolean }) {
   const [open, setOpen] = useState(false);
   const router = useRouter();
   useEffect(() => {
@@ -31,7 +31,7 @@ export function MenuSearch({ space }: { space: Workspace }) {
         type="button"
         aria-keyshortcuts="Control+K Meta+K"
         onClick={(event) => { event.currentTarget.focus(); setOpen(true); }}
-        className="ms-auto flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm text-muted-foreground sm:w-44 sm:border sm:bg-card md:w-56 lg:w-72"
+        className={(tanpaJarakKiri ? "" : "ms-auto ") + "flex h-8 shrink-0 items-center gap-2 rounded-lg px-2.5 text-sm text-muted-foreground sm:w-44 sm:border sm:bg-card md:w-56 lg:w-72"}
       >
         <Search className="size-4" />
         <span className="sr-only sm:not-sr-only">Cari menu…</span>
