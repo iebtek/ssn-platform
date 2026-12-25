@@ -208,7 +208,7 @@ test("P48 HRD meninjau foto dan kelayakan, Crew menerima alasan", async ({ brows
     expect(tujuan.pathname).toBe(riwayat);
     expect(tujuan.searchParams.get("bulan")).toBe(bulan);
     await tautan.click();
-    await expect(halamanCrew.getByRole("table",{ name:"Riwayat absen" }).getByRole("link",{ name:/Banding/ })).toBeVisible();
+    await expect(halamanCrew.getByRole("table",{ name:"Riwayat absen" }).getByRole("button",{ name:/Banding/ })).toBeVisible();
     const manajer = await manager.newPage();
     await manajer.goto(foto);
     await expect(manajer.getByRole("table",{ name:"Periksa foto" })).toBeVisible();

@@ -21,7 +21,7 @@ function namaChunk(nama: string | undefined) {
 
 export function mulaiSentry(dsn: string, release?: string) {
   const host = location.hostname;
-  const environment = host === "stag.sngroup.workers.dev" ? "staging"
+  const environment = host === "stag.snara.id" || host === "stag.sngroup.workers.dev" ? "staging"
     : host === "app.sngroup.workers.dev" ? "production"
     : host.endsWith("-stag.sngroup.workers.dev") ? "pratinjau"
     : "local";

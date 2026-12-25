@@ -18,6 +18,13 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     terlihat.push("Daftar Outlet");
     rute.push("Daftar Outlet");
   }
+  if (["owner", "manager", "purchasing", "finance"].includes(peran)) {
+    terlihat.push("Bahan Baku", "Inventori Stok");
+    rute.push("Bahan Baku", "Inventori Stok");
+  } else if (crew) {
+    terlihat.push("Inventori Stok");
+    rute.push("Inventori Stok");
+  }
   if (punya) {
     terlihat.push("Panduan");
     rute.push("Panduan", "SPK", "Onboarding", "Onboarding Tim");
@@ -78,13 +85,18 @@ for (const peran of peranDaftar) {
 test("susunan kelompok dan contoh wajib P161", () => {
   const crew = areaPeran("crew", true, true).find(({ slug }) => slug === "outlet");
   assert.deepEqual(crew.groups, [
+    { name: "Stok", children: ["Inventori Stok"] },
     { name: "Aktivitas", children: ["Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan"] },
     { name: "Akun", children: ["Payslip saya", "Data diri"] },
   ]);
   const manager = areaPeran("manager", true).find(({ slug }) => slug === "outlet");
   assert.ok(!menuItems(manager, true).some(({ name }) => name === "Lapor kerusakan"));
   const finance = areaPeran("finance", false).find(({ slug }) => slug === "outlet");
-  assert.deepEqual(finance.groups, [{ name: "Akun", children: ["Payslip saya", "Data diri"] }]);
+  assert.deepEqual(finance.groups, [
+    { name: "Data Utama", children: ["Bahan Baku"] },
+    { name: "Stok", children: ["Inventori Stok"] },
+    { name: "Akun", children: ["Payslip saya", "Data diri"] },
+  ]);
 });
 
 test("Kompensasi tetap mengikuti penanda yang sudah ada", () => {

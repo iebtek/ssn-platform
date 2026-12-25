@@ -14,7 +14,8 @@ import { KartuRingkasKehadiran } from "../../central-kitchen/_bersama/kartu-ring
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PilihBulan } from "../../central-kitchen/_bersama/pilih-bulan";
 import { IsiTabelKosong, judulHalaman, Status, TabelCK } from "../../central-kitchen/_bersama/tabel";
-import { opsiBandingHari } from "../../../../../packages/domain/src/hrd/pengajuan";
+import { PopupPengajuan, type RujukanBanding } from "../pengajuan-saya/formulir";
+import { opsiBandingHari, type RincianBanding } from "../../../../../packages/domain/src/hrd/pengajuan";
 import { ringkasBulanAbsen } from "../../../../../packages/domain/src/hrd/rekap-absen";
 import { angkaHari, riwayatAbsen, type BarisAbsen } from "./data";
 
@@ -50,7 +51,11 @@ function statusHari(baris: BarisAbsen, angka: AngkaHari): ComponentProps<typeof 
   return { nilai: "Hadir", varian: "Selesai" };
 }
 
-function AksiBanding({ baris, hariIni }: { baris: BarisAbsen; hariIni: string }) {
+function AksiBanding({ baris, hariIni, onBanding }: {
+  baris: BarisAbsen;
+  hariIni: string;
+  onBanding: (tanggal: string, rincian: RincianBanding, pemicu?: HTMLButtonElement) => void;
+}) {
   const rincian = opsiBandingHari(baris, hariIni)[0];
   if (!rincian) return null;
   if (baris.fase_banding === "lewat" || baris.fase_banding === "periode_tutup") {
@@ -60,9 +65,8 @@ function AksiBanding({ baris, hariIni }: { baris: BarisAbsen; hariIni: string })
       <LockKeyhole className="size-4" aria-hidden /><span className="hidden md:inline">{label}</span>
     </span>;
   }
-  const query = new URLSearchParams({ tanggal: baris.tanggal, dari: "riwayat", rincian });
   return <AksiBaris nama={labelTanggal(baris.tanggal)} jumlahMaks={1}
-    tindakan={[{ nama: "Banding", ikon: FilePenLine, href: "/outlet/banding/?" + query }]} />;
+    tindakan={[{ nama: "Banding", ikon: FilePenLine, jalankan: (pemicu) => onBanding(baris.tanggal, rincian, pemicu) }]} />;
 }
 
 function Riwayat() {
@@ -72,6 +76,9 @@ function Riwayat() {
   const [page, setPage] = useState(1);
   const [pilihanBulan, setPilihanBulan] = useState<string[]>([]);
   const [nomor] = useState(() => query.get("terkirim"));
+  const [nomorTerkirim, setNomorTerkirim] = useState("");
+  const [bandingPopup, setBandingPopup] = useState<{ rujukan: RujukanBanding; pemicu?: HTMLElement | null }>();
+  const [rujukanTerakhir, setRujukanTerakhir] = useState<RujukanBanding>();
   useEffect(() => {
     if (nomor === null) return;
     const alamat = new URL(window.location.href);
@@ -92,9 +99,10 @@ function Riwayat() {
     ? { ...baris, penolakan: null, perlu_dicek: false }
     : baris);
   const total = ringkasBulanAbsen(hariRekap, kalender?.bulan ?? "", kalender?.hari_ini ?? "");
+  const pesanNomor = nomorTerkirim || (nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) ? nomor : "");
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
     <h1 className={judulHalaman}>{judul}</h1>
-    {nomor && /^BD-\d{8}-\d{3,}$/.test(nomor) && <PesanInduk>Banding terkirim · {nomor}</PesanInduk>}
+    {pesanNomor && <PesanInduk>Pengajuan terkirim · {pesanNomor}</PesanInduk>}
     {data.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
       judul="Riwayat absen tidak tersedia"
       catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Riwayat absen di halaman ini hanya untuk tim Outlet dan Central Kitchen." /></Card> : <>
@@ -118,10 +126,27 @@ function Riwayat() {
           sel: [labelTanggal(baris.tanggal),
             jamTampil(baris.masuk), jamTampil(baris.pulang), aktual == null ? "—" : durasi(aktual),
             <Status key="status" {...statusHari(baris, angka)} />],
-          aksi: kalender && <AksiBanding baris={baris} hariIni={kalender.hari_ini} />,
+          aksi: kalender && <AksiBanding baris={baris} hariIni={kalender.hari_ini}
+            onBanding={(tanggal, rincian, pemicu) => {
+              const rujukan = { tanggal, rincian };
+              setRujukanTerakhir(rujukan);
+              setBandingPopup({ rujukan, pemicu });
+            }} />,
         };
       })} />
     </>}
+    <PopupPengajuan
+      jenis="banding"
+      rujukan={bandingPopup?.rujukan ?? rujukanTerakhir}
+      buka={!!bandingPopup}
+      pemicu={bandingPopup?.pemicu}
+      tutup={() => setBandingPopup(undefined)}
+      terkirim={(hasil) => {
+        setBandingPopup(undefined);
+        setNomorTerkirim(hasil);
+        data.segarkan();
+      }}
+    />
   </section>;
 }
 
