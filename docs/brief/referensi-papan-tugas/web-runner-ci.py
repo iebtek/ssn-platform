@@ -23,7 +23,8 @@ import time
 import status_model as model_orchestrator
 import pantau_agent
 from pantau_agent import (EFFORT_LAMA, MODEL_AGEN, PILIHAN_EFFORT, agen_terdaftar,
-                          hasil_bertanya, nama_model, nama_slot_panel, penjawab_agen)
+                          hasil_bertanya, nama_model, nama_slot_panel, penjawab_agen,
+                          model_diminta, nama_penjawab)
 
 ALAMAT = "127.0.0.1"
 PORT = 6868
@@ -367,6 +368,12 @@ def model_agent(a, pemakaian=None):
     return label
 
 
+def riwayat_model(a, pemakaian):
+    riwayat = pemakaian.get(a.get("sesi"), {}).get("riwayat", {})
+    return [{"name": nama_penjawab(model, model_diminta(a)), "requests": jumlah, "outputTokens": token}
+            for model, (jumlah, token) in riwayat.items()]
+
+
 def bukti_kartu(repo, utama, browser):
     def git(*args):
         try:
@@ -500,6 +507,8 @@ def lokal(repo, alat, progres, kini, runs, utama=(), *, browser=None, pemakaian=
                  "ci": {k: ci[k] for k in ("status", "run", "duration")} if ci else None}
         if a:
             agent["model"] = model_agent(a, pemakaian if kode else None)
+        if kode and pemakaian:
+            agent["modelHistory"] = riwayat_model(a, pemakaian)
         if a.get("prioritas") == "Alat PM":
             agent["priority"] = "Alat PM"
         if kode:

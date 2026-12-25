@@ -227,6 +227,14 @@ function agentCard(agent) {
     }
     if (tags.childElementCount) top.append(tags);
   }
+  if (agent.modelHistory?.length) {
+    const history = element('p', 'agent-history', 'Penjawab:');
+    for (const item of agent.modelHistory) {
+      history.append(element('span', '',
+        [item.name, fmt(item.requests) + ' permintaan', fmt(item.outputTokens) + ' token keluaran'].join(' · ')));
+    }
+    top.append(history);
+  }
   const progress = element('div', 'agent-progress');
   if (agent.progress) {
     const p = agent.progress;
