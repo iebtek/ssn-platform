@@ -155,6 +155,7 @@ async function cekTombolPenyesuaianUtuh(page: Page) {
       scrollHeight: el.scrollHeight,
       clientHeight: el.clientHeight,
       lebarLayar: window.innerWidth,
+      tinggi: Math.round(r.height),
     };
   });
   expect(ukur.left).toBeGreaterThanOrEqual(0);
@@ -162,6 +163,7 @@ async function cekTombolPenyesuaianUtuh(page: Page) {
   expect(ukur.minTop).toBeGreaterThanOrEqual(ukur.top - 1);
   expect(ukur.maxBottom).toBeLessThanOrEqual(ukur.bottom + 1);
   expect(ukur.scrollHeight).toBeLessThanOrEqual(ukur.clientHeight + 1);
+  if (ukur.lebarLayar >= 1280) expect(ukur.tinggi).toBe(36);
 }
 
 test.describe("P159 · keadaan kosong Rekap gaji & Seblak Berkah", () => {
@@ -228,6 +230,12 @@ test.describe("P159 · keadaan kosong Rekap gaji & Seblak Berkah", () => {
     await page.getByRole("tab", { name: "Status outlet", exact: true }).click();
     await expect(page.getByText("Belum ada status Outlet", { exact: true })).toBeVisible();
     await simpanBukti(page, info, "berkah-riwayat-outlet-kosong");
+    await page.getByRole("button", { name: "Filter Outlet", exact: true }).click();
+    await page.getByRole("option", { name: "01-Outlet Uji", exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.getByText("Belum ada status Outlet", { exact: true })).toBeVisible();
+    await expect(page.getByText("Tidak ada hasil yang cocok", { exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Hapus pencarian dan filter", exact: true })).toHaveCount(0);
 
     // Muat ulang lalu cek tanpa hasil di riwayat penerima.
     mode = "isi";

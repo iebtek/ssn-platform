@@ -17,7 +17,7 @@ export function TombolAksi({ aksi, utama, className, children, ...props }:
   Omit<ComponentProps<typeof Button>, "variant"> & { aksi: JenisTombolAksi | "putuskan"; utama?: boolean }) {
   const Ikon = aksi === "putuskan" ? undefined : ikonAksi[aksi];
   return <Button {...props} variant={utama ? "default" : "outline"} data-aksi={aksi} data-utama={utama || undefined}
-    className={cn(tombolUtamaHP, "h-auto py-2 whitespace-normal", (aksi === "void" || aksi === "hapus" || aksi === "putuskan") && tombolBahaya, className)}>
+    className={cn(tombolUtamaHP, "whitespace-normal", (aksi === "void" || aksi === "hapus" || aksi === "putuskan") && tombolBahaya, className)}>
     {Ikon && <Ikon aria-hidden="true" />}{children}
   </Button>;
 }

@@ -97,7 +97,7 @@ export function RiwayatBerkah({ data, bulan, pilihBulan, menyegarkan }: {
         } : {
           judul: "Belum ada status Outlet",
           catatan: "Pengaturan Outlet untuk bulan ini akan muncul di sini.",
-          reset: !!outlet.length && (() => {
+          reset: data.outlet_diatur && !!outlet.length && (() => {
             setOutlet([]);
             setHalaman(1);
           }),
