@@ -27,3 +27,7 @@ Cabang `codex/p147`. Hanya tampilan, tanpa migrasi, pustaka baru, atau perubahan
 - Status Wallet dan Wallet memakai `varianFilterWallet` dari pemetaan yang sama dengan label di tabel. Status bayar memakai `status.tsx`. Warna tabel tidak berubah.
 - Layar: Pembayaran karyawan, Laporan Pembayaran, daftar pengajuan untuk Finance.
 - `tests/p57-transfer-karyawan.spec.ts`: nama tombol menjadi "Filter Status bayar 1 dipilih".
+
+## Temuan peninjau kedua: mode terang
+- CSS acuan tidak berlapis, sehingga mengalahkan `group-hover:bg-muted` (sel beku #F5F5F5 menjadi #FAFAFA) dan memberi warna `--sidebar` pada sel di mode terang. Seluruh isi `tabel-beku.css` kini di dalam `:where(.dark)`, tanpa menambah spesifisitas.
+- Di mode terang, sel beku yang dulu tidak ikut tersorot (mis. saat menu baris terbuka) tetap seperti sebelum P147.
