@@ -604,7 +604,7 @@ begin
     v_kurang := outlet.cakupan_kurang(r_paket.jual_semua, r_paket.outlet_ids, v.jual_semua, v.outlet_ids);
     if v_kurang is not null then
       v_daftar_masalah := v_daftar_masalah || case when v_daftar_masalah = '' then '' else '; ' end ||
-        format('Paket %s (%s)', r_paket.nama, v_kurang);
+        format('%s (%s)', r_paket.nama, v_kurang);
     end if;
   end loop;
   if v_daftar_masalah <> '' then

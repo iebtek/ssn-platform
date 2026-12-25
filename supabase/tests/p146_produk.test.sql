@@ -7,7 +7,7 @@ create function pg_temp.login(nama text) returns void language sql as $$
   select set_config('request.jwt.claim.sub', md5('p146p-' || nama)::uuid::text, true)::text
 $$;
 create function pg_temp.mail(nama text) returns text language sql immutable as $$
-  select 'uji.p146p.' || nama || chr(64) || 'example.test'
+  select 'uji.p146p.' || nama || chr(64) || 'gmail.com'
 $$;
 
 insert into public.undangan(alamat, peran)
