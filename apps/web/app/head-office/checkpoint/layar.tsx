@@ -259,7 +259,7 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
 
   async function kirim() {
     if (tertahan) {
-      if (!alasanLokasi.trim() || sibuk) return;
+      if (!alasanLokasi.trim() || sibuk || antreanSibuk) return;
       setGalatLokal("");
       const galatSimpan = await simpan({ ...tertahan.catatan, alasan_lokasi: alasanLokasi.trim() }, true);
       if (galatSimpan) setGalatLokal(galatSimpan);
@@ -301,7 +301,7 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
     if (galatSimpan) setGalatLokal(galatSimpan);
   }
 
-  const sibukPopup = sibuk || membacaGps;
+  const sibukPopup = sibuk || membacaGps || antreanSibuk;
   return <PopupLogistik
     judul={luar ? "Catat di luar jadwal" : "Catat tiba"}
     keterangan={(lokasi ? namaLokasi(lokasi) : "Pilih tujuan") + " · jam " + jamSekarang.replace(":", ".") + " WIB"}

@@ -168,6 +168,10 @@ test("alasan tetap aman saat antrean lama mulai sinkron dan simpan lokal sempat 
     const alasanIsian = alasan(page).getByRole("textbox", { name: "Alasan lokasi (wajib)" });
     await alasanIsian.fill("Izin lokasi ditolak pada uji");
     await online(page, true);
+    await expect(kirim(page)).toBeDisabled();
+    await expect(alasanIsian).toHaveValue("Izin lokasi ditolak pada uji");
+    lepas();
+    await expect(kirim(page)).toBeEnabled();
     await page.evaluate(() => {
       const asli = IDBObjectStore.prototype.put;
       IDBObjectStore.prototype.put = function (nilai, key) {
@@ -182,13 +186,12 @@ test("alasan tetap aman saat antrean lama mulai sinkron dan simpan lokal sempat 
     await expect(alasanIsian).toHaveValue("Izin lokasi ditolak pada uji");
     await expect(alasan(page).getByRole("alert")).toBeVisible();
     await buktiVisualP91(page, info, "checkpoint-alasan-tersimpan");
-    lepas();
     await kirim(page).click();
     await expect(alasan(page)).toHaveCount(0);
     await expect.poll(() => kiriman.filter((x) => x.outlet_id === "01")).toMatchObject([
       { outlet_id: "01", keterangan: "Keterangan khusus tujuan A", alasan_lokasi: "Izin lokasi ditolak pada uji" },
     ]);
-    // Antrean lama dilanjutkan sesudah kiriman baru selesai, tepat satu kali.
+    // Antrean lama terkirim tepat satu kali tanpa menggandakan kiriman.
     await expect.poll(() => kiriman.filter((x) => x.id === id).length).toBe(1);
   } finally {
     lepas();
