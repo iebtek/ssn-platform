@@ -5,8 +5,9 @@
     "staging": {
       "project_id": "jdhoqefyxbxuhcgrotqb",
       "auth": {
-        "site_url": "https://stag.sngroup.workers.dev",
+        "site_url": "https://stag.snara.id",
         "additional_redirect_urls": [
+          "https://stag.snara.id/masuk/",
           "https://stag.sngroup.workers.dev/masuk/",
           "https://*-stag.sngroup.workers.dev/masuk/",
           "http://127.0.0.1:4173/masuk/"
