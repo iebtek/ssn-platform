@@ -181,6 +181,8 @@ test("P132 · Inventory ajukan dengan foto, Purchasing temukan dan setujui, stok
     const konfirmasi = page.getByRole("alertdialog", { name: "Ajukan dokumen?" });
     await konfirmasi.getByRole("button", { name: "Ajukan", exact: true }).click();
     await expect(judulStatus(page, "Menunggu persetujuan")).toBeVisible();
+    const riwayat = page.locator("[data-slot=card]").filter({ has: page.getByRole("heading", { name: "Riwayat status" }) });
+    await expect(riwayat).toContainText("Inventory");
     await expect(notifikasi(page, /diajukan\./)).toHaveCount(1);
     await expect(tombol(page, "Setujui")).toHaveCount(0);
     expect(await uji.api.saldo(uji.bahan)).toBe(100);
