@@ -24,6 +24,7 @@ export const outlet: Workspace = {
   home: "Beranda Crew",
   bolehFreelance: true,
   groups: [
+    { name: "Data Utama", children: ["Daftar Outlet"] },
     { name: "Aktivitas", children: ["Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan"] },
     { name: "Akun", children: ["Payslip saya", "Data diri"] },
   ],
@@ -139,6 +140,7 @@ export function bolehWakilAbsen(peran: string) {
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
   const crew = peran === "crew";
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
+  const bolehDaftarOutlet = peran === "owner" || peran === "manager";
   const punyaAksesOutlet = Boolean(pengelola || teamOutlet || crew);
   const bolehSemuaOutlet = crew || peran === "owner";
   const bolehAbsen = bolehSemuaOutlet || Boolean(pengelola && teamOutlet);
@@ -163,6 +165,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
     ...outlet,
     bolehFreelance,
     groups: [
+      ...(bolehDaftarOutlet ? [{ name: "Data Utama", children: ["Daftar Outlet"] }] : []),
       ...(aktivitas.length > 0 ? [{ name: "Aktivitas", children: aktivitas }] : []),
       { name: "Akun", children: ["Payslip saya", "Data diri"] },
     ],

@@ -94,12 +94,13 @@ function LayarDataKaryawan() {
       ...(bukaAkses ? [{ nama: "Akses akun", ikon: ikonAksi.ubah, jalankan: bukaAkses }] : []),
     ]);
   const karyawan = (daftar?.karyawan ?? []).map((k) => {
-    const status = statusKaryawan(k.tanggal_keluar);
+    const status = statusKaryawan(k.tanggal_keluar, k.outlet_ditutup);
+    const resignEfektif = statusKaryawan(k.tanggal_keluar) === "Nonaktif";
     const infoAkun = akunKaryawan.get(k.id);
     const peranAkun = infoAkun?.peran ?? k.peran;
     const bukaAkses = infoAkun ? () => setKelola({
       aksi: "Akses akun", id: k.id, peran: infoAkun.peran, akun: infoAkun,
-      bisaUbah: peran === "owner" && status !== "Nonaktif" && k.akun !== "Undangan siap",
+      bisaUbah: peran === "owner" && !resignEfektif && k.akun !== "Undangan siap",
     }) : undefined;
     const onboarding = k.onboarding_jumlah == null ? "—"
       : (k.onboarding_selesai ? "Selesai" : "Berjalan") + " · " + k.onboarding_jumlah + "/" + (k.onboarding_total ?? 7);

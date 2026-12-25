@@ -42,6 +42,7 @@ import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/wor
 import { ThemeToggle } from "../gaya/theme-toggle";
 import { LoncengPengumuman } from "../_hrd/lonceng-pengumuman";
 import { PengingatWajib } from "../_hrd/pengingat";
+import { PilihanOutletNavbar } from "../outlet/_bersama/pilih-outlet-navbar";
 import { Separator } from "../gaya/b/_ui/separator";
 import { merekRuang } from "./merek";
 
@@ -167,6 +168,7 @@ export function WorkspaceShell({
   const menuPertama = menuGrup?.[0] ?? group?.subgroups?.[0]?.children[0];
   const subgroup = item?.subgroup;
   const ck = space.slug === centralKitchen.slug;
+  const tampilPilihOutlet = space.slug === "outlet" && !["Daftar Outlet", "Supplier", "Monitoring Inventory"].includes(screen);
   const gayaTautan = "truncate hover:underline focus-visible:underline underline-offset-4";
   const beranda = menuPath(space, space.home);
   const sidebarTerbuka = useSyncExternalStore(pantauSidebar, bacaSidebar, sidebarAwal);
@@ -286,9 +288,20 @@ export function WorkspaceShell({
                 </BreadcrumbItem>
               </BreadcrumbList>
             </Breadcrumb>
-            <MenuSearch space={space} />
-            {akses.status === "aktif" && <LoncengPengumuman penerima={akses.teamOutlet} />}
-            <ThemeToggle />
+            {tampilPilihOutlet ? (
+              <div className="flex min-w-0 flex-1 items-center justify-end gap-1 sm:ms-auto sm:flex-none sm:justify-normal sm:gap-3">
+                <PilihanOutletNavbar tampil={tampilPilihOutlet} />
+                <MenuSearch space={space} tanpaJarakKiri />
+                {akses.status === "aktif" && <LoncengPengumuman penerima={akses.teamOutlet} />}
+                <ThemeToggle />
+              </div>
+            ) : (
+              <>
+                <MenuSearch space={space} />
+                {akses.status === "aktif" && <LoncengPengumuman penerima={akses.teamOutlet} />}
+                <ThemeToggle />
+              </>
+            )}
             {akses.status !== "aktif" && (
               <Link href="/masuk/" className="text-xs underline">
                 Masuk (Head Office/CK)

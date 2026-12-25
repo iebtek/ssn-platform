@@ -11,3 +11,4 @@ export * from "#domain/nota";
 export * from "#domain/karyawan-resign";
 export * from "#domain/hrd/maintenance";
 export * from "#domain/hrd/nama";
+export * from "#domain/outlet";

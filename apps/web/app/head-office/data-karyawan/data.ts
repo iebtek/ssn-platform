@@ -12,7 +12,7 @@ type Riwayat = { id: number; aksi: string; waktu: string; peran?: string | null;
 export type BukaTerakhir = { waktu: string; peran: PeranKaryawan };
 export type Karyawan = {
   id: string; nama_lengkap: string; nama_panggilan?: string | null; outlet_id: string; outlet: string; jabatan: string;
-  akun: string; tampil_di_web: boolean; wajib_absen: boolean; tanggal_tercatat?: string | null; tanggal_keluar?: string | null;
+  outlet_ditutup?: boolean; akun: string; tampil_di_web: boolean; wajib_absen: boolean; tanggal_tercatat?: string | null; tanggal_keluar?: string | null;
   foto?: string | null; onboarding_jumlah?: number | null; onboarding_total?: number; onboarding_selesai?: boolean;
   tarif_jam_khusus?: number | null; setor_tunai_tetap?: number | null; skema_manual?: string | null;
   menggantikan_id?: string | null; catatan?: string | null;
@@ -95,8 +95,9 @@ export const waktuAkun = (waktu?: string | null) => waktu ? formatWaktuAkun.form
 
 export const daftarJabatan = ["Staff", "SPV", "Wakil SPV", "Kasir"];
 export const namaPeran = (peran?: PeranKaryawan | null) => peran === "crew" ? "Crew" : peran ? labelPeran[peran] : "—";
-export const statusKaryawan = (keluar?: string | null) => keluar && keluar <
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" }).format(new Date()) ? "Nonaktif" : "Aktif";
+export const statusKaryawan = (keluar?: string | null, outletDitutup?: boolean | null) =>
+  outletDitutup || (keluar && keluar <
+    new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" }).format(new Date())) ? "Nonaktif" : "Aktif";
 export function samarkanGmail(alamat?: string | null) {
   if (!alamat) return "—";
   const [nama, domain] = alamat.split("@");

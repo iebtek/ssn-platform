@@ -14,6 +14,10 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
   const punya = pengelola || tertaut || crew;
   const terlihat = ["Payslip saya", "Data diri"];
   const rute = ["Payslip saya", "Data diri"];
+  if (peran === "owner" || peran === "manager") {
+    terlihat.push("Daftar Outlet");
+    rute.push("Daftar Outlet");
+  }
   if (punya) {
     terlihat.push("Panduan");
     rute.push("Panduan", "SPK", "Onboarding", "Onboarding Tim");
@@ -53,6 +57,10 @@ for (const peran of peranDaftar) {
         assert.ok(crew.groups.every((g) => (g.children?.length ?? 0) > 0), "kelompok kosong tidak tampil");
         assert.deepEqual(urut(terlihat.map(({ name }) => name)), urut(diharapkan.terlihat));
         assert.deepEqual(urut(semua.map(({ name }) => name)), urut(diharapkan.rute));
+        assert.equal(
+          terlihat.some(({ name }) => name === "Daftar Outlet"),
+          peran === "owner" || peran === "manager",
+        );
         for (const nama of tersembunyiPengajuan) {
           assert.ok(!terlihat.some(({ name }) => name === nama), nama + " tidak tampil di menu/pencarian");
         }

@@ -27,14 +27,14 @@ const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Payslip saya", "Data dir
 
 const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   owner: {
-    crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
+    crew: ["Beranda Crew", "Daftar Outlet", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
     ck,
     ho: ho([...hrd(true), ...komunikasi, "Maintenance", "Tugas maintenance", ...logistik,
       "Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"]),
   },
   manager: {
-    crew: crewPengelola,
+    crew: ["Beranda Crew", "Daftar Outlet", ...crewPengelola.slice(1)],
     ck,
     ho: ho([...hrd(false), ...komunikasi, "Maintenance", ...logistik, "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
