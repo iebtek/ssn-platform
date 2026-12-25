@@ -75,6 +75,22 @@ select is((select peran from public.ck_riwayat_status where dokumen_id = md5('p1
 
 reset role;
 select ok(not has_table_privilege('anon', 'public.ck_riwayat_status', 'select'), 'anon tidak bisa membaca ck_riwayat_status');
+
+insert into public.undangan(alamat, peran)
+select 'p156-' || r || chr(64) || 'example.test', r::public.peran from unnest(array['hrd','logistik','finance']) r;
+insert into auth.users(id, email, raw_app_meta_data)
+select md5('p156-' || r)::uuid, 'p156-' || r || chr(64) || 'example.test', '{"provider":"google"}'
+from unnest(array['hrd','logistik','finance']) r;
+set local role authenticated;
+select set_config('request.jwt.claim.sub', md5('p156-finance')::uuid::text, true);
+select isnt_empty('select id from public.ck_riwayat_status', 'Finance tetap bisa membaca riwayat');
+select set_config('request.jwt.claim.sub', md5('p156-hrd')::uuid::text, true);
+select is_empty('select id from public.ck_riwayat_status', 'HRD tanpa akses CK mendapat 0 baris');
+select set_config('request.jwt.claim.sub', md5('p156-logistik')::uuid::text, true);
+select is_empty('select id from public.ck_riwayat_status', 'Logistik tanpa akses CK mendapat 0 baris');
+select set_config('request.jwt.claim.sub', md5('p156-tanpa-akun')::uuid::text, true);
+select is_empty('select id from public.ck_riwayat_status', 'akun tanpa peran mendapat 0 baris');
+reset role;
 select ok(not has_table_privilege('authenticated', 'public.ck_riwayat_status', 'insert'), 'authenticated tidak bisa insert langsung ke ck_riwayat_status');
 select ok(not has_table_privilege('authenticated', 'public.ck_riwayat_status', 'update'), 'authenticated tidak bisa update langsung ck_riwayat_status');
 select ok(not has_table_privilege('authenticated', 'public.ck_riwayat_status', 'delete'), 'authenticated tidak bisa delete langsung ck_riwayat_status');
