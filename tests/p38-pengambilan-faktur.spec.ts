@@ -266,13 +266,14 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(simpanAmbil).toBeDisabled();
     await sudah.getByRole("checkbox").check();
     await expect(simpanAmbil).toBeEnabled();
-    const areaBarang = sudah.getByRole("table", { name: "Barang" }).locator("..");
+    const areaBarang = sudah.getByRole("table", { name: "Barang" }).locator("../..");
     await areaBarang.evaluate((elemen) => { elemen.scrollTop = 0; });
     await buktiVisualP91(catat, info, "dialog-sudah-diambil");
+    const tab = info.project.use.browserName === "webkit" && process.platform === "darwin" ? "Alt+Tab" : "Tab";
     await sudah.getByRole("button", { name: "Tutup", exact: true }).focus();
-    await catat.keyboard.press("Shift+Tab");
+    await catat.keyboard.press("Shift+" + tab);
     await expect(simpanAmbil).toBeFocused();
-    await catat.keyboard.press("Tab");
+    await catat.keyboard.press(tab);
     await expect(sudah.getByRole("button", { name: "Tutup", exact: true })).toBeFocused();
     if (catat.viewportSize()!.width === 360) {
       await catat.setViewportSize({ width: 360, height: 520 });
@@ -321,7 +322,7 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await barisRiwayat.getByRole("button", { name: "Aksi " + draf.nomor, exact: true }).click();
     await ownerPage.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
     const barangDialog = ownerPage.getByRole("dialog", { name: "Rincian · " + draf.nomor });
-    await expect(barangDialog.getByRole("button", { name: "Konfirmasi Tidak bisa diambil", exact: true })).toBeFocused();
+    await expect(barangDialog.getByRole("button", { name: "Tutup", exact: true })).toBeFocused();
     await expect(barangDialog.getByRole("columnheader")).toHaveText(["Nama barang", "Jumlah", "Satuan"]);
     await expect(barangDialog.getByText("Catatan", { exact: true })).toBeVisible();
     await buktiVisualP91(ownerPage, info, "dialog-barang");
@@ -428,6 +429,7 @@ test("Faktur lama dikonfirmasi lewat lonceng dan bukti tetap mengikuti pembuat F
     await expect(kirim).toBeDisabled();
     await bukti.getByRole("button", { name: "Kembali", exact: true }).click();
     await bukti.getByLabel("Foto bukti (tidak wajib)", { exact: true }).setInputFiles(fotoP91);
+    await expect(bukti.getByText(/Ganti foto/)).toBeVisible();
     await kirim.click();
     await bukti.getByLabel("Alasan lokasi (wajib)").fill("Izin GPS ditolak");
     const [respons] = await Promise.all([lapor.waitForResponse("**/rpc/hrd_lapor_ambil"), kirim.click()]);
