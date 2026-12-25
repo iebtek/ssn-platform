@@ -46,6 +46,6 @@ CI 51732986966 gagal di data contoh P90: pengamannya hanya mengenal tiga trigger
 
 ## Sisa untuk PM
 
-- `tests/p91-rute-koreksi.spec.ts`: sesudah P153 masuk `main`, gabungkan `main` lalu kembalikan harapan "tidak ada menu di Catat" dengan menunggu data termuat.
+- P153 sudah masuk `main` dan digabung. `tests/p91-rute-koreksi.spec.ts` kembali mengharapkan tidak ada menu di Catat, sesudah pesan tabel kosong tampil.
 - `packages/db/src/database.types.generated.ts` tertinggal banyak dari database (sejak sebelum P149). Tidak saya buat ulang. Layar memanggil RPC tanpa tipe itu.
 - Design Hub tidak diubah: tidak ada komponen atau aturan bersama baru.
