@@ -40,6 +40,7 @@ const versiKosong = (): VersiPaket => ({
   deskripsi: "",
   foto_path: null,
   kategori_id: null,
+  kategori_nama: "",
   harga: hargaKosong(null),
   favorit: false,
   jual_semua: true,

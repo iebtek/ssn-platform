@@ -221,7 +221,7 @@ export default function ProdukPaketPage() {
       {pesan && <PesanInduk>{pesan}</PesanInduk>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       {sumber.galat ? (
-        <GalatMuat pesan={sumber.galat} coba={sumber.muat} />
+        <GalatMuat galat={sumber.galat} coba={sumber.muat} />
       ) : (
         <TabelCK
           judul="Produk Paket"
@@ -230,7 +230,8 @@ export default function ProdukPaketPage() {
           aksi
           page={page}
           setPage={setPage}
-          memuat={sumber.memuat}
+          memuat={sumber.data === undefined && !sumber.galat}
+          menyegarkan={sumber.menyegarkan}
           kosong={
             daftarOutlet.length
               ? { judul: "Produk tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset }

@@ -32,7 +32,7 @@ import {
   type MasterResepItem,
   type VersiMasterResep,
 } from "../_bersama/data-produk";
-import { formatWaktuWIB, normalTeks } from "../_bersama/produk-logika";
+import { normalTeks } from "../_bersama/produk-logika";
 import { SatuanProduk } from "../_produk/kategori-satuan";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";

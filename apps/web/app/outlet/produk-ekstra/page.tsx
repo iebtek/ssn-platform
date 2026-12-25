@@ -221,7 +221,7 @@ export default function ProdukEkstraPage() {
       {pesan && <PesanInduk>{pesan}</PesanInduk>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       {sumber.galat ? (
-        <GalatMuat pesan={sumber.galat} coba={sumber.muat} />
+        <GalatMuat galat={sumber.galat} coba={sumber.muat} />
       ) : (
         <TabelCK
           judul="Produk Ekstra"
@@ -229,7 +229,8 @@ export default function ProdukEkstraPage() {
           aksi
           page={page}
           setPage={setPage}
-          memuat={sumber.memuat}
+          memuat={sumber.data === undefined && !sumber.galat}
+          menyegarkan={sumber.menyegarkan}
           kosong={
             daftarOutlet.length
               ? { judul: "Kelompok ekstra tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset: () => { setCari(""); setFilterStatus([]); setPage(1); } }
