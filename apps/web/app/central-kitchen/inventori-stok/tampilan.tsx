@@ -183,7 +183,7 @@ export function Tabel({
           styles.wrap,
           pilihSemua && styles.picker,
           geser && styles.scrolled,
-          rapat && "md:[&_tbody_td]:py-1.5 md:[&_tbody_td:last-child_button]:size-7",
+          rapat && "md:[&_tbody_td]:py-1.5 md:[&_tbody_td:last-child:not([colspan])_button]:size-7",
           wadahTabelDaftar,
           "@container",
           pilihSemua ? "min-h-0" : !pagerAktif && baris.length > ukuranAwalDetail && "h-[65dvh] flex-none",
