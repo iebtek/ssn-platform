@@ -31,6 +31,13 @@ const komponenGaji = "/head-office/komponen-gaji/";
 const tarifGaji = komponenGaji + "?tab=tarif-gaji";
 const seblakBerkah = komponenGaji + "?tab=seblak-berkah";
 const pengaturanWallet = "/head-office/pengaturan-wallet/";
+// Rute Produk menunggu grup Produk aktif di workspaces.ts pasca-P146-1b (sementara akses.tsx merender 404).
+const produkBelumDiMenu = new Set([
+  "/outlet/master-resep/",
+  "/outlet/produk-ekstra/",
+  "/outlet/produk-paket/",
+  "/outlet/produk-utama/",
+]);
 const daftar = halaman.filter((f) => punyaBilah(resolve(akar, f))).map(jalur)
   .flatMap((path) => path === komponenGaji ? [tarifGaji, seblakBerkah] : [path]).sort();
 const pintu: Record<string, string> = {
@@ -330,7 +337,7 @@ test("Lapor kerusakan tetap terender dengan tombol laporan", async ({ page }) =>
   await expect(utama(page)).toHaveCount(0);
 });
 
-for (const path of daftar.filter((path) => path !== pengaturanWallet)) {
+for (const path of daftar.filter((path) => path !== pengaturanWallet && !produkBelumDiMenu.has(path))) {
   test("Bilah menempel · " + path, async ({ page, browserName }) => {
     test.skip(browserName !== "chromium" && path !== "/head-office/pembayaran-supplier/" && path !== checkpoint && path !== absen,
       "Penjaga ukuran rute lain memakai Chromium 360 dan 1280.");
