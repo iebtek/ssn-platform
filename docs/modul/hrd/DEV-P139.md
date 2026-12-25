@@ -41,6 +41,29 @@ Cabang: `codex/p139` (di atas `ce5e8175`, P136). Target rilis: Staging saja (`ht
 - `bd2dc34a` — `test(e2e)`: menyesuaikan 13 berkas E2E terdampak Koreksi 1, dropdown dalam popup, menu samping, dan keputusan 25 Des.
 - `70605b3e` — `test(e2e)`: menambah `tests/p139-pengantaran-barang.spec.ts` (centang dokumen di `Catat tiba` + alasan wajib, penolakan parsial, serah manual + filter `Jenis`/`Ambil di` + warna popup filter + tanpa aksi catat di menu baris, konfirmasi `Tidak bisa diambil` aturan `2B`, offline + antrean IDB + kirim ulang saat online; payload RPC di-unwrap dari `{ data }`).
 
+**Merge `origin/main` & rename migrasi:**
+- `af92ea71` — `Merge remote-tracking branch 'origin/main' into codex/p139` (membawa P138, P140 kolom `Status` paling kanan sebelum `Aksi`, P143, P145).
+- `85796798` — `chore(db)`: mengganti nama migrasi dari `20261224013500_p139_pengantaran_barang.sql` menjadi `20261225000100_p139_pengantaran_barang.sql` agar lebih baru dari `20261225000000_p143_ck_beranda_tahap.sql`.
+
+**Koreksi 2 (setelah CI `51688920083` merah & tinjauan kedua):**
+- `72f97819` — `fix(db)`: mengkualifikasi `serah.catatan` dan `serah.peran` di `hrd_serah_ambil` agar tidak ambigu dengan nama kolom `keterangan_serah=catatan`.
+- `40e41b12` — `fix(db)`: menyimpan `versi_alur=versi_efektif` pada `UPDATE` di `hrd_koreksi_ambil` agar baris lama yang dikoreksi tidak jatuh ke versi 1.
+- `05ef7059` — `fix(db)`: menghitung ulang `dokumen_ditolak` pada jalur kirim ulang `hrd_catat_checkpoint` untuk dokumen yang dicentang di `data->'dokumen'` tetapi tidak tertaut ke checkpoint ini.
+- `ea8161aa` — `fix(db)`: melindungi status `Dalam perjalanan` dan `Diserahkan` dari perubahan menjadi `Dikecualikan` (`hrd.status_ambil_dengan_rute`, `hrd.status_ambil`) dan `Perlu atur ulang` (`ck_simpan_faktur`) di migrasi P139 tanpa mengubah migrasi lama.
+- `76574de5` — `test(db)`: memperbaiki seed bahan dan menambah uji Koreksi 2 di `supabase/tests/p139_pengantaran_barang.test.sql` (seluruh `1..47` PASS; catatan: uji butir 5 no. 45–47 menjalankan guard berurutan dalam satu transaksi, bukan dua koneksi DB paralel sungguhan).
+- `43a4fbfc` — `test(e2e)`: memperketat locator status dan alert di `tests/p139-pengantaran-barang.spec.ts`.
+- `27484c8e` — `test(e2e)`: menyesuaikan sel `Alamat lain · ...` di `tests/p38-pengambilan-faktur.spec.ts`.
+- `167d7a45` — `test(e2e)`: membaca nama tombol outlet dari `aria-label` di `tests/p38-checkpoint.spec.ts`.
+- `9f4010cd` — `test(e2e)`: mengganti cek heading lama di `tests/p91-tujuan-checkpoint.spec.ts` dengan pemeriksaan setara.
+- `c76bfd70` & `0b2329bb` — `fix(hrd)`: menonaktifkan tombol kirim saja di `PopupTiba` saat `antreanSinkron` berjalan (isian tetap utuh).
+- `6a7d6105` — `test(e2e)`: memverifikasi tombol `Catat tiba` nonaktif selama antrean dikirim dan isian tidak hilang di `tests/p91-checkpoint-aman.spec.ts`.
+- `06c22062` — `test(e2e)`: menjaga baris `Tertunda` di halaman 1 pada fixture pagination `25`/`26`/`117` (sebelumnya tanggal genap `"2026-12-29"` mendorong baris `PO-UJI-000001` turun) dan memeriksa `Riwayat` `1` item (`Tutup percobaan`) sementara laporan aktif (`Barang belum siap`) dicek di region `Laporan Tidak bisa diambil` di `tests/p98-jadwal-po.spec.ts`.
+- `f8ccde8e` — `fix(hrd)`: menghapus `<button>` pada kolom `Dokumen` di Pengantaran barang.
+- `5873a2d6` — `test(e2e)`: menyesuaikan teks offline popup `Catat tiba` di `tests/p38-checkpoint.spec.ts`.
+- `c37142e6` — `test(e2e)`: mengonfirmasi dialog `Buang perubahan?` saat menutup popup berisi isian di `tests/p38-pengambilan-faktur.spec.ts`.
+- `306e7ae1` — `fix(ui)`: menambah penjaga `onCloseAutoFocus` di komponen bersama `apps/web/app/central-kitchen/_bersama/aksi-baris.tsx` (menghitung `[role="dialog"], [role="alertdialog"]` saat menu dibuka agar Radix `DropdownMenu` tidak menarik fokus kembali ke tombol `Aksi` setelah popup baru terbuka).
+- `a4ddd611` — `test(e2e)`: menyesuaikan `tests/p38-pengambilan-faktur.spec.ts` (`Alt+Tab` khusus WebKit macOS agar `<button>` ikut urutan fokus, `areaBarang = .locator("../..")` menunjuk wadah gulir `PopupLogistik`, fokus awal dialog rincian `"Tutup"`, dan menunggu `/Ganti foto/` sebelum kirim agar kompresi foto asinkron selesai).
+
 ## Layar contoh yang ditiru
 - `apps/web/app/head-office/checkpoint/layar.tsx` dan `popup.tsx`: mengikuti `docs/modul/hrd/referensi-pengantaran/kode-mockup/{bersama,checkpoint}.tsx.txt` dan `apps/web/app/central-kitchen/_bersama/dialog-konfirmasi.tsx` (`useBatalUbah`, abaikan event tutup dari `[role=alertdialog]`).
 - `apps/web/app/head-office/pengantaran-barang/layar.tsx` dan `popup.tsx`: mengikuti `docs/modul/hrd/referensi-pengantaran/kode-mockup/{pengantaran,popup-tugas}.tsx.txt` (termasuk `jumlahMaks={3}` pada `AksiBaris` dari `pengantaran.tsx.txt:128`) dan komponen bersama `DaftarInduk`/`TabelCK` apa adanya tanpa prop pengubah tata letak.
@@ -79,5 +102,6 @@ Cabang: `codex/p139` (di atas `ce5e8175`, P136). Target rilis: Staging saja (`ht
 - `tests/p91-alur4.spec.ts`: `Filter Periode` kini `toHaveCount(0)` di tab `Pantau` Checkpoint.
 
 ## Sisa untuk PM
-- Pastikan CI menjalankan `pgTAP` (`supabase/tests/p139_pengantaran_barang.test.sql`, `p38_ambil_barang.test.sql`, dan lainnya) serta suite Playwright 3 proyek untuk memverifikasi seluruh perbaikan Koreksi 1, termasuk `tests/p139-pengantaran-barang.spec.ts` dan dua kegagalan timeout WebKit 120 dtk dari CI `51645722920` (`p98-jadwal-po`, `p91-checkpoint-luar`).
-- Uji HP asli di Staging oleh Owner (4 langkah di `docs/brief/P139-pengantaran-barang.md`).
+- `apps/web/app/central-kitchen/_bersama/bilah-aksi.tsx:51` (`MenuBilahHP`): juga memakai Radix `DropdownMenuContent` tanpa penjaga `onCloseAutoFocus` seperti `aksi-baris.tsx` (tidak diubah di P139 karena di luar cakupan langsung).
+- Uji paralel dua koneksi DB sungguhan untuk simpan bersamaan pada tugas yang sama (uji `pgTAP` no. 45–47 baru menguji guard berurutan dalam satu transaksi).
+- Pastikan CI menjalankan suite Playwright 3 proyek penuh dan tangkapan layar/uji HP asli di Staging oleh Owner (4 langkah di `docs/brief/P139-pengantaran-barang.md`).
