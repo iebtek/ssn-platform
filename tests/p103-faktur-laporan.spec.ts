@@ -45,11 +45,15 @@ async function fakturUji(jumlah: number) {
   return faktur;
 }
 
+// Filter berlencana warna (Wallet) menulis "1 dipilih" pada tombolnya.
+const tombolTerpilih = (page: Page, nama: string) =>
+  page.getByRole("button", { name: "Filter " + nama + (nama === "Wallet" ? " 1 dipilih" : " 1"), exact: true });
+
 async function pilihFilter(page: Page, nama: string, pilihan: string) {
   await page.getByRole("button", { name: "Filter " + nama, exact: true }).click();
   await page.getByRole("option", { name: pilihan, exact: true }).click();
   await page.keyboard.press("Escape");
-  await expect(page.getByRole("button", { name: "Filter " + nama + " 1", exact: true })).toBeVisible();
+  await expect(tombolTerpilih(page, nama)).toBeVisible();
 }
 
 async function kosongkanPeriode(page: Page) {
@@ -133,7 +137,7 @@ test.describe("Finance", () => {
     await expect(cari(page)).toHaveValue("BYR-UJI");
     await expect(tanggal).toHaveAttribute("aria-label", labelTanggal!);
     for (const nama of ["Supplier", "Metode", "Wallet"]) {
-      await expect(page.getByRole("button", { name: "Filter " + nama + " 1", exact: true })).toBeVisible();
+      await expect(tombolTerpilih(page, nama)).toBeVisible();
     }
     await expect(navigasi(page).getByText("2 dari 2", { exact: true })).toBeVisible();
     await expect(tabel(page).getByRole("row")).toHaveCount(2);
