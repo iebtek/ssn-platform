@@ -314,3 +314,39 @@ test("P163 · tanpa hak Kompensasi tidak melihatnya dan alamat lama tetap bekerj
   await page.goto("/outlet/banding/");
   await expect(page.getByRole("heading", { name: "Banding absensi", exact: true })).toBeVisible();
 });
+
+test("P163 · X nonaktif saat kirim dan popup berikutnya tetap bisa ditutup saat konteks gagal", async ({ page }) => {
+  let lepasKirim: (() => void) | undefined;
+  let gagalKonteks = false;
+  await mockDasar(page);
+  await page.route("**/rpc/hrd_m2_konteks", (r) => {
+    if (gagalKonteks) return r.fulfill({ status: 500, json: { message: "Konteks uji gagal" } });
+    return r.fulfill({ json: konteksDasar });
+  });
+  await page.route("**/rpc/hrd_m2_daftar", (r) => r.fulfill({ json: [ajuanAwal] }));
+  await page.route("**/rpc/hrd_m2_ajukan", async (r) => {
+    await new Promise<void>((selesai) => { lepasKirim = selesai; });
+    return r.fulfill({ json: [{ nomor: "IZ-20261226-077" }] });
+  });
+
+  await page.goto("/outlet/pengajuan-saya/");
+  await page.getByRole("button", { name: "Buat pengajuan" }).click();
+  await page.getByRole("menuitem", { name: "Perizinan", exact: true }).click();
+  const popup = page.getByRole("dialog", { name: "Perizinan baru" });
+  await popup.getByLabel("Keterangan").fill("Uji reset sibuk");
+  await popup.getByRole("button", { name: "Kirim pengajuan" }).click();
+
+  await expect(popup.getByRole("button", { name: "Batal", exact: true })).toBeDisabled();
+  await expect(popup.getByRole("button", { name: "Tutup", exact: true })).toBeDisabled();
+  lepasKirim?.();
+  await expect(popup).toBeHidden();
+  await expect(page.getByText("Pengajuan terkirim · IZ-20261226-077")).toBeVisible();
+
+  gagalKonteks = true;
+  await page.getByRole("button", { name: "Buat pengajuan" }).click();
+  await page.getByRole("menuitem", { name: "Perizinan", exact: true }).click();
+  await expect(popup).toBeVisible();
+  await expect(popup.getByRole("button", { name: "Tutup", exact: true })).toBeEnabled();
+  await popup.getByRole("button", { name: "Tutup", exact: true }).click();
+  await expect(popup).toBeHidden();
+});

@@ -1,12 +1,13 @@
 "use client";
 
 import { formatNamaOrang } from "@ssn/domain";
+import { XIcon } from "lucide-react";
 import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type MutableRefObject } from "react";
 import { Input } from "@ssn/ui/components/input";
 import {
-  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
+  Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, kelasTutupDialog,
 } from "@ssn/ui/components/dialog";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -58,7 +59,7 @@ function adaPopupAnakTerbuka(target?: EventTarget | null) {
 }
 
 function Form({
-  jenis, data, rujukan, mode = "halaman", kotorRef, sibukRef, onTutup, onTerkirim,
+  jenis, data, rujukan, mode = "halaman", kotorRef, sibukRef, onSibukChange, onTutup, onTerkirim,
 }: {
   jenis: JenisPengajuan;
   data: KonteksKompensasi & Partial<Konteks>;
@@ -66,6 +67,7 @@ function Form({
   mode?: "halaman" | "popup";
   kotorRef?: MutableRefObject<boolean>;
   sibukRef?: MutableRefObject<boolean>;
+  onSibukChange?: (sibuk: boolean) => void;
   onTutup?: () => void;
   onTerkirim?: (nomor: string) => void;
 }) {
@@ -105,7 +107,12 @@ function Form({
   }, [kotor, kotorRef]);
   useEffect(() => {
     if (sibukRef) sibukRef.current = sibuk;
-  }, [sibuk, sibukRef]);
+    onSibukChange?.(sibuk);
+    return () => {
+      if (sibukRef) sibukRef.current = false;
+      onSibukChange?.(false);
+    };
+  }, [sibuk, sibukRef, onSibukChange]);
 
   const tanggalTerpilih = tanggalPengajuan(tanggal, izin ? sampai || tanggal : tanggal);
   const bulan = tanggal.slice(0, 7);
@@ -265,12 +272,13 @@ function Form({
 }
 
 function IsiPopup({
-  jenis, rujukan, kotorRef, sibukRef, onTutup, onTerkirim,
+  jenis, rujukan, kotorRef, sibukRef, onSibukChange, onTutup, onTerkirim,
 }: {
   jenis: JenisPengajuan;
   rujukan?: RujukanBanding;
   kotorRef: MutableRefObject<boolean>;
   sibukRef: MutableRefObject<boolean>;
+  onSibukChange: (sibuk: boolean) => void;
   onTutup: () => void;
   onTerkirim: (nomor: string) => void;
 }) {
@@ -283,7 +291,7 @@ function IsiPopup({
     return <div className="min-h-0 overflow-y-auto px-4 py-4 sm:px-5"><GarisMemuat /></div>;
   }
   return <Form jenis={jenis} data={konteks.data} rujukan={rujukan} mode="popup"
-    kotorRef={kotorRef} sibukRef={sibukRef} onTutup={onTutup} onTerkirim={onTerkirim} />;
+    kotorRef={kotorRef} sibukRef={sibukRef} onSibukChange={onSibukChange} onTutup={onTutup} onTerkirim={onTerkirim} />;
 }
 
 export function PopupPengajuan({
@@ -297,11 +305,22 @@ export function PopupPengajuan({
   terkirim: (nomor: string) => void;
 }) {
   const [konfirmasiBuang, setKonfirmasiBuang] = useState(false);
+  const [sedangKirim, setSedangKirim] = useState(false);
   const kotorRef = useRef(false);
   const sibukRef = useRef(false);
 
+  const aturSibuk = useCallback((aktif: boolean) => {
+    sibukRef.current = aktif;
+    setSedangKirim(aktif);
+  }, []);
+
+  useEffect(() => {
+    if (buka) sibukRef.current = false;
+  }, [buka]);
+
   function tutupPaksa() {
     kotorRef.current = false;
+    aturSibuk(false);
     setKonfirmasiBuang(false);
     tutup();
   }
@@ -319,6 +338,7 @@ export function PopupPengajuan({
     <Dialog open={buka} onOpenChange={(aktif) => { if (!aktif) mintaTutup(); }}>
       <DialogContent
         data-popup-pengajuan=""
+        showCloseButton={false}
         className={cn(
           "flex flex-col gap-0 overflow-hidden bg-card p-0 transition-none",
           "max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:h-[calc(100dvh-1.125rem)] max-sm:max-h-[calc(100dvh-1.125rem)] max-sm:w-full max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none",
@@ -357,9 +377,15 @@ export function PopupPengajuan({
             <DialogDescription className="sr-only">Formulir {judul[jenis]}</DialogDescription>
           </DialogHeader>
         </div>
+        <button type="button" data-tutup-popup aria-label="Tutup" disabled={sedangKirim} onClick={mintaTutup}
+          className={cn(kelasTutupDialog, "disabled:pointer-events-none disabled:opacity-50")}>
+          <XIcon aria-hidden className="size-4" />
+        </button>
         {buka && <IsiPopup jenis={jenis} rujukan={rujukan} kotorRef={kotorRef} sibukRef={sibukRef}
+          onSibukChange={aturSibuk}
           onTutup={mintaTutup} onTerkirim={(nomor) => {
             kotorRef.current = false;
+            aturSibuk(false);
             setKonfirmasiBuang(false);
             terkirim(nomor);
           }} />}

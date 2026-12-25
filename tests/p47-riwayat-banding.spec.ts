@@ -181,6 +181,43 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
   }
 });
 
+test("P47 tautan lama ?dari=riwayat mengirim Banding dan kembali ke bulan yang sama", async ({ browser }, info) => {
+  const konteks = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
+  try {
+    const page = await konteks.newPage();
+    let terkirim = false;
+    await rpc(page, "hrd_pengumuman", []);
+    await page.route("**/rest/v1/rpc/hrd_riwayat_absen", (route) => route.fulfill({
+      json: {
+        bulan: "2026-12", hari_ini: hariIni, pilihan_bulan: ["2026-12"],
+        baris: [{ ...kosongPulang, banding: terkirim ? [{ id: "uji-p47-lama", nomor, status: "Menunggu HRD", rincian: "lupa_absen", tf2: false }] : [] }],
+      } satisfies KalenderAbsen,
+    }));
+    await page.route("**/rest/v1/rpc/hrd_m2_konteks", (route) => {
+      const dipilih = route.request().postDataJSON().data?.tanggal_banding;
+      return route.fulfill({ json: {
+        id: idCrew, nama: "Crew Contoh P47", outlet_id: "01", jabatan: "Staff", hari_ini: hariIni,
+        batas_sesudah: 1, batas_mendadak: 3, kuota_sakit: 2, nominal_kompensasi: 0, sakit: {}, rekan: [],
+        banding: dipilih ? { ...kosongPulang, tanggal: dipilih } : undefined,
+      } });
+    });
+    await page.route("**/rest/v1/rpc/hrd_m2_ajukan", (route) => {
+      terkirim = true;
+      return route.fulfill({ json: [{ nomor }] });
+    });
+    await page.goto("/outlet/banding/?tanggal=" + tanggal + "&dari=riwayat&rincian=lupa_absen");
+    await expect(page.getByRole("heading", { name: "Banding absensi" })).toBeVisible();
+    await expect(page.getByText("Yang kosong · Jam pulang")).toBeVisible();
+    await expect(page.getByRole("link", { name: "Kembali ke Riwayat absen" })).toBeVisible();
+    await page.getByLabel("Alasan").fill("Kirim dari tautan lama");
+    await page.getByRole("button", { name: "Kirim banding" }).click();
+    await expect(page).toHaveURL(/riwayat-absen\/\?bulan=2026-12$/);
+    await expect(page.getByText("Pengajuan terkirim · " + nomor)).toBeVisible();
+  } finally {
+    await konteks.close();
+  }
+});
+
 async function gulirMentok(tabel: Locator) {
   await tabel.evaluate((el) => {
     for (let wadah = el.parentElement; wadah; wadah = wadah.parentElement) {
