@@ -2,7 +2,7 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 import { portJalur } from "../scripts/lokal/port.mjs";
 
 const sasaran = /^https:\/\/[^/]+\.ingest\.sentry\.io\//;
-const staging = "https://stag.sngroup.workers.dev";
+const daftarStaging = ["https://stag.snara.id", "https://stag.sngroup.workers.dev"];
 const aktif = process.env.P6G_UJI_AKTIF === "1";
 
 async function sadap(page: Page) {
@@ -37,7 +37,8 @@ test("P6g · DSN kosong tidak mengirim", async ({ page }) => {
   expect(permintaan).toBe(0);
 });
 
-test("P6g · galat browser dan CK disaring sebelum dikirim", async ({ page, context, baseURL }) => {
+for (const staging of daftarStaging)
+test(`P6g · galat browser dan CK disaring sebelum dikirim (${new URL(staging).hostname})`, async ({ page, context, baseURL }) => {
   test.skip(!aktif, "Jalankan terhadap build DSN palsu yang khusus untuk tes.");
   const laporan = await sadap(page);
 
@@ -66,10 +67,10 @@ test("P6g · galat browser dan CK disaring sebelum dikirim", async ({ page, cont
   const state = await context.storageState();
   const sesi = state.origins.find((o) => o.origin === baseURL)?.localStorage ?? [];
   expect(sesi.length).toBeGreaterThan(0);
-  await page.addInitScript((nilai) => {
-    if (location.origin === "https://stag.sngroup.workers.dev")
+  await page.addInitScript(({ nilai, origin }) => {
+    if (location.origin === origin)
       for (const { name, value } of nilai) localStorage.setItem(name, value);
-  }, sesi);
+  }, { nilai: sesi, origin: staging });
   await page.goto(staging + "/central-kitchen/bahan-baku/");
   const buat = page.getByRole("button", { name: "Buat bahan baku" });
   await expect(buat).toBeVisible();

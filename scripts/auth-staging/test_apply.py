@@ -78,6 +78,30 @@ class StagingTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             apply.differences({}, self.desired)
 
+    def test_staging_urls_and_update_plan(self):
+        auth = apply.STAGING["auth"]
+        self.assertEqual(auth["site_url"], "https://stag.snara.id")
+        self.assertEqual(auth["additional_redirect_urls"], [
+            "https://stag.snara.id/masuk/",
+            "https://stag.sngroup.workers.dev/masuk/",
+            "https://*-stag.sngroup.workers.dev/masuk/",
+            "http://127.0.0.1:4173/masuk/",
+        ])
+        self.plan["changes"] = [
+            {"path": ["auth", "site_url"], "class": "update"},
+            {"path": ["auth", "additional_redirect_urls"], "class": "update"},
+        ]
+        apply.check_plan(self.plan, self.desired)
+        old = {
+            **self.actual,
+            "site_url": "https://stag.sngroup.workers.dev",
+            "uri_allow_list": ",".join(auth["additional_redirect_urls"][1:]),
+        }
+        self.assertEqual(apply.differences(old, self.desired), {
+            "site_url": "https://stag.snara.id",
+            "uri_allow_list": ",".join(auth["additional_redirect_urls"]),
+        })
+
     def test_apply_and_verify(self):
         before = {**self.actual, "hook_before_user_created_enabled": False, "unrelated": True}
         before["external_google_enabled"] = False
