@@ -379,7 +379,7 @@ begin
     select from hrd.ambil_barang_riwayat r where r.laporan_lama->>'foto'=serah.foto or r.laporan_lama->>'foto_serah'=serah.foto) then
     raise exception 'Foto bukti sudah dipakai pada laporan sebelumnya.';
   end if;
-  if greatest(char_length(catatan),coalesce(char_length(serah.alasan_lokasi),0))>500 then
+  if greatest(char_length(serah.catatan),coalesce(char_length(serah.alasan_lokasi),0))>500 then
     raise exception 'Keterangan maksimal 500 karakter.';
   end if;
   update hrd.ambil_barang a set
@@ -388,8 +388,8 @@ begin
     checkpoint_id=null,
     foto_serah=serah.foto,lintang_serah=serah.lintang,bujur_serah=serah.bujur,
     alasan_lokasi_serah=case when serah.lintang is null then serah.alasan_lokasi end,
-    keterangan_serah=catatan,
-    diserahkan_oleh=auth.uid(),peran_serah=peran,diserahkan_pada=sekarang,
+    keterangan_serah=serah.catatan,
+    diserahkan_oleh=auth.uid(),peran_serah=serah.peran,diserahkan_pada=sekarang,
     alasan_belum_serah=null,tanpa_bukti_serah=false
   where a.id=faktur;
   return 'Diserahkan';
