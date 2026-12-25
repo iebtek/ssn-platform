@@ -19,5 +19,6 @@ Tebal garis stepper tetap 1 px (Hub `.stp` memakai 2 px). Brief hanya meminta wa
 
 ## Sisa untuk PM
 
+- CI 51725135939 gagal di `p91-rute-koreksi` karena tes lama bergantung waktu muat: menu Aksi memang ada di tab Catat. Tes sekarang membuka menu itu dan memastikan Koreksi tidak ada. Kode aplikasi tidak diubah.
 - `supabase/seed-p3a.sql` gagal di jalur 3 sesudah reset: "Aksi pembelian ini hanya dapat dilakukan Owner, Manager, atau Purchasing." Berkas di luar wilayah P153, tes P153 membuat datanya sendiri.
 - Penugasan tidak menyebut nomor agent, jadi berkas `/tmp/ssn-pantau` tidak ditulis. Tes lokal memakai jalur 3.
