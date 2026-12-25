@@ -25,3 +25,7 @@ Cabang `codex/p156`. Perubahan hak akses, RLS, aturan status, dan aturan stok ti
 - Daftar Stok Opname dan Stok Terbuang (`layar.tsx`), rincian Stok Terbuang, dan popup Atur Barang (`isian-stok.tsx`) sekarang mengirim kalimat penjelas sendiri dan tombol `Hapus pencarian dan filter`. Daftar menghapus pencarian, tanggal, dan status. Popup menghapus pencarian dan kategori.
 - Tabel Rincian Barang (mode ubah), Pergerakan Stok, dan Riwayat Harga Beli tidak punya pencarian, jadi hanya diberi kalimat penjelas.
 - **Pelonggaran tes P13b** `tests/p13b-opname.spec.ts` menerima tombol langsung `Void <nomor>` atau menu `Aksi <nomor>`. Layar menampilkan tombol langsung bila tidak ada dokumen Draf, dan menu bila ada, tergantung data tes lain di database yang sama. Tes itu tidak lagi memastikan bentuk mana yang tampil.
+
+## Perbaikan CI main 51759115585
+
+- `tests/p149-ck.spec.ts` (`buatNota`) menekan `Buat dokumen` di kepala halaman saja. Daftar penjualan kosong memunculkan tombol kedua dengan nama sama, sehingga selektor lama melanggar strict mode. Pola ini meniru `tests/bug-81-dropdown-dalam-popup.spec.ts`.
