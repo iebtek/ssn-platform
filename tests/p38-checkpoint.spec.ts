@@ -100,7 +100,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     await gambar(log,info,"cp");
     await aturGPS(log, 0, 0);
     const nama = (await log.getByRole("list",{name:"Rute hari ini",exact:true})
-      .getByRole("button",{name:new RegExp("^"+idOutlet+"-")}).textContent())!.trim();
+      .getByRole("button",{name:new RegExp("^"+idOutlet+"-")}).getAttribute("aria-label"))!.trim();
     await log.getByRole("list",{name:"Rute hari ini",exact:true})
       .getByRole("button",{name:nama,exact:true}).click();
     const popup = log.getByRole("dialog",{name:"Catat tiba",exact:true});
