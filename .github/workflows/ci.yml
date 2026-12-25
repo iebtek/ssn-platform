@@ -168,7 +168,8 @@ jobs:
         name: Muat cache image Edge Runtime ke Docker
         if: runner.os == 'Linux' && steps.edge-cache.outputs.cache-hit == 'true'
         run: |
-          docker load -i "${{ steps.edge-versi.outputs.file }}"
+          docker load -i "${{ steps.edge-versi.outputs.file }}" ||
+            echo "::warning::Cache image Edge Runtime gagal dimuat. Image akan diunduh dari registry."
           rm -f "${{ steps.edge-versi.outputs.file }}"
       - name: Unduh dan siapkan arsip cache image Edge Runtime Linux
         id: edge-tar
