@@ -475,3 +475,29 @@ for (const width of [1440, 1280, 390, 360]) {
     }
   });
 }
+
+for (const width of [1280, 360]) {
+  test('P152 Chrome ' + width + ' px menampilkan riwayat penjawab dan menandai di luar rantai', async () => {
+    const browser = await chromium.launch({ channel: 'chrome' });
+    try {
+      const page = await browser.newPage({ viewport: { width, height: 900 } });
+      const data = await (await page.request.get(origin + '/api/data')).json();
+      data.agents[0].modelHistory = [
+        { name: 'GPT 6.2 Sol', requests: 12, outputTokens: 3400, outside: false },
+        { name: '⚠ Claude Haiku 5.5 (di luar rantai)', requests: 1, outputTokens: 5, outside: true },
+      ];
+      await page.route('**/api/data', route => route.fulfill({ json: data }));
+      await page.goto(origin);
+      const card = page.locator('#agent-cards > .agent').first();
+      await expect(card.locator('.agent-history span').first())
+        .toHaveText('GPT 6.2 Sol · 12 permintaan · 3.400 token keluaran');
+      await expect(card.locator('.agent-history .stage-fail')).toContainText('di luar rantai');
+      await expect(card).toHaveClass(/agent-outside/);
+      await expect(page.locator('#agent-cards > .agent').nth(1)).not.toHaveClass(/agent-outside/);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth), width);
+      if (process.env.P152_QA_DIR) await card.screenshot({ path: join(process.env.P152_QA_DIR, 'kartu-' + width + '.png') });
+    } finally {
+      await browser.close();
+    }
+  });
+}

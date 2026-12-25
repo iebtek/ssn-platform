@@ -279,13 +279,46 @@ def nama_model(model, *, singkat=False):
     return model
 
 
-def label_model_agen(a):
+def luar_rantai(model, diminta):
+    return not (sesuai_diminta(model, diminta) or model == "gemini-helium"
+                or model.startswith(("gpt-", "claude-sonnet-")))
+
+
+def nama_penjawab(model, diminta):
+    nama = nama_model("claude/" + model if model.startswith("claude-") else model)
+    nama = "Gemini Helium" if model == "gemini-helium" else nama.removeprefix("claude/")
+    if luar_rantai(model, diminta):
+        return f"⚠ {nama} (di luar rantai)"
+    if sesuai_diminta(model, diminta) or not (model == "gemini-helium" or model.startswith("claude-sonnet-")):
+        return nama
+    return f"{nama} (cadangan)"
+
+
+def sesuai_diminta(model, diminta):
+    # Penjawab boleh memakai akhiran tanggal rilis.
+    return bool(re.fullmatch(re.escape(diminta.rsplit("/", 1)[-1]) + r"(-[0-9]{8})?", model))
+
+
+def model_diminta(a):
+    model = a.get("model")
+    return model if isinstance(model, str) and model else MODEL_AGEN
+
+
+def penjawab_agen(a, pemakaian):
+    """Model penjawab sesi agent; tanpa bukti segar, model yang diminta berketerangan."""
+    model = pemakaian.get(a.get("sesi"), {}).get("terakhir")
+    if not model:
+        return f"{nama_model(model_diminta(a))} (belum terbukti)"
+    return nama_penjawab(model, model_diminta(a))
+
+
+def label_model_agen(a, pemakaian=None):
     if a.get("judul") == "Siaga" or not a.get("cabang"):
         return ""
     effort = a.get("effort", EFFORT_LAMA)
     tingkat = effort[0].upper() if effort in PILIHAN_EFFORT else "?"
-    model = a.get("model") or MODEL_AGEN
-    label = nama_model(model if isinstance(model, str) else MODEL_AGEN, singkat=True)
+    label = (nama_model(model_diminta(a), singkat=True) if pemakaian is None
+             else penjawab_agen(a, pemakaian))
     return f"{label}·{tingkat}" + label_ponytail(a)
 
 
@@ -1443,7 +1476,7 @@ def main():
                           help="Aktifkan profil Ponytail untuk tugas ini.")
     ponytail.add_argument("--tanpa-ponytail", dest="ponytail", action="store_false",
                           help="Pastikan profil Ponytail mati untuk tugas ini.")
-    p.set_defaults(ponytail=False)
+    p.set_defaults(ponytail=True)  # Owner 25 Des 2026: semua worker
     p = sub.add_parser("lanjut-tugas")
     p.add_argument("agent", type=nama_agen)
     p.add_argument("pesan")
@@ -1455,7 +1488,7 @@ def main():
                           help="Aktifkan profil Ponytail untuk giliran ini.")
     ponytail.add_argument("--tanpa-ponytail", dest="ponytail", action="store_false",
                           help="Matikan profil Ponytail untuk giliran ini.")
-    p.set_defaults(ponytail=None)
+    p.set_defaults(ponytail=True)  # Owner 25 Des 2026: semua worker
     p = sub.add_parser("antrean-pesan", help="Lihat, kirim ulang, atau buang pesan berdasarkan ID.")
     tindakan = p.add_subparsers(dest="tindakan", required=True)
     for nama in ("lihat", "kirim-ulang", "buang"):
