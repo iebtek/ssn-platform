@@ -302,7 +302,8 @@ for (const peran of peranAlur) test(
 
     await test.step("Nota final mengurangi stok dan bisa dibuka dari pergerakan Terjual", async () => {
       await page.goto(ck + "penjualan-ke-outlet/");
-      await tombol("Buat dokumen").click();
+      // Daftar kosong memunculkan tombol kedua, jadi pakai tombol di kepala halaman.
+      await page.getByRole("main").locator("header").getByRole("button", { name: "Buat dokumen", exact: true }).click();
       await page.getByRole("combobox", { name: /Pembeli/ }).click();
       await page.getByRole("option", { name: f.pembeli, exact: true }).click();
       await tombol("Atur Barang").click();
