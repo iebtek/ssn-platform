@@ -42,7 +42,10 @@ function Saya() {
         <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Pilih jenis</DropdownMenuLabel>
         {jenis.map((j) => {
           const { ikon: Ikon, keterangan } = pilihanJenis[j];
-          return <DropdownMenuItem key={j} className="items-start gap-2.5 rounded-lg px-2.5 py-2"
+          const idJudul = "buat-jenis-" + j;
+          const idKet = "buat-ket-" + j;
+          return <DropdownMenuItem key={j} aria-labelledby={idJudul} aria-describedby={idKet}
+            className="items-start gap-2.5 rounded-lg px-2.5 py-2"
             onSelect={() => {
               setPemicuPopup(tombolBuat.current);
               setJenisTerakhir(j);
@@ -52,8 +55,8 @@ function Saya() {
               <Ikon aria-hidden className="size-4" />
             </span>
             <span className="grid min-w-0 gap-0.5">
-              <span className="font-medium leading-tight">{labelJenisPengajuan[j]}</span>
-              <span className="text-xs leading-snug text-muted-foreground">{keterangan}</span>
+              <span id={idJudul} className="font-medium leading-tight">{labelJenisPengajuan[j]}</span>
+              <span id={idKet} className="text-xs leading-snug text-muted-foreground">{keterangan}</span>
             </span>
           </DropdownMenuItem>;
         })}

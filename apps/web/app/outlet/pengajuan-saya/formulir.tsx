@@ -46,12 +46,12 @@ const hariBandingWIB = new Intl.DateTimeFormat("id-ID", { dateStyle: "long", tim
 export type RujukanBanding = { tanggal: string; rincian?: RincianBanding };
 
 function adaPopupAnakTerbuka(target?: EventTarget | null) {
-  if (target instanceof Element && target.closest('[data-slot="popover-content"], [data-slot="select-content"], [data-slot="alert-dialog-content"], [data-slot="dialog-overlay"]')) {
+  if (target instanceof Element && target.closest('[data-slot="popover-content"], [data-slot="select-content"], [data-slot="alert-dialog-content"][data-state="open"]')) {
     return true;
   }
   const kontenAnak = target instanceof Element ? target.closest('[data-slot="dialog-content"]') : null;
   if (kontenAnak && !kontenAnak.hasAttribute("data-popup-pengajuan")) return true;
-  if (document.querySelector('[data-slot="popover-content"][data-open], [data-slot="select-content"][data-open], [data-slot="alert-dialog-content"]')) {
+  if (document.querySelector('[data-slot="popover-content"][data-open], [data-slot="select-content"][data-open], [data-slot="alert-dialog-content"][data-state="open"]')) {
     return true;
   }
   return document.querySelectorAll('[data-slot="dialog-content"]').length > 1;
@@ -238,7 +238,7 @@ function Form({
           </div>
         </form>
       </div>
-      <DialogFooter data-bilah-aksi className="grid gap-2 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-5">
+      <DialogFooter data-bilah-aksi className="flex flex-col gap-2 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-5">
         {ringkasan && <span className="text-xs text-muted-foreground sm:text-sm">{ringkasan}</span>}
         <div className="grid grid-cols-2 gap-2 sm:ml-auto sm:flex">
           <TombolAksi type="button" aksi="batal" disabled={sibuk} onClick={kembali}>Batal</TombolAksi>
@@ -326,7 +326,7 @@ export function PopupPengajuan({
           jenis === "izin" ? "sm:max-w-[840px]" : "sm:max-w-[560px]",
         )}
         onOpenAutoFocus={(event) => {
-          if (rujukan) {
+          if (rujukan && event.currentTarget instanceof HTMLElement) {
             const alasanEl = event.currentTarget.querySelector<HTMLTextAreaElement>("textarea");
             if (alasanEl) {
               event.preventDefault();
