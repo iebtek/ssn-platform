@@ -255,7 +255,7 @@ export function FormPaket({
       isi: (
         <div className="grid min-w-0 gap-3 sm:grid-cols-2">
           <SakelarKasir aktif={kasirAktif} ubah={setKasirAktif} disabled={!boleh} />
-          <div className="min-w-0 rounded-lg border bg-background p-3">
+          <fieldset disabled={!boleh} className="min-w-0 rounded-lg border bg-background p-3 disabled:opacity-60">
             <Isian label="Produk Favorit">
               <Sakelar
                 label="Produk Favorit"
@@ -266,7 +266,7 @@ export function FormPaket({
             <p className="mt-2 text-xs text-muted-foreground">
               Paket ditandai dan mudah ditemukan di menu kasir.
             </p>
-          </div>
+          </fieldset>
         </div>
       ),
     },

@@ -121,17 +121,22 @@ export function DijualOutlet({
                     ))}
                   </TableCell>
                   <TableCell>
-                    <Sakelar
-                      label={`Dijual di ${nama}`}
-                      aktif={aktif}
-                      ubah={(ya) => {
-                        if (!boleh || jualSemua || (!aktif && !!terkunci?.(id))) return;
-                        const berikut = tersedia
-                          .map((o) => o.id)
-                          .filter((k) => (k === id ? ya : dipilih.includes(k)));
-                        ubah(false, berikut);
-                      }}
-                    />
+                    <fieldset
+                      disabled={!boleh || jualSemua || (!aktif && !!terkunci?.(id))}
+                      className="disabled:opacity-50"
+                    >
+                      <Sakelar
+                        label={`Dijual di ${nama}`}
+                        aktif={aktif}
+                        ubah={(ya) => {
+                          if (!boleh || jualSemua || (!aktif && !!terkunci?.(id))) return;
+                          const berikut = tersedia
+                            .map((o) => o.id)
+                            .filter((k) => (k === id ? ya : dipilih.includes(k)));
+                          ubah(false, berikut);
+                        }}
+                      />
+                    </fieldset>
                   </TableCell>
                 </TableRow>
               );

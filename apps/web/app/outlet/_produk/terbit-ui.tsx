@@ -290,7 +290,11 @@ export function SakelarKasir({
   keterangan?: string;
 }) {
   return (
-    <div data-tampil-kasir className="rounded-lg border bg-background p-3">
+    <fieldset
+      data-tampil-kasir
+      disabled={disabled}
+      className="min-w-0 rounded-lg border bg-background p-3 disabled:opacity-60"
+    >
       <Isian label="Tampil di kasir">
         <Sakelar
           label="Tampil di kasir"
@@ -303,7 +307,7 @@ export function SakelarKasir({
       <p className="mt-2 text-xs text-muted-foreground">
         {keterangan ?? (aktif ? "Muncul di kasir outlet yang dipilih." : "Tidak muncul di kasir outlet mana pun.")}
       </p>
-    </div>
+    </fieldset>
   );
 }
 
