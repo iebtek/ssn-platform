@@ -88,6 +88,22 @@ async function buka(page: Page, path: string) {
     await tambah.click();
     return;
   }
+  if (path === "/outlet/bahan-baku/") {
+    await rpc(page, "outlet_daftar_bahan", []);
+    await rpc(page, "outlet_pilihan_ck", []);
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await page.goto(path);
+    const tambah = tombol(page, "Buat bahan baku");
+    await expect(tambah).toBeEnabled();
+    await tambah.click();
+    return;
+  }
+  if (path === "/outlet/inventori-stok/") {
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await rpc(page, "outlet_rekap_stok", []);
+    await page.goto(path);
+    return;
+  }
   if (path.startsWith("/outlet/")) {
     await rpc(page, "peran_saya", "crew");
     await rpc(page, "hrd_team_outlet", true);
@@ -363,7 +379,7 @@ for (const path of daftar.filter((path) => path !== pengaturanWallet)) {
       await expect(page.getByRole("region", { name: "Tombol bawah" }).getByRole("button", { name: "Batal" })).toBeVisible();
       return;
     }
-    if (path === "/central-kitchen/inventori-stok/") {
+    if (path === "/central-kitchen/inventori-stok/" || path === "/outlet/inventori-stok/") {
       await expect(page.getByRole("heading", { name: /Inventori Stok/ })).toBeVisible();
       await expect(utama(page)).toHaveCount(0);
       return;
