@@ -221,8 +221,13 @@ test("P13b · jadwal mengisi bahan dan produk, lalu final menghitung Sudah", asy
     await lipat(page).click();
     await expect(kartu(page).getByRole("table").getByRole("row").filter({ hasText: f.nama })).toContainText(nomor);
   }
-  await page.getByRole("button", { name: "Aksi " + nomor }).click();
-  await page.getByRole("menuitem", { name: "Void", exact: true }).click();
+  const tombolAksi = page.getByRole("button", { name: new RegExp("^(Void|Aksi) " + nomor + "$") });
+  await expect(tombolAksi).toBeVisible();
+  const labelAksi = await tombolAksi.getAttribute("aria-label");
+  await tombolAksi.click();
+  if (labelAksi === "Aksi " + nomor) {
+    await page.getByRole("menuitem", { name: "Void", exact: true }).click();
+  }
   await page.getByLabel("Alasan Void").fill("Uji pembaruan jadwal");
   await page.getByRole("alertdialog").getByRole("button", { name: "Void dokumen", exact: true }).click();
   await expect(page.getByRole("status").filter({ hasText: nomor + " dibatalkan." })).toBeVisible();
