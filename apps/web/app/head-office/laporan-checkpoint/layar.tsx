@@ -112,6 +112,7 @@ export default function LayarLaporanCheckPoint() {
         <ProductFilter label="Outlet" values={[...new Set(riwayat.map(lokasi))]} selected={outlet}
           onChange={(v) => { setOutlet(v); setPage(1); }} />
         <ProductFilter label="Status" values={["Perlu dicek","Tepat","Telat","Tidak dihitung"]} selected={statusFilter}
+          varianStatus={{ "Perlu dicek": "Menunggu" }}
           statusBaris={riwayat.map((r) => r.status)} onChange={(v) => { setStatus(v); setPage(1); }} />
         <ProductFilter label="Offline" values={["Ya","Tidak"]} selected={offline}
           onChange={(v) => { setOffline(v); setPage(1); }} />

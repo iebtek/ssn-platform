@@ -1,7 +1,7 @@
 "use client";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { formatNumber } from "@ssn/domain";
-import { Status } from "./status";
+import { Status, type VarianStatus } from "./status";
 import { ikonAksi } from "./tombol-aksi";
 import { Check, CirclePlus } from "lucide-react";
 import { Button as ProductButton } from "../../gaya/b/_ui/button";
@@ -35,7 +35,14 @@ export function ProductFilter({
   columns = false,
   statusBaris,
   tampilkanStatusTunggal = false,
-}: FilterProps & { columns?: boolean; statusBaris?: readonly string[]; tampilkanStatusTunggal?: boolean }) {
+  varianStatus,
+}: FilterProps & {
+  columns?: boolean;
+  statusBaris?: readonly string[];
+  tampilkanStatusTunggal?: boolean;
+  /** Diisi bila tabel menu ini menampilkan status dengan warna status lain. */
+  varianStatus?: Partial<Record<string, VarianStatus>>;
+}) {
   const status = !columns && label === "Status";
   const statusTunggal = tampilkanStatusTunggal && selected.length === 1;
   const teksJumlah = selected.length + (status ? " dipilih" : "");
@@ -63,7 +70,7 @@ export function ProductFilter({
         {label}
         {!columns && selected.length > 0 ? " " : ""}
         {!columns && selected.length > 0 && (statusTunggal
-          ? <Status nilai={selected[0]} />
+          ? <Status nilai={selected[0]} varian={varianStatus?.[selected[0]]} />
           : <FacetedBadge aria-hidden="true">{teksJumlah}</FacetedBadge>)}
       </FacetedTrigger>
       <FacetedContent
@@ -86,7 +93,7 @@ export function ProductFilter({
                   <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-sm border border-border bg-card group-data-checked/command-item:border-foreground group-data-checked/command-item:bg-foreground group-data-checked/command-item:text-background">
                     <Check className="invisible size-3 group-data-checked/command-item:visible" />
                   </span>
-                  <Status nilai={v} />
+                  <Status nilai={v} varian={varianStatus?.[v]} />
                   {statusBaris && <span data-status-count className="ml-auto text-xs text-muted-foreground">{formatNumber(jumlah.get(v) ?? 0)}</span>}
                 </> : <>
                   <span className="flex-1 truncate">{v}</span>

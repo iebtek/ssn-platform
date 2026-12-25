@@ -8,3 +8,12 @@ Cabang `codex/p147`. Hanya tampilan, tanpa migrasi, pustaka baru, atau perubahan
 - Sumber lain yang diaudit (`tabel-geser.css`, `isian.css`, `tabel.tsx`, `kartu-ringkas-bertab.tsx`, inventori-stok, bahan-baku, `tabel-pola.tsx`, `stock-table.tsx`) tidak diubah.
 - Layar contoh: CSS mockup yang disetujui. Tidak ada tata letak, tombol, atau dialog baru.
 - Hub: `design-system/tabel.html`.
+
+## P148 · Warna filter Status
+- `status.tsx`: mendaftarkan nama dari popup filter Status yang belum ada. Warna mengikuti label di tabel. Nama yang tabelnya abu-abu tetap abu-abu.
+- `ProductFilter` mendapat `varianStatus` untuk nama yang warnanya berbeda dari daftar bersama di tabel menu tertentu: Laporan CheckPoint (Perlu dicek), Rencana Produksi (Draf), Freelance, Maintenance. Warna tabel dan status lama tidak diubah.
+- Hub: `design-system/status.html`.
+
+## Sisa untuk PM
+- Popup `Status bayar`, `Status Wallet`, dan `Wallet` masih teks polos: `head-office/transfer-karyawan/page.tsx:271`, `outlet/pengajuan-saya/bersama.tsx:215`, `_finance/laporan-pembayaran.tsx:188`.
+- Nama status yang sama berbeda warna antarmenu (sudah begitu di tabel): Menunggu HRD (Freelance ungu, Pengajuan kuning), Perlu dicek (CheckPoint kuning, menu lain ungu), Draf (ikon jam di Rencana, pensil di menu lain), Dikecualikan (Maintenance merah, Pengantaran abu).
