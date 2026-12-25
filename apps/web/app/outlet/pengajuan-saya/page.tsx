@@ -1,29 +1,75 @@
 "use client";
 
-import { Suspense } from "react";
+import { CalendarOff, FilePenLine, Wallet } from "lucide-react";
+import { Suspense, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@ssn/ui/components/dropdown-menu";
+import {
+  DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuTrigger,
+} from "@ssn/ui/components/dropdown-menu";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { AksesKaryawanCrew } from "../akses-karyawan";
 import { useAkses } from "../../masuk/sesi";
 import { DaftarM2 } from "./bersama";
-import { labelJenisPengajuan, rutePengajuan, type JenisPengajuan } from "./data";
+import { PopupPengajuan } from "./formulir";
+import { labelJenisPengajuan, type JenisPengajuan } from "./data";
+
+const pilihanJenis: Record<JenisPengajuan, { ikon: typeof CalendarOff; keterangan: string }> = {
+  izin: { ikon: CalendarOff, keterangan: "Tidak masuk, masuk sebagian, atau lembur" },
+  banding: { ikon: FilePenLine, keterangan: "Lupa absen, telat, atau penolakan absensi" },
+  kompensasi: { ikon: Wallet, keterangan: "Penggantian 1 orang tidak masuk" },
+};
+const polaNomor = /^(?:(?:IZ|BD|KP)-\d{8}-\d{3,}(?:, )?)+$/;
 
 function Saya() {
   const akses = useAkses();
-  const terkirim = useSearchParams().get("terkirim");
+  const queryTerkirim = useSearchParams().get("terkirim");
+  const [popupJenis, setPopupJenis] = useState<JenisPengajuan>();
+  const [jenisTerakhir, setJenisTerakhir] = useState<JenisPengajuan>("izin");
+  const [pemicuPopup, setPemicuPopup] = useState<HTMLElement | null>(null);
+  const [nomorTerkirim, setNomorTerkirim] = useState("");
+  const [versiSegar, setVersiSegar] = useState(0);
+  const tombolBuat = useRef<HTMLButtonElement>(null);
   const jenis: JenisPengajuan[] = akses.status === "aktif" && ["crew","owner","manager","hrd"].includes(akses.peran)
     ? ["izin","banding"] : [];
   if (akses.status === "aktif" && akses.bolehKompensasi) jenis.push("kompensasi");
+  const pesanTerkirim = nomorTerkirim || (queryTerkirim && polaNomor.test(queryTerkirim) ? queryTerkirim : "");
   return <>
-    {terkirim && /^(?:(?:IZ|BD|KP)-\d{8}-\d{3,}(?:, )?)+$/.test(terkirim) && <PesanInduk>Pengajuan terkirim · {terkirim}</PesanInduk>}
-    <DaftarM2 judul="Pengajuan saya" mode="crew" jenisPribadi={jenis.map((j) => labelJenisPengajuan[j])} kepala={<DropdownMenu>
-      <DropdownMenuTrigger asChild><TombolAksi aksi="tambah" utama>Buat pengajuan</TombolAksi></DropdownMenuTrigger>
-      <DropdownMenuContent align="end">{jenis.map((j) => <DropdownMenuItem key={j} asChild>
-        <a href={rutePengajuan[j]}>{labelJenisPengajuan[j]}</a>
-      </DropdownMenuItem>)}</DropdownMenuContent>
+    {pesanTerkirim && <PesanInduk>Pengajuan terkirim · {pesanTerkirim}</PesanInduk>}
+    <DaftarM2 judul="Pengajuan saya" mode="crew" versiSegar={versiSegar} jenisPribadi={jenis.map((j) => labelJenisPengajuan[j])} kepala={<DropdownMenu>
+      <DropdownMenuTrigger asChild><TombolAksi ref={tombolBuat} aksi="tambah" utama>Buat pengajuan</TombolAksi></DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-[min(19.25rem,calc(100vw-1.5rem))] p-1.5">
+        <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Pilih jenis</DropdownMenuLabel>
+        {jenis.map((j) => {
+          const { ikon: Ikon, keterangan } = pilihanJenis[j];
+          return <DropdownMenuItem key={j} className="items-start gap-2.5 rounded-lg px-2.5 py-2"
+            onSelect={() => {
+              setPemicuPopup(tombolBuat.current);
+              setJenisTerakhir(j);
+              setPopupJenis(j);
+            }}>
+            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border bg-muted/60 text-foreground">
+              <Ikon aria-hidden className="size-4" />
+            </span>
+            <span className="grid min-w-0 gap-0.5">
+              <span className="font-medium leading-tight">{labelJenisPengajuan[j]}</span>
+              <span className="text-xs leading-snug text-muted-foreground">{keterangan}</span>
+            </span>
+          </DropdownMenuItem>;
+        })}
+      </DropdownMenuContent>
     </DropdownMenu>} />
+    <PopupPengajuan
+      jenis={popupJenis ?? jenisTerakhir}
+      buka={!!popupJenis}
+      pemicu={pemicuPopup}
+      tutup={() => setPopupJenis(undefined)}
+      terkirim={(nomor) => {
+        setPopupJenis(undefined);
+        setNomorTerkirim(nomor);
+        setVersiSegar((v) => v + 1);
+      }}
+    />
   </>;
 }
 

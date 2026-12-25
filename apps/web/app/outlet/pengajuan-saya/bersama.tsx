@@ -137,10 +137,11 @@ async function daftarFinance() {
   return ajuan.map((a) => ({ ...a,...wallet[a.id] }));
 }
 
-export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }: {
+export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi, versiSegar }: {
   mode: "crew" | "verifikasi" | "finance"; judul: string; kepala?: ReactNode; jenisPribadi?: string[];
   aksi?: (ajuan: Pengajuan, segarkan: () => void) => TindakanBaris[];
   filterAwal?: { jenis: string[]; status: string[]; bulan: string };
+  versiSegar?: number;
 }) {
   const data = useMuatDaftar(mode === "finance" ? daftarFinance : mode === "crew" ? daftarPengajuanSendiri : daftarPengajuan);
   const [lihat, setLihat] = useState<{ ajuan: Pengajuan; pemicu?: HTMLButtonElement }>();
@@ -162,6 +163,11 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi }
     const interval = window.setInterval(() => segarkanWallet(), 10_000);
     return () => window.clearInterval(interval);
   }, [sedangDikirim]);
+  const segarkanDaftar = useEffectEvent(() => data.segarkan());
+  useEffect(() => {
+    if (!versiSegar) return;
+    segarkanDaftar();
+  }, [versiSegar]);
   const statusBayar = (a: Pengajuan) => a.status === "Ditransfer" ? "Sudah dibayar" : "Belum dibayar";
   const statusWallet = (a: Pengajuan) => a.wallet_status === "belum" ? "belum_tercatat" : a.wallet_status;
   const periodeAdmin = bulan || hariIni().slice(0, 7);
