@@ -290,6 +290,8 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
       await catat.setViewportSize({ width: 360, height: 800 });
     }
     await sudah.getByRole("button", { name: "Tutup", exact: true }).click();
+    await catat.getByRole("alertdialog", { name: "Buang perubahan?" }).getByRole("button", { name: "Buang", exact: true }).click();
+    await expect(sudah).toBeHidden();
     await expect(menuAmbil).toBeFocused();
     await expect.poll(daftar).toEqual([expect.objectContaining({ status: "Terlewat" })]);
     await menuAmbil.click();
