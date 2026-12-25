@@ -9,6 +9,16 @@ begin
   execute definisi;
 end $$;
 
+-- Beranda tidak mengirim minimum untuk bahan yang tidak dimonitor.
+do $$
+declare
+  asli text:=pg_get_functiondef('ck.ck_beranda(jsonb)'::regprocedure);
+  definisi text:=replace(asli,'b.min_stok as minimum','case when b.monitor then b.min_stok end as minimum');
+begin
+  if definisi=asli then raise exception 'Minimum Beranda tidak ditemukan'; end if;
+  execute definisi;
+end $$;
+
 -- P151 (208 A): sekali saja, bahan yang sudah berjadwal ikut dimonitor.
 with diubah as (
   update ck.bahan set monitor=true

@@ -78,3 +78,38 @@ test("P151 · Monitor mati menyembunyikan isian dan nilai lama kembali", async (
   await expect(minimum).toHaveValue("12");
   await expect(page.getByText(ringkasan, { exact: true })).toBeVisible();
 });
+
+test("P151 · bahan Monitor mati tidak menampilkan minimum", async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
+  const kode = randomUUID().slice(0, 6);
+  const uji = aksesProduksi((await sesiUji("qa-p151-" + kode, "owner", true)).access_token);
+  const nama = "P151 mati " + kode;
+  const id = await uji.rpc("ck_simpan_bahan", {
+    nama, sku: "P151-M-" + kode, monitor: false, min_stok: 12,
+    satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
+  });
+  const lebar = page.viewportSize()!.width;
+  const bukti = async (keadaan: string) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(lebar);
+    if (process.env.P151_BUKTI) await page.screenshot({
+      path: process.env.P151_BUKTI + "/" + keadaan + "-" + lebar + ".png", animations: "disabled" });
+  };
+
+  await page.goto("/central-kitchen/inventori-stok/?stok=" + id);
+  await expect(page.getByText("Min —", { exact: true })).toBeVisible();
+  await expect(page.getByRole("meter")).toHaveCount(0);
+  await expect(page.getByText("Menipis", { exact: true })).toHaveCount(0);
+  await bukti("detail-mati");
+
+  await page.route("**/rest/v1/rpc/ck_beranda", async (route) => {
+    const respons = await route.fetch();
+    const data = await respons.json();
+    data.stok = [{ id, nama, satuan: "g", jenis: "bahan", saldo: -1, minimum: null, status: "Minus" }];
+    data.kurang = [];
+    await route.fulfill({ response: respons, json: data });
+  });
+  await page.goto("/central-kitchen/");
+  await expect(page.getByText("Bahan · Min —", { exact: true })).toBeVisible();
+  await page.getByText("Bahan · Min —", { exact: true }).scrollIntoViewIfNeeded();
+  await bukti("beranda-mati");
+});

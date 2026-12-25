@@ -39,7 +39,7 @@ async function dataUji() {
   });
   const namaLain = "[Contoh] Air biasa " + kode;
   const idLain = await simpan<string>("bahan", {
-    nama: namaLain, sku: "B" + sku, satuan: [{ satuan: "ml", konversi_ke_dasar: 1 }],
+    nama: namaLain, sku: "B" + sku, monitor: true, satuan: [{ satuan: "ml", konversi_ke_dasar: 1 }],
   });
   return { id, idLain, kode, nama, namaLain, sku, kategori, simpan };
 }

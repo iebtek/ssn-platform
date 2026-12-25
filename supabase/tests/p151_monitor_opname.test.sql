@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(8);
+select plan(9);
 
 insert into public.undangan(alamat,peran) values ('qa-p151-owner' || chr(64) || 'example.test','owner');
 insert into auth.users(id,email,raw_app_meta_data)
@@ -57,6 +57,15 @@ select results_eq('select nama,monitor,status from pg_temp.data_uji()',
   'Migrasi data hanya menyalakan bahan berjadwal yang belum dihapus');
 select results_eq('select nama,lain from pg_temp.data_uji()','select nama,lain from sebelum order by nama',
   'Kolom bahan lain dan saldo tidak berubah');
+
+update ck.stok_saldo s set saldo=-1,status_stok='Minus'
+from ck.bahan b where b.nama in ('P151 data berjadwal','P151 data polos') and s.jenis_item='bahan' and s.item_id=b.id;
+set local role authenticated;
+select results_eq(
+  $$select r->>'nama',(r->>'minimum')::numeric from jsonb_array_elements(ck_beranda('{}')->'stok') r
+    where r->>'nama' in ('P151 data berjadwal','P151 data polos') order by 1$$,
+  $$values ('P151 data berjadwal',100::numeric),('P151 data polos',null::numeric)$$,
+  'Beranda hanya mengirim minimum bahan yang dimonitor');
 
 select * from finish();
 rollback;
