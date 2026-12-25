@@ -84,7 +84,17 @@ export const statusTerbuka = [
   "Perlu atur ulang",
   "Menunggu konfirmasi",
   "Dalam perjalanan",
+  "Tidak terambil",
+  "Dikecualikan",
+  "Dibatalkan",
 ] as const;
+
+export const tampilDiCatat = (tugas: TugasAmbil, hariIni: string) =>
+  tugas.po_id
+    ? !["Terambil", "Diserahkan"].includes(tugas.status) && (tugas.status !== "Dibatalkan" || tugas.boleh_lapor)
+    : tugas.status === "Dalam perjalanan" ||
+      tugas.tanggal === hariIni ||
+      (!!hariIni && !!tugas.tanggal && tugas.tanggal < hariIni && !tugas.hasil && tugas.boleh_lapor);
 
 export const namaTujuanTugas = (tugas: TugasAmbil) =>
   tugas.tujuan === "lain" ? (tugas.alamat ? "Alamat lain · " + tugas.alamat : "Alamat lain") : tugas.antar_ke;

@@ -421,18 +421,27 @@ test("Catat memuat semua status PO yang belum diambil tanpa filter tanggal", asy
     } }));
     await page.goto(pengantaran);
     const tabel = page.getByRole("table",{ name:"Tugas pengantaran terbuka",exact:true });
-    await expect(tabel.locator("tbody tr")).toHaveCount(5);
-    for (const i of [0,1,2,3,6]) {
+    await expect(tabel.locator("tbody tr")).toHaveCount(8);
+    for (let i = 0; i < 8; i++) {
       const baris = tabel.getByRole("row").filter({ hasText:"PO-UJI-" + i });
       await baris.getByRole("button",{ name:"Aksi PO-UJI-" + i,exact:true }).click();
       await expect(page.getByRole("menuitem",{ name:"Sudah diambil",exact:true })).toHaveCount(0);
       await page.getByRole("menuitem",{ name:"Lihat rincian",exact:true }).click();
-      await expect(page.getByRole("dialog",{ name:"Rincian · PO-UJI-" + i,exact:true }).getByRole("button",{ name:"Sudah diambil",exact:true })).toBeVisible();
+      const rincian = page.getByRole("dialog",{ name:"Rincian · PO-UJI-" + i,exact:true });
+      await expect(rincian.getByRole("button",{ name:"Sudah diambil",exact:true })).toBeVisible();
+      if (i === 5) {
+        await expect(rincian.getByRole("button",{ name:"Tidak bisa diambil",exact:true })).toHaveCount(0);
+      }
       await page.keyboard.press("Escape");
     }
-    for (const i of [4,5,7,8,9]) {
+    for (const i of [8,9]) {
       await expect(tabel.getByText("PO-UJI-" + i,{ exact:true })).toHaveCount(0);
     }
+    await page.getByRole("button",{ name:"Filter Status",exact:true }).click();
+    for (const nama of ["Tidak terambil","Dikecualikan","Dibatalkan"]) {
+      await expect(page.getByRole("option",{ name:new RegExp("^" + nama + "\\b") })).toBeVisible();
+    }
+    await page.keyboard.press("Escape");
     await bukti(page,page,info,"ambil-po-aktif");
     await page.getByRole("tab",{ name:"Pantau",exact:true }).click();
     const riwayat = page.getByRole("table",{ name:"Riwayat pengantaran",exact:true });

@@ -16,7 +16,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { rpcLogistik } from "../checkpoint/rpc";
 import { aksiTugas, PopupTugas, StatusTugas } from "./popup";
-import { labelTujuanFilter, namaTujuanTugas, statusTerbuka, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
+import { labelTujuanFilter, namaTujuanTugas, statusTerbuka, tampilDiCatat, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
 
 const semuaStatus = [
   "Menunggu",
@@ -136,7 +136,7 @@ export default function LayarPengantaranBarang() {
     ...(perluDicek ? [perluDicek + " tugas perlu dicek"] : []),
   ];
 
-  const tugasTerbuka = daftar.filter((t) => (statusTerbuka as readonly string[]).includes(t.status));
+  const tugasTerbuka = daftar.filter((t) => tampilDiCatat(t, hariIni));
   const rows = (pantau ? cakupan : tugasTerbuka.filter(lolos))
     .filter((t) =>
       (t.nomor + " " + (t.supplier ?? "")).toLowerCase().includes(cari.trim().toLowerCase()) &&
