@@ -5,18 +5,14 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Langkah proses · Design System SSN</title>
 <link rel="stylesheet" href="ds.css">
+<script src="tema.js"></script>
 <style>
 /* Hanya susunan. Warna dan radius memakai token ds.css. */
-:root{--teks-aktif:var(--primary)}
-/* Merah utama di tema gelap kurang terbaca sebagai teks kecil, jadi teksnya memakai --merah. */
-.gelap{--teks-aktif:var(--merah);color-scheme:dark}
-a{color:var(--teks-aktif)}
 [hidden]{display:none!important}
 h2{margin-top:18px}
 h3{margin:0 0 8px}
 button{font:inherit;color:inherit}
 button.btn{cursor:pointer;font-size:13px}
-button:focus-visible,a:focus-visible{outline:2px solid var(--fg);outline-offset:2px}
 .lp-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .lp-kecil{font-size:12px}
 
@@ -167,8 +163,7 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
 
 @media (max-width:767px){
   body{padding:0 12px 40px}
-  nav.atas{position:static;margin:0 -12px 14px;padding:8px 12px}
-  nav.atas a,nav.atas button,button.btn{min-height:44px;height:auto;display:inline-flex;align-items:center}
+  button.btn{min-height:44px;height:auto;display:inline-flex;align-items:center}
   button.btn{justify-content:center}
   .lp-banding{grid-template-columns:minmax(0,1fr)}
   .lp-tahap,.lp-tahap li{gap:4px}
@@ -199,17 +194,6 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
   <symbol id="i-kotak" viewBox="0 0 24 24"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></symbol>
   <symbol id="i-bulatcek" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
 </svg>
-
-<nav class="atas" aria-label="Halaman design system">
-  <a href="index.html">Hub</a>
-  <a href="../referensi-kartu/desain-kartu-ringkasan.html">Kartu ringkasan</a>
-  <a href="tabel.html">Tabel</a>
-  <a href="status.html">Label status</a>
-  <a href="filter-pagination.html">Filter &amp; pagination</a>
-  <a href="tombol-aksi.html">Tombol &amp; aksi</a>
-  <a href="langkah-proses.html" class="on" aria-current="page">Langkah proses</a>
-  <button type="button" id="tema" aria-pressed="false">Tema gelap: mati</button>
-</nav>
 
 <main>
   <div>
@@ -376,7 +360,7 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
         <tr><td class="t">Berlaku untuk</td><td>Semua penanda langkah: formulir berjajar, formulir ringkas HP termasuk garis kemajuannya, stepper kecil, Stepper bersama, dan status dokumen.</td></tr>
         <tr><td class="t">Tidak ikut</td><td>Tombol, menu aktif, tab, dan tujuan terpilih di Checkpoint tetap memakai warnanya, karena itu penanda pilihan, bukan langkah.</td></tr>
         <tr><td class="t">Klik langkah</td><td>Hanya di formulir. Status dokumen tidak bisa diklik.</td></tr>
-        <tr><td class="t">Tombol</td><td>Kembali dan Lanjut sama gaya (bergaris tepi, berpanah). Di antara tombol, merah hanya untuk tombol simpan. Di Produk Outlet namanya Tampilkan atau Terapkan. Langkah terakhir tanpa Lanjut.</td></tr>
+        <tr><td class="t">Tombol</td><td>Kembali dan Lanjut sama gaya (bergaris tepi, berpanah). Di antara tombol, isian warna utama hanya untuk tombol simpan. Di Produk Outlet namanya Tampilkan atau Terapkan. Langkah terakhir tanpa Lanjut.</td></tr>
         <tr><td class="t">Tombol di HP</td><td>Kembali dan Lanjut satu baris, tombol simpan selebar layar di bawahnya.</td></tr>
         <tr><td class="t">Status dokumen</td><td>Satu baris. Tahap menunjukkan pekerjaan yang harus dilakukan sekarang. Tahap yang dilewati bergaris putus dengan tanda minus. Void memakai silang merah di tahap terakhir.</td></tr>
         <tr><td class="t">Void</td><td>Void menggantikan tahap yang sedang berjalan. Tahap sebelumnya hanya bercentang bila terbukti dari data dokumen; yang tidak terbukti tidak ditampilkan.</td></tr>
@@ -583,15 +567,6 @@ button.btn.lp-rk-buka{display:flex;width:100%;min-height:44px;justify-content:sp
     }).join("");
   }
 
-  /* ---------- Tema ---------- */
-  const tema = document.getElementById("tema");
-  const pakaiTema = gelap => {
-    document.documentElement.classList.toggle("gelap", gelap);
-    tema.setAttribute("aria-pressed", gelap);
-    tema.textContent = gelap ? "Tema gelap: nyala" : "Tema gelap: mati";
-  };
-  tema.addEventListener("click", () => pakaiTema(!document.documentElement.classList.contains("gelap")));
-  pakaiTema(false);
 })();
 </script>
 </body>
