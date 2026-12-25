@@ -27,28 +27,28 @@ const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Payslip saya", "Data dir
 
 const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   owner: {
-    crew: ["Beranda Crew", "Daftar Outlet", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
+    crew: ["Beranda Crew", "Daftar Outlet", "Bahan Baku", "Inventori Stok", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
     ck,
     ho: ho([...hrd(true), ...komunikasi, "Maintenance", "Tugas maintenance", ...logistik,
       "Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"]),
   },
   manager: {
-    crew: ["Beranda Crew", "Daftar Outlet", ...crewPengelola.slice(1)],
+    crew: ["Beranda Crew", "Daftar Outlet", "Bahan Baku", "Inventori Stok", ...crewPengelola.slice(1)],
     ck,
     ho: ho([...hrd(false), ...komunikasi, "Maintenance", ...logistik, "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
   hrd: { crew: crewPengelola, ho: ho([...hrd(true), ...komunikasi]) },
   finance: {
-    crew: crewDataDiri,
+    crew: ["Beranda Crew", "Bahan Baku", "Inventori Stok", "Payslip saya", "Data diri"],
     ck,
     ho: ho([["Gaji", ["Periode gaji"]], "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
-  purchasing: { crew: crewDataDiri, ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
+  purchasing: { crew: ["Beranda Crew", "Bahan Baku", "Inventori Stok", "Payslip saya", "Data diri"], ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
   inventory: { crew: crewDataDiri, ck, ho: ho([]) },
   logistik: { crew: crewDataDiri, ho: ho(["Tugas maintenance", "Checkpoint Logistik", "Pengantaran barang"]) },
   crew: {
-    crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
+    crew: ["Beranda Crew", "Inventori Stok", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
   },
 };
