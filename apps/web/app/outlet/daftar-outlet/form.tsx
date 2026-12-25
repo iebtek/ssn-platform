@@ -65,6 +65,7 @@ export const outletBaru: DataOutlet = {
   lokasi_terisi: false,
   jam_terisi: false,
   wallet_terisi: false,
+  karyawan_aktif: 0,
   dipakai: false,
   riwayat: [],
 };
@@ -540,6 +541,7 @@ export function FormOutlet({
           judul={tutup ? `Tutup outlet ${awal.nama}?` : "Simpan perubahan lokasi?"}
           deskripsi={[
             tutup && "Outlet tidak bisa dipilih untuk dokumen baru. Riwayat tetap tersimpan.",
+            tutup && `Ada ${awal.karyawan_aktif} karyawan aktif terdampak. Mereka langsung berstatus Nonaktif sementara dan tidak bisa absen (jadwal dan CheckPoint ikut berhenti). Sebaiknya lakukan Transfer karyawan lebih dulu.`,
             tutup && kurang.length > 0 && `Outlet ini belum lengkap (${kurang.join(", ")}) sehingga tidak bisa dibuka lagi sampai data tersebut dilengkapi.`,
             pindah && (titikAwal
               ? "Perubahan titik atau radius juga berlaku untuk absen dan CheckPoint di outlet ini."

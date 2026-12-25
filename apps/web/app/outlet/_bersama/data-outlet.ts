@@ -43,6 +43,7 @@ export type DataOutlet = {
   lokasi_terisi: boolean;
   jam_terisi: boolean;
   wallet_terisi: boolean;
+  karyawan_aktif: number;
   dipakai: boolean;
   riwayat: RiwayatOutlet[];
 };

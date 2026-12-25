@@ -20,17 +20,27 @@ select pg_temp.mail(nama), peran::public.peran from (values
   ('logistik', 'logistik'),
   ('inventory', 'inventory'),
   ('crew02', 'crew'),
+  ('crew01', 'crew'),
   ('crewresign', 'crew')
 ) as u(nama, peran);
 
 insert into auth.users(id, email, raw_app_meta_data)
 select md5('p146-' || nama)::uuid, pg_temp.mail(nama), '{"provider":"google"}'
-from unnest(array['owner','manager','purchasing','finance','hrd','logistik','inventory','crew02','crewresign','freelance']) as nama;
+from unnest(array['owner','manager','purchasing','finance','hrd','logistik','inventory','crew01','crew02','crewresign','freelance']) as nama;
 
-insert into hrd.karyawan(id, akun_id, outlet_id, nama_lengkap, jabatan, tampil_di_web, tanggal_keluar) values
-  ('P146-CREW-02', md5('p146-crew02')::uuid, '02', 'Crew Uji Outlet Dua', 'Kasir', true, null),
-  ('P146-RESIGN', md5('p146-crewresign')::uuid, '02', 'Crew Resign Uji', 'Staff', true, current_date - 2),
-  ('P146-EMP-01', null, '01', 'Karyawan Uji Outlet Satu', 'Staff', true, null);
+insert into hrd.karyawan(id, akun_id, outlet_id, nama_lengkap, jabatan, tampil_di_web, wajib_absen, tanggal_tercatat, tanggal_keluar) values
+  ('P146-CREW-02', md5('p146-crew02')::uuid, '02', 'Crew Uji Outlet Dua', 'Kasir', true, true, (now() at time zone 'Asia/Jakarta')::date - 10, null),
+  ('P146-RESIGN', md5('p146-crewresign')::uuid, '02', 'Crew Resign Uji', 'Staff', true, true, (now() at time zone 'Asia/Jakarta')::date - 10, current_date - 2),
+  ('P146-EMP-01', md5('p146-crew01')::uuid, '01', 'Karyawan Uji Outlet Satu', 'Staff', true, true, (now() at time zone 'Asia/Jakarta')::date - 10, null);
+
+insert into hrd.p54_slip_resmi(bulan, karyawan_id, versi, terbit_pada, isi)
+values (
+  date_trunc('month', (now() at time zone 'Asia/Jakarta')::date)::date,
+  'P146-EMP-01',
+  1,
+  now(),
+  '{"hasil":{"komponen":{"tf2":100000}}}'::jsonb
+);
 
 insert into fin.wallet_akun_diizinkan(id_akun, nama, tersedia, diizinkan)
 values ('p146-akun-01', 'Akun Uji 01', true, true)
@@ -154,6 +164,25 @@ select is(
 );
 
 -- Outlet Belum lengkap yang ditutup tidak lagi ikut jam kerja.
+reset role;
+insert into hrd.karyawan(id, akun_id, outlet_id, nama_lengkap, jabatan, tampil_di_web, wajib_absen, tanggal_tercatat, tanggal_keluar)
+values ('P146-EMP-09', null, '09', 'Karyawan Uji Belum Lengkap', 'Staff', true, true, (now() at time zone 'Asia/Jakarta')::date, null);
+set local role authenticated;
+select pg_temp.login('manager');
+select is(
+  (select (k->>'outlet_ditutup')::boolean from jsonb_array_elements(public.hrd_daftar_karyawan()->'karyawan') k where k->>'id' = 'P146-EMP-09'),
+  false,
+  'Karyawan di outlet Belum lengkap (belum ditutup eksplisit) tidak ditandai outlet_ditutup'
+);
+select is(
+  (public.hrd_detail_karyawan('{"id":"P146-EMP-09"}'::jsonb)->>'outlet_ditutup')::boolean,
+  false,
+  'Detail karyawan di outlet Belum lengkap tidak ditandai outlet_ditutup'
+);
+reset role;
+delete from hrd.karyawan where id = 'P146-EMP-09';
+set local role authenticated;
+select pg_temp.login('manager');
 select lives_ok(
   $$select public.outlet_simpan('{"id_lama":"09","kode":"09","nama":"Outlet Uji Jam Kerja","status":"Tutup"}'::jsonb)$$,
   'Manager bisa menutup outlet 09'
@@ -229,23 +258,133 @@ select is(
 
 -- Jalur Tutup lalu Buka pada outlet lengkap (01).
 select is(
+  (select (o->>'karyawan_aktif')::integer from jsonb_array_elements(public.outlet_daftar()) o where o->>'kode' = '01'),
+  1,
+  'Snapshot outlet 01 memuat jumlah karyawan aktif'
+);
+select is(
+  (select (k->>'outlet_ditutup')::boolean from jsonb_array_elements(public.hrd_daftar_karyawan()->'karyawan') k where k->>'id' = 'P146-EMP-01'),
+  false,
+  'Sebelum ditutup karyawan outlet 01 memiliki outlet_ditutup false'
+);
+select pg_temp.login('crew01');
+select lives_ok($$select public.hrd_absen_hari()$$, 'Crew outlet 01 bisa membaca absen sebelum ditutup');
+select pg_temp.login('logistik');
+select ok(
+  exists(select 1 from jsonb_array_elements(public.hrd_checkpoint_hari()->'lokasi') l where l->>'id' = '01'),
+  'Outlet 01 tampil di lokasi CheckPoint sebelum ditutup'
+);
+select pg_temp.login('manager');
+select is(
   public.outlet_simpan('{"id_lama":"01","kode":"01","nama":"Loceret","status":"Tutup"}'::jsonb)->>'status',
   'Tutup',
   'Outlet lengkap 01 bisa ditutup'
+);
+reset role;
+select ok(
+  (select tanggal_keluar is null and jenis_resign is null and tampil_di_web
+    from hrd.karyawan where id = 'P146-EMP-01'),
+  'Menutup outlet tidak mengubah tanggal_keluar, jenis_resign, atau tampil_di_web karyawan'
+);
+select ok(
+  exists(
+    select 1 from jsonb_array_elements(
+      public.hrd_p54_sumber(
+        date_trunc('month', (now() at time zone 'Asia/Jakarta')::date)::date,
+        md5('p146-owner')::uuid
+      )->'sumber'->'orang'
+    ) o where o->>'id' = 'P146-EMP-01'
+  ),
+  'Rekap sumber gaji tetap memuat karyawan dari outlet yang ditutup'
+);
+set local role authenticated;
+select pg_temp.login('manager');
+select is(
+  (select (k->>'outlet_ditutup')::boolean from jsonb_array_elements(public.hrd_daftar_karyawan()->'karyawan') k where k->>'id' = 'P146-EMP-01'),
+  true,
+  'Daftar karyawan menandai outlet_ditutup true saat outlet 01 ditutup'
+);
+select is(
+  (public.hrd_detail_karyawan('{"id":"P146-EMP-01"}'::jsonb)->>'outlet_ditutup')::boolean,
+  true,
+  'Detail karyawan menandai outlet_ditutup true saat outlet 01 ditutup'
 );
 select ok(
   not exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = '01'),
   'Outlet 01 yang ditutup tidak tampil di pembacaan jam kerja'
 );
+select ok(
+  exists(
+    select 1 from jsonb_array_elements(
+      public.hrd_p48_rekap(date_trunc('month', (now() at time zone 'Asia/Jakarta')::date)::date)->'orang'
+    ) k where k->>'id' = 'P146-EMP-01'
+  ),
+  'Rekap absen tetap memuat karyawan dari outlet yang ditutup'
+);
+select pg_temp.login('logistik');
+select ok(
+  not exists(select 1 from jsonb_array_elements(public.hrd_checkpoint_hari()->'lokasi') l where l->>'id' = '01'),
+  'Outlet 01 yang ditutup tidak tampil di lokasi CheckPoint'
+);
+select pg_temp.login('crew01');
+select throws_ok(
+  $$select public.hrd_absen_hari()$$,
+  '42501',
+  'AKSES_DITOLAK',
+  'Crew outlet 01 tidak bisa absen saat outlet ditutup'
+);
+select is(
+  jsonb_array_length(public.hrd_p58_slip_saya()),
+  1,
+  'Payslip Crew tetap bisa dibaca saat outlet ditutup'
+);
+select pg_temp.login('owner');
+select lives_ok(
+  $$select public.hrd_ubah_karyawan('{"id":"P146-EMP-01","outlet_id":"02"}'::jsonb)$$,
+  'Karyawan dari outlet tutup tetap bisa dipindahkan ke outlet lain'
+);
+select is(
+  (public.hrd_detail_karyawan('{"id":"P146-EMP-01"}'::jsonb)->>'outlet_ditutup')::boolean,
+  false,
+  'Setelah dipindahkan ke outlet buka, outlet_ditutup langsung false'
+);
+select lives_ok(
+  $$select public.hrd_ubah_karyawan('{"id":"P146-EMP-01","outlet_id":"01"}'::jsonb)$$,
+  'Karyawan dikembalikan ke outlet 01 untuk uji Buka kembali'
+);
+select is(
+  (public.hrd_detail_karyawan('{"id":"P146-EMP-01"}'::jsonb)->>'outlet_ditutup')::boolean,
+  true,
+  'Saat kembali ke outlet 01 yang masih tutup, outlet_ditutup kembali true'
+);
+select pg_temp.login('manager');
 select is(
   public.outlet_simpan('{"id_lama":"01","kode":"01","nama":"Loceret","status":"Buka"}'::jsonb)->>'status',
   'Buka',
   'Outlet lengkap 01 bisa dibuka kembali'
 );
+select is(
+  (select (k->>'outlet_ditutup')::boolean from jsonb_array_elements(public.hrd_daftar_karyawan()->'karyawan') k where k->>'id' = 'P146-EMP-01'),
+  false,
+  'Saat outlet 01 dibuka kembali, outlet_ditutup otomatis kembali false'
+);
+select is(
+  (public.hrd_detail_karyawan('{"id":"P146-EMP-01"}'::jsonb)->>'outlet_ditutup')::boolean,
+  false,
+  'Detail karyawan otomatis kembali aktif saat outlet 01 dibuka'
+);
 select ok(
   exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = '01'),
   'Outlet 01 yang dibuka kembali tampil di pembacaan jam kerja'
 );
+select pg_temp.login('logistik');
+select ok(
+  exists(select 1 from jsonb_array_elements(public.hrd_checkpoint_hari()->'lokasi') l where l->>'id' = '01'),
+  'Outlet 01 yang dibuka kembali tampil lagi di lokasi CheckPoint'
+);
+select pg_temp.login('crew01');
+select lives_ok($$select public.hrd_absen_hari()$$, 'Crew outlet 01 bisa absen kembali setelah outlet dibuka');
+select pg_temp.login('manager');
 
 -- Ubah nama outlet 01 terlihat di HRD.
 select lives_ok(

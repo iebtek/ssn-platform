@@ -20,6 +20,7 @@ type MockOutlet = {
   lokasi_terisi: boolean;
   jam_terisi: boolean;
   wallet_terisi: boolean;
+  karyawan_aktif: number;
   dipakai: boolean;
   riwayat: {
     id: number;
@@ -51,6 +52,7 @@ function buatOutletAwal(): MockOutlet[] {
       lokasi_terisi: true,
       jam_terisi: true,
       wallet_terisi: true,
+      karyawan_aktif: 3,
       dipakai: true,
       riwayat: [
         {
@@ -81,6 +83,7 @@ function buatOutletAwal(): MockOutlet[] {
       lokasi_terisi: true,
       jam_terisi: true,
       wallet_terisi: true,
+      karyawan_aktif: 2,
       dipakai: true,
       riwayat: [],
     },
@@ -101,6 +104,7 @@ function buatOutletAwal(): MockOutlet[] {
       lokasi_terisi: true,
       jam_terisi: true,
       wallet_terisi: false,
+      karyawan_aktif: 0,
       dipakai: true,
       riwayat: [],
     },
@@ -216,6 +220,7 @@ async function mockSesiDanRpc(
         lokasi_terisi: !!titik,
         jam_terisi: false,
         wallet_terisi: false,
+        karyawan_aktif: 0,
         dipakai: false,
         riwayat: [
           {
@@ -366,6 +371,9 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
   await page.getByRole("option", { name: "Tutup", exact: true }).click();
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
   const dialogTutupKurang = page.getByRole("alertdialog");
+  await expect(dialogTutupKurang).toContainText("0 karyawan aktif terdampak");
+  await expect(dialogTutupKurang).toContainText("Nonaktif sementara");
+  await expect(dialogTutupKurang).toContainText("Transfer karyawan");
   await expect(dialogTutupKurang).toContainText("belum lengkap (akun wallet)");
   await expect(dialogTutupKurang).toContainText("tidak bisa dibuka lagi");
   await page.getByRole("button", { name: "Batal", exact: true }).click();
@@ -378,7 +386,13 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
   await page.getByRole("combobox", { name: "Status", exact: true }).click();
   await page.getByRole("option", { name: "Tutup", exact: true }).click();
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
-  await expect(page.getByRole("alertdialog")).toContainText("Tutup outlet Loceret?");
+  const dialogTutup01 = page.getByRole("alertdialog");
+  await expect(dialogTutup01).toContainText("Tutup outlet Loceret?");
+  await expect(dialogTutup01).toContainText("3 karyawan aktif terdampak");
+  await expect(dialogTutup01).toContainText("Nonaktif sementara");
+  await expect(dialogTutup01).toContainText("tidak bisa absen");
+  await expect(dialogTutup01).toContainText("jadwal dan CheckPoint ikut berhenti");
+  await expect(dialogTutup01).toContainText("Transfer karyawan");
   await page.getByRole("button", { name: "Ya, tutup", exact: true }).click();
   await expect(baris01).toContainText("Tutup");
   await page.getByRole("button", { name: "Ubah Loceret", exact: true }).click();
@@ -422,6 +436,67 @@ test("P146 · Crew terkunci di outlet 02 dan tidak bisa membuka Daftar Outlet", 
 
   await page.goto("/outlet/daftar-outlet/");
   await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
+});
+
+test("P146 · Status karyawan tampil Nonaktif sementara saat outlet ditutup", async ({ page }) => {
+  await mockSesiDanRpc(page, "owner", "light");
+  const outletList = [
+    { id: "01", nama: "Loceret" },
+    { id: "03", nama: "Kaliombo" },
+  ];
+  const karyawanTutup = {
+    id: "K-TUTUP",
+    nama_lengkap: "Budi Tutup",
+    outlet_id: "01",
+    outlet: "Loceret",
+    outlet_ditutup: true,
+    jabatan: "Staff",
+    peran: "crew",
+    akun: "Aktif",
+    tampil_di_web: true,
+    wajib_absen: true,
+    tanggal_keluar: null,
+    onboarding_jumlah: 7,
+    onboarding_total: 7,
+    onboarding_selesai: true,
+  };
+  const karyawanBelum = {
+    id: "K-BELUM",
+    nama_lengkap: "Sari Belum",
+    outlet_id: "03",
+    outlet: "Kaliombo",
+    outlet_ditutup: false,
+    jabatan: "Staff",
+    peran: "crew",
+    akun: "Aktif",
+    tampil_di_web: true,
+    wajib_absen: true,
+    tanggal_keluar: null,
+    onboarding_jumlah: 7,
+    onboarding_total: 7,
+    onboarding_selesai: true,
+  };
+  await page.route("**/rpc/hrd_outlet", (route) => route.fulfill({ json: outletList }));
+  await page.route("**/rpc/hrd_daftar_karyawan", (route) =>
+    route.fulfill({ json: { karyawan: [karyawanTutup, karyawanBelum], pengajuan: [], pengelola: [], sudah_impor: true } }),
+  );
+  await page.route("**/rpc/hrd_terakhir_masuk", (route) => route.fulfill({ json: [] }));
+  await page.route("**/rpc/hrd_ringkasan_onboarding", (route) =>
+    route.fulfill({ json: { kelompok_tanpa_sop: [], berjalan: [] } }),
+  );
+  await page.route("**/rpc/hrd_perlu_pengganti", (route) => route.fulfill({ json: [] }));
+  await page.route("**/rpc/hrd_detail_karyawan", (route) =>
+    route.fulfill({ json: { ...karyawanTutup, riwayat: [] } }),
+  );
+  await page.route("**/rpc/hrd_detail_onboarding", (route) => route.fulfill({ json: null }));
+
+  await page.goto("/head-office/data-karyawan/");
+  await expect(page.getByRole("row").filter({ hasText: "Budi Tutup" })).toContainText("Nonaktif");
+  await expect(page.getByRole("row").filter({ hasText: "Sari Belum" })).toContainText("Aktif");
+
+  await page.getByRole("button", { name: "Lihat detail Budi Tutup", exact: true }).click();
+  await expect(page.getByText("Outlet sedang tutup. Status karyawan sementara Nonaktif", { exact: false })).toBeVisible();
+  await expect(page.getByText("Karyawan sudah resign", { exact: false })).toHaveCount(0);
 });
 
 test("P146 · Purchasing ditolak Daftar Outlet tetapi mendapat pilihan semua outlet", async ({ page }) => {

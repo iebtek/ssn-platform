@@ -151,8 +151,9 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
     hasil.menyegarkan ? <GarisMemuat /> : <p>Karyawan tidak ditemukan.</p>;
   const k = data;
   const sudahResign = !!k.tanggal_keluar;
-  const status = statusKaryawan(k.tanggal_keluar);
-  const resignEfektif = status === "Nonaktif";
+  const status = statusKaryawan(k.tanggal_keluar, k.outlet_ditutup);
+  const resignEfektif = statusKaryawan(k.tanggal_keluar) === "Nonaktif";
+  const outletDitutup = !!k.outlet_ditutup;
   const belumTertaut = k.akun === "Undangan siap";
   const peranAkun = infoAkun?.peran ?? k.peran;
   const ubah = (kode: string, nilai: Isi[string]) => setEdit((v) => ({ ...v, [kode]: nilai }));
@@ -200,6 +201,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {galat && !dialog && <PesanInduk gagal>{galat}</PesanInduk>}
     {resignEfektif && <PesanInduk gagal>Karyawan sudah resign. Akses login dicabut. Aktifkan kembali untuk mengembalikannya.</PesanInduk>}
+    {!resignEfektif && outletDitutup && <PesanInduk gagal>Outlet sedang tutup. Status karyawan sementara Nonaktif dan tidak bisa absen. Status kembali Aktif saat outlet dibuka atau karyawan dipindahkan ke outlet lain.</PesanInduk>}
     <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
       <Bagian judul="Data kerja">
         {ubahAkses ? <IsianBidang daftar={kerja} nilai={isian} ubah={ubah} outlet={lokasi} />
