@@ -226,7 +226,7 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     const barisAmbil = tabel.getByRole("row").filter({ hasText: draf.nomor });
     const statusAmbil = barisAmbil.getByText("Terlewat", { exact: true });
     await expect(statusAmbil).toBeVisible();
-    await expect(barisAmbil.getByRole("cell", { name: tujuan, exact: true })).toBeVisible();
+    await expect(barisAmbil.getByRole("cell", { name: "Alamat lain · " + tujuan, exact: true })).toBeVisible();
     if (info.project.use.viewport?.width === 360) {
       await geserKeUjung(tabel);
       const [status, aksi] = await Promise.all([statusAmbil.boundingBox(), barisAmbil.getByRole("cell").last().boundingBox()]);
