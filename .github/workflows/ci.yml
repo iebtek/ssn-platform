@@ -52,8 +52,8 @@ jobs:
     # Tetap jalan bila pemilih dilewati atau gagal sebelum menghasilkan pilihan.
     if: ${{ !cancelled() }}
     # Runner laptop menjalankan Chromium di sini dan WebKit di job sendiri.
-    # Batas hosted tetap 35 menit.
-    timeout-minutes: ${{ !inputs.runner_laptop && (vars.CI_RUNNER == 'github' || needs.pilih-runner.outputs.runner == 'github') && 35 || 55 }}
+    # Suite penuh hosted butuh sekitar 40 menit (P154).
+    timeout-minutes: 55
     outputs:
       backup: ${{ steps.scope.outputs.backup }}
       web: ${{ steps.scope.outputs.web }}
@@ -337,9 +337,8 @@ jobs:
     outputs:
       web: ${{ steps.scope.outputs.web }}
     # Profil laptop pernah tersisa saat kedua Chromium berbagi batas 35 menit.
-    # Run sukses 16-22 menit. P122 dibatalkan pada menit ke-24,5.
-    # Beri ruang bagi suite Chromium yang bertambah.
-    timeout-minutes: 40
+    # Suite penuh sudah mencapai 33 menit (P154). Beri ruang bagi suite yang bertambah.
+    timeout-minutes: 55
     env:
       NEXT_PUBLIC_APLIKASI_LAMA_URL: https://example.org/
       PW_CI_PART: chromium-1280
