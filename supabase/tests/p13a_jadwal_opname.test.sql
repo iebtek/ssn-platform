@@ -23,7 +23,7 @@ select set_config('request.jwt.claim.sub',md5('qa-p13a-owner')::uuid::text,true)
 create temp table resep_uji as select ck_acuan_baru('{"nama":"P13a produk","jenis":"Produk","satuan_hasil":"g"}') hasil;
 create temp table sub_uji as select ck_acuan_baru('{"nama":"P13a sub","jenis":"Sub Produk","satuan_hasil":"g"}') hasil;
 create temp table bahan_uji as select ck_simpan_bahan(jsonb_build_object('nama','P13a bahan','sku','P13A-B',
-  'frekuensi_opname',pg_temp.jadwal(),'satuan','[{"satuan":"g","konversi_ke_dasar":1}]'::jsonb)) id;
+  'monitor',true,'frekuensi_opname',pg_temp.jadwal(),'satuan','[{"satuan":"g","konversi_ke_dasar":1}]'::jsonb)) id;
 select is((ck_acuan_produksi(jsonb_build_object('produk_id',hasil->>'produk_id'))->0->'frekuensi_opname'),
   'null'::jsonb,'produk baru tanpa jadwal') from resep_uji;
 create temp table versi_awal as select ck_acuan_produksi(jsonb_build_object('produk_id',hasil->>'produk_id'))->0->'versi' versi from resep_uji;
@@ -51,8 +51,8 @@ create temp table varian_uji as
   values ('P13A-V','P13a varian','Varian','pak',(select (hasil->>'produk_id')::uuid from resep_uji)) returning id)
   select id from baru;
 grant select on varian_uji to authenticated;
-insert into ck.bahan(kode,sku,nama,frekuensi_opname,status)
-values ('P13A-OFF','P13A-OFF','P13a nonaktif',pg_temp.jadwal(),'nonaktif');
+insert into ck.bahan(kode,sku,nama,monitor,frekuensi_opname,status)
+values ('P13A-OFF','P13A-OFF','P13a nonaktif',true,pg_temp.jadwal(),'nonaktif');
 
 set local role authenticated;
 select throws_ok($$select ck_ubah_jadwal_opname_produk(id,pg_temp.jadwal()) from varian_uji$$,
