@@ -69,6 +69,17 @@ export function Rekap({ bulan, data, memuat }: { bulan: string; data?: PeriodeGa
     }}>
       <TabelCK judul="Rekap gaji" kolom={kolom} kolomAngka={angka} aksi page={page} setPage={setPage}
         memuat={!data && memuat} menyegarkan={!!data && memuat}
+        kosong={{
+          judul: "Belum ada data gaji",
+          catatan: "Daftar karyawan pada periode ini akan muncul di sini.",
+          reset: !!(cari || outlet || jabatan || perStatus) && (() => {
+            aturCari("");
+            aturOutlet("");
+            aturJabatan("");
+            aturStatus("");
+            setPage(1);
+          }),
+        }}
         cari={<Input aria-label="Cari nama" placeholder="Cari nama" value={cari}
           onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
         toolbar={<>
