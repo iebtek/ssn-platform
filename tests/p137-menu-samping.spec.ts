@@ -149,7 +149,8 @@ for (const peran of Object.keys(menu) as Peran[]) {
 
     test("daftar menu sama persis, terbuka dan ciut", async ({ page }) => {
       await siapkan(page, peran);
-      for (const [kunci, isi] of Object.entries(menu[peran]) as [keyof typeof ruang, Isi][]) {
+      const menuPeran = Object.entries(menu[peran]) as [keyof typeof ruang, Isi][];
+      for (const [kunci, isi] of menuPeran) {
         const [alamat, nama, deskripsi] = ruang[kunci];
         await page.goto(alamat);
         const nav = await bukaMenu(page, nama);
@@ -180,6 +181,14 @@ for (const peran of Object.keys(menu) as Peran[]) {
         }
         await pemicuMenu(page).click();
       }
+
+      const kunciTerakhir = menuPeran.at(-1)![0];
+      await bukaMenu(page, ruang[kunciTerakhir][1]);
+      await page.locator(".workspace-trigger").click();
+      await expect(page.getByRole("menuitem")).toHaveText(
+        Object.entries(ruang).filter(([kunci]) => kunci in menu[peran])
+          .map(([, [, nama, deskripsi]]) => nama + " " + deskripsi),
+      );
     });
   });
 }

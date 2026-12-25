@@ -61,6 +61,12 @@ test("pengunjung dan pintu Masuk", async ({ page }, info) => {
   await expect(page.locator("main").getByRole("alert")).toContainText("belum diundang");
   await capture(page, info, "masuk-galat");
 });
+test("P164 · tanpa akun aplikasi, tautan Outlet membawa ke Masuk", async ({ page }) => {
+  await page.goto("/outlet/inventori-stok/");
+  await expect(page).toHaveURL(/\/masuk\/$/);
+  await expect(page.getByRole("button", { name: /Pilih workspace/ })).toHaveCount(0);
+});
+
 for (const role of roles) {
   test("area " + role, async ({ browser }, info) => {
     const peran = role.toLowerCase();

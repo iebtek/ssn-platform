@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaPeran, crew, menuItems, outlet, workspaceAwal } from "./workspaces.ts";
+import { areaPeran, crew, menuItems, menuPath, outlet, workspaceAwal } from "./workspaces.ts";
 
 const peranDaftar = [undefined, "owner", "manager", "hrd", "crew", "finance", "logistik", "inventory", "purchasing"];
 const tersembunyiPengajuan = new Set(["Perizinan", "Banding", "Kompensasi"]);
@@ -125,4 +125,11 @@ test("beranda awal mengikuti peran aktif dan ruang kerja yang diizinkan", () => 
   for (const [peran, slug] of Object.entries(tujuan)) {
     assert.equal(workspaceAwal(areaPeran(peran), peran).slug, slug, peran);
   }
+});
+
+test("akun yang hanya memiliki Outlet mendarat di Inventori Stok", () => {
+  const ruangOutlet = areaPeran("crew").find(({ slug }) => slug === outlet.slug);
+  const awal = workspaceAwal([ruangOutlet], "crew");
+  assert.equal(awal, ruangOutlet);
+  assert.equal(menuPath(awal, awal.home), "/outlet/inventori-stok/");
 });
