@@ -79,6 +79,15 @@ async function buka(page: Page, path: string) {
     await expect(utama(page).getByRole("button", { name: tugas ? "Simpan draf" : "Simpan", exact: true })).toBeVisible();
     return;
   }
+  if (path === "/outlet/daftar-outlet/") {
+    await rpc(page, "outlet_daftar", []);
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await page.goto(path);
+    const tambah = tombol(page, "Buat outlet");
+    await expect(tambah).toBeEnabled();
+    await tambah.click();
+    return;
+  }
   if (path.startsWith("/outlet/")) {
     await rpc(page, "peran_saya", "crew");
     await rpc(page, "hrd_team_outlet", true);

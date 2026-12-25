@@ -134,10 +134,14 @@ for (const tema of ["light", "dark"]) {
       await expect(pemicu).toHaveAttribute("aria-expanded", /true|false/);
       if (await pemicu.getAttribute("aria-expanded") === "false") await pemicu.click();
       const menu = page.getByRole("navigation", { name: "Menu Crew", exact: true });
-      const tautan = menu.getByRole("link", { name: "Kompensasi", exact: true });
-      await expect(tautan).toBeVisible();
+      await expect(menu.getByRole("link", { name: "Kompensasi", exact: true })).toHaveCount(0);
       await bukti(page, info, "menu-" + tema);
-      await tautan.click();
+      if (page.viewportSize()!.width < 768) {
+        await page.keyboard.press("Escape");
+        await expect(menu).toBeHidden();
+      }
+      await page.getByRole("button", { name: "Buat pengajuan" }).click();
+      await page.getByRole("menuitem", { name: "Kompensasi", exact: true }).click();
       await expect(page.getByRole("heading", { name: "Kompensasi", exact: true })).toBeVisible();
       await expect(page.getByText(/Rp\s*\d|per orang/)).toHaveCount(0);
       await cekBilah(page, info, "kosong");

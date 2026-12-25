@@ -22,19 +22,19 @@ const hrd = (tunjangan: boolean): Isi => ["Beranda HRD", "Data Karyawan", "Freel
 const komunikasi = ["Broadcast", "Dokumen"];
 const logistik = ["Checkpoint Logistik", "Pengantaran barang", "Laporan CheckPoint", "Atur rute"];
 const ho = (isi: Isi): Isi => ["Dashboard Head Office", ...isi];
-const crewDataDiri: Isi = ["Beranda Crew", "Data diri", "Payslip saya"];
-const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Data diri", "Payslip saya"];
+const crewDataDiri: Isi = ["Beranda Crew", "Payslip saya", "Data diri"];
+const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Payslip saya", "Data diri"];
 
 const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   owner: {
-    crew: ["Beranda Crew", "Riwayat absen", "Jadwal", "Panduan", "Pengajuan saya", "Perizinan", "Banding",
-      "Lapor kerusakan", "Data diri", "Payslip saya"],
+    crew: ["Beranda Crew", "Daftar Outlet", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
+      "Payslip saya", "Data diri"],
     ck,
     ho: ho([...hrd(true), ...komunikasi, "Maintenance", "Tugas maintenance", ...logistik,
       "Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"]),
   },
   manager: {
-    crew: crewPengelola,
+    crew: ["Beranda Crew", "Daftar Outlet", ...crewPengelola.slice(1)],
     ck,
     ho: ho([...hrd(false), ...komunikasi, "Maintenance", ...logistik, "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
@@ -48,8 +48,8 @@ const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   inventory: { crew: crewDataDiri, ck, ho: ho([]) },
   logistik: { crew: crewDataDiri, ho: ho(["Tugas maintenance", "Checkpoint Logistik", "Pengantaran barang"]) },
   crew: {
-    crew: ["Beranda Crew", "Riwayat absen", "Jadwal", "Panduan", "Pengajuan saya", "Perizinan", "Banding",
-      "Kompensasi", "Lapor kerusakan", "Data diri", "Payslip saya"],
+    crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
+      "Payslip saya", "Data diri"],
   },
 };
 

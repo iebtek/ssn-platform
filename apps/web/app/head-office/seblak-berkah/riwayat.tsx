@@ -85,6 +85,23 @@ export function RiwayatBerkah({ data, bulan, pilihBulan, menyegarkan }: {
         rows={penerima ? barisPenerima : data.outlet_diatur
           ? data.outlet.filter((o) => termasukOutlet(o.id)).map((o) => ({ id: o.id, sel: selOutlet(o, true) })) : []}
         menyegarkan={menyegarkan}
+        kosong={penerima ? {
+          judul: "Belum ada riwayat penerima",
+          catatan: "Daftar penerima Seblak Berkah pada bulan ini akan muncul di sini.",
+          reset: !!(kata || outlet.length || status.length) && (() => {
+            setKata("");
+            setOutlet([]);
+            setStatus([]);
+            setHalaman(1);
+          }),
+        } : {
+          judul: "Belum ada status Outlet",
+          catatan: "Pengaturan Outlet untuk bulan ini akan muncul di sini.",
+          reset: data.outlet_diatur && !!outlet.length && (() => {
+            setOutlet([]);
+            setHalaman(1);
+          }),
+        }}
         cari={penerima && <Input type="search" aria-label="Cari nama" placeholder="Cari nama" value={kata}
           onChange={(e) => { setKata(e.target.value); setHalaman(1); }} />}
         toolbar={<>

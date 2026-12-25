@@ -479,7 +479,7 @@ function Pemeriksaan({ id }: { id: string }) {
           ]}
           utama={tampilkanFaktur
             ? <TombolAksi type="button" aksi="lihat" utama disabled={sibuk} onClick={() => router.push(detail)}>Lihat Faktur</TombolAksi>
-            : <TombolAksi type="button" aksi="setujui" utama disabled={sibuk || menunggu} onClick={() => void simpan("ubah")}>
+            : <TombolAksi type="button" aksi="setujui" utama className={siap ? undefined : "max-sm:h-auto max-sm:py-2"} disabled={sibuk || menunggu} onClick={() => void simpan("ubah")}>
                 {siap ? "Simpan perubahan" : "Pakai Penyesuaian Harga"}
               </TombolAksi>}
         />

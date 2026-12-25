@@ -67,6 +67,18 @@ function DaftarBerkah({ aktif, data, bulan, pilihBulan, menyegarkan, bukaPengatu
     {!data.outlet_diatur && <PesanInduk menunggu>Outlet untuk Seblak Berkah bulan ini belum diatur.</PesanInduk>}
     <TabelCK judul="Seblak Berkah" kolom={["Nama", "Outlet", "Alpa", "E-wallet", "Status"]}
       kolomAngka={["Alpa"]} aksi={bolehKoreksi || bolehReview} page={halaman} setPage={setHalaman} menyegarkan={menyegarkan}
+      kosong={{
+        judul: "Belum ada penerima Seblak Berkah",
+        catatan: data.outlet_diatur
+          ? "Daftar karyawan pada voucher ini akan muncul di sini."
+          : "Atur Outlet terlebih dahulu lewat Pengaturan.",
+        reset: !!(kata || outlet.length || status.length) && (() => {
+          setKata("");
+          setOutlet([]);
+          setStatus([]);
+          setHalaman(1);
+        }),
+      }}
       rows={baris.map((h) => ({
         id: h.karyawan_id,
         sel: [

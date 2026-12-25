@@ -181,8 +181,9 @@ for (const jabatan of ["Staff", "SPV", "Wakil SPV"] as const) {
         ["banding", "Banding absensi", true], ["kompensasi", "Kompensasi", true],
         ["lapor-kerusakan", "Lapor kerusakan", true],
       ] as const;
+      const diSidebar = new Set(["pengajuan-saya", "lapor-kerusakan"]);
       for (const [jalur, , boleh] of ruteOutlet) {
-        await expect(sidebar.locator('a[href="/outlet/' + jalur + '/"]')).toHaveCount(boleh ? 1 : 0);
+        await expect(sidebar.locator('a[href="/outlet/' + jalur + '/"]')).toHaveCount(boleh && diSidebar.has(jalur) ? 1 : 0);
       }
       const pemilih = page.getByRole("button", { name: /Pilih workspace/ });
       await pemilih.click();

@@ -2,29 +2,95 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { areaPeran, menuItems, workspaceAwal } from "./workspaces.ts";
 
-const dasar = ["Panduan", "Data diri"];
-const lengkap = ["Absensi", "Panduan", "Pengajuan", "Lapor kerusakan", "Data diri"];
-for (const tertaut of [false, true]) {
-  for (const peran of ["owner", "manager", "hrd", "crew", "finance", "logistik", "inventory"]) {
-    test(`${peran}, tertaut = ${tertaut}`, () => {
-      const crew = areaPeran(peran, tertaut).find(({ slug }) => slug === "outlet");
-      const diharapkan = peran === "owner" ? ["Data Utama", ...lengkap]
-        : peran === "crew" ? lengkap
-        : peran === "manager" ? ["Data Utama", ...(tertaut ? lengkap.filter((g) => g !== "Lapor kerusakan") : dasar)]
-        : peran === "hrd" ? tertaut ? lengkap.filter((g) => g !== "Lapor kerusakan") : dasar
-          : tertaut ? dasar : ["Data diri"];
-      assert.deepEqual(crew.groups.map(({ name }) => name), diharapkan);
-      assert.ok(!menuItems(crew).some(({ name }) => name === "Kompensasi"));
-      assert.equal(
-        menuItems(crew).some(({ name }) => name === "Daftar Outlet"),
-        peran === "owner" || peran === "manager",
-      );
-    });
+const peranDaftar = [undefined, "owner", "manager", "hrd", "crew", "finance", "logistik", "inventory", "purchasing"];
+const tersembunyiPengajuan = new Set(["Perizinan", "Banding", "Kompensasi"]);
+const urut = (daftar) => [...daftar].sort();
+
+// Aturan akses ruang Crew sebelum P161 untuk memastikan paritas semua peran dan penanda.
+function aturanLama(peran, tertaut, bolehKompensasi) {
+  const crew = peran === "crew";
+  const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
+  const bolehFreelance = crew || (peran === "owner" && tertaut);
+  const punya = pengelola || tertaut || crew;
+  const terlihat = ["Payslip saya", "Data diri"];
+  const rute = ["Payslip saya", "Data diri"];
+  if (peran === "owner" || peran === "manager") {
+    terlihat.push("Daftar Outlet");
+    rute.push("Daftar Outlet");
+  }
+  if (punya) {
+    terlihat.push("Panduan");
+    rute.push("Panduan", "SPK", "Onboarding", "Onboarding Tim");
+    if (crew || peran === "owner" || (pengelola && tertaut)) {
+      terlihat.push("Riwayat absen", "Jadwal");
+      rute.push("Riwayat absen", "Jadwal", "Absen");
+      if (bolehFreelance) rute.push("Freelance");
+    }
+    if (crew || peran === "owner" || (pengelola && tertaut) || bolehKompensasi) {
+      terlihat.push("Pengajuan saya");
+      rute.push("Pengajuan saya");
+      if (crew || pengelola) {
+        terlihat.push("Perizinan", "Banding");
+        rute.push("Perizinan", "Banding");
+      }
+      if (bolehKompensasi) {
+        terlihat.push("Kompensasi");
+        rute.push("Kompensasi");
+      }
+    }
+    if (crew || peran === "owner") {
+      terlihat.push("Lapor kerusakan");
+      rute.push("Lapor kerusakan");
+    }
+  }
+  return { terlihat: terlihat.filter((nama) => !tersembunyiPengajuan.has(nama)), rute };
+}
+
+for (const peran of peranDaftar) {
+  for (const tertaut of [false, true]) {
+    for (const bolehKompensasi of [false, true]) {
+      test(`${peran ?? "tanpa peran"}, tertaut = ${tertaut}, kompensasi = ${bolehKompensasi}`, () => {
+        const crew = areaPeran(peran, tertaut, bolehKompensasi).find(({ slug }) => slug === "outlet");
+        const diharapkan = aturanLama(peran, tertaut, bolehKompensasi);
+        const terlihat = menuItems(crew, false);
+        const semua = menuItems(crew, true);
+        assert.ok(crew.groups.every((g) => (g.children?.length ?? 0) > 0), "kelompok kosong tidak tampil");
+        assert.deepEqual(urut(terlihat.map(({ name }) => name)), urut(diharapkan.terlihat));
+        assert.deepEqual(urut(semua.map(({ name }) => name)), urut(diharapkan.rute));
+        assert.equal(
+          terlihat.some(({ name }) => name === "Daftar Outlet"),
+          peran === "owner" || peran === "manager",
+        );
+        for (const nama of tersembunyiPengajuan) {
+          assert.ok(!terlihat.some(({ name }) => name === nama), nama + " tidak tampil di menu/pencarian");
+        }
+        if (!bolehKompensasi) {
+          assert.ok(!semua.some(({ name }) => name === "Kompensasi"));
+        }
+        for (const item of semua.filter(({ name }) => tersembunyiPengajuan.has(name))) {
+          assert.equal(item.group.name, "Aktivitas");
+        }
+      });
+    }
   }
 }
 
+test("susunan kelompok dan contoh wajib P161", () => {
+  const crew = areaPeran("crew", true, true).find(({ slug }) => slug === "outlet");
+  assert.deepEqual(crew.groups, [
+    { name: "Aktivitas", children: ["Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan"] },
+    { name: "Akun", children: ["Payslip saya", "Data diri"] },
+  ]);
+  const manager = areaPeran("manager", true).find(({ slug }) => slug === "outlet");
+  assert.ok(!menuItems(manager, true).some(({ name }) => name === "Lapor kerusakan"));
+  const finance = areaPeran("finance", false).find(({ slug }) => slug === "outlet");
+  assert.deepEqual(finance.groups, [{ name: "Akun", children: ["Payslip saya", "Data diri"] }]);
+});
+
 test("Kompensasi tetap mengikuti penanda yang sudah ada", () => {
   assert.ok(menuItems(areaPeran("crew", true, true)[0]).some(({ name }) => name === "Kompensasi"));
+  assert.ok(!menuItems(areaPeran("crew", true, true)[0], false).some(({ name }) => name === "Kompensasi"));
+  assert.ok(!menuItems(areaPeran("crew", true, false)[0]).some(({ name }) => name === "Kompensasi"));
 });
 
 test("beranda awal mengikuti peran aktif dan ruang kerja yang diizinkan", () => {
