@@ -51,3 +51,12 @@ Berdasarkan `scripts/lokal/jalur.mjs`, `supabase/config.jsonc` (`major_version: 
 - Jalankan CI cabang `codex/p157` **dua kali** di GitHub Actions untuk membuktikan run pertama mengisi cache `supabase-images-v1-X64-f6599a3fe5ce71f8` dan run kedua memulihkannya tanpa menarik ulang dari registry.
 - Pantau ukuran total cache repositori di GitHub Actions setelah run pertama agar tetap di bawah 10 GB.
 - `.github/workflows/cadangan.yml` tidak diubah pada P157 karena memakai `supabase start` terpisah dengan CLI di `$TMPDIR/cli` (hanya `postgres`, `gotrue`, `postgrest`, `kong`).
+
+## Revisi peninjau kedua
+
+- `scripts/lokal/image-supabase.mjs`: `docker pull` kini memakai `stdio: ["ignore", 2, 2]` (stdout diarahkan ke stderr) agar tangkapan `$(...)` di langkah arsip `ci.yml` hanya berisi daftar ref image untuk `docker save`, dan timeout per pull diturunkan dari 300 detik menjadi 90 detik.
+- `scripts/lokal/image-supabase.test.mjs`: ditambah tes yang menjalankan proses anak tiruan pencetak `progres-pull` ke stdout untuk memastikan tidak bocor ke stdout pemanggil, serta membersihkan warning lint `args`.
+- `.github/workflows/ci.yml`:
+  - `supabase-load` diberi `id: supabase-load` dan menulis `gagal=true` ke `$GITHUB_OUTPUT` bila `docker load` gagal, sehingga `supabase-tar` (`check`) dan `supabase-tarik` (`browser-chromium`/`browser-webkit`) tetap mengunduh ulang.
+  - `Simpan cache image Supabase Linux` tetap hanya jalan bila `cache-hit != 'true'` dan `supabase-tar.outcome == 'success'`.
+  - `supabase-tar` diberi `timeout-minutes: 8` dan `continue-on-error: true`; `supabase-tarik` diberi `timeout-minutes: 4` dan `continue-on-error: true` agar WebKit (batas 24 menit) tidak habis waktu dan kegagalan unduh cache tidak menggagalkan job (Supabase CLI tetap bisa menarik sendiri saat `pnpm jalur start`).

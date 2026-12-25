@@ -202,20 +202,25 @@ jobs:
           key: supabase-images-v1-${{ runner.arch }}-${{ steps.supabase-versi.outputs.kunci }}
       - &supabase-load
         name: Muat cache image Supabase ke Docker
+        id: supabase-load
         if: runner.os == 'Linux' && steps.supabase-cache.outputs.cache-hit == 'true'
         run: |
-          docker load -i "${{ steps.supabase-versi.outputs.file }}" ||
+          if ! docker load -i "${{ steps.supabase-versi.outputs.file }}"; then
             echo "::warning::Cache image Supabase gagal dimuat. Image akan diunduh dari registry."
+            echo "gagal=true" >> "$GITHUB_OUTPUT"
+          fi
           rm -f "${{ steps.supabase-versi.outputs.file }}"
       - name: Unduh dan siapkan arsip cache image Supabase Linux
         id: supabase-tar
-        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || steps.scope.outputs.db == 'true') && steps.supabase-cache.outputs.cache-hit != 'true'
+        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || steps.scope.outputs.db == 'true') && (steps.supabase-cache.outputs.cache-hit != 'true' || steps.supabase-load.outputs.gagal == 'true')
+        timeout-minutes: 8
+        continue-on-error: true
         run: |
           keluaran="$(node --input-type=module -e 'import { siapkanImageSupabase } from "./scripts/lokal/image-supabase.mjs"; console.log(siapkanImageSupabase("node_modules/.bin/supabase", process.cwd()).join("\n"));')"
           mapfile -t refs <<< "$keluaran"
           docker save -o "${{ steps.supabase-versi.outputs.file }}" "${refs[@]}"
       - name: Simpan cache image Supabase Linux
-        if: runner.os == 'Linux' && steps.supabase-tar.outcome == 'success'
+        if: runner.os == 'Linux' && steps.supabase-cache.outputs.cache-hit != 'true' && steps.supabase-tar.outcome == 'success'
         uses: actions/cache/save@v5
         with:
           path: ${{ steps.supabase-versi.outputs.file }}
@@ -399,7 +404,9 @@ jobs:
       - *supabase-load
       - &supabase-tarik
         name: Unduh image Supabase dengan cadangan registry
-        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true' && steps.supabase-cache.outputs.cache-hit != 'true'
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true' && (steps.supabase-cache.outputs.cache-hit != 'true' || steps.supabase-load.outputs.gagal == 'true')
+        timeout-minutes: 4
+        continue-on-error: true
         run: node --input-type=module -e 'import { siapkanImageSupabase } from "./scripts/lokal/image-supabase.mjs"; siapkanImageSupabase("node_modules/.bin/supabase", process.cwd());'
       - *supabase
       - *build

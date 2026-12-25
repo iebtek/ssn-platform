@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { test } from "node:test";
 import { JEDA_COBA_ULANG_MS } from "./image-edge.mjs";
 import {
@@ -86,11 +87,39 @@ test("siapkanImageSupabase berpindah registry dan menunggu jeda bertambah saat g
 test("siapkanImageSupabase melempar error setelah seluruh percobaan gagal", () => {
   const galat = new Error("gagal unduh");
   const jeda = [];
-  assert.throws(() => siapkanImageSupabase("supabase", "/tmp/uji", (tool, args) => {
+  assert.throws(() => siapkanImageSupabase("supabase", "/tmp/uji", (tool) => {
     if (tool === "supabase") return layananLengkap;
     throw galat;
   }, (ms) => jeda.push(ms)), galat);
   assert.deepEqual(jeda, JEDA_COBA_ULANG_MS);
+});
+
+test("output docker pull diarahkan ke stderr sehingga stdout hanya memuat daftar image", () => {
+  const kode = [
+    'import { execFileSync } from "node:child_process";',
+    'import { siapkanImageSupabase } from "./scripts/lokal/image-supabase.mjs";',
+    'const layanan = JSON.stringify({ services: [',
+    '  { name: "supabase/postgres", local: "17.12.0.002" },',
+    '  { name: "supabase/gotrue", local: "v2.198.0" },',
+    '  { name: "postgrest/postgrest", local: "v16.6" },',
+    '  { name: "supabase/storage-api", local: "v1.98.8" },',
+    '  { name: "supabase/postgres-meta", local: "v1.0.0" },',
+    '] });',
+    'const refs = siapkanImageSupabase("supabase", process.cwd(), (tool, args, opsi) => {',
+    '  if (tool === "supabase") return layanan;',
+    '  if (args[0] === "image") throw new Error("belum ada");',
+    '  if (!Array.isArray(opsi.stdio) || opsi.stdio[1] !== 2 || opsi.stdio[2] !== 2) throw new Error("stdio salah");',
+    '  if (opsi.timeout !== 90_000) throw new Error("timeout salah");',
+    '  return execFileSync(process.execPath, ["-e", "console.log(\'progres-pull\')"], opsi);',
+    '}, () => {});',
+    'console.log(refs.join("\\n"));',
+  ].join("\n");
+  const stdout = execFileSync(process.execPath, ["--input-type=module", "-e", kode], {
+    encoding: "utf8",
+    stdio: ["ignore", "pipe", "pipe"],
+  });
+  assert.equal(stdout.includes("progres-pull"), false);
+  assert.equal(stdout.trim().split("\n").length, LAYANAN_CI.length + IMAGE_TAMBAHAN_CLI.length);
 });
 
 test("kunciCacheSupabase stabil dan berubah saat versi berubah", () => {

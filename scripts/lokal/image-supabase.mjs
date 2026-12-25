@@ -62,7 +62,8 @@ function siapkanSatuImage(item, jalan, tunggu) {
   for (let i = 0; i <= JEDA_COBA_ULANG_MS.length; i++) {
     for (const image of kandidat) {
       try {
-        jalan("docker", ["pull", image], { stdio: "inherit", timeout: 300_000 });
+        // Arahkan stdout docker pull ke stderr agar stdout hanya memuat daftar ref untuk docker save.
+        jalan("docker", ["pull", image], { stdio: ["ignore", 2, 2], timeout: 90_000 });
         return image;
       } catch (galat) {
         galatTerakhir = galat;
