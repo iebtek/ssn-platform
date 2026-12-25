@@ -39,9 +39,10 @@ test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar ja
   await expect(popup).toBeHidden();
   lengkap = true;
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Semua outlet sudah dicatat" })).toBeVisible();
   await expect(kartu).toContainText("2 dari 2 outlet tercatat");
   await expect(daftar.locator("svg.lucide-check")).toHaveCount(2);
+  await expect(daftar.getByText("Belum dicatat", { exact: true })).toHaveCount(0);
+  await expect(daftar.getByText("Dalam antrean", { exact: true })).toHaveCount(0);
   await buktiVisualP91(page, info, "checkpoint-semua-tercatat");
   await expect(page.getByRole("combobox", { name: "Outlet tujuan" })).toHaveCount(0);
   await tujuan.click();
@@ -93,9 +94,13 @@ test("tujuan dalam antrean tetap tertunda dan hanya menampilkan bukti perangkat"
     };
   }), { akun: sesi.user.id, waktu });
   await page.reload();
-  await expect(page.getByRole("heading", { name: "Menunggu antrean" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Semua outlet sudah dicatat" })).toHaveCount(0);
-  await page.getByRole("list", { name: "Rute hari ini" }).getByRole("button", { name: "01-Outlet Uji Satu" }).click();
+  const tombolAntrean = page.getByRole("list", { name: "Rute hari ini" }).getByRole("button", { name: "01-Outlet Uji Satu" });
+  await expect(tombolAntrean).toContainText("Dalam antrean");
+  await expect(tombolAntrean).toContainText("Di perangkat");
+  await expect(tombolAntrean.locator("svg.lucide-wifi-off")).toHaveCount(1);
+  await expect(tombolAntrean.locator("svg.lucide-check")).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Rute hari ini", exact: true })).toContainText("0 dari 1 outlet tercatat");
+  await tombolAntrean.click();
   const detail = page.getByRole("dialog", { name: "01-Outlet Uji Satu" });
   await expect(detail.getByText("Dalam antrean", { exact: true })).toBeVisible();
   await buktiVisualP91(page, info, "checkpoint-rincian-antrean", detail);
