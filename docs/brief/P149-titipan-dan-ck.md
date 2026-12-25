@@ -6,7 +6,8 @@
 Sumber: `docs/modul/hrd/PRD-LOGISTIK-TITIPAN-PENJUALAN.md` (ACC 240 A, mockup 245 A).
 - **Titipan:** tombol **Tambah titipan** di Head Office → Logistik → Pengantaran barang. Pembuat: Owner, Manager, Purchasing saja (server menolak peran lain). Isian: satu/beberapa baris barang (nama dan jumlah, ketik bebas), satu foto opsional, Ambil di, Antar ke (outlet, Central Kitchen, Head Office, atau alamat lain), Ambil kapan, catatan opsional. Tanpa persetujuan. Pembuat bisa membatalkan selama belum diambil. Tidak mencatat pembelian, pembayaran, atau stok.
 - **Ambil kapan:** otomatis rute terdekat ke tujuan, bisa diganti; tujuan bukan outlet: otomatis hari ini (244 A).
-- **CK:** sakelar **Diantar Logistik** di Nota Penjualan ke outlet, bawaan menyala. Simpan **Final** dengan sakelar menyala membuat tugas otomatis: ambil di Central Kitchen, antar ke outlet pembeli, barang mengikuti Nota. Sakelar mati: tanpa tugas. Simpan Draf: tanpa tugas. Simpan ulang tidak membuat tugas ganda.
+- **Outlet Pembeli (Owner 25 Des, opsi A):** data Pembeli (menu Pembeli CK) punya isian opsional **Outlet**, lewat migrasi baru, dengan hak akses yang sama dengan Pembeli.
+- **CK:** sakelar **Diantar Logistik** di Nota Penjualan hanya tampil bila pembelinya punya outlet, bawaan menyala. Simpan **Final** dengan sakelar menyala membuat tugas otomatis: ambil di Central Kitchen, antar ke outlet Pembeli **saat Nota disimpan Final**, barang mengikuti Nota. Sakelar mati: tanpa tugas. Simpan Draf: tanpa tugas. Simpan ulang tidak membuat tugas ganda.
 - **Void Nota:** sebelum diambil: tugas batal; sesudah diambil: tugas ditandai Perlu dicek (243 A).
 - Jenis tugas: Supplier, Mutasi (belum dibuat), **Titipan**, **CK**. Status, dua bukti, Tidak bisa diambil beserta konfirmasi, popup Catat tiba, dan foto mengikuti P139. Stok dan uang CK tidak berubah oleh tugas Logistik.
 - Menu baris tidak memuat Sudah diambil, Tidak bisa diambil, Sudah diserahkan; dicatat dari popup rincian.
