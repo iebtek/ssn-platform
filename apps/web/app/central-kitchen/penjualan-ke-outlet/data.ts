@@ -32,6 +32,7 @@ const pesanServer = new Set([
   "Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.",
   "Harga baris hanya bisa diubah Owner atau Manager.",
   "Ambil kapan sudah lewat. Ganti tanggalnya.",
+  "Outlet pembeli sudah nonaktif. Matikan Diantar Logistik atau ganti outlet Pembeli.",
 ]);
 
 function kepala(r: Kepala): KepalaNota {

@@ -136,12 +136,15 @@ declare
 begin
   hasil:=ck.tulis_penjualan(data,final);
   update ck.penjualan p set
-    diantar=case when data ? 'diantar' then (data->>'diantar')::boolean else p.diantar end,
+    diantar=coalesce((data->>'diantar')::boolean,p.diantar),
     ambil_kapan=case when data ? 'ambil_kapan' then nullif(data->>'ambil_kapan','')::date else p.ambil_kapan end
     where p.id=(hasil->>'id')::uuid returning * into nota;
   if not final or not nota.diantar then return hasil; end if;
   select b.outlet_id into tujuan from ck.pembeli b where b.id=nota.pembeli_id;
   if tujuan is null then return hasil; end if;
+  if not exists(select from hrd.outlet o where o.id=tujuan and o.aktif) then
+    raise exception 'Outlet pembeli sudah nonaktif. Matikan Diantar Logistik atau ganti outlet Pembeli.';
+  end if;
   if nota.ambil_kapan<(statement_timestamp() at time zone 'Asia/Jakarta')::date then
     raise exception 'Ambil kapan sudah lewat. Ganti tanggalnya.';
   end if;

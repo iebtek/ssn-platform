@@ -66,11 +66,23 @@ select pg_temp.final('antar');
 select pg_temp.final('sendiri','outlet','{"diantar":false}');
 select pg_temp.final('bebas','bebas');
 insert into hasil values('mati',ck_simpan_penjualan(pg_temp.nota('mati','outlet','{"diantar":false}')));
-select lives_ok($$select ck_final_penjualan(jsonb_build_object('id',pg_temp.pj('mati')))$$,'Final dari daftar');
+select lives_ok($$select ck_final_penjualan(jsonb_build_object('id',pg_temp.pj('mati'),'diantar',null))$$,
+  'Final dengan diantar null memakai nilai sebelumnya, tanpa galat 23502');
 select throws_ok($$select ck_final_penjualan(jsonb_build_object('id',pg_temp.pj('antar')))$$,
   'P0001','DOKUMEN_TERKUNCI','Simpan Final ulang ditolak');
 select throws_ok($$select pg_temp.final('lewat','outlet',jsonb_build_object('ambil_kapan',pg_temp.hari()-1))$$,
   'P0001','Ambil kapan sudah lewat. Ganti tanggalnya.','Tanggal antar lampau ditolak');
+reset role;
+update hrd.outlet set aktif=false where id='01';
+set local role authenticated;
+select throws_ok($$select pg_temp.final('nonaktif')$$,
+  'P0001','Outlet pembeli sudah nonaktif. Matikan Diantar Logistik atau ganti outlet Pembeli.',
+  'Final tidak membuat tugas ke outlet nonaktif');
+select lives_ok($$select pg_temp.final('nonaktif-mati','outlet','{"diantar":false}')$$,
+  'Outlet nonaktif: Final tetap bisa dengan sakelar mati');
+reset role;
+update hrd.outlet set aktif=true where id='01';
+set local role authenticated;
 select pg_temp.final('void-awal');
 select pg_temp.final('void-bawa');
 

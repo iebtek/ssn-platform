@@ -30,6 +30,18 @@ Cabang `codex/p149`. Butir **Titipan**, **CK**, dan **BUG-83** selesai.
 
 CI 51732986966 gagal di data contoh P90: pengamannya hanya mengenal tiga trigger. `scripts/data-contoh/p90_pemicu.sql` sekarang juga mendaftar `tolak_foto_titipan` pada `hrd.log_checkpoint`. Pengisian P90 di Staging baru aman sesudah migrasi P149 terpasang.
 
+Pengaman tetap ketat: jumlah trigger harus tepat empat dan keempatnya dikenal. `test_p90.py` memastikan trigger asing atau trigger foto titipan yang dimatikan menjawab `tertahan`. Pengaman lain: P87 hanya memeriksa `hrd.karyawan` dan `hrd.pengajuan` (tidak bertambah trigger), P83 (`data_contoh.py`) tidak memeriksa trigger.
+
+Dampak di Staging (workflow **Data contoh Alur 4 P90**, hanya dari `main`):
+
+- Skrip dan migrasi harus sama-sama versi P149. Selama `ssn-staging` belum memasang migrasi P149 (misalnya migrasi gagal sesudah gabung), `cek`, `isi`, dan `hapus` menjawab `tertahan` tanpa mengubah data.
+- Sesudah migrasi terpasang, ketiganya berjalan seperti biasa, termasuk menghapus data contoh P90 yang sudah ada.
+
+## Koreksi peninjau (CK)
+
+- Simpan Final menolak membuat tugas ke outlet nonaktif. Pesannya meminta mematikan Diantar Logistik atau mengganti outlet Pembeli. Ditolak dipilih supaya Nota tidak Final diam-diam tanpa tugas.
+- `{"diantar": null}` memakai nilai sebelumnya (`coalesce`), tidak lagi galat 23502.
+
 ## BUG-83
 
 `tampilDiCatat` menyembunyikan tugas selesai untuk semua jenis. Rincian di `docs/brief/bug/BUG-83-catat-tugas-selesai.md`.
