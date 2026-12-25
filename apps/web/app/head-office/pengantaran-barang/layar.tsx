@@ -13,9 +13,10 @@ import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { RentangTanggal, ringkasRentang } from "../../central-kitchen/_bersama/rentang-tanggal";
 import { formHalaman, judulHalaman, TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
-import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
+import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { rpcLogistik } from "../checkpoint/rpc";
 import { aksiTugas, PopupTugas, StatusTugas } from "./popup";
+import { PopupTitipan } from "./titipan";
 import { labelTujuanFilter, namaTujuanTugas, statusTerbuka, tampilDiCatat, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
 
 const semuaStatus = [
@@ -72,6 +73,7 @@ export default function LayarPengantaranBarang() {
   const [pilih, setPilih] = useState<{ id: string; mode: ModeTugas }>();
   const [fokusDitutup, setFokusDitutup] = useState("");
   const [pesan, setPesan] = useState("");
+  const [titipan, setTitipan] = useState(false);
   const [page, setPage] = useState(1);
   const [cari, setCari] = useState("");
   const [tujuan, setTujuan] = useState<string[]>([]);
@@ -147,11 +149,18 @@ export default function LayarPengantaranBarang() {
   const opsiStatus = pantau ? semuaStatus : semuaStatus.filter((v) => (statusTerbuka as readonly string[]).includes(v));
 
   return <section data-pagination-dalam-viewport className={formHalaman + " min-w-0"}>
-    <header>
-      <h1 className={judulHalaman}>Pengantaran barang</h1>
-      <p className="text-sm text-muted-foreground">
-        {hariIni ? judulTanggalWib.format(new Date(hariIni + "T00:00:00+07:00")) : "Pengambilan dan penyerahan barang"}
-      </p>
+    <header className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h1 className={judulHalaman}>Pengantaran barang</h1>
+        <p className="text-sm text-muted-foreground">
+          {hariIni ? judulTanggalWib.format(new Date(hariIni + "T00:00:00+07:00")) : "Pengambilan dan penyerahan barang"}
+        </p>
+      </div>
+      {["owner", "manager", "purchasing"].includes(data?.peran ?? "") && <TombolAksi aksi="tambah" utama onClick={(e) => {
+        setFokus(e.currentTarget);
+        setPesan("");
+        setTitipan(true);
+      }}>Tambah titipan</TombolAksi>}
     </header>
     <Tabs value={tab} onValueChange={(v) => { setTab(v); setPage(1); setCari(""); setStatus([]); setPesan(""); }}>
       <TabsList variant="line" aria-label="Pengantaran barang">
@@ -208,7 +217,7 @@ export default function LayarPengantaranBarang() {
       pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />}
       kosong={{
         judul: pantau ? "Belum ada riwayat pengantaran" : "Tidak ada tugas pengantaran",
-        catatan: "Jadwal pengambilan barang dari Supplier akan muncul di sini.",
+        catatan: "PO Supplier, Titipan, dan CK akan muncul di sini.",
         reset: adaFilter && (() => { setCari(""); setJenis([]); setAsal([]); setTujuan([]); setStatus([]); setPeriode(["", ""]); setPage(1); }),
       }}
       cari={<Input
@@ -267,6 +276,12 @@ export default function LayarPengantaranBarang() {
       ubahMode={(mode) => setPilih({ id: terpilih.id, mode })}
       tutup={tutup}
       selesai={(v) => { setPesan(v); tutup(); hasil.segarkan(); }}
+    />}
+    {data && titipan && <PopupTitipan
+      akunId={data.akun_id}
+      fokus={fokus}
+      tutup={() => setTitipan(false)}
+      selesai={(v) => { setPesan(v); setTitipan(false); hasil.segarkan(); }}
     />}
   </section>;
 }

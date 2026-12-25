@@ -13,6 +13,7 @@ type Kepala = {
   id: string; nomor: string; tanggal: string; pembeli_id: string;
   pembeli_nama: string; pembeli_telepon: string; status: Nota["status"];
   total: number; catatan: string | null; barang: string[]; total_barang: number; peran_pembuat: Peran | null;
+  diantar?: boolean; ambil_kapan?: string | null; antar_outlet_id?: string | null; antar_tanggal?: string | null;
 };
 type BarisNota = {
   item_id: string; jenis_item: JenisItem; nama_barang: string; satuan: string;
@@ -30,6 +31,8 @@ const pesanServer = new Set([
   "Pilih barang dan isi jumlah serta Harga Jual pada setiap baris.",
   "Ada barang yang belum punya Harga Jual. Minta Owner mengisi Harga Produk, lalu tambahkan ulang barang itu.",
   "Harga baris hanya bisa diubah Owner atau Manager.",
+  "Ambil kapan sudah lewat. Ganti tanggalnya.",
+  "Outlet pembeli sudah nonaktif. Matikan Diantar Logistik atau ganti outlet Pembeli.",
 ]);
 
 function kepala(r: Kepala): KepalaNota {
@@ -62,7 +65,8 @@ export async function daftarNota() {
 export async function bacaNota(id: string): Promise<Nota> {
   const [[k], baris, riwayat] = await Promise.all([
     semua<Kepala>((a, b) => db().from("ck_penjualan" as never)
-      .select("id,nomor,tanggal,pembeli_id,pembeli_nama,pembeli_telepon,status,total,catatan,barang,total_barang,peran_pembuat").eq("id", id).range(a, b)),
+      .select("id,nomor,tanggal,pembeli_id,pembeli_nama,pembeli_telepon,status,total,catatan,barang,total_barang,peran_pembuat,diantar,ambil_kapan,antar_outlet_id,antar_tanggal")
+      .eq("id", id).range(a, b)),
     semua<BarisNota>((a, b) => db().from("ck_penjualan_baris" as never)
       .select("item_id,jenis_item,nama_barang,satuan,qty,harga,harga_jual_master,harga_diubah")
       .eq("penjualan_id", id).order("urutan").range(a, b)),
@@ -72,6 +76,8 @@ export async function bacaNota(id: string): Promise<Nota> {
   if (!k) throw new Error("Nota belum bisa dimuat.");
   return {
     ...kepala(k), pencatat: k.peran_pembuat ? labelPeran[k.peran_pembuat] : "Central Kitchen",
+    diantar: k.diantar ?? true, ambilKapan: k.ambil_kapan ?? "",
+    antar: k.antar_outlet_id ? { outlet: k.antar_outlet_id, tanggal: k.antar_tanggal ?? "" } : undefined,
     baris: baris.map((r) => ({ barang: r.item_id, jumlah: String(r.qty ?? ""), harga: String(r.harga ?? ""),
       hargaAwal: String(r.harga_jual_master ?? ""), hargaDiubah: r.harga_diubah,
       snapshot: { id: r.item_id, nama: r.nama_barang, satuan: r.satuan, kategori: "", masuk: 0, modal: null, harga: null,
@@ -92,11 +98,13 @@ type HasilNota = {
   id: string; nomor: string; status: Nota["status"];
   harga_diperbarui?: { barang: string; lama: number | null; baru: number | null }[];
   peringatan?: { barang: string; satuan: string; kurang: number }[];
+  tugas_antar?: boolean;
 };
 
 export const jenisItem = (b: Barang): JenisItem => b.jenis === "Produk" ? "produk" : "bahan";
 export function isianNota(nota: Nota, katalog: readonly Barang[]) {
   return { id: nota.id, tanggal: nota.tanggal, pembeli_id: nota.pembeliId, catatan: nota.catatan,
+    diantar: nota.diantar ?? true, ambil_kapan: nota.ambilKapan ?? "",
     baris: nota.baris.map((r) => ({ jenis_item: jenisItem(r.snapshot ?? katalog.find((b) => b.id === r.barang)!),
       item_id: r.barang, qty: angka(r.jumlah) ?? null, harga: angka(r.harga) ?? null, harga_diubah: hargaManual(r) })),
   };
