@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(9);
+select plan(10);
 
 insert into public.undangan(alamat,peran) values ('qa-p151-owner' || chr(64) || 'example.test','owner');
 insert into auth.users(id,email,raw_app_meta_data)
@@ -66,6 +66,11 @@ select results_eq(
     where r->>'nama' in ('P151 data berjadwal','P151 data polos') order by 1$$,
   $$values ('P151 data berjadwal',100::numeric),('P151 data polos',null::numeric)$$,
   'Beranda hanya mengirim minimum bahan yang dimonitor');
+
+select ck_impor_awal(jsonb_build_object('produk','[]'::jsonb,'supplier','[]'::jsonb,'bahan',jsonb_build_array(
+  jsonb_build_object('nama','P151 impor','sku','P151-I','satuan','[{"satuan":"g","konversi_ke_dasar":1}]'::jsonb))));
+select results_eq($$select monitor from ck_bahan where nama in ('P151 impor','P151 data polos')$$,
+  $$values (false),(false)$$,'Impor dan bahan baru bawaan Monitor mati');
 
 select * from finish();
 rollback;
