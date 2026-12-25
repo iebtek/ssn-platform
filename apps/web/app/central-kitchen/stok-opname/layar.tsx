@@ -590,6 +590,15 @@ export function Layar(props: Parameters<typeof useLayarStok>[0]) {
             rapat
             kolomAngka={["Total barang"]}
             kolom={kolomDaftar}
+            kosong={{
+              catatan: "Dokumen yang dibuat akan muncul di sini.",
+              reset: !!(kata || dari || akhir || status.length) && (() => {
+                cariNomor("");
+                setDari("");
+                setAkhir("");
+                setStatus([]);
+              }),
+            }}
             baris={dasarDaftar
               .filter((d) => !status.length || status.includes(d.status))
               .map((d) => ({

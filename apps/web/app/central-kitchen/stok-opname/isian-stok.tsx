@@ -12,6 +12,7 @@ import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../../gaya/b/_ui/dialog";
 import { TeksSel } from "../_bersama/tabel-dasar";
+import type { KosongTabel } from "../_bersama/tabel";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { RiwayatStatus } from "../_bersama/status";
 import { RujukanQC } from "../stok-terbuang/rujukan-qc";
@@ -30,17 +31,18 @@ const alasan = ["Kedaluwarsa", "Rusak", "Tidak layak", "Lainnya"];
 const latarIsian = "bg-background dark:bg-background";
 
 const kolomTerbuang = ["Barang", "Stok Tersedia", "Jumlah", "Satuan", "Alasan"];
-function TabelBarangStok({ edit, kolom, baris, nama }: {
+function TabelBarangStok({ edit, kolom, baris, nama, kosong }: {
   edit?: boolean;
   kolom: string[];
   baris: { id: string; sel: ReactNode[] }[];
   nama?: string;
+  kosong: KosongTabel;
 }) {
   const jumlahDulu = useHP() && edit;
   const urut = kolom.map((_, i) => i);
   if (jumlahDulu) urut.splice(1, 0, ...urut.splice(kolom.indexOf("Jumlah"), 1));
   return <TabelGeser hapus={edit}>
-    <Tabel pagerAktif={false} nama={nama} kolom={urut.map((i) => kolom[i]!)} baris={baris.map((r) => ({
+    <Tabel pagerAktif={false} nama={nama} kosong={kosong} kolom={urut.map((i) => kolom[i]!)} baris={baris.map((r) => ({
       ...r,
       sel: urut.map((i) => <Fragment key={kolom[i]}>{r.sel[i]}</Fragment>),
     }))} />
@@ -190,6 +192,7 @@ export default function IsianStok({
               hapus={(id) => setRows((rs) => rs.filter((r) => kunciOpname(r.id, map) !== id))} /> : <TabelBarangStok
               edit
               nama="Rincian Barang"
+              kosong={{ catatan: "Pilih barang lewat Atur Barang." }}
               kolom={[...kolomTerbuang, "Foto", "Aksi"]}
               baris={rows.map((r) => {
                 const b = map.get(r.id);
@@ -320,6 +323,7 @@ export default function IsianStok({
             : so ? <RincianOpname barang={map} baris={isi.data?.baris} cari={qDetail} resetCari={() => cariDetail("")} galat={galatBaris} />
               : !isi.data && isi.menyegarkan ? <KerangkaMuat kolom={[...kolomTerbuang, "Catatan", "Foto"]} />
               : <TabelBarangStok kolom={[...kolomTerbuang, "Catatan", "Foto"]}
+                kosong={{ catatan: "Belum ada barang pada dokumen ini.", reset: !!qDetail && (() => cariDetail("")) }}
                 baris={(isi.data?.baris ?? []).flatMap(({ row: r, total, sistem }) => {
                   const b = map.get(r.id), n = b ? namaPilihan(b) : "Barang terhapus", dasar = b?.dasar ?? "";
                   if (!n.toLowerCase().includes(qDetail.toLowerCase())) return [];
@@ -418,6 +422,13 @@ export default function IsianStok({
             <Tabel
               nama="Pilihan barang"
               pagerAktif={false}
+              kosong={{
+                catatan: "Belum ada barang aktif yang bisa dipilih.",
+                reset: !!(q || kategori.length) && (() => {
+                  setQ("");
+                  setKategori([]);
+                }),
+              }}
               pilihSemua={
                 <CentangHP><input
                   aria-label="Pilih semua hasil"
