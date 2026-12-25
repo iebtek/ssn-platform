@@ -43,9 +43,15 @@ Cabang `codex/p146-produk`. Implementasi bagian mandiri PRD O6 (Produk Outlet) y
 
 ## Sisa untuk PM dan commit sambungan pasca-P146-1b
 
-1. **Aktivasi menu Produk**: setelah `P146-1b` digabung ke `main`, rebase cabang ini lalu daftarkan grup **Produk** (Produk Utama, Produk Ekstra, Produk Paket, Master Resep) di antara **Stok** dan **Pengadaan** pada keempat berkas bersama (`workspaces.ts`, `workspaces.test.mjs`, `menu-ikon.ts`, `tests/p137-menu-samping.spec.ts`). Sebelum terdaftar, `apps/web/app/masuk/akses.tsx` (`areaHalaman`) masih menampilkan 404 saat keempat rute Produk dibuka langsung di browser.
-2. **Sambungan tabel bahan & HPP (`P146-1b`)**: aktifkan foreign key `outlet.resep_baris.bahan_id` / `bahan_satuan_id` ke `outlet.bahan` / `outlet.bahan_satuan`, validasi US-9 terhadap `outlet.bahan_outlet`, cek balik hapus/lepas bahan di `1b`, pembacaan `harga_modal` dari `outlet.stok_saldo`, peringatan harga jual di bawah HPP, dan perhitungan margin kotor nyata.
-3. **Penyesuaian pgTAP pasca-`1b`**: `supabase/tests/p146_produk.test.sql` saat ini menguji mode mandiri (`bahan_terhubung() = false`). Setelah `1b` digabung ke `main`, sesuaikan fixture agar menyisipkan data uji `outlet.bahan`, `outlet.bahan_satuan`, `outlet.bahan_outlet`, dan `outlet.stok_saldo`, lalu uji FK, HPP, dan cek balik hapus bahan.
-4. **Tes browser Playwright & tangkapan layar**: tulis dan jalankan `tests/p146-produk.spec.ts` (360 dan 1280, terang dan gelap) serta simpan bukti di `docs/modul/outlet/qa-screenshot/p146-produk/` setelah grup Produk aktif di `workspaces.ts`.
-5. **Teks deskripsi dialog kategori** (`apps/web/app/central-kitchen/_bersama/atur-kategori.tsx`): untuk `jenis="produk"`, kalimat bawaan masih berbunyi `Kategori untuk Acuan Produksi.`. Di luar wilayah cabang ini; pertimbangkan penambahan prop deskripsi di tugas terpisah.
+Selesai pada commit sambungan pasca-merge `origin/main` (`fd63fb49`):
+
+1. **Aktivasi menu Produk**: grup **Produk** (Produk Utama, Produk Ekstra, Produk Paket, Master Resep) didaftarkan di antara **Stok** dan **Aktivitas** pada `workspaces.ts`, `workspaces.test.mjs`, `menu-ikon.ts`, dan `tests/p137-menu-samping.spec.ts`. `produkBelumDiMenu` di `tests/p14z-bilah-penjaga.spec.ts` dihapus dan keempat rute Produk kini diuji penuh.
+2. **Sambungan tabel bahan & HPP (`P146-1b`)**: migrasi `supabase/migrations/20261227020100_p146_produk_sambung_bahan.sql` mengaktifkan foreign key `outlet.resep_baris` ke `outlet.bahan` dan `outlet.bahan_satuan`, validasi US-9 terhadap `outlet.bahan_outlet` (produk utama dan ekstra inventori termasuk lewat Master Resep), pembacaan `harga_modal` per outlet dari `outlet.stok_saldo`, serta penolakan hapus/nonaktif/hapus satuan/lepas outlet pada `outlet_hapus_bahan` dan `outlet_simpan_bahan` (berbasis versi terbaru dengan seluruh perbaikan koreksi 1b dipertahankan).
+3. **UI HPP & peringatan bawah HPP**: `PenyuntingResep`, `produk-utama`, `produk-ekstra`, `produk-paket`, dan `master-resep` tersambung ke `data.bahan`, rentang modal, margin kotor, serta peringatan harga jual Kasir di bawah harga modal.
+4. **Tes pgTAP & browser**: `supabase/tests/p146_produk.test.sql` diperbarui memakai fixture bahan 1b, ditambah `tests/p146-produk.spec.ts` dan tangkapan layar di `docs/modul/outlet/qa-screenshot/p146-produk/`.
+
+### Sisa untuk PM
+
+1. **Teks deskripsi dialog kategori** (`apps/web/app/central-kitchen/_bersama/atur-kategori.tsx`): untuk `jenis="produk"`, kalimat bawaan masih berbunyi `Kategori untuk Acuan Produksi.`. Di luar wilayah cabang ini; pertimbangkan penambahan prop deskripsi di tugas terpisah.
+2. **Validasi `keseragaman-daftar.spec.ts`**: di lokal jalur 4 gagal 503 saat unggah foto nota uji karena `storage-api` tidak dinyalakan di `scripts/lokal/jalur.mjs` selain `ci`/`ci2`/`NOTA_AI_MODE=contoh`; dijalankan di CI.
 

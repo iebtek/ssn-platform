@@ -58,6 +58,11 @@ select has_table('outlet', 'produk_paket', 'Tabel produk_paket tersedia');
 select has_table('outlet', 'resep_baris', 'Tabel resep_baris tersedia');
 select has_table('outlet', 'produk_riwayat', 'Tabel produk_riwayat tersedia');
 select ok(
+  exists (select 1 from pg_constraint where conname = 'outlet_resep_baris_bahan_fk')
+  and exists (select 1 from pg_constraint where conname = 'outlet_resep_baris_bahan_satuan_fk'),
+  'Foreign key resep_baris ke outlet.bahan dan outlet.bahan_satuan aktif'
+);
+select ok(
   not has_table_privilege('authenticated', 'outlet.produk_utama', 'SELECT')
   and not has_table_privilege('authenticated', 'outlet.resep_baris', 'SELECT')
   and not has_table_privilege('authenticated', 'outlet.produk_riwayat', 'SELECT'),
@@ -132,6 +137,62 @@ select pg_temp.login('manager');
 select set_config('test.kat_id', (public.outlet_kategori_simpan('{"nama":"Seblak Uji"}'::jsonb)->>'id'), true);
 select set_config('test.sat_id', (public.outlet_satuan_simpan('{"nama":"porsi uji"}'::jsonb)->>'id'), true);
 
+select is(
+  (select (public.outlet_produk_muat()->>'terhubung_bahan')::boolean),
+  true,
+  'outlet_produk_muat melaporkan terhubung_bahan = true'
+);
+
+-- Fixture bahan baku 1b untuk sambungan resep, US-9 bahan_outlet, HPP stok_saldo, dan cek balik hapus.
+select set_config('test.bahan_kuah_json', (public.outlet_simpan_bahan(jsonb_build_object(
+  'sku', 'BHN-P146P-01',
+  'nama', 'Bumbu Kuah Uji',
+  'status', 'aktif',
+  'satuan', jsonb_build_array(
+    jsonb_build_object('satuan', 'g', 'konversi_ke_dasar', 1),
+    jsonb_build_object('satuan', 'kg', 'konversi_ke_dasar', 1000)
+  ),
+  'outlet', jsonb_build_array(
+    jsonb_build_object('outlet_id', '01', 'berlaku', true, 'harga_modal_awal', 100),
+    jsonb_build_object('outlet_id', '02', 'berlaku', true, 'harga_modal_awal', 150),
+    jsonb_build_object('outlet_id', '03', 'berlaku', true, 'harga_modal_awal', null),
+    jsonb_build_object('outlet_id', '04', 'berlaku', true, 'harga_modal_awal', 120)
+  )
+)))::text, true);
+select set_config('test.bahan_kuah_id', (current_setting('test.bahan_kuah_json')::jsonb->>'id'), true);
+select set_config('test.bahan_kuah_sat_g', (current_setting('test.bahan_kuah_json')::jsonb#>>'{satuan,0,id}'), true);
+select set_config('test.bahan_kuah_sat_kg', (current_setting('test.bahan_kuah_json')::jsonb#>>'{satuan,1,id}'), true);
+
+select set_config('test.bahan_02_json', (public.outlet_simpan_bahan(jsonb_build_object(
+  'sku', 'BHN-P146P-02',
+  'nama', 'Kerupuk Khusus 02',
+  'status', 'aktif',
+  'satuan', jsonb_build_array(
+    jsonb_build_object('satuan', 'g', 'konversi_ke_dasar', 1)
+  ),
+  'outlet', jsonb_build_array(
+    jsonb_build_object('outlet_id', '02', 'berlaku', true, 'harga_modal_awal', 50),
+    jsonb_build_object('outlet_id', '04', 'berlaku', false)
+  )
+)))::text, true);
+select set_config('test.bahan_02_id', (current_setting('test.bahan_02_json')::jsonb->>'id'), true);
+select set_config('test.bahan_02_sat_g', (current_setting('test.bahan_02_json')::jsonb#>>'{satuan,0,id}'), true);
+
+select is(
+  (select (b->'harga_modal'->>'02')::numeric
+   from jsonb_array_elements(public.outlet_produk_muat()->'bahan') b
+   where b->>'id' = current_setting('test.bahan_kuah_id')),
+  150::numeric,
+  'outlet_produk_muat membaca harga_modal per outlet dari outlet.stok_saldo'
+);
+select is(
+  (select jsonb_typeof(b->'harga_modal'->'03')
+   from jsonb_array_elements(public.outlet_produk_muat()->'bahan') b
+   where b->>'id' = current_setting('test.bahan_kuah_id')),
+  'null',
+  'Harga modal kosong pada stok_saldo tetap null (tidak menjadi 0)'
+);
+
 select throws_ok(
   $$select public.outlet_kategori_simpan('{"nama":"seblak uji"}'::jsonb)$$,
   'P0001',
@@ -148,6 +209,23 @@ select ok(
   'Outlet berstatus Tutup tidak tampil di pilihan outlet Produk'
 );
 
+-- Master Resep tanpa bahan ditolak saat diterapkan.
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'master_resep',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Kuah Kosong',
+      'hasil_jumlah', 1,
+      'satuan_id', current_setting('test.sat_id'),
+      'resep', '{"master":[],"bahan":[]}'::jsonb
+    )
+  )),
+  'P0001',
+  'Tambahkan minimal satu bahan sebelum menerapkan resep.',
+  'Master Resep tanpa bahan ditolak diterapkan saat terhubung 1b'
+);
+
 -- Master Resep otomatis RS-001 dan menolak referensi ke Master Resep lain.
 select set_config('test.mr_id', (
   public.outlet_produk_simpan(jsonb_build_object(
@@ -157,10 +235,58 @@ select set_config('test.mr_id', (
       'nama', 'Kuah Uji',
       'hasil_jumlah', 1,
       'satuan_id', current_setting('test.sat_id'),
-      'resep', '{"master":[],"bahan":[]}'::jsonb
+      'resep', jsonb_build_object(
+        'master', '[]'::jsonb,
+        'bahan', jsonb_build_array(jsonb_build_object(
+          'bahan_id', current_setting('test.bahan_kuah_id'),
+          'bahan_satuan_id', current_setting('test.bahan_kuah_sat_kg'),
+          'jumlah', 0.05
+        ))
+      )
     )
   ))->>'id'
 ), true);
+
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'master_resep',
+    'mode', 'simpan',
+    'versi', jsonb_build_object(
+      'nama', 'Resep Satuan Salah',
+      'hasil_jumlah', 1,
+      'satuan_id', current_setting('test.sat_id'),
+      'resep', jsonb_build_object(
+        'master', '[]'::jsonb,
+        'bahan', jsonb_build_array(jsonb_build_object(
+          'bahan_id', current_setting('test.bahan_kuah_id'),
+          'bahan_satuan_id', current_setting('test.bahan_02_sat_g'),
+          'jumlah', 1
+        ))
+      )
+    )
+  )),
+  'P0001',
+  'Satuan bahan tidak cocok dengan Bumbu Kuah Uji.',
+  'Satuan bahan yang bukan milik bahan tersebut ditolak'
+);
+
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Seblak Tanpa Resep',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 12000),
+      'jual_semua', true,
+      'resep', '{"master":[],"bahan":[]}'::jsonb
+    )
+  )),
+  'P0001',
+  'Tambahkan bahan atau master resep sebelum menampilkan produk di menu.',
+  'Produk Utama tanpa resep dasar ditolak tampil saat terhubung 1b'
+);
 
 select throws_ok(
   format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
@@ -287,7 +413,7 @@ select throws_ok(
       'jual_semua', true,
       'outlet_ids', '[]'::jsonb,
       'ekstra_ids', jsonb_build_array(current_setting('test.ek_wajib_id')),
-      'resep', '{"master":[],"bahan":[]}'::jsonb
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'P0001',
@@ -307,7 +433,7 @@ select set_config('test.pu_ek_id', (
       'jual_semua', false,
       'outlet_ids', jsonb_build_array('02'),
       'ekstra_ids', jsonb_build_array(current_setting('test.ek_wajib_id')),
-      'resep', '{"master":[],"bahan":[]}'::jsonb
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   ))->>'id'
 ), true);
@@ -363,7 +489,7 @@ select set_config('test.pu_02_id', (
       'jual_semua', false,
       'outlet_ids', jsonb_build_array('02'),
       'ekstra_ids', '[]'::jsonb,
-      'resep', '{"master":[],"bahan":[]}'::jsonb
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   ))->>'id'
 ), true);
@@ -414,7 +540,7 @@ select throws_ok(
       'jual_semua', false,
       'outlet_ids', jsonb_build_array('01'),
       'ekstra_ids', '[]'::jsonb,
-      'resep', '{"master":[],"bahan":[]}'::jsonb
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'P0001',
@@ -434,7 +560,8 @@ select throws_ok(
       'kategori_id', current_setting('test.kat_id'),
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 13000),
-      'jual_semua', true
+      'jual_semua', true,
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'P0001',
@@ -454,7 +581,8 @@ select lives_ok(
       'kategori_id', current_setting('test.kat_id'),
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 13000),
-      'jual_semua', true
+      'jual_semua', true,
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'Menjadwalkan perubahan produk yang sedang tampil berhasil'
@@ -474,7 +602,8 @@ select lives_ok(
       'kategori_id', current_setting('test.kat_id'),
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 14000),
-      'jual_semua', true
+      'jual_semua', true,
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'Menyunting isi versi terjadwal tetap menjaga jadwal'
@@ -516,7 +645,8 @@ select lives_ok(
       'kategori_id', current_setting('test.kat_id'),
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 14500),
-      'jual_semua', true
+      'jual_semua', true,
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'Jadwal baru dibuat sebelum mematikan sakelar Tampil di kasir'
@@ -560,7 +690,8 @@ select lives_ok(
       'kategori_id', current_setting('test.kat_id'),
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 15000),
-      'jual_semua', true
+      'jual_semua', true,
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'Jadwal ulang dibuat untuk uji ubah dan batal jadwal'
@@ -604,7 +735,8 @@ select lives_ok(
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 16000),
       'jual_semua', false,
-      'outlet_ids', jsonb_build_array('01')
+      'outlet_ids', jsonb_build_array('01'),
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
     )
   )),
   'Jadwal valid dibuat untuk outlet 01'
@@ -634,6 +766,122 @@ select throws_ok(
   'P0001',
   'Produk pernah terjual sehingga tidak bisa dihapus. Matikan Tampil di kasir untuk menyembunyikannya.',
   'Produk yang pernah terjual tidak bisa dihapus'
+);
+
+-- 10. Sambungan 1b: US-9 bahan_outlet (langsung & ekstra inventori) dan cek balik hapus/nonaktif/satuan/lepas outlet.
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Menu Bahan Khusus 04',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 12000),
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('04'),
+      'resep', jsonb_build_object(
+        'master', '[]'::jsonb,
+        'bahan', jsonb_build_array(jsonb_build_object(
+          'bahan_id', current_setting('test.bahan_02_id'),
+          'bahan_satuan_id', current_setting('test.bahan_02_sat_g'),
+          'jumlah', 10
+        ))
+      )
+    )
+  )),
+  'P0001',
+  'Bahan Kerupuk Khusus 02 belum berlaku di 04.',
+  'Produk memakai bahan yang belum berlaku di outlet 04 ditolak tampil di 04'
+);
+
+select throws_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'ekstra',
+    'mode', 'sekarang',
+    'versi', jsonb_build_object(
+      'nama', 'Topping Opsional 04',
+      'wajib', false,
+      'beberapa', true,
+      'jual_semua', false,
+      'outlet_ids', jsonb_build_array('04'),
+      'pilihan', jsonb_build_array(jsonb_build_object(
+        'nama', 'Kerupuk',
+        'tipe', 'inventori',
+        'harga', jsonb_build_object('kasir', 3000),
+        'resep', jsonb_build_object(
+          'master', '[]'::jsonb,
+          'bahan', jsonb_build_array(jsonb_build_object(
+            'bahan_id', current_setting('test.bahan_02_id'),
+            'bahan_satuan_id', current_setting('test.bahan_02_sat_g'),
+            'jumlah', 5
+          ))
+        )
+      ))
+    )
+  )),
+  'P0001',
+  'Bahan Kerupuk Khusus 02 belum berlaku di 04.',
+  'Ekstra opsional inventori memakai bahan belum berlaku di 04 ditolak tampil di 04'
+);
+
+-- Hapus, nonaktif, hapus satuan, dan lepas outlet bahan yang masih dipakai resep ditolak oleh fungsi 1b.
+select throws_ok(
+  format($$select public.outlet_hapus_bahan(%L::jsonb)$$, jsonb_build_object('id', current_setting('test.bahan_kuah_id'))),
+  'P0001',
+  'MASIH_DIPAKAI',
+  'Hapus bahan di 1b ditolak saat masih dipakai resep Produk'
+);
+select throws_ok(
+  format($$select public.outlet_simpan_bahan(%L::jsonb)$$, jsonb_build_object(
+    'id', current_setting('test.bahan_kuah_id'),
+    'sku', 'BHN-P146P-01',
+    'nama', 'Bumbu Kuah Uji',
+    'status', 'nonaktif',
+    'satuan', jsonb_build_array(
+      jsonb_build_object('id', current_setting('test.bahan_kuah_sat_g'), 'satuan', 'g', 'konversi_ke_dasar', 1),
+      jsonb_build_object('id', current_setting('test.bahan_kuah_sat_kg'), 'satuan', 'kg', 'konversi_ke_dasar', 1000)
+    )
+  )),
+  'P0001',
+  'Bahan masih dipakai di resep: Master Resep Kuah Uji, Produk Utama Menu Ekstra 02, Produk Utama Menu Khusus 02, Produk Utama Seblak Ori Uji. Bereskan dulu sebelum menonaktifkan.',
+  'Menonaktifkan bahan di 1b ditolak saat masih dipakai resep'
+);
+select throws_ok(
+  format($$select public.outlet_simpan_bahan(%L::jsonb)$$, jsonb_build_object(
+    'id', current_setting('test.bahan_kuah_id'),
+    'sku', 'BHN-P146P-01',
+    'nama', 'Bumbu Kuah Uji',
+    'status', 'aktif',
+    'satuan', jsonb_build_array(
+      jsonb_build_object('id', current_setting('test.bahan_kuah_sat_g'), 'satuan', 'g', 'konversi_ke_dasar', 1)
+    )
+  )),
+  'P0001',
+  'Satuan kg masih dipakai di resep: Master Resep Kuah Uji, Produk Utama Menu Ekstra 02, Produk Utama Menu Khusus 02, Produk Utama Seblak Ori Uji.',
+  'Menghapus satuan bahan yang masih dipakai resep ditolak'
+);
+select throws_ok(
+  format($$select public.outlet_simpan_bahan(%L::jsonb)$$, jsonb_build_object(
+    'id', current_setting('test.bahan_kuah_id'),
+    'sku', 'BHN-P146P-01',
+    'nama', 'Bumbu Kuah Uji',
+    'status', 'aktif',
+    'satuan', jsonb_build_array(
+      jsonb_build_object('id', current_setting('test.bahan_kuah_sat_g'), 'satuan', 'g', 'konversi_ke_dasar', 1),
+      jsonb_build_object('id', current_setting('test.bahan_kuah_sat_kg'), 'satuan', 'kg', 'konversi_ke_dasar', 1000)
+    ),
+    'outlet', jsonb_build_array(
+      jsonb_build_object('outlet_id', '02', 'berlaku', false)
+    )
+  )),
+  'P0001',
+  'Outlet 02 masih dipakai resep: Produk Utama Menu Ekstra 02, Produk Utama Menu Khusus 02, Produk Utama Seblak Ori Uji. Bereskan dulu di menu Produk.',
+  'Melepas outlet dari bahan yang masih dipakai resep di outlet tersebut ditolak'
+);
+select lives_ok(
+  format($$select public.outlet_hapus_bahan(%L::jsonb)$$, jsonb_build_object('id', current_setting('test.bahan_02_id'))),
+  'Bahan yang tidak dipakai resep tetap bisa dihapus'
 );
 
 select * from finish();
