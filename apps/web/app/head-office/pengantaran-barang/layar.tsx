@@ -232,7 +232,7 @@ export default function LayarPengantaranBarang() {
       rows={rows.map((tugas) => ({
         id: tugas.id,
         sel: [
-          <TeksSel key="nomor" bukaSaatDiketuk className="font-medium">{tugas.nomor}</TeksSel>,
+          <TeksSel key="nomor" className="font-medium">{tugas.nomor}</TeksSel>,
           tugas.jenis,
           <TeksSel key="asal" bukaSaatDiketuk>{tugas.supplier ?? "—"}</TeksSel>,
           tugas.tanggal ? formatTanggal(tugas.tanggal) : "—",
