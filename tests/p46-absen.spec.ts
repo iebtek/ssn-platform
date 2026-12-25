@@ -327,6 +327,18 @@ test("P46 · daftar teman, foto wakil, GPS gagal dan pulang cepat Izin", async (
     await page.getByLabel("Alasan izin").fill("Keperluan keluarga");
     await expect(kirim).toBeEnabled();
     await bukti(page, info, "teman2");
+    const langkah = page.getByRole("list", { name: "Langkah" }).getByRole("listitem");
+    const bulatanSelesai = langkah.first().locator("span").first();
+    const hijau = await bulatanSelesai.evaluate((el) => getComputedStyle(el).backgroundColor);
+    await expect(langkah.first().getByText("Selesai", { exact: true })).toHaveCSS("color", hijau);
+    expect(await langkah.first().evaluate((el) => getComputedStyle(el, "::before").backgroundColor)).toBe(hijau);
+    const sekarang = page.getByRole("list", { name: "Langkah" }).locator('[aria-current="step"]');
+    const peringatan = await sekarang.locator("span").first().evaluate((el) => getComputedStyle(el).color);
+    await expect(sekarang.getByText("Sekarang", { exact: true })).toHaveCSS("color", peringatan);
+    if (process.env.P153_BUKTI) {
+      await page.getByRole("list", { name: "Langkah" }).screenshot({
+        path: process.env.P153_BUKTI + "/stepper-" + page.viewportSize()!.width + ".png", animations: "disabled" });
+    }
     await kirim.click();
     await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
     await expect(page.getByText("Teman Uji 02", { exact: true })).toBeVisible();
