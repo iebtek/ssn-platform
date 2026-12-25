@@ -217,7 +217,7 @@ begin
 
   if data ? 'email' then
     v_email := nullif(lower(btrim(coalesce(data->>'email', ''))), '');
-    if v_email is not null and v_email !~ '^[^[:space:]@]+@[^[:space:]@]+.[^[:space:]@]+$' then
+    if v_email is not null and v_email !~ '^[^[:space:]@]+@[^[:space:]@]+\.[^[:space:]@]+$' then
       raise exception 'Periksa format email outlet.';
     end if;
   end if;
@@ -256,6 +256,9 @@ begin
     end if;
     if coalesce(data->>'status', '') = 'Buka' or coalesce((data->>'buka')::boolean, false) then
       raise exception 'Lengkapi lokasi, jam kerja, dan akun Wallet sebelum memilih Buka.';
+    end if;
+    if coalesce(data->>'status', '') = 'Tutup' or (data ? 'buka' and not coalesce((data->>'buka')::boolean, false)) then
+      raise exception 'Outlet yang belum lengkap dan belum pernah Buka tidak bisa ditutup.';
     end if;
 
     v_telepon := nullif(btrim(coalesce(data->>'telepon', '')), '');
@@ -314,6 +317,9 @@ begin
   end if;
 
   if ada_status_input and not ingin_buka then
+    if not awal.aktif and not awal.ditutup and not (lokasi_baru and jam_terisi and wallet_terisi) then
+      raise exception 'Outlet yang belum lengkap dan belum pernah Buka tidak bisa ditutup.';
+    end if;
     aktif_baru := false;
     ditutup_baru := true;
   elsif ada_status_input and ingin_buka then

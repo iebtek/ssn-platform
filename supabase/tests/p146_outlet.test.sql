@@ -132,6 +132,20 @@ select throws_ok(
   'Kode SEMUA huruf besar ditolak'
 );
 
+-- Email tanpa titik di domain ditolak, dan outlet baru tidak boleh langsung ditutup.
+select throws_ok(
+  $$select public.outlet_simpan('{"kode":"10","nama":"Outlet Email Salah","email":"a@abc"}'::jsonb)$$,
+  'P0001',
+  'Periksa format email outlet.',
+  'Email tanpa titik di domain ditolak'
+);
+select throws_ok(
+  $$select public.outlet_simpan('{"kode":"10","nama":"Outlet Baru Tutup","status":"Tutup"}'::jsonb)$$,
+  'P0001',
+  'Outlet yang belum lengkap dan belum pernah Buka tidak bisa ditutup.',
+  'Membuat outlet baru dengan status Tutup ditolak'
+);
+
 -- Outlet baru Belum lengkap bisa dibaca dan disimpan jam kerjanya.
 select is(
   public.outlet_simpan('{"kode":"09","nama":"Outlet Uji Jam Kerja"}'::jsonb)->>'status',
@@ -183,13 +197,19 @@ reset role;
 delete from hrd.karyawan where id = 'P146-EMP-09';
 set local role authenticated;
 select pg_temp.login('manager');
-select lives_ok(
+select throws_ok(
   $$select public.outlet_simpan('{"id_lama":"09","kode":"09","nama":"Outlet Uji Jam Kerja","status":"Tutup"}'::jsonb)$$,
-  'Manager bisa menutup outlet 09'
+  'P0001',
+  'Outlet yang belum lengkap dan belum pernah Buka tidak bisa ditutup.',
+  'Menutup outlet Belum lengkap yang belum pernah Buka ditolak'
 );
+reset role;
+update hrd.outlet set ditutup = true where id = '09';
+set local role authenticated;
+select pg_temp.login('manager');
 select ok(
   not exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = '09'),
-  'Outlet Belum lengkap yang ditutup tidak tampil di pembacaan jam kerja'
+  'Outlet Belum lengkap yang berstatus ditutup tidak tampil di pembacaan jam kerja'
 );
 select throws_ok(
   $$select public.hrd_simpan_jam_kerja_jadwal(jsonb_build_object(

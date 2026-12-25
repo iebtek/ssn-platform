@@ -240,6 +240,13 @@ async function mockSesiDanRpc(
 
     const lama = data.find((o) => o.kode === idLama);
     if (!lama) return route.fulfill({ status: 400, json: { code: "P0001", message: "Outlet tidak ditemukan." } });
+    const lengkap = lama.lokasi_terisi && lama.jam_terisi && lama.wallet_terisi;
+    if (d.status === "Tutup" && !lama.aktif && !lengkap) {
+      return route.fulfill({
+        status: 400,
+        json: { code: "P0001", message: "Outlet yang belum lengkap dan belum pernah Buka tidak bisa ditutup." },
+      });
+    }
     const sebelum = { ...lama, riwayat: undefined };
     lama.kode = kode;
     lama.nama = nama;
@@ -342,6 +349,7 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
 
   // Tambah outlet 06 -> Belum lengkap.
   await page.getByRole("button", { name: "Buat outlet", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveCount(0);
   await page.getByLabel("Kode", { exact: true }).fill("06");
   await page.getByLabel("Nama outlet", { exact: true }).fill("Outlet Contoh Enam");
   await page.getByLabel("Kota", { exact: true }).fill("Kota Contoh");
@@ -352,6 +360,7 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
 
   // Ubah outlet 06: tautan pendek ditolak, tautan panjang terbaca.
   await page.getByRole("button", { name: "Ubah Outlet Contoh Enam", exact: true }).click();
+  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toHaveCount(0);
   await page.getByLabel("Tautan Google Maps", { exact: true }).fill("https://maps.app.goo.gl/pendek");
   await page.getByRole("button", { name: "Baca titik", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Titik tidak terbaca" })).toBeVisible();

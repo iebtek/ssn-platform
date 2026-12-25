@@ -245,6 +245,9 @@ export function FormOutlet({
     if (statusDiubah && statusPilih === "Buka" && kurang.length > 0 && !awal.aktif) {
       return gagal("tautan", "Lengkapi data sebelum memilih Buka.");
     }
+    if (statusDiubah && statusPilih === "Tutup" && !awal.aktif && kurang.length > 0) {
+      return gagal("tautan", "Outlet yang belum lengkap dan belum pernah Buka tidak bisa ditutup.");
+    }
 
     const muatan: MuatanSimpanOutlet = {
       ...(awal.kode ? { id_lama: awal.kode } : {}),
@@ -313,25 +316,34 @@ export function FormOutlet({
               />
             </Isian>
             <div className="min-w-0 space-y-1.5">
-              <Isian label="Status">
-                <PilihInduk
-                  name="status"
-                  label="Status"
-                  disabled={sibuk}
-                  className={latarIsian}
-                  value={statusPilih}
-                  opsi={[
-                    { label: "Buka", value: "Buka", disabled: !awal.aktif && kurang.length > 0 },
-                    { label: "Tutup", value: "Tutup" },
-                  ]}
-                  ubah={(v) => {
-                    if (v !== "Buka" && v !== "Tutup") return;
-                    setStatusPilih(v);
-                    setStatusDiubah(true);
-                    setGalat("");
-                  }}
-                />
-              </Isian>
+              {!awal.aktif && kurang.length > 0 ? (
+                <div className="min-w-0 space-y-1.5">
+                  <p className="text-sm font-medium leading-none">Status</p>
+                  <div className="flex h-9 items-center">
+                    <BadgeStatusOutlet status={statusDraft} />
+                  </div>
+                </div>
+              ) : (
+                <Isian label="Status">
+                  <PilihInduk
+                    name="status"
+                    label="Status"
+                    disabled={sibuk}
+                    className={latarIsian}
+                    value={statusPilih}
+                    opsi={[
+                      { label: "Buka", value: "Buka", disabled: !awal.aktif && kurang.length > 0 },
+                      { label: "Tutup", value: "Tutup" },
+                    ]}
+                    ubah={(v) => {
+                      if (v !== "Buka" && v !== "Tutup") return;
+                      setStatusPilih(v);
+                      setStatusDiubah(true);
+                      setGalat("");
+                    }}
+                  />
+                </Isian>
+              )}
               {kurang.length > 0 && <p className={catatan}>Lengkapi {kurang.join(", ")} agar bisa memilih Buka.</p>}
             </div>
           </div>
