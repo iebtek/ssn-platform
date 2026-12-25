@@ -17,3 +17,8 @@ Cabang `codex/p147`. Hanya tampilan, tanpa migrasi, pustaka baru, atau perubahan
 ## Sisa untuk PM
 - Popup `Status bayar`, `Status Wallet`, dan `Wallet` masih teks polos: `head-office/transfer-karyawan/page.tsx:271`, `outlet/pengajuan-saya/bersama.tsx:215`, `_finance/laporan-pembayaran.tsx:188`.
 - Nama status yang sama berbeda warna antarmenu (sudah begitu di tabel): Menunggu HRD (Freelance ungu, Pengajuan kuning), Perlu dicek (CheckPoint kuning, menu lain ungu), Draf (ikon jam di Rencana, pensil di menu lain), Dikecualikan (Maintenance merah, Pengantaran abu).
+
+## Perbaikan CI 51725291719
+- `tabel-beku.css` berbeda satu selektor dari CSS acuan: tabel ber-`tabelLatar` (Rencana, Log Produksi) dikecualikan dari sorotan `--muted` penuh, karena sel bekunya jadi beda warna dari sel lain.
+- `tests/p91-rute-koreksi.spec.ts`: sejak P139 (`82d0d63a`) tugas tanpa PO bertanggal hari ini tampil di Catat. Tes kini memeriksa menu barisnya tanpa Koreksi. PM perlu memastikan tugas berstatus Terambil memang boleh tampil di Catat.
+- Job `check` gagal karena batas unduh image Docker (`toomanyrequests`), tanpa perubahan kode.

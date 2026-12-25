@@ -48,7 +48,8 @@ body { --latar-halaman: var(--background); --latar-tabel: var(--background); }
     > :where(td.sticky:is(.bg-background, .bg-card, .bg-popover)) {
     background-color: color-mix(in srgb, var(--muted) 50%, var(--latar-tabel));
   }
-  :where(table:not([class*="tbody_td]:bg-background"]) > tbody > tr[class~="hover:bg-muted"]:hover) > :where(td.sticky:is(.bg-background, .bg-card, .bg-popover)) {
+  /* Tabel ber-tabelLatar (Rencana, Log Produksi) mewarnai sorotan semua selnya sendiri. */
+  :where(table:not([class*="tbody_td]:bg-background"], [class*="tbody_tr:hover_td"] *) > tbody > tr[class~="hover:bg-muted"]:hover) > :where(td.sticky:is(.bg-background, .bg-card, .bg-popover)) {
     background-color: var(--muted);
   }
   :where(tbody > tr.bg-muted:hover) { background-color: var(--muted); }

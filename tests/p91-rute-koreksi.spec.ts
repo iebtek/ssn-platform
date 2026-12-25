@@ -43,7 +43,11 @@ for (const peran of ["owner", "manager", "logistik"] as const) {
       const lihat = page.getByRole("menuitem", { name: "Lihat rincian", exact: true });
       const koreksi = page.getByRole("menuitem", { name: "Koreksi", exact: true });
       await expect(page.getByRole("table", { name: "Tugas pengantaran terbuka", exact: true })).toBeVisible();
-      await expect(menu).toHaveCount(0);
+      // P139: tugas tanpa PO bertanggal hari ini tetap tampil di Catat, tanpa Koreksi.
+      await menu.click();
+      await expect(lihat).toBeVisible();
+      await expect(koreksi).toHaveCount(0);
+      await page.keyboard.press("Escape");
       if (peran === "owner") await buktiVisualP91(page, info, "ambil-koreksi-catat");
       await page.getByRole("tab", { name: "Pantau", exact: true }).click();
       await menu.click();
