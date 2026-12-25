@@ -63,6 +63,8 @@ export type TugasAmbil = {
   tanpa_bukti_serah: boolean;
   perlu_dicek: boolean;
   riwayat: RiwayatAmbil[];
+  boleh_batal?: boolean;
+  foto_titipan?: string | null;
 };
 
 export type DaftarPengantaran = {
@@ -75,7 +77,7 @@ export type DaftarPengantaran = {
   daftar: TugasAmbil[];
 };
 
-export type ModeTugas = "ambil" | "gagal" | "serah" | "konfirmasi" | "koreksi" | "rincian";
+export type ModeTugas = "ambil" | "gagal" | "serah" | "konfirmasi" | "koreksi" | "batal" | "rincian";
 
 export const statusTerbuka = [
   "Menunggu",
@@ -89,8 +91,9 @@ export const statusTerbuka = [
   "Dibatalkan",
 ] as const;
 
+// Titipan mengikuti PO: tetap tampil sampai selesai.
 export const tampilDiCatat = (tugas: TugasAmbil, hariIni: string) =>
-  tugas.po_id
+  tugas.po_id || tugas.jenis === "Titipan"
     ? !["Terambil", "Diserahkan"].includes(tugas.status) && (tugas.status !== "Dibatalkan" || tugas.boleh_lapor)
     : tugas.status === "Dalam perjalanan" ||
       tugas.tanggal === hariIni ||
