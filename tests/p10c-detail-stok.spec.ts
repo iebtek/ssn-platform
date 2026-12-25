@@ -95,7 +95,7 @@ test("P10c · minimum kosong dan stok aman tidak menampilkan kekurangan", async 
   await expect(infoStok(page).getByRole("meter")).toHaveCount(0);
 
   await page.goto(ck + "inventori-stok/?stok=" + idLain);
-  await expect(infoStok(page).getByText("Min 0 ml", { exact: true })).toBeVisible();
+  await expect(infoStok(page).getByText("Min —", { exact: true })).toBeVisible();
   await expect(infoStok(page).getByRole("meter")).toHaveCount(0);
 
   await simpan("opname", { tanggal: "2026-11-27", baris: [{ item_id: id, rincian_satuan: { ml: 10000 } }] });

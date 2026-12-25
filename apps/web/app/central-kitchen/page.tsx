@@ -96,7 +96,7 @@ function Tindakan({ data, hari, status }: {
               nilai: <span className={teksMerah}>−{qty(b.kurang, b.satuan)}</span>, warna: "kuning",
             })) },
             { judul: "Di bawah Min atau minus", baris: stok.map((b) => ({
-              id: b.id, nama: b.nama, catatan: b.jenis === "produk" ? "Produk" : `Bahan · Min ${qty(b.minimum ?? 0, b.satuan)}`,
+              id: b.id, nama: b.nama, catatan: b.jenis === "produk" ? "Produk" : `Bahan · Min ${b.minimum == null ? "—" : qty(b.minimum, b.satuan)}`,
               nilai: <>{qty(b.saldo, b.satuan)}{b.status === "Minus" ? <Status nilai="Minus" /> : <Lencana jenis="peringatan">Di bawah Min</Lencana>}</>,
               warna: b.status === "Minus" ? "merah" : "kuning",
             })) },
