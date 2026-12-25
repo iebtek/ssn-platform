@@ -42,13 +42,9 @@ for (const peran of ["owner", "manager", "logistik"] as const) {
       const menu = page.getByRole("button", { name: "Aksi " + nomor, exact: true });
       const lihat = page.getByRole("menuitem", { name: "Lihat rincian", exact: true });
       const koreksi = page.getByRole("menuitem", { name: "Koreksi", exact: true });
-      await expect(page.getByRole("table", { name: "Tugas pengantaran terbuka", exact: true })).toBeVisible();
-      // Tugas hari ini tetap tampil di Catat; yang dijaga hanya Koreksi-nya.
-      await menu.click();
-      await expect(lihat).toBeVisible();
-      await expect(koreksi).toHaveCount(0);
-      await page.keyboard.press("Escape");
-      await expect(lihat).toHaveCount(0);
+      // Tugas selesai tidak tampil di Catat (BUG-83). Pesan kosong baru muncul sesudah data termuat.
+      await expect(page.getByText("Tidak ada tugas pengantaran", { exact: true })).toBeVisible();
+      await expect(menu).toHaveCount(0);
       if (peran === "owner") await buktiVisualP91(page, info, "ambil-koreksi-catat");
       await page.getByRole("tab", { name: "Pantau", exact: true }).click();
       await menu.click();

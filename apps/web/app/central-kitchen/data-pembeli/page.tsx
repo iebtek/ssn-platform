@@ -7,7 +7,8 @@ import { useJejakDetail } from "../../_kerangka/workspace-shell";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
-import { GalatMuat } from "../_bersama/muat";
+import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
+import { Pilihan } from "../_bersama/pilihan";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { formHalaman } from "../_bersama/kelas-tabel";
 import { TombolAksi } from "../_bersama/tombol-aksi";
@@ -28,11 +29,24 @@ import {
   type Status,
 } from "../_bersama/induk";
 
-import { daftarPembeli, mutasiPembeli } from "./data";
+import { daftarOutletPembeli, daftarPembeli, mutasiPembeli } from "./data";
 
 const ambil = daftarPembeli;
 const teleponWajib = "Isi telepon pembeli.";
 type Pembeli = Awaited<ReturnType<typeof ambil>>[number];
+
+function PilihOutlet({ id, awal }: { id?: string; awal: string }) {
+  const outlet = useMuatDaftar(daftarOutletPembeli);
+  const [nilai, ubah] = useState(awal);
+  return <>
+    <Pilihan id={id} name="outlet_id" value={nilai} ubah={ubah} opsi={[
+      { value: "", label: "Tanpa outlet" },
+      ...(outlet.data ?? []).filter((o) => o.aktif || o.id === awal).map((o) => ({ value: o.id, label: o.nama })),
+    ]} />
+    {outlet.galat && <GalatMuat galat={outlet.galat} coba={outlet.muat} />}
+  </>;
+}
+
 export default function Page() {
   const akses = useAkses(),
     daftar = useDaftar(ambil, "pembeli");
@@ -71,6 +85,7 @@ export default function Page() {
         alamat: nilai(f, "alamat"),
         keterangan: nilai(f, "keterangan"),
         status: nilai(f, "status") as Status,
+        outlet_id: nilai(f, "outlet_id"),
       });
       setEdit(undefined);
       setPesan("Pembeli tersimpan.");
@@ -141,6 +156,9 @@ export default function Page() {
             </div>
             <Isian label="Kota *">
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
+            </Isian>
+            <Isian label="Outlet *">
+              <PilihOutlet awal={edit?.outlet_id ?? ""} />
             </Isian>
             <StatusInduk nilai={edit?.status} onUbah={setAktif} />
           </div>

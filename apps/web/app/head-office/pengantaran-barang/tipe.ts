@@ -63,6 +63,10 @@ export type TugasAmbil = {
   tanpa_bukti_serah: boolean;
   perlu_dicek: boolean;
   riwayat: RiwayatAmbil[];
+  boleh_batal?: boolean;
+  foto_titipan?: string | null;
+  alasan_batal?: string | null;
+  nota_void?: boolean;
 };
 
 export type DaftarPengantaran = {
@@ -75,7 +79,7 @@ export type DaftarPengantaran = {
   daftar: TugasAmbil[];
 };
 
-export type ModeTugas = "ambil" | "gagal" | "serah" | "konfirmasi" | "koreksi" | "rincian";
+export type ModeTugas = "ambil" | "gagal" | "serah" | "konfirmasi" | "koreksi" | "batal" | "rincian";
 
 export const statusTerbuka = [
   "Menunggu",
@@ -89,12 +93,14 @@ export const statusTerbuka = [
   "Dibatalkan",
 ] as const;
 
+// Tugas selesai tidak tampil. PO, Titipan, dan CK tetap tampil sampai selesai;
+// Faktur lama hanya yang dibawa, bertanggal hari ini, atau lewat tanggal tanpa laporan (BUG-83).
 export const tampilDiCatat = (tugas: TugasAmbil, hariIni: string) =>
-  tugas.po_id
-    ? !["Terambil", "Diserahkan"].includes(tugas.status) && (tugas.status !== "Dibatalkan" || tugas.boleh_lapor)
-    : tugas.status === "Dalam perjalanan" ||
-      tugas.tanggal === hariIni ||
-      (!!hariIni && !!tugas.tanggal && tugas.tanggal < hariIni && !tugas.hasil && tugas.boleh_lapor);
+  !["Terambil", "Diserahkan"].includes(tugas.status) && (tugas.status !== "Dibatalkan" || tugas.boleh_lapor) && (
+    !!tugas.po_id || tugas.jenis === "Titipan" || tugas.jenis === "CK" ||
+    tugas.status === "Dalam perjalanan" ||
+    tugas.tanggal === hariIni ||
+    (!!hariIni && !!tugas.tanggal && tugas.tanggal < hariIni && !tugas.hasil && tugas.boleh_lapor));
 
 export const namaTujuanTugas = (tugas: TugasAmbil) =>
   tugas.tujuan === "lain" ? (tugas.alamat ? "Alamat lain · " + tugas.alamat : "Alamat lain") : tugas.antar_ke;
