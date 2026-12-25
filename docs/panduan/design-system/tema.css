@@ -1,0 +1,76 @@
+/* Token warna bersama semua halaman Hub: dua tone (Seblak Ngambek, CK / Snara Food) x terang/gelap.
+   Sumber nilai: packages/ui/src/theme.css dan blok [data-merek] di apps/web/app/globals.css.
+   Status, bahaya, tanda wajib, stok minus, dan batas waste TIDAK punya nilai per tone. */
+
+/* Terang, Seblak (bawaan) */
+:root, .seg-terang {
+  --primary:#C8102E; --primary-fg:#FFFFFF; --primary-hover:color-mix(in srgb,#C8102E 90%,transparent);
+  --ring:#C8102E; --aksi:#C8102E; --teks-utama:#C8102E; --sakelar:#C8102E; --aksi-kartu:#C8102E;
+  --bg:#FFFFFF; --card:#FFFFFF; --fg:#0A0A0A; --muted:#F5F5F5; --mfg:#666666; --border:#E5E5E5;
+  --side:#FAFAFA; --side-hover:#EEF0F3; --side-open:#F3F4F6; --side-aktif:#FBE4E7; --side-aktif-fg:#A00D25;
+
+  --ok:#1E6B3A; --okbg:#E2F1E7; --warn:#8A5300; --warnbg:#FFF3D6; --selesai:#1E6B3A;
+  --biru:oklch(37.9% 0.146 265.522); --birubg:oklch(93.2% 0.032 255.585);
+  --ungu:oklch(38% 0.189 293.745); --ungubg:oklch(94.3% 0.029 294.588);
+  --destructive:oklch(0.63 0.19 23.03);
+  --merah:color-mix(in srgb,var(--destructive) 65%,var(--fg));
+  --merahbg:color-mix(in srgb,var(--destructive) 10%,transparent);
+  --bahaya:#C8102E; --aksi-bahaya:#C8102E; --bahaya-penanda:color-mix(in srgb,#C8102E 75%,#0A0A0A);
+}
+
+/* Gelap, Seblak */
+.gelap {
+  color-scheme:dark;
+  --primary:#E01010; --primary-hover:color-mix(in srgb,#E01010 90%,transparent);
+  --ring:#E01010; --aksi:#FF7B73; --teks-utama:#FF7B73; --sakelar:#FF7B73; --aksi-kartu:#FF7B73;
+  --bg:#0A0A0A; --card:#141414; --fg:#FAFAFA; --muted:#1F1F1F; --mfg:#A3A3A3; --border:#262626;
+  --side:#111111; --side-hover:#222222; --side-open:#1A1A1A; --side-aktif:#2A1212; --side-aktif-fg:#FF7B73;
+
+  --ok:#6FD68F; --okbg:#0F2A18; --warn:#FFC966; --warnbg:#33270F; --selesai:#6FD68F;
+  --biru:oklch(88.2% 0.059 254.128); --birubg:oklch(28.2% 0.091 267.935);
+  --ungu:oklch(89.4% 0.057 293.283); --ungubg:oklch(28.3% 0.141 291.089);
+  --destructive:oklch(0.69 0.2 23.91);
+  --merah:color-mix(in srgb,var(--destructive) 65%,var(--fg));
+  --merahbg:color-mix(in srgb,var(--destructive) 10%,transparent);
+  --bahaya:#E01010; --aksi-bahaya:color-mix(in srgb,#E01010 55%,white); --bahaya-penanda:#FF7B73;
+}
+
+/* Terang, CK / Snara Food */
+[data-tone="snara"], [data-tone="snara"] .seg-terang {
+  --primary:#FD5720; --primary-hover:#B93C0B;
+  --ring:#FD5720; --aksi:#B93C0B; --teks-utama:#B93C0B; --sakelar:#FD5720; --aksi-kartu:#B93C0B;
+  --side-aktif:#FFEDE5; --side-aktif-fg:#B93C0B;
+}
+/* Gelap, CK / Snara Food */
+[data-tone="snara"].gelap, [data-tone="snara"] .gelap {
+  --primary:#FD5720; --primary-hover:#B93C0B;
+  --ring:#FD5720; --aksi:color-mix(in srgb,#FD5720 55%,white); --teks-utama:#FD5720; --sakelar:#FD5720; --aksi-kartu:#FF9A6B;
+  --side-aktif:#2E180D; --side-aktif-fg:#FF9A6B;
+}
+
+/* SPK, payslip, dan lembar cetak Seblak tetap merah di tone mana pun. */
+[data-merek="seblak"] { --primary:#C8102E; --ring:#C8102E; --aksi:#C8102E; --teks-utama:#C8102E; }
+.gelap [data-merek="seblak"] { --primary:#E01010; --ring:#E01010; --aksi:#FF7B73; --teks-utama:#FF7B73; }
+
+/* Di tone Snara, tulisan di atas isian warna utama minimal semibold. */
+[data-tone="snara"] :is(nav.atas a.on,.nav-tema [aria-pressed="true"],.btn.utama,.tabo .on b,.tabs .on b,.cek.on,.isi-utama,.tip):not([data-merek="seblak"] *) { font-weight:600; }
+
+:where(a,button,summary,input,[tabindex]):focus-visible { outline:3px solid color-mix(in srgb,var(--ring) 50%,transparent); outline-offset:1px; }
+
+/* Bilah atas Hub (dibuat tema.js) */
+nav.atas { position:sticky; top:0; z-index:20; background:var(--bg); border-bottom:1px solid var(--border); padding:10px 24px; margin:0 -24px 18px; display:flex; gap:6px; flex-wrap:wrap; justify-content:center; align-items:center; font:13px/1.4 -apple-system,system-ui,sans-serif; }
+nav.atas a, nav.atas button { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:0 12px; border:1px solid var(--border); border-radius:8px; background:var(--card); color:var(--fg); text-decoration:none; font:inherit; cursor:pointer; }
+nav.atas a.on { background:var(--primary); border-color:var(--primary); color:var(--primary-fg); }
+.nav-tema { flex-basis:100%; display:flex; flex-wrap:wrap; gap:6px; justify-content:center; align-items:center; }
+.nav-tema .logo { display:flex; align-items:center; height:32px; margin-right:4px; }
+.nav-tema .logo img { width:32px; height:32px; border-radius:6px; }
+.nav-tema [role="group"] { display:flex; flex-wrap:wrap; gap:4px; padding:3px; border-radius:10px; background:var(--muted); }
+nav.atas .nav-tema [role="group"] button { border-color:transparent; background:transparent; }
+nav.atas .nav-tema [role="group"] button[aria-pressed="true"] { background:var(--primary); color:var(--primary-fg); }
+.nav-tema button i { width:10px; height:10px; border-radius:99px; flex:none; box-shadow:0 0 0 1.5px #fff; }
+.hanya-snara, :root[data-tone="snara"] .hanya-seblak { display:none !important; }
+:root[data-tone="snara"] .hanya-snara { display:revert !important; }
+@media (max-width:767px) {
+  nav.atas { position:static; margin:0 -12px 14px; padding:8px 12px; }
+  nav.atas a, nav.atas button { min-height:36px; padding:0 10px; }
+}

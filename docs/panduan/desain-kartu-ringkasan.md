@@ -2,6 +2,7 @@
 
 > Owner 8 Des 2026. Contoh visual (dengan tab, tanpa tab, kosong, HP): `docs/panduan/referensi-kartu/desain-kartu-ringkasan.html`.
 > **Sudah diputuskan Owner (1 A–5 A):** gradasi 7%, berlaku untuk kartu di bawah, tab hanya bila ada 2 ringkasan atau lebih, semua unsur diseragamkan, kosong tanpa kalimat.
+> **Warna (Owner 24 Des 2026, P138):** “merah” di panduan ini berarti warna utama ruang kerja: merah di Seblak, oranye di Snara. Warna status dan bahaya tidak ikut. Kedua tone bisa dicoba dari bilah atas halaman contoh.
 > **ACC Owner P22c:** halaman contoh, aturan daftar kedua, dan alasan singkat pada keadaan kosong.
 
 ## Kartu yang tunduk pada panduan ini
