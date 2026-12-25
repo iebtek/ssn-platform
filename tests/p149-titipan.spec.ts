@@ -174,3 +174,20 @@ test("P149 · pembuat membatalkan titipan yang belum diambil", async ({ page }) 
   await expect(page.getByRole("status").filter({ hasText: "Titipan TT-UJI-1 dibatalkan." })).toBeVisible();
   expect(dibatalkan).toBe(true);
 });
+
+test("BUG-83 · tugas Faktur selesai bertanggal hari ini tidak tampil di Catat", async ({ page }) => {
+  const faktur = (nomor: string, status: string, boleh_lapor = false) =>
+    ({ ...tugasSupplier, id: nomor, po_id: null, faktur_id: nomor, nomor, status, boleh_lapor });
+  await siapkan(page, "logistik", (rpc) => rpc !== "hrd_daftar_ambil" ? [] : daftar("logistik", [
+    faktur("FK-MENUNGGU", "Menunggu", true),
+    faktur("FK-BATAL-LAPOR", "Dibatalkan", true),
+    faktur("FK-TERAMBIL", "Terambil"),
+    faktur("FK-DISERAHKAN", "Diserahkan"),
+    faktur("FK-BATAL", "Dibatalkan"),
+  ]));
+  await page.goto(pengantaran);
+  const tabel = page.getByRole("table", { name: "Tugas pengantaran terbuka", exact: true });
+  await expect(tabel.getByRole("row").filter({ hasText: "FK-MENUNGGU" })).toBeVisible();
+  await expect(tabel.getByRole("row").filter({ hasText: "FK-BATAL-LAPOR" })).toBeVisible();
+  await expect(tabel.locator("tbody tr")).toHaveCount(2);
+});

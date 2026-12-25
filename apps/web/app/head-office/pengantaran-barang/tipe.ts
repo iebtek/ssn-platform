@@ -91,13 +91,14 @@ export const statusTerbuka = [
   "Dibatalkan",
 ] as const;
 
-// Titipan mengikuti PO: tetap tampil sampai selesai.
+// Tugas selesai tidak tampil. PO dan Titipan tetap tampil sampai selesai;
+// Faktur lama hanya yang dibawa, bertanggal hari ini, atau lewat tanggal tanpa laporan (BUG-83).
 export const tampilDiCatat = (tugas: TugasAmbil, hariIni: string) =>
-  tugas.po_id || tugas.jenis === "Titipan"
-    ? !["Terambil", "Diserahkan"].includes(tugas.status) && (tugas.status !== "Dibatalkan" || tugas.boleh_lapor)
-    : tugas.status === "Dalam perjalanan" ||
-      tugas.tanggal === hariIni ||
-      (!!hariIni && !!tugas.tanggal && tugas.tanggal < hariIni && !tugas.hasil && tugas.boleh_lapor);
+  !["Terambil", "Diserahkan"].includes(tugas.status) && (tugas.status !== "Dibatalkan" || tugas.boleh_lapor) && (
+    !!tugas.po_id || tugas.jenis === "Titipan" ||
+    tugas.status === "Dalam perjalanan" ||
+    tugas.tanggal === hariIni ||
+    (!!hariIni && !!tugas.tanggal && tugas.tanggal < hariIni && !tugas.hasil && tugas.boleh_lapor));
 
 export const namaTujuanTugas = (tugas: TugasAmbil) =>
   tugas.tujuan === "lain" ? (tugas.alamat ? "Alamat lain · " + tugas.alamat : "Alamat lain") : tugas.antar_ke;
