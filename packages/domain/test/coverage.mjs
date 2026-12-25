@@ -76,3 +76,27 @@ test("Termin Tunai dan total jatuh tempo sampai besok", async () => {
     { jatuhTempo: null, total: 3000 },
   ], "2026-12-31"), { jumlah: [1, 1, 1], total: 3000 });
 });
+
+test("Pembantu outlet memeriksa status dan membaca tautan Google Maps", async () => {
+  const { bacaTitikOutlet, koordinatOutlet, labelOutlet, statusOutlet, tautanPetaOutlet } =
+    await import("../src/outlet.ts");
+  assert.equal(statusOutlet({ aktif: true, lokasi_terisi: true, jam_terisi: true, wallet_terisi: true }), "Buka");
+  assert.equal(statusOutlet({ aktif: false, lokasi_terisi: true, jam_terisi: true, wallet_terisi: true }), "Tutup");
+  assert.equal(statusOutlet({ aktif: true, lokasi_terisi: false, jam_terisi: true, wallet_terisi: true }), "Belum lengkap");
+  assert.equal(labelOutlet("02", "Warujayeng"), "02 Warujayeng");
+  assert.equal(koordinatOutlet(null), "");
+  assert.equal(tautanPetaOutlet(null), "");
+  assert.equal(tautanPetaOutlet({ lintang: -7.6, bujur: 112.0 }), "https://www.google.com/maps?q=-7.6,112");
+  assert.deepEqual(
+    bacaTitikOutlet("https://www.google.com/maps/place/Uji/@-7.5,111.5,17z/data=!3d-7.6!4d112.0"),
+    { lintang: -7.6, bujur: 112 },
+  );
+  assert.deepEqual(bacaTitikOutlet("https://www.google.co.id/maps?q=-7.65,111.89"), { lintang: -7.65, bujur: 111.89 });
+  assert.deepEqual(bacaTitikOutlet("https://maps.google.com/?ll=-7.76,112.19"), { lintang: -7.76, bujur: 112.19 });
+  assert.deepEqual(bacaTitikOutlet("https://www.google.com/maps/@-7.8,112.1,17z"), { lintang: -7.8, bujur: 112.1 });
+  assert.equal(bacaTitikOutlet("https://maps.app.goo.gl/abc"), null);
+  assert.equal(bacaTitikOutlet("ftp://www.google.com/maps/@-7.8,112.1,17z"), null);
+  assert.equal(bacaTitikOutlet("https://www.google.com/maps/@99,112.1,17z"), null);
+  assert.equal(bacaTitikOutlet("https://www.google.com/maps"), null);
+  assert.equal(bacaTitikOutlet("bukan url"), null);
+});
