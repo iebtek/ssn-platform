@@ -106,7 +106,7 @@ test("P38 · CheckPoint offline, pemeriksaan massal, koreksi dan sampling", asyn
     const popup = log.getByRole("dialog",{name:"Catat tiba",exact:true});
     await expect(popup).toBeVisible();
     await aturOffline(log,true);
-    await expect(popup.getByText("Offline · catatan akan masuk antrean perangkat.",{exact:true})).toBeVisible();
+    await expect(popup.getByText("Offline · catatan dan centang masuk antrean perangkat, lalu terkirim bersama.",{exact:true})).toBeVisible();
     await popup.getByLabel("Foto tiba",{exact:true}).setInputFiles(foto);
     await popup.getByLabel(/Keterangan/).fill("Kunjungan sintetis P91");
     await popup.getByRole("combobox",{name:"Penyebab keterlambatan"}).click();
