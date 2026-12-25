@@ -13,7 +13,7 @@ Di repo: `apps/web/app/outlet/pengajuan-saya/`, `outlet/{perizinan,banding,kompe
 4. Banding dari Riwayat absen membuka popup di layar itu juga, tanggal dan rincian terisi.
 5. Alamat lama `/outlet/perizinan/`, `/outlet/banding/`, `/outlet/kompensasi/` dan tautan yang ada tetap bekerja (boleh berujung ke popup).
 6. Sesudah kirim: popup menutup, pesan **Pengajuan terkirim · <nomor>** (juga dari Riwayat absen), daftar diperbarui.
-7. Tabel Pengajuan saya di 360 tidak terpotong: Status terlihat, tepat sebelum Aksi.
+7. Tabel di HP tetap pola Hub seperti Staging sekarang: geser samping, kolom pertama (Nomor) dan Aksi menempel, Status tepat sebelum Aksi. Jangan diringkas jadi kolom bertumpuk (koreksi Owner 26 Des).
 8. Tidak ada kedipan latar gelap saat mengisi: popup tidak di-mount ulang (jangan pakai `key` yang berubah oleh isian).
 
 Pakai komponen Hub yang ada (PilihTanggal, PilihJam, Pilihan, filter); jangan membuat komponen tiruan.
