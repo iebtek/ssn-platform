@@ -193,6 +193,32 @@ for (const peran of Object.keys(menu) as Peran[]) {
   });
 }
 
+test.describe("P164 · tautan langsung Crew dan Outlet", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+  test("menunjukkan workspace dan menu aktif yang tepat", async ({ page }) => {
+    await siapkan(page, "owner");
+    for (const [alamat, ruangAktif, menuAktif] of [
+      ["/outlet/daftar-outlet/", "Outlet", "Daftar Outlet"],
+      ["/outlet/bahan-baku/", "Outlet", "Bahan Baku"],
+      ["/outlet/inventori-stok/", "Outlet", "Inventori Stok"],
+      ["/outlet/panduan/", "Crew", "Panduan"],
+      ["/outlet/data-diri/", "Crew", "Data diri"],
+    ]) {
+      await page.goto(alamat);
+      const nav = await bukaMenu(page, ruangAktif);
+      await expect(nav.getByRole("link", { name: menuAktif, exact: true })).toHaveAttribute("aria-current", "page");
+      if (hp(page)) {
+        await page.keyboard.press("Escape");
+        await expect(nav).toBeHidden();
+      }
+      await expect(page.getByRole("navigation", { name: "Jejak halaman" }).getByRole("link", {
+        name: ruangAktif, exact: true,
+      })).toBeVisible();
+    }
+  });
+});
+
 test.describe("P137 · tata letak dan perilaku", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 

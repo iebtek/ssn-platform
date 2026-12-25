@@ -133,3 +133,20 @@ test("akun yang hanya memiliki Outlet mendarat di Inventori Stok", () => {
   assert.equal(awal, ruangOutlet);
   assert.equal(menuPath(awal, awal.home), "/outlet/inventori-stok/");
 });
+
+test("kepemilikan tautan langsung membedakan Crew dan Outlet pada jalur lama", () => {
+  const ruang = areaPeran("owner", true, true);
+  const tujuan = {
+    "/outlet/": crew,
+    "/outlet/panduan/": crew,
+    "/outlet/absen/": crew,
+    "/outlet/daftar-outlet/": outlet,
+    "/outlet/bahan-baku/": outlet,
+    "/outlet/inventori-stok/": outlet,
+  };
+  for (const [alamat, diharapkan] of Object.entries(tujuan)) {
+    const ditemukan = ruang.filter((space) =>
+      menuPath(space, space.home) === alamat || menuItems(space).some(({ path }) => path === alamat));
+    assert.deepEqual(ditemukan.map(({ slug }) => slug), [diharapkan.slug], alamat);
+  }
+});

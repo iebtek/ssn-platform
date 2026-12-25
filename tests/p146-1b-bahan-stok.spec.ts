@@ -424,8 +424,16 @@ test.describe("P146-1b · Finance", () => {
 test("P164 · Crew membuka Inventori Stok dari pemilih workspace", async ({ page }, info) => {
   await pasangMock(page, "crew", "light", "02");
   await page.route("**/rpc/hrd_onboarding_saya", (r) => r.fulfill({ json: null }));
+  await page.route("**/rpc/hrd_tim_hari_ini", (r) => r.fulfill({ json: [] }));
+  await page.route("**/rpc/hrd_m2_daftar", (r) => r.fulfill({ json: [] }));
+  await page.route("**/rpc/hrd_absen_hari", (r) => r.fulfill({ json: {
+    sekarang: "2026-12-26T03:00:00Z", tanggal: "2026-12-26", id: "crew-02",
+    nama: "Crew Uji Dua", outlet: "Warujayeng", outlet_id: "02", jam_kerja: null,
+    titik: null, libur: true, masuk: null, pulang: null, teman: [],
+  } }));
   await page.goto("/");
   await expect(page).toHaveURL(/\/outlet\/$/);
+  await expect(page.getByText("Belum ada pengajuan", { exact: true })).toBeVisible();
 
   const tombol = page.getByRole("button", { name: "Buka atau tutup menu" });
   const lebar = page.viewportSize()!.width;
@@ -434,14 +442,14 @@ test("P164 · Crew membuka Inventori Stok dari pemilih workspace", async ({ page
   const mask = [page.getByRole("button", { name: /Menu akun/ })];
 
   await expect(tombol).toHaveAttribute("aria-expanded", /^(true|false)$/);
+  await expect(page.locator("header").getByRole("combobox", { name: /outlet/i })).toHaveCount(0);
   if (await tombol.getAttribute("aria-expanded") === "false") await tombol.click();
   const crew = page.getByRole("navigation", { name: "Menu Crew", exact: true });
   await expect(crew.getByRole("link", { name: "Beranda Crew", exact: true })).toBeVisible();
   await expect(crew.getByRole("link", { name: "Inventori Stok", exact: true })).toHaveCount(0);
-  await expect(page.locator("header").getByRole("combobox", { name: /outlet/i })).toHaveCount(0);
   if (bukti) {
     await mkdir(folder, { recursive: true });
-    await page.screenshot({ path: `${folder}/menu-crew-${lebar}.png`, animations: "disabled", scale: "css", mask });
+    await page.screenshot({ path: `${folder}/menu-crew-${lebar}.png`, animations: "disabled", scale: "css", mask, maskColor: "#888888" });
   }
 
   await page.locator(".workspace-trigger").click();
@@ -457,7 +465,7 @@ test("P164 · Crew membuka Inventori Stok dari pemilih workspace", async ({ page
   await expect(tabel.getByRole("button", { name: /Lihat stok.*(01 Loceret|03 Kaliombo)/ })).toHaveCount(0);
   await expect(page.getByRole("navigation", { name: "Jejak halaman" }).getByRole("link", { name: "Outlet" })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(lebar);
-  if (bukti) await page.screenshot({ path: `${folder}/inventori-crew-${lebar}.png`, animations: "disabled", scale: "css", mask });
+  if (bukti) await page.screenshot({ path: `${folder}/inventori-crew-${lebar}.png`, animations: "disabled", scale: "css", mask, maskColor: "#888888" });
 
   if (await tombol.getAttribute("aria-expanded") === "false") await tombol.click();
   const outlet = page.getByRole("navigation", { name: "Menu Outlet", exact: true });
