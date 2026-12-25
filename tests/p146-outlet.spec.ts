@@ -84,6 +84,26 @@ function buatOutletAwal(): MockOutlet[] {
       dipakai: true,
       riwayat: [],
     },
+    {
+      kode: "03",
+      nama: "Kaliombo",
+      aktif: true,
+      status: "Belum lengkap",
+      telepon: "0800-0000-0003",
+      whatsapp: "0800-0000-1003",
+      email: "outlet03@contoh.test",
+      provinsi: "Jawa Timur",
+      kota: "Kediri",
+      alamat: "Jl. Contoh No. 3",
+      lintang: -7.8322731,
+      bujur: 112.0164797,
+      radius_meter: 100,
+      lokasi_terisi: true,
+      jam_terisi: true,
+      wallet_terisi: false,
+      dipakai: true,
+      riwayat: [],
+    },
   ];
 }
 
@@ -219,6 +239,7 @@ async function mockSesiDanRpc(
     lama.kode = kode;
     lama.nama = nama;
     if (d.status === "Tutup") lama.aktif = false;
+    if (d.status === "Buka" && lama.lokasi_terisi && lama.jam_terisi && lama.wallet_terisi) lama.aktif = true;
     lama.telepon = String(d.telepon ?? lama.telepon);
     lama.whatsapp = String(d.whatsapp ?? lama.whatsapp);
     lama.email = String(d.email ?? lama.email);
@@ -305,6 +326,15 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
   await cekLebarDanAksesibilitas(page);
   await simpanBukti(page, "daftar-outlet-terang");
 
+  // Kode 'semua' ditolak di form.
+  await page.getByRole("button", { name: "Buat outlet", exact: true }).click();
+  await page.getByLabel("Kode", { exact: true }).fill("semua");
+  await page.getByLabel("Nama outlet", { exact: true }).fill("Outlet Terlarang");
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByRole("alert").filter({ hasText: 'Kode "semua" tidak bisa dipakai.' })).toBeVisible();
+  await page.getByRole("button", { name: "Batal", exact: true }).click();
+  await page.getByRole("button", { name: "Buang", exact: true }).click();
+
   // Tambah outlet 06 -> Belum lengkap.
   await page.getByRole("button", { name: "Buat outlet", exact: true }).click();
   await page.getByLabel("Kode", { exact: true }).fill("06");
@@ -325,8 +355,37 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
   await page.getByLabel("Titik sudah benar", { exact: true }).check();
   await simpanBukti(page, "form-outlet-terang");
   await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Titik atau radius lokasi juga berlaku untuk absen dan CheckPoint");
+  await page.getByRole("button", { name: "Ya, simpan", exact: true }).click();
   await expect(baris06).toContainText("100 m");
   await expect(baris06).toContainText("Belum lengkap");
+
+  // Outlet aktif belum lengkap: dialog Tutup menyebut kekurangan dan tidak bisa dibuka lagi.
+  await page.getByRole("button", { name: "Ubah Kaliombo", exact: true }).click();
+  await page.getByRole("combobox", { name: "Status", exact: true }).click();
+  await page.getByRole("option", { name: "Tutup", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  const dialogTutupKurang = page.getByRole("alertdialog");
+  await expect(dialogTutupKurang).toContainText("belum lengkap (akun wallet)");
+  await expect(dialogTutupKurang).toContainText("tidak bisa dibuka lagi");
+  await page.getByRole("button", { name: "Batal", exact: true }).click();
+  await page.getByRole("button", { name: "Batal", exact: true }).click();
+  await page.getByRole("button", { name: "Buang", exact: true }).click();
+
+  // Outlet lengkap (Loceret): jalur Tutup lalu Buka.
+  const baris01 = page.getByRole("row").filter({ hasText: "Loceret" });
+  await page.getByRole("button", { name: "Ubah Loceret", exact: true }).click();
+  await page.getByRole("combobox", { name: "Status", exact: true }).click();
+  await page.getByRole("option", { name: "Tutup", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(page.getByRole("alertdialog")).toContainText("Tutup outlet Loceret?");
+  await page.getByRole("button", { name: "Ya, tutup", exact: true }).click();
+  await expect(baris01).toContainText("Tutup");
+  await page.getByRole("button", { name: "Ubah Loceret", exact: true }).click();
+  await page.getByRole("combobox", { name: "Status", exact: true }).click();
+  await page.getByRole("option", { name: "Buka", exact: true }).click();
+  await page.getByRole("button", { name: "Simpan", exact: true }).click();
+  await expect(baris01).toContainText("Buka");
 
   // Outlet terpakai: kode terkunci, ubah radius menampilkan peringatan, hapus tertolak.
   await page.getByRole("button", { name: "Ubah Loceret", exact: true }).click();

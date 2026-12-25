@@ -32,6 +32,13 @@ insert into hrd.karyawan(id, akun_id, outlet_id, nama_lengkap, jabatan, tampil_d
   ('P146-RESIGN', md5('p146-crewresign')::uuid, '02', 'Crew Resign Uji', 'Staff', true, current_date - 2),
   ('P146-EMP-01', null, '01', 'Karyawan Uji Outlet Satu', 'Staff', true, null);
 
+insert into fin.wallet_akun_diizinkan(id_akun, nama, tersedia, diizinkan)
+values ('p146-akun-01', 'Akun Uji 01', true, true)
+on conflict (id_akun) do nothing;
+insert into hrd.wallet_outlet(outlet_id, akun)
+values ('01', 'p146-akun-01')
+on conflict (outlet_id) do update set akun = excluded.akun;
+
 select has_table('hrd', 'outlet_riwayat', 'Tabel audit outlet tersedia');
 select ok(
   not has_table_privilege('authenticated', 'hrd.outlet_riwayat', 'SELECT'),
@@ -99,6 +106,145 @@ select is(
 select lives_ok(
   $$select public.outlet_hapus('{"kode":"06B"}'::jsonb)$$,
   'Outlet belum dipakai bisa dihapus'
+);
+
+-- Kode 'semua' ditolak tanpa membedakan huruf besar/kecil.
+select throws_ok(
+  $$select public.outlet_simpan('{"kode":"semua","nama":"Outlet Semua Uji"}'::jsonb)$$,
+  'P0001',
+  'Kode "semua" tidak bisa dipakai.',
+  'Kode semua huruf kecil ditolak'
+);
+select throws_ok(
+  $$select public.outlet_simpan('{"kode":"SEMUA","nama":"Outlet Semua Dua"}'::jsonb)$$,
+  'P0001',
+  'Kode "semua" tidak bisa dipakai.',
+  'Kode SEMUA huruf besar ditolak'
+);
+
+-- Outlet baru Belum lengkap bisa dibaca dan disimpan jam kerjanya.
+select is(
+  public.outlet_simpan('{"kode":"09","nama":"Outlet Uji Jam Kerja"}'::jsonb)->>'status',
+  'Belum lengkap',
+  'Tambah outlet 09 Belum lengkap untuk uji jam kerja'
+);
+select ok(
+  exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = '09'),
+  'Outlet baru Belum lengkap tampil di pembacaan jam kerja'
+);
+select lives_ok(
+  $$select public.hrd_simpan_jam_kerja_jadwal(jsonb_build_object(
+    'outlet_id', '09',
+    'berlaku_mulai', public.hrd_baca_jam_kerja_jadwal()->>'hari_ini',
+    'jam_masuk', '09:00',
+    'jam_pulang', '17:00',
+    'toleransi_telat_menit', 5,
+    'batas_pulang_cepat_menit', 30,
+    'mode_lembur', 'per_hari',
+    'nominal_lembur', 10000,
+    'alasan', 'Jam kerja awal outlet 09',
+    'revisi', null
+  ))$$,
+  'Jam kerja bisa disimpan untuk outlet baru Belum lengkap'
+);
+select is(
+  (select (o->>'jam_terisi')::boolean from jsonb_array_elements(public.outlet_daftar()) o where o->>'kode' = '09'),
+  true,
+  'Kelengkapan jam kerja outlet 09 langsung terdeteksi'
+);
+
+-- Outlet Belum lengkap yang ditutup tidak lagi ikut jam kerja.
+select lives_ok(
+  $$select public.outlet_simpan('{"id_lama":"09","kode":"09","nama":"Outlet Uji Jam Kerja","status":"Tutup"}'::jsonb)$$,
+  'Manager bisa menutup outlet 09'
+);
+select ok(
+  not exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = '09'),
+  'Outlet Belum lengkap yang ditutup tidak tampil di pembacaan jam kerja'
+);
+select throws_ok(
+  $$select public.hrd_simpan_jam_kerja_jadwal(jsonb_build_object(
+    'outlet_id', '09',
+    'berlaku_mulai', (public.hrd_baca_jam_kerja_jadwal()->>'hari_ini')::date + 1,
+    'jam_masuk', '10:00',
+    'jam_pulang', '18:00',
+    'toleransi_telat_menit', 5,
+    'batas_pulang_cepat_menit', 30,
+    'mode_lembur', 'per_hari',
+    'nominal_lembur', 10000,
+    'alasan', 'Ubah setelah tutup',
+    'revisi', null
+  ))$$,
+  'P0001',
+  'Pilih Outlet aktif.',
+  'Simpan jam kerja untuk outlet yang ditutup ditolak'
+);
+select ok(
+  not exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = 'HO'),
+  'HO tetap tidak tampil di pembacaan jam kerja'
+);
+
+-- Jalur riwayat saat kode diganti dan saat kode dipakai ulang.
+select lives_ok(
+  $$select public.outlet_simpan('{"kode":"08","nama":"Outlet Riwayat Awal"}'::jsonb)$$,
+  'Tambah outlet 08 untuk uji riwayat'
+);
+select is(
+  (select o->>'kode' from jsonb_array_elements(public.outlet_daftar()) o where o->>'kode' = '08'),
+  '08',
+  'Outlet 08 terdaftar'
+);
+select is(
+  public.outlet_simpan('{"id_lama":"08","kode":"08B","nama":"Outlet Riwayat Ganti Kode"}'::jsonb)->>'kode',
+  '08B',
+  'Ganti kode outlet 08 ke 08B'
+);
+select is(
+  (select jsonb_array_length(o->'riwayat') from jsonb_array_elements(public.outlet_daftar()) o where o->>'kode' = '08B'),
+  2,
+  'Riwayat tambah dan ubah ikut ke outlet 08B setelah ganti kode'
+);
+select lives_ok(
+  $$select public.outlet_simpan('{"kode":"08","nama":"Outlet Kode Ulang"}'::jsonb)$$,
+  'Kode 08 dipakai ulang oleh outlet baru'
+);
+select is(
+  (select jsonb_array_length(o->'riwayat') from jsonb_array_elements(public.outlet_daftar()) o where o->>'kode' = '08'),
+  1,
+  'Outlet 08 baru tidak mewarisi riwayat outlet sebelumnya'
+);
+select lives_ok(
+  $$select public.outlet_hapus('{"kode":"08"}'::jsonb)$$,
+  'Hapus outlet 08 baru'
+);
+select lives_ok(
+  $$select public.outlet_simpan('{"kode":"08","nama":"Outlet Kode Ulang Dua"}'::jsonb)$$,
+  'Kode 08 dipakai ulang setelah dihapus'
+);
+select is(
+  (select jsonb_array_length(o->'riwayat') from jsonb_array_elements(public.outlet_daftar()) o where o->>'kode' = '08'),
+  1,
+  'Outlet 08 baru tidak mewarisi riwayat outlet 08 yang sudah dihapus'
+);
+
+-- Jalur Tutup lalu Buka pada outlet lengkap (01).
+select is(
+  public.outlet_simpan('{"id_lama":"01","kode":"01","nama":"Loceret","status":"Tutup"}'::jsonb)->>'status',
+  'Tutup',
+  'Outlet lengkap 01 bisa ditutup'
+);
+select ok(
+  not exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = '01'),
+  'Outlet 01 yang ditutup tidak tampil di pembacaan jam kerja'
+);
+select is(
+  public.outlet_simpan('{"id_lama":"01","kode":"01","nama":"Loceret","status":"Buka"}'::jsonb)->>'status',
+  'Buka',
+  'Outlet lengkap 01 bisa dibuka kembali'
+);
+select ok(
+  exists(select 1 from jsonb_array_elements(public.hrd_baca_jam_kerja_jadwal()->'outlet') o where o->>'id' = '01'),
+  'Outlet 01 yang dibuka kembali tampil di pembacaan jam kerja'
 );
 
 -- Ubah nama outlet 01 terlihat di HRD.

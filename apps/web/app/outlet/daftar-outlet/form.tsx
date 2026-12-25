@@ -172,7 +172,7 @@ export function FormOutlet({
   const tutup = awal.aktif && statusDiubah && statusPilih === "Tutup";
   const titikBerubah = koordinatOutlet(titikAwal) !== koordinatOutlet(titik);
   const radiusBerubah = Number(awal.radius_meter || 100) !== nilaiRadius;
-  const pindah = !!titikAwal && (titikBerubah || radiusBerubah);
+  const pindah = (!!titik && !titikAwal) || (!!titikAwal && (titikBerubah || radiusBerubah));
 
   const berubah =
     kode !== awal.kode ||
@@ -226,6 +226,7 @@ export function FormOutlet({
     setGalat("");
     setGalatLokasi("");
     if (!kodeTrim) return gagal("kode", "Kode outlet wajib diisi.");
+    if (kodeTrim.toLowerCase() === "semua") return gagal("kode", 'Kode "semua" tidak bisa dipakai.');
     if (kodeTrim === "00" || kodeTrim === "HO") return gagal("kode", "Kode 00 dan HO tidak bisa dipakai di Daftar Outlet.");
     if (!namaTrim) return gagal("nama", "Nama outlet wajib diisi.");
     if (lain.some((o) => o.kode.toLowerCase() === kodeTrim.toLowerCase())) {
@@ -539,7 +540,10 @@ export function FormOutlet({
           judul={tutup ? `Tutup outlet ${awal.nama}?` : "Simpan perubahan lokasi?"}
           deskripsi={[
             tutup && "Outlet tidak bisa dipilih untuk dokumen baru. Riwayat tetap tersimpan.",
-            pindah && "Perubahan titik atau radius juga berlaku untuk absen dan CheckPoint di outlet ini.",
+            tutup && kurang.length > 0 && `Outlet ini belum lengkap (${kurang.join(", ")}) sehingga tidak bisa dibuka lagi sampai data tersebut dilengkapi.`,
+            pindah && (titikAwal
+              ? "Perubahan titik atau radius juga berlaku untuk absen dan CheckPoint di outlet ini."
+              : "Titik atau radius lokasi juga berlaku untuk absen dan CheckPoint di outlet ini."),
           ]
             .filter(Boolean)
             .join(" ")}
