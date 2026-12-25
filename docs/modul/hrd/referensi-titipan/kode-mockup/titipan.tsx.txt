@@ -1,0 +1,105 @@
+"use client";
+
+// Popup "Tambah titipan" (PRD Titipan §2). Tanpa persetujuan: disimpan langsung masuk daftar Logistik.
+import { useState } from "react";
+import { Plus, Trash2 } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
+import { Input } from "@ssn/ui/components/input";
+import { Textarea } from "../../../gaya/b/_ui/textarea";
+import { formatTanggal } from "../../../central-kitchen/_bersama/isian";
+import { Pilihan } from "../../../central-kitchen/_bersama/pilihan";
+import { PilihTanggal } from "../../../central-kitchen/_bersama/pilih-tanggal";
+import { TombolAksi } from "../../../central-kitchen/_bersama/tombol-aksi";
+import { namaLokasi, namaTujuan, tanggalRute, useData, waktuSim, type Tugas } from "../_kerangka/data";
+import { FotoTiruan, Popup } from "./bersama";
+
+const opsiLokasi = [...Object.entries(namaLokasi).sort(([a], [b]) => a.localeCompare(b)).map(([value, label]) => ({ value, label })),
+  { value: "lain", label: "Alamat lain" }];
+const barisKosong = () => ({ kunci: crypto.randomUUID(), nama: "", jumlah: "" });
+
+function IsianLokasi({ label, nilai, ubah, alamat, ubahAlamat }: {
+  label: string; nilai: string; ubah: (v: string) => void; alamat: string; ubahAlamat: (v: string) => void;
+}) {
+  return <div className="grid min-w-0 content-start gap-2 text-sm">
+    <span>{label} <span className="text-destructive">*</span></span>
+    <Pilihan label={label} placeholder="Pilih lokasi" value={nilai} ubah={ubah} opsi={opsiLokasi} />
+    {nilai === "lain" && <Input aria-label={"Alamat " + label} placeholder="Nama tempat atau alamat" maxLength={200}
+      value={alamat} onChange={(e) => ubahAlamat(e.target.value)} />}
+  </div>;
+}
+
+export function PopupTitipan({ tutup, fokus, selesai }: { tutup: () => void; fokus?: HTMLElement | null; selesai: (pesan: string) => void }) {
+  const { sim, tugas, tambahTugas } = useData();
+  const [baris, setBaris] = useState(() => [barisKosong()]);
+  const [foto, setFoto] = useState(false);
+  const [ambilDi, setAmbilDi] = useState("");
+  const [alamatAmbil, setAlamatAmbil] = useState("");
+  const [tujuan, setTujuan] = useState("");
+  const [alamatTujuan, setAlamatTujuan] = useState("");
+  const [tanggalManual, setTanggalManual] = useState("");
+  const [catatan, setCatatan] = useState("");
+  const tanggal = tanggalManual || (tujuan ? tanggalRute(tujuan) : "");
+  const terisi = baris.filter((r) => r.nama.trim() || r.jumlah.trim());
+  const kendala = sim.koneksi === "Offline" ? "Perlu koneksi untuk menyimpan. Isian tetap di sini."
+    : !terisi.length || terisi.some((r) => !r.nama.trim() || !r.jumlah.trim()) ? "Isi nama dan jumlah setiap barang."
+      : !ambilDi || (ambilDi === "lain" && !alamatAmbil.trim()) ? "Isi Ambil di."
+        : !tujuan || (tujuan === "lain" && !alamatTujuan.trim()) ? "Isi Antar ke." : "";
+  const berubah = !!terisi.length || foto || !!ambilDi || !!tujuan || !!tanggalManual || !!catatan;
+  const ubahBaris = (kunci: string, isi: { nama?: string; jumlah?: string }) =>
+    setBaris((lama) => lama.map((r) => (r.kunci === kunci ? { ...r, ...isi } : r)));
+
+  function simpan() {
+    const nomor = "TT-" + (Math.max(300, ...tugas.filter((t) => t.jenis === "Titipan").map((t) => Number(t.nomor.slice(3)))) + 1);
+    const baru: Tugas = {
+      id: nomor, nomor, jenis: "Titipan", status: "Menunggu", tanggal,
+      asal: ambilDi === "lain" ? alamatAmbil.trim() : namaLokasi[ambilDi]!,
+      tujuan, alamat: tujuan === "lain" ? alamatTujuan.trim() : undefined,
+      barang: terisi.map((r) => ({ nama: r.nama.trim(), jumlah: r.jumlah.trim(), satuan: "" })),
+      dibuatOleh: sim.peran, foto, catatan: catatan.trim() || undefined,
+      riwayat: [{ waktu: waktuSim(sim), status: "Menunggu", catatan: "Titipan dibuat · " + sim.peran }],
+    };
+    tambahTugas(baru);
+    selesai("Titipan " + nomor + " masuk daftar Logistik, antar ke " + namaTujuan(baru) + " · ambil " + formatTanggal(tanggal) + ".");
+  }
+
+  return <Popup judul="Tambah titipan" keterangan="Barang di luar PO Supplier, Mutasi, dan Nota Penjualan." berubah={berubah} tutup={tutup} fokus={fokus}
+    kaki={(batalkan) => <>
+      <TombolAksi aksi="batal" onClick={batalkan}>Batal</TombolAksi>
+      <TombolAksi aksi="simpan" utama disabled={!!kendala} onClick={simpan}>Simpan</TombolAksi>
+    </>}>
+    <fieldset className="grid min-w-0 gap-2">
+      <legend className="mb-2 text-sm">Barang <span className="text-destructive">*</span></legend>
+      {baris.map((r, i) => <div key={r.kunci} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-center gap-2">
+        <Input aria-label={"Nama barang " + (i + 1)} placeholder="Nama barang" maxLength={120} value={r.nama}
+          onChange={(e) => ubahBaris(r.kunci, { nama: e.target.value })} />
+        <Input aria-label={"Jumlah barang " + (i + 1)} placeholder="Jumlah" maxLength={40} value={r.jumlah}
+          onChange={(e) => ubahBaris(r.kunci, { jumlah: e.target.value })} />
+        <Button type="button" variant="ghost" size="icon" aria-label={"Hapus barang " + (i + 1)} disabled={baris.length === 1}
+          onClick={() => setBaris((lama) => lama.filter((x) => x.kunci !== r.kunci))}><Trash2 className="text-action-primary" /></Button>
+      </div>)}
+      <Button type="button" variant="outline" className="w-fit" onClick={() => setBaris((lama) => [...lama, barisKosong()])}>
+        <Plus aria-hidden />Tambah barang
+      </Button>
+    </fieldset>
+    <div className="grid gap-1">
+      <FotoTiruan label="Foto barang (tidak wajib)" ada={foto} ambil={() => setFoto(true)} />
+      {foto && <Button type="button" variant="ghost" size="sm" className="w-fit text-action-primary" onClick={() => setFoto(false)}>
+        <Trash2 aria-hidden />Hapus foto
+      </Button>}
+    </div>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <IsianLokasi label="Ambil di" nilai={ambilDi} ubah={setAmbilDi} alamat={alamatAmbil} ubahAlamat={setAlamatAmbil} />
+      <IsianLokasi label="Antar ke" nilai={tujuan} ubah={setTujuan} alamat={alamatTujuan} ubahAlamat={setAlamatTujuan} />
+    </div>
+    <div className="grid gap-2 text-sm">
+      <label htmlFor="titipan-tanggal">Ambil kapan</label>
+      <PilihTanggal id="titipan-tanggal" nilai={tanggal} ubah={setTanggalManual} disabled={!tujuan} />
+      <p className="text-xs text-muted-foreground">{!tujuan ? "Terisi otomatis setelah Antar ke dipilih."
+        : tanggalManual ? "Diganti manual." : "Otomatis mengikuti rute terdekat ke tujuan, bisa diganti."}</p>
+    </div>
+    <label className="grid gap-1 text-sm">Catatan (tidak wajib)
+      <Textarea maxLength={500} value={catatan} onChange={(e) => setCatatan(e.target.value)} />
+    </label>
+    <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Tanpa persetujuan: langsung masuk daftar Logistik."}</p>
+  </Popup>;
+}
