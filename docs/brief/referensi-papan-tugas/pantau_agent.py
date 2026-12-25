@@ -1476,7 +1476,7 @@ def main():
                           help="Aktifkan profil Ponytail untuk tugas ini.")
     ponytail.add_argument("--tanpa-ponytail", dest="ponytail", action="store_false",
                           help="Pastikan profil Ponytail mati untuk tugas ini.")
-    p.set_defaults(ponytail=False)
+    p.set_defaults(ponytail=True)  # Owner 25 Des 2026: semua worker
     p = sub.add_parser("lanjut-tugas")
     p.add_argument("agent", type=nama_agen)
     p.add_argument("pesan")
@@ -1488,7 +1488,7 @@ def main():
                           help="Aktifkan profil Ponytail untuk giliran ini.")
     ponytail.add_argument("--tanpa-ponytail", dest="ponytail", action="store_false",
                           help="Matikan profil Ponytail untuk giliran ini.")
-    p.set_defaults(ponytail=None)
+    p.set_defaults(ponytail=True)  # Owner 25 Des 2026: semua worker
     p = sub.add_parser("antrean-pesan", help="Lihat, kirim ulang, atau buang pesan berdasarkan ID.")
     tindakan = p.add_subparsers(dest="tindakan", required=True)
     for nama in ("lihat", "kirim-ulang", "buang"):

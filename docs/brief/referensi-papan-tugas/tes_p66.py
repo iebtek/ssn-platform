@@ -145,7 +145,8 @@ else:
         return "C#2", kode, brief, "Tugas uji", "PM A"
 
     def perintah(self, *args):
-        return ["/bin/bash", str(self.alat / "siapkan-tugas.sh"), *args]
+        # Tes di berkas ini menguji di luar Ponytail; bawaan menyala diuji di tes_p152.py.
+        return ["/bin/bash", str(self.alat / "siapkan-tugas.sh"), *args, "--tanpa-ponytail"]
 
     def jalan(self, *args):
         return subprocess.run(self.perintah(*args), cwd=self.repo, env=self.env, stdin=subprocess.DEVNULL,
