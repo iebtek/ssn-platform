@@ -175,6 +175,61 @@ language sql immutable set search_path='' as $$
     'tanpa_bukti_serah',ambil.tanpa_bukti_serah,'versi_alur',ambil.versi_alur)
 $$;
 
+-- Barang yang sudah dibawa tidak boleh berubah menjadi Dikecualikan atau Perlu atur ulang.
+create or replace function hrd.status_ambil_dengan_rute(ambil hrd.ambil_barang, status_faktur text, kini timestamptz,
+  asal_tunda date, ada_rute boolean, jenis_rute text)
+returns text language sql stable as $$
+  select case
+    when status_faktur='Void' then 'Dibatalkan'
+    when ambil.koreksi is not null then ambil.koreksi
+    when ambil.status='Dibatalkan' then ambil.status
+    when ambil.status in ('Dalam perjalanan','Diserahkan') then ambil.status
+    when asal_tunda is not null then 'Tertunda'
+    when ambil.po_id is not null and ambil.status='Menunggu' and ambil.tanggal<wib.hari_ini then 'Terlewat'
+    when ambil.perlu_atur_ulang then 'Perlu atur ulang'
+    when ambil.po_id is not null and ambil.status='Menunggu' and not ada_rute then 'Perlu atur ulang'
+    when ambil.po_id is null and jenis_rute in ('Tidak jalan','Diganti') then 'Dikecualikan'
+    when ambil.status='Menunggu' and ambil.tanggal<wib.hari_ini then 'Tidak terambil'
+    when ambil.po_id is null and ambil.status='Menunggu konfirmasi'
+      and ambil.dilaporkan_pada<=kini-interval '72 hours' then 'Dikecualikan'
+    else ambil.status end
+  from (select (kini at time zone 'Asia/Jakarta')::date hari_ini) wib
+$$;
+
+create or replace function hrd.status_ambil(ambil hrd.ambil_barang, status_faktur text, sekarang timestamptz)
+returns text language sql stable set search_path='' as $$
+  select case
+    when status_faktur='Void' then 'Dibatalkan'
+    when ambil.koreksi is not null then ambil.koreksi
+    when ambil.status='Dibatalkan' then ambil.status
+    when ambil.status in ('Dalam perjalanan','Diserahkan') then ambil.status
+    else (select hrd.status_ambil_dengan_rute(ambil,status_faktur,sekarang,
+      case when hrd.laporan_po_lewat_72_jam(ambil,sekarang) then coalesce(ambil.asal_tunda,ambil.tanggal)
+        else hrd.asal_tunda_ambil(ambil,(sekarang at time zone 'Asia/Jakarta')::date,cardinality(r.outlet)>0) end,
+      cardinality(r.outlet)>0,r.pengecualian)
+      from hrd.rute_logistik(ambil.tanggal) r)
+  end
+$$;
+
+create or replace function public.ck_simpan_faktur(data jsonb) returns jsonb
+language plpgsql security definer set search_path='' as $$
+declare hasil jsonb; id_faktur uuid;
+begin
+  if data ? 'pengambilan' then raise exception 'Atur pengambilan di Purchase Order.'; end if;
+  hasil:=ck.simpan_faktur_pembelian(data);
+  id_faktur:=(hasil->>'id')::uuid;
+  if exists(select from hrd.ambil_barang a join ck.faktur f on f.id=a.faktur_id
+    where a.faktur_id=id_faktur and f.status='Diterima') then
+    perform pg_advisory_xact_lock(hashtext('hrd.rute_logistik'));
+    update hrd.ambil_barang a set perlu_atur_ulang=true
+    where a.faktur_id=id_faktur
+      and coalesce(a.koreksi,a.status) not in ('Dalam perjalanan','Diserahkan')
+      and (a.tanggal<(statement_timestamp() at time zone 'Asia/Jakarta')::date or
+        not exists(select from hrd.rute_logistik(a.tanggal) r where cardinality(r.outlet)>0));
+  end if;
+  return hasil;
+end $$;
+
 create or replace function hrd.boleh_lapor_ambil(ambil hrd.ambil_barang, status_dokumen text,
   status_efektif text, tanggal_efektif date, lewat_72_jam boolean, sukses boolean)
 returns boolean language sql immutable as $$
