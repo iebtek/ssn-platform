@@ -163,17 +163,21 @@ jobs:
         if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || (github.job == 'check' && steps.scope.outputs.db == 'true'))
         with:
           path: ${{ steps.edge-versi.outputs.file }}
-          key: edge-runtime-v1-${{ runner.arch }}-${{ steps.edge-versi.outputs.versi }}
+          key: edge-runtime-v1-${{ runner.arch }}-${{ steps.edge-versi.outputs.versi }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: edge-runtime-v1-${{ runner.arch }}-${{ steps.edge-versi.outputs.versi }}-
       - &edge-load
         name: Muat cache image Edge Runtime ke Docker
-        if: runner.os == 'Linux' && steps.edge-cache.outputs.cache-hit == 'true'
+        id: edge-load
+        if: runner.os == 'Linux' && steps.edge-cache.outputs.cache-matched-key != ''
         run: |
-          docker load -i "${{ steps.edge-versi.outputs.file }}" ||
+          if ! docker load -i "${{ steps.edge-versi.outputs.file }}"; then
             echo "::warning::Cache image Edge Runtime gagal dimuat. Image akan diunduh dari registry."
+            echo "gagal=true" >> "$GITHUB_OUTPUT"
+          fi
           rm -f "${{ steps.edge-versi.outputs.file }}"
       - name: Unduh dan siapkan arsip cache image Edge Runtime Linux
         id: edge-tar
-        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || steps.scope.outputs.db == 'true') && steps.edge-cache.outputs.cache-hit != 'true'
+        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || steps.scope.outputs.db == 'true') && (steps.edge-cache.outputs.cache-matched-key == '' || steps.edge-load.outputs.gagal == 'true')
         run: |
           node --input-type=module -e 'import { siapkanImageEdge } from "./scripts/lokal/image-edge.mjs"; siapkanImageEdge("node_modules/.bin/supabase", process.cwd());'
           docker save -o "${{ steps.edge-versi.outputs.file }}" "public.ecr.aws/supabase/edge-runtime:${{ steps.edge-versi.outputs.versi }}"
@@ -199,11 +203,12 @@ jobs:
         if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || (github.job == 'check' && steps.scope.outputs.db == 'true'))
         with:
           path: ${{ steps.supabase-versi.outputs.file }}
-          key: supabase-images-v1-${{ runner.arch }}-${{ steps.supabase-versi.outputs.kunci }}
+          key: supabase-images-v1-${{ runner.arch }}-${{ steps.supabase-versi.outputs.kunci }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: supabase-images-v1-${{ runner.arch }}-${{ steps.supabase-versi.outputs.kunci }}-
       - &supabase-load
         name: Muat cache image Supabase ke Docker
         id: supabase-load
-        if: runner.os == 'Linux' && steps.supabase-cache.outputs.cache-hit == 'true'
+        if: runner.os == 'Linux' && steps.supabase-cache.outputs.cache-matched-key != ''
         run: |
           if ! docker load -i "${{ steps.supabase-versi.outputs.file }}"; then
             echo "::warning::Cache image Supabase gagal dimuat. Image akan diunduh dari registry."
@@ -212,7 +217,7 @@ jobs:
           rm -f "${{ steps.supabase-versi.outputs.file }}"
       - name: Unduh dan siapkan arsip cache image Supabase Linux
         id: supabase-tar
-        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || steps.scope.outputs.db == 'true') && (steps.supabase-cache.outputs.cache-hit != 'true' || steps.supabase-load.outputs.gagal == 'true')
+        if: runner.os == 'Linux' && (steps.scope.outputs.web == 'true' || steps.scope.outputs.db == 'true') && (steps.supabase-cache.outputs.cache-matched-key == '' || steps.supabase-load.outputs.gagal == 'true')
         timeout-minutes: 8
         continue-on-error: true
         run: |
@@ -220,7 +225,7 @@ jobs:
           mapfile -t refs <<< "$keluaran"
           docker save -o "${{ steps.supabase-versi.outputs.file }}" "${refs[@]}"
       - name: Simpan cache image Supabase Linux
-        if: runner.os == 'Linux' && steps.supabase-cache.outputs.cache-hit != 'true' && steps.supabase-tar.outcome == 'success'
+        if: runner.os == 'Linux' && steps.supabase-tar.outcome == 'success'
         uses: actions/cache/save@v5
         with:
           path: ${{ steps.supabase-versi.outputs.file }}
@@ -404,7 +409,7 @@ jobs:
       - *supabase-load
       - &supabase-tarik
         name: Unduh image Supabase dengan cadangan registry
-        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true' && (steps.supabase-cache.outputs.cache-hit != 'true' || steps.supabase-load.outputs.gagal == 'true')
+        if: runner.os == 'Linux' && steps.scope.outputs.web == 'true' && (steps.supabase-cache.outputs.cache-matched-key == '' || steps.supabase-load.outputs.gagal == 'true')
         timeout-minutes: 4
         continue-on-error: true
         run: node --input-type=module -e 'import { siapkanImageSupabase } from "./scripts/lokal/image-supabase.mjs"; siapkanImageSupabase("node_modules/.bin/supabase", process.cwd());'
