@@ -124,7 +124,7 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await periksaStatusKanan(tabel);
     const barisHariIni = tabel.getByRole("row", { name: /29 Des.*Pulang kosong/ });
     await expect(barisHariIni).toBeVisible();
-    await expect(barisHariIni.getByRole("link", { name: /Banding/ })).toHaveCount(0);
+    await expect(barisHariIni.getByRole("button", { name: /Banding/ })).toHaveCount(0);
     await expect(tabel.getByText("Perlu dicek", { exact: true })).toHaveClass(/bg-violet/);
     await expect(tabel.getByText("Belum dicatat").first()).toBeVisible();
     await expect(tabel.getByText("Alpa", { exact: true })).toHaveCount(0);
@@ -146,7 +146,7 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
     await expect(tabel.getByText("Libur", { exact: true })).toBeVisible();
     await expect(tabel.getByLabel("Lewat batas banding")).toBeVisible();
     await expect(navigasi).toHaveCount(0);
-    await expect(tabel.getByRole("link", { name: /Banding/ })).toHaveCount(0);
+    await expect(tabel.getByRole("button", { name: /Banding/ })).toHaveCount(0);
     await expect(hadir).toContainText("2 hari");
     await expect(kartu).toContainText(/Telat\s*0 kali/);
     await expect(tabel.getByRole("row", { name: /28 Nov.*Lembur/ })).toBeVisible();
@@ -154,19 +154,20 @@ test("P47 Crew meninjau riwayat dan mengajukan Banding dengan tanggal terikat", 
 
     await page.getByRole("button", { name: "Periode" }).click();
     await page.getByRole("button", { name: "Desember 2026" }).click();
-    await tabel.getByRole("link", { name: /Banding.*28 Des/ }).click();
-    await expect(page).toHaveURL(/banding\/\?tanggal=2026-12-28/);
-    await expect(page.getByRole("heading", { name: "Banding absensi" })).toBeVisible();
-    await expect(page.getByText("Yang kosong · Jam pulang")).toBeVisible();
-    await expect(page.getByText("Pengaju · Crew Contoh P47")).toBeVisible();
-    await expect(page.getByRole("link", { name: "Kembali ke Riwayat absen" })).toBeVisible();
+    await tabel.getByRole("button", { name: /Banding.*28 Des/ }).click();
+    const popup = page.getByRole("dialog", { name: "Banding absensi" });
+    await expect(popup).toBeVisible();
+    await expect(page).toHaveURL(/\/outlet\/riwayat-absen\/$/);
+    await expect(popup.getByText("Yang kosong · Jam pulang")).toBeVisible();
+    await expect(popup.getByText("Pengaju · Crew Contoh P47")).toBeVisible();
+    await expect(popup.getByText("Terkunci")).toBeVisible();
     await foto(page, "form-banding");
-    await page.getByLabel("Alasan").fill("Perlu melengkapi jam pulang");
-    await page.getByRole("button", { name: "Kirim banding" }).click();
-    const pesan = page.getByText("Banding terkirim · " + nomor);
+    await popup.getByLabel("Alasan").fill("Perlu melengkapi jam pulang");
+    await popup.getByRole("button", { name: "Kirim banding" }).click();
+    await expect(popup).toBeHidden();
+    const pesan = page.getByText("Pengajuan terkirim · " + nomor);
     await expect(pesan).toBeVisible();
     await expect(pesan).toHaveCount(1);
-    await expect(page).toHaveURL(/riwayat-absen\/\?bulan=2026-12$/);
     await expect(tabel.getByText("Menunggu banding", { exact: true })).toBeVisible();
     await page.reload();
     await expect(tabel.getByText("Menunggu banding", { exact: true })).toBeVisible();
