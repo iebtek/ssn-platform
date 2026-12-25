@@ -124,7 +124,9 @@ for (const role of roles) {
       if (role === "Logistik") await capture(page, info, "menu-logistik");
       await page.getByRole("button", { name: /Pilih workspace/ }).click();
       const choices = page.getByRole("menuitem");
-      await expect(choices).toHaveCount(tigaWorkspace ? 3 : 2);
+      const bolehOutlet = role === "Owner" || role === "Manager";
+      await expect(choices).toHaveCount(bolehOutlet ? 4 : tigaWorkspace ? 3 : 2);
+      await expect(choices.filter({ hasText: "Operasional outlet" })).toHaveCount(bolehOutlet ? 1 : 0);
       await expect(choices.filter({ hasText: "Central Kitchen" })).toHaveCount(tigaWorkspace ? 1 : 0);
       if (role === "Owner" || role === "HRD") await capture(page, info, "area-" + role.toLowerCase());
       await page.keyboard.press("Escape");

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { db, galatKoneksiCK, LoginBelumDisiapkan, type Peran } from "@ssn/db";
 import Link from "next/link";
-import { alamatAmbilBarangLama, alamatCheckPoint, alamatCheckPointLama, alamatKompensasiFinanceLama, alamatLaporanPembayaranLama, alamatPembayaranSupplier, alamatPengantaranBarang, areaPeran, centralKitchen, headOffice, menuItems, menuPath, outlet, workspaceAwal, workspaces, type Workspace } from "../gaya/workspaces";
+import { alamatAmbilBarangLama, alamatCheckPoint, alamatCheckPointLama, alamatKompensasiFinanceLama, alamatLaporanPembayaranLama, alamatPembayaranSupplier, alamatPengantaranBarang, areaPeran, centralKitchen, crew, headOffice, menuItems, menuPath, workspaceAwal, workspaces, type Workspace } from "../gaya/workspaces";
 import { WorkspaceShell } from "../_kerangka/workspace-shell";
 import { WorkspaceShell as KerangkaPrototipe } from "../gaya/workspace-shell";
 import { alamatLayarProduksi } from "../central-kitchen/log-produksi/alamat";
@@ -19,7 +19,7 @@ function areaHalaman(areas: Workspace[], pathname: string) {
   const path = pathname.endsWith("/") ? pathname : pathname + "/";
   if (path === alamatLayarProduksi) return areas.find((a) => a.slug === centralKitchen.slug);
   if (path === "/gaya/" || path === "/gaya/b/") return areas.find((a) => a.slug === centralKitchen.slug);
-  if (path === "/outlet/pengumuman/") return areas.find((a) => a.slug === outlet.slug);
+  if (path === "/outlet/pengumuman/") return areas.find((a) => a.slug === crew.slug);
   if (path === "/head-office/pengguna/") {
     const kantor = areas.find((a) => a.slug === headOffice.slug);
     return kantor && menuItems(kantor).some((i) => i.path === "/head-office/data-karyawan/") ? kantor : undefined;
@@ -85,7 +85,7 @@ function PintuSesi({ children, pathname }: { children: ReactNode; pathname: stri
   const pertama = workspaceAwal(areas, akses.status === "aktif" ? akses.peran : undefined);
   const awal = menuPath(pertama, pertama.home);
   const perluLokasi = akses.status === "aktif" && akses.teamOutlet && !login && !layarPendaftar && !hilang &&
-    pathname !== "/" && (areaHalaman(areas, pathname) ?? pertama).slug === outlet.slug ? pengguna : null;
+    pathname !== "/" && (areaHalaman(areas, pathname) ?? pertama).slug === crew.slug ? pengguna : null;
 
   useEffect(() => {
     if (!perluLokasi || lokasiDiminta.current === perluLokasi) return;
