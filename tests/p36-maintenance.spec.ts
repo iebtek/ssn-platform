@@ -100,7 +100,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await expect(dialogLapor.getByRole("combobox", { name: "Lokasi kerusakan" })).toContainText("Kaliombo");
     await pelapor.getByLabel("Nama aset").fill(aset);
     await pelapor.getByLabel("Deskripsi").fill("Api kecil dan regulator perlu diperiksa.");
-    await pelapor.getByLabel("Tambah foto").setInputFiles(foto);
+    await pelapor.getByLabel("Pilih foto", { exact: true }).setInputFiles(foto);
     await gambar(pelapor, "lapor");
     const simpanLaporan = pelapor.getByRole("dialog", { name: "Lapor kerusakan" }).getByRole("button", { name: "Simpan", exact: true });
     const [daftarLaporanRespons] = await Promise.all([
@@ -182,7 +182,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await expect(heading(teknisi, "Tugas maintenance")).toBeVisible();
     await expect(teknisi.getByRole("button", { name: "Mulai", exact: true })).toHaveCount(0);
     await gambar(teknisi, "mtDet0");
-    await teknisi.getByLabel("Tambah foto").setInputFiles(foto);
+    await teknisi.getByLabel("Pilih foto", { exact: true }).setInputFiles(foto);
     await teknisi.getByLabel("Catatan pengerjaan").fill("Regulator diganti.");
     await teknisi.getByRole("button", { name: "Batal", exact: true }).click();
     await teknisi.getByRole("alertdialog", { name: "Buang perubahan?" }).getByRole("button", { name: "Lanjut mengubah" }).click();

@@ -98,8 +98,8 @@ function TandaiPengganti({ karyawan, tutup, selesai }: { karyawan: PerluPenggant
     <DialogContent showCloseButton={!sibuk} className="max-sm:top-auto max-sm:bottom-0 max-sm:max-w-full max-sm:translate-y-0 max-sm:rounded-b-none">
       <DialogTitle>Tandai tidak perlu pengganti?</DialogTitle>
       <DialogDescription>Posisi {formatNamaOrang(karyawan.nama)} ({karyawan.outlet_nama}) tidak akan dicarikan pengganti, jadi namanya keluar dari daftar Perlu pengganti. Keputusan ini tercatat di Riwayat karyawan.</DialogDescription>
-      <label className="grid gap-2 text-sm font-medium">Alasan (opsional)<Textarea value={alasan}
-        onChange={(e) => aturAlasan(e.target.value)} placeholder="Contoh: posisi digabung" /></label>
+      <label className="grid gap-2 text-sm font-medium">Alasan (opsional)<Textarea placeholder="Contoh: Posisi tidak lagi diperlukan…" value={alasan}
+        onChange={(e) => aturAlasan(e.target.value)} /></label>
       {galat && <p role="alert" className="rounded-md bg-warning p-3 text-warning-foreground">{galat}</p>}
       <DialogFooter className="max-sm:grid max-sm:grid-cols-2">
         <Button variant="outline" disabled={sibuk} onClick={tutup}>Batal</Button>

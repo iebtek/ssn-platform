@@ -203,13 +203,13 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
           <Pilihan id={id + "-tujuan"} label="Diantar ke" value={nilai.tujuan} disabled={disabled} opsi={[...tujuan,{value:"lain",label:"Alamat lain…"}]}
             ubah={(v) => ubah({...nilai,tujuan:v})} />
           {nilai.tujuan === "lain" && <label className="grid gap-1 text-sm">Alamat tujuan (wajib)
-            <Textarea maxLength={500} disabled={disabled} value={nilai.alamat ?? ""}
+            <Textarea maxLength={500} placeholder="Contoh: Alamat tujuan lengkap…" disabled={disabled} value={nilai.alamat ?? ""}
               onChange={(e) => ubah({...nilai,alamat:e.target.value})} />
           </label>}
         </div>
       </div>
       <label className="grid gap-1 text-sm">Catatan untuk Logistik
-        <Textarea maxLength={500} disabled={disabled} value={nilai.catatan}
+        <Textarea maxLength={500} placeholder="Contoh: Tambahkan catatan untuk Logistik…" disabled={disabled} value={nilai.catatan}
           onChange={(e) => ubah({...nilai,catatan:e.target.value})} />
       </label>
     </>)}

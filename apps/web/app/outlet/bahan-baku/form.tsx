@@ -559,6 +559,8 @@ export function FormBahanOutlet({
                 type="single"
                 variant="outline"
                 aria-label="Sumber bahan"
+                aria-invalid={Boolean(masalahCk) || undefined}
+                aria-describedby={masalahCk ? "galat-sumber-bahan" : undefined}
                 value={sumber}
                 disabled={sibuk}
                 className="flex-wrap"
@@ -625,7 +627,7 @@ export function FormBahanOutlet({
                   )}
                 </div>
                 {bolehUbah && (periksaCk || ckTerpilih) && masalahCk && (
-                  <p role="alert" className="text-destructive">{masalahCk}</p>
+                  <p id="galat-sumber-bahan" role="alert" className="text-destructive">{masalahCk}</p>
                 )}
               </>
             ) : (

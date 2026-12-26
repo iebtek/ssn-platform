@@ -551,7 +551,7 @@ export default function Penjualan() {
             <PilihTanggal id="p8f-tanggal" nilai={nota.tanggal} ubah={(tanggal) => ubah({ tanggal })} disabled={!edit} />
           </label>
           <label className="grid gap-2 text-sm">Catatan
-            <Textarea rows={1} className={latarIsian + " min-h-9"} value={nota.catatan} disabled={!edit}
+            <Textarea rows={1} placeholder="Contoh: Tambahkan catatan penjualan…" className={latarIsian + " min-h-9"} value={nota.catatan} disabled={!edit}
               onChange={(e) => ubah({ catatan: e.target.value })} />
           </label>
         </div>

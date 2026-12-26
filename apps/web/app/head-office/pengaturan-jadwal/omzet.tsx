@@ -189,6 +189,7 @@ export function Omzet(layar: LayarTab) {
     </Dialog>
     <KonfirmasiImpor daftar={daftar} semua={semuaHasil} namaOutlet={namaOutlet} hari={hariImpor}
       galat={galatImpor} sibuk={sibuk} bolehSimpan={bolehSimpan} tutup={tutupImpor}
-      simpan={() => void simpan()} kembaliFokus={() => pemicuPanduan.current?.focus()} />
+      simpan={() => void simpan()} kembaliFokus={() => pemicuPanduan.current?.focus()}
+      hapus={(indeks) => setDaftar((lama) => lama.filter((_, i) => i !== indeks))} />
   </TabelJadwal>;
 }

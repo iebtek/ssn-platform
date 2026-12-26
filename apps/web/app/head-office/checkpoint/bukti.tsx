@@ -47,7 +47,7 @@ export function BuktiLogistik({ label, foto, aturFoto, galat, sibuk }: {
     return () => { aktif = false; URL.revokeObjectURL(url); };
   }, [foto]);
   return <>
-    <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-card p-4 text-sm">
+    <label className="flex min-h-24 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed bg-card p-4 text-sm focus-within:ring-2 focus-within:ring-ring">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       {foto && pratinjau ? <img src={pratinjau} alt={label} className="h-20 max-w-full rounded-md object-contain" /> : <Camera aria-hidden className="size-5" />}
       {foto ? "Foto siap dikirim. Ganti foto" : label}

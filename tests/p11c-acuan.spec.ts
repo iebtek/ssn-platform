@@ -187,7 +187,9 @@ test("P11c · impor Excel sintetis membuat Draf sekali", async ({ page }) => {
     await page.getByRole("button", { name: "Import resep", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Import resep" });
     await dialog.locator("input[type=file]").setInputFiles({ name: "resep-uji.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer });
-    await dialog.getByRole("button", { name: "Periksa" }).click();
+    const periksa = dialog.getByRole("button", { name: "Periksa" });
+    const pemeriksaan = periksa.click();
+    await pemeriksaan;
     await expect(dialog.getByText(ringkasan, { exact: true })).toBeVisible();
     if (ringkasan.startsWith("Dibuat 1")) await bukti(page, "impor");
     await dialog.getByRole("button", { name: "Import", exact: true }).click();

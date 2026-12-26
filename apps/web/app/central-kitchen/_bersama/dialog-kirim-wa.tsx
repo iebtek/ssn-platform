@@ -109,7 +109,7 @@ export default function DialogWA({ dokumen, tutup }: { dokumen: DokumenWA; tutup
       </label>
       <label className="grid gap-1.5 text-sm font-medium">
         Pesan
-        <Textarea rows={5} className="max-sm:text-sm" value={pesan} onChange={(e) => setPesan(e.target.value)} />
+        <Textarea rows={5} placeholder="Contoh: Berikut dokumen yang perlu diperiksa…" className="max-sm:text-sm" value={pesan} onChange={(e) => setPesan(e.target.value)} />
       </label>
       {!tanpaLampiran && <><div className="flex min-w-0 items-center gap-3 rounded-lg border bg-muted px-3 py-2 text-sm">
         <span className="rounded-md bg-destructive/10 px-2 py-1 font-semibold">PDF</span>

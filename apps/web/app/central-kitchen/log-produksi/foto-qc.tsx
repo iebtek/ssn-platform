@@ -83,7 +83,7 @@ export function PilihFotoQC({ foto, ubah, sibuk, setSibuk }: {
           setSibuk(false);
         }
       }} />
-    <Button type="button" variant="outline" className="w-fit" disabled={sibuk || foto.length === 3}
+    <Button type="button" variant="outline" className="w-fit text-[13.5px] max-sm:text-base" disabled={sibuk || foto.length === 3}
       onClick={() => input.current?.click()}>
       <Camera aria-hidden="true" />{sibuk ? "Memproses foto…" : "Ambil / pilih foto"}
     </Button>

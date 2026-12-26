@@ -62,7 +62,7 @@ export function DialogAlpa({ bulan, hasil, data, tutup, selesai }: Properti & { 
             opsi={[{ value: "batalkan", label: "Batalkan alpa" }, { value: "konfirmasi", label: "Konfirmasi alpa" }]} />
         </Isian>}
         <Isian label="Alasan (wajib)">
-          <Textarea aria-label="Alasan (wajib)" required maxLength={500} value={alasan} disabled={sibuk}
+          <Textarea aria-label="Alasan (wajib)" placeholder="Contoh: Jelaskan alasan koreksi…" required maxLength={500} value={alasan} disabled={sibuk}
             onChange={(e) => setAlasan(e.target.value)} />
         </Isian>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
