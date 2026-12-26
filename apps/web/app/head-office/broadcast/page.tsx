@@ -2,7 +2,7 @@
 
 import { Switch } from "@ssn/ui/components/switch";
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { Send } from "lucide-react";
+import { Send, Trash2, Upload } from "lucide-react";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "@ssn/ui/components/input";
@@ -117,9 +117,15 @@ function BuatBroadcast({ tutup, selesai }: { tutup: () => void; selesai: () => v
         <Field><FieldLabel htmlFor={idJudul}>Judul</FieldLabel>
           <Input id={idJudul} required maxLength={160} className={latarIsian} value={judul} onChange={(e) => aturJudul(e.target.value)} /></Field>
         <Field><FieldLabel htmlFor={idIsi}>Isi</FieldLabel>
-          <Textarea id={idIsi} required maxLength={30000} rows={8} className={latarIsian} value={isi} onChange={(e) => aturIsi(e.target.value)} /></Field>
+          <Textarea id={idIsi} required maxLength={30000} rows={8} className={latarIsian} value={isi} placeholder="Contoh: Pengumuman perubahan jadwal kerja…" onChange={(e) => aturIsi(e.target.value)} /></Field>
         <Field><FieldLabel htmlFor={idBerkas}>Lampiran (foto atau PDF, opsional)</FieldLabel>
-          <Input id={idBerkas} className={latarIsian} type="file" accept={mimeLampiran.join(",")} onChange={(e) => aturBerkas(e.target.files?.[0])} /></Field>
+          <input id={idBerkas} hidden type="file" accept={mimeLampiran.join(",")} onChange={(e) => { aturBerkas(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+          <div className="flex min-w-0 items-center gap-2">
+            <Button type="button" variant="outline" onClick={() => document.getElementById(idBerkas)?.click()}><Upload aria-hidden className="size-3.5" />Pilih berkas</Button>
+            <span aria-live="polite" className="min-w-0 truncate text-sm text-muted-foreground">{berkas?.name ?? "Belum ada berkas"}</span>
+            {berkas && <Button type="button" variant="ghost" size="icon" disabled={sibuk} aria-label="Hapus berkas" onClick={() => aturBerkas(undefined)}><Trash2 aria-hidden /></Button>}
+          </div>
+        </Field>
       </Card>
       <div className="grid gap-4">
         <Card className={kartuIsian}>

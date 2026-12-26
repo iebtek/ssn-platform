@@ -381,7 +381,7 @@ export function FormOutlet({
             </Isian>
           </div>
           <Isian label="Alamat lengkap">
-            <Textarea
+            <Textarea placeholder="Contoh: Jalan utama nomor 10…"
               name="alamat"
               rows={2}
               disabled={sibuk}

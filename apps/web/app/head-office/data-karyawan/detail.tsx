@@ -274,7 +274,7 @@ export function DetailKaryawan({ id, lokasi, owner, ubahAkses, infoAkun, segarka
           <DialogFooter><Button onClick={() => setDialog("resign")}>Mengerti</Button></DialogFooter>
         </> : dialog === "aktifkan_kembali" ? <>
           <DialogDescription>Jenis dan tanggal keluar dikosongkan. Akses akun kembali dengan Gmail yang sama.</DialogDescription>
-          <IsianHrd nama="Alasan aktifkan kembali" wajib anak={(id) => <Textarea id={id} value={alasan}
+          <IsianHrd nama="Alasan aktifkan kembali" wajib anak={(id) => <Textarea id={id} placeholder="Contoh: Karyawan kembali bekerja…" value={alasan}
             onChange={(e) => setAlasan(e.target.value)} />} />
           {galat && <PesanInduk gagal>{galat}</PesanInduk>}
           <DialogFooter className="max-sm:grid max-sm:grid-cols-2">

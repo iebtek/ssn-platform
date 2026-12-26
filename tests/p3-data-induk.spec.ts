@@ -210,7 +210,9 @@ test.describe("Owner", () => {
           await (await memilih).setFiles(file);
           await expect(dialog.getByText(file.name, { exact: true })).toBeVisible();
         }
-        await btn(page, "Periksa berkas").click();
+        const periksa = btn(page, "Periksa berkas");
+        const pemeriksaan = periksa.click();
+        await pemeriksaan;
         await expect(dialog.getByRole("status")).toHaveText(
           volume ? "122 bahan · 52 produk · 28 supplier" : "2 bahan · 3 produk · 1 supplier",
         );

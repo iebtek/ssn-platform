@@ -333,7 +333,7 @@ export default function AcuanProduksi() {
         {galatDialog && <PesanInduk gagal>{galatDialog}</PesanInduk>}
         <Field>
           <FieldLabel htmlFor="acuan-alasan">Alasan perubahan</FieldLabel>
-          <Textarea id="acuan-alasan" rows={4} value={alasan} onChange={(e) => setAlasan(e.target.value)} />
+          <Textarea id="acuan-alasan" rows={4} placeholder="Contoh: Perbarui takaran sesuai hasil uji…" value={alasan} onChange={(e) => setAlasan(e.target.value)} />
         </Field>
         {detail?.versi.perluTinjau && <label className="flex items-center gap-2 text-sm">
           <input type="checkbox" className="accent-primary" checked={tinjau} onChange={(e) => setTinjau(e.target.checked)} />

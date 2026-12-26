@@ -40,8 +40,8 @@ export function PilihFotoMaintenance({ files, ubah, maks, disabled }: {
 }) {
   const [galat, setGalat] = useState("");
   return <div className="space-y-2">
-    {maks > 0 && <label className="inline-flex cursor-pointer items-center rounded-md border bg-background px-2 py-1 focus-within:ring-2 focus-within:ring-ring">
-      <span>Tambah foto</span>
+    {maks > 0 && <label className="inline-flex cursor-pointer items-center rounded-md border bg-background px-2 py-1 text-[13.5px] focus-within:ring-2 focus-within:ring-ring max-sm:text-base">
+      <span>Pilih foto</span>
       <input type="file" accept="image/jpeg,image/png,image/webp" multiple disabled={disabled}
         className="sr-only"
         onChange={(e) => {

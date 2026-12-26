@@ -92,7 +92,7 @@ export default function Page() {
       return;
     }
     if (!telepon) {
-      setError(pesanGalatCK({ message: "TELEPON_WAJIB" }));
+      setError("");
       setTel(pesanGalatCK({ message: "TELEPON_WAJIB" }));
       e.currentTarget.querySelector<HTMLInputElement>("[name=telepon]")?.focus();
       return;
@@ -123,8 +123,9 @@ export default function Page() {
       setPesan("Supplier tersimpan.");
       daftar.muat();
     } catch (e) {
-      if (galat(e) === pesanGalatCK({ message: "TELEPON_WAJIB" })) setTel(galat(e));
-      setError(galat(e));
+      const pesan = galat(e);
+      if (pesan === pesanGalatCK({ message: "TELEPON_WAJIB" })) setTel(pesan);
+      else setError(pesan);
     } finally {
       setSibuk(false);
     }
@@ -190,7 +191,7 @@ export default function Page() {
                   onChange={() => setTel("")}
                 />
               </Isian>
-              {tel && <p id="galat-telepon">{tel}</p>}
+              {tel && <p id="galat-telepon" role="alert" className="mt-1.5 text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{tel}</p>}
             </div>
             <Isian label="Kota *">
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
@@ -210,7 +211,7 @@ export default function Page() {
               disabled={!bolehAtur || sibuk} /></Isian>
           </div>
           <Isian label="Alamat *">
-            <Textarea rows={2} className={latarIsian} name="alamat" defaultValue={edit?.alamat ?? ""} />
+            <Textarea rows={2} className={latarIsian} name="alamat" placeholder="Contoh: Jalan utama nomor 10…" defaultValue={edit?.alamat ?? ""} />
           </Isian>
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>
@@ -222,7 +223,7 @@ export default function Page() {
           }}
             siap={!id || !!rincian.data} riwayat={rincian.data?.riwayat ?? []} boleh sibuk={sibuk} />
         </>}
-        <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
+        <KartuCatatan judul="Keterangan *" name="keterangan" placeholder="Contoh: Tambahkan keterangan supplier…" defaultValue={edit?.keterangan ?? ""} />
         <BilahAksi ringkasan={<AngkaBilah label="Data supplier" />}
           sekunder={[
             edit && aksiHapus

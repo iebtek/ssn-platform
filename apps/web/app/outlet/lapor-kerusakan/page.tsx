@@ -166,7 +166,7 @@ function FormLaporan({ awal, labelOutlet, owner, opsi, tutup, fokus, berhasil }:
           </label>
         </div>
         <label className="grid gap-2">Deskripsi
-          <Textarea className={latarIsian} value={deskripsi} onChange={(e) => setDeskripsi(e.target.value)}
+          <Textarea className={latarIsian} value={deskripsi} placeholder="Contoh: Jelaskan kerusakan dan lokasinya…" onChange={(e) => setDeskripsi(e.target.value)}
             rows={3} maxLength={1000} required disabled={sibuk} />
         </label>
         <section aria-label="Foto kerusakan" className="space-y-2">

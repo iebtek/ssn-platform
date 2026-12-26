@@ -133,11 +133,11 @@ export function Persetujuan({ id, outlet, kembali }: {id: string; outlet: { id: 
           </TableRow>)}</TableBody>
         </Table>}
         {menolak ? <IsianHrd nama="Alasan penolakan *" anak={(id) => <>
-          <Textarea id={id} required aria-describedby={id + "-petunjuk"} placeholder="Tulis alasan…" value={alasan} onChange={(e) => setAlasan(e.target.value)} />
+          <Textarea id={id} required aria-describedby={id + "-petunjuk"} placeholder="Contoh: Jelaskan alasan penolakan…" value={alasan} onChange={(e) => setAlasan(e.target.value)} />
           <p id={id + "-petunjuk"} className="text-xs text-muted-foreground">{alasan.trim()
             ? "Alasan ini dibaca karyawan." : "Isi alasan dulu, baru tombol Kirim tolak menyala."}</p>
-        </>} /> : <IsianHrd nama="Catatan HRD" anak={(id) => <Textarea id={id} value={catatan}
-          placeholder={data.jenis === "daftar_baru" ? "Opsional untuk Setujui" : undefined} onChange={(e) => setCatatan(e.target.value)} />} />}
+        </>} /> : <IsianHrd nama="Catatan HRD" anak={(id) => <Textarea id={id} placeholder="Contoh: Tambahkan catatan untuk karyawan…" value={catatan}
+          onChange={(e) => setCatatan(e.target.value)} />} />}
       </>}
       {(galat || hasil.galat) && <PesanInduk gagal>{galat || "Pengajuan belum bisa dimuat."}</PesanInduk>}
       <DialogFooter className={data?.jenis === "daftar_baru"

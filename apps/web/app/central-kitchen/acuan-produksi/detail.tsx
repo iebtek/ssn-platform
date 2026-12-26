@@ -237,6 +237,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
         </TabelIsian>
       </Kartu>
       <KartuCatatan bacaSaja={!edit} className="scroll-mb-40"
+        placeholder="Contoh: Tambahkan catatan acuan produksi…"
         value={versi.catatan} onChange={(e) => ubahVersi({ catatan: e.target.value })} />
     </DuaKolom>
     {edit && atur === "bahan" && <DialogAtur judul="Atur Bahan" opsi={opsiSumber} tabel="sumber"

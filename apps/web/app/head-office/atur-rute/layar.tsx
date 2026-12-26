@@ -89,7 +89,7 @@ function EditRute({ edit, data, tutup, selesai }: {
           <label htmlFor="tanggal-pengecualian" className="text-sm font-medium">Tanggal</label>
           <PilihTanggal id="tanggal-pengecualian" nilai={tanggal} ubah={setTanggal} disabled={!!edit.asal || sibuk} />
           <Pilihan label="Jenis jadwal khusus" value={tipe} ubah={setTipe} opsi={jenis.map((label) => ({ label, value:label }))} />
-          <label className="grid gap-1 text-sm">Keterangan<Textarea maxLength={500} value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
+          <label className="grid gap-1 text-sm">Keterangan<Textarea maxLength={500} placeholder="Contoh: Tambahkan keterangan rute…" value={catatan} onChange={(e) => setCatatan(e.target.value)} /></label>
         </>}
         {perluOutlet && <>
           {reguler && <p className="text-sm text-muted-foreground">Jadwal reguler tetap berjalan. Isi tujuan tambahan.</p>}

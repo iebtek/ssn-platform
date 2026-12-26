@@ -157,7 +157,7 @@ export function PopupTitipan({ akunId, tutup, fokus, selesai }: {
       </p>
     </div>
     <label className="grid gap-1 text-sm">Catatan (tidak wajib)
-      <Textarea maxLength={500} value={catatan} disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
+      <Textarea maxLength={500} placeholder="Contoh: Tambahkan keterangan titipan…" value={catatan} disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
     </label>
     <p className="text-sm text-muted-foreground" aria-live="polite">{kendala}</p>
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}

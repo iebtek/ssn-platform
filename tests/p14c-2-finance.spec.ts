@@ -81,7 +81,7 @@ test("P14c-2 · Supplier menyimpan termin dan metode serta mencatat riwayat", as
   await tombol(page, "Tambah metode").click();
   await tombol(page, "Terapkan").click();
   await expect(page.getByRole("alert")).toHaveText("Unggah foto QRIS terlebih dahulu.");
-  await page.getByLabel("Foto QRIS").setInputFiles("tests/p5-foto-contoh.jpg");
+  await page.getByLabel("Foto QRIS", { exact: true }).setInputFiles("tests/p5-foto-contoh.jpg");
   await expect(page.getByRole("dialog").getByText("Foto QRIS terlampir")).toBeVisible();
   await tombol(page, "Terapkan").click();
   await tombol(page, "Simpan").click();

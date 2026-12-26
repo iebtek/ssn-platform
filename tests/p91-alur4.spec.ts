@@ -56,7 +56,7 @@ test("Owner memilih outlet, mengunggah bukti, dan melihat laporan di outlet yang
     const aset = "Aset uji Owner " + randomUUID().slice(0, 7);
     await page.getByLabel("Nama aset").fill(aset);
     await page.getByLabel("Deskripsi").fill("Foto dan laporan sintetis P91.");
-    await page.getByLabel("Tambah foto").setInputFiles({ name: "p91-uji.png", mimeType: "image/png",
+    await dialog.getByLabel("Pilih foto", { exact: true }).setInputFiles({ name: "p91-uji.png", mimeType: "image/png",
       buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64") });
     await gambar(page, info, "lapor-owner");
     const [respons] = await Promise.all([page.waitForResponse("**/rpc/hrd_lapor_kerusakan"),
