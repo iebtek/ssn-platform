@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Building2, Check, ChefHat, ChevronRight, ChevronsUpDown, Store } from "lucide-react";
+import { Building2, Check, ChefHat, ChevronRight, ChevronsUpDown, Store, Users } from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -19,7 +19,7 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@ssn/ui/components/sidebar";
-import { alamatLama, menuPath, namaMenuGrup, type MenuGroup, type Workspace } from "./workspaces";
+import { alamatLama, berandaTerpisah, menuPath, namaMenuGrup, outlet, type MenuGroup, type Workspace } from "./workspaces";
 import { useAkses } from "../masuk/sesi";
 import { merekRuang } from "../_kerangka/merek";
 import { IkonMenu } from "./menu-ikon";
@@ -28,7 +28,8 @@ import { DaftarMenu, tampilkanMenuAktif } from "./menu-gulir";
 
 const workspaceIcons = {
   "central-kitchen": ChefHat,
-  outlet: Store,
+  outlet: Users,
+  [outlet.slug]: Store,
   "head-office": Building2,
 };
 
@@ -271,11 +272,13 @@ function MenuCiut({ space, current }: { space: Workspace; current: string }) {
   const kendali = usePanelSubgrup();
   return (
     <>
-      <SidebarGroup className="px-1 py-0">
-        <SidebarMenu>
-          <BarisMenu space={space} name={space.home} current={current} />
-        </SidebarMenu>
-      </SidebarGroup>
+      {berandaTerpisah(space) && (
+        <SidebarGroup className="px-1 py-0">
+          <SidebarMenu>
+            <BarisMenu space={space} name={space.home} current={current} />
+          </SidebarMenu>
+        </SidebarGroup>
+      )}
       {space.groups
         .filter((group) => namaMenuGrup(group).length > 0)
         .map((group) => (
@@ -305,12 +308,14 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
           <MenuCiut key={space.slug} space={space} current={current} />
         ) : (
           <>
-            <SidebarGroup>
-              <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-              <SidebarMenu>
-                <BarisMenu space={space} name={space.home} current={current} />
-              </SidebarMenu>
-            </SidebarGroup>
+            {berandaTerpisah(space) && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
+                <SidebarMenu>
+                  <BarisMenu space={space} name={space.home} current={current} />
+                </SidebarMenu>
+              </SidebarGroup>
+            )}
             {grup.map((group) => (
               <SidebarGroup key={space.slug + group.name}>
                 {(group.children || group.subgroups) && <SidebarGroupLabel>{group.name}</SidebarGroupLabel>}

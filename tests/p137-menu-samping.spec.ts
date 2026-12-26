@@ -5,9 +5,10 @@ import { storagePeran } from "./local-auth.mjs";
 
 const folderQA = "docs/modul/ui/qa-screenshot/p137";
 const ruang = {
-  crew: ["outlet", "Crew", "Aktivitas karyawan"],
-  ck: ["central-kitchen", "Central Kitchen", "Operasional dapur"],
-  ho: ["head-office", "Head Office", "Operasional kantor"],
+  crew: ["/outlet/", "Crew", "Aktivitas karyawan"],
+  outlet: ["/outlet/inventori-stok/", "Outlet", "Operasional outlet"],
+  ck: ["/central-kitchen/", "Central Kitchen", "Operasional dapur"],
+  ho: ["/head-office/", "Head Office", "Operasional kantor"],
 } as const;
 
 type Peran = "owner" | "manager" | "hrd" | "finance" | "purchasing" | "inventory" | "logistik" | "crew";
@@ -27,28 +28,32 @@ const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Payslip saya", "Data dir
 
 const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   owner: {
-    crew: ["Beranda Crew", "Daftar Outlet", "Bahan Baku", "Inventori Stok", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
+    outlet: ["Daftar Outlet", "Bahan Baku", "Inventori Stok"],
+    crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
     ck,
     ho: ho([...hrd(true), ...komunikasi, "Maintenance", "Tugas maintenance", ...logistik,
       "Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"]),
   },
   manager: {
-    crew: ["Beranda Crew", "Daftar Outlet", "Bahan Baku", "Inventori Stok", ...crewPengelola.slice(1)],
+    crew: crewPengelola,
+    outlet: ["Daftar Outlet", "Bahan Baku", "Inventori Stok"],
     ck,
     ho: ho([...hrd(false), ...komunikasi, "Maintenance", ...logistik, "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
   hrd: { crew: crewPengelola, ho: ho([...hrd(true), ...komunikasi]) },
   finance: {
-    crew: ["Beranda Crew", "Bahan Baku", "Inventori Stok", "Payslip saya", "Data diri"],
+    crew: crewDataDiri,
+    outlet: ["Bahan Baku", "Inventori Stok"],
     ck,
     ho: ho([["Gaji", ["Periode gaji"]], "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
-  purchasing: { crew: ["Beranda Crew", "Bahan Baku", "Inventori Stok", "Payslip saya", "Data diri"], ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
+  purchasing: { crew: crewDataDiri, outlet: ["Bahan Baku", "Inventori Stok"], ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
   inventory: { crew: crewDataDiri, ck, ho: ho([]) },
   logistik: { crew: crewDataDiri, ho: ho(["Tugas maintenance", "Checkpoint Logistik", "Pengantaran barang"]) },
   crew: {
-    crew: ["Beranda Crew", "Inventori Stok", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
+    outlet: ["Inventori Stok"],
+    crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
   },
 };
@@ -144,9 +149,10 @@ for (const peran of Object.keys(menu) as Peran[]) {
 
     test("daftar menu sama persis, terbuka dan ciut", async ({ page }) => {
       await siapkan(page, peran);
-      for (const [kunci, isi] of Object.entries(menu[peran]) as [keyof typeof ruang, Isi][]) {
+      const menuPeran = Object.entries(menu[peran]) as [keyof typeof ruang, Isi][];
+      for (const [kunci, isi] of menuPeran) {
         const [alamat, nama, deskripsi] = ruang[kunci];
-        await page.goto("/" + alamat + "/");
+        await page.goto(alamat);
         const nav = await bukaMenu(page, nama);
         const subjudul = page.locator(".workspace-trigger").getByText(deskripsi, { exact: true });
         await expect(subjudul).toBeVisible();
@@ -175,9 +181,43 @@ for (const peran of Object.keys(menu) as Peran[]) {
         }
         await pemicuMenu(page).click();
       }
+
+      const kunciTerakhir = menuPeran.at(-1)![0];
+      await bukaMenu(page, ruang[kunciTerakhir][1]);
+      await page.locator(".workspace-trigger").click();
+      await expect(page.getByRole("menuitem")).toHaveText(
+        Object.entries(ruang).filter(([kunci]) => kunci in menu[peran])
+          .map(([, [, nama, deskripsi]]) => nama + " " + deskripsi),
+      );
     });
   });
 }
+
+test.describe("P164 · tautan langsung Crew dan Outlet", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+  test("menunjukkan workspace dan menu aktif yang tepat", async ({ page }) => {
+    await siapkan(page, "owner");
+    for (const [alamat, ruangAktif, menuAktif] of [
+      ["/outlet/daftar-outlet/", "Outlet", "Daftar Outlet"],
+      ["/outlet/bahan-baku/", "Outlet", "Bahan Baku"],
+      ["/outlet/inventori-stok/", "Outlet", "Inventori Stok"],
+      ["/outlet/panduan/", "Crew", "Panduan"],
+      ["/outlet/data-diri/", "Crew", "Data diri"],
+    ]) {
+      await page.goto(alamat);
+      const nav = await bukaMenu(page, ruangAktif);
+      await expect(nav.getByRole("link", { name: menuAktif, exact: true })).toHaveAttribute("aria-current", "page");
+      if (hp(page)) {
+        await page.keyboard.press("Escape");
+        await expect(nav).toBeHidden();
+      }
+      await expect(page.getByRole("navigation", { name: "Jejak halaman" }).getByRole("link", {
+        name: ruangAktif, exact: true,
+      })).toBeVisible();
+    }
+  });
+});
 
 test.describe("P137 · tata letak dan perilaku", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
