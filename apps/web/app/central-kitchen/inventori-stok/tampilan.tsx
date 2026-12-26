@@ -165,6 +165,9 @@ export function Tabel({
     if (kolomAngka.length && k !== "Nama Barang") return "w-px";
     return "";
   }
+  function rincianTersembunyi(k: string) {
+    return !!grup[k] && grup[k] !== k && !rincianAktif.includes(grup[k]);
+  }
   const detail = usePagingDetail(baris);
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
     page = Math.min(pages, halaman);
@@ -260,7 +263,7 @@ export function Tabel({
                       scope="col"
                       key={k}
                       angka={kolomAngka.includes(k)}
-                      className={lebar(k) + " " + tepi(k) + " whitespace-normal wrap-anywhere"}
+                      className={lebar(k) + " " + tepi(k) + " whitespace-normal wrap-anywhere" + (grup[k] !== k && grup[k] ? " p170-rincian" : "") + (rincianTersembunyi(k) ? " p170-rincian-tersembunyi" : "")}
                     >
                       {grup[k] === k ? "Total" : k}
                     </TableHead>
@@ -281,7 +284,7 @@ export function Tabel({
                         : !i
                           ? r.induk ? "font-semibold" : "font-medium"
                           : tepi(kolom[i])
-                    )}
+                    ) + (grup[kolom[i]] !== kolom[i] && grup[kolom[i]] ? " p170-rincian" : "") + (rincianTersembunyi(kolom[i]) ? " p170-rincian-tersembunyi" : "")}
                   >
                     {i === 0 && r.kelompok ? (
                       <div className="flex items-start gap-1.5">

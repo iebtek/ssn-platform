@@ -261,7 +261,7 @@ export default function Page() {
   const totals = new Map(rekap.data?.map((r) => [r.item_id, r]));
   const cols = kolom.filter((k) =>
     k === "Nama Barang" || k === "Aksi" || namaGrup.includes(k) ||
-    pilih.includes(k) || rincian.includes(grupKolom[k]),
+    pilih.includes(k) || rincian.includes(grupKolom[k]) || (grupKolom[k] && grupKolom[k] !== k),
   );
   const kata = cari.toLowerCase();
   const cocokNama = (b: Barang) => (b.nama + " " + b.sku).toLowerCase().includes(kata);

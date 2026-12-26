@@ -295,6 +295,25 @@
 .workspace-option[aria-current="true"] { background: var(--sidebar-open); }
 .workspace-option:is(:hover, :focus-visible, [data-highlighted]) { background: var(--sidebar-hover); }
 
+.p170-rincian {
+  transition: width 280ms cubic-bezier(.4,0,.2,1), min-width 280ms cubic-bezier(.4,0,.2,1), max-width 280ms cubic-bezier(.4,0,.2,1), padding 280ms cubic-bezier(.4,0,.2,1), border-color 280ms cubic-bezier(.4,0,.2,1), opacity 90ms ease-out;
+}
+
+.p170-rincian-tersembunyi {
+  width: 0 !important;
+  min-width: 0 !important;
+  max-width: 0 !important;
+  padding-inline: 0 !important;
+  border-inline-width: 0 !important;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p170-rincian, .p170-rincian-tersembunyi { transition: none; }
+}
+
 .invoice-remove {
   background: transparent;
   color: var(--action-bahaya);
