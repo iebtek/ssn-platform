@@ -1,4 +1,4 @@
-import { mkdir } from "node:fs/promises";
+import { access, mkdir } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { pathToFileURL } from "node:url";
 import { resolve } from "node:path";
@@ -96,9 +96,15 @@ test("P166 panel bersama dan pemilih workspace mengikuti acuan", async ({ page }
 
   await mkdir(bukti, { recursive: true });
   await page.screenshot({ path: `${bukti}/panel-pengajuan-${page.viewportSize()!.width}-${tema}.png`, animations: "disabled" });
-  const mockup = await page.context().browser()!.newPage({ viewport: page.viewportSize()! });
-  await mockup.goto(pathToFileURL(resolve("../../..", "acuan-popup-buat-pengajuan", "index.html")).href);
-  await mockup.locator(`[data-ctrl="tema"][data-val="${tema === "dark" ? "gelap" : "terang"}"]`).click();
-  await mockup.screenshot({ path: `${bukti}/banding-pengajuan-${page.viewportSize()!.width}-${tema}.png` });
-  await mockup.close();
+  const mockupPath = resolve("../../..", "acuan-popup-buat-pengajuan", "index.html");
+  try {
+    await access(mockupPath);
+    const mockup = await page.context().browser()!.newPage({ viewport: page.viewportSize()! });
+    await mockup.goto(pathToFileURL(mockupPath).href);
+    await mockup.locator(`[data-ctrl="tema"][data-val="${tema === "dark" ? "gelap" : "terang"}"]`).click();
+    await mockup.screenshot({ path: `${bukti}/banding-pengajuan-${page.viewportSize()!.width}-${tema}.png` });
+    await mockup.close();
+  } catch {
+    test.info().annotations.push({ type: "acuan-lokal-tidak-tersedia", description: mockupPath });
+  }
 });
