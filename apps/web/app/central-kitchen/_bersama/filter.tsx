@@ -88,7 +88,7 @@ export function ProductFilter({
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />
         <FacetedList>
           <FacetedEmpty>Tidak ditemukan.</FacetedEmpty>
-          <FacetedGroup className={status ? "px-0 pt-1.5 pb-0 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:gap-0" : undefined}>
+          <FacetedGroup className={(status ? "px-0 pt-1.5 pb-0 " : "") + "[&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:gap-0!"}>
             {values.map((v) => (
               <FacetedItem key={v} value={v} aria-label={status ? v : undefined}
                 aria-description={status && statusBaris ? formatNumber(jumlah.get(v) ?? 0) + " baris" : undefined}
