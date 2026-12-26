@@ -31,6 +31,7 @@ import {
   normalTeks,
   outletHargaDiBawahModal,
   outletTerhalang,
+  pernahTerbit,
   teksKeHarga,
 } from "../_bersama/produk-logika";
 import { bedaPaket } from "../_produk/beda";
@@ -90,6 +91,7 @@ export function FormPaket({
   const [galatBidang, setGalatBidang] = useState<Masalah>();
 
   const baru = !item;
+  const sudahTerbit = !!item && pernahTerbit(item.tampil, item.riwayat);
   const jadwalWaktu = item && terjadwalMenunggu(item.jadwal) ? item.jadwal!.waktu : undefined;
   const berubah =
     JSON.stringify(d) !== JSON.stringify(asal) ||
@@ -463,10 +465,10 @@ export function FormPaket({
             <LabelJadwalKepala
               jadwal={item.jadwal}
               punyaDraf={!!item.draf}
-              tayang={item.tampil}
+              tayang={item.jadwal ? sudahTerbit : item.tampil}
               kata="tampil"
               boleh={boleh}
-              beda={item.jadwal && item.tampil ? bedaPaket(item.berlaku, item.jadwal.versi, data.outlets) : []}
+              beda={item.jadwal && sudahTerbit ? bedaPaket(item.berlaku, item.jadwal.versi, data.outlets) : []}
               batalJadwal={batalJadwal}
               ubahWaktu={ubahWaktuJadwal}
             />

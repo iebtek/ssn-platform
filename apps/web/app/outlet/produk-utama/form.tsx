@@ -29,6 +29,7 @@ import {
   modalResepLintasOutlet,
   normalTeks,
   outletHargaDiBawahModal,
+  pernahTerbit,
   outletTerhalang,
   pesanPaketTerhalang,
   takaranLengkap,
@@ -95,6 +96,7 @@ export function FormUtama({
   const [galatBidang, setGalatBidang] = useState<Masalah>();
 
   const baru = !item;
+  const sudahTerbit = !!item && pernahTerbit(item.tampil, item.riwayat);
   const jadwalWaktu = item && terjadwalMenunggu(item.jadwal) ? item.jadwal!.waktu : undefined;
   const berubah =
     JSON.stringify(d) !== JSON.stringify(asal) ||
@@ -491,10 +493,10 @@ export function FormUtama({
             <LabelJadwalKepala
               jadwal={item.jadwal}
               punyaDraf={!!item.draf}
-              tayang={item.tampil}
+              tayang={item.jadwal ? sudahTerbit : item.tampil}
               kata="tampil"
               boleh={boleh}
-              beda={item.jadwal && item.tampil ? bedaUtama(item.berlaku, item.jadwal.versi, data.outlets, data.bahan) : []}
+              beda={item.jadwal && sudahTerbit ? bedaUtama(item.berlaku, item.jadwal.versi, data.outlets, data.bahan) : []}
               batalJadwal={batalJadwal}
               ubahWaktu={ubahWaktuJadwal}
             />

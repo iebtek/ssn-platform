@@ -37,13 +37,14 @@ import {
   kodeDijualOutlet,
   modalResepLintasOutlet,
   normalTeks,
+  pernahTerbit,
   takaranLengkap,
 } from "../_bersama/produk-logika";
 import { SatuanProduk } from "../_produk/kategori-satuan";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
 import { kelasBilahProduk, TataLetakRingkas } from "../_produk/tata-letak-ringkas";
-import { CatatanJadwal, DialogTerbit, LabelJadwalKepala } from "../_produk/terbit-ui";
+import { DialogTerbit, LabelJadwalKepala } from "../_produk/terbit-ui";
 import { bedaMaster } from "../_produk/beda";
 
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
@@ -88,6 +89,7 @@ export function FormMasterResep({
   const batal = useBatalUbah();
 
   const baru = !item;
+  const sudahTerbit = !!item && pernahTerbit(item.status === "aktif", item.riwayat);
   const jadwalWaktu = item && terjadwalMenunggu(item.jadwal) ? item.jadwal!.waktu : undefined;
   const berubah = JSON.stringify(d) !== JSON.stringify(asal);
   const keluar = () => batal.batal(berubah, kembali);
@@ -202,10 +204,10 @@ export function FormMasterResep({
                     <LabelJadwalKepala
                       jadwal={item.jadwal}
                       punyaDraf={!!item.draf}
-                      tayang={item.status === "aktif"}
+                      tayang={item.jadwal ? sudahTerbit : item.status === "aktif"}
                       kata="terapkan"
                       boleh={boleh}
-                      beda={item.jadwal && item.status === "aktif" ? bedaMaster(item.berlaku, item.jadwal.versi, data.bahan) : []}
+                      beda={item.jadwal && sudahTerbit ? bedaMaster(item.berlaku, item.jadwal.versi, data.bahan) : []}
                       batalJadwal={batalJadwal}
                       ubahWaktu={ubahWaktuJadwal}
                     />
@@ -218,9 +220,6 @@ export function FormMasterResep({
           {galatServer && <PesanInduk gagal>{galatServer}</PesanInduk>}
           <Card className={cn(kartuIsian, "min-w-0 gap-4")}>
             <h2 className="text-base font-semibold">Informasi resep</h2>
-            {jadwalWaktu && (
-              <CatatanJadwal kata="terapkan" sudahTayang={item?.status === "aktif"} waktu={jadwalWaktu} boleh={boleh} />
-            )}
             <div className="grid gap-4 md:grid-cols-[1fr_1.3fr_1.5fr]">
               <Isian label="Kode">
                 <Input
