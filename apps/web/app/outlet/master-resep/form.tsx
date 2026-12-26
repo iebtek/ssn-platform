@@ -38,6 +38,7 @@ import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
 import { kelasBilahProduk, TataLetakRingkas } from "../_produk/tata-letak-ringkas";
 import { CatatanJadwal, DialogTerbit, LabelJadwalKepala } from "../_produk/terbit-ui";
+import { bedaMaster } from "../_produk/beda";
 
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
 
@@ -179,6 +180,7 @@ export function FormMasterResep({
                       tayang={item.status === "aktif"}
                       kata="terapkan"
                       boleh={boleh}
+                      beda={item.jadwal && item.status === "aktif" ? bedaMaster(item.berlaku, item.jadwal.versi, data.bahan) : []}
                       batalJadwal={batalJadwal}
                       ubahWaktu={ubahWaktuJadwal}
                     />

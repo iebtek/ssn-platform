@@ -113,6 +113,7 @@ export function LabelJadwalKepala({
   tayang,
   kata,
   boleh,
+  beda,
   batalJadwal,
   ubahWaktu,
 }: {
@@ -121,6 +122,7 @@ export function LabelJadwalKepala({
   tayang: boolean;
   kata: KataTerbit;
   boleh: boolean;
+  beda?: string[];
   batalJadwal?: () => Promise<void>;
   ubahWaktu?: (waktu: string) => Promise<void>;
 }) {
@@ -134,6 +136,7 @@ export function LabelJadwalKepala({
   if (!jadwal && !punyaDraf) return null;
   const gagal = !!jadwal?.gagal;
   const jadi = kata === "tampil" ? "ditampilkan" : "diterapkan";
+  const berlaku = kata === "tampil" ? "tampil" : "dipakai";
   const Ikon = gagal ? CalendarX : CalendarClock;
   const label = jadwal
     ? `${gagal ? "Jadwal gagal" : "Terjadwal"} ${formatWaktuWIB(jadwal.waktu).replace(" WIB", "")}`
@@ -170,15 +173,23 @@ export function LabelJadwalKepala({
               {jadwal ? `${formatWaktuWIB(jadwal.waktu)}. ` : ""}
               {!jadwal
                 ? tayang
-                  ? "Versi lama tetap berlaku sampai perubahan ditampilkan."
-                  : `Perubahan ini belum ${jadi}.`
+                  ? `${kata === "tampil" ? "Kasir" : "Menu"} tetap memakai versi lama.`
+                  : `Perubahan ini belum ${berlaku}.`
                 : gagal
-                  ? `${jadwal.gagal} Versi lama tetap berlaku.`
+                  ? `${jadwal.gagal} Versi lama tetap ${berlaku}. Isian formulir adalah versi yang dijadwalkan.`
                   : tayang
-                    ? "Versi lama tetap berlaku sampai waktu jadwal tiba."
-                    : `Belum berlaku sampai waktu jadwal tiba.`}
+                    ? `Versi lama tetap ${berlaku} sampai waktunya.`
+                    : `Belum ${berlaku} sampai waktunya.`}
             </DialogDescription>
           </DialogHeader>
+          {jadwal && !gagal && !modeUbah && (!tayang ? (
+            <p className="text-sm font-medium">{kata === "tampil" ? "Produk rilis" : "Resep rilis"}</p>
+          ) : !!beda?.length && (
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">Yang akan berubah</p>
+              <ul className="list-disc pl-5">{beda.map((b) => <li key={b}>{b}</li>)}</ul>
+            </div>
+          ))}
           {galat && <p role="alert" className="text-sm text-destructive">{galat}</p>}
           {modeUbah && (
             <div className="grid grid-cols-2 gap-3">

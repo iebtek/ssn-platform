@@ -34,6 +34,7 @@ import { DialogHargaSaluran } from "../_produk/harga-saluran";
 import { KategoriProduk } from "../_produk/kategori-satuan";
 import { RiwayatPerubahan } from "../_produk/riwayat";
 import { KonfirmasiMatikanKasir, LabelJadwalKepala, SakelarKasir } from "../_produk/terbit-ui";
+import { bedaPaket } from "../_produk/beda";
 import { IsiPaket } from "./isi";
 
 const versiKosong = (): VersiPaket => ({
@@ -304,6 +305,7 @@ export function FormPaket({
               tayang={item.tampil}
               kata="tampil"
               boleh={boleh}
+              beda={item.jadwal && item.tampil ? bedaPaket(item.berlaku, item.jadwal.versi, data.outlets) : []}
               batalJadwal={batalJadwal}
               ubahWaktu={ubahWaktuJadwal}
             />

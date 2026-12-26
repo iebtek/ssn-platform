@@ -117,4 +117,8 @@
 <p>Kartu informasi memakai tombol outline persegi 36 px dengan ikon mata 14 px. Beri nama aksi “Tampilkan data sensitif” dan “Samarkan data sensitif”. Tampilkan NIK, nomor rekening, dan email akun login dalam keadaan tersamar. Bidang kosong tampil sebagai “Belum tersedia”.</p>
 <p>Samarkan dua menit setelah data dibuka, saat tab tersembunyi, atau ketika layar atau karyawan berganti. Di Data Karyawan, tampilkan “Terakhir dilihat oleh” dan waktu WIB dari Riwayat. Di Data diri Crew, pemilik hanya membuka data sendiri.</p>
 </section>
+<section id="popup-tampil-terjadwal"><h2>Popup Tampil terjadwal dan Diterapkan terjadwal</h2>
+<p>Dipakai di kepala formulir Produk Utama, Produk Paket, Produk Ekstra (judul “Tampil terjadwal”) dan Master Resep (judul “Diterapkan terjadwal”) saat lencana jadwal kuning diketuk (P171-A, acuan <code>outlet/_produk/terbit-ui.tsx</code> dan <code>beda.ts</code>).</p>
+<p>Bila sudah pernah berlaku, keterangan berbunyi “&lt;waktu WIB&gt;. Versi lama tetap tampil sampai waktunya.” (Master Resep: “tetap dipakai”), diikuti daftar poin <b>Yang akan berubah</b> untuk nama, outlet (“Semua outlet” atau “n outlet”), harga Kasir/saluran, takaran bahan, Master Resep, Kelompok Ekstra, isi paket, dan pilihan baru atau dihapus. Bila belum pernah berlaku, keterangan berbunyi “&lt;waktu WIB&gt;. Belum tampil sampai waktunya.” (Master Resep: “Belum dipakai”) diikuti <b>Produk rilis</b> (Master Resep: <b>Resep rilis</b>). Kaki popup menampilkan <b>Ubah jadwal</b> dan <b>Batalkan jadwal</b> bagi peran yang boleh mengubah. <a href="../../modul/outlet/referensi-p171-popup/ada-perubahan.png">Contoh ada perubahan</a> · <a href="../../modul/outlet/referensi-p171-popup/produk-rilis.png">Contoh produk rilis</a>.</p>
+</section>
 </main></body>

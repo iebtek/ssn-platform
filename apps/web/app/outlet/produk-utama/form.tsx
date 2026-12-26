@@ -37,6 +37,7 @@ import { KategoriProduk, SatuanProduk } from "../_produk/kategori-satuan";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
 import { KonfirmasiMatikanKasir, LabelJadwalKepala, SakelarKasir } from "../_produk/terbit-ui";
+import { bedaUtama } from "../_produk/beda";
 import { KelompokEkstra } from "./ekstra";
 
 const versiBaruKosong = (): VersiUtama => ({
@@ -380,6 +381,7 @@ export function FormUtama({
               tayang={item.tampil}
               kata="tampil"
               boleh={boleh}
+              beda={item.jadwal && item.tampil ? bedaUtama(item.berlaku, item.jadwal.versi, data.outlets, data.bahan) : []}
               batalJadwal={batalJadwal}
               ubahWaktu={ubahWaktuJadwal}
             />

@@ -33,6 +33,7 @@ import { DialogHargaSaluran } from "../_produk/harga-saluran";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
 import { KonfirmasiMatikanKasir, LabelJadwalKepala, SakelarKasir } from "../_produk/terbit-ui";
+import { bedaEkstra } from "../_produk/beda";
 
 const pilihanBaru = (): PilihanEkstra => ({
   id: crypto.randomUUID(),
@@ -364,6 +365,7 @@ export function FormEkstra({
               tayang={item.status === "aktif"}
               kata="tampil"
               boleh={boleh}
+              beda={item.jadwal && item.status === "aktif" ? bedaEkstra(item.berlaku, item.jadwal.versi, data.outlets) : []}
               batalJadwal={batalJadwal}
               ubahWaktu={ubahWaktuJadwal}
             />
