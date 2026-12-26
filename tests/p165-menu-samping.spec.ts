@@ -21,6 +21,11 @@ async function bukaMenu(page: Page, nama: string) {
   const mobile = page.viewportSize()!.width < 768;
   const tombol = page.locator('header [data-sidebar="trigger"]');
   if (mobile && await tombol.getAttribute("aria-expanded") !== "true") await tombol.click();
+  if (mobile) {
+    await page.locator('[data-slot="sheet-content"][data-sidebar="sidebar"]').evaluate(async (laci) => {
+      await Promise.all(laci.getAnimations().map((animasi) => animasi.finished));
+    });
+  }
   const nav = page.getByRole("navigation", { name: "Menu " + nama, exact: true });
   await expect(nav).toBeVisible();
   return nav;
