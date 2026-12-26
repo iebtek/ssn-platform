@@ -30,6 +30,10 @@ async function ukurPanel(page: Page, panel: string, lebar: number, tema: "light"
   expect(css).toContain("ssn-dropdown-masuk");
   expect(css).toContain(durasi);
   await expect(el).toHaveCSS("width", `${lebar}px`);
+  const baris = el.locator('[data-slot="faceted-item"]');
+  if (await baris.count() > 1) {
+    expect(Math.round((await baris.nth(1).boundingBox())!.y - (await baris.first().boundingBox())!.y)).toBe(36);
+  }
   const cari = el.locator('[data-slot="faceted-input"], [data-slot="command-input"]').first();
   if (await cari.count()) {
     await expect(cari.locator("..")).toHaveCSS("height", "34px");

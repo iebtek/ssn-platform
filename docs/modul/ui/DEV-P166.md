@@ -2,16 +2,13 @@
 
 ## Perubahan
 
-- Butir 1 mengikuti `4ee7ab08` pada keadaan terbuka. Pemilih workspace memakai tinggi minimum 66px, padding 10px 12px, jarak 12px, ikon 36px, teks 14px/12px, dan panah 24px bawaan lucide. Ikon dalam kotak berukuran 20px. Keadaan ciut tetap 36px.
-- Jarak logo ke pemilih terukur 8px, tengah tulisan label grup pertama 36px dari tepi bawah pemilih, dan jarak antar menu 12px.
-- Baris Faceted/Status memakai tinggi 34px, padding 5px 8px, jarak 2px, radius 6px, dan huruf 13px. Command palette tidak ikut berubah.
-- Panel bersama memakai `--shadow-panel`, sudut 10px, border tema, dan animasi masuk 120ms. Menu Buat pengajuan memakai sudut 12px dan animasi 140ms.
-- Filter Status 240px, Jenis 208px, dan Kolom tabel bersama 176px. Panel Kolom buatan sendiri Inventori CK dan Outlet tetap 300px.
+- Workspace terbuka mengikuti acuan sebelum P165. Ikon dalam kotak 20px, panah bawaan lucide 24px, dan tengah tulisan label grup pertama 36px dari tepi bawah pemilih. Keadaan ciut tetap 36px dan jarak ciut tetap 20px.
+- Baris Faceted dan Status bersama memakai tinggi 34px, padding 5px 8px, jarak antarbaris 2px atau langkah 36px, radius 6px, dan huruf 13px. Command palette tidak disentuh.
 
-## Bukti
+## Tes
 
-Banding panel terbuka mockup vs hasil tersimpan di `docs/modul/ui/qa-screenshot/p166/` untuk Status, Jenis, Kolom, bulan, Buat pengajuan, dan menu samping pada 360/1280 terang/gelap. Popup Perizinan tersedia pada 1280. Banding dibuka dan diperiksa secara visual.
+P137 mengunci cabang terbuka 27px dan ciut 20px. P165 mengukur ikon 20px, panah 24px, serta tengah label 36px. P166 mengukur langkah baris 36px dan panel filter yang tersedia.
 
 ## Sisa
 
-Pengukuran otomatis Kolom Pengajuan dan kartu halaman lama belum terbukti pada fixture lokal. Login Google sungguhan, iPhone asli, dan CI setelah commit akhir belum terbukti.
+Pengukuran otomatis menu Kolom Pengajuan masih bergantung pada fixture akses lokal. Screenshot dan banding yang sudah ada tidak diubah pada putaran ini.

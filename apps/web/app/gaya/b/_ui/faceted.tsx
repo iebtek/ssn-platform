@@ -436,8 +436,8 @@ function FacetedLoading({
   );
 }
 
-function FacetedGroup({ ...props }: React.ComponentProps<typeof CommandGroup>) {
-  return <CommandGroup data-slot='faceted-group' {...props} />;
+function FacetedGroup({ className, ...props }: React.ComponentProps<typeof CommandGroup>) {
+  return <CommandGroup data-slot='faceted-group' className={cn('**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:gap-0.5', className)} {...props} />;
 }
 
 function FacetedCommandItem({
