@@ -39,7 +39,7 @@ const daftar = [
     isi: semuaKategori, kolom: ["Kategori", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Status sinkron", "Aksi"] },
   { nama: "Data Karyawan", berkas: "data-karyawan", url: "/head-office/data-karyawan/", rpc: "hrd_daftar_karyawan",
     isi: { karyawan: [karyawan], pengajuan: [pengajuan] },
-    kolom: ["Nama", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding", "Status", "Aksi"] },
+    kolom: ["Nama", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding", "Status", "Aksi"] },
   { nama: "Panduan", berkas: "panduan", url: "/outlet/panduan/", rpc: "hrd_panduan",
     isi: [{ ...dokumen, perlu_konfirmasi: true, diperbarui: waktu, isi: [] }],
     kolom: ["Judul", "Diperbarui", "Status", "Aksi"] },
