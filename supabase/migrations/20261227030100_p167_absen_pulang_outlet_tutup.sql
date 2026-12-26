@@ -145,9 +145,8 @@ begin
   perform pg_advisory_xact_lock(4601,hashtext(id_baru::text));
   select * into hasil from hrd.absen_kejadian a where a.id=id_baru;
   if found then
-    select * into outlet from hrd.outlet o where o.id=pelaku.outlet_id for share;
-    if hasil.akun_pelaku is distinct from auth.uid() or hasil.subjek_id<>subjek_baru or hasil.jenis<>jenis_baru
-      or not coalesce(outlet.aktif or (outlet.ditutup and hasil.jenis='pulang' and hasil.outlet_id=outlet.id),false) then
+    if hasil.akun_pelaku is distinct from auth.uid() or hasil.subjek_id is distinct from subjek_baru
+      or hasil.jenis is distinct from jenis_baru or hasil.outlet_id is distinct from pelaku.outlet_id then
       raise exception using errcode='42501',message='AKSES_DITOLAK';
     end if;
     return hrd.hasil_absen(hasil);

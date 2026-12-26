@@ -98,6 +98,7 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
 
   if (!data) {
     const isi = <>
+      {pesanAntrean}
       {muat.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
         judul="Absen tidak tersedia"
         catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Absen melalui aplikasi hanya untuk tim Outlet dan Central Kitchen."

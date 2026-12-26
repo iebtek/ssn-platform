@@ -118,6 +118,24 @@ select is(hrd_catat_absen(pg_temp.absen_offline('pulang-crew','P167-CREW','pulan
   pg_temp.hari()::text,'Jam HP yang maju dipangkas ke tanggal server');
 select is(hrd_catat_absen(pg_temp.absen('pulang-crew','P167-CREW','pulang'))->>'jenis','pulang',
   'ID pulang hari ini tetap bisa diulang setelah akses harian berakhir');
+select is(hrd_catat_absen(jsonb_set(pg_temp.absen('id-lama-masuk','P167-CREW','masuk'), '{id}',
+  to_jsonb(md5('p167-masuk-crew')::uuid)))->>'jenis','masuk',
+  'ID masuk lama yang cocok tetap idempotent setelah outlet Tutup');
+reset role;
+select is((select count(*)::int from hrd.absen_kejadian where id=md5('p167-masuk-crew')::uuid),1,
+  'Kiriman ulang ID masuk lama tidak menulis baris baru');
+set local role authenticated;
+select set_config('request.jwt.claim.sub',pg_temp.uid('other')::text,true);
+select throws_ok($$select hrd_catat_absen(jsonb_set(pg_temp.absen('id-lama-akun','P167-CREW','masuk'), '{id}',
+  to_jsonb(md5('p167-masuk-crew')::uuid)))$$,'42501','AKSES_DITOLAK',
+  'ID lama dengan akun berbeda tetap ditolak');
+select set_config('request.jwt.claim.sub',pg_temp.uid('crew')::text,true);
+select throws_ok($$select hrd_catat_absen(jsonb_set(pg_temp.absen('id-lama-subjek','P167-FRIEND','masuk'), '{id}',
+  to_jsonb(md5('p167-masuk-crew')::uuid)))$$,'42501','AKSES_DITOLAK',
+  'ID lama dengan subjek berbeda tetap ditolak');
+select throws_ok($$select hrd_catat_absen(jsonb_set(pg_temp.absen('id-lama-jenis','P167-CREW','pulang'), '{id}',
+  to_jsonb(md5('p167-masuk-crew')::uuid)))$$,'42501','AKSES_DITOLAK',
+  'ID lama dengan jenis berbeda tetap ditolak');
 select throws_ok($$select hrd_catat_absen(pg_temp.absen('masuk-lagi','P167-CREW','masuk'))$$,
   '42501','AKSES_DITOLAK','Absen masuk baru tetap ditolak sesudah pulang');
 select throws_ok($$select hrd_absen_hari()$$,

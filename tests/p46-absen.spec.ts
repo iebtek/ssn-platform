@@ -703,3 +703,48 @@ test("P167 · outlet Tutup tetap menampilkan dan menerima absen pulang", async (
     }
   }
 });
+
+test("P167 · antrean pengumuman tetap terlihat saat data Absen ditolak", async ({ browser }, info) => {
+  test.skip(info.project.name !== "chromium-360", "Tes antrean hanya dijalankan sekali");
+  const uji = await fixture(2);
+  const pengumuman = randomUUID();
+  const kiriman = randomUUID();
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page);
+    await page.goto("/outlet/");
+    await expect(page.getByRole("region", { name: "Jam kerja hari ini" })).toBeVisible();
+    await page.evaluate(({ akun, id, subjek, idPengumuman }) => new Promise<void>((resolve, reject) => {
+      const buka = indexedDB.open("ssn-antrean-absensi", 1);
+      buka.onupgradeneeded = () => buka.result.createObjectStore("absensi", { keyPath: ["akun", "id"] }).createIndex("akun", "akun");
+      buka.onerror = () => reject(buka.error);
+      buka.onsuccess = () => {
+        const tx = buka.result.transaction("absensi", "readwrite");
+        tx.objectStore("absensi").put({ akun, id, jenis: "pulang", subjek_id: subjek, foto: new Uint8Array([1]).buffer,
+          waktuHP: Date.now(), offline: true, gps: { lintang: 0, bujur: 0, akurasi: 5 }, alasan_lokasi: "",
+          alasan_wakil: "", sebab_cepat: null, alasan_cepat: "", tahan_pulang: {
+            pesan: "Konfirmasi pengumuman wajib sebelum absen pulang.", judul: "Pengumuman P167 antrean", idPengumuman,
+          } });
+        tx.oncomplete = () => { buka.result.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+    }), { akun: uji.session.user.id, id: kiriman, subjek: uji.crew, idPengumuman: pengumuman });
+    let tolakMuat = true;
+    await page.route("**/rest/v1/rpc/hrd_absen_hari", (route) => {
+      if (!tolakMuat) return route.continue();
+      tolakMuat = false;
+      return route.fulfill({
+        status: 403, contentType: "application/json", body: JSON.stringify({ code: "42501", message: "Akses ditolak" }),
+      });
+    });
+    await page.goto(alamat, { waitUntil: "commit" });
+    await expect(page.getByText("Data absen belum bisa dibuka.", { exact: true })).toBeVisible();
+    const antreSaatGalat = page.getByRole("status").filter({ hasText: "Absen pulang tertahan" });
+    await expect(antreSaatGalat).toContainText("Pengumuman P167 antrean");
+    await expect(antreSaatGalat.getByRole("link", { name: "Buka pengumuman", exact: true }))
+      .toHaveAttribute("href", "/outlet/pengumuman/?id=" + pengumuman);
+  } finally {
+    await context.close();
+  }
+});
