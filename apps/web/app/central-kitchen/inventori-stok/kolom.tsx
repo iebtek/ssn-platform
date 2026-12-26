@@ -42,7 +42,7 @@ export function MenuKolom({
           Kolom
         </TombolKolom>
       </PopoverTrigger>
-      <PopoverContent aria-label="Pilihan kolom" align="end" className="grid w-75 max-w-[calc(100vw-2rem)] gap-3">
+      <PopoverContent aria-label="Pilihan kolom" align="end" className="grid w-44 max-w-[calc(100vw-2rem)] gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Kolom</h2>
         <div className="grid grid-cols-2 gap-1">
           {kolomBiasa.map((nama) => (

@@ -48,6 +48,8 @@ async function ukurMenu(page: Page, nama: string) {
       groups: grup.length,
     };
   });
+  // P166 mengembalikan ukuran pemilih ke acuan Owner sebelum P165. Pengukuran ini sengaja menggantikan
+  // ukuran lama saja. Pemeriksaan warna, menu, dan tata letak P165 tetap dipertahankan.
   const ws = await page.locator(".workspace-trigger").evaluate((el) => {
     const ikon = el.querySelector<HTMLElement>(".workspace-icon");
     const panah = el.querySelector<SVGElement>("svg:last-child");
@@ -62,6 +64,8 @@ async function ukurMenu(page: Page, nama: string) {
       return nilai;
     };
     return {
+      tinggi: el.getBoundingClientRect().height,
+      ikonLebar: ikon.getBoundingClientRect().width,
       borderWidth: getComputedStyle(el).borderTopWidth,
       triggerBg: getComputedStyle(el).backgroundColor,
       cardBg: tesWarna("--card"),
@@ -80,6 +84,8 @@ async function ukurMenu(page: Page, nama: string) {
   expect(hasil.activeLineHeight).toBe("22px");
   expect(hasil.groups).toBeGreaterThan(1);
   expect(ws.borderWidth).toBe("1px");
+  expect(ws.tinggi).toBeCloseTo(49.25, 2);
+  expect(ws.ikonLebar).toBe(30);
   expect(ws.triggerBg).toBe(ws.cardBg);
   expect(ws.iconBg).toBe(ws.accentBg);
   expect(ws.chevronWidth).toBeLessThanOrEqual(16);

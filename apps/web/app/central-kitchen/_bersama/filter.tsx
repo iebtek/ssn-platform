@@ -81,7 +81,7 @@ export function ProductFilter({
         align={columns ? "end" : "start"}
         className={status
           ? "w-60 max-w-[calc(100vw-1rem)] bg-card p-1 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]]:pt-0 [&_[data-slot=faceted-separator]]:mt-1 [&_[data-slot=faceted-separator]+[data-slot=faceted-group]]:p-0"
-          : columns ? "w-44" : "w-50"}
+          : columns ? "w-44" : "w-[208px]"}
       >
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />
         <FacetedList>
