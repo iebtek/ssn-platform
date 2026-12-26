@@ -181,11 +181,11 @@ export function Daftar({
               />
               {jenis === "faktur" && <ProductFilter label="Pembayaran" values={Object.values(pembayaran)}
                 selected={pilihBayar} onChange={(v) => { setBayar(v); setPage(1); }} />}
-              {jenis === "faktur" && <Button type="button" size="sm" variant={tanpaNota ? "secondary" : "outline"}
+              {jenis === "faktur" && <Button type="button" className="h-9" variant={tanpaNota ? "secondary" : "outline"}
                 aria-pressed={tanpaNota} onClick={() => { setTanpaNota(!tanpaNota); setPage(1); }}>Tanpa nota</Button>}
               {(tanpaNota || pilihBayar.length > 0 || supplier.length > 0 || pilihStatus.length > 0 || search || awal || akhir) && (
                 <Button
-                  size="sm"
+                  className="h-9"
                   variant="ghost"
                   onClick={() => {
                     setSupplier([]);

@@ -151,7 +151,7 @@ export function IsiPaket({
             <DialogDescription>Pilih satu atau beberapa Produk Utama. Jumlah yang sudah diisi tetap tersimpan.</DialogDescription>
           </DialogHeader>
           <KotakCari
-            className={latarIsian}
+            classNameInput={latarIsian}
             aria-label="Cari produk"
             placeholder="Cari nama atau SKU"
             value={cari}

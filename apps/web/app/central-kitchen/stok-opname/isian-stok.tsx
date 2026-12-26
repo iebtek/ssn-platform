@@ -315,7 +315,7 @@ export default function IsianStok({
             <label>
               Cari barang
               <KotakCari
-                className={latarIsian}
+                classNameInput={latarIsian}
                 value={qDetail}
                 onChange={(e) => cariDetail(e.target.value)}
               />

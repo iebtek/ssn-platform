@@ -58,7 +58,7 @@ export function ProductFilter({
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />
         <FacetedList>
           <FacetedEmpty>Tidak ditemukan.</FacetedEmpty>
-          <FacetedGroup>
+          <FacetedGroup className="**:[[cmdk-group-items]]:gap-0">
             {values.map((v) => (
               <FacetedItem key={v} value={v}>
                 <span className="flex-1 truncate">{v}</span>

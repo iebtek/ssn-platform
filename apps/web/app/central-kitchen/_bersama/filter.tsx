@@ -37,13 +37,11 @@ export function ProductFilter({
   columns = false,
   statusBaris,
   tampilkanStatusTunggal = false,
-  badgeStok = false,
   varianStatus,
 }: FilterProps & {
   columns?: boolean;
   statusBaris?: readonly string[];
   tampilkanStatusTunggal?: boolean;
-  badgeStok?: boolean;
   /** Diisi bila tabel menu ini menampilkan status dengan warna status lain. */
   varianStatus?: Partial<Record<string, VarianStatus>>;
 }) {
@@ -73,7 +71,7 @@ export function ProductFilter({
         {columns ? <ikonAksi.kolom className="size-3.5" /> : <CirclePlus className="size-3.5" />}
         {label}
         {!columns && selected.length > 0 ? " " : ""}
-        {!columns && selected.length > 0 && (statusTunggal || (badgeStok && selected.length === 1)
+        {!columns && selected.length > 0 && (statusTunggal
           ? <Status nilai={selected[0]} varian={varianStatus?.[selected[0]]} />
           : <FacetedBadge aria-hidden="true">{teksJumlah}</FacetedBadge>)}
       </FacetedTrigger>
@@ -100,7 +98,7 @@ export function ProductFilter({
                   <Status nilai={v} varian={varianStatus?.[v]} />
                   {statusBaris && <span data-status-count className="ml-auto text-xs text-muted-foreground">{formatNumber(jumlah.get(v) ?? 0)}</span>}
                 </> : <>
-                  <span className="flex-1 truncate">{badgeStok ? <Status nilai={v} /> : v}</span>
+                  <span className="flex-1 truncate">{v}</span>
                   <FacetedItemIndicator />
                 </>}
               </FacetedItem>
