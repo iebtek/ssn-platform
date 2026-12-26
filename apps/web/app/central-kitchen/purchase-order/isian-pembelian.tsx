@@ -646,6 +646,7 @@ export default function IsianPembelian({
                   id="catatan"
                   rows={4}
                   className="min-h-24 w-full"
+                  placeholder={faktur ? "Contoh: Tambahkan catatan faktur…" : "Contoh: Tambahkan catatan pesanan…"}
                   disabled={baca || sibuk}
                   value={dok.catatan}
                   onChange={(e) => ubah({ catatan: e.target.value })}

@@ -96,6 +96,7 @@ export function DialogTindakanWallet({ jenis, aksi, sasaran, tutup, selesai }: {
         </>}
       </>}
       {aksi === "batal" && <Isian label="Alasan pembatalan"><Textarea value={alasan} maxLength={500}
+        placeholder="Contoh: Jelaskan alasan pembatalan…"
         onChange={(e) => setAlasan(e.target.value)} disabled={sibuk} /></Isian>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
       <DialogFooter>

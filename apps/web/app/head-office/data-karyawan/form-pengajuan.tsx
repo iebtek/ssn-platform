@@ -42,7 +42,7 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
   };
   function fokus(kolom: Kunci) {
     document.querySelector<HTMLElement>(
-      `[data-kolom-pengajuan="${kolom}"] button, [data-kolom-pengajuan="${kolom}"] input:not([type="hidden"])`,
+      `[data-kolom-pengajuan="${kolom}"] button, [data-kolom-pengajuan="${kolom}"] input:not([type="hidden"]):not([type="file"])`,
     )?.focus();
   }
   function pindah(tahap: number) {
@@ -114,9 +114,7 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
               e.currentTarget.value = "";
             }} />
           {!file && <Button type="button" variant="outline" id={id} aria-label={"Pilih foto " + bidang[kunci]}
-            aria-required={daftar || undefined} {...akses} ref={(el) => {
-              if (el && galat && Object.keys(galatIsian)[0] === kunci) queueMicrotask(() => el.focus());
-            }}
+            aria-required={daftar || undefined} {...akses}
             disabled={sibuk} onClick={() => inputFoto.current[jenisFoto]?.click()}>
             <Upload aria-hidden className="size-3.5" />Pilih foto
           </Button>}

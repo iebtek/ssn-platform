@@ -194,6 +194,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(akun.getByText("Pilih foto ktp.", { exact: true })).toBeVisible();
     const pilihKaryawan = akun.locator('[data-kolom-pengajuan="foto"] button').first();
     await expect(pilihKaryawan).toBeVisible();
+    await expect(pilihKaryawan).toBeFocused();
     await expect(pilihKaryawan).toHaveAttribute("aria-invalid", "true");
     await expect(pilihKaryawan).toHaveAttribute("aria-describedby", /.+/);
     const foto = { name: "foto-fiktif.png", mimeType: "image/png", buffer: Buffer.from(
