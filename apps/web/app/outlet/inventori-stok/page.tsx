@@ -409,7 +409,7 @@ export default function InventoriStokOutletPage() {
       {galatMuat ? (
         <GalatMuat galat={galatMuat} coba={cobaMuat} ulangGalatBiasa />
       ) : sedangMemuat ? (
-        <KerangkaMuat kolom={kolomTampil} />
+        <KerangkaMuat kolom={kolomTampil.filter((k) => !grupKolom[k] || grupKolom[k] === k)} />
       ) : (
         <Tabel
           periode={`${mulai}/${akhir}/${outletEfektif}`}

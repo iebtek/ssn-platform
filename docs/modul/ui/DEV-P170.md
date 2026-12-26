@@ -2,17 +2,22 @@
 
 ## Hasil perubahan
 
-- Lebar panel dan tinggi logo menu desktop bergerak dalam 280 ms dengan kurva `cubic-bezier(.4,0,.2,1)`. Daftar lebar dan ciut saling memudar. Daftar aktif berada di urutan pertama untuk pengukuran dan gulir ke menu aktif. Laci HP memakai jalur Sheet dan satu daftar.
-- Logo penuh dan logo simbol sekarang tetap berada di struktur DOM yang sama selama perpindahan, sehingga peralihan bentuk dapat memudar dan mengecil.
-- Kolom rincian CK dan Outlet tetap dirender agar lebarnya bisa bertransisi saat grup berubah. Aturan lebar dan jarak berlaku di tabel stok bersama.
-- Select kosong pada `Pilihan` sekarang memiliki satu item pesan nonaktif agar popup tetap dapat dibuka. Produk Utama, Produk Ekstra, dan Master Resep memakai `PenyuntingResep` dan menerima pesan kosong sesuai brief. Pemeriksaan kode menunjukkan Produk Paket tidak memakai pemilih resep ini.
+- Menu samping desktop memakai **satu pohon DOM** (`<nav className="ssn-sidebar-nav">`) yang berubah bentuk lewat CSS tanpa mengurutkan ulang DOM. Lebar panel, baris menu, judul kelompok, kartu ruang kerja, lebar dan tinggi logo, serta kaki menu bergerak dalam 280 ms dengan kurva `cubic-bezier(.4,0,.2,1)`.
+- Tulisan menu, teks kartu ruang kerja, chevron subgrup (`.ssn-subgrup::after`), dan kaki menu memudar selama 90 ms saat menciut, lalu muncul kembali setelah jeda 90 ms selama 170 ms saat melebar. Judul kelompok memudar menjadi garis pemisah 32 px saat ciut, kecuali kelompok beranda.
+- `SubgrupMenu` di `apps/web/app/gaya/menu-ciut.tsx` menangani daftar inline saat lebar dan popover/tooltip saat ciut. State popover direset saat status ciut atau ruang kerja berubah lewat `usePanelSubgrup(ciut, space.slug)`.
+- Logo memakai `alt=""` dan tanpa `data-logo` pada varian nonaktif agar tidak terbaca ganda oleh pembaca layar maupun tes. Laci HP hanya merender satu logo (`!isMobile`).
+- Kaki menu (`apps/web/app/_kerangka/workspace-shell.tsx` dan `apps/web/app/gaya/workspace-shell.tsx`) memakai kelas `ssn-sidebar-copy` agar ikut memudar saat menciut tanpa melompat lewat `sr-only`/`hidden`.
+- `apps/web/app/central-kitchen/inventori-stok/tampilan.tsx` menjaga kolom rincian tetap terpasang sampai transisi tutup selesai (`useLayoutEffect` dan `getAnimations()`), lalu melepasnya. Selama menutup, sel rincian diberi `aria-hidden`. Garis pemisah kelompok badan tabel dihitung dari `kolomTampak` sehingga tetap ada saat rincian tertutup. Lebar `Min`, `Awal`, `Akhir` tetap `96 px` (`w-24 min-w-24`) dan kolom angka grup tetap `112 px` (`w-28 min-w-28`) saat rincian dibuka atau ditutup.
+- Kerangka muat (`KerangkaMuat`) di Inventori CK dan Outlet menyaring subkolom rincian sehingga hanya menampilkan kolom utama saat memuat.
+- `prefers-reduced-motion: reduce` mematikan semua transisi pada `.ssn-sidebar-motion`, turunannya, `*::after`, `.p170-kolom`, dan `.ssn-subgrup::after`.
+- Select kosong pada `Pilihan` memiliki satu item pesan nonaktif agar popup tetap dapat dibuka. Produk Utama, Produk Ekstra, dan Master Resep memakai `PenyuntingResep`. Produk Paket memakai pemilih isi paket sendiri.
 - Design Hub tidak lagi menyebut gerak menu sebagai "menunggu dipasang".
-- `prefers-reduced-motion: reduce` mematikan transisi P170.
+- `tests/p170-gerak-halus.spec.ts` membekukan transisi CSS di 140 ms (`ambilTengah`) untuk mengukur panel, lebar/tinggi logo, kartu ruang kerja, baris menu, judul kelompok, kaki menu, serta kolom Faktur Inventori CK dan Outlet saat buka/tutup, memeriksa satu `<nav>`, `data-baris-uji` tetap, sisa ruang bawah nav ciut (`<= 8 px`), lebar tetap `Min`/`Awal`/`Akhir`/`Total`, dan `prefers-reduced-motion: reduce`.
 
 ## Berkas dan pola yang ditiru
 
-- Animasi menu mengikuti `docs/panduan/design-system/menu-samping-gerak.html` dan `animasi-transisi.html`.
-- Animasi kolom diterapkan di `central-kitchen/inventori-stok/tampilan.tsx`, yaitu komponen tabel bersama yang dipakai halaman Inventori Stok CK dan Outlet.
+- Animasi menu mengikuti panel Usulan pada `docs/panduan/design-system/menu-samping-gerak.html` dan `animasi-transisi.html`.
+- Animasi kolom diterapkan di `apps/web/app/central-kitchen/inventori-stok/tampilan.tsx`, komponen tabel bersama yang dipakai halaman Inventori Stok CK dan Outlet.
 - Penantian animasi pada tes menu mengikuti pola `getAnimations().map((animasi) => animasi.finished)` yang sudah ada di tes P137/P165/P166.
 
 ## Commit
@@ -23,7 +28,16 @@
 - `2727d873` docs(P170): perbarui status animasi design hub
 - `1112e972` test(P170): tunggu transisi menu selesai
 - `e47c0793` fix(P170): silang menu desktop saat menciut
+- `891c89b9` fix(P170): jaga tata letak akhir dan ukur gerak di browser
+- `016b579f` docs(P170): catat pengukuran dan bukti browser lokal
+- `26251dd9` Merge remote-tracking branch 'origin/main' into codex/p170 (membawa P172 `91a988e3`)
+- Commit Koreksi 2 pada push ini menggabungkan perbaikan satu pohon menu, aksesibilitas kolom rincian, logo nonaktif, lebar tetap Inventori, kerangka muat, tes tengah gerak, tangkapan, dan pembaruan DEV/QA.
 
 ## Catatan
 
-Build dan Playwright memakai Supabase lokal `SSN_JALUR=6` dan pintasan `pnpm` sementara di `/tmp/p170-bin` yang menjalankan binari repo. Data produk diambil dari fixture Playwright. Lihat QA untuk hasil reproduksi dan batas pengujiannya.
+Koreksi 2 memakai Supabase lokal `SSN_JALUR=5` dan pintasan `pnpm` sementara di `/tmp/p170-bin` yang menjalankan binari repo. Data produk dan stok di tes P170 memakai fixture Playwright. `pnpm` tidak ada di PATH sehingga typecheck dan tes unit dijalankan langsung di paket terkait. Impor `MenuGroup` yang tidak terpakai di `navigation.tsx` ikut dibersihkan.
+
+## Sisa untuk PM
+
+- Penyebab keluhan dropdown resep berisi di Staging belum terbukti karena reproduksi lokal pada 1280, 1000, dan 360 px tetap terbuka normal.
+- Tangkapan akhir menu samping dibanding `8b9b0944` masih memiliki beda piksel tipis antialiasing dan 2 piksel `maxD=6-7` di ikon bawah `ck-ciut.png` (rincian di `QA-P170.md`).

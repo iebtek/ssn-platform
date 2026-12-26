@@ -450,7 +450,7 @@ export default function Page() {
           if (rekap.galat) rekap.muat();
         }} />
       ) : !items.data || !rekap.data ? (
-        <KerangkaMuat kolom={cols} />
+        <KerangkaMuat kolom={cols.filter((k) => !grupKolom[k] || grupKolom[k] === k)} />
       ) : (
         <Tabel
           periode={mulai + "/" + akhir}

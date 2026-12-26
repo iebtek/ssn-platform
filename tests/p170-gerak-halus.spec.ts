@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { DataProdukMuat } from "../apps/web/app/outlet/_bersama/data-produk";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -40,53 +40,90 @@ async function siapkanProduk(page: Page) {
   await page.addInitScript(() => localStorage.setItem("ssn-sidebar-aplikasi", "terbuka"));
 }
 
-async function tungguAnimasi(locator: ReturnType<Page["locator"]>) {
-  await locator.evaluate(async (el) => {
-    await Promise.all(el.getAnimations({ subtree: true }).map((animasi) => animasi.finished));
-  });
+async function ambilTengah(wadah: Locator, pemicu: Locator, ukuran: Record<string, [string, "width" | "height"]>) {
+  // Bekukan waktu CSS agar kecepatan runner tidak menentukan nilai tengah.
+  await wadah.evaluate((el) => { el.setAttribute("data-p170-uji", ""); });
+  await pemicu.evaluate((el: HTMLElement) => el.click());
+  return wadah.evaluate((el, daftar) => {
+    const transisi = el.getAnimations({ subtree: true }).filter((a) => a instanceof CSSTransition);
+    const baca = () => Object.fromEntries(Object.entries(daftar).map(([nama, [selector, sisi]]) => {
+      const target = el.querySelector(selector);
+      if (!target) throw new Error("Elemen pengukuran tidak ada: " + selector);
+      return [nama, target.getBoundingClientRect()[sisi]];
+    }));
+    for (const a of transisi) {
+      a.pause();
+      a.currentTime = 140;
+    }
+    const tengah = baca();
+    for (const a of transisi) a.finish();
+    return { tengah, akhir: baca(), transisi: transisi.length };
+  }, ukuran);
 }
 
-test("P170 menu desktop mengukur nilai tengah, akhir, dan reduced motion", async ({ page }) => {
-  test.skip((page.viewportSize()?.width ?? 0) < 768, "Animasi menu desktop hanya ada di laptop.");
+test("P170 satu pohon menu bergerak pada setiap bagian dan menghormati reduced motion", async ({ page }, info) => {
+  test.skip(page.viewportSize()!.width < 768, "Animasi menu desktop hanya ada di laptop.");
   await siapkanProduk(page);
   await page.emulateMedia({ reducedMotion: "no-preference" });
   await page.goto("/outlet/produk-utama/");
-  await expect(page.locator(".workspace-logo-full")).toBeVisible();
-
-  const panel = page.locator(".ssn-sidebar-motion").last();
-  const awal = await page.evaluate(() => ({
-    panel: document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!.getBoundingClientRect().width,
-    logo: document.querySelector<HTMLElement>(".workspace-logo-full")!.getBoundingClientRect().height,
-  }));
-  await page.locator('header [data-sidebar="trigger"]').click();
-  await page.waitForTimeout(140);
-  const tengah = await page.evaluate(() => ({
-    panel: document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!.getBoundingClientRect().width,
-    logo: document.querySelector<HTMLElement>(".workspace-logo-full")!.getBoundingClientRect().height,
-  }));
-  await tungguAnimasi(panel);
-  const akhir = await page.evaluate(() => ({
-    panel: document.querySelector<HTMLElement>('[data-sidebar="sidebar"]')!.getBoundingClientRect().width,
-    logo: document.querySelector<HTMLElement>(".workspace-logo-full")!.getBoundingClientRect().height,
-  }));
-  expect(tengah.panel).toBeLessThan(awal.panel);
-  expect(tengah.panel).toBeGreaterThan(akhir.panel);
-  expect(tengah.logo).toBeLessThan(awal.logo);
-  expect(tengah.logo).toBeGreaterThanOrEqual(akhir.logo);
+  const pemicu = page.locator('header [data-sidebar="trigger"]');
+  await expect(pemicu).toHaveAttribute("aria-expanded", "true");
+  const panel = page.locator('[data-sidebar="sidebar"]').locator("..");
+  const nav = panel.getByRole("navigation", { name: "Menu Outlet" });
+  const tautan = nav.getByRole("link", { name: "Daftar Outlet" });
+  await tautan.evaluate((el) => el.setAttribute("data-baris-uji", ""));
+  const ukuran = {
+    panel: ['[data-sidebar="sidebar"]', "width"],
+    tinggiLogo: ['a[aria-label^="Logo"]', "height"],
+    lebarLogo: ['a[aria-label^="Logo"]', "width"],
+    kartu: [".workspace-trigger", "height"],
+    baris: ["[data-baris-uji]", "height"],
+    judul: ['[data-sidebar="group-label"]', "height"],
+    kaki: ['[data-sidebar="footer"] [data-sidebar="menu-button"]', "height"],
+  } satisfies Record<string, [string, "width" | "height"]>;
+  const awal = await panel.evaluate((el, daftar) => Object.fromEntries(Object.entries(daftar).map(([nama, [selector, sisi]]) =>
+    [nama, el.querySelector(selector)!.getBoundingClientRect()[sisi]]
+  )), ukuran);
+  const { tengah, akhir, transisi } = await ambilTengah(panel, pemicu, ukuran);
+  expect(transisi).toBeGreaterThan(0);
+  for (const nama of Object.keys(ukuran)) {
+    expect(tengah[nama], nama).toBeLessThan(awal[nama]);
+    expect(tengah[nama], nama).toBeGreaterThan(akhir[nama]);
+  }
+  await expect(nav).toHaveCount(1);
+  await expect(tautan).toHaveAttribute("data-baris-uji", "");
   await expect(panel).toHaveCSS("transition-duration", "0.28s");
   await expect(panel).toHaveCSS("transition-timing-function", "cubic-bezier(0.4, 0, 0.2, 1)");
-  if (process.env.SSN_TANGKAPAN === "1") {
+  const sisaBawah = await nav.evaluate((el) => {
+    const tombolAkhir = [...el.querySelectorAll('[data-sidebar="menu-button"]')].at(-1)!;
+    return el.getBoundingClientRect().bottom - tombolAkhir.getBoundingClientRect().bottom;
+  });
+  expect(sisaBawah).toBeLessThanOrEqual(8);
+  await info.attach("ukuran-menu", { body: JSON.stringify({ awal, tengah, akhir }), contentType: "application/json" });
+  if (process.env.P170_GAMBAR === "1") {
     await page.screenshot({ path: "docs/modul/ui/qa-screenshot/p170/menu-ciut-1280.png" });
   }
 
   await page.emulateMedia({ reducedMotion: "reduce" });
-  await page.locator('header [data-sidebar="trigger"]').click();
-  await expect.poll(() => page.locator('[data-sidebar="sidebar"]').evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
-  await expect(panel).toHaveCSS("transition-duration", "0s");
+  const tanpaGerak = await ambilTengah(panel, pemicu, ukuran);
+  expect(tanpaGerak.transisi).toBe(0);
+  expect(tanpaGerak.tengah).toEqual(tanpaGerak.akhir);
+  expect(tanpaGerak.akhir).toEqual(awal);
 });
 
-test("P170 kolom rincian bergerak ke lebar akhir", async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+async function siapkanStok(page: Page, ruang: "central-kitchen" | "outlet") {
+  if (ruang === "central-kitchen") {
+    const data: Record<string, unknown> = {
+      ck_bahan: [{ id: "bahan-p170", sku: "P170-01", nama: "Bahan Uji P170", status: "aktif", monitor: true, min_stok: 1 }],
+      ck_bahan_satuan: [{ bahan_id: "bahan-p170", urutan: 1, satuan: "kg", konversi_ke_dasar: 1, status: "aktif" }],
+      ck_produk: [], ck_kategori: [],
+      ck_daftar_stok: [{ item_id: "bahan-p170", saldo: 2 }],
+      ck_rekap_stok: [{ item_id: "bahan-p170", jenis_item: "bahan", awal: 1, masuk: 2, faktur: 2, keluar: 1, saldo_akhir: 2 }],
+    };
+    await page.route(/\/rest\/v1\/(?:rpc\/)?ck_(bahan|bahan_satuan|produk|kategori|daftar_stok|rekap_stok)\b/, (route) =>
+      route.fulfill({ json: data[new URL(route.request().url()).pathname.split("/").at(-1)!] }));
+    return;
+  }
   await page.route("**/rpc/outlet_pilihan", (route) => route.fulfill({ json: { mode: "semua", outlet_id: null, pilihan: [{ id: "01", nama: "Outlet Uji" }] } }));
   await page.route("**/rpc/outlet_rekap_stok", (route) => route.fulfill({ json: [{
     id: "stok-p170", outlet_id: "01", outlet_nama: "Outlet Uji", bahan_id: "bahan-p170",
@@ -99,26 +136,50 @@ test("P170 kolom rincian bergerak ke lebar akhir", async ({ page }) => {
     min_stok: 1, frekuensi_opname: null, sumber: "Supplier luar", tautan_ck: null,
     satuan: [{ satuan: "kg", konversi_ke_dasar: 1, status: "aktif" }], outlet: [],
   }] }));
-  await page.goto("/outlet/inventori-stok/");
-  const rincian = page.locator("th.p170-rincian").filter({ hasText: "Faktur" }).first();
-  const awal = (await rincian.boundingBox())!.width;
-  if (page.viewportSize()!.width < 768) {
-    await page.getByRole("button", { name: "Kolom", exact: true }).click();
-    await page.getByRole("switch", { name: "Masuk", exact: true }).press("Space");
-  } else {
-    await page.getByRole("button", { name: "Rincian Masuk", exact: true }).click();
-  }
-  await page.waitForTimeout(140);
-  const tengah = (await rincian.boundingBox())!.width;
-  await tungguAnimasi(rincian);
-  const akhir = (await rincian.boundingBox())!.width;
-  expect(tengah).toBeGreaterThan(awal);
-  expect(tengah).toBeLessThan(akhir);
-  if (process.env.SSN_TANGKAPAN === "1") {
-    await page.keyboard.press("Escape");
-    await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p170/inventori-outlet-${page.viewportSize()!.width}.png` });
-  }
-});
+}
+
+for (const ruang of ["central-kitchen", "outlet"] as const) {
+  test("P170 lebar rincian stok bergerak saat buka dan tutup · " + ruang, async ({ page }, info) => {
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await siapkanStok(page, ruang);
+    await page.goto("/" + ruang + "/inventori-stok/");
+    const tabel = page.getByRole("table", { name: "Inventori Stok", exact: true });
+    const rincian = tabel.getByRole("columnheader", { name: "Faktur", exact: true });
+    await expect(tabel.getByText("Bahan Uji P170", { exact: true })).toBeVisible();
+    await expect(rincian).toHaveCount(0);
+    const lebarTetap = () => tabel.evaluate((el) => {
+      const th = (nama: string) => [...el.querySelectorAll("thead th")]
+        .find((node) => node.textContent?.trim() === nama);
+      return {
+        min: th("Min")?.getBoundingClientRect().width,
+        awal: th("Awal")?.getBoundingClientRect().width,
+        akhir: th("Akhir")?.getBoundingClientRect().width,
+        totalMasuk: th("Total")?.getBoundingClientRect().width,
+      };
+    });
+    const sebelumLebar = await lebarTetap();
+    expect(sebelumLebar.min).toBe(96);
+    expect(sebelumLebar.awal).toBe(96);
+    expect(sebelumLebar.akhir).toBe(96);
+    expect(sebelumLebar.totalMasuk).toBe(112);
+    const tombol = page.getByRole("button", { name: "Rincian Masuk", exact: true });
+    const ukuran = { faktur: ["thead tr:nth-child(2) > th:nth-child(2)", "width"] } satisfies Record<string, [string, "width" | "height"]>;
+    const buka = await ambilTengah(tabel, tombol, ukuran);
+    expect(buka.tengah.faktur).toBeGreaterThan(0);
+    expect(buka.tengah.faktur).toBeLessThan(buka.akhir.faktur);
+    await expect(rincian).toHaveCount(1);
+    expect(await lebarTetap()).toEqual(sebelumLebar);
+    if (process.env.P170_GAMBAR === "1") {
+      await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p170/inventori-${ruang}-${page.viewportSize()!.width}.png` });
+    }
+    const tutup = await ambilTengah(tabel, tombol, ukuran);
+    expect(tutup.tengah.faktur).toBeGreaterThan(tutup.akhir.faktur);
+    expect(tutup.tengah.faktur).toBeLessThan(buka.akhir.faktur);
+    await expect(rincian).toHaveCount(0);
+    await expect(tabel.locator("thead tr").nth(1).locator("th")).toHaveText(["Total", "Total", "Total"]);
+    await info.attach("lebar-stok", { body: JSON.stringify({ buka, tutup }), contentType: "application/json" });
+  });
+}
 
 for (const sempit of [false, true]) {
 test(`P170 dropdown resep berisi terbuka di Produk Utama dan Master Resep ${sempit ? "1000 px" : "lebar proyek"}`, async ({ page }, info) => {
@@ -147,7 +208,7 @@ test(`P170 dropdown resep berisi terbuka di Produk Utama dan Master Resep ${semp
     expect(Number(detail.z)).toBeGreaterThanOrEqual(50);
     expect(detail.tertutup).toBe(false);
     await info.attach(layar + "-" + name, { body: JSON.stringify(detail), contentType: "application/json" });
-    if (process.env.SSN_TANGKAPAN === "1") {
+    if (process.env.P170_GAMBAR === "1") {
       await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p170/${layar}-${name.replaceAll(" ", "-").toLowerCase()}-${page.viewportSize()!.width}.png` });
     }
     await page.keyboard.press("Escape");

@@ -7,7 +7,7 @@ import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useMuatDaftar } from "../_bersama/muat";
 import { Pagination } from "../_bersama/pagination";
 import { IsiTabelKosong, type KosongTabel } from "../_bersama/tabel";
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import styles from "./tabel.module.css";
 import { formatNumber } from "@ssn/domain";
 import { ArrowLeft, CornerDownRight } from "lucide-react";
@@ -105,11 +105,13 @@ export type BarisStok = SelStok & {
   kelompok?: { id: string; induk: SelStok };
 };
 
+const tanpaRincian: string[] = [];
+
 export function Tabel({
-  kolom,
+  kolom: seluruhKolom,
   baris,
   grup = {},
-  rincianAktif = [],
+  rincianAktif = tanpaRincian,
   toggleGrup,
   rapat = false,
   kolomAngka = [],
@@ -137,18 +139,41 @@ export function Tabel({
   const [halaman, setHalaman] = useState(1),
     [ukuran, setUkuran] = useState(25);
   const [geser, setGeser] = useState(false);
+  const tabel = useRef<HTMLTableElement>(null);
+  const [rincianLalu, setRincianLalu] = useState(rincianAktif);
+  const [rincianMenutup, setRincianMenutup] = useState<string[]>([]);
+  if (rincianAktif !== rincianLalu) {
+    setRincianLalu(rincianAktif);
+    setRincianMenutup([...new Set([...rincianMenutup, ...rincianLalu])].filter((g) => !rincianAktif.includes(g)));
+  }
+  useLayoutEffect(() => {
+    if (!rincianMenutup.length || !tabel.current) return;
+    const animasi = tabel.current.getAnimations({ subtree: true }).filter((gerak) =>
+      gerak.effect instanceof KeyframeEffect &&
+      gerak.effect.target?.classList.contains("p170-rincian-tersembunyi"));
+    let berlaku = true;
+    void Promise.allSettled(animasi.map((gerak) => gerak.finished)).then(() => {
+      if (berlaku) setRincianMenutup([]);
+    });
+    return () => { berlaku = false; };
+  }, [rincianMenutup]);
+  const subkolom = (k: string) => !!grup[k] && grup[k] !== k;
+  const tersembunyi = (k: string) => subkolom(k) && !rincianAktif.includes(grup[k]);
+  const kolom = seluruhKolom.filter((k) => !toggleGrup || !tersembunyi(k) || rincianMenutup.includes(grup[k]));
+  const indeksKolom = kolom.map((k) => seluruhKolom.indexOf(k));
+  const kolomTampak = kolom.filter((k) => !tersembunyi(k));
   const [periodeSebelum, setPeriodeSebelum] = useState(periode);
   if (periode !== periodeSebelum) {
     setPeriodeSebelum(periode);
     setHalaman(1);
   }
   function tepi(k: string) {
-    const i = kolom.indexOf(k),
+    const i = kolomTampak.indexOf(k),
       g = grup[k];
     return g
       ? [
-          grup[kolom[i - 1]] !== g && "border-l",
-          grup[kolom[i + 1]] !== g && "border-r",
+          i >= 0 && grup[kolomTampak[i - 1]] !== g && "border-l",
+          i >= 0 && grup[kolomTampak[i + 1]] !== g && "border-r",
           k === g && "font-bold",
         ]
           .filter(Boolean)
@@ -158,15 +183,18 @@ export function Tabel({
   function lebar(k: string) {
     if (!toggleGrup) return "";
     if (kolomAngka.includes(k)) {
-      if (!rincianAktif.length) return ["Min", "Awal", "Akhir"].includes(k) ? "w-20 min-w-20" : "w-24 min-w-24";
       return ["Min", "Awal", "Akhir"].includes(k) ? "w-24 min-w-24" : "w-28 min-w-28";
     }
     if (kolomAngka.length && k === "Status") return "min-w-36";
     if (kolomAngka.length && k !== "Nama Barang") return "w-px";
     return "";
   }
-  function rincianTersembunyi(k: string) {
-    return !!grup[k] && grup[k] !== k && !rincianAktif.includes(grup[k]);
+  function gerak(k: string) {
+    return toggleGrup && kolomAngka.includes(k) && cn(
+      "p170-kolom",
+      subkolom(k) && "p170-rincian",
+      tersembunyi(k) && "p170-rincian-tersembunyi",
+    );
   }
   const detail = usePagingDetail(baris);
   const pages = Math.max(1, Math.ceil(baris.length / ukuran)),
@@ -193,6 +221,7 @@ export function Tabel({
         )}
       >
         <Table
+          ref={tabel}
           tabIndex={0}
           aria-label={nama ?? kolom.join(", ")}
           className="w-full"
@@ -231,7 +260,7 @@ export function Tabel({
                     scope="col"
                     rowSpan={Object.keys(grup).length ? 2 : 1}
                     angka={kolomAngka.includes(k)}
-                    className={lebar(k) + " " + (
+                    className={cn(lebar(k), gerak(k),
                       k === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-muted"
                         : !i
@@ -263,9 +292,10 @@ export function Tabel({
                       scope="col"
                       key={k}
                       angka={kolomAngka.includes(k)}
-                      className={lebar(k) + " " + tepi(k) + " whitespace-normal wrap-anywhere" + (grup[k] !== k && grup[k] ? " p170-rincian" : "") + (rincianTersembunyi(k) ? " p170-rincian-tersembunyi" : "")}
+                      aria-hidden={tersembunyi(k) || undefined}
+                      className={cn(lebar(k), tepi(k), gerak(k), "whitespace-normal wrap-anywhere")}
                     >
-                      {grup[k] === k ? "Total" : k}
+                      {subkolom(k) ? <span>{k}</span> : "Total"}
                     </TableHead>
                   ))}
               </TableRow>
@@ -274,17 +304,20 @@ export function Tabel({
           <TableBody>
             {isi.map(({ baris: r, lanjutan }) => (
               <TableRow key={r.id} className={r.induk ? styles.induk + " bg-muted hover:bg-muted" : undefined}>
-                {r.sel.map((s, i) => (
+                {kolom.map((k, i) => {
+                  const s = r.sel[indeksKolom[i]];
+                  return (
                   <TableCell
-                    key={kolom[i]}
-                    angka={kolomAngka.includes(kolom[i])}
-                    className={lebar(kolom[i]) + " " + (
-                      kolom[i] === "Aksi" && pagerAktif
+                    key={k}
+                    angka={kolomAngka.includes(k)}
+                    aria-hidden={tersembunyi(k) || undefined}
+                    className={cn(lebar(k), gerak(k),
+                      k === "Aksi" && pagerAktif
                         ? "sticky right-0 bg-background"
                         : !i
                           ? r.induk ? "font-semibold" : "font-medium"
-                          : tepi(kolom[i])
-                    ) + (grup[kolom[i]] !== kolom[i] && grup[kolom[i]] ? " p170-rincian" : "") + (rincianTersembunyi(kolom[i]) ? " p170-rincian-tersembunyi" : "")}
+                          : tepi(k)
+                    )}
                   >
                     {i === 0 && r.kelompok ? (
                       <div className="flex items-start gap-1.5">
@@ -293,7 +326,8 @@ export function Tabel({
                       </div>
                     ) : i === 0 && lanjutan ? <>{s}{" (lanjutan)"}</> : s}
                   </TableCell>
-                ))}
+                  );
+                })}
               </TableRow>
             ))}
             {!baris.length && (
