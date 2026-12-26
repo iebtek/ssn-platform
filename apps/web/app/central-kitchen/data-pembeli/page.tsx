@@ -69,7 +69,7 @@ export default function Page() {
       return;
     }
     if (!telepon) {
-      setError(teleponWajib);
+      setError("");
       setTel(teleponWajib);
       e.currentTarget.querySelector<HTMLInputElement>("[name=telepon]")?.focus();
       return;
@@ -91,8 +91,9 @@ export default function Page() {
       setPesan("Pembeli tersimpan.");
       daftar.muat();
     } catch (e) {
-      if (galat(e) === teleponWajib) setTel(galat(e));
-      setError(galat(e));
+      const pesanGalat = galat(e);
+      if (pesanGalat === teleponWajib) setTel(pesanGalat);
+      else setError(pesanGalat);
     } finally {
       setSibuk(false);
     }
@@ -152,7 +153,7 @@ export default function Page() {
                   onChange={() => setTel("")}
                 />
               </Isian>
-              {tel && <p id="galat-telepon" role="alert">{tel}</p>}
+              {tel && <p id="galat-telepon" role="alert" className="mt-1.5 text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{tel}</p>}
             </div>
             <Isian label="Kota *">
               <Input name="kota" defaultValue={edit?.kota ?? ""} />

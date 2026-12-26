@@ -12,21 +12,23 @@
 - Playwright P163 lulus 18/18 pada Chromium 360 dan 1280. Tes ukuran, fokus, textarea, dan mode terang/gelap lulus 4/4.
 - Playwright P76 Omzet lulus 2/2. Playwright P119 pemilih bukti Bayar lulus 2/2 pada 360 dan 1280.
 - Screenshot P163 dan P165 tersimpan di `docs/modul/ui/qa-screenshot/p169-b/`.
-- Diagnosis CI 51985510131: kegagalan P147 dan P14a berasal dari fixture `p14b-nota-fixture.ts` yang menerima HTTP 503 saat Storage API tidak aktif. Setelah Storage API lokal diaktifkan, P147 dan P14a lulus 26/26 pada Chromium 1280 dan WebKit 360.
+- Saat mereproduksi CI 51985510131, fixture `p14b-nota-fixture.ts` menerima HTTP 503 ketika Storage API lokal tidak aktif. Setelah Storage API lokal diaktifkan, P147 dan P14a lulus 26/26 pada Chromium 1280 dan WebKit 360. Penyebab CI tersebut belum dikonfirmasi dari log job.
+- Log CI 51990468533 menunjukkan input QRIS kehilangan label, tes Maintenance masih memilih label lama, dan Data Pembeli menampilkan dua alert Telepon. Pemilih QRIS diberi label kembali, fixture Maintenance memakai label baru, dan pesan Telepon tampil sekali di bawah isian.
+- Uji ulang P14c-2, P36, P8f, dan kedua kasus P91 lulus 15/15 pada Chromium 360, Chromium 1280, dan WebKit 360. Navigasi Penjualan P8c lulus 1/1 saat diulang di WebKit 360.
 
 ## Kriteria
 
-- Unggah memakai tombol tampilan sendiri, status, dan hapus pada layar yang diubah: **lulus** lewat inspeksi kode dan tes browser P163, P76, serta P119. Perilaku unggah Foto Nota, Foto QC, Foto Stok Terbuang, QRIS Supplier, dan Maintenance belum dibuka runtime satu per satu.
+- Pemilih berkas diuji melalui P163, P76, dan P119. Unggah QRIS serta unggah laporan dan hasil pengerjaan Maintenance juga lulus lewat P14c-2, P36, dan P91. Foto Nota, Foto QC, dan Foto Stok Terbuang belum diperiksa satu per satu sebagai bagian QA brief.
 - Textarea minimum 92 px, padding 9 px 11 px, dan placeholder contoh: **lulus** lewat typecheck, build, dan tes P163 pada terang/gelap.
 - Pesan galat di bawah isian, `aria-describedby`, `aria-invalid`, dan mode gelap: **lulus untuk Data Karyawan dan Data Pembeli**. Galat umum simpan/muat tetap di tempat semula. Layar lain yang tidak memiliki galat per isian belum dibuktikan.
 - Design Hub untuk tiga pola: **lulus**. Bagian `unggah-keterangan-galat` ditambahkan pada `index.html`.
 
 ## Asersi tes
 
-Asersi P163 diubah dari placeholder `Tuliskan penjelasan singkat…` menjadi `Contoh: Sakit dan perlu istirahat di rumah…` sesuai brief. Tidak ada asersi perilaku unggah atau validasi yang dilonggarkan.
+Asersi P163 beralih dari placeholder `Tuliskan penjelasan singkat…` ke `Contoh: Sakit dan perlu istirahat di rumah…`. P36, P91 alur 4, dan P91 tugas Owner memilih `Pilih foto` menggantikan `Tambah foto`. P14c-2 mencocokkan label input `Foto QRIS` secara persis. P8f tetap memeriksa satu alert dan menambah pemeriksaan `aria-invalid` serta deskripsi yang dibaca pembaca layar.
 
 ## Belum terbukti
 
-Belum menjalankan WebKit dan iPhone asli. Tes Data Pembeli gagal di Chromium 360 karena asersi lama memilih dua tombol `Tambah pembeli` yang sama, sementara Chromium 1280 lulus. Tes P163 awal gagal karena build tanpa `SSN_JALUR`, lalu lulus setelah rebuild jalur 4.
+Perangkat iPhone asli belum diuji. Pada tes P9i sebelumnya, Chromium 360 sempat menemukan dua tombol `Tambah pembeli`, sementara Chromium 1280 lulus. Tes P163 awal lulus setelah build diulang dengan konfigurasi jalur 4.
 
-CI 51985510131 belum terbukti lulus ulang. Kegagalan yang tercantum pada P145, P146, P147, P148, P149, dan P14a perlu dipantau setelah push ulang.
+Hasil CI sesudah perbaikan masih menunggu putaran berikutnya.
