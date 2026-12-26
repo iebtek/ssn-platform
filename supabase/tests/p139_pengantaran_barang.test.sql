@@ -17,9 +17,11 @@ create function pg_temp.foto_path(pelaku text, fid text) returns text language s
 $$;
 
 update hrd.titik_logistik set lintang=0,bujur=0,radius_meter=200 where outlet_id='01';
-insert into hrd.rute_param(hari,outlet,berangkat,tiba)
-values (extract(isodow from pg_temp.hari()),array['01'],'00:00',array['23:59']::time[])
-on conflict (hari) do update set outlet=excluded.outlet,berangkat=excluded.berangkat,tiba=excluded.tiba;
+-- Checkpoint luring memakai jadwal tanggal jam HP, bukan tanggal kirim.
+insert into hrd.rute_pengecualian(tanggal,jenis,outlet,tiba)
+values (pg_temp.hari(),'Tambah rute',array['01'],array['23:59']::time[]),
+       (pg_temp.hari()-2,'Tambah rute',array['01'],array['23:59']::time[])
+on conflict (tanggal) do update set jenis=excluded.jenis,outlet=excluded.outlet,tiba=excluded.tiba;
 
 insert into public.undangan(alamat,peran)
 select 'p139-'||n||chr(64)||'example.test',p::public.peran from (values
@@ -207,6 +209,8 @@ select ok((select koreksi is null and dikoreksi_oleh is null and dikoreksi_pada 
 select is((select diserahkan_pada from hrd.ambil_barang where po_id=pg_temp.uid('po-offline')),
   (select waktu from hrd.log_checkpoint where id=pg_temp.uid('cp-offline')),
   'Serah offline memakai waktu catat tiba');
+select is((select batas from hrd.log_checkpoint where id=pg_temp.uid('cp-offline')),time '23:59',
+  'Tiba offline memakai batas khusus pada tanggal jam HP');
 update storage.objects set created_at=statement_timestamp()-interval '61 days'
 where bucket_id='hrd-logistik' and name=pg_temp.foto_path('purchasing-a','foto-serah-manual');
 update hrd.ambil_barang set diserahkan_pada=statement_timestamp()-interval '10 days'
