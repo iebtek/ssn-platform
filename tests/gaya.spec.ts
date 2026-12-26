@@ -13,7 +13,7 @@ async function checkAccessibility(page: Page) {
   ).toEqual([]);
 }
 
-test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => {
+test("Navigasi, pencarian menu dan pemilih empat workspace", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
   const width = page.viewportSize()!.width;
@@ -41,6 +41,9 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
     await dialog.getByRole("combobox").fill(term);
     return dialog;
   }
+  // Data pengumuman dari tes lain dapat mengubah tampilan saat audit navigasi berjalan.
+  await page.route("**/rpc/hrd_pengumuman", (r) => r.fulfill({ json: [] }));
+  await page.route("**/rpc/hrd_pemberitahuan", (r) => r.fulfill({ json: { pesan: [], belum: 0 } }));
   expect((await page.goto("/"))?.status()).toBe(200);
   await expect(page.getByRole("heading", { name: "Beranda Head Office" })).toBeVisible();
   await expect(page.locator("html")).not.toHaveClass(/dark/);
@@ -90,6 +93,12 @@ test("Navigasi, pencarian menu dan pemilih tiga workspace", async ({ page }) => 
   const popup = page.getByRole("menu").filter({ hasText: "Area kerja" });
   await expect(popup).toHaveAttribute("data-side", mobile ? "bottom" : "right");
   await expect(popup).toHaveCSS("width", "280px");
+  await expect(popup.getByRole("menuitem")).toHaveText([
+    "Crew Aktivitas karyawan",
+    "Outlet Operasional outlet",
+    "Central Kitchen Operasional dapur",
+    "Head Office Operasional kantor",
+  ]);
   await expect
     .poll(async () => {
       const box = await popup.boundingBox();

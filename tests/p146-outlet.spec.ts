@@ -183,6 +183,8 @@ async function mockSesiDanRpc(
     });
   });
 
+  await page.route("**/rpc/outlet_rekap_stok", (route) => route.fulfill({ json: [] }));
+  await page.route("**/rpc/outlet_daftar_bahan", (route) => route.fulfill({ json: [] }));
   await page.route("**/rpc/outlet_daftar", (route) => {
     if (peran !== "owner" && peran !== "manager") {
       return route.fulfill({ status: 403, json: { code: "42501", message: "AKSES_DITOLAK" } });
@@ -316,17 +318,21 @@ test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager"
 test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan", async ({ page }) => {
   await mockSesiDanRpc(page, "manager", "light");
 
-  await page.goto("/outlet/");
+  await page.goto("/outlet/inventori-stok/");
   const pilihOutlet = page.getByRole("combobox", { name: "Pilih outlet", exact: true });
   await expect(pilihOutlet).toContainText("Semua Outlet");
   await pilihOutlet.click();
   await page.getByRole("option", { name: "02 Warujayeng", exact: true }).click();
   await expect(pilihOutlet).toContainText("02 Warujayeng");
 
-  // Bertahan saat pindah menu.
-  await page.goto("/outlet/panduan/");
-  await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toContainText("02 Warujayeng");
+  // Bertahan saat pindah menu dalam workspace Outlet.
+  await page.goto("/outlet/bahan-baku/");
+  await expect(pilihOutlet).toContainText("02 Warujayeng");
   await simpanBukti(page, "navbar-manager-terang");
+
+  await page.goto("/outlet/panduan/");
+  await expect(page.getByRole("navigation", { name: "Jejak halaman" })).toContainText("Panduan");
+  await expect(pilihOutlet).toHaveCount(0);
 
   // Daftar Outlet menyembunyikan pilihan outlet di navbar.
   await page.goto("/outlet/daftar-outlet/");
@@ -437,7 +443,7 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
 
 test("P146 · Crew terkunci di outlet 02 dan tidak bisa membuka Daftar Outlet", async ({ page }) => {
   await mockSesiDanRpc(page, "crew", "light");
-  await page.goto("/outlet/");
+  await page.goto("/outlet/inventori-stok/");
   const terkunci = page.getByRole("combobox", { name: "Outlet 02 Warujayeng, tidak bisa diganti", exact: true });
   await expect(terkunci).toBeDisabled();
   await expect(terkunci).toContainText("02 Warujayeng");
@@ -510,7 +516,7 @@ test("P146 · Status karyawan tampil Nonaktif sementara saat outlet ditutup", as
 
 test("P146 · Purchasing ditolak Daftar Outlet tetapi mendapat pilihan semua outlet", async ({ page }) => {
   await mockSesiDanRpc(page, "purchasing", "dark");
-  await page.goto("/outlet/data-diri/");
+  await page.goto("/outlet/bahan-baku/");
   await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toContainText("Semua Outlet");
   await simpanBukti(page, "navbar-purchasing-gelap");
 
