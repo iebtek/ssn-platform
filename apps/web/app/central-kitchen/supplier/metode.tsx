@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { db } from "@ssn/db";
 import { labelPeran, type Peran } from "@ssn/domain/peran";
 import { Button } from "@ssn/ui/components/button";
+import { Upload } from "lucide-react";
 import { Card } from "../../gaya/b/_ui/card";
 import { Dialog, DialogContent, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
@@ -47,6 +48,7 @@ export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
   const [galat, aturGalat] = useState("");
   const [unggah, aturUnggah] = useState(false);
   const [pratinjau, aturPratinjau] = useState("");
+  const inputFoto = useRef<HTMLInputElement>(null);
   function buka(i: number) {
     const kosong = urutan.find((jenis) => !data.some((m) => m.jenis === jenis));
     aturDraf(data[i] ?? { jenis: kosong ?? "qris" });
@@ -134,8 +136,14 @@ export function MetodeSupplier({ data, ubah, siap, riwayat, boleh, sibuk }: {
           <Isian key={k} label={nama}><Input value={draf[k] ?? ""} onChange={(e) => aturDraf({ ...draf, [k]: e.target.value })} /></Isian>)}
         {draf.jenis === "qris" && <>
           <Isian label="Nama merchant"><Input value={draf.nama_merchant ?? ""} onChange={(e) => aturDraf({ ...draf, nama_merchant: e.target.value })} /></Isian>
-          <Isian label="Foto QRIS"><Input type="file" accept="image/jpeg,image/png" disabled={unggah}
-            onChange={(e) => { const file = e.target.files?.[0]; if (file) void pilihFoto(file); }} /></Isian>
+          <Isian label="Foto QRIS"><>
+            <input ref={inputFoto} hidden type="file" accept="image/jpeg,image/png" disabled={unggah}
+              onChange={(e) => { const file = e.target.files?.[0]; e.currentTarget.value = ""; if (file) void pilihFoto(file); }} />
+            <div className="flex min-w-0 items-center gap-2">
+              <Button type="button" variant="outline" disabled={unggah} onClick={() => inputFoto.current?.click()}><Upload aria-hidden className="size-3.5" />Pilih foto</Button>
+              <span className="min-w-0 truncate text-sm text-muted-foreground">{draf.foto_qris ? "Foto QRIS terlampir" : "Belum ada foto"}</span>
+            </div>
+          </></Isian>
           {draf.foto_qris && <p className="text-sm text-muted-foreground">Foto QRIS terlampir</p>}
         </>}
         {galat && <p role="alert">{galat}</p>}

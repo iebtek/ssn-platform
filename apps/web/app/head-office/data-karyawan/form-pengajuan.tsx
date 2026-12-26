@@ -1,10 +1,11 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Check, FileImage, Send } from "lucide-react";
+import { Check, FileImage, Send, Upload } from "lucide-react";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { normalisasiHp, validasiDataKaryawan } from "../../../../../packages/domain/src/karyawan-validasi";
 import { Input } from "@ssn/ui/components/input";
+import { Button } from "@ssn/ui/components/button";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { PratinjauFoto } from "../../_hrd/pratinjau-foto";
@@ -106,12 +107,13 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
         <div className={file ? "grid gap-2" : "grid gap-2 rounded-lg border border-dashed bg-card p-4"}>
           {!file && <FileImage aria-hidden className="size-5 text-muted-foreground" />}
           <Input {...akses} aria-label={bidang[kunci]} aria-required={daftar || undefined} id={id} type="file" accept="image/*"
-            className={file ? "hidden" : undefined} disabled={sibuk} ref={(el) => { inputFoto.current[jenisFoto] = el; }}
+            className="hidden" disabled={sibuk} ref={(el) => { inputFoto.current[jenisFoto] = el; }}
             onChange={(e) => {
               const baru = e.currentTarget.files?.[0];
               if (baru) ubahFoto(baru);
               e.currentTarget.value = "";
             }} />
+          {!file && <Button type="button" variant="outline" disabled={sibuk} onClick={() => inputFoto.current[jenisFoto]?.click()}><Upload aria-hidden className="size-3.5" />Pilih foto</Button>}
           {file && <PratinjauFoto foto={file} label={bidang[kunci]} sibuk={sibuk}
             ganti={() => inputFoto.current[jenisFoto]?.click()} hapus={() => ubahFoto()} />}
         </div>} />;

@@ -152,7 +152,7 @@ export default function Page() {
                   onChange={() => setTel("")}
                 />
               </Isian>
-              {tel && <p id="galat-telepon">{tel}</p>}
+              {tel && <p id="galat-telepon" role="alert">{tel}</p>}
             </div>
             <Isian label="Kota *">
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
