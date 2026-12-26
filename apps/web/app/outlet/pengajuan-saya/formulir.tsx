@@ -256,7 +256,7 @@ function Form({
   </fieldset>;
 
   const kartuAturan = izin && <Card aria-label="Aturan dan alur"
-    className={popup ? "gap-3 rounded-[10px] border bg-sidebar p-3.5 text-[13px] ring-0" : kartuIsian}>
+    className={(popup ? "gap-3 rounded-[10px] border bg-sidebar p-3.5 text-[13px] ring-0" : kartuIsian) + " md:mt-7"}>
     {tidakMasuk && <div className="grid gap-1.5 border-b pb-3 text-muted-foreground">
       <h2 className="text-[13.5px] font-bold text-foreground">{sebab === "sakit" ? "Aturan sakit" : "Aturan izin pribadi"}</h2>
       <p>Batas kirim <strong className="text-foreground">H+{data.batas_sesudah}</strong></p>
