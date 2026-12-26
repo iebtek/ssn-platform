@@ -62,18 +62,22 @@ test("P166 panel bersama dan pemilih workspace " + tema, async ({ page }) => {
   await expect(workspace).toBeVisible();
   const ukuranWorkspace = await workspace.evaluate((el) => {
     const ikon = el.querySelector<HTMLElement>(".workspace-icon");
+    const ikonSvg = ikon?.querySelector<SVGElement>("svg");
+    const panah = el.querySelector<SVGElement>(":scope > svg");
     const logo = document.querySelector<HTMLElement>('a[aria-label^="Logo"]');
     const nav = document.querySelector<HTMLElement>('[data-sidebar="sidebar"] nav');
     const label = nav?.querySelector<HTMLElement>('[data-sidebar="group-label"]');
     return {
       tinggi: el.getBoundingClientRect().height,
       ikon: ikon?.getBoundingClientRect().width,
+      ikonSvg: ikonSvg?.getBoundingClientRect().width,
+      panah: panah?.getBoundingClientRect().width,
       garis: getComputedStyle(el).borderTopWidth,
       jarakLogo: logo ? el.getBoundingClientRect().top - logo.getBoundingClientRect().bottom : NaN,
-      jarakGrup: label ? label.getBoundingClientRect().top - el.getBoundingClientRect().bottom : NaN,
+      jarakGrup: label ? label.getBoundingClientRect().top + label.getBoundingClientRect().height / 2 - el.getBoundingClientRect().bottom : NaN,
     };
   });
-  expect(ukuranWorkspace).toMatchObject({ tinggi: 66, ikon: 36, garis: "1px", jarakLogo: 8, jarakGrup: 20 });
+  expect(ukuranWorkspace).toMatchObject({ tinggi: 66, ikon: 36, ikonSvg: 20, panah: 24, garis: "1px", jarakLogo: 8, jarakGrup: 36 });
 
   if (page.viewportSize()!.width >= 768) {
     await page.locator('header [data-sidebar="trigger"]').click();

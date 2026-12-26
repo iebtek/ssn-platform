@@ -159,7 +159,7 @@
   padding: 0;
 }
 .ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) {
-  padding-top: 8px;
+  padding-top: 15px;
 }
 .ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="group-label"] {
   height: 18px;
@@ -232,7 +232,6 @@
   background: var(--sidebar-hover);
   color: var(--sidebar-foreground);
 }
-.workspace-trigger svg { width: 1rem !important; height: 1rem !important; }
 .workspace-icon {
   display: grid;
   place-items: center;
@@ -257,6 +256,7 @@
   height: 2.25rem;
   border: 1px solid var(--border);
 }
+.workspace-trigger > svg:last-child { width: 1.5rem; height: 1.5rem; }
 .workspace-popup { width: 17.5rem; }
 .workspace-option {
   min-height: 3.75rem;
