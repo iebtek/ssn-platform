@@ -1,42 +1,24 @@
-# QA P171-B · Daftar Outlet, Bahan Baku, dan Inventori Stok
+# QA P171-B · Koreksi 1
 
-Semua tangkapan di bawah berformat **berdampingan (mockup kiri, hasil P171-B kanan)** dengan data buatan di `docs/modul/outlet/qa-screenshot/p171-b/`.
+Tangkapan di `qa-screenshot/p171-b/` menyandingkan mockup di kiri dan aplikasi dengan data fiktif di kanan. Bukti baru diambil di Chromium terang pada 360 dan 1280 px.
 
-## Status per nomor audit dan tabel ringkas
-
-| Nomor / Butir | Menu | Status | Bukti | Catatan / sebab bila belum |
-|---|---|---|---|---|
-| 9 | Inventori Stok / tautan nomor dokumen | Sebagian (sesuai brief) | `inventori-stok-detail-1280.png`, `-360.png` | Rentang `dari`/`sampai` sudah dibawa di URL. Nomor dokumen dibiarkan teks karena 5 halaman dokumen Outlet (`Faktur Pembelian`, `Kirim Mutasi`, `Terima Mutasi`, `Stok Terbuang`, `Stok Opname`) belum ada dan `kartu_stok` belum mengirim `nomor_dokumen` (tanpa migrasi). |
-| 31 | Daftar Outlet / Status saat belum lengkap | Lolos | `daftar-outlet-form-1280.png`, `-360.png` | Dropdown `Status` terlihat, opsi `Buka` dinonaktifkan. |
-| 34 | Daftar Outlet / judul form | Lolos | `daftar-outlet-form-1280.png`, `-360.png` | `Buat Outlet` saat baru, `Ubah Outlet` saat ubah. |
-| 35 | Daftar Outlet / format angka radius | Lolos | `daftar-outlet-list-1280.png`, `-360.png` | Daftar menampilkan `1.250 m`, form awal menampilkan `1.250`. |
-| 36 | Bahan Baku / kolom Harga modal (Rp) | Lolos | `bahan-baku-form-1280.png`, `-360.png` | Kolom tampil dan dihitung dari `harga_modal` outlet berlaku pertama dikali faktor konversi. |
-| 37 | Bahan Baku / format stok minimum | Lolos | `bahan-baku-form-1280.png`, `-360.png` | Nilai dan `placeholder` kotak per outlet berformat ribuan (`1.250`). |
-| 39 | Bahan Baku / detail baca saja | Lolos | `bahan-baku-baca-1280.png`, `-360.png` | Kotak stok minimum nonaktif, satuan `/{satuanDasar}` tampil di samping harga awal. |
-| 40 | Inventori Stok / kartu Informasi stok | Lolos | `inventori-stok-detail-1280.png`, `-360.png` | Baris `Outlet` tidak diulang, `Sumber` tampil `CK`, modal kosong jatuh ke `Rp0`. |
-| 52 | Daftar Outlet / tinggi Maps dan Baca titik | Lolos | `daftar-outlet-form-1280.png`, `-360.png` | Terukur `input=36 px`, `btn=36 px` di 1280 dan 360. |
-| 55 | Bahan Baku / bilah bawah satu baris di laptop | Lolos | `bahan-baku-form-1280.png` | Terukur `yRingkas=862`, `ySimpan=862` (satu baris). |
-| 56 | Inventori Stok / judul & kartu saat memuat/galat | Lolos | `inventori-stok-memuat-1280.png`, `-360.png`, `inventori-stok-galat-1280.png`, `-360.png` | Judul dan kartu `Informasi stok` tetap tampil memakai data daftar (`pratinjau`). |
-| Ringkas 1 | Daftar Outlet / Kode di bawah Nama | Lolos | `daftar-outlet-list-1280.png`, `-360.png` | Tanpa kolom `Kode` terpisah; cari/urut tetap membaca kode. |
-| Ringkas 2 | Bahan Baku / SKU di bawah Nama & `n outlet` | Lolos | `bahan-baku-list-1280.png`, `-360.png` | Tanpa kolom `SKU` terpisah; popover `SelOutlet` tetap menampilkan daftar lengkap. |
-| Ringkas 3 | Popup barang CK / SKU di bawah Nama | Lolos | `bahan-baku-pilih-ck-1280.png`, `-360.png` | Tanpa kolom `SKU` terpisah; cari & label radio tetap membaca SKU. |
-
-## Asersi tes yang diubah
-
-| Berkas | Lama | Baru |
+| Butir | Hasil yang dibuktikan | Bukti |
 |---|---|---|
-| `tests/p146-outlet.spec.ts` (Buat Outlet) | `expect(combobox Status).toHaveCount(0)` | `expect(heading "Buat Outlet").toBeVisible()`, `expect(combobox Status).toBeVisible()`, opsi `Buka` `toBeDisabled()` |
-| `tests/p146-outlet.spec.ts` (Ubah Outlet) | `expect(combobox Status).toHaveCount(0)` | `expect(heading "Ubah Outlet").toBeVisible()`, `expect(combobox Status).toBeVisible()` |
+| 9 | Rentang sah dari URL dipakai oleh rekap. Tanggal kalender yang tidak sah dan rentang terbalik diabaikan. Nomor dokumen tetap berupa teks karena halaman dokumen Outlet belum tersedia. | `p146-1b-bahan-stok.spec.ts`, `inventori-stok-detail-{360,1280}.png` |
+| 31, 34 | Pilihan Status tampil di Buat dan Ubah Outlet. Opsi Buka nonaktif saat outlet baru atau belum lengkap. Tes juga memeriksa kedua judul. | `p146-outlet.spec.ts`, `daftar-outlet-form-{360,1280}.png` |
+| 35 | Daftar Outlet memperlihatkan radius `1.250 m`. | `daftar-outlet-list-{360,1280}.png` |
+| 36 | Semua Outlet menampilkan “Beda per outlet” untuk harga tersimpan yang berbeda. Saat outlet 02 dipilih, modal per kg tampil Rp15.000 dengan faktor konversi 1.000. Saat modal seragam, Semua Outlet menampilkan nilai Rp38.000 pada bahan contoh. | `p146-1b-bahan-stok.spec.ts`, `bahan-baku-form-{360,1280}.png` |
+| 37 | Minimum umum `1.250`, minimum outlet 02 `2.500`, dan petunjuk pada kotak outlet 03 yang kosong `1.250`. | `p146-1b-bahan-stok.spec.ts`, `bahan-baku-minimum-{360,1280}.png` |
+| 39 | Finance membuka mode baca di kedua sisi. Tangkapan memperlihatkan pengaturan outlet dan isian minimum nonaktif. | `bahan-baku-baca-{360,1280}.png` |
+| 40 | Kartu stok menampilkan SKU, satuan dasar dan sumber. Identitas di bawah judul memuat outlet. | `inventori-stok-detail-{360,1280}.png` |
+| 52 | Maps dan Baca titik berada pada baris yang sama. Pemeriksaan awal mengukur keduanya 36 px di aplikasi. | `daftar-outlet-maps-{360,1280}.png` |
+| 55 | Pemeriksaan awal mengukur Jumlah satuan dan Simpan pada garis tengah yang sama di 1280 px. | `bahan-baku-form-1280.png` |
+| 56 | Judul dan kartu tetap tampil saat memuat dan setelah permintaan detail gagal. Stok sekarang dan modal berisi “—” pada kedua keadaan di aplikasi. | `p146-1b-bahan-stok.spec.ts`, `inventori-stok-{memuat,galat}-{360,1280}.png` |
+| Ringkas | Kode dan SKU tampil di bawah nama. Popup daftar outlet tetap terbuka dari ringkasan. Popup pemilih CK menampilkan SKU di bawah nama. | `daftar-outlet-list-{360,1280}.png`, `bahan-baku-list-{360,1280}.png`, `bahan-baku-pilih-ck-{360,1280}.png`, `p146-1b-bahan-stok.spec.ts` |
 
-## Hasil pengujian
+## Tes
 
-- `tsc -p apps/web/tsconfig.json --noEmit`: **lulus** (0 galat).
-- `eslint` pada seluruh berkas yang diubah: **lulus** (0 galat/peringatan).
-- Unit test (`node --test` 6 berkas termasuk `produk-logika.test.mjs`): **54/54 lulus**.
-- `next build` (static export `apps/web/out`): **lulus** (83/83 halaman).
-- Verifikasi Playwright lokal (1280 dan 360, mockup di kiri dan hasil build P171-B di kanan dengan sesi fiktif dan RPC dicegat): **35/35 pemeriksaan lulus**.
-
-## Yang belum diuji lokal
-
-- Suite `tests/p146-outlet.spec.ts` dan `tests/p146-1b-bahan-stok.spec.ts` terhadap **Supabase lokal aktif** belum dijalankan (karena `storagePeran` memerlukan Supabase Auth Docker lokal; tidak dinyalakan agar ringan). Ketiga proyek Playwright tetap dijalankan di CI setelah push.
-- Pengujian oleh Owner di Staging belum dilakukan.
+- Typecheck berhasil untuk 4 paket. Lint selesai tanpa galat dengan peringatan yang sudah ada di dua berkas referensi.
+- Unit test seluruh repo dan build lewat `scripts/lokal/jalur.mjs` berhasil. Build menghasilkan 83 halaman.
+- Jalur 3 menjalankan 51 tes Playwright di Chromium 360 dan 1280 px serta WebKit 360 px. Semua lulus. Sesi berasal dari Supabase lokal dan data menu memakai respons uji.
+- Uji Owner di Staging belum dilakukan.

@@ -55,6 +55,7 @@ const satuanBaru = (satuan = "", faktor = "1"): BarisSatuanForm => ({
 
 export function FormBahanOutlet({
   bahan,
+  outletAktif,
   outletList,
   daftarCk,
   bolehUbah,
@@ -67,6 +68,7 @@ export function FormBahanOutlet({
   mintaHapus,
 }: {
   bahan: DataBahanOutlet | null;
+  outletAktif: string;
   outletList: { outlet_id: string; outlet_nama: string }[];
   daftarCk: PilihanCkItem[];
   bolehUbah: boolean;
@@ -135,7 +137,11 @@ export function FormBahanOutlet({
   );
   const satuanCkCocok = ckTerpilih?.satuan ? cariSatuanCocok(units, ckTerpilih.satuan) : undefined;
   const faktorCk = Number(satuanCkCocok?.faktor ?? 0);
-  const hargaModalDasar = outletState.find((o) => o.berlaku && o.harga_modal != null)?.harga_modal ?? null;
+  const modalOutlet = (bahan?.outlet ?? [])
+    .filter((o) => o.berlaku && (outletAktif === "semua" || o.outlet_id === outletAktif))
+    .map((o) => o.harga_modal);
+  const hargaModalDasar = modalOutlet[0] ?? null;
+  const modalBerbeda = modalOutlet.some((modal) => modal !== hargaModalDasar);
   const semuaBerlaku = useMemo(() => outletState.length > 0 && outletState.every((o) => o.berlaku), [outletState]);
 
   const masalahCk = !dariCk ? ""
@@ -328,7 +334,8 @@ export function FormBahanOutlet({
                   );
                   const terkunciNama = !bolehUbah || (dasar && Boolean(bahan)) || terkunciCk;
                   const terkunciHapus = dasar || terkunciCk;
-                  const hargaModalSatuan = hargaModalDasar != null ? hargaModalDasar * Number(u.faktor || 0) : null;
+                  const faktor = dasar ? 1 : Number(u.faktor);
+                  const hargaModalSatuan = hargaModalDasar != null && faktor > 0 ? hargaModalDasar * faktor : null;
                   return (
                     <TableRow key={u.key} className={dasar ? "bg-muted" : undefined}>
                       <TableCell className={`sticky left-0 z-10 min-w-44 ${dasar ? "bg-muted" : "bg-background"}`}>
@@ -383,7 +390,7 @@ export function FormBahanOutlet({
                       </TableCell>
                       <TableCell angka>
                         <div className="flex h-9 items-center justify-end tabular-nums">
-                          <TeksSel>{hargaModalSatuan ? formatRupiahOutlet(hargaModalSatuan) : "—"}</TeksSel>
+                          <TeksSel>{modalBerbeda ? "Beda per outlet" : formatRupiahOutlet(hargaModalSatuan)}</TeksSel>
                         </div>
                       </TableCell>
                       <TableCell><LencanaStatus nilai={u.status === "aktif" ? "Aktif" : "Nonaktif"} /></TableCell>

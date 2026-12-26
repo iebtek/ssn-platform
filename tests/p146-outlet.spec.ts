@@ -372,7 +372,9 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
   // Ubah outlet 06: tautan pendek ditolak, tautan panjang terbaca.
   await page.getByRole("button", { name: "Ubah Outlet Contoh Enam", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Ubah Outlet", exact: true })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Status", exact: true })).toBeVisible();
+  await page.getByRole("combobox", { name: "Status", exact: true }).click();
+  await expect(page.getByRole("option", { name: "Buka", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
   await page.getByLabel("Tautan Google Maps", { exact: true }).fill("https://maps.app.goo.gl/pendek");
   await page.getByRole("button", { name: "Baca titik", exact: true }).click();
   await expect(page.getByRole("alert").filter({ hasText: "Titik tidak terbaca" })).toBeVisible();

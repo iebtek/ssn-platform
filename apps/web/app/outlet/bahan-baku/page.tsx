@@ -195,11 +195,13 @@ export default function BahanBakuOutletPage() {
     </DialogHapus>
   );
 
+  const saringOutlet = outletAktif !== "semua" && daftarOutlet.some((o) => o.outlet_id === outletAktif);
   if (edit !== undefined) {
     return (
       <>
         <FormBahanOutlet
           bahan={edit}
+          outletAktif={saringOutlet ? outletAktif : "semua"}
           outletList={daftarOutlet}
           daftarCk={sumber.data?.ck ?? []}
           bolehUbah={bolehUbah}
@@ -218,7 +220,6 @@ export default function BahanBakuOutletPage() {
 
   const kolom = [...(hp ? kolomHP : kolomLaptop)];
   const kata = cari.trim().toLowerCase();
-  const saringOutlet = outletAktif !== "semua" && daftarOutlet.some((o) => o.outlet_id === outletAktif);
   const dasar = daftarBahan.filter((b) => {
     const cocokOutlet = !saringOutlet || b.outlet.some((o) => o.outlet_id === outletAktif && o.berlaku);
     const cocokCari = !kata || `${b.nama} ${b.sku}`.toLowerCase().includes(kata);
