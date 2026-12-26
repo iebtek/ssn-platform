@@ -12,6 +12,8 @@ language sql stable set search_path='' as $$
   )
 $$;
 
+revoke all on function hrd.p167_shift_terbuka(text,text,date) from public,anon,authenticated;
+
 create function hrd.p167_pelaku_absen() returns hrd.karyawan
 language plpgsql stable set search_path='' as $$
 declare
@@ -31,28 +33,20 @@ begin
 end $$;
 revoke all on function hrd.p167_pelaku_absen() from public,anon,authenticated;
 
-create function hrd.p167_pelaku_catat(data jsonb) returns hrd.karyawan
+create function hrd.p167_pelaku_catat() returns hrd.karyawan
 language plpgsql stable set search_path='' as $$
-declare
-  karyawan hrd.karyawan;
-  hari date := (statement_timestamp() at time zone 'Asia/Jakarta')::date;
+declare karyawan hrd.karyawan;
 begin
   if public.peran_saya() in ('crew','owner','manager','hrd') then
-    select k.* into karyawan
-    from hrd.karyawan k join hrd.outlet o on o.id=k.outlet_id
-    where k.id=hrd.karyawan_komunikasi() and k.outlet_id<>'HO'
-      and (o.aktif or (o.ditutup and (
-        exists (select from hrd.absen_kejadian a where a.id=(data->>'id')::uuid
-          and a.akun_pelaku=auth.uid() and a.subjek_id=data->>'subjek_id' and a.jenis=data->>'jenis')
-        or (data->>'jenis'='pulang' and hrd.p167_shift_terbuka(data->>'subjek_id',k.outlet_id,hari))
-      )));
+    select k.* into karyawan from hrd.karyawan k
+    where k.id=hrd.karyawan_komunikasi() and k.outlet_id<>'HO';
   end if;
   if karyawan.id is null then
     raise exception using errcode='42501',message='AKSES_DITOLAK';
   end if;
   return karyawan;
 end $$;
-revoke all on function hrd.p167_pelaku_catat(jsonb) from public,anon,authenticated;
+revoke all on function hrd.p167_pelaku_catat() from public,anon,authenticated;
 
 create or replace function public.hrd_absen_hari() returns jsonb
 language plpgsql stable security definer set search_path='' as $$
@@ -60,12 +54,13 @@ declare
   pelaku hrd.karyawan := hrd.p167_pelaku_absen();
   sekarang timestamptz := statement_timestamp();
   hari date := (sekarang at time zone 'Asia/Jakarta')::date;
+  ditutup boolean := (select o.ditutup from hrd.outlet o where o.id=pelaku.outlet_id);
 begin
   return jsonb_build_object(
     'sekarang',sekarang,'tanggal',hari,'id',pelaku.id,
     'nama',pelaku.nama_lengkap,'outlet_id',pelaku.outlet_id,
     'outlet',(select nama from hrd.outlet where id=pelaku.outlet_id),
-    'outlet_ditutup',(select coalesce(o.ditutup,false) from hrd.outlet o where o.id=pelaku.outlet_id),
+    'outlet_ditutup',ditutup,
     'libur',coalesce(hrd.jadwal_efektif_karyawan(pelaku.id,pelaku.outlet_id,hari)='libur',false),
     'jam_kerja',public.hrd_jam_kerja_efektif(pelaku.outlet_id,hari),
     'titik',(select jsonb_build_object('lintang',t.lintang,'bujur',t.bujur,'radius_meter',t.radius_meter)
@@ -80,14 +75,15 @@ begin
       left join hrd.absen_kejadian m on m.subjek_id=k.id and m.tanggal=hari and m.jenis='masuk'
       where public.peran_saya() in ('crew','owner') and k.outlet_id=pelaku.outlet_id and k.id<>pelaku.id and k.tampil_di_web
         and (k.tanggal_keluar is null or k.tanggal_keluar>=hari) and not exists
-        (select from hrd.absen_kejadian p where p.subjek_id=k.id and p.tanggal=hari and p.jenis='pulang')), '[]'::jsonb));
+        (select from hrd.absen_kejadian p where p.subjek_id=k.id and p.tanggal=hari and p.jenis='pulang')
+        and (not ditutup or (m.id is not null and m.outlet_id=pelaku.outlet_id))), '[]'::jsonb));
 end $$;
 
 
 create or replace function public.hrd_catat_absen(data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
-  pelaku hrd.karyawan := hrd.p167_pelaku_catat(data);
+  pelaku hrd.karyawan := hrd.p167_pelaku_catat();
   waktu timestamptz := statement_timestamp();
 begin
   if public.peran_saya() not in ('crew','owner') and (data->>'subjek_id') is distinct from pelaku.id then
@@ -110,7 +106,7 @@ end $$;
 create or replace function hrd.p54_catat_absen_p46(data jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare
-  pelaku hrd.karyawan := hrd.p167_pelaku_catat(data);
+  pelaku hrd.karyawan := hrd.p167_pelaku_catat();
   subjek hrd.karyawan;
   id_baru uuid := (data->>'id')::uuid;
   jenis_baru text := data->>'jenis';
@@ -138,7 +134,8 @@ declare
   masuk timestamptz;
   pengumuman jsonb;
   outlet hrd.outlet;
-  shift_terbuka boolean;
+  kunci_pelaku integer := hashtext(pelaku.id);
+  kunci_subjek integer := hashtext(subjek_baru);
 begin
   if id_baru is null or subjek_baru is null or jenis_baru is null or jenis_baru not in ('masuk','pulang') then
     raise exception 'Jenis dan subjek absen belum valid.';
@@ -148,7 +145,9 @@ begin
   perform pg_advisory_xact_lock(4601,hashtext(id_baru::text));
   select * into hasil from hrd.absen_kejadian a where a.id=id_baru;
   if found then
-    if hasil.akun_pelaku is distinct from auth.uid() or hasil.subjek_id<>subjek_baru or hasil.jenis<>jenis_baru then
+    select * into outlet from hrd.outlet o where o.id=pelaku.outlet_id for share;
+    if hasil.akun_pelaku is distinct from auth.uid() or hasil.subjek_id<>subjek_baru or hasil.jenis<>jenis_baru
+      or not coalesce(outlet.aktif or (outlet.ditutup and hasil.jenis='pulang' and hasil.outlet_id=outlet.id),false) then
       raise exception using errcode='42501',message='AKSES_DITOLAK';
     end if;
     return hrd.hasil_absen(hasil);
@@ -165,19 +164,26 @@ begin
   end if;
   waktu_baru := case when offline_baru then least(jam_hp,sekarang) else sekarang end;
   hari := (waktu_baru at time zone 'Asia/Jakarta')::date;
-  perform pg_advisory_xact_lock(4602,hashtext(subjek_baru));
+  -- Pulang sendiri dan pulang sebagai wakil memakai kunci karyawan dalam urutan yang sama.
+  perform pg_advisory_xact_lock(4602,least(kunci_pelaku,kunci_subjek));
+  if kunci_pelaku<>kunci_subjek then
+    perform pg_advisory_xact_lock(4602,greatest(kunci_pelaku,kunci_subjek));
+  end if;
   select * into subjek from hrd.karyawan k where k.id=subjek_baru and k.outlet_id=pelaku.outlet_id
     and k.tampil_di_web and (k.tanggal_keluar is null or k.tanggal_keluar>=hari);
   if not found then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if;
   select * into outlet from hrd.outlet o where o.id=pelaku.outlet_id for share;
-  if not outlet.aktif then
-    if not outlet.ditutup or jenis_baru<>'pulang' then
-      raise exception using errcode='42501',message='AKSES_DITOLAK';
-    end if;
-    shift_terbuka := hrd.p167_shift_terbuka(subjek.id,pelaku.outlet_id,hari);
-    if not shift_terbuka then
-      raise exception using errcode='42501',message='AKSES_DITOLAK';
-    end if;
+  if not outlet.aktif and (
+    not outlet.ditutup or jenis_baru<>'pulang'
+    or not hrd.p167_shift_terbuka(subjek.id,outlet.id,hari)
+    or (pelaku.id<>subjek.id and (
+      not exists (select from hrd.absen_kejadian a where a.subjek_id=pelaku.id and a.outlet_id=outlet.id
+        and a.tanggal=hari and a.jenis='masuk' and a.waktu<=waktu_baru)
+      or exists (select from hrd.absen_kejadian p where p.subjek_id=pelaku.id
+        and p.tanggal=hari and p.jenis='pulang' and p.waktu<=waktu_baru)
+    ))
+  ) then
+    raise exception using errcode='42501',message='AKSES_DITOLAK';
   end if;
   wakil := pelaku.id<>subjek.id;
   if exists(select from hrd.absen_kejadian a where a.subjek_id=subjek.id and a.tanggal=hari and a.jenis=jenis_baru) then

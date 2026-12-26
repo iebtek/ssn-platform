@@ -655,16 +655,24 @@ test("P167 · outlet Tutup tetap menampilkan dan menerima absen pulang", async (
         const page = await context.newPage();
         await page.addInitScript((mode) => localStorage.setItem("ssn-theme", mode), tema);
         await tiruanHP(page);
-        await page.goto(alamat);
         const pesan = "Outlet sudah ditutup. Kamu masih bisa absen pulang untuk shift ini.";
+        await page.goto("/outlet/");
+        await expect(page.getByRole("region", { name: "Jam kerja hari ini" }).getByText(pesan, { exact: true })).toBeVisible();
+        await page.goto(alamat);
         await expect(page.getByText(pesan, { exact: true })).toBeVisible();
         await page.screenshot({
           path: `docs/modul/hrd/qa-screenshot/p167/ditutup-${lebar}-${tema === "light" ? "terang" : "gelap"}.png`,
           animations: "disabled",
         });
 
+        await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Absen pulang Teman Uji 02", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: /Absen masuk/ })).toHaveCount(0);
+        await page.getByRole("link", { name: "Kembali ke Absen" }).click();
         await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
         await selfie(page, info);
+        const aksesDitolak = page.waitForResponse((respon) =>
+          respon.url().endsWith("/rpc/hrd_absen_hari") && respon.status() === 403);
         await page.getByRole("button", { name: "Kirim", exact: true }).click();
         await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
         await expect(page.getByText(/Absen pulang · kerja \d+ j \d+ m/)).toBeVisible();
@@ -672,6 +680,11 @@ test("P167 · outlet Tutup tetap menampilkan dan menerima absen pulang", async (
           path: `docs/modul/hrd/qa-screenshot/p167/pulang-berhasil-${lebar}-${tema === "light" ? "terang" : "gelap"}.png`,
           animations: "disabled",
         });
+        await aksesDitolak;
+        await page.getByRole("link", { name: "Kembali ke Absen" }).click();
+        await expect(page.getByText(pesan, { exact: true })).toHaveCount(0);
+        await expect(page.getByText("Pulang tercatat", { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Absen pulang", exact: true })).toHaveCount(0);
         const masukLagi = await context.request.post(
           process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/hrd_catat_absen",
           {
