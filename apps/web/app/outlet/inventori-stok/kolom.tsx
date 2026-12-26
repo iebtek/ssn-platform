@@ -47,7 +47,6 @@ export function FilterStatusStok({
           <Button
             variant="outline"
             aria-label={selected.length ? undefined : "Filter Status"}
-            className="border-dashed"
           />
         }
       >

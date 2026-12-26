@@ -101,7 +101,7 @@ export default function LaporKerusakan() {
 
 function FilterOutlet({ opsi, outlet, ubah }: { opsi: OpsiOutlet[]; outlet?: OpsiOutlet; ubah: (nilai: string) => void }) {
   return <Faceted items={opsi} value={outlet?.value ?? ""} onValueChange={(nilai) => { if (nilai) ubah(nilai); }}>
-    <FacetedTrigger render={<ProductButton variant="outline" className="border-dashed" aria-label="Filter Outlet" />}>
+    <FacetedTrigger render={<ProductButton variant="outline" aria-label="Filter Outlet" />}>
       <CirclePlus aria-hidden /> Outlet{outlet && <FacetedBadge>{outlet.label}</FacetedBadge>}
     </FacetedTrigger>
     <FacetedContent ref={namaiPenjagaFokus} aria-label="Outlet">

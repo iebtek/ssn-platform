@@ -42,7 +42,7 @@ export function ProductFilter({
           <ProductButton
             variant="outline"
             aria-label={columns ? label : "Filter " + label}
-            className={columns ? "ms-auto" : "border-dashed"}
+            className={columns ? "ms-auto" : undefined}
           />
         }
       >
