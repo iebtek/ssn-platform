@@ -105,7 +105,7 @@ export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus, 
             <p className="text-sm text-muted-foreground">{barang ? "Kamera atau pilih dari galeri." : dariPO && foto.length
               ? "Dibaca AI setelah Simpan Final." : "Kamera atau pilih dari galeri. Pastikan semua baris harga terlihat."}</p>
           </div>
-          {foto.length === 1 && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring has-disabled:opacity-50">
+          {foto.length === 1 && <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-[13.5px] font-medium focus-within:ring-2 focus-within:ring-ring max-sm:text-base has-disabled:opacity-50">
             Ganti foto
             <input type="file" accept="image/*" disabled={sibuk} className="sr-only" aria-label={barang ? "Ganti foto barang" : "Ganti foto nota"}
               onChange={(e) => {
@@ -116,7 +116,7 @@ export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus, 
           </label>}
           {foto.length < 5 && ([{ kamera: true, judul: "Buka kamera", ikon: Camera },
             { kamera: false, judul: barang ? "Pilih foto barang" : "Pilih foto nota", ikon: ImagePlus }].map(({ kamera, judul, ikon: Ikon }) => (
-            <label key={judul} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-sm font-medium focus-within:ring-2 focus-within:ring-ring has-disabled:opacity-50">
+            <label key={judul} className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border bg-background px-3 text-[13.5px] font-medium focus-within:ring-2 focus-within:ring-ring max-sm:text-base has-disabled:opacity-50">
               <Ikon className="size-4" />{judul}
               <input type="file" accept="image/*" capture={kamera ? "environment" : undefined} multiple={!kamera}
                 disabled={sibuk} className="sr-only" aria-label={judul} onChange={(e) => {

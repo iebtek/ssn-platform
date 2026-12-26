@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight } from "lucide-react";
+import { ChevronRight, Trash2 } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { formatRupiah } from "../../central-kitchen/_bersama/format-rupiah";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -43,10 +43,10 @@ export function statusBerkasMajoo(hasil: HasilMajoo, semua: HasilMajoo[]) {
   return "";
 }
 
-export function KonfirmasiImpor({ daftar, semua, namaOutlet, hari, galat, sibuk, bolehSimpan, simpan, tutup, kembaliFokus }: {
+export function KonfirmasiImpor({ daftar, semua, namaOutlet, hari, galat, sibuk, bolehSimpan, simpan, tutup, kembaliFokus, hapus }: {
   daftar: BerkasMajoo[]; semua: HasilMajoo[]; namaOutlet: Map<string, string>;
   hari?: Map<HasilMajoo, JumlahHari>; galat?: string; sibuk: boolean; bolehSimpan: boolean;
-  simpan: () => void; tutup: () => void; kembaliFokus: () => void;
+  simpan: () => void; tutup: () => void; kembaliFokus: () => void; hapus?: (indeks: number) => void;
 }) {
   const adaMasalah = daftar.some((berkas) => "galat" in berkas || statusBerkasMajoo(berkas.hasil, semua));
   const semuaBaru = hari && [...hari.values()].some(({ baru }) => baru > 0) &&
@@ -76,6 +76,8 @@ export function KonfirmasiImpor({ daftar, semua, namaOutlet, hari, galat, sibuk,
                 <strong className="block truncate">{hasil ? namaOutlet.get(hasil.outlet_id) ?? hasil.outlet_id : "Berkas " + (i + 1)}</strong>
                 <span className="block truncate text-xs text-muted-foreground" title={berkas.nama}>{berkas.nama}</span>
               </span>
+              {hapus && <button type="button" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-destructive focus-visible:outline-2 focus-visible:outline-ring" aria-label={"Hapus " + (berkas.nama || "berkas")}
+                disabled={sibuk} onClick={() => hapus(i)}><Trash2 aria-hidden className="size-4" /></button>}
               <Status nilai={masalah ? "Beda" : "Cocok"} varian={masalah ? "Gagal" : "Selesai"} />
             </summary>
             <div className="grid min-w-0 gap-3 border-t p-3">

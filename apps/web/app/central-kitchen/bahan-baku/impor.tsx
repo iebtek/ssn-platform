@@ -3,6 +3,7 @@ import { TombolTemplateImport } from "../_bersama/tombol-template-import";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
 import { useId, useRef, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
+import { Trash2 } from "lucide-react";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import {
   Dialog,
@@ -44,7 +45,7 @@ function PilihanBerkas({
         accept={accept}
         disabled={disabled}
         aria-label={label}
-        onChange={(e) => pilih(e.target.files?.[0])}
+        onChange={(e) => { pilih(e.target.files?.[0]); e.currentTarget.value = ""; }}
       />
       <div className="flex min-w-0 items-center gap-2">
         <Button
@@ -65,6 +66,9 @@ function PilihanBerkas({
         >
           {file?.name || "Belum ada berkas"}
         </span>
+        {file && <Button type="button" variant="ghost" size="icon" aria-label={"Hapus " + label} onClick={() => pilih(undefined)}>
+          <Trash2 aria-hidden />
+        </Button>}
       </div>
     </Field>
   );
