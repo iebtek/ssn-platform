@@ -54,7 +54,7 @@ function Tugas({ r, simpan, kembali }: { r: Laporan; simpan: (teks: string) => v
       <FotoLaporan judul="Foto hasil pengerjaan" foto={foto} />
       {edit && <PilihFotoMaintenance files={files} ubah={setFiles} maks={3 - foto.length} disabled={sibuk} />}
       {edit ? <label className="grid gap-2">Catatan pengerjaan
-        <Textarea className={latarIsian} value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
+        <Textarea className={latarIsian} placeholder="Contoh: Jelaskan pekerjaan yang sudah dilakukan…" value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
           required disabled={sibuk} />
       </label> : <div><h2 className="font-semibold">Catatan pengerjaan</h2><p className="break-words">{r.catatan_pengerjaan ?? "—"}</p></div>}
       </Card>

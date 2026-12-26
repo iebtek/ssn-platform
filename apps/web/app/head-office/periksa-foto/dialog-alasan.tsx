@@ -26,7 +26,7 @@ export function DialogTolakAbsen({ judul, deskripsi, status, panjangAwal = "", t
       </DialogHeader>
       <div className={isiKeputusan}>
         <label className="grid gap-2 text-sm font-medium">Alasan (wajib)
-          <Textarea required maxLength={320} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
+          <Textarea placeholder="Contoh: Jelaskan alasan penolakan foto…" required maxLength={320} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
           <span className="text-xs text-muted-foreground">Minimal 3 karakter.</span>
         </label>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}

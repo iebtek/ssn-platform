@@ -168,7 +168,7 @@ export default function Page() {
           </Isian>
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>
-        <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
+        <KartuCatatan judul="Keterangan *" name="keterangan" placeholder="Contoh: Tambahkan keterangan pembeli…" defaultValue={edit?.keterangan ?? ""} />
         <BilahAksi ringkasan={<AngkaBilah label="Data pembeli" />}
           sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => setEdit(undefined), disabled: sibuk }]}
           utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />

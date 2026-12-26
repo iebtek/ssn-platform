@@ -76,10 +76,10 @@ export function KonfirmasiImpor({ daftar, semua, namaOutlet, hari, galat, sibuk,
                 <strong className="block truncate">{hasil ? namaOutlet.get(hasil.outlet_id) ?? hasil.outlet_id : "Berkas " + (i + 1)}</strong>
                 <span className="block truncate text-xs text-muted-foreground" title={berkas.nama}>{berkas.nama}</span>
               </span>
-              {hapus && <button type="button" className="inline-flex size-8 shrink-0 items-center justify-center rounded-md text-destructive focus-visible:outline-2 focus-visible:outline-ring" aria-label={"Hapus " + (berkas.nama || "berkas")}
-                disabled={sibuk} onClick={() => hapus(i)}><Trash2 aria-hidden className="size-4" /></button>}
               <Status nilai={masalah ? "Beda" : "Cocok"} varian={masalah ? "Gagal" : "Selesai"} />
             </summary>
+            {hapus && <button type="button" className="m-3 inline-flex size-8 items-center justify-center rounded-md text-destructive focus-visible:outline-2 focus-visible:outline-ring" aria-label={"Hapus " + (berkas.nama || "berkas")}
+              disabled={sibuk} onClick={() => hapus(i)}><Trash2 aria-hidden className="size-4" /></button>}
             <div className="grid min-w-0 gap-3 border-t p-3">
               {masalah && <p className="text-sm text-muted-foreground">{masalah}</p>}
               {hasil && <TabelKartuRingkas judul="Perbandingan hitung dan berkas"

@@ -41,8 +41,8 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
     nomor_rekening: nilai.jenis_rekening === "e-wallet" ? "Nomor e-wallet" : "Nomor rekening",
   };
   function fokus(kolom: Kunci) {
-    form.current?.querySelector<HTMLElement>(
-      `[data-kolom-pengajuan="${kolom}"] :is(input,button)`,
+    document.querySelector<HTMLElement>(
+      `[data-kolom-pengajuan="${kolom}"] button, [data-kolom-pengajuan="${kolom}"] input:not([type="hidden"])`,
     )?.focus();
   }
   function pindah(tahap: number) {
@@ -77,7 +77,7 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
     };
     setGalatIsian(galatBaru);
     const pertama = Object.keys(galatBaru)[0] as Kunci | undefined;
-    if (pertama) { fokus(pertama); return; }
+    if (pertama) { requestAnimationFrame(() => setTimeout(() => fokus(pertama), 0)); return; }
     if (daftar && halaman < 3) { pindah(halaman + 1); return; }
     setSibuk(true);
     try {
@@ -106,14 +106,20 @@ export function FormPengajuan({ jenis, outlet, selesai, kembali, gmail, awal = {
       return <IsianHrd key={kunci} kunci={kunci} nama={bidang[kunci]} wajib={daftar} galat={galatIsian[kunci]} anak={(id, akses) =>
         <div className={file ? "grid gap-2" : "grid gap-2 rounded-lg border border-dashed bg-card p-4"}>
           {!file && <FileImage aria-hidden className="size-5 text-muted-foreground" />}
-          <Input {...akses} aria-label={bidang[kunci]} aria-required={daftar || undefined} id={id} type="file" accept="image/*"
-            className="hidden" disabled={sibuk} ref={(el) => { inputFoto.current[jenisFoto] = el; }}
+          <Input aria-label={bidang[kunci]} id={id + "-input"} type="file" accept="image/*"
+            className="hidden" tabIndex={-1} aria-hidden="true" disabled={sibuk} ref={(el) => { inputFoto.current[jenisFoto] = el; }}
             onChange={(e) => {
               const baru = e.currentTarget.files?.[0];
               if (baru) ubahFoto(baru);
               e.currentTarget.value = "";
             }} />
-          {!file && <Button type="button" variant="outline" disabled={sibuk} onClick={() => inputFoto.current[jenisFoto]?.click()}><Upload aria-hidden className="size-3.5" />Pilih foto</Button>}
+          {!file && <Button type="button" variant="outline" id={id} aria-label={"Pilih foto " + bidang[kunci]}
+            aria-required={daftar || undefined} {...akses} ref={(el) => {
+              if (el && galat && Object.keys(galatIsian)[0] === kunci) queueMicrotask(() => el.focus());
+            }}
+            disabled={sibuk} onClick={() => inputFoto.current[jenisFoto]?.click()}>
+            <Upload aria-hidden className="size-3.5" />Pilih foto
+          </Button>}
           {file && <PratinjauFoto foto={file} label={bidang[kunci]} sibuk={sibuk}
             ganti={() => inputFoto.current[jenisFoto]?.click()} hapus={() => ubahFoto()} />}
         </div>} />;

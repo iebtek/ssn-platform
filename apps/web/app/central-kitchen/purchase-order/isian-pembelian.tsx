@@ -280,10 +280,10 @@ export default function IsianPembelian({
                 <div className={(dok.alasanTanpaNota != null ? "grid gap-4 md:grid-cols-2" : "grid gap-2") +
                   (baca ? "" : " rounded-lg border bg-muted p-3")}>
                   {dok.alasanTanpaNota != null && (baca ? <p className="text-sm">Alasan tidak ada nota · {dok.alasanTanpaNota}</p>
-                    : field("Alasan tidak ada nota", "alasan-tanpa-nota", <Textarea id="alasan-tanpa-nota" aria-label="Alasan tidak ada nota" rows={3}
+                    : field("Alasan tidak ada nota", "alasan-tanpa-nota", <Textarea id="alasan-tanpa-nota" aria-label="Alasan tidak ada nota" placeholder="Contoh: Pedagang tidak memberikan nota…" rows={3}
                       className="field-sizing-fixed min-h-0 bg-background dark:bg-background"
                       value={dok.alasanTanpaNota} disabled={sibuk} onChange={(e) => ubah({ alasanTanpaNota: e.target.value })}
-                      placeholder="Contoh: pedagang tidak memberi nota" required />, true))}
+                      required />, true))}
                   <div className="grid gap-2">
                     <FotoNota foto={dok.fotoNota ?? []} baca={baca} dariPO={pilihPO} sibuk={sibuk} memproses={memprosesFoto}
                       barang={dok.alasanTanpaNota != null} tambah={tambahFotoNota} hapus={hapusFotoNota} />

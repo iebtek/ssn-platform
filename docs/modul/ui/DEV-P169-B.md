@@ -2,27 +2,21 @@
 
 ## Hasil
 
-- Pemilih berkas import resep, Bahan Baku, Broadcast, QRIS Supplier, Data Karyawan, Maintenance, Omzet, Bayar Supplier, Foto Nota, Foto QC, Foto Stok Terbuang, dan Pengajuan memakai tombol tampilan sendiri, status berkas, serta hapus bila alurnya memiliki berkas yang dapat dihapus.
-- Foto Produk dan CheckPoint tetap memakai kartu tombol/pratinjau tersembunyi sesuai brief. Fokus dan ukuran huruf kartu foto disamakan pada Foto Nota, Foto QC, Foto Stok Terbuang, dan Maintenance.
-- Textarea bersama memakai tinggi minimum 92 px dan padding 9 px 11 px. Keterangan yang disentuh tugas diberi placeholder contoh tanpa data pribadi.
-- Galat Telepon Data Pembeli mempertahankan bunyi pesan, tampil sebagai alert di bawah isian, dan tetap terhubung lewat `aria-describedby` serta `aria-invalid`. Galat per isian Data Karyawan memakai pola `IsianHrd` yang sama.
-- Design Hub memuat aturan dan contoh untuk unggah, Keterangan, dan pesan galat.
+- Koreksi unggah menjaga perilaku yang ada pada Bahan Baku, Acuan Produksi, Broadcast, Omzet, Bayar Supplier, Foto Nota, Foto QC, Foto Stok Terbuang, foto Produk, Maintenance, Data Karyawan, CheckPoint, dan Absen. Tombol hapus pada proses Periksa dibuat `disabled` pada pemakai impor dan unggah yang disentuh.
+- Data Karyawan memberi tombol pilih foto nama aksesibel per isian, menghubungkan `aria-invalid` dan `aria-describedby` ke pesan, serta mengeluarkan input file tersembunyi dari pencarian fokus. CheckPoint mendapat cincin fokus. Label Stok Terbuang mengikuti teks tombol. Tombol hapus Konfirmasi Impor berada di luar `summary`.
+- Galat telepon Supplier dan Data Pembeli tampil satu kali di bawah isian. Sumber bahan Outlet dan angka Acuan Produksi menghubungkan galat ke isian. `Textarea` bersama tidak lagi memasang contoh generik. Pemakai yang disentuh memakai contoh kontekstual untuk alamat, pesan WhatsApp, alasan, catatan, deskripsi, QC, waste, dan pengumuman.
 
 ## Pola yang ditiru
 
-- Pemilih berkas mengikuti `apps/web/app/central-kitchen/_bersama/pilih-berkas.tsx` dan pola tombol lampiran pada formulir Pengajuan.
-- Daftar foto Maintenance dan tombol hapus berkas Pengajuan dipertahankan sebagai pola daftar berkas yang bisa dihapus.
+- Fokus dan hubungan galat mengikuti `IsianHrd` dan pola galat Data Pembeli.
+- Tombol pilih/hapus mengikuti pemilih berkas yang sudah ada di Acuan Produksi dan Pengajuan. Cincin fokus mengikuti kontrol fokus komponen bersama.
+- Dialog yang diberi `rows` tetap mengikuti jumlah baris pemanggil. Yang diperiksa antara lain alasan Void, penolakan, WhatsApp, alasan koreksi, serta alamat dan catatan pengambilan.
 
-## Commit
+## Berkas yang disentuh
 
-- `6f135660` `fix(ui): samakan pemilih berkas dan status lampiran`
-- `dbd4526e` `fix(ui): seragamkan tinggi dan contoh keterangan`
-- `c412e9f0` `fix(ui): hubungkan galat ke isian`
-- `6300397f` `docs(ui): tambah pola unggah keterangan dan galat di hub`
-- `0587e12f` `fix(ui): lengkapi daftar dan hapus unggahan`
-- `d5852ce3` `fix(ui): lengkapi contoh keterangan`
-- Tes `p163-popup-pengajuan.spec.ts` mengubah satu asersi placeholder sesuai nilai brief.
+- Komponen dan layar unggah atau galat di `apps/web/app/central-kitchen/**`, `apps/web/app/head-office/**`, dan `apps/web/app/outlet/**` sesuai diff koreksi ini, termasuk `textarea.tsx`, Supplier, Data Pembeli, Bahan Baku, Acuan Produksi, Broadcast, CheckPoint, Stok Terbuang, Data Karyawan, dan Konfirmasi Impor.
+- Tes `tests/p15a-hrd.spec.ts`, `tests/p3-data-induk.spec.ts`, `tests/p11c-acuan.spec.ts`, serta `tests/p169-b-guards.spec.ts`.
 
-## Batas yang dipertahankan
+## Sisa untuk PM
 
-Acuan Packing tidak memiliki pemakai file pada kode yang diperiksa. CheckPoint dan Absen tidak diubah bentuk kartu kamera/pratinjaunya karena brief meminta bentuk tetap. Transfer Karyawan dan Foto Produk sudah memakai tombol tersembunyi serta hapus sebelum tugas ini, sehingga tidak perlu diubah.
+- Foto Nota, Foto QC, Foto Produk, Omzet, Bayar Supplier, Absen, dan sebagian alur Maintenance belum memiliki pengukuran browser baru khusus koreksi ini. Perilaku unggahnya tidak diubah. Screenshot koreksi unggah dan galat baru juga belum dibuat.

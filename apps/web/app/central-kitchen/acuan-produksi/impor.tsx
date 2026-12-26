@@ -90,7 +90,7 @@ export function DialogImporResep({ katalog, produk, tutup, selesai }: {
           <div className="flex min-w-0 items-center gap-2">
             <Button id="pilih-resep" variant="outline" disabled={sibuk} onClick={() => input.current?.click()}>Pilih berkas</Button>
             <span aria-live="polite" className="min-w-0 break-all text-sm text-muted-foreground">{berkas?.name || "Belum ada berkas"}</span>
-            {berkas && <Button type="button" variant="ghost" size="icon" aria-label="Hapus berkas" onClick={() => { setBerkas(undefined); setPratinjau(undefined); }}><Trash2 aria-hidden /></Button>}
+            {berkas && <Button type="button" variant="ghost" size="icon" disabled={sibuk} aria-label="Hapus berkas" onClick={() => { setBerkas(undefined); setPratinjau(undefined); }}><Trash2 aria-hidden /></Button>}
           </div>
         </Field>
         {pratinjau && <>

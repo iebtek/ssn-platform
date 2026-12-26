@@ -2,7 +2,7 @@
 
 import { formatRupiah } from "../_bersama/format-rupiah";
 import { CentangHP, TabelGeser } from "../_bersama/tabel-geser";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { ArrowLeft, Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
@@ -78,16 +78,18 @@ export function Angka({ label, nilai, ubah, satuan, ringkas }: {
   label: string; nilai: number; ubah: (n: number) => void; satuan?: string; ringkas?: boolean;
 }) {
   const [teks, setTeks] = useState(() => Number.isFinite(nilai) ? formatNumber(nilai) : "");
+  const galatId = useId();
   const galat = Number.isFinite(nilai) ? undefined : teks ? "Periksa nilai angka." : "Isi angka.";
   return <div className={"flex min-w-0 items-center gap-1.5 " + (ringkas ? "ml-auto max-w-28" : "")}>
     <InputAngka className="min-w-0 bg-background text-right tabular-nums" aria-label={label}
       value={teks} desimal={3}
-      aria-invalid={!!galat} aria-description={galat} title={galat} placeholder="Isi angka" required
+      aria-invalid={!!galat} aria-describedby={galat ? galatId : undefined} title={galat} placeholder="Isi angka" required
       ref={(el) => el?.setCustomValidity(galat ?? "")}
       ubah={(teks) => {
         setTeks(teks);
         ubah(parseNonNegativeNumber(teks.replace(/,$/, "")) ?? Number.NaN);
       }} />
+    {galat && <span id={galatId} role="alert" className="text-xs text-destructive">{galat}</span>}
     {satuan && <span aria-hidden className="whitespace-nowrap text-sm text-muted-foreground">{satuan}</span>}
   </div>;
 }

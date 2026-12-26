@@ -60,7 +60,7 @@ export function DialogCheckPoint({ item, sampling, tutup, selesai }: {
           </ToggleGroup>
         </div>
         {koreksi && <label className="grid gap-1 text-sm">Alasan koreksi (wajib)
-          <Textarea value={alasan} maxLength={500} onChange={(e) => setAlasan(e.target.value)} disabled={sibuk} />
+          <Textarea placeholder="Contoh: Jelaskan alasan koreksi…" value={alasan} maxLength={500} onChange={(e) => setAlasan(e.target.value)} disabled={sibuk} />
         </label>}
         {sampling && item.jenis === "Tiba" && <div className="grid gap-2">
           <span className="text-sm font-medium">Barang lengkap</span>
@@ -105,7 +105,7 @@ export function DialogPutusan({ putusan, items, tutup, selesai }: {
         <ul className="grid gap-1 text-sm">{items.map((item) =>
           <li key={item.id}>{item.jenis} {lokasi(item)} ({formatTanggal(item.tanggal)})</li>)}</ul>
         {tolak && <label className="grid gap-1 text-sm">Alasan (wajib)
-          <Textarea maxLength={500} value={alasan} onChange={(e) => setAlasan(e.target.value)} disabled={sibuk} />
+          <Textarea placeholder="Contoh: Jelaskan alasan penolakan…" maxLength={500} value={alasan} onChange={(e) => setAlasan(e.target.value)} disabled={sibuk} />
         </label>}
         {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-warning-foreground">{galat}</p>}
       </div>

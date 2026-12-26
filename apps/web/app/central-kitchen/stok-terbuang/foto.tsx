@@ -85,7 +85,7 @@ export function FotoTerbuang({
           <input
             type="file"
             className="sr-only"
-            aria-label={(sumber ? "Ganti foto " : "Ambil/Pilih foto ") + nama}
+            aria-label={sumber ? "Ganti foto" : "Pilih foto"}
             accept="image/*"
             disabled={sibuk}
             onChange={(e) => {

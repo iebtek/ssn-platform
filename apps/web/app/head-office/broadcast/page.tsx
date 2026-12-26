@@ -123,7 +123,7 @@ function BuatBroadcast({ tutup, selesai }: { tutup: () => void; selesai: () => v
           <div className="flex min-w-0 items-center gap-2">
             <Button type="button" variant="outline" onClick={() => document.getElementById(idBerkas)?.click()}><Upload aria-hidden className="size-3.5" />Pilih berkas</Button>
             <span aria-live="polite" className="min-w-0 truncate text-sm text-muted-foreground">{berkas?.name ?? "Belum ada berkas"}</span>
-            {berkas && <Button type="button" variant="ghost" size="icon" aria-label="Hapus berkas" onClick={() => aturBerkas(undefined)}><Trash2 aria-hidden /></Button>}
+            {berkas && <Button type="button" variant="ghost" size="icon" disabled={sibuk} aria-label="Hapus berkas" onClick={() => aturBerkas(undefined)}><Trash2 aria-hidden /></Button>}
           </div>
         </Field>
       </Card>

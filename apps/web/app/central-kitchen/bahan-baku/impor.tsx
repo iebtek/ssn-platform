@@ -66,7 +66,7 @@ function PilihanBerkas({
         >
           {file?.name || "Belum ada berkas"}
         </span>
-        {file && <Button type="button" variant="ghost" size="icon" aria-label={"Hapus " + label} onClick={() => pilih(undefined)}>
+        {file && <Button type="button" variant="ghost" size="icon" disabled={disabled} aria-label={"Hapus " + label} onClick={() => pilih(undefined)}>
           <Trash2 aria-hidden />
         </Button>}
       </div>
