@@ -23,7 +23,7 @@ import {
   type IsiSamping,
   type KeadaanLangkah,
 } from "./tata-letak-ringkas";
-import { CatatanJadwal, DialogTerbit } from "./terbit-ui";
+import { DialogTerbit } from "./terbit-ui";
 
 export type Masalah = {
   bidang: string;
@@ -97,6 +97,7 @@ const varianStatus = { "Perlu diisi": "Belum sesuai", "Perlu dicek": "Perlu dice
 
 export function FormulirBagian({
   judul,
+  kataTerbit = "tampil",
   identitas,
   status,
   statusTambahan,
@@ -122,6 +123,7 @@ export function FormulirBagian({
   simpan,
 }: {
   judul: string;
+  kataTerbit?: "tampil" | "terbitkan";
   identitas: string;
   status: string;
   statusTambahan?: ReactNode;
@@ -271,9 +273,6 @@ export function FormulirBagian({
                 </span>
               )}
             </div>
-            {jadwalWaktu && (
-              <CatatanJadwal kata="tampil" sudahTayang={sudahTayang} waktu={jadwalWaktu} boleh={boleh} />
-            )}
             {langkah === akhir && (
               <ul data-periksa aria-label="Isi tiap langkah" className="shrink-0 divide-y overflow-hidden rounded-lg border bg-background">
                 {bagian.slice(0, akhir).map((b, j) => (
@@ -363,7 +362,7 @@ export function FormulirBagian({
                 </TombolAksi>
               ) : (
                 <TombolAksi type="button" aksi="simpan" utama onClick={() => setTerbit(true)}>
-                  Tampilkan
+                  {kataTerbit === "terbitkan" ? "Terbitkan" : "Tampilkan"}
                 </TombolAksi>
               )
             }
@@ -385,7 +384,7 @@ export function FormulirBagian({
       </form>
       {terbit && (
         <DialogTerbit
-          kata="tampil"
+          kata={kataTerbit}
           nama={namaData}
           sudahTayang={sudahTayang}
           jadwalWaktu={jadwalWaktu}

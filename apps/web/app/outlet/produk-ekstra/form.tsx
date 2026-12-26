@@ -31,6 +31,7 @@ import {
 } from "../_bersama/data-produk";
 import {
   bahanKurangOutlet,
+  ekstraTampilDiKasir,
   formatHargaTeks,
   formatWaktuWIB,
   hargaKeTeks,
@@ -38,6 +39,7 @@ import {
   kodeDijualOutlet,
   normalTeks,
   outletTerhalang,
+  pernahTerbit,
   resepPunyaDuplikat,
   takaranLengkap,
   teksKeHarga,
@@ -48,7 +50,7 @@ import { Bidang, FormulirBagian, type BagianForm, type Masalah } from "../_produ
 import { DialogHargaSaluran } from "../_produk/harga-saluran";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
-import { KonfirmasiMatikanKasir, LabelJadwalKepala, SakelarKasir } from "../_produk/terbit-ui";
+import { LabelJadwalKepala } from "../_produk/terbit-ui";
 
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
 
@@ -94,17 +96,15 @@ export function FormEkstra({
 }) {
   const [asal] = useState<VersiEkstra>(() => (item ? versiFormulirOutlet(item, data.outlets) : versiKosong()));
   const [d, setD] = useState<VersiEkstra>(asal);
-  const [kasirAktif, setKasirAktif] = useState(() => !item || item.status === "aktif" || terjadwalMenunggu(item.jadwal));
-  const [konfirmasiMati, setKonfirmasiMati] = useState(false);
   const [terbuka, setTerbuka] = useState<string | null>(null);
   const [galatBidang, setGalatBidang] = useState<Masalah>();
   const batalSalin = useBatalUbah();
 
   const baru = !item;
   const jadwalWaktu = item && terjadwalMenunggu(item.jadwal) ? item.jadwal!.waktu : undefined;
-  const berubah =
-    JSON.stringify(d) !== JSON.stringify(asal) ||
-    kasirAktif !== (!item || item.status === "aktif" || terjadwalMenunggu(item.jadwal));
+  const berubah = JSON.stringify(d) !== JSON.stringify(asal);
+  const tampilKasir = !!item && ekstraTampilDiKasir(item, data.utama, data.outlets);
+  const sudahTerbit = !!item && pernahTerbit(item.status === "aktif", item.riwayat);
 
   const ubah = (patch: Partial<VersiEkstra>) => {
     if (!boleh) return;
@@ -193,8 +193,6 @@ export function FormEkstra({
       ? [{ kode, nama: outlet?.nama ?? kode, sebab: "bahan belum berlaku: " + bahan.join(", ") }]
       : [];
   });
-  const semuaKosong = belumTampil.length > 0 && belumTampil.length === kodeOutlet.length;
-
   const masalahOutlet: Masalah | undefined =
     !d.jual_semua && !d.outlet_ids.length
       ? { bidang: "outlet", pesan: "Pilih minimal satu outlet." }
@@ -206,8 +204,8 @@ export function FormEkstra({
               (d.nama.trim() || "Kelompok ini") +
               " wajib dan masih dipakai produk di outlet yang dilepas.",
           }
-        : semuaKosong
-          ? { bidang: "outlet", longgar: true, pesan: "Belum ada outlet terpilih yang bahannya sudah berlaku." }
+        : belumTampil.length
+          ? { bidang: "outlet", longgar: true, pesan: "Lengkapi bahan di outlet yang belum siap sebelum menerbitkan kelompok." }
           : undefined;
 
   function catatanOutlet(kode: string, dipilih: boolean): CatatanOutlet[] {
@@ -486,15 +484,9 @@ export function FormEkstra({
       ringkas: d.pilihan.length + " pilihan",
       isi: (
         <div className="min-w-0 space-y-4">
-          <SakelarKasir
-            aktif={kasirAktif}
-            ubah={setKasirAktif}
-            disabled={!boleh}
-            keterangan="Matikan untuk menghentikan kelompok ini di semua produk"
-          />
           <p className="text-sm text-muted-foreground">
             {d.pilihan.length
-              ? "Pilihan di kelompok ini akan tampil sesuai aturan di atas."
+              ? "Kelompok yang sudah terbit dapat dipasang di Produk Utama. Pilihan tampil di kasir saat produk pemakainya tampil di outlet yang sama."
               : "Belum ada pilihan. Kembali ke bagian Informasi dan pilihan untuk menambahkannya."}
           </p>
           {d.pilihan.length > 0 && (
@@ -533,7 +525,7 @@ export function FormEkstra({
       ["Jumlah pilihan", d.pilihan.length ? d.pilihan.length + " pilihan" : "—"],
       ["Dipasang di", menuPemakai.length ? menuPemakai.length + " menu" : "—"],
       ["Outlet", d.jual_semua ? "Semua" : kodeOutlet.join(", ") || "—"],
-      ["Tampil di kasir", kasirAktif ? "Ya" : "Tidak"],
+      ["Tampil di kasir", tampilKasir ? "Ya" : "Tidak"],
       ...(jadwalWaktu ? ([["Jadwal", formatWaktuWIB(jadwalWaktu).replace(" WIB", "")]] as const) : []),
     ] as const,
   };
@@ -562,17 +554,18 @@ export function FormEkstra({
     <>
       <FormulirBagian
         judul="Produk Ekstra"
+        kataTerbit="terbitkan"
         identitas={item ? item.berlaku.nama : "Data baru"}
-        status={item?.status === "aktif" ? "Tampil" : "Tidak tampil"}
+        status={tampilKasir ? "Tampil" : "Tidak tampil"}
         statusTambahan={
           item && (
             <LabelJadwalKepala
               jadwal={item.jadwal}
               punyaDraf={!!item.draf}
-              tayang={item.status === "aktif"}
+              tayang={item.jadwal ? sudahTerbit : item.status === "aktif"}
               kata="tampil"
               boleh={boleh}
-              beda={item.jadwal && item.status === "aktif" ? bedaEkstra(item.berlaku, item.jadwal.versi, data.outlets) : []}
+              beda={item.jadwal && sudahTerbit ? bedaEkstra(item.berlaku, item.jadwal.versi, data.outlets) : []}
               batalJadwal={batalJadwal}
               ubahWaktu={ubahWaktuJadwal}
             />
@@ -596,26 +589,7 @@ export function FormEkstra({
         galatBidang={galatBidang}
         gagal={gagal}
         riwayat={!baru && <RiwayatPerubahan data={item?.riwayat} />}
-        mati={
-          kasirAktif
-            ? undefined
-            : () => {
-                if (item && (item.status === "aktif" || terjadwalMenunggu(item.jadwal))) setKonfirmasiMati(true);
-                else kirimBersih({ mode: "mati" });
-              }
-        }
         simpan={kirimBersih}
-      />
-      <KonfirmasiMatikanKasir
-        open={konfirmasiMati}
-        nama={d.nama.trim() || "kelompok ini"}
-        jadwalWaktu={jadwalWaktu}
-        keterangan="Matikan untuk menghentikan kelompok ini di semua produk. Isinya tidak dihapus."
-        tutup={() => setKonfirmasiMati(false)}
-        konfirmasi={() => {
-          setKonfirmasiMati(false);
-          kirimBersih({ mode: "mati" });
-        }}
       />
       {batalSalin.dialog}
     </>

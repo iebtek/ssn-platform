@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   bahanKurangOutlet,
+  ekstraTampilDiKasir,
   formatHargaTeks,
   formatModalRentang,
   formatRupiahProduk,
@@ -18,11 +19,34 @@ import {
   outletHargaDiBawahModal,
   outletTerhalang,
   pesanPaketTerhalang,
+  pernahTerbit,
   sekarangWIB,
   takaranLengkap,
   teksKeHarga,
   waktuWIBValid,
 } from "./produk-logika.ts";
+
+test("Ekstra baru tampil setelah terbit, dipasang, dan mempunyai outlet bersama produk yang tampil", () => {
+  const outlets = [{ id: "01" }, { id: "02" }];
+  const ekstra = { id: "ek-1", status: "aktif", berlaku: { jual_semua: true, outlet_ids: [] } };
+  const berlaku = { jual_semua: false, outlet_ids: ["01"], ekstra_ids: ["ek-1"] };
+  const utama = { tampil: true, berlaku };
+  assert.equal(ekstraTampilDiKasir(ekstra, [], outlets), false);
+  assert.equal(ekstraTampilDiKasir(ekstra, [{ ...utama, tampil: false }], outlets), false);
+  assert.equal(ekstraTampilDiKasir({ ...ekstra, status: "nonaktif" }, [utama], outlets), false);
+  assert.equal(ekstraTampilDiKasir(ekstra, [{ ...utama, berlaku: { ...berlaku, ekstra_ids: [] } }], outlets), false);
+  assert.equal(ekstraTampilDiKasir(ekstra, [utama], outlets), true);
+  assert.equal(ekstraTampilDiKasir(ekstra, [utama], outlets, "01"), true);
+  assert.equal(ekstraTampilDiKasir(ekstra, [utama], outlets, "02"), false);
+  assert.equal(ekstraTampilDiKasir({ ...ekstra, berlaku: { jual_semua: false, outlet_ids: ["02"] } }, [utama], outlets), false);
+});
+
+test("popup jadwal membedakan riwayat terbit dari draf dan jadwal yang belum pernah berlaku", () => {
+  assert.equal(pernahTerbit(false, [{ aksi: "simpan" }, { aksi: "jadwal" }]), false);
+  assert.equal(pernahTerbit(false, [{ aksi: "sekarang" }, { aksi: "mati" }]), true);
+  assert.equal(pernahTerbit(false, [{ aksi: "jadwal_jalan" }]), true);
+  assert.equal(pernahTerbit(true, []), true);
+});
 
 test("harga 6 saluran membedakan kosong (ikut Kasir) dan 0 (gratis)", () => {
   const harga = { ...hargaKosong(12000), grabfood: 0, gofood: 15000 };

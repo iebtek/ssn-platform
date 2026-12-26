@@ -23,7 +23,7 @@ import {
   type VersiEkstra,
 } from "../_bersama/data-produk";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
-import { formatWaktuWIB } from "../_bersama/produk-logika";
+import { ekstraTampilDiKasir, formatWaktuWIB } from "../_bersama/produk-logika";
 import { SelOutletProduk } from "../_produk/sel-outlet";
 import { NamaJadwal, StatusTerbit, varianStatusTerbit } from "../_produk/terbit-ui";
 import { FormEkstra } from "./form";
@@ -75,7 +75,7 @@ export default function ProdukEkstraPage() {
       setModeBuat(false);
       setPesan(
         cara.mode === "sekarang"
-          ? `${versi.nama.trim()} ditampilkan.`
+          ? `${versi.nama.trim()} siap dipasang di Produk Utama.`
           : cara.mode === "jadwal"
             ? `${versi.nama.trim()} dijadwalkan ${formatWaktuWIB(cara.waktu)}.`
             : cara.mode === "tetap"
@@ -204,9 +204,10 @@ export default function ProdukEkstraPage() {
 
   const daftarSemua = data?.ekstra ?? [];
   const daftarOutlet = daftarSemua.filter((e) => jualDiOutlet(e.berlaku.jual_semua, e.berlaku.outlet_ids, outletAktif));
+  const tampilKasir = (e: EkstraItem) => ekstraTampilDiKasir(e, data?.utama ?? [], data?.outlets ?? [], outletAktif);
   const statusBaris = (e: EkstraItem) => {
     const s: string[] = [];
-    if (e.status === "aktif") s.push("Tampil");
+    if (tampilKasir(e)) s.push("Tampil");
     if (terjadwalMenunggu(e.jadwal)) s.push("Terjadwal");
     if (!s.length) s.push("Tidak tampil");
     return s;
@@ -301,7 +302,7 @@ export default function ProdukEkstraPage() {
                 outletIds={e.berlaku.outlet_ids}
                 tersedia={data?.outlets ?? []}
               />,
-              <StatusTerbit key="status" tayang={e.status === "aktif"} punyaDraf={!!e.draf} jadwal={e.jadwal} kata="tampil" />,
+              <StatusTerbit key="status" tayang={tampilKasir(e)} punyaDraf={!!e.draf} jadwal={e.jadwal} kata="tampil" />,
             ],
             aksi: (
               <AksiBaris

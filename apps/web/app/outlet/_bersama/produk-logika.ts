@@ -91,6 +91,28 @@ export function menjualDiOutlet(
   return kodeDijualOutlet(jualSemua, outletIds, tersedia).includes(kode);
 }
 
+type CakupanJual = { jual_semua: boolean; outlet_ids: string[] };
+
+export function ekstraTampilDiKasir(
+  ekstra: { id: string; status: string; berlaku: CakupanJual },
+  utama: { tampil: boolean; berlaku: CakupanJual & { ekstra_ids: string[] } }[],
+  outlets: { id: string }[],
+  outletAktif = "semua",
+): boolean {
+  if (ekstra.status !== "aktif") return false;
+  const cakupan = kodeDijualOutlet(ekstra.berlaku.jual_semua, ekstra.berlaku.outlet_ids, outlets);
+  return utama.some(({ tampil, berlaku }) =>
+    tampil && berlaku.ekstra_ids.includes(ekstra.id) &&
+    kodeDijualOutlet(berlaku.jual_semua, berlaku.outlet_ids, outlets).some(
+      (kode) => cakupan.includes(kode) && (outletAktif === "semua" || kode === outletAktif),
+    ),
+  );
+}
+
+export function pernahTerbit(aktif: boolean, riwayat: { aksi: string }[]): boolean {
+  return aktif || riwayat.some(({ aksi }) => aksi === "sekarang" || aksi === "jadwal_jalan");
+}
+
 export function outletTerhalang(
   pemakaiSemua: boolean,
   pemakaiIds: string[],

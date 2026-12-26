@@ -266,16 +266,6 @@ export function LabelJadwalKepala({
   );
 }
 
-/** Keterangan versi terjadwal dihapus (Owner 27 Des): sudah ada di label status kepala formulir. */
-export function CatatanJadwal(_: {
-  kata: KataTerbit;
-  sudahTayang: boolean;
-  waktu: string;
-  boleh: boolean;
-}) {
-  return null;
-}
-
 export function SakelarKasir({
   aktif,
   ubah,
@@ -322,7 +312,7 @@ export function DialogTerbit({
   lebar,
   children,
 }: {
-  kata: KataTerbit;
+  kata: KataTerbit | "terbitkan";
   nama: string;
   sudahTayang: boolean;
   jadwalWaktu?: string;
@@ -340,8 +330,9 @@ export function DialogTerbit({
   const [jam, setJam] = useState(jadwalWaktu?.slice(11, 16) ?? "");
   const [galat, setGalat] = useState("");
   const tampil = kata === "tampil";
-  const perintah = tampil ? "Tampilkan" : "Terapkan";
-  const jadi = tampil ? "ditampilkan" : "diterapkan";
+  const ekstra = kata === "terbitkan";
+  const perintah = tampil ? "Tampilkan" : ekstra ? "Terbitkan" : "Terapkan";
+  const jadi = tampil ? "ditampilkan" : ekstra ? "diterbitkan" : "diterapkan";
   const tolak = masalahSimpan ?? masalah;
   const opsi: { nilai: Mode; judul: string; ket: string; mati: boolean }[] = jadwalWaktu
     ? [
@@ -353,7 +344,7 @@ export function DialogTerbit({
         {
           nilai: "sekarang",
           judul: `${perintah} sekarang`,
-          ket: tampil ? "Langsung berlaku di kasir." : "Langsung dipakai semua menu yang memakainya.",
+          ket: ekstra ? "Siap dipasang di Produk Utama." : tampil ? "Langsung berlaku di kasir." : "Langsung dipakai semua menu yang memakainya.",
           mati: !!tolak,
         },
         { nilai: "jadwal", judul: "Jadwalkan", ket: "Pilih tanggal dan jam WIB yang belum lewat.", mati: !!tolak },
