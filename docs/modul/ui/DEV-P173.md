@@ -37,6 +37,13 @@ Acuan bentuk: `apps/web/app/outlet/master-resep/page.tsx` (`<div className="max-
 
 Tes CSV di `tests/p54-periode-gaji.spec.ts` tidak diubah.
 
+## Koreksi 1 · CI 52016665506
+
+- Selektor di `data-induk-fixture.ts`, `p3-data-induk`, `p3-ui`, `bug-80`, dan `p10c` berpindah dari nama aksesibel sel yang harus persis sama ke teks nama yang persis sama di dalam sel. Sel tetap memuat nama dan SKU.
+- Tes nama 36 karakter di `p3-data-induk` menunjuk teks nama secara eksplisit. `TeksSel` memakai varian teks polos seperti tabel Bahan Baku sebelum P173. Tes tetap memeriksa satu baris dan `title` berisi nama lengkap, serta memeriksa elipsis secara eksplisit.
+- Wadah tabel dalam popup Stok Opname dan Stok Terbuang bisa menyusut di dalam kolom fleksibel. Wadah gulir mengikuti ruang yang tersedia di atas pagination dan tombol Terapkan. Tes `p88-pagination` tetap utuh.
+- Di HP, teks Nama pada popup stok dan pembelian dibatasi ke lebar isi kolom lengket. SKU memakai elipsis bila panjang, dengan teks lengkap di `title`. Ukuran Nama di laptop mengikuti batas 13 rem.
+
 ## Sisa untuk PM
 
 - Folder `outlet/**`, tempat ragu, cetak/PDF, dan migrasi database tidak disentuh sesuai brief.

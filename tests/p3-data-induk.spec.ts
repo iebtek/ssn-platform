@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 const base = "/central-kitchen/";
 const btn = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const row = (page: Page, nama: string) =>
-  page.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
+  page.getByRole("row").filter({ has: page.getByRole("cell").filter({ has: page.getByText(nama, { exact: true }) }) });
 async function simpanSupplier(page: Page, nama: string, kota?: string) {
   const daftar = page.waitForResponse(async (respons) => {
     if (respons.request().method() !== "GET" || !respons.ok() ||
@@ -375,7 +375,8 @@ test.describe("batas nama pada impor dan form", () => {
       return route.fulfill({ json: id });
     });
     await page.goto(base + "bahan-baku/");
-    const selNama = row(page, nama).getByRole("cell", { name: nama, exact: true }).locator("span");
+    const selNama = row(page, nama).getByRole("cell").getByText(nama, { exact: true });
+    await expect(selNama).toHaveCSS("text-overflow", "ellipsis");
     expect(await selNama.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
       .toBe(1);
     await expect(selNama).toHaveAttribute("title", nama);

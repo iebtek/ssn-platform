@@ -42,12 +42,13 @@ test("P3 · paging daftar dan posisi label Aktif", async ({ page, context }) => 
   ]) {
     jumlah = 25;
     const path = "/central-kitchen/" + slug + "/";
+    const selNama = page.getByRole("cell").filter({ has: page.getByText(nama, { exact: true }) });
     await page.goto(path);
-    await expect(page.getByRole("cell", { name: nama, exact: true })).toBeVisible();
+    await expect(selNama).toBeVisible();
     await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
     jumlah = 26;
     await page.reload();
-    await expect(page.getByRole("cell", { name: nama, exact: true })).toBeVisible();
+    await expect(selNama).toBeVisible();
     await expect(page.getByText("Nonaktif", { exact: true }).locator("svg")).toHaveCount(1);
     const pager = page.getByRole("combobox", { name: "Baris per halaman" });
     const nilai = pager.locator("[data-slot=select-value]");

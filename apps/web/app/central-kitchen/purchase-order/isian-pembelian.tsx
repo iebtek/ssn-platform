@@ -801,8 +801,8 @@ export default function IsianPembelian({
                         </TableCell>
                         <TableCell>
                           <div className="max-w-60">
-                            <TeksSel className="min-w-0 max-w-52" bukaSaatDiketuk>{b.nama}</TeksSel>
-                            <span className="block text-xs text-muted-foreground">{b.sku}</span>
+                            <TeksSel className="max-w-52 max-sm:max-w-full" bukaSaatDiketuk>{b.nama}</TeksSel>
+                            <span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span>
                           </div>
                         </TableCell>
                         <TableCell>{b.kategori}</TableCell>

@@ -71,7 +71,7 @@ export default function Page() {
       kolomTersembunyiAwal={["Dijual ke Outlet"]}
       sel={(r) => [
         <div key="nama" className="max-w-60">
-          <TeksSel className="min-w-0 max-w-52" bukaSaatDiketuk>{r.nama}</TeksSel>
+          <TeksSel>{r.nama}</TeksSel>
           <span className="block text-xs text-muted-foreground">{r.sku}</span>
         </div>,
         r.satuan[0]?.nama,

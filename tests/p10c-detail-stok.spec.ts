@@ -126,8 +126,11 @@ test("P10c · kolom Dijual ke Outlet bisa ditampilkan dan disembunyikan", async 
   const judul = tabel.getByRole("columnheader", { name: "Dijual ke Outlet", exact: true });
   await expect(tabel).not.toHaveAttribute("aria-busy", "true");
   await page.getByRole("searchbox", { name: "Cari", exact: true }).fill(kode);
-  const tersedia = tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
-  const biasa = tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: namaLain, exact: true }) });
+  const barisBahan = (namaBahan: string) => tabel.getByRole("row").filter({
+    has: page.getByRole("cell").filter({ has: page.getByText(namaBahan, { exact: true }) }),
+  });
+  const tersedia = barisBahan(nama);
+  const biasa = barisBahan(namaLain);
   await expect(tersedia).toBeVisible();
   await expect(judul).toHaveCount(0);
 
