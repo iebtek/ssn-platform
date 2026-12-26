@@ -24,6 +24,8 @@ Ditambah perintah Owner:
 - Hilangkan keterangan "Mengubah versi terjadwal..." yang ganda.
 - Pesan "Outlet masih dipakai paket" menjelaskan sebabnya: paket berlaku di Semua Outlet termasuk outlet baru, sedangkan produk disetel Sebagian; sebut cara membereskannya.
 
+Tabel ringkas (Owner 27 Des, "yang jelas eksekusi"): di daftar Produk Utama, Ekstra dan Paket, kolom **Dijual di outlet** menjadi "n outlet" atau "Semua outlet"; daftar lengkap tetap terbuka saat diketuk atau disorot (`_produk/sel-outlet.tsx`).
+
 ## Tidak diubah (keputusan Owner: aplikasi yang benar)
 Tinggi Cari dan Kolom 36; daftar Master Resep ringkas (kode di bawah nama, pemakaian "n pemakai"); satuan resep dan produk dipilih sendiri. Popup "Tampil terjadwal" tidak dikerjakan (menunggu mockup). Menu yang belum dibuat tidak dibangun.
 

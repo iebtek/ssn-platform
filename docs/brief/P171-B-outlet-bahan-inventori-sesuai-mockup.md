@@ -13,6 +13,8 @@
 2. Bahan Baku: kolom Harga modal per satuan; **stok minimum, termasuk petunjuk kotak per outlet, berformat ribuan** (temuan Owner); tampilan detail baca saja seperti mockup; bilah bawah satu baris di laptop.
 3. Inventori Stok: nomor dokumen di Detail Stok bisa diklik bila halamannya sudah ada (bila belum, biarkan teks dan sebut); kartu Informasi stok dan judul tetap tampil saat memuat atau galat.
 
+Tabel ringkas (Owner 27 Des, "yang jelas eksekusi"): Daftar Outlet, **Kode** di bawah Nama Outlet; Bahan Baku, **SKU** di bawah Nama dan "Berlaku di outlet" menjadi "n outlet" (daftar lengkap tetap bisa dibuka); popup barang CK, SKU di bawah Nama. Cari, urut dan nama aksesibel tetap membaca kode atau SKU.
+
 ## Tidak diubah (keputusan Owner: aplikasi yang benar)
 Tinggi Cari dan Kolom 36; nama bahan maksimal 30; popup "Buang perubahan?"; kode outlet khusus ditolak dan radius bulat; tautan Lihat Detail Stok; kunci satuan tertaut CK; Monitor mati pada bahan baru; label **Di bawah Min** (keputusan 26 Des). Import data awal tidak dibuat. Teks yang merujuk menu belum dibuat tetap seperti aplikasi.
 
