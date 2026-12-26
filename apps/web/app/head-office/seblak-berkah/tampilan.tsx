@@ -31,23 +31,33 @@ const sebab = {
   review: "belum kirim review voucher lalu",
 } as const;
 
-export function labelKelayakan(hasil: Hasil): string {
+export function labelKelayakan(hasil: Hasil) {
   if (hasil.status === "layak") return "Layak";
   if (hasil.status === "alpa") return "Hangus";
   if (hasil.status === "perlu_dicek") return "Perlu dicek";
   return "Tidak layak";
 }
 
+export const varianStatusBerkah = {
+  Layak: "Selesai",
+  "Sudah dibayar": "Selesai",
+  "Belum dibayar": "Menunggu",
+  "Perlu dicek": "Perlu dicek",
+  Hangus: "Gagal",
+  "Tidak layak": "Nonaktif",
+} as const;
+
 export function LabelBerkah({ hasil, riwayat }: { hasil: Hasil; riwayat?: boolean }) {
   const { status } = hasil;
   if (status === "layak") {
     const nilai = hasil.dibayar_pada ? "Sudah dibayar" : riwayat ? "Belum dibayar" : "Layak";
-    return <Status nilai={nilai} varian={nilai === "Belum dibayar" ? "Menunggu" : "Selesai"} />;
+    return <Status nilai={nilai} varian={varianStatusBerkah[nilai]} />;
   }
   if (status === "perlu_dicek") return <Status nilai="Perlu dicek" />;
   const kejadian = hasil.kejadian.filter((a) => a.status === "alpa").at(-1);
   const rincian = status === "alpa" ? "alpa" + (kejadian ? " " + formatTanggal(kejadian.tanggal) : "") : sebab[status];
-  return <Status nilai={labelKelayakan(hasil)} rincian={rincian} varian={status === "alpa" ? "Gagal" : "Nonaktif"} />;
+  const nilai = labelKelayakan(hasil);
+  return <Status nilai={nilai} rincian={rincian} varian={varianStatusBerkah[nilai]} />;
 }
 
 export function namaOutlet(outlet: OutletBerkah) {

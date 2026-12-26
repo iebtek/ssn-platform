@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../gaya/b/_ui/dialog";
-import { Input } from "../../gaya/b/_ui/input";
+import { KotakCari } from "../../central-kitchen/_bersama/kotak-cari";
 import { Angka } from "../../central-kitchen/bahan-baku/angka";
 import { latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { Status } from "../../central-kitchen/_bersama/status";
@@ -150,8 +150,8 @@ export function IsiPaket({
             <DialogTitle>Tambah produk</DialogTitle>
             <DialogDescription>Pilih satu atau beberapa Produk Utama. Jumlah yang sudah diisi tetap tersimpan.</DialogDescription>
           </DialogHeader>
-          <Input
-            className={latarIsian}
+          <KotakCari
+            classNameInput={latarIsian}
             aria-label="Cari produk"
             placeholder="Cari nama atau SKU"
             value={cari}

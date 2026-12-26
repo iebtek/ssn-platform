@@ -5,7 +5,7 @@ import { Button } from "@ssn/ui/components/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle,
 } from "../../gaya/b/_ui/dialog";
-import { Input } from "../../gaya/b/_ui/input";
+import { KotakCari } from "../../central-kitchen/_bersama/kotak-cari";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../central-kitchen/_bersama/tabel-dasar";
 import { IsiTabelKosong } from "../../central-kitchen/_bersama/tabel";
 import { cariSatuanCocok, formatRupiahOutlet, type PilihanCkItem } from "../_bersama/data-bahan";
@@ -74,7 +74,7 @@ export function PilihBarangCk({
               Pilih satu barang yang belum dipakai bahan lain. Satuannya harus ada di tabel Satuan bahan ini.
             </DialogDescription>
           </DialogHeader>
-          <Input
+          <KotakCari
             aria-label="Cari barang CK"
             placeholder="Cari nama atau SKU…"
             className="sm:w-64"

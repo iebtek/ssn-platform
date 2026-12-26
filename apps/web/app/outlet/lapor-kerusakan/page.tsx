@@ -77,7 +77,7 @@ export default function LaporKerusakan() {
         kosong={{ judul: "Belum ada laporan", catatan: "Laporan kerusakan outlet ini akan muncul di sini.",
           aksi: bisaLapor && <TombolAksi aksi="tambah" type="button" onClick={bukaForm}>{judul}</TombolAksi>,
           reset: !!kataCari && (() => { setCari(""); setPage(1); }) }}
-        cari={<Input className="text-sm" type="search" aria-label="Cari laporan kerusakan" placeholder="Cari nomor atau aset"
+        cari={<Input type="search" aria-label="Cari laporan kerusakan" placeholder="Cari nomor atau aset"
           value={cari} onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
         rows={(daftar.data?.laporan ?? []).filter((r) => (!owner || r.outlet_id === outlet?.value) &&
           (r.nomor + " " + r.aset).toLowerCase().includes(kataCari))
@@ -101,12 +101,12 @@ export default function LaporKerusakan() {
 
 function FilterOutlet({ opsi, outlet, ubah }: { opsi: OpsiOutlet[]; outlet?: OpsiOutlet; ubah: (nilai: string) => void }) {
   return <Faceted items={opsi} value={outlet?.value ?? ""} onValueChange={(nilai) => { if (nilai) ubah(nilai); }}>
-    <FacetedTrigger render={<ProductButton variant="outline" aria-label="Filter Outlet" />}>
-      <CirclePlus aria-hidden /> Outlet{outlet && <FacetedBadge>{outlet.label}</FacetedBadge>}
+    <FacetedTrigger render={<ProductButton variant="outline" className="rupa-isian h-9 gap-1.5 px-2.5 [--ukuran-kontrol:0.8125rem]" aria-label="Filter Outlet" />}>
+      <CirclePlus className="size-3.5" aria-hidden /> Outlet{outlet && <FacetedBadge>{outlet.label}</FacetedBadge>}
     </FacetedTrigger>
     <FacetedContent ref={namaiPenjagaFokus} aria-label="Outlet">
       <FacetedInput placeholder="Outlet" />
-      <FacetedList><FacetedEmpty>Tidak ditemukan.</FacetedEmpty><FacetedGroup>
+      <FacetedList><FacetedEmpty>Tidak ditemukan.</FacetedEmpty><FacetedGroup className="**:[[cmdk-group-items]]:gap-0">
         {opsi.map(({ value, label }) => <FacetedItem key={value} value={value} keywords={[label]} aria-label={label}>
           <span className="flex-1 truncate">{label}</span><FacetedItemIndicator />
         </FacetedItem>)}

@@ -18,7 +18,7 @@ import { namaTujuanTugas, type DaftarPengantaran, type ModeTugas, type TugasAmbi
 
 const tanggalPendek = new Intl.DateTimeFormat("id-ID", { timeZone: "UTC", day: "2-digit", month: "2-digit", year: "2-digit" });
 
-const varianStatus: Record<string, Parameters<typeof Status>[0]["varian"]> = {
+export const varianStatusTugas: Record<string, Parameters<typeof Status>[0]["varian"]> = {
   Menunggu: "Menunggu",
   Tertunda: "Tertunda",
   Terlewat: "Terlewat",
@@ -37,7 +37,7 @@ export function StatusTugas({ tugas, tanpaTanda, sebaris }: { tugas: TugasAmbil;
     ? "Tertunda dari " + tanggalPendek.format(new Date(tugas.tertunda_dari + "T00:00:00Z"))
     : tugas.status;
   return <span className={"inline-flex items-center gap-1 " + (sebaris ? "flex-nowrap" : "flex-wrap")}>
-    <Status nilai={label} varian={varianStatus[tugas.status] ?? "Nonaktif"} />
+    <Status nilai={label} varian={varianStatusTugas[tugas.status] ?? "Nonaktif"} />
     {!tanpaTanda && <>
       {tugas.tanpa_bukti_serah && <Status nilai="Tanpa bukti serah" />}
       {tugas.perlu_dicek && <Status nilai="Perlu dicek" />}

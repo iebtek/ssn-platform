@@ -15,7 +15,7 @@ import { formHalaman, judulHalaman, TabelCK } from "../../central-kitchen/_bersa
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { rpcLogistik } from "../checkpoint/rpc";
-import { aksiTugas, PopupTugas, StatusTugas } from "./popup";
+import { aksiTugas, PopupTugas, StatusTugas, varianStatusTugas } from "./popup";
 import { PopupTitipan } from "./titipan";
 import { labelTujuanFilter, namaTujuanTugas, statusTerbuka, tampilDiCatat, type DaftarPengantaran, type ModeTugas, type TugasAmbil } from "./tipe";
 
@@ -235,7 +235,7 @@ export default function LayarPengantaranBarang() {
           onChange={(v) => { setAsal(v); setPage(1); }} />
         <ProductFilter label="Tujuan" values={[...new Set(daftar.map(labelTujuanFilter))]} selected={tujuan}
           onChange={(v) => { setTujuan(v); setPage(1); }} />
-        <ProductFilter label="Status" values={opsiStatus} selected={status} statusBaris={(pantau ? daftar : tugasTerbuka).flatMap(statusBaris)}
+        <ProductFilter label="Status" varianStatus={varianStatusTugas} values={opsiStatus} selected={status} statusBaris={(pantau ? daftar : tugasTerbuka).flatMap(statusBaris)}
           onChange={(v) => { setStatus(v); setPage(1); }} />
       </>}
       rows={rows.map((tugas) => ({
