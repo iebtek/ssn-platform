@@ -387,7 +387,7 @@ test.describe("P54 · rekap Manager", () => {
       await expect(kruSah).toContainText("Rp367.000");
       await expect(kruSah.getByRole("link", { name: sah.nama, exact: true })).toHaveCount(ditutup ? 1 : 0);
       await expect(kruRiwayat).toContainText("Sudah TF 2");
-      await expect(kruRiwayat.getByRole("cell").nth(6)).toHaveText("—");
+      await expect(kruRiwayat.getByRole("cell").nth(5)).toHaveText("—");
 
       const unduh = page.waitForEvent("download");
       await page.getByRole("button", { name: "Export", exact: true }).click();

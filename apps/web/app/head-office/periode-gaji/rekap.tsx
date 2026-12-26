@@ -16,7 +16,8 @@ import { TabelCK } from "../../central-kitchen/_bersama/tabel";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 
 const angka = ["Hadir", "TF 1", "TF 2", "Total"];
-const kolom = ["Nama", "ID", "Outlet", "Jabatan", ...angka, "Status"];
+const kolomCsv = ["Nama", "ID", "Outlet", "Jabatan", ...angka, "Status"];
+const kolom = ["Nama", "Outlet", "Jabatan", ...angka, "Status"];
 const status = Object.entries(statusRekapGaji).filter(([nilai]) => nilai !== "belum_tersedia");
 function opsi(semua: string, daftar: readonly (readonly [string, string])[]) {
   return [{ value: "", label: semua }, ...daftar.map(([value, label]) => ({ value, label }))];
@@ -35,7 +36,7 @@ function unduhRekap(data: PeriodeGajiTersaji, orang: readonly PegawaiTersaji[]) 
     return [formatNamaOrang(o.nama), o.id, o.outlet, o.jabatan,
       o.ringkasanHadir ?? undefined, o.nominal?.tf1, o.nominal?.tf2, o.nominal?.total, sebab ? label + " · " + sebab : label];
   });
-  const csv = "\uFEFF" + [kolom, ...rows].map((row) => row.map(selCsv).join(",")).join("\r\n") + "\r\n";
+  const csv = "\uFEFF" + [kolomCsv, ...rows].map((row) => row.map(selCsv).join(",")).join("\r\n") + "\r\n";
   const alamat = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
   const tautan = document.createElement("a");
   tautan.href = alamat;
@@ -56,7 +57,7 @@ export function Rekap({ bulan, data, memuat }: { bulan: string; data?: PeriodeGa
   const hasil = data ? semua.filter((o) =>
     (!outlet || o.outlet_id === outlet) && (!jabatan || o.jabatan === jabatan)
     && (!perStatus || statusPerOrang(data, o.id).status === perStatus)
-    && o.nama.toLocaleLowerCase("id").includes(kata)) : [];
+    && [o.nama, o.id].some((v) => v.toLocaleLowerCase("id").includes(kata))) : [];
   const outletOpsi = new Map(semua.map((o) => [o.outlet_id, o.outlet]));
   const jabatanOpsi = [...new Set(semua.map((o) => o.jabatan))].sort().map((j) => [j, j] as const);
   const buka = (id: string) => urlPeriode(bulan, "rekap", id);
@@ -96,10 +97,13 @@ export function Rekap({ bulan, data, memuat }: { bulan: string; data?: PeriodeGa
           const oBuka = o.bolehRinci || !!data.slip[o.id];
           return {
             id: o.id,
-            sel: [oBuka ? <Link key="nama" data-tujuan-rincian href={buka(o.id)}
-              aria-label={o.nama}><TeksSel className="max-w-28 sm:max-w-44">{formatNamaOrang(o.nama)}</TeksSel></Link>
-              : <TeksSel key="nama" className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{formatNamaOrang(o.nama)}</TeksSel>,
-            o.id, o.outlet, o.jabatan, o.ringkasanHadir === null ? "—" : formatNumber(o.ringkasanHadir),
+            sel: [<div key="nama" className="max-w-60">
+              {oBuka ? <Link data-tujuan-rincian href={buka(o.id)}
+                aria-label={o.nama}><TeksSel className="max-w-28 sm:max-w-44">{formatNamaOrang(o.nama)}</TeksSel></Link>
+                : <TeksSel className="max-w-28 sm:max-w-44" bukaSaatDiketuk>{formatNamaOrang(o.nama)}</TeksSel>}
+              <span className="block text-xs text-muted-foreground">{o.id}</span>
+            </div>,
+            o.outlet, o.jabatan, o.ringkasanHadir === null ? "—" : formatNumber(o.ringkasanHadir),
             rupiahGaji(o.nominal?.tf1), rupiahGaji(o.nominal?.tf2), rupiahGaji(o.nominal?.total),
             <StatusRekapGaji key="status" data={data} id={o.id} />],
             aksi: oBuka && <AksiBaris nama={o.nama} jumlahMaks={1}
