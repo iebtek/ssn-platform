@@ -30,3 +30,8 @@
 
 - Audit klik semua pemicu pada 73 halaman belum bisa dijalankan di lingkungan ini karena `pnpm` tidak tersedia dan server tes jalur tidak dapat dimulai.
 - Tangkapan layar 360/1280 terang/gelap belum dibuat karena Playwright jalur tidak dapat dimulai.
+
+## Tindak lanjut CI 51962253108
+
+- Tes P166 sebelumnya mencari teks stylesheet dan mengharapkan `0.12s`, sementara deklarasi sumber memakai `120ms`. Pemeriksaan itu diganti dengan `animation-name` dan `animation-duration` pada panel yang tampil.
+- Tes browser lokal terhenti pada pengalihan `/masuk/` karena build statis tidak menerima sesi Supabase QA. Ini bukan kegagalan asersi animasi.

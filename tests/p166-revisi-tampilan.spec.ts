@@ -24,11 +24,8 @@ async function ukurPanel(page: Page, panel: string, lebar: number, tema: "light"
   await expect(el).toHaveCSS("box-shadow", tema === "dark"
     ? "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.6) 0px 16px 40px 0px"
     : "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.16) 0px 10px 30px 0px, rgba(0, 0, 0, 0.08) 0px 2px 8px 0px");
-  const css = await page.evaluate(() => Array.from(document.styleSheets).flatMap((sheet) => {
-    try { return Array.from(sheet.cssRules, (rule) => rule.cssText); } catch { return []; }
-  }).join("\n"));
-  expect(css).toContain("ssn-dropdown-masuk");
-  expect(css).toContain(durasi);
+  await expect(el).toHaveCSS("animation-name", "ssn-dropdown-masuk");
+  await expect(el).toHaveCSS("animation-duration", durasi);
   await expect(el).toHaveCSS("width", `${lebar}px`);
   const baris = el.locator('[data-slot="faceted-item"]');
   if (await baris.count() > 1) {
