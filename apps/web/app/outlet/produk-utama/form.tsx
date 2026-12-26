@@ -184,7 +184,6 @@ export function FormUtama({
       ? [{ kode, nama: o?.nama ?? kode, sebab: "bahan belum berlaku: " + bahan.join(", ") }]
       : [];
   });
-  const semuaKosong = belumTampil.length > 0 && belumTampil.length === kodeOutlet.length;
 
   const masalahOutlet: Masalah | undefined =
     !d.jual_semua && !d.outlet_ids.length
@@ -202,8 +201,8 @@ export function FormUtama({
           }
         : paketTerhalang.length
           ? { bidang: "outlet", pesan: pesanPaketTerhalang(paketTerhalang) }
-          : semuaKosong
-            ? { bidang: "outlet", longgar: true, pesan: "Belum ada outlet terpilih yang bahannya sudah berlaku." }
+          : belumTampil.length
+            ? { bidang: "outlet", longgar: true, pesan: "Lengkapi bahan di outlet yang belum siap sebelum menampilkan produk." }
             : undefined;
 
   const tanpaWajib = !ekstraTerpilih.some((e) => e.berlaku.wajib && e.status === "aktif");

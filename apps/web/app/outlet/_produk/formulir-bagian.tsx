@@ -182,7 +182,9 @@ export function FormulirBagian({
   const pertama = bagian.findIndex((b) => !!b.masalah);
   const keadaan = (i: number): KeadaanLangkah => {
     if (i !== langkah && !dilihat.has(i)) return "Belum";
-    return bagian[i]!.masalah ? "Perlu diisi" : bagian[i]!.perluDicek ? "Perlu dicek" : "Selesai";
+    const b = bagian[i]!;
+    if (b.perluDicek && (!b.masalah || b.masalah.longgar)) return "Perlu dicek";
+    return b.masalah ? "Perlu diisi" : "Selesai";
   };
   const bermasalah = (k: KeadaanLangkah): k is "Perlu diisi" | "Perlu dicek" =>
     k === "Perlu diisi" || k === "Perlu dicek";
