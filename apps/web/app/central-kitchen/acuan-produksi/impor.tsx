@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { Button } from "@ssn/ui/components/button";
+import { Trash2 } from "lucide-react";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { namaiPenjagaFokus } from "../_bersama/fokus";
@@ -85,10 +86,11 @@ export function DialogImporResep({ katalog, produk, tutup, selesai }: {
         <Field className="min-w-0">
           <FieldLabel htmlFor="pilih-resep">Berkas resep (.xlsx)</FieldLabel>
           <input hidden ref={input} aria-label="Berkas resep (.xlsx)" type="file" accept=".xlsx" disabled={sibuk}
-            onChange={(e) => { setBerkas(e.target.files?.[0]); setPratinjau(undefined); setGalat(""); }} />
+            onChange={(e) => { setBerkas(e.target.files?.[0]); setPratinjau(undefined); setGalat(""); e.currentTarget.value = ""; }} />
           <div className="flex min-w-0 items-center gap-2">
             <Button id="pilih-resep" variant="outline" disabled={sibuk} onClick={() => input.current?.click()}>Pilih berkas</Button>
             <span aria-live="polite" className="min-w-0 break-all text-sm text-muted-foreground">{berkas?.name || "Belum ada berkas"}</span>
+            {berkas && <Button type="button" variant="ghost" size="icon" aria-label="Hapus berkas" onClick={() => { setBerkas(undefined); setPratinjau(undefined); }}><Trash2 aria-hidden /></Button>}
           </div>
         </Field>
         {pratinjau && <>
