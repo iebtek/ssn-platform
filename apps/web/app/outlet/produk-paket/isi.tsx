@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
+import { cn } from "@ssn/ui/utils";
 import {
   Dialog,
   DialogContent,
@@ -30,6 +31,11 @@ import type { BahanProduk, IsiPaketBaris, MasterResepItem, UtamaItem } from "../
 import { formatHargaTeks, formatModalRentang, modalResepLintasOutlet, normalTeks } from "../_bersama/produk-logika";
 
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
+const beku = "sticky left-0 z-10 w-32 min-w-32 max-w-32 sm:w-auto sm:min-w-48 sm:max-w-64";
+
+export function jumlahIsiSah(jumlah: number): boolean {
+  return Number.isInteger(jumlah) && jumlah >= 1;
+}
 
 export function IsiPaket({
   daftarUtama,
@@ -51,9 +57,10 @@ export function IsiPaket({
   const [buka, setBuka] = useState(false);
   const [cari, setCari] = useState("");
   const [pilihan, setPilihan] = useState<string[]>([]);
+  const [teksJumlah, setTeksJumlah] = useState<Record<string, string>>({});
 
   const hasil = daftarUtama.filter((m) =>
-    normalTeks(`${m.berlaku.nama} ${m.berlaku.sku}`).includes(normalTeks(cari)),
+    normalTeks(m.berlaku.nama + " " + m.berlaku.sku).includes(normalTeks(cari)),
   );
 
   return (
@@ -78,48 +85,73 @@ export function IsiPaket({
       </div>
 
       {isi.length > 0 ? (
-        <div className="min-w-0 overflow-auto rounded-lg border bg-background">
+        <div className="min-w-0 overflow-hidden rounded-lg border bg-background">
           <Table aria-label="Isi paket" className={tabelPutih + " max-sm:min-w-max"}>
-            <TableHeader className="bg-muted">
+            <TableHeader className="[&_th]:bg-muted">
               <TableRow>
-                <TableHead>Produk</TableHead>
+                <TableHead className={beku + " bg-muted"}>Produk</TableHead>
                 <TableHead angka className="w-32">Jumlah</TableHead>
                 <TableHead angka className="w-36">Harga satuan</TableHead>
                 <TableHead angka className="w-36">Harga modal</TableHead>
-                {boleh && <TableHead className="w-14"><span className="sr-only">Aksi</span></TableHead>}
+                {boleh && (
+                  <TableHead className="w-14">
+                    <span className="sr-only">Aksi</span>
+                  </TableHead>
+                )}
               </TableRow>
             </TableHeader>
             <TableBody>
               {isi.map((item) => {
                 const m = daftarUtama.find((u) => u.id === item.produk_utama_id);
                 const nama = m?.berlaku.nama ?? "Produk tidak ditemukan";
+                const nilaiTeks = teksJumlah[item.produk_utama_id] ?? (item.jumlah === 0 ? "" : String(item.jumlah));
+                const sah = jumlahIsiSah(item.jumlah);
                 return (
                   <TableRow key={item.produk_utama_id}>
-                    <TableCell className="min-w-44 font-medium">
+                    <TableCell className={beku + " bg-background font-medium"}>
                       <TeksSel bukaSaatDiketuk>{nama}</TeksSel>
                       <span className="block truncate text-xs text-muted-foreground">{m?.berlaku.sku}</span>
                     </TableCell>
-                    <TableCell angka className="w-28 min-w-28">
+                    <TableCell
+                      angka
+                      aria-invalid={!sah}
+                      className={cn("w-28 min-w-28 [&_input]:text-right max-sm:[&_input]:min-h-11")}
+                    >
                       <Angka
                         positif
                         desimal={0}
                         wajib
                         disabled={!boleh}
-                        value={String(item.jumlah)}
+                        value={nilaiTeks}
                         ubah={(v) => {
-                          const angka = Math.floor(Number(v));
+                          setTeksJumlah((lama) => ({ ...lama, [item.produk_utama_id]: v }));
+                          const bersih = v.trim();
+                          const angka = bersih === "" ? 0 : Number(bersih);
                           ubah(
                             isi.map((row) =>
                               row.produk_utama_id === item.produk_utama_id
-                                ? { ...row, jumlah: Number.isFinite(angka) && angka >= 1 ? angka : 1 }
+                                ? { ...row, jumlah: Number.isFinite(angka) ? angka : 0 }
                                 : row,
                             ),
                           );
                         }}
                       />
+                      {!sah && (
+                        <p className="mt-1 whitespace-normal text-left text-xs text-destructive sm:hidden">
+                          Bilangan bulat min. 1.
+                        </p>
+                      )}
                     </TableCell>
                     <TableCell angka>{m ? formatHargaTeks(m.berlaku.harga.kasir, true) : "—"}</TableCell>
-                    <TableCell angka>{m && outletIds.length ? formatModalRentang(modalResepLintasOutlet(m.berlaku.resep, outletIds, daftarBahan, daftarMaster).map((n) => (n === null ? null : n * item.jumlah))) : "Belum ada harga"}</TableCell>
+                    <TableCell angka>
+                      {m && outletIds.length
+                        ? formatModalRentang(
+                            modalResepLintasOutlet(m.berlaku.resep, outletIds, daftarBahan, daftarMaster).map((n) =>
+                              n === null || !sah ? null : n * item.jumlah,
+                            ),
+                          )
+                        : "Belum ada harga"}
+                    </TableCell>
                     {boleh && (
                       <TableCell angka>
                         <Button
@@ -127,7 +159,7 @@ export function IsiPaket({
                           variant="outline"
                           size="icon"
                           className="max-sm:size-11"
-                          aria-label={`Hapus ${nama}`}
+                          aria-label={"Hapus " + nama}
                           onClick={() => ubah(isi.filter((row) => row.produk_utama_id !== item.produk_utama_id))}
                         >
                           <Trash2 aria-hidden="true" className="size-4" />
@@ -145,7 +177,7 @@ export function IsiPaket({
       )}
 
       <Dialog open={buka} onOpenChange={setBuka}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-3xl">
+        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:w-auto sm:max-w-3xl">
           <DialogHeader>
             <DialogTitle>Tambah produk</DialogTitle>
             <DialogDescription>Pilih satu atau beberapa Produk Utama. Jumlah yang sudah diisi tetap tersimpan.</DialogDescription>
@@ -171,7 +203,7 @@ export function IsiPaket({
                   <TableRow key={m.id}>
                     <TableCell>
                       <CentangTabel
-                        label={`Pilih ${m.berlaku.nama}`}
+                        label={"Pilih " + m.berlaku.nama}
                         terpilih={pilihan.includes(m.id)}
                         ubah={(aktif) =>
                           setPilihan(aktif ? [...pilihan, m.id] : pilihan.filter((id) => id !== m.id))
@@ -213,4 +245,3 @@ export function IsiPaket({
     </div>
   );
 }
-
