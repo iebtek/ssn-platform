@@ -18,6 +18,30 @@ import { kodeDijualOutlet, menjualDiOutlet } from "../_bersama/produk-logika";
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
 
 export type CatatanOutlet = { teks: string; nada?: "tolak" | "awas" };
+export type BelumTampil = { kode: string; nama: string; sebab: string };
+
+export function PeringatanBelumTampil({ belum }: { belum: BelumTampil[] }) {
+  if (!belum.length) return null;
+  const satu = belum.length === 1;
+  return (
+    <div data-peringatan className="mt-2 flex gap-2 rounded-lg bg-warning px-3 py-2 text-warning-foreground">
+      <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
+      <div className="min-w-0 space-y-1 text-sm">
+        <p className="font-semibold">
+          Belum bisa tampil di {satu ? belum[0]!.kode + " " + belum[0]!.nama : belum.length + " outlet"}
+        </p>
+        <ul className="space-y-1 font-normal">
+          {belum.map((b) => (
+            <li key={b.kode}>
+              {!satu && <span className="block font-medium">{b.kode} {b.nama}</span>}
+              {b.sebab.charAt(0).toUpperCase() + b.sebab.slice(1)}
+            </li>
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+}
 
 export function DijualOutlet({
   tersedia,

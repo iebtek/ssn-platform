@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  bahanKurangOutlet,
   formatHargaTeks,
   formatModalRentang,
   formatRupiahProduk,
@@ -14,8 +15,11 @@ import {
   kodeOtomatis,
   marginKotorProduk,
   modalResepLintasOutlet,
+  outletHargaDiBawahModal,
   outletTerhalang,
+  pesanPaketTerhalang,
   sekarangWIB,
+  takaranLengkap,
   teksKeHarga,
   waktuWIBValid,
 } from "./produk-logika.ts";
@@ -99,4 +103,31 @@ test("perhitungan harga modal resep, master resep, paket, dan nilai kosong per o
   assert.equal(formatModalRentang(modalResepLintasOutlet(resep, ["01", "02"], bahan, mr)), "Rp1.500 – Rp2.250");
   assert.equal(formatModalRentang(modalResepLintasOutlet(resep, ["01", "03"], bahan, mr)), "Belum ada harga");
   assert.equal(hitungModalPaketOutlet([{ produk_utama_id: "u1", jumlah: 2 }], "01", [{ id: "u1", berlaku: { resep } }], bahan, mr), 3000);
+});
+
+test("takaran, bahan kurang per outlet, peringatan 6 saluran, dan pesan paket Semua Outlet", () => {
+  assert.equal(takaranLengkap({ master: [{ id: "m1", jumlah: 1 }], bahan: [{ bahan_id: "b1", bahan_satuan_id: null, jumlah: 0.5 }] }), true);
+  assert.equal(takaranLengkap({ master: [], bahan: [{ bahan_id: "b1", bahan_satuan_id: null, jumlah: 0 }] }), false);
+  assert.deepEqual(
+    bahanKurangOutlet(
+      [{ master: [{ id: "m1", jumlah: 1 }], bahan: [{ bahan_id: "b2", bahan_satuan_id: null, jumlah: 1 }] }],
+      "02",
+      [
+        { id: "b1", nama: "Kerupuk", outlet_ids: ["01"] },
+        { id: "b2", nama: "Cabe", outlet_ids: ["01", "02"] },
+      ],
+      [{ id: "m1", berlaku: { resep: { master: [], bahan: [{ bahan_id: "b1", bahan_satuan_id: null, jumlah: 1 }] } } }],
+    ),
+    ["Kerupuk"],
+  );
+  assert.deepEqual(
+    outletHargaDiBawahModal({ ...hargaKosong(15000), gofood: 9000 }, [
+      { kode: "01", modal: 10000 },
+      { kode: "02", modal: 8000 },
+    ]),
+    ["01"],
+  );
+  const pesan = pesanPaketTerhalang([{ nama: "Paket Hemat", kurang: [], outletBaru: true }]);
+  assert.match(pesan, /Semua Outlet termasuk outlet baru/);
+  assert.match(pesan, /Sebagian/);
 });

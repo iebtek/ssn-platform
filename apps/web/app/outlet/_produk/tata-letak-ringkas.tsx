@@ -1,12 +1,25 @@
 "use client";
 
-import { useId, useState, type ReactNode } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 import { Check, ChevronDown, TriangleAlert } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { cn } from "@ssn/ui/utils";
 import { KartuRingkasan } from "../../central-kitchen/rencana-produksi/kartu-ringkasan";
 
 export type KeadaanLangkah = "Selesai" | "Belum" | "Perlu diisi" | "Perlu dicek";
+
+/** Lebar HP (<= 767 px), untuk memilih bentuk tombol aksi daftar. */
+export function useHp() {
+  const [hp, setHp] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia("(max-width: 767px)");
+    const sync = () => setHp(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
+  return hp;
+}
 
 const merah = "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
 export const nadaLangkah: Record<KeadaanLangkah, { bulat: string; teks: string }> = {
@@ -42,7 +55,13 @@ export function TitikLangkah({ nomor, keadaan, sekarang }: { nomor: number; kead
   );
 }
 
-export type LangkahKecil = { judul: string; pendek?: string; keadaan: KeadaanLangkah; sekarang: boolean };
+export type LangkahKecil = {
+  judul: string;
+  pendek?: string;
+  keadaan: KeadaanLangkah;
+  sekarang: boolean;
+  suara?: string;
+};
 
 export function PenandaRingkas({ langkah, pilih }: { langkah: LangkahKecil[]; pilih: (i: number) => void }) {
   return (
@@ -51,6 +70,7 @@ export function PenandaRingkas({ langkah, pilih }: { langkah: LangkahKecil[]; pi
         <li
           key={l.judul}
           aria-current={l.sekarang ? "step" : undefined}
+          data-keadaan={l.keadaan}
           className={cn(
             "flex items-center md:gap-1",
             l.sekarang && "min-w-0",
@@ -61,8 +81,10 @@ export function PenandaRingkas({ langkah, pilih }: { langkah: LangkahKecil[]; pi
           <button
             type="button"
             onClick={() => pilih(i)}
+            aria-label={"Buka " + l.judul + ", " + (l.suara ?? l.keadaan)}
+            title={l.judul}
             className={cn(
-              "flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1 hover:bg-muted/60 md:min-h-8",
+              "flex min-h-11 min-w-0 cursor-pointer items-center gap-1.5 rounded-md px-1 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-ring md:min-h-8",
               l.sekarang ? "font-bold" : l.keadaan === "Selesai" ? "text-foreground" : nadaLangkah[l.keadaan].teks,
             )}
           >
