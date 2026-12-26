@@ -210,7 +210,7 @@ export default function Page() {
               disabled={!bolehAtur || sibuk} /></Isian>
           </div>
           <Isian label="Alamat *">
-            <Textarea rows={2} className={latarIsian} name="alamat" defaultValue={edit?.alamat ?? ""} />
+            <Textarea rows={2} className={latarIsian} name="alamat" placeholder="Contoh: Jalan utama nomor 10…" defaultValue={edit?.alamat ?? ""} />
           </Isian>
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>

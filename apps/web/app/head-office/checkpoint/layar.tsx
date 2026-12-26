@@ -328,7 +328,7 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
         {tertahan.judul}. Isi alasan untuk mengirim catatan dengan status Perlu dicek.
       </p>
       <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
-        <Textarea maxLength={500} value={alasanLokasi} disabled={sibukPopup} onChange={(e) => setAlasanLokasi(e.target.value)} />
+        <Textarea maxLength={500} placeholder="Contoh: Lokasi perangkat tidak akurat…" value={alasanLokasi} disabled={sibukPopup} onChange={(e) => setAlasanLokasi(e.target.value)} />
       </label>
     </> : <>
       {!terhubung && <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">
@@ -370,7 +370,7 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
           sibuk={sibukPopup} />)}
       </fieldset>}
       <label className="grid gap-1 text-sm">{luarJadwal ? "Keterangan (wajib)" : "Keterangan (tidak wajib)"}
-        <Textarea className={latarIsian} maxLength={500} value={isian.keterangan} disabled={sibukPopup}
+        <Textarea className={latarIsian} maxLength={500} placeholder="Contoh: Barang diterima dalam kondisi baik…" value={isian.keterangan} disabled={sibukPopup}
           onChange={(e) => ubah({ keterangan: e.target.value })} />
       </label>
       <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
@@ -668,14 +668,14 @@ export default function LayarCheckPoint() {
       </>}
     >
       <label className="grid gap-1 text-sm">Alasan lokasi
-        <Textarea maxLength={500} value={editAntrean.alasan_lokasi} disabled={sibuk}
+        <Textarea maxLength={500} placeholder="Contoh: Jelaskan alasan lokasi…" value={editAntrean.alasan_lokasi} disabled={sibuk}
           onChange={(e) => setEditAntrean({...editAntrean,alasan_lokasi:e.target.value})} />
       </label>
       <Pilihan label="Penyebab keterlambatan" value={editAntrean.penyebab_telat} disabled={sibuk}
         ubah={(nilai) => setEditAntrean({...editAntrean,penyebab_telat:nilai})}
         opsi={pilihanSebab.map((label) => ({ label,value:label }))} />
       <label className="grid gap-1 text-sm">Keterangan
-        <Textarea maxLength={500} value={editAntrean.keterangan} disabled={sibuk}
+        <Textarea maxLength={500} placeholder="Contoh: Tambahkan keterangan singkat…" value={editAntrean.keterangan} disabled={sibuk}
           onChange={(e) => setEditAntrean({...editAntrean,keterangan:e.target.value})} />
       </label>
     </PopupLogistik>}
