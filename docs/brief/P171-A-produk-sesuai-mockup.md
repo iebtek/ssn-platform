@@ -26,8 +26,16 @@ Ditambah perintah Owner:
 
 Tabel ringkas (Owner 27 Des, "yang jelas eksekusi"): di daftar Produk Utama, Ekstra dan Paket, kolom **Dijual di outlet** menjadi "n outlet" atau "Semua outlet"; daftar lengkap tetap terbuka saat diketuk atau disorot (`_produk/sel-outlet.tsx`).
 
+## Popup "Tampil terjadwal" (disetujui Owner 27 Des)
+Di Produk Utama, Paket dan Ekstra (judul "Tampil terjadwal") serta Master Resep (judul "Diterapkan terjadwal"):
+- Sudah pernah berlaku: keterangan "<waktu WIB>. Versi lama tetap tampil sampai waktunya." (Master Resep: "tetap dipakai"), lalu **Yang akan berubah** berisi poin singkat seperti "Harga Kasir Rp15.000 menjadi Rp16.000", nama, outlet ("Semua outlet" atau "n outlet"), Master Resep yang dipakai, Kelompok Ekstra, isi paket, pilihan baru atau dihapus, takaran resep.
+- Belum pernah berlaku: "<waktu WIB>. Belum tampil sampai waktunya." lalu **Produk rilis** (Master Resep: "Belum dipakai" dan **Resep rilis**).
+Acuan: mockup `_layar/produk/_bersama/{terbit-ui,beda}` dan gambar di bawah. Perbarui Design Hub dengan pola popup ini. Uji kedua keadaan.
+
+![Ada perubahan](../modul/outlet/referensi-p171-popup/ada-perubahan.png) ![Produk rilis](../modul/outlet/referensi-p171-popup/produk-rilis.png)
+
 ## Tidak diubah (keputusan Owner: aplikasi yang benar)
-Tinggi Cari dan Kolom 36; daftar Master Resep ringkas (kode di bawah nama, pemakaian "n pemakai"); satuan resep dan produk dipilih sendiri. Popup "Tampil terjadwal" tidak dikerjakan (menunggu mockup). Menu yang belum dibuat tidak dibangun.
+Tinggi Cari dan Kolom 36; daftar Master Resep ringkas (kode di bawah nama, pemakaian "n pemakai"); satuan resep dan produk dipilih sendiri. Menu yang belum dibuat tidak dibangun.
 
 ## Tes yang boleh diubah
 Hanya asersi yang menguji alur lama yang diganti di atas (dropdown pilih bahan, empat langkah Paket, saklar Ekstra, urutan menu, dua ikon aksi HP, tinggi 32). Sebut tiap asersi (lama ke baru). Asersi aturan bisnis, hak akses dan harga tidak boleh dilonggarkan.
