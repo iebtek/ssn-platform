@@ -45,6 +45,11 @@ async function ukurPanel(page: Page, panel: string, lebar: number, tema: "light"
 async function bukaLaciBilaPerlu(page: Page) {
   const tombol = page.locator('header [data-sidebar="trigger"]');
   if (page.viewportSize()!.width < 768 && await tombol.getAttribute("aria-expanded") !== "true") await tombol.click();
+  if (page.viewportSize()!.width < 768) {
+    await page.locator('[data-slot="sheet-content"][data-sidebar="sidebar"]').evaluate(async (laci) => {
+      await Promise.all(laci.getAnimations().map((animasi) => animasi.finished));
+    });
+  }
 }
 
 for (const tema of ["light", "dark"] as const) {

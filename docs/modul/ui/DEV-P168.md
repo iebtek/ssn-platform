@@ -30,3 +30,4 @@
 - Tes P166 sebelumnya mencari teks stylesheet dan mengharapkan `0.12s`, sementara deklarasi sumber memakai `120ms`. Pemeriksaan itu diganti dengan `animation-name` dan `animation-duration` pada panel yang tampil.
 - Tes browser lokal memakai Supabase jalur 1 dan pintasan pnpm sementara di `/tmp`.
 - P168 dan P166 lulus di Chromium 360 dan 1280. P165 dan P137 lulus pada cakupan laptop 1280 sesuai profilnya.
+- Butir 5 brief dibatalkan oleh Orchestrator karena audit awal keliru. Input tersembunyi 1x1 dari Select bukan cacat dan tidak diubah.

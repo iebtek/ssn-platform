@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
@@ -74,6 +74,27 @@ test("panel filter dan pagar panel bersama bergerak saat dibuka", async ({ page 
   }
 });
 
+test("dialog lembar bawah selain Pengajuan memakai gerak baru", async ({ page }) => {
+  await siapkan(page);
+  await page.route("**/rest/v1/rpc/hrd_daftar_dokumen", (route) => route.fulfill({ json: {
+    folder_url: null, dokumen: [{ id: "dok-p168", judul: "Dokumen Uji", kategori: "Aturan", target: "semua",
+      template_spk: false, wajib: false, ikut_onboarding: false, sinkron_pada: "2026-12-26T00:00:00+07:00",
+      versi_terbaru_id: "versi-p168", berubah: false, status: "Tampil" }],
+  } }));
+  await page.route("**/rest/v1/rpc/hrd_ringkasan_onboarding", (route) => route.fulfill({ json: { bacaan_kosong: [], berjalan: [] } }));
+  await pakaiPeran(page, "owner");
+  await page.goto("/head-office/dokumen/");
+  await page.getByRole("button", { name: "Atur Dokumen Uji", exact: true }).click();
+  const dialog = page.locator('[data-slot="dialog-content"][class~="max-sm:bottom-0"]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS("animation-name", page.viewportSize()!.width < 640 ? "ssn-lembar-masuk" : "ssn-dialog-masuk");
+  await expect(dialog).toHaveCSS("animation-duration", page.viewportSize()!.width < 640 ? "0.2s" : "0.16s");
+  await page.getByRole("button", { name: "Batal", exact: true }).click();
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Atur Dokumen Uji", exact: true }).click();
+  await expect(dialog).toHaveCSS("animation-name", "none");
+});
+
 test("dropdown, dialog lembar bawah, dan select memakai gerak bersama", async ({ page }) => {
   await siapkan(page);
 
@@ -106,6 +127,22 @@ test("dropdown, dialog lembar bawah, dan select memakai gerak bersama", async ({
   await expect(select).toHaveCSS("animation-duration", "0.12s");
 });
 
+test("reduced motion mematikan lembar bawah dan laci HP", async ({ page }) => {
+  await siapkan(page);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.getByRole("button", { name: "Buat pengajuan", exact: true }).click();
+  await page.getByRole("menuitem", { name: /Perizinan/ }).click();
+  await expect(page.locator('[data-slot="dialog-content"][data-popup-pengajuan]')).toHaveCSS("animation-name", "none");
+  await page.getByRole("button", { name: "Tutup", exact: true }).click();
+  if (page.viewportSize()!.width < 768) {
+    const tombol = page.locator('header [data-sidebar="trigger"]');
+    if (await tombol.getAttribute("aria-expanded") !== "true") await tombol.click();
+    const laci = page.locator('[data-slot="sheet-content"][data-sidebar="sidebar"]');
+    await expect(laci).toHaveCSS("animation-name", "none");
+    await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCSS("animation-name", "none");
+  }
+});
+
 async function mockPurchaseOrder(page: Page) {
   const daftar = [{ id: "po-p168", nomor: "PO-UJI-168", status: "Draf", tanggal: "2026-12-26", dibuat_pada: "2026-12-26T05:00:00Z", supplier_id: "supplier-p168", total: 0 }];
   const sumber = {
@@ -119,16 +156,26 @@ async function mockPurchaseOrder(page: Page) {
   });
 }
 
+function jalurTangkapan(info: TestInfo, nama: string) {
+  return process.env.SSN_TANGKAPAN === "1"
+    ? `docs/modul/ui/qa-screenshot/p168/${nama}`
+    : info.outputPath(nama);
+}
+
 for (const tema of ["light", "dark"] as const) {
-  test("tangkapan filter Pengajuan dan Purchase Order " + tema, async ({ page }) => {
+  test("tangkapan filter Pengajuan dan Purchase Order " + tema, async ({ page }, info) => {
     await siapkan(page, tema);
     await expect(page.getByRole("heading", { name: "Pengajuan saya", exact: true })).toBeVisible();
-    await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p168/pengajuan-${tema}-${page.viewportSize()!.width}.png`, animations: "disabled", scale: "css" });
+    await page.screenshot({ path: jalurTangkapan(info, `pengajuan-${tema}-${page.viewportSize()!.width}.png`), animations: "disabled", scale: "css" });
     await pakaiPeran(page, "owner");
     await mockPurchaseOrder(page);
     await page.goto("/central-kitchen/purchase-order/");
     await expect(page.getByRole("heading", { name: "Purchase Order", exact: true })).toBeVisible();
-    await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p168/purchase-order-${tema}-${page.viewportSize()!.width}.png`, animations: "disabled", scale: "css" });
+    const filterTampil = page.locator('button[aria-label^="Filter "]');
+    for (let i = 0; i < await filterTampil.count(); i++) {
+      await expect(filterTampil.nth(i)).toHaveCSS("border-style", "solid");
+    }
+    await page.screenshot({ path: jalurTangkapan(info, `purchase-order-${tema}-${page.viewportSize()!.width}.png`), animations: "disabled", scale: "css" });
   });
 }
 

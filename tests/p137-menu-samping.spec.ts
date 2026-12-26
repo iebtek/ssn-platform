@@ -85,6 +85,11 @@ async function bukaMenu(page: Page, namaRuang: string) {
   const nav = page.getByRole("navigation", { name: "Menu " + namaRuang, exact: true });
   await expect(pemicuMenu(page)).toHaveAttribute("aria-expanded", /^(true|false)$/);
   if (await pemicuMenu(page).getAttribute("aria-expanded") !== "true") await pemicuMenu(page).click();
+  if (hp(page)) {
+    await page.locator('[data-slot="sheet-content"][data-sidebar="sidebar"]').evaluate(async (laci) => {
+      await Promise.all(laci.getAnimations().map((animasi) => animasi.finished));
+    });
+  }
   await expect(nav).toBeVisible();
   return nav;
 }
