@@ -97,6 +97,24 @@
 @keyframes ssn-dialog-masuk { from { opacity: 0; transform: translateY(6px) scale(.97); } }
 @keyframes ssn-lembar-masuk { from { opacity: .7; transform: translateY(28px); } }
 
+@media (width < 48rem) {
+  [data-slot="sheet-content"][data-sidebar="sidebar"][data-mobile="true"][data-state="open"] {
+    animation: ssn-laci-masuk 200ms cubic-bezier(.22,1,.36,1);
+  }
+  [data-slot="sheet-overlay"][data-state="open"] {
+    animation: ssn-latar-masuk 160ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-slot="sheet-content"][data-sidebar="sidebar"][data-mobile="true"][data-state="open"],
+  [data-slot="sheet-overlay"][data-state="open"] {
+    animation: none;
+  }
+}
+
+@keyframes ssn-laci-masuk { from { opacity: .7; transform: translateX(-28px); } }
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
