@@ -90,6 +90,7 @@ test("P163 · kirim ketiga jenis lewat popup, anti kedipan, dan validasi", async
   await page.route("**/rpc/hrd_m2_daftar", (r) => r.fulfill({ json: daftar }));
   await page.route("**/rpc/hrd_m2_ajukan", (r) => {
     const data = r.request().postDataJSON().data;
+    if (data.rincian === "masuk_sebagian") expect(data.sampai).toBeUndefined();
     const nomor = data.jenis === "izin" ? "IZ-20261226-010" : data.jenis === "banding" ? "BD-20261225-011" : "KP-20261226-012";
     daftar.unshift({
       ...ajuanAwal,
@@ -129,7 +130,11 @@ test("P163 · kirim ketiga jenis lewat popup, anti kedipan, dan validasi", async
   });
   await popupIzin.getByRole("button", { name: "Kirim pengajuan" }).click();
   await expect(popupIzin.getByText("Isi alasan pengajuan.")).toBeVisible();
+  await expect(popupIzin.getByLabel("Sampai")).toBeVisible();
+  await popupIzin.getByRole("radio", { name: /Lembur/ }).click();
+  await expect(popupIzin.getByLabel("Sampai")).toHaveCount(0);
   await popupIzin.getByRole("radio", { name: /Masuk sebagian/ }).click();
+  await expect(popupIzin.getByLabel("Sampai")).toHaveCount(0);
   await popupIzin.getByLabel("Jam masuk").fill("10:00");
   await popupIzin.getByLabel("Jam pulang").fill("09:00");
   await popupIzin.getByLabel("Keterangan").fill("Izin datang telat uji");
@@ -350,3 +355,92 @@ test("P163 · X nonaktif saat kirim dan popup berikutnya tetap bisa ditutup saat
   await popup.getByRole("button", { name: "Tutup", exact: true }).click();
   await expect(popup).toBeHidden();
 });
+
+for (const tema of ["terang", "gelap"]) {
+  test("P165 · ukuran, fokus, dan isian Perizinan · " + tema, async ({ page, browserName }) => {
+    await page.addInitScript((gelap) => localStorage.setItem("ssn-theme", gelap ? "dark" : "light"), tema === "gelap");
+    await mockDasar(page);
+    await page.route("**/rpc/hrd_m2_daftar", (r) => r.fulfill({ json: [ajuanAwal] }));
+    await page.goto("/outlet/pengajuan-saya/");
+
+    const cari = page.getByRole("searchbox", { name: "Cari nomor" });
+    const font = page.viewportSize()!.width < 640 ? "16px" : "13.5px";
+    for (const elemen of [cari, page.getByRole("button", { name: "Filter Jenis", exact: true }),
+      page.getByRole("button", { name: "Filter Status", exact: true }),
+      page.getByRole("button", { name: "Bulan", exact: true }), page.getByRole("button", { name: "Kolom", exact: true })]) {
+      await expect(elemen).toHaveCSS("height", "36px");
+      await expect(elemen).toHaveCSS("border-radius", "8px");
+      await expect(elemen).toHaveCSS("font-size", font);
+    }
+    await expect(cari.locator("..").locator("[data-ikon-cari]")).toBeVisible();
+    await cari.focus();
+    await expect(cari).toHaveCSS("box-shadow", /0px 0px 0px 3px/);
+    await expect(cari).toHaveCSS("border-color", await cari.evaluate((el) => {
+      const sampel = document.createElement("span");
+      sampel.style.color = "var(--ring)";
+      el.parentElement!.append(sampel);
+      const warna = getComputedStyle(sampel).color;
+      sampel.remove();
+      return warna;
+    }));
+
+    const folder = browserName === "chromium" ? process.env.P165_BUKTI : undefined;
+    if (folder) {
+      await mkdir(folder, { recursive: true });
+      await cari.blur();
+      await page.screenshot({ path: folder + "/hasil-filter-" + page.viewportSize()!.width + "-" + tema + ".png", animations: "disabled" });
+    }
+
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await page.getByRole("button", { name: "Buat pengajuan" }).click();
+    await expect(page.getByRole("menu")).toHaveCSS("border-radius", "12px");
+    await expect(page.getByRole("menu")).toHaveCSS("animation-duration", "0.14s");
+    await page.getByRole("menuitem", { name: "Perizinan", exact: true }).click();
+    const popup = page.getByRole("dialog", { name: "Perizinan baru" });
+    await expect(popup.getByRole("button", { name: "Tutup", exact: true })).toBeFocused();
+    await expect(popup).toHaveCSS("animation-duration", page.viewportSize()!.width < 640 ? "0.2s" : "0.16s");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(popup).toHaveCSS("animation-name", "none");
+    const tanggal = popup.getByLabel("Tanggal", { exact: true });
+    const sampai = popup.getByLabel("Sampai", { exact: true });
+    await expect(tanggal).toHaveCSS("height", "36px");
+    expect((await tanggal.boundingBox())?.y).toBe((await sampai.boundingBox())?.y);
+    const keterangan = popup.getByLabel("Keterangan");
+    await expect(keterangan).toHaveCSS("min-height", "92px");
+    await expect(keterangan).toHaveCSS("font-size", font);
+    if (folder) await page.screenshot({ path: folder + "/hasil-popup-" + page.viewportSize()!.width + "-" + tema + ".png", animations: "disabled" });
+
+    await popup.getByRole("radio", { name: /Masuk sebagian/ }).click();
+    expect((await popup.getByLabel("Jam masuk", { exact: true }).boundingBox())?.y)
+      .toBe((await popup.getByLabel("Jam pulang", { exact: true }).boundingBox())?.y);
+    await popup.locator('input[type="file"]').setInputFiles([
+      { name: "bukti-a.png", mimeType: "image/png", buffer: Buffer.from("foto uji A") },
+      { name: "bukti-b.png", mimeType: "image/png", buffer: Buffer.from("foto uji B") },
+    ]);
+    await expect(popup.getByText("2 foto dipilih")).toBeVisible();
+    await popup.getByRole("button", { name: "Hapus bukti-a.png" }).click();
+    await expect(popup.getByText("1 foto dipilih")).toBeVisible();
+    await expect(popup.getByText("bukti-b.png")).toBeVisible();
+    await expect(popup.getByRole("button", { name: "Pilih foto" })).toBeFocused();
+  });
+
+  test("P165 · filter Data Karyawan · " + tema, async ({ page, browserName }) => {
+    await page.addInitScript((gelap) => localStorage.setItem("ssn-theme", gelap ? "dark" : "light"), tema === "gelap");
+    await page.route("**/rpc/hrd_daftar_karyawan", (r) => r.fulfill({ json: {
+      karyawan: [{ id: "P165-001", nama_lengkap: "Karyawan Uji", outlet_id: "01", jabatan: "Staff", akun: "Aktif", peran: "crew" }],
+      pengajuan: [], sudah_impor: true,
+    } }));
+    await page.route("**/rpc/hrd_outlet", (r) => r.fulfill({ json: [{ id: "01", nama: "Outlet Contoh" }] }));
+    await page.route("**/rpc/hrd_terakhir_masuk", (r) => r.fulfill({ json: [] }));
+    await page.goto("/head-office/data-karyawan/");
+    const cari = page.getByRole("textbox", { name: "Cari nama atau ID" });
+    await expect(cari).toHaveCSS("height", "36px");
+    await expect(cari.locator("..").locator("[data-ikon-cari]")).toBeVisible();
+    await expect(page.getByRole("table").getByText("P165-001")).toBeVisible();
+    const folder = browserName === "chromium" ? process.env.P165_BUKTI : undefined;
+    if (folder) {
+      await mkdir(folder, { recursive: true });
+      await page.screenshot({ path: folder + "/hasil-karyawan-" + page.viewportSize()!.width + "-" + tema + ".png", animations: "disabled" });
+    }
+  });
+}

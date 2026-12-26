@@ -1,11 +1,11 @@
 "use client";
 
 import { formatNamaOrang } from "@ssn/domain";
-import { XIcon } from "lucide-react";
+import { Upload, XIcon } from "lucide-react";
 import { PilihJam } from "../../central-kitchen/_bersama/pilih-jam";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useId, useRef, useState, type MutableRefObject } from "react";
-import { Input } from "@ssn/ui/components/input";
+import { Button } from "@ssn/ui/components/button";
 import {
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, kelasTutupDialog,
 } from "@ssn/ui/components/dialog";
@@ -85,6 +85,8 @@ function Form({
   const [absen, setAbsen] = useState("");
   const [alasan, setAlasan] = useState("");
   const [foto, setFoto] = useState<File[]>([]);
+  const inputFoto = useRef<HTMLInputElement>(null);
+  const tombolFoto = useRef<HTMLButtonElement>(null);
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
   const izin = jenis === "izin";
@@ -114,7 +116,7 @@ function Form({
     };
   }, [sibuk, sibukRef, onSibukChange]);
 
-  const tanggalTerpilih = tanggalPengajuan(tanggal, izin ? sampai || tanggal : tanggal);
+  const tanggalTerpilih = tanggalPengajuan(tanggal, tidakMasuk ? sampai || tanggal : tanggal);
   const bulan = tanggal.slice(0, 7);
   const sisa = Math.max(0, (data.kuota_sakit ?? 0) - (data.sakit?.[bulan] ?? 0));
   const ambilBanding = useCallback(() => banding && /^\d{4}-\d{2}-\d{2}$/.test(tanggal)
@@ -161,7 +163,7 @@ function Form({
       const bukti = [];
       for (const file of foto) bukti.push(await unggahBukti(file,"ajuan"));
       const hasil = await rpcPengajuan<{ nomor: string }[]>("hrd_m2_ajukan", {
-        jenis, rincian: banding ? rincianBanding : rincian, tanggal, alasan, bukti, ...(izin && { sampai: sampai || tanggal }),
+        jenis, rincian: banding ? rincianBanding : rincian, tanggal, alasan, bukti, ...(tidakMasuk && { sampai: sampai || tanggal }),
         ...(tidakMasuk && { sebab }), ...(izin && rincian === "masuk_sebagian" && { masuk,pulang }),
         ...(banding && { subjek_id: data.id, absen_kosong: hariBanding?.bagian_kosong ?? null }), ...(jenis === "kompensasi" && { absen }),
       });
@@ -171,6 +173,12 @@ function Form({
     } catch (e) { setGalat(e instanceof Error ? e.message : "Pengajuan belum terkirim."); }
     finally { setSibuk(false); }
   }
+
+  const isianTanggal = <Isian label="Tanggal"><PilihTanggal nilai={tanggal}
+    maks={jenis === "kompensasi" ? data.hari_ini : undefined} disabled={!!rujukan} ubah={(nilai) => {
+      setTanggal(nilai);
+      if (banding) { setPilihanBanding(undefined); setGalat(""); }
+    }} /></Isian>;
 
   const isiKolom = <fieldset disabled={sibuk} className="grid min-w-0 gap-4">
     {(izin || (banding && opsiBanding.length > 0)) && <fieldset>
@@ -195,15 +203,14 @@ function Form({
       {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
     </fieldset>}
     {rujukan && <p className="text-sm">Pengaju · {formatNamaOrang(data.nama)}</p>}
-    <Isian label="Tanggal"><PilihTanggal nilai={tanggal} maks={jenis === "kompensasi" ? data.hari_ini : undefined} disabled={!!rujukan} ubah={(nilai) => {
-      setTanggal(nilai);
-      if (banding) { setPilihanBanding(undefined); setGalat(""); }
-    }} /></Isian>
-    {izin && <Isian label="Sampai"><PilihTanggal nilai={sampai || tanggal} ubah={setSampai} /></Isian>}
-    {izin && rincian === "masuk_sebagian" && <>
+    {tidakMasuk ? <div className="grid grid-cols-2 gap-3">
+      {isianTanggal}
+      <Isian label="Sampai"><PilihTanggal nilai={sampai || tanggal} ubah={setSampai} /></Isian>
+    </div> : isianTanggal}
+    {izin && rincian === "masuk_sebagian" && <div className="grid grid-cols-2 gap-3">
       <Isian label="Jam masuk"><PilihJam value={masuk} ubah={setMasuk} /></Isian>
       <Isian label="Jam pulang"><PilihJam value={pulang} ubah={setPulang} /></Isian>
-    </>}
+    </div>}
     {banding && rincianBanding === "lupa_absen" && <p className="text-sm">
       Yang kosong · {pilihanJam.find((j) => j.value === hariBanding?.bagian_kosong)?.label}
     </p>}
@@ -213,26 +220,53 @@ function Form({
       <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
     </>}
     <Isian label={izin ? "Keterangan" : "Alasan"}><Textarea className="bg-background" value={alasan} maxLength={izin ? 480 : 500}
+      placeholder={izin ? "Contoh: Saya perlu izin datang terlambat karena ada janji pemeriksaan." : "Contoh: Saya lupa mencatat jam pulang setelah shift."}
       onChange={(e) => setAlasan(e.target.value)} /></Isian>
-    {jenis !== "kompensasi" && <Isian label="Bukti foto"><Input type="file" accept="image/jpeg,image/png,image/webp" multiple
-      onChange={(e) => {
-        const berkas = Array.from(e.target.files ?? []);
-        if (berkas.length > 3) {
-          e.target.value = ""; setFoto([]); setGalat("Unggah paling banyak 3 foto."); return;
-        }
-        setGalat(""); setFoto(berkas);
-      }} /></Isian>}
+    {jenis !== "kompensasi" && <div role="group" aria-labelledby={formId + "-foto"} className="grid min-w-0 gap-2">
+      <span id={formId + "-foto"} className="text-sm font-medium">Bukti foto</span>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border bg-background px-2.5 py-1.5">
+        <input ref={inputFoto} hidden type="file" aria-label="Bukti foto" accept="image/jpeg,image/png,image/webp" multiple
+          onChange={(e) => {
+            const berkas = Array.from(e.target.files ?? []);
+            e.target.value = "";
+            if (berkas.length > 3) {
+              setFoto([]); setGalat("Unggah paling banyak 3 foto."); return;
+            }
+            setGalat(""); setFoto(berkas);
+          }} />
+        <Button ref={tombolFoto} type="button" variant="outline" className="rupa-isian"
+          onClick={() => inputFoto.current?.click()}><Upload aria-hidden className="size-3.5" />Pilih foto</Button>
+        <span role="status" className="text-sm text-muted-foreground">
+          {foto.length ? foto.length + " foto dipilih" : "Belum ada foto"}
+        </span>
+      </div>
+      {foto.length > 0 && <ul className="flex min-w-0 flex-wrap gap-2">
+        {foto.map((berkas, i) => <li key={berkas.name + "-" + i}
+          className="flex min-w-0 max-w-full items-center gap-1 rounded-lg border bg-background ps-2 text-sm">
+          <span className="min-w-0 truncate" title={berkas.name}>{berkas.name}</span>
+          <Button type="button" variant="ghost" size="icon-sm" aria-label={"Hapus " + berkas.name}
+            onClick={() => { setFoto(foto.filter((_, indeks) => indeks !== i)); setGalat(""); tombolFoto.current?.focus(); }}>
+            <XIcon aria-hidden />
+          </Button>
+        </li>)}
+      </ul>}
+    </div>}
     {(galat || (banding && galatBanding)) && <PesanInduk gagal>{galat || galatBanding}</PesanInduk>}
   </fieldset>;
 
-  const kartuAturan = izin && <Card className={cn(kartuIsian, popup && "gap-3 p-4")}>
-    {tidakMasuk && <><h2 className="font-semibold">{sebab === "sakit" ? "Aturan sakit" : "Aturan izin pribadi"}</h2>
-      <p className={popup ? "text-sm text-muted-foreground" : undefined}>Batas kirim H+{data.batas_sesudah}</p>
-      {sebab === "sakit" ? <><p className={popup ? "text-sm text-muted-foreground" : undefined}>Kuota tanpa bukti {data.kuota_sakit} hari/bulan · sisa {sisa}</p>
-        <p className={popup ? "text-sm text-muted-foreground" : undefined}>Setelah kuota habis, unggah nota obat atau surat dokter.</p></> :
-        <p className={popup ? "text-sm text-muted-foreground" : undefined}>Pengajuan kurang dari H-{data.batas_mendadak} ditandai Mendadak.</p>}</>}
-    <h2 className="font-semibold">Alur</h2>
-    <ol className={cn("list-decimal space-y-2 pl-5", popup && "text-sm")}><li>Kamu kirim</li><li>HRD memeriksa</li><li>Hasilnya tampil di Pengajuan saya</li></ol>
+  const kartuAturan = izin && <Card aria-label="Aturan dan alur"
+    className={popup ? "gap-3 rounded-[10px] border bg-sidebar p-3.5 text-[13px] ring-0" : kartuIsian}>
+    {tidakMasuk && <div className="grid gap-1.5 border-b pb-3 text-muted-foreground">
+      <h2 className="text-[13.5px] font-bold text-foreground">{sebab === "sakit" ? "Aturan sakit" : "Aturan izin pribadi"}</h2>
+      <p>Batas kirim <strong className="text-foreground">H+{data.batas_sesudah}</strong></p>
+      {sebab === "sakit" ? <><p>Kuota tanpa bukti <strong className="text-foreground">{data.kuota_sakit} hari/bulan</strong> · sisa <strong className="text-foreground">{sisa}</strong></p>
+        <p>Setelah kuota habis, unggah nota obat atau surat dokter.</p></> :
+        <p>Pengajuan kurang dari <strong className="text-foreground">H-{data.batas_mendadak}</strong> ditandai Mendadak.</p>}
+    </div>}
+    <div className="grid gap-1.5">
+      <h2 className="text-[13.5px] font-bold">Alur</h2>
+      <ol className="grid list-decimal gap-1.5 pl-[18px]"><li>Kamu kirim</li><li>HRD memeriksa</li><li>Hasilnya tampil di Pengajuan saya</li></ol>
+    </div>
   </Card>;
 
   if (popup) {
@@ -341,8 +375,8 @@ export function PopupPengajuan({
         showCloseButton={false}
         className={cn(
           "flex flex-col gap-0 overflow-hidden bg-card p-0 transition-none",
-          "max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:h-[calc(100dvh-1.125rem)] max-sm:max-h-[calc(100dvh-1.125rem)] max-sm:w-full max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-2xl max-sm:rounded-b-none",
-          "sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100%-2.25rem)] sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl",
+          "max-sm:top-auto max-sm:right-0 max-sm:bottom-0 max-sm:left-0 max-sm:h-[calc(100dvh-1.125rem)] max-sm:max-h-[calc(100dvh-1.125rem)] max-sm:w-full max-sm:max-w-full max-sm:translate-x-0 max-sm:translate-y-0 max-sm:rounded-t-[18px] max-sm:rounded-b-none",
+          "sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[calc(100%-2.25rem)] sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[14px]",
           jenis === "izin" ? "sm:max-w-[840px]" : "sm:max-w-[560px]",
         )}
         onOpenAutoFocus={(event) => {
@@ -373,7 +407,7 @@ export function PopupPengajuan({
         <div className="shrink-0 border-b py-3 pr-12 pl-4 sm:py-4 sm:pl-5">
           <div aria-hidden="true" className="mx-auto mb-2 h-1 w-10 rounded-full bg-border sm:hidden" />
           <DialogHeader className="text-left">
-            <DialogTitle>{judul[jenis]}</DialogTitle>
+            <DialogTitle className="text-[17px] leading-tight font-bold">{judul[jenis]}</DialogTitle>
             <DialogDescription className="sr-only">Formulir {judul[jenis]}</DialogDescription>
           </DialogHeader>
         </div>
