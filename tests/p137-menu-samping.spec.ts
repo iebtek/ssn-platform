@@ -126,7 +126,8 @@ async function jarak(page: Page, ciut: boolean) {
     ? isiMenu(page).locator("a").first()
     : isiMenu(page).locator('[data-sidebar="group-label"]').first());
   expect(Math.round(pemilih.y - logo.y - logo.height)).toBe(ciut ? 20 : 8);
-  expect(Math.round(pertama.y - pemilih.y - pemilih.height)).toBe(20);
+  // Owner mengembalikan jarak terbuka sebelum P165. Tengah label 36px berarti tepi atasnya 27px dari pemilih, sementara ciut tetap 20px.
+  expect(Math.round(pertama.y - pemilih.y - pemilih.height)).toBe(ciut ? 20 : 27);
 }
 
 async function foto(page: Page, nama: string) {

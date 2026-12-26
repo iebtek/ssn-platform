@@ -344,7 +344,7 @@ function FacetedContent({
     <PopoverContent
       data-slot='faceted-content'
       align='start'
-      className={cn('w-50 origin-(--transform-origin) p-0', className)}
+      className={cn('w-[208px] origin-(--transform-origin) p-0', className)}
       {...props}
     >
       <Command shouldFilter={shouldFilter} filter={filter} loop={loop} className='p-0.5'>
@@ -436,8 +436,8 @@ function FacetedLoading({
   );
 }
 
-function FacetedGroup({ ...props }: React.ComponentProps<typeof CommandGroup>) {
-  return <CommandGroup data-slot='faceted-group' {...props} />;
+function FacetedGroup({ className, ...props }: React.ComponentProps<typeof CommandGroup>) {
+  return <CommandGroup data-slot='faceted-group' className={cn('**:[[cmdk-group-items]]:grid **:[[cmdk-group-items]]:gap-0.5', className)} {...props} />;
 }
 
 function FacetedCommandItem({
@@ -450,7 +450,7 @@ function FacetedCommandItem({
   return (
     <CommandPrimitive.Item
       className={cn(
-        "group/command-item relative flex cursor-default items-center gap-1.5 rounded-md px-1.5 py-1 text-sm outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-muted data-[selected=true]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[selected=true]:*:[svg]:text-foreground",
+        "group/command-item relative flex h-[34px] cursor-default items-center gap-2 rounded-md px-2 py-[5px] text-[13px] outline-hidden select-none data-[disabled=true]:pointer-events-none data-[disabled=true]:opacity-50 data-[selected=true]:bg-muted data-[selected=true]:text-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4 data-[selected=true]:*:[svg]:text-foreground",
         className
       )}
       {...mergeProps<'div'>(

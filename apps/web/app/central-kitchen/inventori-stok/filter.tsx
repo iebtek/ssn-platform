@@ -64,7 +64,7 @@ export function ProductFilter({
       <FacetedContent
         aria-label={label}
         align={columns ? "end" : "start"}
-        className={columns ? "w-44" : "w-50"}
+        className={columns ? "w-44" : "w-[208px]"}
       >
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />
         <FacetedList>

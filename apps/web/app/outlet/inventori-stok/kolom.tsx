@@ -59,7 +59,7 @@ export function FilterStatusStok({
             : <FacetedBadge>{selected.length}</FacetedBadge>
         )}
       </FacetedTrigger>
-      <FacetedContent aria-label="Status" align="start" className="w-52">
+      <FacetedContent aria-label="Status" align="start" className="w-60 max-w-[calc(100vw-1rem)]">
         <FacetedInput placeholder="Status" />
         <FacetedList>
           <FacetedEmpty>Tidak ditemukan.</FacetedEmpty>

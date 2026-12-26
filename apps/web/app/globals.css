@@ -40,9 +40,16 @@
 }
 
 @layer components {
-  :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
-    border-radius: 0.75rem;
+  :is([data-slot="select-content"], [data-slot="popover-content"]) {
+    border-radius: 0.625rem;
     &:is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
+      animation: ssn-dropdown-masuk 120ms ease-out;
+    }
+  }
+
+  :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"]) {
+    border-radius: 0.625rem;
+    &:is([data-state="open"], [data-open]) {
       animation: ssn-dropdown-masuk 140ms ease-out;
     }
   }
@@ -71,6 +78,9 @@
     }
   }
 }
+
+:root { --shadow-panel: 0 10px 30px rgb(0 0 0 / 16%), 0 2px 8px rgb(0 0 0 / 8%); }
+.dark { --shadow-panel: 0 16px 40px rgb(0 0 0 / 60%); }
 
 @keyframes ssn-dropdown-masuk { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
 @keyframes ssn-latar-masuk { from { opacity: 0; } }
@@ -149,7 +159,7 @@
   padding: 0;
 }
 .ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) {
-  padding-top: 8px;
+  padding-top: 15px;
 }
 .ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="group-label"] {
   height: 18px;
@@ -191,11 +201,16 @@
   height: 32px !important;
   min-height: 32px;
 }
+.ssn-sidebar-nav-ciut { gap: 12px; }
 @media (width < 48rem) {
   .ssn-sidebar-nav .ssn-sidebar-menu-button,
   .ssn-sidebar-nav-ciut .ssn-sidebar-menu-button {
     height: 44px !important;
     min-height: 44px;
+  }
+  .ssn-sidebar-nav-ciut [data-sidebar="group-label"] {
+    height: 18px;
+    min-height: 18px;
   }
 }
 .workspace-trigger {
@@ -204,9 +219,9 @@
   align-items: center;
   text-align: start;
   height: auto;
-  min-height: 0;
-  padding: .5rem;
-  gap: .625rem;
+  min-height: 4.125rem;
+  padding: .625rem .75rem;
+  gap: .75rem;
   border: 1px solid var(--border);
   border-radius: .625rem;
   background: var(--card);
@@ -221,8 +236,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--radius);
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
@@ -241,6 +256,7 @@
   height: 2.25rem;
   border: 1px solid var(--border);
 }
+.workspace-trigger > svg:last-child { width: 1.5rem; height: 1.5rem; }
 .workspace-popup { width: 17.5rem; }
 .workspace-option {
   min-height: 3.75rem;

@@ -81,7 +81,7 @@ export function ProductFilter({
         align={columns ? "end" : "start"}
         className={status
           ? "w-60 max-w-[calc(100vw-1rem)] bg-card p-1 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]]:pt-0 [&_[data-slot=faceted-separator]]:mt-1 [&_[data-slot=faceted-separator]+[data-slot=faceted-group]]:p-0"
-          : columns ? "w-44" : "w-50"}
+          : columns ? "w-44" : "w-[208px]"}
       >
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />
         <FacetedList>
@@ -90,7 +90,7 @@ export function ProductFilter({
             {values.map((v) => (
               <FacetedItem key={v} value={v} aria-label={status ? v : undefined}
                 aria-description={status && statusBaris ? formatNumber(jumlah.get(v) ?? 0) + " baris" : undefined}
-                className={status ? "h-[34px] gap-2.5 px-2 py-0" : undefined}>
+                className={status ? "h-[34px] gap-2 px-2 py-[5px] rounded-md text-[13px]" : undefined}>
                 {status ? <>
                   <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-sm border border-border bg-card group-data-checked/command-item:border-foreground group-data-checked/command-item:bg-foreground group-data-checked/command-item:text-background">
                     <Check className="invisible size-3 group-data-checked/command-item:visible" />

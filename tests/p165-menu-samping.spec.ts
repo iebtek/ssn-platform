@@ -48,9 +48,12 @@ async function ukurMenu(page: Page, nama: string) {
       groups: grup.length,
     };
   });
+  // P166 mengembalikan ukuran pemilih ke acuan Owner sebelum P165. Pengukuran ini sengaja menggantikan
+  // ukuran lama saja. Pemeriksaan warna, menu, dan tata letak P165 tetap dipertahankan.
   const ws = await page.locator(".workspace-trigger").evaluate((el) => {
     const ikon = el.querySelector<HTMLElement>(".workspace-icon");
-    const panah = el.querySelector<SVGElement>("svg:last-child");
+    const ikonSvg = ikon?.querySelector<SVGElement>("svg");
+    const panah = el.querySelector<SVGElement>(":scope > svg");
     if (!ikon || !panah) throw new Error("Pemilih workspace belum lengkap.");
     const root = getComputedStyle(document.documentElement);
     const tesWarna = (nama: string) => {
@@ -61,7 +64,15 @@ async function ukurMenu(page: Page, nama: string) {
       probe.remove();
       return nilai;
     };
+    const logo = document.querySelector<HTMLElement>('a[aria-label^="Logo"]');
+    const nav = document.querySelector<HTMLElement>('[data-sidebar="sidebar"] nav');
+    const label = nav?.querySelector<HTMLElement>('[data-sidebar="group-label"]');
     return {
+      tinggi: el.getBoundingClientRect().height,
+      ikonLebar: ikon.getBoundingClientRect().width,
+      ikonSvg: ikonSvg?.getBoundingClientRect().width,
+      jarakLogo: logo ? el.getBoundingClientRect().top - logo.getBoundingClientRect().bottom : NaN,
+      jarakGrup: label ? label.getBoundingClientRect().top + label.getBoundingClientRect().height / 2 - el.getBoundingClientRect().bottom : NaN,
       borderWidth: getComputedStyle(el).borderTopWidth,
       triggerBg: getComputedStyle(el).backgroundColor,
       cardBg: tesWarna("--card"),
@@ -80,9 +91,14 @@ async function ukurMenu(page: Page, nama: string) {
   expect(hasil.activeLineHeight).toBe("22px");
   expect(hasil.groups).toBeGreaterThan(1);
   expect(ws.borderWidth).toBe("1px");
+  expect(ws.tinggi).toBe(66);
+  expect(ws.ikonLebar).toBe(36);
+  expect(ws.jarakLogo).toBe(8);
+  expect(ws.jarakGrup).toBe(36);
+  expect(ws.ikonSvg).toBe(20);
   expect(ws.triggerBg).toBe(ws.cardBg);
   expect(ws.iconBg).toBe(ws.accentBg);
-  expect(ws.chevronWidth).toBeLessThanOrEqual(16);
+  expect(ws.chevronWidth).toBe(24);
 }
 
 async function tangkapBanding(page: Page, width: number, tema: "terang" | "gelap") {

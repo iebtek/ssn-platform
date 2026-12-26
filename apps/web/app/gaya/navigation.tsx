@@ -127,15 +127,15 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
               >
                 <span className="sr-only">Pilih workspace{compact ? ", " + space.name : ","} </span>
                 <span className="workspace-icon">
-                  <Icon className="size-4" />
+                  <Icon className="size-5" />
                 </span>
                 {!compact && (
                   <>
                     <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-[13.5px] leading-[1.25] font-semibold">{space.name} </span>
-                      <span className="whitespace-nowrap text-[11.5px] leading-[1.25] text-muted-foreground">{space.subtitle}</span>
+                      <span className="truncate text-sm font-semibold">{space.name} </span>
+                      <span className="whitespace-nowrap text-xs text-muted-foreground">{space.subtitle}</span>
                     </span>
-                    <ChevronsUpDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
+                    <ChevronsUpDown className="ml-auto text-muted-foreground" />
                   </>
                 )}
               </button>
