@@ -785,6 +785,25 @@ select is(
 );
 
 -- Simulasi jadwal gagal saat waktu tiba: produk dijadwalkan memakai outlet yang kemudian ditutup.
+reset role;
+update outlet.produk_utama set tampil = true
+where id = current_setting('test.pu_semua_id')::uuid;
+set local role authenticated;
+select pg_temp.login('manager');
+select lives_ok(
+  format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
+    'tipe', 'utama', 'mode', 'simpan', 'id', current_setting('test.pu_semua_id'),
+    'versi', jsonb_build_object(
+      'nama', 'Draf lama sebelum jadwal gagal',
+      'kategori_id', current_setting('test.kat_id'),
+      'satuan_id', current_setting('test.sat_id'),
+      'harga', jsonb_build_object('kasir', 15500),
+      'jual_semua', true,
+      'resep', jsonb_build_object('master', jsonb_build_array(jsonb_build_object('id', current_setting('test.mr_id'), 'jumlah', 1)), 'bahan', '[]'::jsonb)
+    )
+  )),
+  'Draf lama dibuat sebelum jadwal baru'
+);
 select lives_ok(
   format($$select public.outlet_produk_simpan(%L::jsonb)$$, jsonb_build_object(
     'tipe', 'utama',
@@ -824,6 +843,12 @@ select is(
 )
 from jsonb_array_elements(public.outlet_produk_muat()->'utama') p
 where p->>'id' = current_setting('test.pu_semua_id');
+select is(
+  (select p->'draf' from jsonb_array_elements(public.outlet_produk_muat()->'utama') p
+   where p->>'id' = current_setting('test.pu_semua_id')),
+  'null'::jsonb,
+  'Draf lama tidak muncul lagi sesudah jadwal baru gagal'
+);
 
 -- 9. Produk pernah terjual tidak bisa dihapus.
 reset role;

@@ -1460,14 +1460,14 @@ begin
         where id = v_id;
       else
         update outlet.master_resep
-        set jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+        set draf_versi_id = null, jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
         where id = v_id;
       end if;
       v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Jadwal diterapkan', 'lama', outlet.format_waktu_wib(v_lama_mr.jadwal_waktu), 'baru', outlet.format_waktu_wib(v_waktu)));
     elsif v_mode = 'tetap' then
       if v_lama_mr.jadwal_waktu is null then raise exception 'Belum ada jadwal aktif.'; end if;
       update outlet.master_resep
-      set jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+      set draf_versi_id = null, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
       where id = v_id;
       v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Isi jadwal diubah', 'lama', outlet.format_waktu_wib(v_lama_mr.jadwal_waktu), 'baru', 'Tetap ' || outlet.format_waktu_wib(v_lama_mr.jadwal_waktu)));
     elsif v_mode = 'mati' then
@@ -1600,14 +1600,14 @@ begin
         where id = v_id;
       else
         update outlet.produk_ekstra
-        set jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+        set draf_versi_id = null, jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
         where id = v_id;
       end if;
       v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Jadwal tampil', 'lama', outlet.format_waktu_wib(v_lama_ek.jadwal_waktu), 'baru', outlet.format_waktu_wib(v_waktu)));
     elsif v_mode = 'tetap' then
       if v_lama_ek.jadwal_waktu is null then raise exception 'Belum ada jadwal aktif.'; end if;
       update outlet.produk_ekstra
-      set jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+      set draf_versi_id = null, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
       where id = v_id;
       v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Isi jadwal diubah', 'lama', outlet.format_waktu_wib(v_lama_ek.jadwal_waktu), 'baru', 'Tetap ' || outlet.format_waktu_wib(v_lama_ek.jadwal_waktu)));
     elsif v_mode = 'mati' then
@@ -1759,14 +1759,14 @@ begin
         where id = v_id;
       else
         update outlet.produk_utama
-        set jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+        set draf_versi_id = null, jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
         where id = v_id;
       end if;
       v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Jadwal tampil', 'lama', outlet.format_waktu_wib(v_lama_ut.jadwal_waktu), 'baru', outlet.format_waktu_wib(v_waktu)));
     elsif v_mode = 'tetap' then
       if v_lama_ut.jadwal_waktu is null then raise exception 'Belum ada jadwal aktif.'; end if;
       update outlet.produk_utama
-      set jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+      set draf_versi_id = null, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
       where id = v_id;
       v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Isi jadwal diubah', 'lama', outlet.format_waktu_wib(v_lama_ut.jadwal_waktu), 'baru', 'Tetap ' || outlet.format_waktu_wib(v_lama_ut.jadwal_waktu)));
     elsif v_mode = 'mati' then
@@ -1914,14 +1914,14 @@ begin
       where id = v_id;
     else
       update outlet.produk_paket
-      set jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+      set draf_versi_id = null, jadwal_waktu = v_waktu, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
       where id = v_id;
     end if;
     v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Jadwal tampil', 'lama', outlet.format_waktu_wib(v_lama_pk.jadwal_waktu), 'baru', outlet.format_waktu_wib(v_waktu)));
   elsif v_mode = 'tetap' then
     if v_lama_pk.jadwal_waktu is null then raise exception 'Belum ada jadwal aktif.'; end if;
     update outlet.produk_paket
-    set jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
+    set draf_versi_id = null, jadwal_versi_id = v_versi_id, jadwal_gagal = null, diubah_pada = now()
     where id = v_id;
     v_perubahan := jsonb_build_array(jsonb_build_object('perubahan', 'Isi jadwal diubah', 'lama', outlet.format_waktu_wib(v_lama_pk.jadwal_waktu), 'baru', 'Tetap ' || outlet.format_waktu_wib(v_lama_pk.jadwal_waktu)));
   elsif v_mode = 'mati' then
