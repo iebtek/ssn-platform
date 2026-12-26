@@ -23,7 +23,7 @@ import {
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
 import { formatHargaTeks, formatModalRentang, formatWaktuWIB, kodeDijualOutlet, modalResepLintasOutlet } from "../_bersama/produk-logika";
 import { SelOutletProduk } from "../_produk/sel-outlet";
-import { NamaJadwal, StatusTerbit } from "../_produk/terbit-ui";
+import { NamaJadwal, StatusTerbit, varianStatusTerbit } from "../_produk/terbit-ui";
 import { FormUtama } from "./form";
 
 export default function ProdukUtamaPage() {
@@ -262,6 +262,7 @@ export default function ProdukUtamaPage() {
               />
               <ProductFilter
                 label="Status"
+                varianStatus={varianStatusTerbit}
                 values={["Tampil", "Terjadwal", "Tidak tampil"]}
                 selected={filterStatus}
                 onChange={(v) => {

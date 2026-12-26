@@ -35,3 +35,8 @@
 ## Catatan
 
 Tidak ada paket baru, perubahan aturan bisnis, database, hak akses, atau alur layar.
+
+## Tambahan Owner 27 Des · warna pilihan Status
+
+- Daftar Outlet memakai satu peta untuk `BadgeStatusOutlet` dan saringan. Master Resep serta tiga daftar Produk memakai peta `StatusTerbit` bersama. Warna pilihan mengikuti label tabel, termasuk warna netral untuk Terjadwal, Tidak tampil, dan Belum diterapkan.
+- Pengantaran Barang dan Seblak Berkah memakai ulang peta label tabel. Design Hub mencatat aturan pemakaian peta warna yang sama.

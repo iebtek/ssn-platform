@@ -24,7 +24,7 @@ import {
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
 import { formatWaktuWIB } from "../_bersama/produk-logika";
 import { SelOutletProduk } from "../_produk/sel-outlet";
-import { NamaJadwal, StatusTerbit } from "../_produk/terbit-ui";
+import { NamaJadwal, StatusTerbit, varianStatusTerbit } from "../_produk/terbit-ui";
 import { FormEkstra } from "./form";
 
 export default function ProdukEkstraPage() {
@@ -251,6 +251,7 @@ export default function ProdukEkstraPage() {
           toolbar={
             <ProductFilter
               label="Status"
+              varianStatus={varianStatusTerbit}
               values={["Tampil", "Terjadwal", "Tidak tampil"]}
               selected={filterStatus}
               onChange={(v) => {

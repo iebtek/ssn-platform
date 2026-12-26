@@ -74,6 +74,14 @@ export function NamaJadwal({
   );
 }
 
+export const varianStatusTerbit = {
+  Tampil: "Tampil",
+  Diterapkan: "Tampil",
+  Terjadwal: "Direncanakan",
+  "Tidak tampil": "Nonaktif",
+  "Belum diterapkan": "Nonaktif",
+} as const;
+
 export function StatusTerbit({
   tayang,
   punyaDraf,
@@ -85,17 +93,11 @@ export function StatusTerbit({
   jadwal: JadwalItem<unknown> | null;
   kata: KataTerbit;
 }) {
-  const [ya, tidak] = kata === "tampil" ? ["Tampil", "Tidak tampil"] : ["Diterapkan", "Belum diterapkan"];
-  const menunggu = !!jadwal && !jadwal.gagal;
+  const [ya, tidak] = kata === "tampil" ? ["Tampil", "Tidak tampil"] as const : ["Diterapkan", "Belum diterapkan"] as const;
+  const nilai = tayang ? ya : jadwal && !jadwal.gagal ? "Terjadwal" : tidak;
   return (
     <div className="space-y-1">
-      {tayang ? (
-        <Status nilai={ya} varian="Tampil" />
-      ) : menunggu ? (
-        <Status nilai="Terjadwal" varian="Direncanakan" />
-      ) : (
-        <Status nilai={tidak} />
-      )}
+      <Status nilai={nilai} varian={varianStatusTerbit[nilai]} />
       {punyaDraf && (
         <span className="block text-xs whitespace-normal text-muted-foreground">
           Ada perubahan belum {kata === "tampil" ? "ditampilkan" : "diterapkan"}
