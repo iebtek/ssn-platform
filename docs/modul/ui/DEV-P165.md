@@ -22,5 +22,15 @@
 
 ## Sisa untuk PM
 
+- **Tes lokal `p136-tabel-geser.spec.ts` (stok-terbuang, 360 px):** satu assertion `toBeInViewport({ ratio: 1 })` pada `p.border-destructive` mendapat rasio `0.96875`. Tidak diubah di Koreksi 2 karena berada di luar wilayah perbaikan P165 dan perlu ditinjau bila CI ikut gagal di sana.
 - Tidak ada sisa menu samping untuk bagian lanjutan ini.
 - Tahap 2 mencakup saringan dan cari lokal seperti [PO](../../../apps/web/app/central-kitchen/purchase-order/filter.tsx), [Kolom Inventori CK](../../../apps/web/app/central-kitchen/inventori-stok/kolom.tsx), [Cari barang Opname](../../../apps/web/app/central-kitchen/stok-opname/isian-stok.tsx#L389), [Atur Produk Rencana dan Log](../../../apps/web/app/central-kitchen/rencana-produksi/atur-pilihan.tsx#L38), [demo Stok](../../../apps/web/app/gaya/stock-table.tsx#L99), serta unggah lokal seperti [Impor Bahan Baku](../../../apps/web/app/central-kitchen/bahan-baku/impor.tsx#L43) dan [Foto QC](../../../apps/web/app/central-kitchen/log-produksi/foto-qc.tsx#L67). Daftar pemakai tahap 2 ada di AUDIT-ISIAN.
+
+## Koreksi 2 (pasca-merge P146 Produk & CI 51879260551)
+
+- Migrasi P165 diganti nomornya dari `20261227020000` ke `20261227030000` (`git mv`) agar tidak bentrok dengan rentang nomor migrasi P146 Produk di `main`.
+- Fixture `tests/p54-kunci-bersamaan.mjs` memakai `rincian: "tidak_masuk"`, `sebab: "pribadi"` dengan rentang historis tiga bulan yang sama (`2003-01-31` s.d. `2003-03-01`, 30 hari, urutan kunci Februari lalu Maret tetap diuji). Karena `hrd.p48_kunci_bulan_aktif` hanya menerima tanggal `<= hari ini` sementara `tidak_masuk` tunduk pada `batas_sesudah`, tes sementara melonggarkan `hrd.pengaturan_pengajuan.batas_sesudah` lalu mengembalikannya di `finally`.
+- `tests/p165-menu-samping.spec.ts` selalu menjalankan seluruh pengukuran menu dan pemilih workspace, tetapi bagian pemuatan mockup di luar repo dan penimpaan PNG ter-commit hanya berjalan bila `process.env.P165_BUKTI` diisi.
+- Kolom `Penyesuaian Harga Satuan` pada `apps/web/app/central-kitchen/faktur-pembelian/layar-cek-harga.tsx` diberi lebar `sm:w-40` sehingga tidak lagi melebar melewati 1/4 lebar tabel pada font Linux (`Arial`, `Liberation Sans`, `DejaVu Sans`) sambil menjaga lebar isian 96 px dan `jarakKanan` 6 px.
+- Pemilih workspace di menu samping (`apps/web/app/globals.css` dan `apps/web/app/gaya/navigation.tsx`) disamakan dengan mockup: kotak latar `--card` bergaris `--border`, kotak ikon `30×30` berlapis `--sidebar-accent` dan ikon `--sidebar-accent-foreground`, serta panah kecil `14 px`. Ikon tiap workspace tetap. Pada mode ciut, `chooser` tetap `36×36` dan sejajar dengan kotak ikon agar `tests/gaya.spec.ts` tetap lulus.
+- Utilitas `rupa-isian` di `apps/web/app/globals.css` ditingkatkan spesifisitasnya untuk `[aria-invalid="true"]` dan pembungkus `:has([data-slot][aria-invalid="true"])` serta menyetel `--ring: var(--destructive)` sehingga garis tepi tetap merah saat difokus baik di tema terang maupun gelap.

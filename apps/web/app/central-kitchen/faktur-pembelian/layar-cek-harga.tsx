@@ -395,7 +395,7 @@ function Pemeriksaan({ id }: { id: string }) {
             <Table aria-label="Perbandingan harga nota">
               <TableHeader className="bg-muted"><TableRow>
                 {["Barang", "Diterima", ...(!tanpaNota ? ["Jml di Nota"] : []), labelHarga, "Harga nota", "Penyesuaian Harga Satuan", "Selisih dari " + (data.po ? "PO" : "Faktur") + " (Rp)"].map((label, i) =>
-                  <TableHead key={label} scope="col" angka={i > 0} className="whitespace-normal">{label}</TableHead>)}
+                  <TableHead key={label} scope="col" angka={i > 0} className={"whitespace-normal" + (label === "Penyesuaian Harga Satuan" ? " sm:w-40" : "")}>{label}</TableHead>)}
               </TableRow></TableHeader>
               <TableBody>{data.baris.map((b) => <TableRow key={b.id}
                 className={b.nota?.hargaBeda ? "bg-destructive/10" : tandaNota(b, tanpaNota).length ? "bg-warning/60" : undefined}>

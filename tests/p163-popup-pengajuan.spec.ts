@@ -446,6 +446,20 @@ for (const tema of ["terang", "gelap"]) {
       await page.keyboard.press("Shift+Tab");
       await expect(tutup).toBeFocused();
       await expect(tutup).toHaveCSS("outline-style", "solid");
+      await keterangan.evaluate((el) => el.setAttribute("aria-invalid", "true"));
+      await keterangan.focus();
+      await page.keyboard.press("Shift+Tab");
+      await page.keyboard.press("Tab");
+      await expect(keterangan).toBeFocused();
+      await expect.poll(() => keterangan.evaluate((el) => {
+        const probe = document.createElement("span");
+        probe.style.borderColor = "var(--destructive)";
+        document.body.append(probe);
+        const harap = getComputedStyle(probe).borderTopColor;
+        probe.remove();
+        return getComputedStyle(el).borderTopColor === harap;
+      })).toBe(true);
+      await keterangan.evaluate((el) => el.removeAttribute("aria-invalid"));
     }
 
     await popup.getByRole("radio", { name: /Masuk sebagian/ }).click();

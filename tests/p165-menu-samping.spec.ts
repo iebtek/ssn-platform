@@ -5,7 +5,6 @@ import { expect, test, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 const screenshotDir = "docs/modul/ui/qa-screenshot/p165";
-const mockup = pathToFileURL(resolve("../../..", "acuan-popup-buat-pengajuan", "index.html")).href;
 
 async function siapkan(page: Page, tema: "light" | "dark") {
   await page.route("**/rest/v1/rpc/**", (route) => route.fulfill({ json: [] }));
@@ -49,6 +48,28 @@ async function ukurMenu(page: Page, nama: string) {
       groups: grup.length,
     };
   });
+  const ws = await page.locator(".workspace-trigger").evaluate((el) => {
+    const ikon = el.querySelector<HTMLElement>(".workspace-icon");
+    const panah = el.querySelector<SVGElement>("svg:last-child");
+    if (!ikon || !panah) throw new Error("Pemilih workspace belum lengkap.");
+    const root = getComputedStyle(document.documentElement);
+    const tesWarna = (nama: string) => {
+      const probe = document.createElement("span");
+      probe.style.backgroundColor = root.getPropertyValue(nama).trim();
+      document.body.append(probe);
+      const nilai = getComputedStyle(probe).backgroundColor;
+      probe.remove();
+      return nilai;
+    };
+    return {
+      borderWidth: getComputedStyle(el).borderTopWidth,
+      triggerBg: getComputedStyle(el).backgroundColor,
+      cardBg: tesWarna("--card"),
+      iconBg: getComputedStyle(ikon).backgroundColor,
+      accentBg: tesWarna("--sidebar-accent"),
+      chevronWidth: panah.getBoundingClientRect().width,
+    };
+  });
   expect(hasil.labelHeight).toBe(18);
   expect(hasil.labelFont).toBe("12px");
   expect(hasil.itemHeight).toBe(mobile ? 44 : 36);
@@ -58,9 +79,14 @@ async function ukurMenu(page: Page, nama: string) {
   expect(hasil.activeLineWidth).toBe("3px");
   expect(hasil.activeLineHeight).toBe("22px");
   expect(hasil.groups).toBeGreaterThan(1);
+  expect(ws.borderWidth).toBe("1px");
+  expect(ws.triggerBg).toBe(ws.cardBg);
+  expect(ws.iconBg).toBe(ws.accentBg);
+  expect(ws.chevronWidth).toBeLessThanOrEqual(16);
 }
 
 async function tangkapBanding(page: Page, width: number, tema: "terang" | "gelap") {
+  const mockup = pathToFileURL(resolve("../../..", "acuan-popup-buat-pengajuan", "index.html")).href;
   const aplikasi = await page.locator('[data-sidebar="sidebar"]').screenshot();
   const referensi = await page.context().browser()!.newPage({ viewport: { width, height: 900 } });
   await referensi.goto(mockup);
@@ -90,8 +116,10 @@ for (const [width, project] of [[360, "chromium-360"], [1280, "chromium-1280"]] 
       await siapkan(page, tema === "gelap" ? "dark" : "light");
       await page.goto("/outlet/");
       await ukurMenu(page, "Crew");
-      await bukaMenu(page, "Crew");
-      await tangkapBanding(page, width, tema);
+      if (process.env.P165_BUKTI) {
+        await bukaMenu(page, "Crew");
+        await tangkapBanding(page, width, tema);
+      }
     });
   }
 }

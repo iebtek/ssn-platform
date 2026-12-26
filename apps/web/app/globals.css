@@ -29,7 +29,13 @@
     border-color: var(--ring);
     box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent), var(--bayangan-isian);
   }
-  &[aria-invalid="true"] { border-color: var(--destructive); }
+  &.rupa-isian[aria-invalid="true"],
+  &.rupa-isian[aria-invalid="true"]:focus-visible,
+  &.rupa-isian:has([data-slot][aria-invalid="true"]),
+  &.rupa-isian:has([data-slot][aria-invalid="true"]):has([data-slot="command-input"]:focus, [data-slot="faceted-input"]:focus, [data-slot="input-group-control"]:focus-visible) {
+    --ring: var(--destructive);
+    border-color: var(--destructive);
+  }
   @media (prefers-reduced-motion: reduce) { transition: none; }
 }
 
@@ -198,11 +204,13 @@
   align-items: center;
   text-align: start;
   height: auto;
-  min-height: 4.125rem;
-  padding: .625rem .75rem;
-  gap: .75rem;
+  min-height: 0;
+  padding: .5rem;
+  gap: .625rem;
+  border: 1px solid var(--border);
   border-radius: .625rem;
-  background: var(--sidebar-open);
+  background: var(--card);
+  color: var(--foreground);
 }
 .workspace-trigger:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .workspace-trigger:is(:hover, :focus-visible, [data-state="open"]) {
@@ -213,17 +221,25 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 1.875rem;
+  height: 1.875rem;
   border-radius: var(--radius);
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
 }
 .workspace-trigger[data-compact="true"] {
   width: 2.25rem;
   height: 2.25rem;
   min-height: 0;
   padding: 0;
+  border: 0;
+  background: transparent;
+  justify-content: center;
+}
+.workspace-trigger[data-compact="true"] .workspace-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border);
 }
 .workspace-popup { width: 17.5rem; }
 .workspace-option {
@@ -231,7 +247,7 @@
   gap: .75rem;
   border-radius: var(--radius);
 }
-.workspace-option .workspace-icon { background: var(--sidebar-accent); }
+.workspace-option .workspace-icon { width: 2.25rem; height: 2.25rem; background: var(--sidebar-accent); }
 .workspace-option[aria-current="true"] { background: var(--sidebar-open); }
 .workspace-option:is(:hover, :focus-visible, [data-highlighted]) { background: var(--sidebar-hover); }
 

@@ -99,15 +99,22 @@ try {
   const namaIzin = "p54-izin-" + kode;
   const feb = json([{ tanggal: "2003-02-01" }]);
   const febMar = json([{ tanggal: "2003-02-01" }, { tanggal: "2003-03-01" }]);
-  const izin = json({ jenis: "izin", rincian: "lembur", tanggal: "2003-01-31", sampai: "2003-03-01", alasan: "Izin uji tiga bulan" });
-  await a.jalan(awalan("p54-batch-" + kode, idHr) + "; select hrd.p48_kunci_bulan_aktif(" + feb + ")");
-  const pengajuan = b.jalan(awalan(namaIzin, idCrew) + "; select jsonb_array_length(hrd_m2_ajukan(" + izin + ")); rollback");
-  pengajuan.catch(() => {});
-  await tungguKunci(setup, namaIzin);
-  // Tanpa perbaikan, M2 sudah menahan Maret dan batch P48 tidak bisa melanjutkan.
-  await a.jalan("set local lock_timeout='2s'; select hrd.p48_kunci_bulan_aktif(" + febMar + "); commit");
-  assert.equal((await pengajuan).trim().split("\n").at(-1), "30");
-  console.log("P54: batch P48 Februari–Maret selesai saat M2 menunggu, lalu M2 menulis 30 hari di tiga bulan.");
+  const izin = json({ jenis: "izin", rincian: "tidak_masuk", sebab: "pribadi", tanggal: "2003-01-31", sampai: "2003-03-01", alasan: "Izin uji tiga bulan" });
+  // Longgarkan batas kirim sementara agar tidak_masuk bisa menguji rentang historis tiga bulan yang diterima p48_kunci_bulan_aktif.
+  const batasAsli = Number(await setup.jalan("select batas_sesudah from hrd.pengaturan_pengajuan where tunggal"));
+  try {
+    await setup.jalan("update hrd.pengaturan_pengajuan set batas_sesudah = greatest(batas_sesudah, (statement_timestamp() at time zone 'Asia/Jakarta')::date - date '2003-01-31') where tunggal");
+    await a.jalan(awalan("p54-batch-" + kode, idHr) + "; select hrd.p48_kunci_bulan_aktif(" + feb + ")");
+    const pengajuan = b.jalan(awalan(namaIzin, idCrew) + "; select jsonb_array_length(hrd_m2_ajukan(" + izin + ")); rollback");
+    pengajuan.catch(() => {});
+    await tungguKunci(setup, namaIzin);
+    // Tanpa perbaikan, M2 sudah menahan Maret dan batch P48 tidak bisa melanjutkan.
+    await a.jalan("set local lock_timeout='2s'; select hrd.p48_kunci_bulan_aktif(" + febMar + "); commit");
+    assert.equal((await pengajuan).trim().split("\n").at(-1), "30");
+    console.log("P54: batch P48 Februari–Maret selesai saat M2 menunggu, lalu M2 menulis 30 hari di tiga bulan.");
+  } finally {
+    await setup.jalan("update hrd.pengaturan_pengajuan set batas_sesudah = " + batasAsli + " where tunggal");
+  }
 
   // Ambil tanda sebelum transaksi Crew mencatat masuk bulan baru.
   const tanda = () => "hrd_p54_sumber(" + sql(lama) + "," + sql(idHr) + ")->>'tanda'";
