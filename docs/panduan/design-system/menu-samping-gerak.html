@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ciutkan menu samping (draf) · Design System SSN</title>
+<link rel="stylesheet" href="ds.css">
+<script src="tema.js"></script>
+<style>
+  main { max-width:1240px; }
+  .alat { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; margin:12px 0 16px; }
+  .alat label { display:flex; gap:8px; align-items:center; }
+  .dua { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,540px),1fr)); gap:20px; }
+  .dua h2 { margin:0 0 8px; }
+  .dua figure { margin:0; min-width:0; }
+
+  /* --k memperlambat semua gerak untuk diamati. */
+  .app { --k:1; --kurva:cubic-bezier(.4,0,.2,1); --lama:calc(.28s * var(--k));
+    display:flex; height:620px; overflow:hidden; border:1px solid var(--border); border-radius:12px; background:var(--side); color:var(--fg); }
+  .lambat .app { --k:5; }
+
+  .samping { flex:0 0 auto; display:flex; flex-direction:column; width:256px; padding:8px; overflow:hidden; }
+  .ciut .samping { width:66px; }
+  .kepala { display:flex; flex-direction:column; gap:8px; padding:8px 8px 12px; }
+  .ciut .kepala { gap:20px; padding:8px 7px 12px; }
+  .logo-kotak { position:relative; height:64px; }
+  .ciut .logo-kotak { height:32px; }
+  .logo-kotak img { position:absolute; left:0; top:0; max-width:none; }
+  .logo-penuh { height:64px; width:125px; opacity:1; transform-origin:left center; }
+  .logo-kepala { height:32px; width:32px; border-radius:6px; opacity:0; }
+  .ciut .logo-penuh { opacity:0; transform:scale(.6); }
+  .ciut .logo-kepala { opacity:1; left:2px; }
+
+  .ruang { display:flex; align-items:center; gap:12px; width:100%; height:66px; padding:0 12px; overflow:hidden; border:1px solid var(--border); border-radius:10px; background:var(--card); text-align:left; color:var(--fg); }
+  .ciut .ruang { height:36px; padding:0; gap:0; border-color:transparent; background:transparent; }
+  .ruang-ikon { display:grid; place-items:center; flex:0 0 auto; width:36px; height:36px; border-radius:10px; border:1px solid transparent; background:var(--side-aktif); color:var(--side-aktif-fg); }
+  .ciut .ruang-ikon { border-color:var(--border); }
+  .ruang-ikon svg { width:20px; height:20px; }
+  .ruang-teks { display:flex; flex-direction:column; min-width:0; white-space:nowrap; font-size:14px; line-height:20px; }
+  .ruang-teks small { font-size:12px; line-height:16px; color:var(--mfg); }
+  .ruang > svg { flex:0 0 auto; width:24px; height:24px; margin-left:auto; color:var(--mfg); }
+  .ciut .ruang-teks, .ciut .ruang > svg { width:0; opacity:0; }
+
+  .menu { display:flex; flex-direction:column; gap:12px; padding-top:15px; flex:1; min-height:0; }
+  .ciut .menu { padding-top:8px; }
+  .label { position:relative; height:22px; padding:0 8px; font-size:12px; font-weight:500; line-height:18px; color:var(--mfg); white-space:nowrap; }
+  .label span { opacity:1; }
+  .label::after { content:""; position:absolute; left:9px; top:6px; width:32px; height:1px; background:var(--border); opacity:0; }
+  .ciut .label { height:13px; }
+  .ciut .label span { opacity:0; }
+  .ciut .label::after { opacity:1; }
+  .ciut .label.pertama { height:0; }
+  .ciut .label.pertama::after { opacity:0; }
+  .grup { display:flex; flex-direction:column; }
+  .isi { display:flex; flex-direction:column; gap:2px; }
+  .butir { position:relative; display:flex; align-items:center; gap:8px; width:240px; height:36px; margin-left:0; padding:0 8px; overflow:hidden; border-radius:8px; font-size:14px; white-space:nowrap; }
+  .butir svg { flex:0 0 auto; width:16px; height:16px; }
+  .ciut .butir { width:32px; height:32px; margin-left:9px; }
+  .butir.aktif { background:var(--side-aktif); color:var(--side-aktif-fg); font-weight:600; }
+  .butir.aktif::before { content:""; position:absolute; left:0; top:50%; width:3px; height:22px; transform:translateY(-50%); border-radius:2px; background:var(--primary); }
+  .butir span { opacity:1; }
+  .ciut .butir span { opacity:0; }
+
+  .kaki { display:flex; align-items:center; gap:8px; height:48px; padding:0 8px; white-space:nowrap; overflow:hidden; }
+  .ciut .kaki { padding:0 9px; }
+  .avatar { display:grid; place-items:center; flex:0 0 auto; width:32px; height:32px; border-radius:50%; background:var(--side-aktif); color:var(--side-aktif-fg); font-size:12px; font-weight:600; }
+  .kaki-teks { display:flex; flex-direction:column; font-size:14px; line-height:18px; }
+  .kaki-teks small { font-size:12px; color:var(--mfg); }
+  .ciut .kaki-teks { opacity:0; }
+
+  .isi-halaman { flex:1; min-width:0; margin:8px 8px 8px 0; border:1px solid var(--border); border-radius:12px; background:var(--bg); overflow:hidden; }
+  .bilah { display:flex; align-items:center; gap:12px; height:56px; padding:0 14px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .pemicu { display:grid; place-items:center; width:28px; height:28px; border:0; border-radius:8px; background:transparent; color:var(--fg); cursor:pointer; }
+  .pemicu:hover { background:var(--side-hover); }
+  .pemicu svg { width:16px; height:16px; }
+  .badan { display:grid; gap:12px; padding:20px; }
+  .garis { height:12px; border-radius:6px; background:var(--muted); }
+  .kartu-contoh { height:110px; border:1px solid var(--border); border-radius:10px; }
+
+  /* Sekarang di Staging: hanya lebar yang bergerak (200 ms, linear); isinya langsung berganti. */
+  .asli .samping { transition:width calc(.2s * var(--k)) linear; }
+
+  /* Usulan: semua bergerak bersama dengan satu kurva. */
+  .usulan .samping { transition:width var(--lama) var(--kurva); }
+  .usulan :is(.kepala,.logo-kotak,.ruang,.ruang-ikon,.menu,.label,.butir,.kaki) {
+    transition:height var(--lama) var(--kurva), width var(--lama) var(--kurva), margin var(--lama) var(--kurva),
+      padding var(--lama) var(--kurva), gap var(--lama) var(--kurva), background-color var(--lama) var(--kurva), border-color var(--lama) var(--kurva); }
+  .usulan :is(.logo-kotak img) { transition:opacity calc(.18s * var(--k)) ease-out, transform var(--lama) var(--kurva), left var(--lama) var(--kurva); }
+  .usulan .label::after { transition:opacity calc(.16s * var(--k)) ease-out calc(.08s * var(--k)); }
+  /* Melebar: tulisan muncul sesudah ada ruang. */
+  .usulan :is(.ruang-teks,.ruang > svg,.label span,.butir span,.kaki-teks) { transition:opacity calc(.17s * var(--k)) ease-out calc(.09s * var(--k)), width 0s; }
+  /* Menciut: tulisan memudar dulu, baru ruangnya habis. */
+  .usulan.ciut :is(.ruang-teks,.ruang > svg,.label span,.butir span,.kaki-teks) { transition:opacity calc(.09s * var(--k)) ease-out, width 0s linear var(--lama); }
+  @media (prefers-reduced-motion:reduce) { .app, .app * , .app *::after { transition:none !important; } }
+</style>
+</head>
+<body><main>
+<h1>Ciutkan menu samping <span class="draf">Draf, menunggu review Owner</span></h1>
+<p>Tampilan lebar dan ciut <strong>sama persis dengan yang sekarang</strong>. Yang diubah hanya geraknya. Data buatan, untuk layar laptop. Di HP menu tetap berupa laci dan tidak berubah.</p>
+<div class="alat">
+  <button type="button" class="btn utama" id="semua">Ciutkan / lebarkan keduanya</button>
+  <label><input type="checkbox" id="pelan"> Gerak lambat (5×) supaya bedanya kelihatan</label>
+</div>
+<div class="dua">
+  <figure><h2>Sekarang (di Staging)</h2><div class="app asli"></div></figure>
+  <figure><h2>Usulan</h2><div class="app usulan"></div></figure>
+</div>
+<h2>Isi usulan</h2>
+<table>
+  <tr><th>Bagian</th><th>Sekarang</th><th>Usulan</th></tr>
+  <tr><td>Lebar menu</td><td>200 ms, kecepatan rata</td><td>280 ms, pelan di awal dan di ujung</td></tr>
+  <tr><td>Logo</td><td>langsung berganti</td><td>logo penuh mengecil dan memudar ke kepala maskot</td></tr>
+  <tr><td>Kartu ruang kerja</td><td>langsung menjadi ikon</td><td>tingginya menyusut, tulisannya memudar</td></tr>
+  <tr><td>Judul kelompok</td><td>langsung jadi garis</td><td>memudar menjadi garis</td></tr>
+  <tr><td>Tulisan menu</td><td>langsung hilang dan muncul</td><td>memudar; saat melebar muncul sesudah ada ruang</td></tr>
+  <tr><td>Kurangi gerakan (pengaturan perangkat)</td><td colspan="2">tanpa animasi</td></tr>
+</table>
+</main>
+<template id="kerangka">
+  <aside class="samping">
+    <div class="kepala">
+      <div class="logo-kotak"><img class="logo-penuh" src="brand/logo.png" alt="Seblak Ngambek"><img class="logo-kepala" src="brand/maskot.png" alt=""></div>
+      <button type="button" class="ruang" aria-label="Pilih workspace, Crew"><span class="ruang-ikon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><path d="M16 3.128a4 4 0 0 1 0 7.744"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><circle cx="9" cy="7" r="4"/></svg></span><span class="ruang-teks"><strong>Crew</strong><small>Aktivitas karyawan</small></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5"/><path d="m7 9 5-5 5 5"/></svg></button>
+    </div>
+    <nav class="menu" aria-label="Menu Crew">
+      <div class="grup"><div class="label pertama"><span>Ruang kerja</span></div><div class="isi">
+        <div class="butir aktif"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg><span>Beranda Crew</span></div></div></div>
+      <div class="grup"><div class="label"><span>Aktivitas</span></div><div class="isi">
+        <div class="butir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v16"/><path d="M20.001 19A2 2 0 0022 17V5a2 2 0 00-1.999-2L16 3.002A5 5 0 0012 5a5 5 0 00-4-2H4a2 2 0 00-2 2v12a2 2 0 001.999 2H8a5 5 0 014 2 5 5 0 014-2z"/></svg><span>Panduan</span></div>
+        <div class="butir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg><span>Riwayat absen</span></div>
+        <div class="butir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v3"/><path d="M16 2v3"/><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M8 13h.01"/><path d="M12 13h.01"/><path d="M16 13h.01"/><path d="M8 17h.01"/><path d="M12 17h.01"/><path d="M16 17h.01"/></svg><span>Jadwal</span></div>
+        <div class="butir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/></svg><span>Pengajuan saya</span></div>
+        <div class="butir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Lapor kerusakan</span></div></div></div>
+      <div class="grup"><div class="label"><span>Akun</span></div><div class="isi">
+        <div class="butir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 16H8"/><path d="M14 8H8"/><path d="M16 12H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/></svg><span>Payslip saya</span></div>
+        <div class="butir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 19a4 4 0 00-8 0"/><path d="M16 10h2"/><path d="M16 14h2"/><circle cx="9" cy="12" r="3"/><rect x="2" y="5" width="20" height="14" rx="2"/></svg><span>Data diri</span></div></div></div>
+    </nav>
+    <div class="kaki"><span class="avatar">KU</span><span class="kaki-teks">Karyawan Uji<small>Crew</small></span></div>
+  </aside>
+  <div class="isi-halaman">
+    <div class="bilah"><button type="button" class="pemicu" aria-label="Ciutkan atau lebarkan menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></svg></button><span>Crew › Beranda Crew</span></div>
+    <div class="badan"><div class="garis" style="width:45%"></div><div class="garis" style="width:70%"></div><div class="kartu-contoh"></div><div class="kartu-contoh"></div></div>
+  </div>
+</template>
+<script>
+  const apps = [...document.querySelectorAll(".app")];
+  const templat = document.getElementById("kerangka");
+  for (const app of apps) {
+    app.append(templat.content.cloneNode(true));
+    app.querySelector(".pemicu").addEventListener("click", () => app.classList.toggle("ciut"));
+  }
+  document.getElementById("semua").addEventListener("click", () => {
+    const ciut = !apps[0].classList.contains("ciut");
+    for (const app of apps) app.classList.toggle("ciut", ciut);
+  });
+  document.getElementById("pelan").addEventListener("change", (e) => document.body.classList.toggle("lambat", e.target.checked));
+</script>
+</body></html>
