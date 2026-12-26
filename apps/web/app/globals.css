@@ -204,9 +204,9 @@
   align-items: center;
   text-align: start;
   height: auto;
-  min-height: 0;
-  padding: .5rem;
-  gap: .625rem;
+  min-height: 4.125rem;
+  padding: .625rem .75rem;
+  gap: .75rem;
   border: 1px solid var(--border);
   border-radius: .625rem;
   background: var(--card);
@@ -221,8 +221,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--radius);
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
