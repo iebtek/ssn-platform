@@ -205,6 +205,9 @@ export default function ProdukUtamaPage() {
 
   const daftarSemua = data?.utama ?? [];
   const daftarOutlet = daftarSemua.filter((m) => jualDiOutlet(m.berlaku.jual_semua, m.berlaku.outlet_ids, outletAktif));
+  const tanpaDiOutlet = daftarSemua.length > 0 && !daftarOutlet.length && outletAktif !== "semua";
+  const outletDipilih = data?.outlets.find((o) => o.id === outletAktif);
+  const namaOutletAktif = outletDipilih ? outletDipilih.id + " " + outletDipilih.nama : "Outlet " + outletAktif;
   const statusBaris = (m: UtamaItem) => {
     const s: string[] = [];
     if (m.tampil) s.push("Tampil");
@@ -375,9 +378,3 @@ export default function ProdukUtamaPage() {
     </section>
   );
 }
-
-  const tanpaDiOutlet = daftarSemua.length > 0 && !daftarOutlet.length && outletAktif !== "semua";
-  const namaOutletAktif = (() => {
-    const o = data?.outlets.find((x) => x.id === outletAktif);
-    return o ? o.id + " " + o.nama : "Outlet " + outletAktif;
-  })();
