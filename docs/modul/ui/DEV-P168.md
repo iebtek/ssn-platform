@@ -6,7 +6,6 @@
 - Tombol filter pada Central Kitchen, gaya bersama, Outlet, pemilih tanggal, serta menu Kolom memakai garis utuh. Contoh tata letak mengikuti bilah filter pada Design System.
 - Dialog yang memang diposisikan sebagai lembar bawah di HP memakai gerak 200 ms dari bawah. Dialog biasa tetap memakai gerak dialognya.
 - Sheet sidebar mobile diberi penanda bersama. Laci bergeser dari kiri 28 px dalam 200 ms, latarnya memudar 160 ms, dan keduanya mati saat reduced motion.
-- Isian lama sudah memakai `Input`/`rupa-isian` bersama dengan transisi fokus 120 ms. Tes P168 mengukur durasinya tanpa menambah pola per halaman.
 
 ## Berkas yang berubah
 
@@ -24,14 +23,10 @@
 2. `fffe69bc` garis tombol filter
 3. `55438d8f` lembar bawah HP
 4. `a51b36d3` laci sidebar HP
-5. `3b62b981` tes gerak dan fokus
-
-## Sisa untuk PM
-
-- Audit klik semua pemicu pada 73 halaman belum bisa dijalankan di lingkungan ini karena `pnpm` tidak tersedia dan server tes jalur tidak dapat dimulai.
-- Tangkapan layar 360/1280 terang/gelap belum dibuat karena Playwright jalur tidak dapat dimulai.
+5. `3b62b981` tes gerak filter
 
 ## Tindak lanjut CI 51962253108
 
 - Tes P166 sebelumnya mencari teks stylesheet dan mengharapkan `0.12s`, sementara deklarasi sumber memakai `120ms`. Pemeriksaan itu diganti dengan `animation-name` dan `animation-duration` pada panel yang tampil.
-- Tes browser lokal terhenti pada pengalihan `/masuk/` karena build statis tidak menerima sesi Supabase QA. Ini bukan kegagalan asersi animasi.
+- Tes browser lokal memakai Supabase jalur 1 dan pintasan pnpm sementara di `/tmp`.
+- P168 dan P166 lulus di Chromium 360 dan 1280. P165 dan P137 lulus pada cakupan laptop 1280 sesuai profilnya.

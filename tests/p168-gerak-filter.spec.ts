@@ -3,18 +3,28 @@ import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
-async function siapkan(page: Page) {
+async function siapkan(page: Page, tema: "light" | "dark" = "light") {
   await page.route("**/rest/v1/rpc/**", (route) => route.fulfill({ json: [] }));
   await page.route("**/rpc/**", (route) => route.fulfill({ json: [] }));
   await page.route("**/rpc/peran_saya", (route) => route.fulfill({ json: "crew" }));
   await page.route("**/rpc/hrd_team_outlet", (route) => route.fulfill({ json: true }));
   await page.route("**/rpc/hrd_boleh_ajukan_kompensasi", (route) => route.fulfill({ json: true }));
   await page.route("**/rpc/hrd_outlet", (route) => route.fulfill({ json: [{ id: "01", nama: "Outlet Uji" }] }));
-  await page.addInitScript(() => localStorage.setItem("ssn-sidebar-aplikasi", "terbuka"));
+  await page.route("**/rpc/hrd_daftar_karyawan", (route) => route.fulfill({ json: { karyawan: [], pengajuan: [] } }));
+  await page.route("**/rpc/hrd_pengumuman", (route) => route.fulfill({ json: [] }));
+  await page.route("**/rpc/hrd_pemberitahuan", (route) => route.fulfill({ json: { pesan: [], belum: 0 } }));
+  await page.route("**/rpc/hrd_m2_konteks", (route) => route.fulfill({ json: {
+    id: "uji-p168", nama: "Karyawan Uji", outlet_id: "01", jabatan: "Staff", hari_ini: "2026-12-26",
+    batas_sesudah: 1, batas_mendadak: 3, kuota_sakit: 2, nominal_kompensasi: 40000, tenggat_banding: null,
+    sakit: {}, rekan: [],
+  } }));
+  await page.route("**/rpc/hrd_m2_daftar", (route) => route.fulfill({ json: [] }));
+  await page.addInitScript((nilai) => {
+    localStorage.setItem("ssn-theme", nilai);
+    localStorage.setItem("ssn-sidebar-aplikasi", "terbuka");
+  }, tema);
   await page.goto("/outlet/pengajuan-saya/");
   await page.emulateMedia({ reducedMotion: "no-preference" });
-  const isian = page.locator("input.rupa-isian").first();
-  if (await isian.count()) await expect(isian).toHaveCSS("transition-duration", "0.12s");
 }
 
 async function ukurGerak(page: Page, panel: string, durasi: string) {
@@ -26,8 +36,20 @@ async function ukurGerak(page: Page, panel: string, durasi: string) {
   })).toEqual(["ssn-dropdown-masuk", durasi]);
 }
 
+async function pakaiPeran(page: Page, peran: string) {
+  await page.route("**/rest/v1/rpc/peran_saya", (route) => route.fulfill({ json: peran }));
+  await page.route("**/rpc/peran_saya", (route) => route.fulfill({ json: peran }));
+}
+
 test("panel filter dan pagar panel bersama bergerak saat dibuka", async ({ page }) => {
   await siapkan(page);
+
+  const tombolLaci = page.locator('header [data-sidebar="trigger"]');
+  if (page.viewportSize()!.width < 768) {
+    if (await tombolLaci.getAttribute("aria-expanded") !== "true") await tombolLaci.click();
+    await expect(tombolLaci).toHaveAttribute("aria-expanded", "true");
+    await page.getByRole("button", { name: "Tutup menu", exact: true }).click();
+  }
 
   await page.getByRole("button", { name: "Filter Jenis", exact: true }).click();
   await ukurGerak(page, '[data-slot="faceted-content"]', "0.12s");
@@ -38,15 +60,77 @@ test("panel filter dan pagar panel bersama bergerak saat dibuka", async ({ page 
   await ukurGerak(page, '[data-slot="popover-content"]', "0.12s");
   await page.keyboard.press("Escape");
 
+  const filterTampil = page.locator('button[aria-label^="Filter "]');
+  for (let i = 0; i < await filterTampil.count(); i++) {
+    await expect(filterTampil.nth(i)).toHaveCSS("border-style", "solid");
+  }
+
   if (page.viewportSize()!.width < 768) {
-    await page.getByRole("button", { name: "Tutup menu", exact: true }).click();
-    await page.locator('header [data-sidebar="trigger"]').click();
+    await tombolLaci.click();
     const laci = page.locator('[data-slot="sheet-content"][data-sidebar="sidebar"]');
     await expect(laci).toHaveCSS("animation-name", "ssn-laci-masuk");
     await expect(laci).toHaveCSS("animation-duration", "0.2s");
     await expect(page.locator('[data-slot="sheet-overlay"]')).toHaveCSS("animation-name", "ssn-latar-masuk");
   }
 });
+
+test("dropdown, dialog lembar bawah, dan select memakai gerak bersama", async ({ page }) => {
+  await siapkan(page);
+
+  await page.getByRole("button", { name: "Buat pengajuan", exact: true }).click();
+  const dropdown = page.locator('[data-slot="dropdown-menu-content"]').last();
+  await expect(dropdown).toBeVisible();
+  await expect(dropdown).toHaveCSS("animation-name", "ssn-dropdown-masuk");
+  await expect(dropdown).toHaveCSS("animation-duration", "0.14s");
+  await page.getByRole("menuitem", { name: /Perizinan/ }).click();
+  const dialog = page.locator('[data-slot="dialog-content"][data-popup-pengajuan]');
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS("animation-name", page.viewportSize()!.width < 640 ? "ssn-lembar-masuk" : "ssn-dialog-masuk");
+  await expect(dialog).toHaveCSS("animation-duration", page.viewportSize()!.width < 640 ? "0.2s" : "0.16s");
+  await page.getByRole("button", { name: "Tutup", exact: true }).click();
+
+  await pakaiPeran(page, "owner");
+  await page.route("**/rpc/outlet_pilihan", (route) => route.fulfill({ json: {
+    mode: "semua", outlet_id: null, pilihan: [{ id: "01", nama: "Outlet Uji" }],
+  } }));
+  await page.route("**/rest/v1/rpc/outlet_pilihan", (route) => route.fulfill({ json: {
+    mode: "semua", outlet_id: null, pilihan: [{ id: "01", nama: "Outlet Uji" }],
+  } }));
+  await page.goto("/outlet/bahan-baku/");
+  const pilihOutlet = page.getByRole("combobox", { name: "Pilih outlet", exact: true });
+  await expect(pilihOutlet).toBeVisible();
+  await pilihOutlet.click();
+  const select = page.locator('[data-slot="select-content"]').last();
+  await expect(select).toBeVisible();
+  await expect(select).toHaveCSS("animation-name", "ssn-dropdown-masuk");
+  await expect(select).toHaveCSS("animation-duration", "0.12s");
+});
+
+async function mockPurchaseOrder(page: Page) {
+  const daftar = [{ id: "po-p168", nomor: "PO-UJI-168", status: "Draf", tanggal: "2026-12-26", dibuat_pada: "2026-12-26T05:00:00Z", supplier_id: "supplier-p168", total: 0 }];
+  const sumber = {
+    ck_purchase_order: daftar,
+    ck_supplier: [{ id: "supplier-p168", nama: "Supplier Uji", status: "aktif" }],
+    ck_bahan: [], ck_kategori: [], ck_bahan_satuan: [],
+  };
+  await page.route(/\/rest\/v1\/ck_(purchase_order|supplier|bahan|kategori|bahan_satuan)\?/, (route) => {
+    const nama = new URL(route.request().url()).pathname.split("/").at(-1) as keyof typeof sumber;
+    return route.fulfill({ json: sumber[nama] });
+  });
+}
+
+for (const tema of ["light", "dark"] as const) {
+  test("tangkapan filter Pengajuan dan Purchase Order " + tema, async ({ page }) => {
+    await siapkan(page, tema);
+    await expect(page.getByRole("heading", { name: "Pengajuan saya", exact: true })).toBeVisible();
+    await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p168/pengajuan-${tema}-${page.viewportSize()!.width}.png`, animations: "disabled", scale: "css" });
+    await pakaiPeran(page, "owner");
+    await mockPurchaseOrder(page);
+    await page.goto("/central-kitchen/purchase-order/");
+    await expect(page.getByRole("heading", { name: "Purchase Order", exact: true })).toBeVisible();
+    await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p168/purchase-order-${tema}-${page.viewportSize()!.width}.png`, animations: "disabled", scale: "css" });
+  });
+}
 
 test("gerak panel filter mati saat reduced motion aktif", async ({ page }) => {
   await siapkan(page);

@@ -26,6 +26,9 @@ async function ukurPanel(page: Page, panel: string, lebar: number, tema: "light"
     : "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.16) 0px 10px 30px 0px, rgba(0, 0, 0, 0.08) 0px 2px 8px 0px");
   await expect(el).toHaveCSS("animation-name", "ssn-dropdown-masuk");
   await expect(el).toHaveCSS("animation-duration", durasi);
+  await el.evaluate(async (panel) => {
+    await Promise.all(panel.getAnimations().map((animasi) => animasi.finished));
+  });
   await expect(el).toHaveCSS("width", `${lebar}px`);
   const baris = el.locator('[data-slot="faceted-item"]');
   if (await baris.count() > 1) {
