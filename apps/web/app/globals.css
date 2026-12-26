@@ -135,9 +135,62 @@
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
-  height: 1.5rem;
+  height: 22px;
   border-radius: 1.5px;
   background: var(--primary);
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="group"] {
+  padding: 0;
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) {
+  padding-top: 8px;
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="group-label"] {
+  height: 18px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="menu"] {
+  gap: 2px;
+}
+.ssn-sidebar-menu-button {
+  position: relative;
+  height: 36px !important;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 400;
+}
+.ssn-sidebar-menu-button[data-active="true"] {
+  font-weight: 600;
+}
+.ssn-sidebar-menu-button:not([data-ikon-subgrup])::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--primary);
+  opacity: 0;
+}
+.ssn-sidebar-menu-button:not([data-ikon-subgrup])[data-active="true"]::before {
+  opacity: 1;
+}
+.ssn-sidebar-nav-ciut .ssn-sidebar-menu-button {
+  height: 32px !important;
+  min-height: 32px;
+}
+@media (width < 48rem) {
+  .ssn-sidebar-nav .ssn-sidebar-menu-button,
+  .ssn-sidebar-nav-ciut .ssn-sidebar-menu-button {
+    height: 44px !important;
+    min-height: 44px;
+  }
 }
 .workspace-trigger {
   display: flex;

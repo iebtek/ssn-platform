@@ -117,7 +117,7 @@ export function SubgrupCiut({ space, grup, current, kendali }: {
                 <span className="sr-only">{grup.name}</span>
                 {berisiAktif && (
                   <span aria-hidden="true" data-tanda-aktif
-                    className="absolute inset-y-1.5 left-0 w-[3px] rounded-full bg-primary" />
+                    className="absolute left-0 top-1/2 h-[22px] w-[3px] -translate-y-1/2 rounded-full bg-primary" />
                 )}
               </SidebarMenuButton>
             </TooltipTrigger>

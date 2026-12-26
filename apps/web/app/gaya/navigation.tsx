@@ -207,7 +207,7 @@ function BarisMenu({ space, name, current, legacy, anak }: {
         asChild
         tooltip={name}
         isActive={aktif}
-        className={"max-md:h-11" + (anak ? " ssn-menu-child" : "")}
+        className={"ssn-sidebar-menu-button max-md:h-11" + (anak ? " ssn-menu-child" : "")}
       >
         {legacy ? (
           <a
@@ -244,7 +244,7 @@ function Subgrup({ space, grup, current }: { space: Workspace; grup: MenuGroup; 
         type="button"
         aria-expanded={buka}
         data-current-group={berisiAktif}
-        className={"max-md:h-11" + (berisiAktif ? " [&>svg:first-child]:text-sidebar-accent-foreground" : "")}
+        className={"ssn-sidebar-menu-button max-md:h-11" + (berisiAktif ? " [&>svg:first-child]:text-sidebar-accent-foreground" : "")}
         onClick={() => setBuka(!buka)}
       >
         <IkonMenu nama={grup.name} />
@@ -303,7 +303,9 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
   const grup = space.groups.filter((group) => namaMenuGrup(group).length > 0);
   return (
     <DaftarMenu kunci={[space.slug, current, ...grup.flatMap(namaMenuGrup)].join("|")}>
-      <nav aria-label={"Menu " + space.name} className={ciut ? "shrink-0 pt-2 pb-1.5" : "flex shrink-0 flex-col gap-2"}>
+      <nav aria-label={"Menu " + space.name} className={ciut
+        ? "ssn-sidebar-nav ssn-sidebar-nav-ciut shrink-0 pt-2 pb-1.5"
+        : "ssn-sidebar-nav flex shrink-0 flex-col gap-3"}>
         {ciut ? (
           <MenuCiut key={space.slug} space={space} current={current} />
         ) : (

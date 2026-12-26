@@ -14,7 +14,13 @@
 - Opsi <code>tanpaIkon</code> pada <code>TombolAksi</code> dipakai untuk Batal di popup ini. Opsi <code>tanpaCentang</code> pada <code>ToggleGroupItem</code> dipakai untuk Sakit dan Izin pribadi di popup ini. Nilai terpilih tetap memiliki penanda warna dan status aksesibel.
 - Keterangan dan Alasan memakai petunjuk dari mockup. Unggahan melaporkan jumlah dari batas tiga foto. Fokus awal di X ditandai sampai navigasi Tab dimulai. Saat kembali ke X dengan keyboard, cincin fokus tampil.
 
+## Lanjutan menu samping setelah P164
+
+- Setelah merge origin/main yang membawa P164, menu terbuka semua workspace memakai item 36 px di laptop dan 44 px di HP. Label grup 12 px dan tinggi 18 px. Jarak antargrup 12 px. Item aktif memakai latar aktif, tebal 600, dan garis kiri 3 × 22 px.
+- Perubahan diterapkan lewat kelas navigasi bersama, sehingga Crew, Outlet, Central Kitchen, dan Head Office memakai ukuran yang sama. Menu ciut laptop tetap mempertahankan rail 32 px. Menu Outlet memakai aturan yang sama tanpa pengecualian.
+- Contoh pembanding yang dipakai adalah menu samping pada mockup Owner. P137/P164 menguji daftar dan tautan semua workspace, sedangkan tests/p165-menu-samping.spec.ts mengukur menu bersama pada 360 dan 1280 px dalam tema terang dan gelap serta membuat 8 screenshot banding.
+
 ## Sisa untuk PM
 
-- Menu samping, termasuk acuan dan tangkapannya, menyusul setelah P164 digabung.
+- Tidak ada sisa menu samping untuk bagian lanjutan ini.
 - Tahap 2 mencakup saringan dan cari lokal seperti [PO](../../../apps/web/app/central-kitchen/purchase-order/filter.tsx), [Kolom Inventori CK](../../../apps/web/app/central-kitchen/inventori-stok/kolom.tsx), [Cari barang Opname](../../../apps/web/app/central-kitchen/stok-opname/isian-stok.tsx#L389), [Atur Produk Rencana dan Log](../../../apps/web/app/central-kitchen/rencana-produksi/atur-pilihan.tsx#L38), [demo Stok](../../../apps/web/app/gaya/stock-table.tsx#L99), serta unggah lokal seperti [Impor Bahan Baku](../../../apps/web/app/central-kitchen/bahan-baku/impor.tsx#L43) dan [Foto QC](../../../apps/web/app/central-kitchen/log-produksi/foto-qc.tsx#L67). Daftar pemakai tahap 2 ada di AUDIT-ISIAN.
