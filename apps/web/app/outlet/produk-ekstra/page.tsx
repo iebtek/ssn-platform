@@ -250,19 +250,12 @@ export default function ProdukEkstraPage() {
           setPage={setPage}
           memuat={sumber.data === undefined && !sumber.galat}
           menyegarkan={sumber.menyegarkan}
-          pesan={
-            sumber.galat ? (
-              <div className="space-y-2 py-2">
-                <p className="text-sm font-medium">Data produk ekstra gagal dimuat.</p>
-                <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>
-                  Coba lagi
-                </Button>
-              </div>
-            ) : undefined
-          }
           kosong={
             sumber.galat
-              ? undefined
+              ? {
+                  judul: "Data produk ekstra gagal dimuat.",
+                  aksi: <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>Coba lagi</Button>,
+                }
               : daftarOutlet.length
               ? { judul: "Kelompok ekstra tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset: () => { setCari(""); setFilterStatus([]); setPage(1); } }
               : { judul: "Belum ada kelompok ekstra", catatan: "Daftar akan terisi setelah kelompok ekstra dibuat." }

@@ -252,19 +252,12 @@ export default function MasterResepPage() {
           setPage={setPage}
           memuat={sumber.data === undefined && !sumber.galat}
           menyegarkan={sumber.menyegarkan}
-          pesan={
-            sumber.galat ? (
-              <div className="space-y-2 py-2">
-                <p className="text-sm font-medium">Data master resep gagal dimuat.</p>
-                <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>
-                  Coba lagi
-                </Button>
-              </div>
-            ) : undefined
-          }
           kosong={
             sumber.galat
-              ? undefined
+              ? {
+                  judul: "Data master resep gagal dimuat.",
+                  aksi: <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>Coba lagi</Button>,
+                }
               : daftar.length
               ? { judul: "Master Resep tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset: () => { setCari(""); setFilterStatus([]); setPage(1); } }
               : { judul: "Belum ada master resep", catatan: "Daftar akan terisi setelah master resep dibuat." }

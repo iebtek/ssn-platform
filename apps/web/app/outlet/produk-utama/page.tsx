@@ -263,19 +263,12 @@ export default function ProdukUtamaPage() {
           setPage={setPage}
           memuat={sumber.data === undefined && !sumber.galat}
           menyegarkan={sumber.menyegarkan}
-          pesan={
-            sumber.galat ? (
-              <div className="space-y-2 py-2">
-                <p className="text-sm font-medium">Data produk utama gagal dimuat.</p>
-                <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>
-                  Coba lagi
-                </Button>
-              </div>
-            ) : undefined
-          }
           kosong={
             sumber.galat
-              ? undefined
+              ? {
+                  judul: "Data produk utama gagal dimuat.",
+                  aksi: <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>Coba lagi</Button>,
+                }
               : daftarOutlet.length
               ? { judul: "Produk tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset }
               : tanpaDiOutlet
