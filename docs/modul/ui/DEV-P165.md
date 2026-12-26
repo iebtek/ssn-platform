@@ -1,0 +1,14 @@
+# DEV P165 · Penyelarasan tampilan tahap 1
+
+- Token huruf perangkat ditetapkan di tema UI. Gaya isian memakai satu aturan untuk ukuran huruf, sudut, garis, bayangan dan fokus. BilahFilter memasang ikon Cari sekali untuk TabelCK, DaftarInduk, DaftarDokumen dan pemakai langsung. Pengajuan saya, Data Karyawan, Supplier dan daftar lain yang memakai bilah itu ikut mendapat ikon.
+- Komponen Input, InputAngka, Textarea, pemicu Pilihan, tanggal, jam, bulan, pemilih yang bisa dicari, filter, Kolom, dan unggah berkas bersama mengikuti gaya baru. Kontrol pagination setinggi 36 px sehingga satu baris dengan pemilih jumlah. Isian di sel tabel geser tetap minimum 44 px pada HP.
+- Buat pengajuan di Pengajuan saya memakai pola DropdownMenu yang sudah ada, dengan chevron dan palet kotak ikon dari acuan. Popup mempertahankan pola P163, dengan kisi dua kolom dari mockup untuk rentang tanggal Tidak masuk dan jam Masuk sebagian. Kartu aturan mengikuti kotak sidebar di mockup. Bukti foto mengikuti pola PilihBerkas dengan status dan hapus per foto.
+- Popup Pengajuan saya tetap memfokuskan X saat buka dan menonaktifkan X ketika kirim. Banding dari Riwayat absen tetap memfokuskan Alasan. Pemicu tanggal bersama digunakan di semua keadaan. P165 mengirim Sampai hanya untuk Tidak masuk.
+- Migrasi P165 menjaga hak akses, urutan penguncian periode, dan fungsi penyimpanan yang sudah ada. Validasi rentang ada di depan penguncian untuk Masuk sebagian dan Lembur. Tanggal identik dan Sampai yang tidak dikirim diterima. Migrasi hanya mengganti fungsi, tanpa memperbarui baris lama.
+- Peraga Design Hub mengikuti waktu CSS aplikasi. Gaya masuk dropdown 140 ms, dialog 160 ms, lembar bawah HP 200 ms, dengan penutupan langsung serta dukungan pengaturan Kurangi gerakan. Hub mencatat pengecualian fokus dan X untuk Popup Pengajuan.
+- Petunjuk Cari di Data Karyawan menjadi “Cari nama…” agar utuh di HP setelah ditambah ikon. Nama aksesibel tetap menyebut nama dan ID.
+
+## Sisa untuk PM
+
+- Menu samping, termasuk acuan dan tangkapannya, menyusul setelah P164 digabung.
+- Tahap 2 mencakup saringan dan cari lokal seperti [PO](../../../apps/web/app/central-kitchen/purchase-order/filter.tsx), [Kolom Inventori CK](../../../apps/web/app/central-kitchen/inventori-stok/kolom.tsx), [Cari barang Opname](../../../apps/web/app/central-kitchen/stok-opname/isian-stok.tsx#L389), [Atur Produk Rencana dan Log](../../../apps/web/app/central-kitchen/rencana-produksi/atur-pilihan.tsx#L38), [demo Stok](../../../apps/web/app/gaya/stock-table.tsx#L99), serta unggah lokal seperti [Impor Bahan Baku](../../../apps/web/app/central-kitchen/bahan-baku/impor.tsx#L43) dan [Foto QC](../../../apps/web/app/central-kitchen/log-produksi/foto-qc.tsx#L67). Daftar pemakai tahap 2 ada di AUDIT-ISIAN.
