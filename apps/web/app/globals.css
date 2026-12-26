@@ -230,6 +230,34 @@
   min-height: 32px;
 }
 .ssn-sidebar-nav-ciut { gap: 12px; }
+.ssn-sidebar-motion {
+  transition-duration: 280ms !important;
+  transition-timing-function: cubic-bezier(.4,0,.2,1) !important;
+}
+.ssn-sidebar-menu-button,
+[data-sidebar="sidebar"] [data-sidebar="group-label"],
+[data-sidebar="sidebar"] [data-sidebar="group"] {
+  transition-duration: 280ms;
+  transition-timing-function: cubic-bezier(.4,0,.2,1);
+}
+.ssn-sidebar-menu-button > span:not(.sr-only),
+[data-sidebar="sidebar"] [data-sidebar="group-label"] > span {
+  transition: opacity 90ms ease-out;
+}
+.workspace-logo-full,
+.workspace-logo-compact,
+.workspace-copy,
+.workspace-chevron {
+  transition: opacity 90ms ease-out, width 280ms cubic-bezier(.4,0,.2,1), height 280ms cubic-bezier(.4,0,.2,1), transform 280ms cubic-bezier(.4,0,.2,1), margin 280ms cubic-bezier(.4,0,.2,1), gap 280ms cubic-bezier(.4,0,.2,1);
+}
+.workspace-logo { overflow: hidden; }
+.workspace-logo-compact { display: flex; width: 0; height: 0; opacity: 0; transform: scale(.6); transform-origin: left center; overflow: hidden; }
+.workspace-logo[data-compact="true"] .workspace-logo-full { width: 0; height: 32px; opacity: 0; transform: scale(.6); overflow: hidden; }
+.workspace-logo[data-compact="true"] .workspace-logo-compact { width: 32px; height: 32px; opacity: 1; transform: scale(1); }
+.workspace-trigger[data-compact="true"] .workspace-copy,
+.workspace-trigger[data-compact="true"] .workspace-chevron { width: 0; margin: 0; opacity: 0; overflow: hidden; }
+.workspace-trigger[data-compact="true"] { gap: 0; }
+.workspace-trigger[data-compact="true"] .workspace-icon { flex-basis: 36px; }
 @media (width < 48rem) {
   .ssn-sidebar-nav .ssn-sidebar-menu-button,
   .ssn-sidebar-nav-ciut .ssn-sidebar-menu-button {
@@ -311,6 +339,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ssn-sidebar-motion,
+  .workspace-logo-full,
+  .workspace-logo-compact,
+  .workspace-copy,
+  .workspace-chevron { transition: none !important; }
   .p170-rincian, .p170-rincian-tersembunyi { transition: none; }
 }
 

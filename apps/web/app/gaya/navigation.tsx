@@ -66,44 +66,23 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
         href={menuPath(space, space.home)}
         aria-label={lokasiDitunggu ? space.home : "Logo " + usaha + " · " + space.home}
         onClick={() => setOpenMobile(false)}
-        className="flex w-fit max-w-full items-center rounded-md focus-visible:outline-2"
+        data-compact={compact}
+        className="workspace-logo flex w-fit max-w-full items-center rounded-md focus-visible:outline-2"
       >
-        {lokasiDitunggu ? (
-          <span aria-hidden="true" data-logo="menunggu" className={compact ? "size-8" : "h-16 w-[125px]"} />
-        ) : snara ? (
-          compact ? (
+        <span className="workspace-logo-full flex h-16 items-center" aria-hidden={compact}>
+          {lokasiDitunggu ? <span data-logo="menunggu" className="h-16 w-[125px]" /> : snara ? (
+            <Image src="/brand/logo-snara-food-panjang.png" alt="Snara Food" width={620} height={208} unoptimized className="h-[42px] w-[125px]" />
+          ) : (
+            <Image src="/brand/logo.png" alt="Seblak Ngambek" width={920} height={470} unoptimized className="h-16 w-auto rounded-md object-contain" />
+          )}
+        </span>
+        <span className="workspace-logo-compact" aria-hidden={!compact}>
+          {lokasiDitunggu ? <span data-logo="menunggu" className="size-8" /> : snara ? (
             <Image src="/brand/logo-snara-food-simbol.png" alt="Snara Food" width={32} height={32} unoptimized />
           ) : (
-            <span className="flex h-16 items-center">
-              <Image
-                src="/brand/logo-snara-food-panjang.png"
-                alt="Snara Food"
-                width={620}
-                height={208}
-                unoptimized
-                className="h-[42px] w-[125px]"
-              />
-            </span>
-          )
-        ) : compact ? (
-          <Image
-            src="/brand/maskot.png"
-            alt="Kepala maskot Seblak Ngambek"
-            width={32}
-            height={32}
-            unoptimized
-            className="rounded-md"
-          />
-        ) : (
-          <Image
-            src="/brand/logo.png"
-            alt="Seblak Ngambek"
-            width={920}
-            height={470}
-            unoptimized
-            className="h-16 w-auto rounded-md object-contain"
-          />
-        )}
+            <Image src="/brand/maskot.png" alt="Kepala maskot Seblak Ngambek" width={32} height={32} unoptimized className="rounded-md" />
+          )}
+        </span>
       </Link>
       <SidebarMenu>
         <SidebarMenuItem>
@@ -129,15 +108,11 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
                 <span className="workspace-icon">
                   <Icon className="size-5" />
                 </span>
-                {!compact && (
-                  <>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-semibold">{space.name} </span>
-                      <span className="whitespace-nowrap text-xs text-muted-foreground">{space.subtitle}</span>
-                    </span>
-                    <ChevronsUpDown className="ml-auto text-muted-foreground" />
-                  </>
-                )}
+                <span className="workspace-copy flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-semibold">{space.name} </span>
+                  <span className="whitespace-nowrap text-xs text-muted-foreground">{space.subtitle}</span>
+                </span>
+                <ChevronsUpDown className="workspace-chevron ml-auto text-muted-foreground" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
