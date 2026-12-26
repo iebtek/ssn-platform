@@ -81,6 +81,7 @@ export function PenyuntingResep({
                   opsi={opsiBahan}
                   ubah={setPilihBahan}
                   placeholder="Pilih Bahan Baku"
+                  pesanKosong="Belum ada bahan baku. Tambah di menu Bahan Baku."
                 />
                 <Button
                   type="button"
@@ -112,6 +113,7 @@ export function PenyuntingResep({
                   opsi={opsiMaster}
                   ubah={setPilihMaster}
                   placeholder="Pilih Master Resep"
+                  pesanKosong="Belum ada Master Resep."
                 />
                 <Button
                   type="button"
