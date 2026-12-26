@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Building2, Check, ChefHat, ChevronRight, ChevronsUpDown, Store, Users } from "lucide-react";
 import {
   DropdownMenu,
@@ -206,6 +206,22 @@ function BarisMenu({ space, name, current, legacy, anak }: {
   );
 }
 
+function LabelGrup({ nama, ciut }: { nama: string; ciut: boolean }) {
+  const [tampil, setTampil] = useState(!ciut);
+  const teks = useRef<HTMLSpanElement>(null);
+  if (!ciut && !tampil) setTampil(true);
+  useLayoutEffect(() => {
+    if (!ciut || !tampil) return;
+    const animasi = teks.current?.getAnimations() ?? [];
+    let berlaku = true;
+    void Promise.allSettled(animasi.map((gerak) => gerak.finished)).then(() => {
+      if (berlaku) setTampil(false);
+    });
+    return () => { berlaku = false; };
+  }, [ciut, tampil]);
+  return tampil ? <span ref={teks} className="ssn-sidebar-copy">{nama}</span> : null;
+}
+
 export function MenuLinks({ space, current }: { space: Workspace; current: string }) {
   const { state, isMobile } = useSidebar();
   const ciut = state === "collapsed" && !isMobile;
@@ -216,7 +232,7 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
       <nav aria-label={"Menu " + space.name} className="ssn-sidebar-nav flex shrink-0 flex-col gap-3">
         {berandaTerpisah(space) && (
           <SidebarGroup data-beranda>
-            <SidebarGroupLabel><span className="ssn-sidebar-copy">Ruang kerja</span></SidebarGroupLabel>
+            <SidebarGroupLabel><LabelGrup nama="Ruang kerja" ciut={ciut} /></SidebarGroupLabel>
             <SidebarMenu>
               <BarisMenu space={space} name={space.home} current={current} />
             </SidebarMenu>
@@ -227,7 +243,7 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
           return (
             <SidebarGroup key={space.slug + group.name}>
               <SidebarGroupLabel data-tanpa-judul={!berlabel || undefined}>
-                {berlabel && <span className="ssn-sidebar-copy">{group.name}</span>}
+                {berlabel && <LabelGrup nama={group.name} ciut={ciut} />}
               </SidebarGroupLabel>
               <SidebarMenu aria-label={group.name}>
                 {(berlabel ? group.children ?? [] : [group.name]).map((name) => (

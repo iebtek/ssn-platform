@@ -399,6 +399,9 @@
 }
 
 @starting-style {
+  .ssn-sidebar-motion [data-sidebar="group-label"] > .ssn-sidebar-copy {
+    opacity: 0;
+  }
   .p170-rincian {
     width: 0;
     min-width: 0;

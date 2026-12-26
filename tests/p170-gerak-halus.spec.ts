@@ -158,10 +158,10 @@ for (const ruang of ["central-kitchen", "outlet"] as const) {
       };
     });
     const sebelumLebar = await lebarTetap();
-    expect(sebelumLebar.min).toBe(96);
-    expect(sebelumLebar.awal).toBe(96);
-    expect(sebelumLebar.akhir).toBe(96);
-    expect(sebelumLebar.totalMasuk).toBe(112);
+    expect(sebelumLebar.min).toBe(80);
+    expect(sebelumLebar.awal).toBe(80);
+    expect(sebelumLebar.akhir).toBe(80);
+    expect(sebelumLebar.totalMasuk).toBe(96);
     const tombol = page.getByRole("button", { name: "Rincian Masuk", exact: true });
     const ukuran = { faktur: ["thead tr:nth-child(2) > th:nth-child(2)", "width"] } satisfies Record<string, [string, "width" | "height"]>;
     const buka = await ambilTengah(tabel, tombol, ukuran);
