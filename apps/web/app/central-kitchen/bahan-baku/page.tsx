@@ -6,6 +6,7 @@ import { bolehKelolaPembelian } from "@ssn/domain/peran";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { DaftarInduk, useDaftar, useHapusInduk } from "../_bersama/induk";
+import { TeksSel } from "../_bersama/tabel-dasar";
 import { daftarBahan, hargaBahan, isiHargaBahan, type Bahan } from "./data";
 const FormBahan = lazy(() => import("./form").then((m) => ({ default: m.FormBahan })));
 const DialogImpor = lazy(() => import("./impor").then((m) => ({ default: m.DialogImpor })));
@@ -66,11 +67,13 @@ export default function Page() {
       pesan={pesan}
       kategori={kategori}
       cocokKategori={(r, id) => r.kategori_id === id}
-      kolom={["SKU", "Nama", "Satuan dasar", "Kategori", "Dijual ke Outlet", "Status"]}
+      kolom={["Nama", "Satuan dasar", "Kategori", "Dijual ke Outlet", "Status"]}
       kolomTersembunyiAwal={["Dijual ke Outlet"]}
       sel={(r) => [
-        r.sku,
-        r.nama,
+        <div key="nama" className="max-w-60">
+          <TeksSel className="min-w-0 max-w-52" bukaSaatDiketuk>{r.nama}</TeksSel>
+          <span className="block text-xs text-muted-foreground">{r.sku}</span>
+        </div>,
         r.satuan[0]?.nama,
         kategori.find((k) => k.id === r.kategori_id)?.nama ?? "—",
         r.bisa_dijual ? "Ya" : "—",
