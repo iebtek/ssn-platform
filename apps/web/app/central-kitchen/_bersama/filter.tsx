@@ -88,11 +88,11 @@ export function ProductFilter({
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />
         <FacetedList>
           <FacetedEmpty>Tidak ditemukan.</FacetedEmpty>
-          <FacetedGroup className={status ? "px-0 pt-1.5 pb-0 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:gap-0.5" : undefined}>
+          <FacetedGroup className={status ? "px-0 pt-1.5 pb-0 [&_[cmdk-group-items]]:grid [&_[cmdk-group-items]]:gap-0" : undefined}>
             {values.map((v) => (
               <FacetedItem key={v} value={v} aria-label={status ? v : undefined}
                 aria-description={status && statusBaris ? formatNumber(jumlah.get(v) ?? 0) + " baris" : undefined}
-                className={status ? "h-[34px] gap-2 px-2 py-[5px] rounded-md text-[13px]" : undefined}>
+                className={(status ? "gap-2 px-2 py-[5px] rounded-md text-[13px] " : "") + "h-[34px]"}>
                 {status ? <>
                   <span aria-hidden="true" className="grid size-4 shrink-0 place-items-center rounded-sm border border-border bg-card group-data-checked/command-item:border-foreground group-data-checked/command-item:bg-foreground group-data-checked/command-item:text-background">
                     <Check className="invisible size-3 group-data-checked/command-item:visible" />
