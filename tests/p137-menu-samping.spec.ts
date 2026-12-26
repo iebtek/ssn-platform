@@ -388,6 +388,9 @@ test.describe("P137 · tata letak dan perilaku", () => {
         await aktifTerlihat(page);
         if (gambar) await foto(page, "ck-ciut");
         await pemicuMenu(page).click();
+        await page.locator('[data-sidebar="sidebar"]').evaluate(async (panel) => {
+          await Promise.allSettled(panel.parentElement!.getAnimations({ subtree: true }).map((animasi) => animasi.finished));
+        });
         await jarak(page, false);
         if (gambar) await foto(page, "ck-terbuka");
       });

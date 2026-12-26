@@ -279,7 +279,8 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
   return (
     <DaftarMenu kunci={[space.slug, current, ...grup.flatMap(namaMenuGrup)].join("|")}>
       <div className="ssn-sidebar-nav-switch">
-        <nav aria-label={"Menu " + space.name} aria-hidden={ciut} inert={ciut} className="ssn-sidebar-nav ssn-sidebar-nav-terbuka flex shrink-0 flex-col gap-3">
+        {[
+        <nav key="terbuka" aria-label={"Menu " + space.name} aria-hidden={ciut} inert={ciut} className="ssn-sidebar-nav ssn-sidebar-nav-terbuka flex shrink-0 flex-col gap-3">
           {berandaTerpisah(space) && (
             <SidebarGroup>
               <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
@@ -301,10 +302,13 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
               </SidebarMenu>
             </SidebarGroup>
           ))}
-        </nav>
-        <nav aria-label={"Menu " + space.name} aria-hidden={!ciut} inert={!ciut} className="ssn-sidebar-nav ssn-sidebar-nav-ciut ssn-sidebar-nav-ciut-silang shrink-0 pt-2 pb-1.5">
-          <MenuCiut key={space.slug} space={space} current={current} />
-        </nav>
+        </nav>,
+        ...(!isMobile ? [
+          <nav key="ciut" aria-label={"Menu " + space.name} aria-hidden={!ciut} inert={!ciut} className="ssn-sidebar-nav ssn-sidebar-nav-ciut ssn-sidebar-nav-ciut-silang shrink-0 pt-2 pb-1.5">
+            <MenuCiut key={space.slug} space={space} current={current} />
+          </nav>,
+        ] : []),
+        ].sort((a, b) => Number(b.key === (ciut ? "ciut" : "terbuka")) - Number(a.key === (ciut ? "ciut" : "terbuka")))}
       </div>
     </DaftarMenu>
   );

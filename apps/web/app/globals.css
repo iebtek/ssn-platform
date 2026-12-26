@@ -344,6 +344,10 @@
   white-space: nowrap;
 }
 
+@layer base {
+  .p170-rincian-tersembunyi { padding-inline: 0 !important; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .ssn-sidebar-motion,
   .workspace-logo-full,
