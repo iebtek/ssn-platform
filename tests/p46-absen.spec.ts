@@ -639,3 +639,112 @@ for (const wakil of [false, true]) {
     } finally { await context.close(); }
   });
 }
+
+test("P167 · outlet Tutup tetap menampilkan dan menerima absen pulang", async ({ browser }, info) => {
+  test.skip(info.project.name !== "chromium-360", "P167 membuat matriks tangkapan layar sendiri");
+  for (const tema of ["light", "dark"] as const) {
+    for (const lebar of [360, 1280] as const) {
+      const uji = await fixture(2);
+      sql(`update hrd.outlet set aktif=false, ditutup=true where id='${uji.outlet}';
+        insert into hrd.absen_kejadian(id,jenis,pelaku_id,akun_pelaku,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+        values(gen_random_uuid(),'masuk','${uji.crew}','${uji.session.user.id}','${uji.crew}','${uji.outlet}',${hariWib},now()-interval '37 minutes',now(),false,'dalam_radius','p167-browser-${randomUUID()}',false);`);
+      const context = await browser.newContext({
+        ...opsiContext(info), viewport: { width: lebar, height: 900 }, colorScheme: tema, storageState: uji.storageState,
+      });
+      try {
+        const page = await context.newPage();
+        await page.addInitScript((mode) => localStorage.setItem("ssn-theme", mode), tema);
+        await tiruanHP(page);
+        const pesan = "Outlet sudah ditutup. Kamu masih bisa absen pulang untuk shift ini.";
+        await page.goto("/outlet/");
+        await expect(page.getByRole("region", { name: "Jam kerja hari ini" }).getByText(pesan, { exact: true })).toBeVisible();
+        await page.goto(alamat);
+        await expect(page.getByText(pesan, { exact: true })).toBeVisible();
+        await page.screenshot({
+          path: `docs/modul/hrd/qa-screenshot/p167/ditutup-${lebar}-${tema === "light" ? "terang" : "gelap"}.png`,
+          animations: "disabled",
+        });
+
+        await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
+        await expect(page.getByRole("button", { name: "Absen pulang Teman Uji 02", exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: /Absen masuk/ })).toHaveCount(0);
+        await page.getByRole("link", { name: "Kembali ke Absen" }).click();
+        await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
+        await selfie(page, info);
+        const aksesDitolak = page.waitForResponse((respon) =>
+          respon.url().endsWith("/rpc/hrd_absen_hari") && respon.status() === 403);
+        await page.getByRole("button", { name: "Kirim", exact: true }).click();
+        await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+        await expect(page.getByText(/Absen pulang · kerja \d+ j \d+ m/)).toBeVisible();
+        await page.screenshot({
+          path: `docs/modul/hrd/qa-screenshot/p167/pulang-berhasil-${lebar}-${tema === "light" ? "terang" : "gelap"}.png`,
+          animations: "disabled",
+        });
+        await aksesDitolak;
+        await page.getByRole("link", { name: "Kembali ke Absen" }).click();
+        await expect(page.getByText(pesan, { exact: true })).toHaveCount(0);
+        await expect(page.getByText("Pulang tercatat", { exact: true })).toBeVisible();
+        await expect(page.getByRole("button", { name: "Absen pulang", exact: true })).toHaveCount(0);
+        const masukLagi = await context.request.post(
+          process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/hrd_catat_absen",
+          {
+            headers: {
+              apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+              Authorization: "Bearer " + uji.session.access_token,
+              "Content-Type": "application/json",
+            },
+            data: { data: { id: randomUUID(), jenis: "masuk", subjek_id: uji.crew, offline: false } },
+          },
+        );
+        expect((await masukLagi.json()).message).toBe("AKSES_DITOLAK");
+      } finally {
+        await context.close();
+      }
+    }
+  }
+});
+
+test("P167 · antrean pengumuman tetap terlihat saat data Absen ditolak", async ({ browser }, info) => {
+  test.skip(info.project.name !== "chromium-360", "Tes antrean hanya dijalankan sekali");
+  const uji = await fixture(2);
+  const pengumuman = randomUUID();
+  const kiriman = randomUUID();
+  const context = await browser.newContext({ ...opsiContext(info), storageState: uji.storageState });
+  try {
+    const page = await context.newPage();
+    await tiruanHP(page);
+    await page.goto("/outlet/");
+    await expect(page.getByRole("region", { name: "Jam kerja hari ini" })).toBeVisible();
+    await page.evaluate(({ akun, id, subjek, idPengumuman }) => new Promise<void>((resolve, reject) => {
+      const buka = indexedDB.open("ssn-antrean-absensi", 1);
+      buka.onupgradeneeded = () => buka.result.createObjectStore("absensi", { keyPath: ["akun", "id"] }).createIndex("akun", "akun");
+      buka.onerror = () => reject(buka.error);
+      buka.onsuccess = () => {
+        const tx = buka.result.transaction("absensi", "readwrite");
+        tx.objectStore("absensi").put({ akun, id, jenis: "pulang", subjek_id: subjek, foto: new Uint8Array([1]).buffer,
+          waktuHP: Date.now(), offline: true, gps: { lintang: 0, bujur: 0, akurasi: 5 }, alasan_lokasi: "",
+          alasan_wakil: "", sebab_cepat: null, alasan_cepat: "", tahan_pulang: {
+            pesan: "Konfirmasi pengumuman wajib sebelum absen pulang.", judul: "Pengumuman P167 antrean", idPengumuman,
+          } });
+        tx.oncomplete = () => { buka.result.close(); resolve(); };
+        tx.onerror = () => reject(tx.error);
+      };
+    }), { akun: uji.session.user.id, id: kiriman, subjek: uji.crew, idPengumuman: pengumuman });
+    let tolakMuat = true;
+    await page.route("**/rest/v1/rpc/hrd_absen_hari", (route) => {
+      if (!tolakMuat) return route.continue();
+      tolakMuat = false;
+      return route.fulfill({
+        status: 403, contentType: "application/json", body: JSON.stringify({ code: "42501", message: "Akses ditolak" }),
+      });
+    });
+    await page.goto(alamat, { waitUntil: "commit" });
+    await expect(page.getByText("Data absen belum bisa dibuka.", { exact: true })).toBeVisible();
+    const antreSaatGalat = page.getByRole("status").filter({ hasText: "Absen pulang tertahan" });
+    await expect(antreSaatGalat).toContainText("Pengumuman P167 antrean");
+    await expect(antreSaatGalat.getByRole("link", { name: "Buka pengumuman", exact: true }))
+      .toHaveAttribute("href", "/outlet/pengumuman/?id=" + pengumuman);
+  } finally {
+    await context.close();
+  }
+});

@@ -43,15 +43,20 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
   const [foto, setFoto] = useState<Blob>();
   const [gps, setGps] = useState<PosisiAbsen | null>();
   const [hasil, setHasil] = useState<HasilAbsen>();
+  const [hasilPulangSendiri, setHasilPulangSendiri] = useState<HasilAbsen>();
   const [galat, setGalat] = useState({ pesan: "", kode: "" });
   const [jamHp, setJamHp] = useState(0);
   const permintaanGps = useRef(0);
   const tanggalDiminta = useRef("");
+  function catatHasil(tercatat: HasilAbsen) {
+    setHasil(tercatat);
+    if (tercatat.jenis === "pulang" && tercatat.subjek_id === data?.id) setHasilPulangSendiri(tercatat);
+    muat.segarkan();
+  }
   // Kirim ulang ke server agar pemeriksaan berlaku untuk subjek tiap kiriman.
   const antre = useAntreanAbsen(akun, (tercatat) => {
-    setHasil(tercatat);
+    catatHasil(tercatat);
     setTahap((lama) => lama === "depan" || lama === "hasil" ? "hasil" : lama);
-    muat.segarkan();
   });
   const segarkan = useEffectEvent(muat.segarkan);
   useEffect(() => {
@@ -81,8 +86,19 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
     segarkan();
   }, [antre.online, data?.tanggal, tanggalServer]);
 
+  const pesanAntrean = <>
+    {antre.galat && <PesanInduk gagal>{antre.galat}</PesanInduk>}
+    <PesanAntrean online={antre.online} antrean={antre.antrean} sibuk={antre.sibuk}
+      ulang={() => { void antre.ulang(); }} tutupDitolak={(id) => { void antre.hapusDitolak(id); }} />
+  </>;
+  if (tahap === "hasil" && hasil) return <>
+    <AbsenTercatat data={hasil} kembali={() => setTahap("depan")} />
+    {antre.antrean.some((item) => item.tahan_pulang) && pesanAntrean}
+  </>;
+
   if (!data) {
     const isi = <>
+      {pesanAntrean}
       {muat.galat === kodeKantorPusat ? <Card className="@container flex-1 items-center justify-center"><IsiTabelKosong
         judul="Absen tidak tersedia"
         catatan="Akun ini tercatat sebagai karyawan Kantor Pusat. Absen melalui aplikasi hanya untuk tim Outlet dan Central Kitchen."
@@ -141,9 +157,8 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
       if (!diterima) return;
       tinggalkanForm("depan");
       if (diterima !== "tertunda") {
-        setHasil(diterima);
+        catatHasil(diterima);
         setTahap("hasil");
-        muat.segarkan();
       }
     } catch (e) {
       setGalat({ pesan: e instanceof GalatAbsen ? e.message : "Absen belum bisa disimpan di perangkat.",
@@ -163,21 +178,16 @@ export function LayarAbsen({ periksaHO, bolehWakil, langsungTeman, beranda }: {
       batal={batalKamera} gagal={() => setTahap("izin")} ambilUlang={bacaUlangGpsJikaGagal} pakai={(gambar) => { setFoto(gambar); setTahap("ringkasan"); }} />}
   </>;
   if (tahap === "izin") return <IzinKameraAbsen kembali={batalKamera} coba={() => setTahap("kamera")} />;
-  const pesanAntrean = <>
-    {antre.galat && <PesanInduk gagal>{antre.galat}</PesanInduk>}
-    <PesanAntrean online={antre.online} antrean={antre.antrean} sibuk={antre.sibuk}
-      ulang={() => { void antre.ulang(); }} tutupDitolak={(id) => { void antre.hapusDitolak(id); }} />
-  </>;
   if (tahap === "teman") return <DaftarTemanAbsen data={data} antrean={antre.antrean} pesanAntrean={pesanAntrean}
     kembali={() => setTahap("depan")} dariBeranda={!!beranda} pilih={mulaiAbsen} />;
-  if (tahap === "hasil" && hasil) return <>
-    <AbsenTercatat data={hasil} kembali={() => setTahap("depan")} />
-    {antre.antrean.some((item) => item.tahan_pulang) && pesanAntrean}
-  </>;
-  const pilihTeman = bolehWakil ? () => setTahap("teman") : undefined;
+  const pulangSendiri = hasilPulangSendiri?.tanggal === data.tanggal && hasilPulangSendiri.subjek_id === data.id
+    ? hasilPulangSendiri.waktu : null;
+  const pilihTeman = bolehWakil && !(data.outlet_ditutup && (data.pulang || pulangSendiri))
+    ? () => setTahap("teman") : undefined;
   const kartu = <>
     {pesanAntrean}
     <KartuJamKerja data={data} online={antre.online} antrean={antre.antrean} waktu={jam}
+      pulangSendiri={pulangSendiri}
       sibuk={!akun || antre.sibuk} mulai={mulaiSendiri} />
   </>;
   return beranda ? beranda(kartu, pilihTeman) : <section className={formHalaman}>
@@ -247,8 +257,8 @@ function SkalaJam({ jadwal, waktu, online }: { jadwal: NonNullable<HariAbsen["ja
   </figure>;
 }
 
-function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
-  data: HariAbsen; waktu: number; online: boolean; antrean: KirimanAbsen[]; sibuk: boolean;
+function KartuJamKerja({ data, waktu, online, antrean, pulangSendiri, sibuk, mulai }: {
+  data: HariAbsen; waktu: number; online: boolean; antrean: KirimanAbsen[]; pulangSendiri: string | null; sibuk: boolean;
   mulai: (jenis: JenisAbsen) => void;
 }) {
   const [konfirmasiLibur, setKonfirmasiLibur] = useState(false);
@@ -258,10 +268,12 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
   const antreanHariIni = antrean.filter((item) => item.subjek_id === data.id && !item.ditolak &&
     tanggalWibAbsen.format(item.waktuHP) === tanggal);
   const masuk = tanggal === data.tanggal ? data.masuk : null;
-  const pulang = tanggal === data.tanggal ? data.pulang : null;
+  const pulang = tanggal === data.tanggal ? data.pulang ?? pulangSendiri : null;
+  const outletDitutup = data.outlet_ditutup && !!masuk && !pulang;
   const masukTertunda = antreanHariIni.some((item) => item.jenis === "masuk");
   const pulangTertunda = antreanHariIni.some((item) => item.jenis === "pulang");
-  const jenis = aksiAbsen(!!masuk || masukTertunda, !!pulang || pulangTertunda);
+  const aksi = aksiAbsen(!!masuk || masukTertunda, !!pulang || pulangTertunda);
+  const jenis = data.outlet_ditutup && aksi === "masuk" ? null : aksi;
   const jadwal = data.jam_kerja;
   const tertahan = jenis === "pulang" ? data.tahan_pulang : null;
   const Ikon = jenis === "masuk" ? ClockArrowUp : ClockArrowDown;
@@ -285,6 +297,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
             disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>}>
       <div className="grid gap-2">
         {status && <div>{status}</div>}
+        {outletDitutup && <PesanInduk gagal>Outlet sudah ditutup. Kamu masih bisa absen pulang untuk shift ini.</PesanInduk>}
         {jadwal && !libur && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
         {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
         {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Absen tetap tercatat. Setelah masuk dan pulang tercatat, statusnya Perlu dicek, kecuali lembur disetujui.</p>}
