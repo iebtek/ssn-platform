@@ -42,11 +42,11 @@ export function ProductFilter({
           <ProductButton
             variant="outline"
             aria-label={columns ? label : "Filter " + label}
-            className={columns ? "ms-auto" : undefined}
+            className={"rupa-isian h-9 gap-1.5 px-2.5 [--ukuran-kontrol:0.8125rem] " + (columns ? "ms-auto" : "")}
           />
         }
       >
-        {columns ? <Settings2 /> : <CirclePlus />}
+        {columns ? <Settings2 className="size-3.5" /> : <CirclePlus className="size-3.5" />}
         {label}
         {!columns && selected.length > 0 && <FacetedBadge>{selected.length}</FacetedBadge>}
       </FacetedTrigger>

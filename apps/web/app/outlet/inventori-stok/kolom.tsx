@@ -97,8 +97,8 @@ export function MenuKolomOutlet({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="ms-auto">
-          <ikonAksi.kolom className="size-4" />
+        <Button variant="outline" className="rupa-isian h-9 gap-1.5 px-2.5 [--ukuran-kontrol:0.8125rem] ms-auto">
+          <ikonAksi.kolom className="size-3.5" />
           Kolom
         </Button>
       </PopoverTrigger>
