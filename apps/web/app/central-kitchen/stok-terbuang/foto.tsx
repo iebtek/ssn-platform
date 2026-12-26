@@ -81,11 +81,11 @@ export function FotoTerbuang({
       {gagal && gagal === sumber && !url && <span>Foto tidak bisa dibuka.</span>}
       {pilih ? (
         <label className="inline-flex cursor-pointer items-center rounded-md border bg-background px-2 py-1 focus-within:ring-2 focus-within:ring-ring">
-          <span className="text-[13.5px] max-sm:text-base">{sumber ? "Ganti foto" : "Pilih foto"}</span>
+          <span>{sumber ? "Ganti foto" : "Ambil/Pilih foto"}</span>
           <input
             type="file"
             className="sr-only"
-            aria-label={sumber ? "Ganti foto" : "Pilih foto"}
+            aria-label={(sumber ? "Ganti foto " : "Ambil/Pilih foto ") + nama}
             accept="image/*"
             disabled={sibuk}
             onChange={(e) => {
