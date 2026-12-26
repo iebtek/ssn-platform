@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { cn } from "@ssn/ui/utils";
@@ -42,6 +42,28 @@ const dialogPilihan =
 const kolomNama =
   "sticky left-0 z-[1] w-32 min-w-32 max-w-32 bg-background " +
   "font-medium sm:w-auto sm:min-w-48 sm:max-w-none";
+
+function TakaranResep({ nama, jumlah, boleh, ubah }: {
+  nama: string;
+  jumlah: number;
+  boleh: boolean;
+  ubah: (jumlah: number) => void;
+}) {
+  const id = useId();
+  const [draf, setDraf] = useState<{ teks: string; jumlah: number }>();
+  const teks = draf?.jumlah === jumlah ? draf.teks : jumlah === 0 ? "" : String(jumlah);
+  return (
+    <>
+      <label htmlFor={id} className="sr-only">Takaran {nama}</label>
+      <Angka id={id} positif wajib desimal={6} disabled={!boleh} value={teks} ubah={(nilai) => {
+        const angka = Number(nilai);
+        const baru = /^\d+(\.\d{0,6})?$/.test(nilai) && Number.isFinite(angka) && angka > 0 ? angka : 0;
+        setDraf({ teks: nilai, jumlah: baru });
+        ubah(baru);
+      }} />
+    </>
+  );
+}
 
 function PilihBahan({
   nilai,
@@ -376,23 +398,14 @@ export function PenyuntingResep({
                         aria-invalid={!takaranSah}
                         className={cn(tak, "[&_input]:text-right max-sm:[&_input]:min-h-11")}
                       >
-                        <Angka
-                          positif
-                          wajib
-                          desimal={6}
-                          value={row.jumlah === 0 ? "" : String(row.jumlah)}
-                          disabled={!boleh}
-                          ubah={(v) => {
-                            const angka = Number(v);
-                            ubah({
-                              ...nilai,
-                              master: nilai.master.map((m) =>
-                                m.id === row.id
-                                  ? { ...m, jumlah: v !== "" && Number.isFinite(angka) && angka > 0 ? angka : 0 }
-                                  : m,
-                              ),
-                            });
-                          }}
+                        <TakaranResep
+                          nama={mr?.berlaku.nama ?? "Master Resep"}
+                          jumlah={row.jumlah}
+                          boleh={boleh}
+                          ubah={(jumlah) => ubah({
+                            ...nilai,
+                            master: nilai.master.map((m) => m.id === row.id ? { ...m, jumlah } : m),
+                          })}
                         />
                         {!takaranSah && (
                           <p className="mt-1 whitespace-normal text-xs text-destructive sm:hidden">
@@ -445,22 +458,14 @@ export function PenyuntingResep({
                       aria-invalid={!takaranSah}
                       className={cn(tak, "[&_input]:text-right max-sm:[&_input]:min-h-11")}
                     >
-                      <Angka
-                        positif
-                        desimal={6}
-                        value={row.jumlah === 0 ? "" : String(row.jumlah)}
-                        disabled={!boleh}
-                        ubah={(v) => {
-                          const angka = Number(v);
-                          ubah({
-                            ...nilai,
-                            bahan: nilai.bahan.map((item) =>
-                              item.bahan_id === row.bahan_id
-                                ? { ...item, jumlah: v !== "" && Number.isFinite(angka) && angka > 0 ? angka : 0 }
-                                : item,
-                            ),
-                          });
-                        }}
+                      <TakaranResep
+                        nama={b?.nama ?? "bahan"}
+                        jumlah={row.jumlah}
+                        boleh={boleh}
+                        ubah={(jumlah) => ubah({
+                          ...nilai,
+                          bahan: nilai.bahan.map((item) => item.bahan_id === row.bahan_id ? { ...item, jumlah } : item),
+                        })}
                       />
                       {!takaranSah && (
                         <p className="mt-1 whitespace-normal text-xs text-destructive sm:hidden">
