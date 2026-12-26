@@ -135,6 +135,7 @@ export function FormBahanOutlet({
   );
   const satuanCkCocok = ckTerpilih?.satuan ? cariSatuanCocok(units, ckTerpilih.satuan) : undefined;
   const faktorCk = Number(satuanCkCocok?.faktor ?? 0);
+  const hargaModalDasar = outletState.find((o) => o.berlaku && o.harga_modal != null)?.harga_modal ?? null;
   const semuaBerlaku = useMemo(() => outletState.length > 0 && outletState.every((o) => o.berlaku), [outletState]);
 
   const masalahCk = !dariCk ? ""
@@ -314,6 +315,7 @@ export function FormBahanOutlet({
                   <TableHead angka>Konversi ke {satuanDasar}</TableHead>
                   <TableHead>SKU satuan</TableHead>
                   <TableHead angka>Harga beli (Rp)</TableHead>
+                  <TableHead angka>Harga modal (Rp)</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead><span className="sr-only">Aksi</span></TableHead>
                 </TableRow>
@@ -326,6 +328,7 @@ export function FormBahanOutlet({
                   );
                   const terkunciNama = !bolehUbah || (dasar && Boolean(bahan)) || terkunciCk;
                   const terkunciHapus = dasar || terkunciCk;
+                  const hargaModalSatuan = hargaModalDasar != null ? hargaModalDasar * Number(u.faktor || 0) : null;
                   return (
                     <TableRow key={u.key} className={dasar ? "bg-muted" : undefined}>
                       <TableCell className={`sticky left-0 z-10 min-w-44 ${dasar ? "bg-muted" : "bg-background"}`}>
@@ -377,6 +380,11 @@ export function FormBahanOutlet({
                         ) : (
                           <TeksSel>{u.harga ? formatRupiahOutlet(Number(u.harga)) : "—"}</TeksSel>
                         )}
+                      </TableCell>
+                      <TableCell angka>
+                        <div className="flex h-9 items-center justify-end tabular-nums">
+                          <TeksSel>{hargaModalSatuan ? formatRupiahOutlet(hargaModalSatuan) : "—"}</TeksSel>
+                        </div>
                       </TableCell>
                       <TableCell><LencanaStatus nilai={u.status === "aktif" ? "Aktif" : "Nonaktif"} /></TableCell>
                       <TableCell className="text-right">
@@ -514,31 +522,35 @@ export function FormBahanOutlet({
                       </TableCell>
                       {monitor && (
                         <TableCell angka className="min-w-36 [&_input]:text-right">
-                          {bolehUbah ? (
-                            <Angka
-                              desimal={3}
-                              placeholder={minStok || "0"}
-                              disabled={!o.berlaku}
-                              value={o.berlaku && o.min_stok != null ? String(o.min_stok) : ""}
-                              ubah={(v) => ubahOutlet(o.outlet_id, { min_stok: v === "" ? null : Number(v) })}
-                            />
-                          ) : (
-                            <TeksSel>{o.berlaku ? (o.min_stok != null ? formatNumber(o.min_stok) : formatNumber(Number(minStok || 0))) : "—"}</TeksSel>
-                          )}
+                          <div className="flex items-center justify-end gap-2">
+                            <div className="w-28">
+                              <Angka
+                                desimal={3}
+                                placeholder={formatNumber(Number(minStok || 0))}
+                                disabled={!bolehUbah || !o.berlaku}
+                                value={o.berlaku && o.min_stok != null ? String(o.min_stok) : ""}
+                                ubah={(v) => ubahOutlet(o.outlet_id, { min_stok: v === "" ? null : Number(v) })}
+                              />
+                            </div>
+                            <span className="text-sm text-muted-foreground">{satuanDasar}</span>
+                          </div>
                         </TableCell>
                       )}
                       <TableCell angka className="min-w-44 [&_input]:text-right">
-                        {bolehUbah ? (
-                          <Angka
-                            uang
-                            placeholder="0"
-                            disabled={!o.berlaku || o.punya_faktur}
-                            value={o.berlaku && o.harga_modal_awal != null ? String(o.harga_modal_awal) : ""}
-                            ubah={(v) => ubahOutlet(o.outlet_id, { harga_modal_awal: v === "" ? null : Number(v) })}
-                          />
-                        ) : (
-                          <TeksSel>{o.berlaku ? formatRupiahOutlet(o.harga_modal_awal) : "—"}</TeksSel>
-                        )}
+                        <div className="flex items-center justify-end gap-2">
+                          {bolehUbah ? (
+                            <Angka
+                              uang
+                              placeholder="0"
+                              disabled={!o.berlaku || o.punya_faktur}
+                              value={o.berlaku && o.harga_modal_awal != null ? String(o.harga_modal_awal) : ""}
+                              ubah={(v) => ubahOutlet(o.outlet_id, { harga_modal_awal: v === "" ? null : Number(v) })}
+                            />
+                          ) : (
+                            <TeksSel>{o.berlaku ? formatRupiahOutlet(o.harga_modal_awal) : "—"}</TeksSel>
+                          )}
+                          <span className="text-sm text-muted-foreground">/{satuanDasar}</span>
+                        </div>
                         {o.berlaku && o.punya_faktur && (
                           <p className="mt-1 text-xs text-muted-foreground">Mengikuti pergerakan stok</p>
                         )}
@@ -636,7 +648,6 @@ export function FormBahanOutlet({
 
         {bolehUbah && (
           <BilahAksi
-            jenis="acuan"
             ringkasan={<AngkaBilah label="Jumlah satuan" nilai={units.length} />}
             sekunder={[
               bahan && bolehHapus && mintaHapus && {
