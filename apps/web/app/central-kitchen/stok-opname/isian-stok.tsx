@@ -448,7 +448,6 @@ export default function IsianStok({
               kolom={[
                 "Pilih",
                 "Nama",
-                "SKU",
                 "Kategori",
                 "Satuan",
                 "Jenis",
@@ -469,8 +468,10 @@ export default function IsianStok({
                       )
                     }
                   /></CentangHP>,
-                  <TeksSel key="nama" className="min-w-28">{namaPilihan(b)}</TeksSel>,
-                  b.sku,
+                  <div key="nama" className="max-w-60">
+                    <TeksSel className="min-w-28 max-w-52" bukaSaatDiketuk>{namaPilihan(b)}</TeksSel>
+                    <span className="block text-xs text-muted-foreground">{b.sku}</span>
+                  </div>,
                   b.kategori,
                   b.satuan.map((s) => s.nama).join(", "),
                   b.jenis === "produk" ? "Produk" : "Bahan",
