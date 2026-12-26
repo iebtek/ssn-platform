@@ -27,7 +27,7 @@
     const halaman = [
       ["index.html", "Hub"], ["../referensi-kartu/desain-kartu-ringkasan.html", "Kartu ringkasan"],
       ["tabel.html", "Tabel"], ["status.html", "Label status"], ["filter-pagination.html", "Filter & pagination"],
-      ["tombol-aksi.html", "Tombol & aksi"], ["langkah-proses.html", "Langkah proses"],
+      ["tombol-aksi.html", "Tombol & aksi"], ["langkah-proses.html", "Langkah proses"], ["animasi-transisi.html", "Animasi dan transisi"],
     ];
     const ini = location.pathname.split("/").pop() || "index.html";
     const nav = document.createElement("nav");

@@ -11,6 +11,72 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; font-family: var(--font-sans); }
 }
+@utility teks-isian {
+  font-size: 1rem;
+  @media (width >= 40rem) { font-size: 0.84375rem; }
+}
+
+@utility rupa-isian {
+  &.rupa-isian {
+    @apply rounded-lg border border-border outline-none;
+    font-size: var(--ukuran-kontrol, 0.84375rem);
+  }
+  &.rupa-isian:is(input:not([type="file"]), textarea) { @apply teks-isian; }
+  --bayangan-isian: 0 1px 2px rgb(0 0 0 / 8%);
+  box-shadow: var(--bayangan-isian);
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+  &.rupa-isian:focus-visible, &.rupa-isian:has([data-slot="command-input"]:focus, [data-slot="faceted-input"]:focus, [data-slot="input-group-control"]:focus-visible) {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent), var(--bayangan-isian);
+  }
+  &.rupa-isian[aria-invalid="true"],
+  &.rupa-isian[aria-invalid="true"]:focus-visible,
+  &.rupa-isian:has([data-slot][aria-invalid="true"]),
+  &.rupa-isian:has([data-slot][aria-invalid="true"]):has([data-slot="command-input"]:focus, [data-slot="faceted-input"]:focus, [data-slot="input-group-control"]:focus-visible) {
+    --ring: var(--destructive);
+    border-color: var(--destructive);
+  }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+@layer components {
+  :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+    border-radius: 0.75rem;
+    &:is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
+      animation: ssn-dropdown-masuk 140ms ease-out;
+    }
+  }
+
+  :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]):is([data-state="open"], [data-open]) {
+    animation: ssn-latar-masuk 160ms ease-out;
+  }
+
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):is([data-state="open"], [data-open]) {
+    animation: ssn-dialog-masuk 160ms cubic-bezier(.2,.8,.2,1);
+  }
+
+  @media (width < 40rem) {
+    [data-popup-pengajuan][data-state="open"] {
+      animation: ssn-lembar-masuk 200ms cubic-bezier(.22,1,.36,1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(
+      [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"],
+      [data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+      [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]
+    ):is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ssn-dropdown-masuk { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
+@keyframes ssn-latar-masuk { from { opacity: 0; } }
+@keyframes ssn-dialog-masuk { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes ssn-lembar-masuk { from { opacity: .7; transform: translateY(28px); } }
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;
@@ -75,9 +141,62 @@
   top: 50%;
   transform: translateY(-50%);
   width: 3px;
-  height: 1.5rem;
+  height: 22px;
   border-radius: 1.5px;
   background: var(--primary);
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="group"] {
+  padding: 0;
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) {
+  padding-top: 8px;
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="group-label"] {
+  height: 18px;
+  margin-bottom: 4px;
+  padding: 0 8px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.ssn-sidebar-nav:not(.ssn-sidebar-nav-ciut) [data-sidebar="menu"] {
+  gap: 2px;
+}
+.ssn-sidebar-menu-button {
+  position: relative;
+  height: 36px !important;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 8px;
+  font-weight: 400;
+}
+.ssn-sidebar-menu-button[data-active="true"] {
+  font-weight: 600;
+}
+.ssn-sidebar-menu-button:not([data-ikon-subgrup])::before {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 0;
+  width: 3px;
+  height: 22px;
+  transform: translateY(-50%);
+  border-radius: 2px;
+  background: var(--primary);
+  opacity: 0;
+}
+.ssn-sidebar-menu-button:not([data-ikon-subgrup])[data-active="true"]::before {
+  opacity: 1;
+}
+.ssn-sidebar-nav-ciut .ssn-sidebar-menu-button {
+  height: 32px !important;
+  min-height: 32px;
+}
+@media (width < 48rem) {
+  .ssn-sidebar-nav .ssn-sidebar-menu-button,
+  .ssn-sidebar-nav-ciut .ssn-sidebar-menu-button {
+    height: 44px !important;
+    min-height: 44px;
+  }
 }
 .workspace-trigger {
   display: flex;
@@ -85,11 +204,13 @@
   align-items: center;
   text-align: start;
   height: auto;
-  min-height: 4.125rem;
-  padding: .625rem .75rem;
-  gap: .75rem;
+  min-height: 0;
+  padding: .5rem;
+  gap: .625rem;
+  border: 1px solid var(--border);
   border-radius: .625rem;
-  background: var(--sidebar-open);
+  background: var(--card);
+  color: var(--foreground);
 }
 .workspace-trigger:focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .workspace-trigger:is(:hover, :focus-visible, [data-state="open"]) {
@@ -100,17 +221,25 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 1.875rem;
+  height: 1.875rem;
   border-radius: var(--radius);
-  background: var(--primary);
-  color: var(--primary-foreground);
+  background: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
 }
 .workspace-trigger[data-compact="true"] {
   width: 2.25rem;
   height: 2.25rem;
   min-height: 0;
   padding: 0;
+  border: 0;
+  background: transparent;
+  justify-content: center;
+}
+.workspace-trigger[data-compact="true"] .workspace-icon {
+  width: 2.25rem;
+  height: 2.25rem;
+  border: 1px solid var(--border);
 }
 .workspace-popup { width: 17.5rem; }
 .workspace-option {
@@ -118,7 +247,7 @@
   gap: .75rem;
   border-radius: var(--radius);
 }
-.workspace-option .workspace-icon { background: var(--sidebar-accent); }
+.workspace-option .workspace-icon { width: 2.25rem; height: 2.25rem; background: var(--sidebar-accent); }
 .workspace-option[aria-current="true"] { background: var(--sidebar-open); }
 .workspace-option:is(:hover, :focus-visible, [data-highlighted]) { background: var(--sidebar-hover); }
 

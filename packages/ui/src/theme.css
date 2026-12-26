@@ -94,7 +94,7 @@
   --sidebar-accent-foreground: #A00D25;
   --sidebar-border: var(--border);
   --sidebar-ring: var(--ring);
-  --font-sans: "Geist Variable", sans-serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Geist Mono, monospace;
   --radius: 0.5rem;

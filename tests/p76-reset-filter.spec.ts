@@ -71,6 +71,7 @@ for (const { judul, peran, alamat, filter, opsi, jenis, rincian } of [
       const nomor = jenis === "banding" ? "BD-20261210-001" : "KP-20261210-001";
       const id = "p76-" + jenis;
       if (jenis === "kompensasi") {
+        await page.route("**/functions/v1/periode-gaji", (r) => r.fulfill({ json: { orang: [], bayar: [] } }));
         await rpc(page, "hrd_p57_baca", { rekening: [], voucher: [], freelance: [], transfer: [] });
         await rpc(page, "hrd_p57_kompensasi", [{ id, nomor, nama: "Crew Penerima Uji", jabatan: "SPV",
           outlet: "Outlet Uji", outlet_id: "01", nominal: 1000, mulai: "2026-12-10",

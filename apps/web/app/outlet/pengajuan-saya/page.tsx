@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarOff, FilePenLine, Wallet } from "lucide-react";
+import { CalendarOff, ChevronDown, FilePenLine, Wallet } from "lucide-react";
 import { Suspense, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import {
@@ -37,7 +37,7 @@ function Saya() {
   return <>
     {pesanTerkirim && <PesanInduk>Pengajuan terkirim · {pesanTerkirim}</PesanInduk>}
     <DaftarM2 judul="Pengajuan saya" mode="crew" versiSegar={versiSegar} jenisPribadi={jenis.map((j) => labelJenisPengajuan[j])} kepala={<DropdownMenu>
-      <DropdownMenuTrigger asChild><TombolAksi ref={tombolBuat} aksi="tambah" utama>Buat pengajuan</TombolAksi></DropdownMenuTrigger>
+      <DropdownMenuTrigger asChild><TombolAksi ref={tombolBuat} aksi="tambah" utama className="gap-1.5 rounded-lg px-[13px] text-[13.5px] whitespace-nowrap">Buat pengajuan<ChevronDown aria-hidden className="size-3.5" /></TombolAksi></DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-[min(19.25rem,calc(100vw-1.5rem))] p-1.5">
         <DropdownMenuLabel className="px-2.5 pt-1.5 pb-1 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">Pilih jenis</DropdownMenuLabel>
         {jenis.map((j) => {
@@ -51,11 +51,11 @@ function Saya() {
               setJenisTerakhir(j);
               setPopupJenis(j);
             }}>
-            <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md border bg-muted/60 text-foreground">
+            <span className="mt-px grid size-8.5 shrink-0 place-items-center rounded-lg bg-sidebar-accent text-sidebar-accent-foreground">
               <Ikon aria-hidden className="size-4" />
             </span>
             <span className="grid min-w-0 gap-0.5">
-              <span id={idJudul} className="font-medium leading-tight">{labelJenisPengajuan[j]}</span>
+              <span id={idJudul} className="text-[13.5px] font-semibold leading-tight">{labelJenisPengajuan[j]}</span>
               <span id={idKet} className="text-xs leading-snug text-muted-foreground">{keterangan}</span>
             </span>
           </DropdownMenuItem>;

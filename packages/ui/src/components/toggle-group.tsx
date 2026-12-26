@@ -53,11 +53,12 @@ function ToggleGroup({
 function ToggleGroupItem({
   className,
   children,
+  tanpaCentang = false,
   variant,
   size,
   ...props
 }: React.ComponentProps<typeof ToggleGroupPrimitive.Item> &
-  VariantProps<typeof toggleVariants>) {
+  VariantProps<typeof toggleVariants> & { tanpaCentang?: boolean }) {
   const context = React.useContext(ToggleGroupContext)
   const kartu = context.bentuk === "kartu"
 
@@ -80,9 +81,9 @@ function ToggleGroupItem({
       )}
       {...props}
     >
-      <Check aria-hidden data-tanda-pilihan className={kartu
+      {!tanpaCentang && <Check aria-hidden data-tanda-pilihan className={kartu
         ? "invisible mt-0.5 size-4 text-action-primary group-data-[state=on]/pilihan:visible"
-        : "hidden size-3 group-data-[state=on]/pilihan:block"} />
+        : "hidden size-3 group-data-[state=on]/pilihan:block"} />}
       {kartu ? <span className="grid min-w-0 gap-0.5">{children}</span> : children}
     </ToggleGroupPrimitive.Item>
   )

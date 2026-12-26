@@ -96,10 +96,10 @@ export function PemilihKalender({
   const teksTombol = hp && !satuTanggal && nilai[0] && nilai[1] ? ringkasHP(nilai) : teks;
   const trigger = (
     <TombolFilter id={id} type="button" variant="outline" disabled={disabled}
-      className={(satuTanggal ? "w-full justify-start bg-background text-base md:text-sm dark:bg-background disabled:bg-input/50 dark:disabled:bg-input/80" : "whitespace-nowrap border-dashed")
+      className={"rupa-isian h-9 " + (satuTanggal ? "w-full justify-start bg-background font-normal dark:bg-background disabled:bg-input/50 dark:disabled:bg-input/80" : "whitespace-nowrap border-dashed")
         + (classNamePemicu ? " " + classNamePemicu : "")}
       aria-label={satuTanggal ? undefined : "Filter " + labelFilter + (terisi ? " · " + teksTombol : "")}>
-      <CalendarDays />
+      <CalendarDays className="size-3.5" />
       {teksTombol}
     </TombolFilter>
   );

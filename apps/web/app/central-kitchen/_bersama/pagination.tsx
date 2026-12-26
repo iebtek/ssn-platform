@@ -42,7 +42,7 @@ export function Pagination({ totalBaris, halaman, jumlah, ukuran, setHalaman, se
         <span className="whitespace-nowrap font-medium" title={posisi}>{posisi}</span>
         {tombol.map(({ label, tujuan, Ikon }) => (
           <Button key={label} variant="outline" size="icon"
-            className="size-8 shrink-0"
+            className="size-9 shrink-0"
             aria-label={label} disabled={tujuan < 1 || tujuan > jumlah || tujuan === halaman}
             onClick={() => setHalaman(tujuan)}>
             <Ikon />

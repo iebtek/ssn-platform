@@ -163,7 +163,7 @@ function LayarDataKaryawan() {
               setCari(""); setFilter({}); setPage(1);
             }) }}
           memuat={!daftar && !hasil.galat} menyegarkan={hasil.menyegarkan || menyiapkanAksi} page={page} setPage={setPage}
-          cari={<Input aria-label="Cari nama atau ID" placeholder="Cari nama atau ID" value={cari}
+          cari={<Input aria-label="Cari nama atau ID" placeholder="Cari nama…" value={cari}
             onChange={(e) => { setCari(e.target.value); setPage(1); }} />}
           toolbar={(Object.keys(opsi) as KolomFilter[]).map((label) =>
             <ProductFilter key={label} label={label} values={opsi[label]} selected={filter[label] ?? []}

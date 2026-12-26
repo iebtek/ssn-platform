@@ -61,7 +61,7 @@ export function PilihBerkas({
           event.currentTarget.value = "";
           void pilihBerkas(file);
         }} />
-      <Button ref={pilih} type="button" variant="outline" className="rounded-lg text-[13px]"
+      <Button ref={pilih} type="button" variant="outline" className="rupa-isian"
         aria-describedby={id + "-label " + helpId + (galat ? " " + errorId : "")} aria-invalid={galat ? true : undefined}
         disabled={sibuk} onClick={() => input.current?.click()}>
         <Paperclip aria-hidden className="size-3.5" />Pilih berkas
