@@ -40,7 +40,7 @@
 }
 
 @layer components {
-  :is([data-slot="select-content"], [data-slot="popover-content"]) {
+  :is([data-slot="select-content"], [data-slot="popover-content"], [data-slot="faceted-content"]) {
     border-radius: 0.625rem;
     &:is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
       animation: ssn-dropdown-masuk 120ms ease-out;
@@ -71,12 +71,13 @@
   @media (prefers-reduced-motion: reduce) {
     :is(
       [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"],
-      [data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+      [data-slot="popover-content"], [data-slot="faceted-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
       [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]
     ):is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
       animation: none;
     }
   }
+
 }
 
 :root { --shadow-panel: 0 10px 30px rgb(0 0 0 / 16%), 0 2px 8px rgb(0 0 0 / 8%); }
