@@ -11,6 +11,62 @@
   * { @apply border-border outline-ring/50; }
   body { @apply bg-background text-foreground; font-family: var(--font-sans); }
 }
+@utility teks-isian {
+  font-size: 1rem;
+  @media (width >= 40rem) { font-size: 0.84375rem; }
+}
+
+@utility rupa-isian {
+  &.rupa-isian { @apply teks-isian rounded-lg border border-border outline-none; }
+  --bayangan-isian: 0 1px 2px rgb(0 0 0 / 8%);
+  box-shadow: var(--bayangan-isian);
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+  &.rupa-isian:focus-visible, &.rupa-isian:has([data-slot="command-input"]:focus, [data-slot="faceted-input"]:focus, [data-slot="input-group-control"]:focus-visible) {
+    border-color: var(--ring);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 22%, transparent), var(--bayangan-isian);
+  }
+  &[aria-invalid="true"] { border-color: var(--destructive); }
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}
+
+@layer components {
+  :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+    border-radius: 0.75rem;
+    &:is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
+      animation: ssn-dropdown-masuk 140ms ease-out;
+    }
+  }
+
+  :is([data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]):is([data-state="open"], [data-open]) {
+    animation: ssn-latar-masuk 160ms ease-out;
+  }
+
+  :is([data-slot="dialog-content"], [data-slot="alert-dialog-content"]):is([data-state="open"], [data-open]) {
+    animation: ssn-dialog-masuk 160ms cubic-bezier(.2,.8,.2,1);
+  }
+
+  @media (width < 40rem) {
+    [data-popup-pengajuan][data-state="open"] {
+      animation: ssn-lembar-masuk 200ms cubic-bezier(.22,1,.36,1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(
+      [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"],
+      [data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
+      [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]
+    ):is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
+      animation: none;
+    }
+  }
+}
+
+@keyframes ssn-dropdown-masuk { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
+@keyframes ssn-latar-masuk { from { opacity: 0; } }
+@keyframes ssn-dialog-masuk { from { opacity: 0; transform: translateY(6px) scale(.97); } }
+@keyframes ssn-lembar-masuk { from { opacity: .7; transform: translateY(28px); } }
+
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation: none;

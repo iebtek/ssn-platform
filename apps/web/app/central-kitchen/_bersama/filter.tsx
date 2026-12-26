@@ -64,7 +64,7 @@ export function ProductFilter({
           <ProductButton
             variant="outline"
             aria-label={columns ? label : "Filter " + label + (selected.length ? " " + teksLencana : "")}
-            className={columns ? "ms-auto" : status ? "gap-1.5 rounded-lg border-dashed px-2.5 text-[13px]" : "border-dashed"}
+            className={columns ? "rupa-isian ms-auto h-9" : "rupa-isian h-9 border-dashed"}
           />
         }
       >
@@ -80,7 +80,7 @@ export function ProductFilter({
         aria-label={label}
         align={columns ? "end" : "start"}
         className={status
-          ? "w-60 max-w-[calc(100vw-1rem)] rounded-[10px] bg-card p-1 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]]:pt-0 [&_[data-slot=input-group]]:h-[34px]! [&_[data-slot=input-group]]:rounded-md! [&_[data-slot=faceted-separator]]:mt-1 [&_[data-slot=faceted-separator]+[data-slot=faceted-group]]:p-0"
+          ? "w-60 max-w-[calc(100vw-1rem)] bg-card p-1 [&_[data-slot=command-input-wrapper]]:px-0 [&_[data-slot=command-input-wrapper]]:pt-0 [&_[data-slot=faceted-separator]]:mt-1 [&_[data-slot=faceted-separator]+[data-slot=faceted-group]]:p-0"
           : columns ? "w-44" : "w-50"}
       >
         <FacetedInput placeholder={columns ? "Cari kolom…" : label} />

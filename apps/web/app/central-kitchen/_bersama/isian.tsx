@@ -82,7 +82,7 @@ export function Pemilih({
   );
 }
 export const kelasPilih =
-  "h-8 max-w-full rounded-lg border border-input bg-transparent px-2.5 text-sm dark:bg-input/30";
+  "rupa-isian h-9 max-w-full bg-transparent px-2.5 dark:bg-input/30";
 export function JumlahSatuan({
   units,
   jumlah,

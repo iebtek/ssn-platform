@@ -37,7 +37,7 @@ export function PilihBulan({ label, nilai, opsi, ubah, disabled, semuaBulan = fa
     if (aktif) aturTahun(tahunTerpilih);
     buka(aktif);
   }}>
-    <PopoverTrigger render={<Button type="button" variant="outline" disabled={disabled || (!opsi.length && !semuaBulan)} aria-label={label}>
+    <PopoverTrigger render={<Button type="button" variant="outline" className="rupa-isian" disabled={disabled || (!opsi.length && !semuaBulan)} aria-label={label}>
       <CalendarDays aria-hidden />{nilai ? lengkap.format(tanggalBulan(nilai)) : semuaBulan ? "Semua bulan" : label}
     </Button>} />
     <PopoverContent align={align} aria-label={label} className="w-60 max-w-[calc(100vw-2rem)]">
