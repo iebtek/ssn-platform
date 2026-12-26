@@ -255,29 +255,14 @@ export function LabelJadwalKepala({
   );
 }
 
-export function CatatanJadwal({
-  kata,
-  sudahTayang,
-  waktu,
-  boleh,
-}: {
+/** Keterangan versi terjadwal dihapus (Owner 27 Des): sudah ada di label status kepala formulir. */
+export function CatatanJadwal(_: {
   kata: KataTerbit;
   sudahTayang: boolean;
   waktu: string;
   boleh: boolean;
 }) {
-  return (
-    <p className="flex w-full items-start gap-2 rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
-      <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0">
-        {boleh ? "Mengubah versi terjadwal." : "Versi terjadwal."}{" "}
-        {sudahTayang
-          ? `${kata === "tampil" ? "Kasir" : "Menu"} tetap memakai versi lama`
-          : `Belum ${kata === "tampil" ? "ditampilkan" : "diterapkan"}`}{" "}
-        sampai {formatWaktuWIB(waktu)}.
-      </span>
-    </p>
-  );
+  return null;
 }
 
 export function SakelarKasir({
