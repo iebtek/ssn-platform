@@ -90,10 +90,12 @@ export function RingkasanAbsen({ data, subjek, foto, lokasi, waktu, online, sibu
           </ToggleGroup>
         </Card>}
         {cepat && sebabCepat === "Izin" && <KartuCatatan judul="Alasan izin" aria-required="true" maxLength={500}
-          placeholder="Minimal 3 karakter" value={alasanCepat} onChange={(e) => setAlasanCepat(e.target.value)} />}
-        {butuhLokasi && <KartuCatatan judul={judulAlasanLokasi(lokasi)} aria-required="true" maxLength={500} value={alasanLokasi}
+          placeholder="Contoh: Perlu istirahat di rumah (minimal 3 karakter)…" value={alasanCepat} onChange={(e) => setAlasanCepat(e.target.value)} />}
+        {butuhLokasi && <KartuCatatan judul={judulAlasanLokasi(lokasi)} aria-required="true" maxLength={500}
+          placeholder="Contoh: Lokasi perangkat kurang akurat…" value={alasanLokasi}
           onChange={(e) => setAlasanLokasi(e.target.value)} />}
-        {wakil && <KartuCatatan judul="Alasan absenkan teman" aria-required="true" maxLength={500} value={alasanWakil}
+        {wakil && <KartuCatatan judul="Alasan absenkan teman" aria-required="true" maxLength={500}
+          placeholder="Contoh: HP teman sedang bermasalah…" value={alasanWakil}
           onChange={(e) => setAlasanWakil(e.target.value)} />}
       </div>
     </div>

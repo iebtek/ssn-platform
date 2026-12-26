@@ -85,7 +85,7 @@ export function DialogVoid({ open, nama, deskripsi, sibuk, tutup, konfirmasi, la
         </AlertDialogHeader>
         <Field>
           <FieldLabel htmlFor={id}>Alasan Void</FieldLabel>
-          <Textarea id={id} rows={3} required className="field-sizing-fixed min-h-0 bg-background dark:bg-background"
+          <Textarea id={id} rows={3} placeholder="Contoh: Jelaskan alasan Void…" required className="field-sizing-fixed min-h-0 bg-background dark:bg-background"
             value={alasan} disabled={sibuk} onChange={(e) => isiAlasan(e.target.value)} />
         </Field>
         <AlertDialogFooter>

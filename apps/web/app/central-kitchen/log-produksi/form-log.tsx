@@ -551,8 +551,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
           <p className="mt-1 text-xs text-muted-foreground">Hasil masak yang rusak/tumpah dan tidak sempat dikemas</p>
         </div>
         <Isian id="catatan-qc" label={ukuranKini && jumlah(ukuranKini.gagal) > 0 ? "Catatan *" : "Catatan"}>
-          <Textarea id="catatan-qc" aria-label="Catatan" rows={4} className={latarIsian + " min-h-24"}
-            placeholder="Wajib bila ada Tidak layak atau terbuang"
+          <Textarea id="catatan-qc" aria-label="Catatan" placeholder="Contoh: Jelaskan hasil pemeriksaan QC…" rows={4} className={latarIsian + " min-h-24"}
             value={pending.catatan} onChange={(e) => ubahPacking((v) => ({ ...v, catatan: e.target.value }))} />
         </Isian>
         <PilihFotoQC key={pending.indeks} foto={pending.fotoQC} sibuk={fotoDiproses} setSibuk={setFotoDiproses}
@@ -560,7 +559,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
       </Card>}
       {isiMasak && p && <Card className={kartuIsian}>
         <Isian id="catatan-masak-layak" label={masakTidakLayak > 0 ? "Catatan *" : "Catatan"}>
-          <Textarea id="catatan-masak-layak" aria-label="Catatan" value={catatan} className={latarIsian}
+          <Textarea id="catatan-masak-layak" aria-label="Catatan" placeholder="Contoh: Jelaskan kondisi hasil masak…" value={catatan} className={latarIsian}
             onChange={(e) => { setCatatan(e.target.value); setGalat(""); }} />
           <p className="text-xs text-muted-foreground">Wajib bila Tidak layak diisi.</p>
         </Isian>
@@ -676,7 +675,7 @@ export function FormLog({ awal, rencana, katalog, rencanaDisimpan, kembali, buka
               : "Bahan masak berkurang dan hasil masuk stok sebagai produk belum dikemas."}</AlertDialogDescription>
         {dialog === "packing" && peringatanPacking && <UmpanProduksi pesan="" galat="" peringatan={peringatanPacking} />}
         {dialog === "selesai" && waste.diAtas && !log?.masak.catatan && !log?.packing.some((v) => v.catatan) &&
-          <Isian id="catatan-selesai" label="Catatan Waste"><Textarea id="catatan-selesai" value={catatanSelesai} onChange={(e) => setCatatanSelesai(e.target.value)} /></Isian>}
+          <Isian id="catatan-selesai" label="Catatan Waste"><Textarea id="catatan-selesai" placeholder="Contoh: Jelaskan alasan waste…" value={catatanSelesai} onChange={(e) => setCatatanSelesai(e.target.value)} /></Isian>}
         {(dialog === "masak" || dialog === "packing") && <InfoTelatInput hasil={infoTelat} />}
         <AlertDialogFooter><AlertDialogCancel disabled={sibuk}>Batal</AlertDialogCancel>
           <AlertDialogAction disabled={sibuk || dialog === "selesai" && waste.diAtas && !log?.masak.catatan && !log?.packing.some((v) => v.catatan) && !catatanSelesai.trim()}

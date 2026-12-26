@@ -38,7 +38,7 @@ test("Owner masuk dari tautan tugas, simpan draf, kirim hasil foto, dan tercatat
     expect(areaPeran("owner").flatMap((area) => menuItems(area).map((item) => item.name))).toEqual(expect.arrayContaining(["Maintenance", "Tugas maintenance"]));
     expect(areaPeran("manager").flatMap((area) => menuItems(area).map((item) => item.name))).not.toContain("Tugas maintenance");
     await pelaksana.getByLabel("Catatan pengerjaan").fill("Perbaikan sintetis Owner");
-    await pelaksana.getByLabel("Tambah foto").setInputFiles(foto);
+    await pelaksana.getByLabel("Pilih foto", { exact: true }).setInputFiles(foto);
     const [draf] = await Promise.all([pelaksana.waitForResponse("**/rpc/hrd_ubah_maintenance"),
       pelaksana.getByRole("button", { name: "Simpan draf", exact: true }).click()]);
     expect(draf.ok()).toBe(true);

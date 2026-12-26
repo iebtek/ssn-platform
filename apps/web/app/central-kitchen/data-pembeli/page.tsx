@@ -69,7 +69,7 @@ export default function Page() {
       return;
     }
     if (!telepon) {
-      setError(teleponWajib);
+      setError("");
       setTel(teleponWajib);
       e.currentTarget.querySelector<HTMLInputElement>("[name=telepon]")?.focus();
       return;
@@ -91,8 +91,9 @@ export default function Page() {
       setPesan("Pembeli tersimpan.");
       daftar.muat();
     } catch (e) {
-      if (galat(e) === teleponWajib) setTel(galat(e));
-      setError(galat(e));
+      const pesanGalat = galat(e);
+      if (pesanGalat === teleponWajib) setTel(pesanGalat);
+      else setError(pesanGalat);
     } finally {
       setSibuk(false);
     }
@@ -152,7 +153,7 @@ export default function Page() {
                   onChange={() => setTel("")}
                 />
               </Isian>
-              {tel && <p id="galat-telepon">{tel}</p>}
+              {tel && <p id="galat-telepon" role="alert" className="mt-1.5 text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{tel}</p>}
             </div>
             <Isian label="Kota *">
               <Input name="kota" defaultValue={edit?.kota ?? ""} />
@@ -163,11 +164,11 @@ export default function Page() {
             <StatusInduk nilai={edit?.status} onUbah={setAktif} />
           </div>
           <Isian label="Alamat *">
-            <Textarea rows={2} className={latarIsian} name="alamat" defaultValue={edit?.alamat ?? ""} />
+            <Textarea rows={2} className={latarIsian} name="alamat" placeholder="Contoh: Jalan utama nomor 10…" defaultValue={edit?.alamat ?? ""} />
           </Isian>
           <p className="text-sm text-muted-foreground">* opsional</p>
         </Card>
-        <KartuCatatan judul="Keterangan *" name="keterangan" defaultValue={edit?.keterangan ?? ""} />
+        <KartuCatatan judul="Keterangan *" name="keterangan" placeholder="Contoh: Tambahkan keterangan pembeli…" defaultValue={edit?.keterangan ?? ""} />
         <BilahAksi ringkasan={<AngkaBilah label="Data pembeli" />}
           sekunder={[{ aksi: "batal", label: "Batal", jalankan: () => setEdit(undefined), disabled: sibuk }]}
           utama={<TombolAksi aksi="simpan" utama disabled={sibuk}>Simpan</TombolAksi>} />

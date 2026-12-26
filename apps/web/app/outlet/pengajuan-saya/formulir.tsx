@@ -221,7 +221,7 @@ function Form({
       <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
     </>}
     <Isian label={izin ? "Keterangan" : "Alasan"}><Textarea className="bg-background" value={alasan} maxLength={izin ? 480 : 500}
-      placeholder="Tuliskan penjelasan singkat…"
+      placeholder={izin ? "Contoh: Sakit dan perlu istirahat di rumah…" : "Contoh: Jelaskan alasan pengajuan…"}
       onChange={(e) => setAlasan(e.target.value)} /></Isian>
     {jenis !== "kompensasi" && <div role="group" aria-labelledby={formId + "-foto"} className="grid min-w-0 gap-2">
       <span id={formId + "-foto"} className="text-sm font-medium">Bukti foto</span>

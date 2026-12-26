@@ -133,7 +133,7 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
         placeholder="Pilih status akhir" disabled={sibuk}
         opsi={["Selesai", "Belum selesai", "Dikecualikan"].map((value) => ({ value, label: value }))} />}
       {perluAlasan && <label className="grid gap-2">Alasan
-        <Textarea className={latarIsian} value={alasan} onChange={(e) => setAlasan(e.target.value)}
+        <Textarea className={latarIsian} value={alasan} placeholder="Contoh: Jelaskan alasan laporan…" onChange={(e) => setAlasan(e.target.value)}
           maxLength={1000} required disabled={sibuk} />
       </label>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}

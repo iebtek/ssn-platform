@@ -232,7 +232,7 @@ function PopupLapor({ tugas, akunId, hariIni, awal, tutup, fokus, selesai }: {
     {posisiTertahan ? <>
       <Peringatan>Lokasi tidak terbaca. Isi alasan; tugas ditandai Perlu dicek. Isian lain tetap tersimpan di popup ini.</Peringatan>
       <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
-        <Textarea maxLength={500} value={alasanLokasi} disabled={sibuk} onChange={(e) => setAlasanLokasi(e.target.value)} />
+        <Textarea maxLength={500} placeholder="Contoh: Jelaskan alasan lokasi…" value={alasanLokasi} disabled={sibuk} onChange={(e) => setAlasanLokasi(e.target.value)} />
       </label>
     </> : <>
       {tugas.boleh_lapor_gagal && <ToggleGroup type="single" variant="outline" aria-label="Hasil pengambilan"
@@ -255,7 +255,7 @@ function PopupLapor({ tugas, akunId, hariIni, awal, tutup, fokus, selesai }: {
         </ToggleGroup>
       </div>}
       <label className="grid gap-1 text-sm">Keterangan
-        <Textarea maxLength={500} value={keterangan} disabled={sibuk} onChange={(e) => setKeterangan(e.target.value)} />
+        <Textarea maxLength={500} placeholder="Contoh: Tambahkan keterangan pengantaran…" value={keterangan} disabled={sibuk} onChange={(e) => setKeterangan(e.target.value)} />
       </label>
       <BuktiLogistik label={ambil ? "Foto barang" : "Foto bukti (tidak wajib)"} foto={foto}
         aturFoto={setFoto} galat={setGalat} sibuk={sibuk} />
@@ -343,7 +343,7 @@ function PopupSerah({ tugas, akunId, tutup, fokus, selesai }: {
     {posisiTertahan ? <>
       <Peringatan>Lokasi tidak terbaca. Isi alasan; tugas ditandai Perlu dicek. Isian lain tetap tersimpan di popup ini.</Peringatan>
       <label className="grid gap-1 text-sm">Alasan lokasi (wajib)
-        <Textarea maxLength={500} value={alasanLokasi} disabled={sibuk} onChange={(e) => setAlasanLokasi(e.target.value)} />
+        <Textarea maxLength={500} placeholder="Contoh: Jelaskan alasan lokasi…" value={alasanLokasi} disabled={sibuk} onChange={(e) => setAlasanLokasi(e.target.value)} />
       </label>
     </> : <>
       {tugas.alasan_belum_serah && <Peringatan>Belum diserahkan saat catat tiba: {tugas.alasan_belum_serah}.</Peringatan>}
@@ -353,7 +353,7 @@ function PopupSerah({ tugas, akunId, tutup, fokus, selesai }: {
       </div>}
       <TabelBarangLogistik barang={tugas.barang} />
       <label className="grid gap-1 text-sm">Keterangan
-        <Textarea maxLength={500} value={keterangan} disabled={sibuk} onChange={(e) => setKeterangan(e.target.value)} />
+        <Textarea maxLength={500} placeholder="Contoh: Tambahkan keterangan pengantaran…" value={keterangan} disabled={sibuk} onChange={(e) => setKeterangan(e.target.value)} />
       </label>
       <BuktiLogistik label="Foto serah" foto={foto} aturFoto={setFoto} galat={setGalat} sibuk={sibuk} />
       <p className="text-sm text-muted-foreground" aria-live="polite">{kendala || "Lokasi diambil otomatis saat dikirim."}</p>
@@ -476,7 +476,7 @@ function PopupKoreksi({ tugas, tutup, fokus, selesai }: {
     {akhir === "Diserahkan" && !tugas.foto_serah &&
       <Peringatan>Belum ada foto serah. Status Diserahkan akan diberi tanda Tanpa bukti serah.</Peringatan>}
     <label className="grid gap-1 text-sm">Alasan koreksi (wajib)
-      <Textarea maxLength={500} value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
+      <Textarea maxLength={500} placeholder="Contoh: Jelaskan alasan…" value={alasan} disabled={sibuk} onChange={(e) => setAlasan(e.target.value)} />
     </label>
     {galat && <p role="alert" className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">{galat}</p>}
   </PopupLogistik>;

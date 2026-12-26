@@ -46,7 +46,7 @@ function Atur({ dok, tutup, selesai }: { dok: Dokumen; tutup: () => void; selesa
           <div className="flex flex-wrap gap-2">{(["kecil", "penting"] as const).map((jenis) =>
             <Button type="button" key={jenis} variant={perubahan === jenis ? "default" : "outline"}
               aria-pressed={perubahan === jenis} onClick={() => aturPerubahan(jenis)}>Perubahan {jenis}</Button>)}</div>
-          <label className="grid gap-1">Yang berubah<Textarea value={catatan} onChange={(e) => aturCatatan(e.target.value)} /></label>
+          <label className="grid gap-1">Yang berubah<Textarea placeholder="Contoh: Bagian jadwal kerja diperbarui…" value={catatan} onChange={(e) => aturCatatan(e.target.value)} /></label>
           <p className="text-sm text-muted-foreground">Tulis bagian yang berubah. Karyawan akan membaca catatan ini di Panduan.</p>
         </fieldset>}
         {!dok.template_spk && <>
