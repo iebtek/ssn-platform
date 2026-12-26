@@ -46,9 +46,10 @@ export function PilihanKategori({ id, nilai, daftar, pilih, atur, jenis = "bahan
   </Select>;
 }
 
-export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah, hapus }: {
+export function AturKategori({ data, jenis, deskripsi, tutup, gagalMuat, muat, tambah, ubah, hapus }: {
   data: Kategori[] | undefined;
   jenis: Jenis;
+  deskripsi?: string;
   tutup: () => void;
   gagalMuat?: string;
   muat?: () => void;
@@ -129,7 +130,7 @@ export function AturKategori({ data, jenis, tutup, gagalMuat, muat, tambah, ubah
         showCloseButton={!sibuk}>
         <DialogHeader>
           <DialogTitle>{satuan ? "Atur Satuan" : "Atur Kategori"}</DialogTitle>
-          <DialogDescription>{satuan ? "Satuan kemasan untuk Acuan Packing." : "Kategori untuk " + (jenis === "bahan" ? "Bahan Baku" : "Acuan Produksi") + "."}</DialogDescription>
+          <DialogDescription>{deskripsi ?? (satuan ? "Satuan kemasan untuk Acuan Packing." : "Kategori untuk " + (jenis === "bahan" ? "Bahan Baku" : "Acuan Produksi") + ".")}</DialogDescription>
         </DialogHeader>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
         {gagalMuat ? <div className="grid gap-2">
