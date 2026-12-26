@@ -11,7 +11,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { Input } from "../../gaya/b/_ui/input";
 import type { Audit, DataBerkah, Hasil } from "./data";
 import { kolomOutlet, selOutlet } from "./pengaturan";
-import { LabelBerkah, labelKelayakan, namaBulan, namaOutlet, PilihanBulan } from "./tampilan";
+import { LabelBerkah, labelKelayakan, namaBulan, namaOutlet, PilihanBulan, varianStatusBerkah } from "./tampilan";
 
 const statusRiwayat = ["Sudah dibayar", "Belum dibayar", "Hangus", "Tidak layak", "Perlu dicek"];
 const tanggalWib = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta", dateStyle: "short" });
@@ -107,7 +107,7 @@ export function RiwayatBerkah({ data, bulan, pilihBulan, menyegarkan }: {
         toolbar={<>
           <ProductFilter label="Outlet" values={[...nama.values()]} selected={outlet}
             onChange={(v) => { setOutlet(v); setHalaman(1); }} />
-          {penerima && <ProductFilter label="Status" values={statusRiwayat} selected={status}
+          {penerima && <ProductFilter label="Status" varianStatus={varianStatusBerkah} values={statusRiwayat} selected={status}
             onChange={(v) => { setStatus(v); setHalaman(1); }} />}
         </>}
         tab={{ aktif: tab, navigasi: <div className="border-b">

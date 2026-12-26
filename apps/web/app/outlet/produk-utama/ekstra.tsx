@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "../../gaya/b/_ui/dialog";
-import { Input } from "../../gaya/b/_ui/input";
+import { KotakCari } from "../../central-kitchen/_bersama/kotak-cari";
 import { IsiTabelKosong } from "../../central-kitchen/_bersama/tabel";
 import {
   Table,
@@ -150,7 +150,7 @@ export function KelompokEkstra({
             <DialogTitle>Pilih kelompok ekstra</DialogTitle>
             <DialogDescription>Centang kelompok yang sudah tampil untuk dipasang di produk ini.</DialogDescription>
           </DialogHeader>
-          <Input
+          <KotakCari
             aria-label="Cari kelompok ekstra"
             placeholder="Cari nama kelompok atau pilihan"
             value={cari}

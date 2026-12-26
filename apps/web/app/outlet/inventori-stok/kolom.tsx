@@ -1,12 +1,8 @@
 "use client";
 
-import { CirclePlus } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
-import {
-  Faceted, FacetedBadge, FacetedClear, FacetedContent, FacetedEmpty,
-  FacetedGroup, FacetedInput, FacetedItem, FacetedItemIndicator, FacetedList, FacetedTrigger,
-} from "../../gaya/b/_ui/faceted";
+import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import type { StatusStokOutlet } from "../_bersama/data-bahan";
@@ -35,46 +31,8 @@ export function FilterStatusStok({
   selected: string[];
   onChange: (next: string[]) => void;
 }) {
-  return (
-    <Faceted
-      multiple
-      value={selected}
-      onValueChange={(v) => onChange(v ?? [])}
-      items={values.map((v) => ({ label: v, value: v }))}
-    >
-      <FacetedTrigger
-        render={
-          <Button
-            variant="outline"
-            aria-label={selected.length ? undefined : "Filter Status"}
-          />
-        }
-      >
-        <CirclePlus />
-        Status
-        {selected.length > 0 && (
-          selected.length === 1
-            ? <BadgeStatusStok nilai={selected[0]} />
-            : <FacetedBadge>{selected.length}</FacetedBadge>
-        )}
-      </FacetedTrigger>
-      <FacetedContent aria-label="Status" align="start" className="w-60 max-w-[calc(100vw-1rem)]">
-        <FacetedInput placeholder="Status" />
-        <FacetedList>
-          <FacetedEmpty>Tidak ditemukan.</FacetedEmpty>
-          <FacetedGroup>
-            {values.map((v) => (
-              <FacetedItem key={v} value={v}>
-                <span className="flex-1 truncate"><BadgeStatusStok nilai={v} /></span>
-                <FacetedItemIndicator />
-              </FacetedItem>
-            ))}
-          </FacetedGroup>
-          <FacetedClear>Hapus filter</FacetedClear>
-        </FacetedList>
-      </FacetedContent>
-    </Faceted>
-  );
+  return <ProductFilter label="Status" values={values} selected={selected} onChange={onChange}
+    tampilkanStatusTunggal varianStatus={{ "Di bawah Min": "Menipis" }} />;
 }
 
 export function MenuKolomOutlet({
@@ -97,8 +55,8 @@ export function MenuKolomOutlet({
   return (
     <Popover>
       <PopoverTrigger asChild>
-        <Button variant="outline" className="ms-auto">
-          <ikonAksi.kolom className="size-4" />
+        <Button variant="outline" className="rupa-isian h-9 gap-1.5 px-2.5 [--ukuran-kontrol:0.8125rem] ms-auto">
+          <ikonAksi.kolom className="size-3.5" />
           Kolom
         </Button>
       </PopoverTrigger>

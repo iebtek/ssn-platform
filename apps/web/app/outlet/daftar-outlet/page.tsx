@@ -13,7 +13,7 @@ import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi, ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { useAkses } from "../../masuk/sesi";
 import { rpcOutlet, type DataOutlet, type MuatanSimpanOutlet } from "../_bersama/data-outlet";
-import { BadgeStatusOutlet, FormOutlet, outletBaru } from "./form";
+import { BadgeStatusOutlet, FormOutlet, outletBaru, varianStatusOutlet } from "./form";
 
 const kolomLaptop = ["Kode", "Nama Outlet", "Kota", "Alamat", "Lokasi", "Status"] as const;
 const kolomHP = ["Nama Outlet", "Kode", "Kota", "Alamat", "Lokasi", "Status"] as const;
@@ -257,6 +257,7 @@ export default function DaftarOutletPage() {
           <>
             <ProductFilter
               label="Status"
+              varianStatus={varianStatusOutlet}
               statusBaris={dasar.map((o) => o.status)}
               values={["Buka", "Tutup", "Belum lengkap"]}
               selected={status}

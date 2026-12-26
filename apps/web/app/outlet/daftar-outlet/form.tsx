@@ -70,9 +70,14 @@ export const outletBaru: DataOutlet = {
   riwayat: [],
 };
 
+export const varianStatusOutlet = {
+  Buka: "Aktif",
+  Tutup: "Nonaktif",
+  "Belum lengkap": "Menunggu",
+} as const;
+
 export function BadgeStatusOutlet({ status }: { status: StatusOutlet }) {
-  const varian = status === "Buka" ? "Aktif" : status === "Tutup" ? "Nonaktif" : "Menunggu";
-  return <StatusBadge nilai={status} varian={varian} />;
+  return <StatusBadge nilai={status} varian={varianStatusOutlet[status]} />;
 }
 
 function ringkasNilai(data: Record<string, unknown> | null) {

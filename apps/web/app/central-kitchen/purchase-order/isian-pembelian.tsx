@@ -14,6 +14,7 @@ import { Button } from "@ssn/ui/components/button";
 import { BilahAksi } from "../_bersama/bilah-aksi";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
+import { KotakCari } from "../_bersama/kotak-cari";
 import { InputAngka } from "../_bersama/input-angka";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -730,7 +731,7 @@ export default function IsianPembelian({
           {dialog === "barang" && (
             <>
               <div className="flex flex-wrap items-center gap-2">
-                <Input
+                <KotakCari
                   aria-label="Cari barang"
                   placeholder="Cari nama atau SKU"
                   className="w-44 sm:w-56"

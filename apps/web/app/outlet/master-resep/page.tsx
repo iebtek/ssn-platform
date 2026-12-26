@@ -22,7 +22,7 @@ import {
 } from "../_bersama/data-produk";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
 import { formatModalRentang, formatWaktuWIB, modalResepLintasOutlet } from "../_bersama/produk-logika";
-import { NamaJadwal, StatusTerbit } from "../_produk/terbit-ui";
+import { NamaJadwal, StatusTerbit, varianStatusTerbit } from "../_produk/terbit-ui";
 import { FormMasterResep } from "./form";
 
 export default function MasterResepPage() {
@@ -239,6 +239,7 @@ export default function MasterResepPage() {
           toolbar={
             <ProductFilter
               label="Status"
+              varianStatus={varianStatusTerbit}
               values={["Diterapkan", "Terjadwal", "Belum diterapkan"]}
               selected={filterStatus}
               onChange={(v) => {

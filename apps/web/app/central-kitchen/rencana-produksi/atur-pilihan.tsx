@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
-import { Input } from "../../gaya/b/_ui/input";
+import { KotakCari } from "../_bersama/kotak-cari";
 import { tabelLatar } from "./tampilan";
 import { CentangHP, TabelGeser } from "../_bersama/tabel-geser";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../_bersama/tabel-dasar";
@@ -35,7 +35,7 @@ export function AturPilihan<Id extends string>({
         <DialogDescription>{deskripsi}</DialogDescription>
       </DialogHeader>
       <div className="flex flex-wrap items-center gap-2">
-        <Input aria-label={"Cari " + namaPilihan} placeholder="Cari nama" className="w-44 sm:w-56"
+        <KotakCari aria-label={"Cari " + namaPilihan} placeholder="Cari nama" className="w-44 sm:w-56"
           value={cari} onChange={(e) => setCari(e.target.value)} />
       </div>
       <TabelGeser pemilih><div className={"min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh] " + tabelLatar}>

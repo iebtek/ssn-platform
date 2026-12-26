@@ -24,6 +24,7 @@ import { Textarea } from "../../gaya/b/_ui/textarea";
 import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { ProductFilter } from "../inventori-stok/filter";
+import { KotakCari } from "../_bersama/kotak-cari";
 import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../inventori-stok/tampilan";
 import { baru, units } from "./transaksi";
 import { CetakOpname } from "./cetak";
@@ -313,8 +314,8 @@ export default function IsianStok({
             <h2 className="font-semibold">Detail barang</h2>
             <label>
               Cari barang
-              <Input
-                className={latarIsian}
+              <KotakCari
+                classNameInput={latarIsian}
                 value={qDetail}
                 onChange={(e) => cariDetail(e.target.value)}
               />
@@ -386,8 +387,7 @@ export default function IsianStok({
           <div className="flex shrink-0 flex-wrap items-end gap-2">
             <label className="min-w-0 flex-1 basis-40">
               Cari nama atau SKU
-              <Input
-                className="h-8"
+              <KotakCari
                 placeholder="Cari nama atau SKU"
                 value={q}
                 onChange={(e) => setQ(e.target.value)}

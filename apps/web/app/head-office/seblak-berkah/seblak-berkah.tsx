@@ -20,7 +20,7 @@ import { bacaBerkah, siapkanBerkah, type DataBerkah, type Hasil } from "./data";
 import { alpaVoucher, DialogAlpa, DialogReview } from "./koreksi";
 import { PengaturanBerkah } from "./pengaturan";
 import { RiwayatBerkah } from "./riwayat";
-import { LabelBerkah, labelKelayakan, namaOutlet, PilihanBulan } from "./tampilan";
+import { LabelBerkah, labelKelayakan, namaOutlet, PilihanBulan, varianStatusBerkah } from "./tampilan";
 
 const filterStatus = ["Layak", "Hangus", "Tidak layak", "Perlu dicek"];
 
@@ -101,7 +101,7 @@ function DaftarBerkah({ aktif, data, bulan, pilihBulan, menyegarkan, bukaPengatu
       toolbar={<>
         <ProductFilter label="Outlet" values={[...nama.values()]} selected={outlet}
           onChange={(v) => { setOutlet(v); setHalaman(1); }} />
-        <ProductFilter label="Status" values={filterStatus} selected={status}
+        <ProductFilter label="Status" varianStatus={varianStatusBerkah} values={filterStatus} selected={status}
           onChange={(v) => { setStatus(v); setHalaman(1); }} />
         {dipilih && data.voucher.length > 1 && <Pilihan label="Voucher" className="w-fit" value={String(dipilih.voucher)}
           opsi={data.voucher.map((v) => ({ value: String(v.voucher), label: "Voucher " + v.voucher }))}

@@ -140,7 +140,7 @@ export default function Page() {
         kolom={["Nama", "Kota", "Telepon", "Termin", "Metode bayar", "Status"]}
         sel={(r) => [r.nama, r.kota || "—", r.telepon || "—", labelTermin(r.termin_hari ?? 1),
           r.ada_metode_bayar ? "Terisi" : "Belum diisi", r.status === "aktif" ? "Aktif" : "Nonaktif"]}
-        filterTambahan={(resetHalaman) => <Button type="button" size="sm" variant={metodeKosong ? "secondary" : "outline"}
+        filterTambahan={(resetHalaman) => <Button type="button" className="h-9" variant={metodeKosong ? "secondary" : "outline"}
           aria-pressed={metodeKosong} onClick={() => { aturMetodeKosong(!metodeKosong); resetHalaman(); }}>Metode bayar kosong</Button>}
         cari={(r) => r.nama}
         edit={(r) => {
