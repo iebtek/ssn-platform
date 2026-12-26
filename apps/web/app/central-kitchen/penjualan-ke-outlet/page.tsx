@@ -27,6 +27,7 @@ import { segarkanCacheDaftar } from "../_bersama/cache-ck";
 import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { daftarPembeli } from "../data-pembeli/data";
 import { ProductFilter } from "../_bersama/filter";
+import { KotakCari } from "../_bersama/kotak-cari";
 import { JudulKelompok } from "../_bersama/kelompok-tabel";
 import { tanggalPesanWA, LampiranWhatsApp } from "../_bersama/kirim-wa";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
@@ -74,7 +75,7 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
         <DialogTitle>Atur Barang</DialogTitle>
         <DialogDescription className="sr-only">Pilih barang yang akan dijual.</DialogDescription>
         <div className="flex flex-wrap gap-2">
-          <Input type="search" className="min-w-28 flex-1" aria-label="Cari barang untuk dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />
+          <KotakCari type="search" className="min-w-28 flex-1" aria-label="Cari barang untuk dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />
           <ProductFilter label="Jenis" values={jenisBarang} selected={jenis} onChange={setJenis} />
           <ProductFilter label="Kategori" values={kategoriBarang(katalog.data)} selected={kategori} onChange={setKategori} />
         </div>
@@ -132,7 +133,7 @@ function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katal
         <h2 className="font-semibold">Barang</h2>
         {edit && <TombolAksi aksi="tambah" onClick={tambah}>Atur Barang</TombolAksi>}
       </div>
-      {!edit && <Input type="search" aria-label="Cari barang dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />}
+      {!edit && <KotakCari type="search" aria-label="Cari barang dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />}
       <TabelGeser hapus={edit}><div className="min-w-0 overflow-hidden rounded-lg border">
         <Table aria-label="Barang Dijual" tabIndex={0}>
           <TableHeader className="bg-muted"><TableRow>

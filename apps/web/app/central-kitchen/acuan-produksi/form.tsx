@@ -13,6 +13,7 @@ import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { ProductFilter } from "../_bersama/filter";
+import { KotakCari } from "../_bersama/kotak-cari";
 import { PesanInduk, Sakelar } from "../_bersama/induk";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { InputAngka } from "../_bersama/input-angka";
@@ -168,7 +169,7 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
     <DialogContent className={"max-h-[85dvh] min-w-0 overflow-y-auto " + (tabel ? "sm:max-w-3xl" : "")}>
       <DialogHeader><DialogTitle>{judul}</DialogTitle><DialogDescription>Centang barang yang akan ditambahkan.</DialogDescription></DialogHeader>
       <div className="flex flex-wrap items-center gap-2">
-        <Input type="search" aria-label={labelCari} placeholder={tabel ? "Cari nama barang" : labelCari}
+        <KotakCari type="search" aria-label={labelCari} placeholder={tabel ? "Cari nama barang" : labelCari}
           className={tabel ? "w-44 sm:w-56" : "w-full"} value={cari} onChange={(e) => setCari(e.target.value)} />
         {tabel && <ProductFilter label="Kategori" values={opsiKategori} selected={kategori} onChange={setKategori} />}
       </div>

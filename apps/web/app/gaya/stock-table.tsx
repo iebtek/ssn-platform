@@ -19,7 +19,7 @@ import {
 } from "@ssn/ui/components/alert-dialog";
 import { formatNumber } from "@ssn/domain";
 import { ProductFilter } from "./table-filter";
-import { Input } from "./b/_ui/input";
+import { KotakCari } from "../central-kitchen/_bersama/kotak-cari";
 import { categories, stock, type StockItem } from "./demo-data";
 
 type DataKey = keyof StockItem;
@@ -96,10 +96,10 @@ export function StockTable() {
         className="flex flex-wrap items-start justify-between gap-2"
       >
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Input
+          <KotakCari
             aria-label="Cari barang"
             placeholder="Cari barang…"
-            className="h-8 w-40 lg:w-56"
+            className="w-40 lg:w-56"
             value={search}
             onChange={(e) => {
               setSearch(e.target.value);
