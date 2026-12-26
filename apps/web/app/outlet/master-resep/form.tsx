@@ -32,7 +32,13 @@ import {
   type MasterResepItem,
   type VersiMasterResep,
 } from "../_bersama/data-produk";
-import { formatModalRentang, modalResepLintasOutlet, normalTeks } from "../_bersama/produk-logika";
+import {
+  formatModalRentang,
+  kodeDijualOutlet,
+  modalResepLintasOutlet,
+  normalTeks,
+  takaranLengkap,
+} from "../_bersama/produk-logika";
 import { SatuanProduk } from "../_produk/kategori-satuan";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
@@ -54,6 +60,7 @@ const versiKosong = (): VersiMasterResep => ({
 export function FormMasterResep({
   item,
   data,
+  outletAktif = "semua",
   boleh,
   kembali,
   simpan,
@@ -65,6 +72,7 @@ export function FormMasterResep({
 }: {
   item: MasterResepItem | null;
   data: DataProdukMuat;
+  outletAktif?: string;
   boleh: boolean;
   kembali: () => void;
   simpan: (versi: VersiMasterResep, cara: CaraSimpan) => Promise<void>;
@@ -106,7 +114,9 @@ export function FormMasterResep({
         ? "Pilih satuan hasil resep."
         : data.terhubung_bahan && !d.resep.bahan.length
           ? "Tambahkan minimal satu bahan sebelum menerapkan resep."
-          : undefined);
+          : !takaranLengkap(d.resep)
+            ? "Takaran harus lebih dari 0."
+            : undefined);
 
   const menuTerdampak = item
     ? data.utama.filter((m) => semuaVersiItem(m).some((v) => v.resep.master.some((t) => t.id === item.id)))
@@ -116,22 +126,37 @@ export function FormMasterResep({
         e.berlaku.pilihan
           .filter((p) => p.resep.master.some((t) => t.id === item.id))
           .map((p) => ({
-            id: `${e.id}-${p.id}`,
-            nama: `${e.berlaku.nama} · ${p.nama}`,
+            id: e.id + "-" + p.id,
+            nama: e.berlaku.nama + " · " + p.nama,
             ket: data.utama.filter((m) => m.berlaku.ekstra_ids.includes(e.id)).map((m) => m.berlaku.nama).join(", ") || "Belum dipasang di menu",
+            resep: p.resep,
+            jualSemua: e.berlaku.jual_semua,
+            outletIds: e.berlaku.outlet_ids,
           })),
       )
     : [];
   const dampak = [
-    ...menuTerdampak.map((m) => ({ id: m.id, nama: m.berlaku.nama, ket: "Menu" })),
+    ...menuTerdampak.map((m) => ({
+      id: m.id,
+      nama: m.berlaku.nama,
+      ket: "Menu",
+      resep: m.berlaku.resep,
+      jualSemua: m.berlaku.jual_semua,
+      outletIds: m.berlaku.outlet_ids,
+    })),
     ...pilihanTerdampak,
   ];
 
   const namaSat = data.satuan.find((s) => s.id === d.satuan_id)?.nama ?? "—";
   const kodeSemuaOutlet = data.outlets.map((o) => o.id);
   const modalResepTeks = formatModalRentang(modalResepLintasOutlet(d.resep, kodeSemuaOutlet, data.bahan));
-  const modalLamaResep = item ? modalResepLintasOutlet(item.berlaku.resep, kodeSemuaOutlet, data.bahan) : [];
-  const modalBaruResep = modalResepLintasOutlet(d.resep, kodeSemuaOutlet, data.bahan);
+  const masterDenganDraft = item
+    ? data.master_resep.map((r) => (r.id === item.id ? { ...r, berlaku: d } : r))
+    : data.master_resep;
+  const cakupanBaris = (jualSemua: boolean, outletIds: string[]) => {
+    const dijual = kodeDijualOutlet(jualSemua, outletIds, data.outlets);
+    return outletAktif !== "semua" && dijual.includes(outletAktif) ? [outletAktif] : dijual;
+  };
   const dipakaiDi = [
     menuTerdampak.length ? `${menuTerdampak.length} menu` : "",
     pilihanTerdampak.length ? `${pilihanTerdampak.length} pilihan` : "",
@@ -298,25 +323,41 @@ export function FormMasterResep({
                 <Table aria-label="Menu terdampak" className={tabelPutih}>
                   <TableHeader className="bg-muted">
                     <TableRow>
-                      <TableHead>Menu / Pilihan</TableHead>
-                      <TableHead angka>Modal lama</TableHead>
-                      <TableHead angka>Modal baru</TableHead>
+                      <TableHead>Menu</TableHead>
+                      <TableHead angka className="max-sm:hidden">Modal lama</TableHead>
+                      <TableHead angka className="max-sm:hidden">Modal baru</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {dampak.map((row) => (
-                      <TableRow key={row.id}>
-                        <TableCell>
-                          <span className="block font-medium">{row.nama}</span>
-                          <TeksSel className="block max-w-full text-xs text-muted-foreground">{row.ket}</TeksSel>
-                        </TableCell>
-                        <TableCell angka>{formatModalRentang(modalLamaResep)}</TableCell>
-                        <TableCell angka>{formatModalRentang(modalBaruResep)}</TableCell>
-                      </TableRow>
-                    ))}
+                    {dampak.map((row) => {
+                      const cakupan = cakupanBaris(row.jualSemua, row.outletIds);
+                      const lama = formatModalRentang(
+                        modalResepLintasOutlet(row.resep, cakupan, data.bahan, data.master_resep),
+                      );
+                      const baru = formatModalRentang(
+                        modalResepLintasOutlet(row.resep, cakupan, data.bahan, masterDenganDraft),
+                      );
+                      return (
+                        <TableRow key={row.id}>
+                          <TableCell className="w-full max-w-0 min-w-28 whitespace-normal">
+                            <span className="block font-medium wrap-anywhere">{row.nama}</span>
+                            <TeksSel className="block max-w-full text-xs text-muted-foreground" bukaSaatDiketuk>
+                              {row.ket}
+                            </TeksSel>
+                            <span className="mt-1 block text-xs sm:hidden">
+                              <span className="block">Modal lama {lama}</span>
+                              <span className="block font-semibold">Modal baru {baru}</span>
+                            </span>
+                          </TableCell>
+                          <TableCell angka className="whitespace-normal max-sm:hidden">{lama}</TableCell>
+                          <TableCell angka className="font-medium whitespace-normal max-sm:hidden">{baru}</TableCell>
+                        </TableRow>
+                      );
+                    })}
                   </TableBody>
                 </Table>
               </div>
+              <p className="text-xs text-muted-foreground">Harga mengikuti outlet yang dipilih di navbar.</p>
             </div>
           )}
         </DialogTerbit>

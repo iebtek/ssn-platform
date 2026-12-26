@@ -2,12 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { DialogHapus } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -22,12 +23,14 @@ import {
 } from "../_bersama/data-produk";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
 import { formatModalRentang, formatWaktuWIB, modalResepLintasOutlet } from "../_bersama/produk-logika";
+import { useHp } from "../_produk/tata-letak-ringkas";
 import { NamaJadwal, StatusTerbit, varianStatusTerbit } from "../_produk/terbit-ui";
 import { FormMasterResep } from "./form";
 
 export default function MasterResepPage() {
   const akses = useAkses();
   const outletAktif = useOutletAktif();
+  const hp = useHp();
   const bolehBaca = akses.status === "aktif" && ["owner", "manager", "purchasing"].includes(akses.peran);
   const bolehUbah = akses.status === "aktif" && ["owner", "manager"].includes(akses.peran);
 
@@ -56,6 +59,23 @@ export default function MasterResepPage() {
 
   const data = sumber.data;
   const editItem = editId ? data?.master_resep.find((r) => r.id === editId) ?? null : null;
+
+  const pemakaiMaster = (id: string) => [
+    ...(data?.utama ?? [])
+      .filter((m) => semuaVersiItem(m).some((v) => v.resep.master.some((t) => t.id === id)))
+      .map((m) => m.berlaku.nama),
+    ...[
+      ...new Set(
+        (data?.ekstra ?? []).flatMap((e) =>
+          semuaVersiItem(e).flatMap((v) =>
+            v.pilihan
+              .filter((p) => p.resep.master.some((t) => t.id === id))
+              .map((p) => v.nama + " · " + p.nama),
+          ),
+        ),
+      ),
+    ],
+  ];
 
   async function simpanMaster(versi: VersiMasterResep, cara: CaraSimpan) {
     setSibuk(true);
@@ -106,19 +126,36 @@ export default function MasterResepPage() {
     }
   }
 
+  const dipakaiTarget = hapusTarget ? pemakaiMaster(hapusTarget.id) : [];
   const dialogHapus = hapusTarget && (
     <DialogHapus
       open
       nama="master resep"
       sibuk={sibuk}
+      tertolak={dipakaiTarget.length > 0}
       tutup={() => setHapusTarget(null)}
       identitas={[
         { label: "Nama", value: hapusTarget.berlaku.nama },
         { label: "Kode", value: hapusTarget.berlaku.kode },
       ]}
-      deskripsi="Master Resep ini akan dihapus."
+      deskripsi={
+        dipakaiTarget.length
+          ? "Lepaskan " + hapusTarget.berlaku.nama + " dari pemakai ini lebih dulu, lalu hapus lagi."
+          : "Master Resep ini akan dihapus."
+      }
       konfirmasi={konfirmasiHapus}
-    />
+    >
+      {dipakaiTarget.length > 0 && (
+        <div className="space-y-1 rounded-lg bg-muted p-3 text-sm">
+          <p className="font-semibold">Masih dipakai di {dipakaiTarget.length} tempat</p>
+          <ul className="max-h-56 list-disc space-y-1 overflow-auto pl-5">
+            {dipakaiTarget.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </DialogHapus>
   );
 
   if (data && (modeBuat || editItem)) {
@@ -129,6 +166,7 @@ export default function MasterResepPage() {
           key={editItem?.id ?? "baru"}
           item={editItem}
           data={data}
+          outletAktif={outletAktif}
           boleh={bolehUbah}
           galatServer={galat}
           kembali={() => {
@@ -178,9 +216,7 @@ export default function MasterResepPage() {
       `${r.berlaku.nama} ${r.berlaku.kode}`.toLowerCase().includes(cari.trim().toLowerCase()) &&
       (!filterStatus.length || statusBaris(r).some((s) => filterStatus.includes(s))),
   );
-  const jumlahDipakai = (id: string) =>
-    (data?.utama ?? []).filter((m) => semuaVersiItem(m).some((v) => v.resep.master.some((t) => t.id === id))).length +
-    (data?.ekstra ?? []).flatMap((e) => e.berlaku.pilihan.filter((p) => p.resep.master.some((t) => t.id === id))).length;
+  const jumlahDipakai = (id: string) => pemakaiMaster(id).length;
   const labelOutlet = outletAktif === "semua" ? "Semua Outlet" : `Outlet ${outletAktif}`;
 
   return (
@@ -207,9 +243,6 @@ export default function MasterResepPage() {
       </header>
       {pesan && <PesanInduk>{pesan}</PesanInduk>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-      {sumber.galat ? (
-        <GalatMuat galat={sumber.galat} coba={sumber.muat} />
-      ) : (
         <TabelCK
           judul="Master Resep"
           kolom={["Nama", "Hasil", "Dipakai di", "Harga modal", "Status"]}
@@ -219,8 +252,20 @@ export default function MasterResepPage() {
           setPage={setPage}
           memuat={sumber.data === undefined && !sumber.galat}
           menyegarkan={sumber.menyegarkan}
+          pesan={
+            sumber.galat ? (
+              <div className="space-y-2 py-2">
+                <p className="text-sm font-medium">Data master resep gagal dimuat.</p>
+                <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>
+                  Coba lagi
+                </Button>
+              </div>
+            ) : undefined
+          }
           kosong={
-            daftar.length
+            sumber.galat
+              ? undefined
+              : daftar.length
               ? { judul: "Master Resep tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset: () => { setCari(""); setFilterStatus([]); setPage(1); } }
               : { judul: "Belum ada master resep", catatan: "Daftar akan terisi setelah master resep dibuat." }
           }
@@ -267,7 +312,7 @@ export default function MasterResepPage() {
             aksi: (
               <AksiBaris
                 nama={r.berlaku.nama}
-                jumlahMaks={2}
+                jumlahMaks={hp && bolehUbah ? 3 : 2}
                 tindakan={
                   bolehUbah
                     ? [
@@ -298,7 +343,6 @@ export default function MasterResepPage() {
             ),
           }))}
         />
-      )}
       {dialogHapus}
     </section>
   );
