@@ -3,7 +3,7 @@
 ## Hasil
 
 - Tombol filter dan Kolom pada CK, gaya tabel, Inventori Stok Outlet, dan Lapor Kerusakan memakai tinggi 36 px, ikon dan gaya kontrol bersama.
-- Salinan `purchase-order/filter.tsx` dan `inventori-stok/filter.tsx` diarahkan ke `ProductFilter` bersama. Dukungan badge status stok tetap tersedia.
+- Salinan `purchase-order/filter.tsx` dan `inventori-stok/filter.tsx` diarahkan ke `ProductFilter` bersama.
 - Kotak Cari manual dan popup memakai `KotakCari` dengan tinggi 36 px dan satu ikon kaca pembesar.
 - Baris pilihan di panel filter menjadi 34 px tanpa jarak tambahan. Asersi P166 diubah dari 36 menjadi 34.
 - Design Hub `filter-pagination.html` mencatat `KotakCari` dan jarak baris panel 34 px.
@@ -22,7 +22,15 @@
 1. `2922587d` · tombol Saringan dan Kolom.
 2. `c0e519e4` · semua kotak Cari manual dan popup.
 3. `963f5358` · jarak baris panel dan asersi P166.
-4. Dokumen dan Design Hub.
+4. `fb55a50a` · dokumen dan Design Hub.
+5. `9c628098` · jarak grup panel menjadi 0 px.
+
+## Koreksi 1 · `3436c279`
+
+- Inventori Stok Outlet memakai `ProductFilter` untuk Status, dengan varian Menipis untuk label Di bawah Min. Panel Outlet pada Lapor Kerusakan, panel Status, dan panel filter peraga memakai langkah baris 34 px.
+- Tombol Kolom Inventori CK menyamai ukuran dan ikon tombol Kolom Outlet. Tombol Tanpa nota, Reset pada bilah dokumen pembelian, dan Metode bayar kosong setinggi 36 px.
+- Kelas lebar `KotakCari` berlaku pada pembungkus flex. Kelas latar input dipertahankan pada dua pemakai yang membutuhkannya.
+- Tes P169 mengukur kontrol setelah panel atau dialog selesai bergerak. Bukti Chromium ditulis ke folder QA hanya dengan `SSN_TANGKAPAN=1`.
 
 ## Catatan
 
