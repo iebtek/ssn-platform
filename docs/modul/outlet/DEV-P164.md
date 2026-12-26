@@ -3,7 +3,7 @@
 - **Crew** memakai Beranda Crew, Aktivitas, dan Akun. **Outlet** memakai Data Utama dan Stok. Pilihan Outlet muncul bila peran memiliki menu di dalamnya. Crew hanya mendapat Inventori Stok. Owner dan Manager juga mendapat Daftar Outlet dan Bahan Baku. Purchasing dan Finance mendapat Bahan Baku dan Inventori Stok.
 - Pemilih workspace, logo, dan jejak halaman Outlet menuju `/outlet/inventori-stok/`. Inventori Stok tampil sekali di grup Stok dan sekali di pencarian menu.
 - Rute `/outlet/` menuju Beranda Crew. Daftar Outlet, Bahan Baku, dan Inventori Stok memilih kerangka Outlet berdasarkan rute menu yang diizinkan. Rute karyawan, termasuk pengumuman dan pintasan tersembunyi, memilih Crew. Pengingat wajib tetap tersedia saat anggota tim membuka rute Crew maupun Outlet.
-- Pemilih outlet memakai komponen lama dan muncul di workspace Outlet kecuali pada Daftar Outlet. Pilihan tersimpan tetap dibaca saat berpindah menu. Hak akses server dan database mengikuti P146 dan P146-1b.
+- Pemilih outlet memakai komponen lama dan muncul di workspace Outlet kecuali pada Daftar Outlet, Supplier, dan Monitoring Inventory. Pilihan tersimpan tetap dibaca saat berpindah menu. Hak akses server dan database mengikuti P146 dan P146-1b.
 
 ## Acuan tampilan
 

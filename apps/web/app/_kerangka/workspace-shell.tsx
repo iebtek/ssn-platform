@@ -169,7 +169,7 @@ export function WorkspaceShell({
   const subgroup = item?.subgroup;
   const ck = space.slug === centralKitchen.slug;
   const ruangOutlet = space.slug === outlet.slug;
-  const tampilPilihOutlet = ruangOutlet && screen !== "Daftar Outlet";
+  const tampilPilihOutlet = ruangOutlet && !["Daftar Outlet", "Supplier", "Monitoring Inventory"].includes(screen);
   const gayaTautan = "truncate hover:underline focus-visible:underline underline-offset-4";
   const beranda = menuPath(space, space.home);
   const sidebarTerbuka = useSyncExternalStore(pantauSidebar, bacaSidebar, sidebarAwal);
