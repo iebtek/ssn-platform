@@ -79,6 +79,9 @@
   }
 }
 
+:root { --shadow-panel: 0 10px 30px rgb(0 0 0 / 16%), 0 2px 8px rgb(0 0 0 / 8%); }
+.dark { --shadow-panel: 0 16px 40px rgb(0 0 0 / 60%); }
+
 @keyframes ssn-dropdown-masuk { from { opacity: 0; transform: translateY(-4px) scale(.96); } }
 @keyframes ssn-latar-masuk { from { opacity: 0; } }
 @keyframes ssn-dialog-masuk { from { opacity: 0; transform: translateY(6px) scale(.97); } }
@@ -198,6 +201,7 @@
   height: 32px !important;
   min-height: 32px;
 }
+.ssn-sidebar-nav-ciut { gap: 12px; }
 @media (width < 48rem) {
   .ssn-sidebar-nav .ssn-sidebar-menu-button,
   .ssn-sidebar-nav-ciut .ssn-sidebar-menu-button {
@@ -215,9 +219,9 @@
   align-items: center;
   text-align: start;
   height: auto;
-  min-height: 0;
-  padding: .5rem;
-  gap: .625rem;
+  min-height: 4.125rem;
+  padding: .625rem .75rem;
+  gap: .75rem;
   border: 1px solid var(--border);
   border-radius: .625rem;
   background: var(--card);
@@ -228,12 +232,13 @@
   background: var(--sidebar-hover);
   color: var(--sidebar-foreground);
 }
+.workspace-trigger svg { width: 1rem !important; height: 1rem !important; }
 .workspace-icon {
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 1.875rem;
-  height: 1.875rem;
+  width: 2.25rem;
+  height: 2.25rem;
   border-radius: var(--radius);
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);

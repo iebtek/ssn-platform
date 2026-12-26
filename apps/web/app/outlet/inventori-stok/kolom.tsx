@@ -59,7 +59,7 @@ export function FilterStatusStok({
             : <FacetedBadge>{selected.length}</FacetedBadge>
         )}
       </FacetedTrigger>
-      <FacetedContent aria-label="Status" align="start" className="w-52">
+      <FacetedContent aria-label="Status" align="start" className="w-60 max-w-[calc(100vw-1rem)]">
         <FacetedInput placeholder="Status" />
         <FacetedList>
           <FacetedEmpty>Tidak ditemukan.</FacetedEmpty>
@@ -103,7 +103,7 @@ export function MenuKolomOutlet({
           Kolom
         </Button>
       </PopoverTrigger>
-      <PopoverContent aria-label="Pilihan kolom" align="end" className="grid w-44 max-w-[calc(100vw-2rem)] gap-3">
+      <PopoverContent aria-label="Pilihan kolom" align="end" className="grid w-75 max-w-[calc(100vw-2rem)] gap-3">
         <h2 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Kolom</h2>
         <div className="grid grid-cols-2 gap-1">
           {daftarKolom.map((nama) => (

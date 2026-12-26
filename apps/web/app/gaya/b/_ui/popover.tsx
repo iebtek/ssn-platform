@@ -40,7 +40,7 @@ function PopoverContent({
           data-slot='popover-content'
           finalFocus={fokusBalik}
           className={cn(
-            'z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-[10px] border border-border bg-popover p-2.5 text-sm text-popover-foreground shadow-lg outline-hidden',
+            'z-50 flex w-72 origin-(--transform-origin) flex-col gap-2.5 rounded-[10px] border border-border bg-popover p-2.5 text-sm text-popover-foreground shadow-[var(--shadow-panel)] outline-hidden',
             className,
             wadah && 'max-h-(--available-height) overflow-y-auto'
           )}
