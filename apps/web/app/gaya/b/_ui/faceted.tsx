@@ -344,7 +344,7 @@ function FacetedContent({
     <PopoverContent
       data-slot='faceted-content'
       align='start'
-      className={cn('w-50 origin-(--transform-origin) p-0', className)}
+      className={cn('w-[208px] origin-(--transform-origin) p-0', className)}
       {...props}
     >
       <Command shouldFilter={shouldFilter} filter={filter} loop={loop} className='p-0.5'>

@@ -41,9 +41,9 @@
 
 @layer components {
   :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
-    border-radius: 0.75rem;
-    &:is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
-      animation: ssn-dropdown-masuk 140ms ease-out;
+    border-radius: 0.625rem;
+    &:is([data-state="open"], [data-open]) {
+      animation: ssn-dropdown-masuk 120ms ease-out;
     }
   }
 
@@ -66,7 +66,7 @@
       [data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"],
       [data-slot="popover-content"], [data-slot="dialog-content"], [data-slot="alert-dialog-content"],
       [data-slot="dialog-overlay"], [data-slot="alert-dialog-overlay"]
-    ):is([data-state="open"], [data-open]):not([data-align-trigger="true"]) {
+    ):is([data-state="open"], [data-open]) {
       animation: none;
     }
   }
