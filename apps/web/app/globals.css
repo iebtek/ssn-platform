@@ -230,6 +230,12 @@
   min-height: 32px;
 }
 .ssn-sidebar-nav-ciut { gap: 12px; }
+.ssn-sidebar-nav-switch { position: relative; }
+.ssn-sidebar-nav-switch > nav { grid-area: 1 / 1; transition: opacity 170ms ease-out; }
+.ssn-sidebar-nav-switch > .ssn-sidebar-nav-terbuka { position: relative; opacity: 1; }
+.ssn-sidebar-nav-switch > .ssn-sidebar-nav-ciut-silang { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+[data-collapsible="icon"] .ssn-sidebar-nav-switch > .ssn-sidebar-nav-terbuka { position: absolute; inset: 0; opacity: 0; pointer-events: none; }
+[data-collapsible="icon"] .ssn-sidebar-nav-switch > .ssn-sidebar-nav-ciut-silang { position: relative; opacity: 1; pointer-events: auto; }
 .ssn-sidebar-motion {
   transition-duration: 280ms !important;
   transition-timing-function: cubic-bezier(.4,0,.2,1) !important;
@@ -343,7 +349,8 @@
   .workspace-logo-full,
   .workspace-logo-compact,
   .workspace-copy,
-  .workspace-chevron { transition: none !important; }
+  .workspace-chevron,
+  .ssn-sidebar-nav-switch > nav { transition: none !important; }
   .p170-rincian, .p170-rincian-tersembunyi { transition: none; }
 }
 

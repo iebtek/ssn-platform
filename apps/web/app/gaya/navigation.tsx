@@ -278,37 +278,34 @@ export function MenuLinks({ space, current }: { space: Workspace; current: strin
   const grup = space.groups.filter((group) => namaMenuGrup(group).length > 0);
   return (
     <DaftarMenu kunci={[space.slug, current, ...grup.flatMap(namaMenuGrup)].join("|")}>
-      <nav aria-label={"Menu " + space.name} className={ciut
-        ? "ssn-sidebar-nav ssn-sidebar-nav-ciut shrink-0 pt-2 pb-1.5"
-        : "ssn-sidebar-nav flex shrink-0 flex-col gap-3"}>
-        {ciut ? (
+      <div className="ssn-sidebar-nav-switch">
+        <nav aria-label={"Menu " + space.name} aria-hidden={ciut} inert={ciut} className="ssn-sidebar-nav ssn-sidebar-nav-terbuka flex shrink-0 flex-col gap-3">
+          {berandaTerpisah(space) && (
+            <SidebarGroup>
+              <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
+              <SidebarMenu>
+                <BarisMenu space={space} name={space.home} current={current} />
+              </SidebarMenu>
+            </SidebarGroup>
+          )}
+          {grup.map((group) => (
+            <SidebarGroup key={space.slug + group.name}>
+              {(group.children || group.subgroups) && <SidebarGroupLabel>{group.name}</SidebarGroupLabel>}
+              <SidebarMenu aria-label={group.name}>
+                {isiGrup(group).map((name) => (
+                  <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
+                ))}
+                {group.subgroups?.map((subgroup) => (
+                  <Subgrup key={subgroup.name} space={space} grup={subgroup} current={current} />
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          ))}
+        </nav>
+        <nav aria-label={"Menu " + space.name} aria-hidden={!ciut} inert={!ciut} className="ssn-sidebar-nav ssn-sidebar-nav-ciut ssn-sidebar-nav-ciut-silang shrink-0 pt-2 pb-1.5">
           <MenuCiut key={space.slug} space={space} current={current} />
-        ) : (
-          <>
-            {berandaTerpisah(space) && (
-              <SidebarGroup>
-                <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-                <SidebarMenu>
-                  <BarisMenu space={space} name={space.home} current={current} />
-                </SidebarMenu>
-              </SidebarGroup>
-            )}
-            {grup.map((group) => (
-              <SidebarGroup key={space.slug + group.name}>
-                {(group.children || group.subgroups) && <SidebarGroupLabel>{group.name}</SidebarGroupLabel>}
-                <SidebarMenu aria-label={group.name}>
-                  {isiGrup(group).map((name) => (
-                    <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
-                  ))}
-                  {group.subgroups?.map((subgroup) => (
-                    <Subgrup key={subgroup.name} space={space} grup={subgroup} current={current} />
-                  ))}
-                </SidebarMenu>
-              </SidebarGroup>
-            ))}
-          </>
-        )}
-      </nav>
+        </nav>
+      </div>
     </DaftarMenu>
   );
 }

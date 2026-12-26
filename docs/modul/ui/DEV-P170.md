@@ -2,7 +2,7 @@
 
 ## Hasil perubahan
 
-- Menu desktop memakai transisi 280 ms dengan kurva `cubic-bezier(.4,0,.2,1)` pada lebar panel, logo, pemilih workspace, label kelompok, dan baris menu. Laci menu HP tetap memakai jalur Sheet yang sudah ada.
+- Menu desktop memakai transisi 280 ms dengan kurva `cubic-bezier(.4,0,.2,1)` pada lebar panel, logo, pemilih workspace, label kelompok, dan baris menu. Pohon menu lebar dan ciut sekarang dirender sebagai dua tampilan silang dengan hanya tampilan aktif yang dapat menerima fokus. Laci menu HP tetap memakai jalur Sheet yang sudah ada.
 - Logo penuh dan logo simbol sekarang tetap berada di struktur DOM yang sama selama perpindahan, sehingga peralihan bentuk dapat memudar dan mengecil.
 - Kolom rincian pada Tabel Inventori Stok CK dan Outlet tetap berada di tabel, lalu menyusut ke lebar nol dan memudar saat grup ditutup. Urutan kolom, kolom beku, dan pemilihan kolom tetap memakai alur lama.
 - Select kosong pada `Pilihan` sekarang memiliki satu item pesan nonaktif agar popup tetap dapat dibuka. Produk Utama, Produk Ekstra, dan Master Resep memakai `PenyuntingResep` dan menerima pesan kosong sesuai brief. Pemeriksaan kode menunjukkan Produk Paket tidak memakai pemilih resep ini.
