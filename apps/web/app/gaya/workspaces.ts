@@ -18,15 +18,23 @@ export const centralKitchen: Workspace = {
   ],
 };
 export const outlet: Workspace = {
+  slug: "operasional-outlet",
+  name: "Outlet",
+  subtitle: "Operasional outlet",
+  home: "Inventori Stok",
+  groups: [
+    { name: "Data Utama", children: ["Daftar Outlet", "Bahan Baku"] },
+    { name: "Stok", children: ["Inventori Stok"] },
+    { name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] },
+  ],
+};
+export const crew: Workspace = {
   slug: "outlet",
   name: "Crew",
   subtitle: "Aktivitas karyawan",
   home: "Beranda Crew",
   bolehFreelance: true,
   groups: [
-    { name: "Data Utama", children: ["Daftar Outlet", "Bahan Baku"] },
-    { name: "Stok", children: ["Inventori Stok"] },
-    { name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] },
     { name: "Aktivitas", children: ["Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan"] },
     { name: "Akun", children: ["Payslip saya", "Data diri"] },
   ],
@@ -58,11 +66,12 @@ export const headOffice: Workspace = {
     { name: "Finance", children: ["Pembayaran Supplier", "Pembayaran karyawan", "Pengaturan Wallet"] },
   ],
 };
-export const workspaces = [outlet, centralKitchen, headOffice];
+export const workspaces = [crew, outlet, centralKitchen, headOffice];
 export function slug(name: string) {
   return name.toLowerCase().replaceAll(" ", "-");
 }
 export function menuPath(space: Workspace, name: string) {
+  if (space.slug === outlet.slug) return "/outlet/" + slug(name) + "/";
   if (name === space.home) return "/" + space.slug + "/";
   if (space.slug === centralKitchen.slug) {
     if (name === "Penjualan") return "/central-kitchen/penjualan-ke-outlet/";
@@ -79,6 +88,10 @@ export function namaMenuGrup(group: MenuGroup): string[] {
     ...(group.children ?? (group.subgroups ? [] : [group.name])),
     ...(group.subgroups?.flatMap(({ children }) => children) ?? []),
   ];
+}
+
+export function berandaTerpisah(space: Workspace) {
+  return !space.groups.some((group) => namaMenuGrup(group).includes(space.home));
 }
 
 type MenuItem = { name: string; group: MenuGroup; subgroup?: Submenu; path: string };
@@ -101,7 +114,7 @@ export function menuItems(space: Workspace, sertakanAcuan = true) {
     );
   }
   // Rute detail dan pengalihan tetap memakai penjaga akses, tanpa masuk menu pencarian.
-  const grupAktivitas = space.slug === outlet.slug ? space.groups.find((group) => group.name === "Aktivitas") : undefined;
+  const grupAktivitas = space.slug === crew.slug ? space.groups.find((group) => group.name === "Aktivitas") : undefined;
   if (sertakanAcuan && grupAktivitas) {
     for (const name of space.ruteTersembunyi ?? []) {
       items.push({ name, path: menuPath(space, name), group: grupAktivitas });
@@ -140,23 +153,29 @@ export function bolehWakilAbsen(peran: string) {
 }
 
 export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompensasi = false): Workspace[] {
-  const crew = peran === "crew";
+  const penggunaCrew = peran === "crew";
   const pengelola = peran && ["owner", "manager", "hrd"].includes(peran);
   const bolehDaftarOutlet = peran === "owner" || peran === "manager";
   const bolehBahanOutlet = peran === "owner" || peran === "manager" || peran === "purchasing" || peran === "finance";
-  const bolehStokOutlet = bolehBahanOutlet || crew;
+  const bolehStokOutlet = bolehBahanOutlet || penggunaCrew;
   const bolehProdukOutlet = peran === "owner" || peran === "manager" || peran === "purchasing";
   const dataUtama = [
     ...(bolehDaftarOutlet ? ["Daftar Outlet"] : []),
     ...(bolehBahanOutlet ? ["Bahan Baku"] : []),
   ];
-  const punyaAksesOutlet = Boolean(pengelola || teamOutlet || crew);
-  const bolehSemuaOutlet = crew || peran === "owner";
+  const groupsOutlet = [
+    ...(dataUtama.length > 0 ? [{ name: "Data Utama", children: dataUtama }] : []),
+    ...(bolehStokOutlet ? [{ name: "Stok", children: ["Inventori Stok"] }] : []),
+    ...(bolehProdukOutlet ? [{ name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] }] : []),
+  ];
+  const ruangOutlet = groupsOutlet.length > 0 ? [{ ...outlet, groups: groupsOutlet }] : [];
+  const punyaAksesOutlet = Boolean(pengelola || teamOutlet || penggunaCrew);
+  const bolehSemuaOutlet = penggunaCrew || peran === "owner";
   const bolehAbsen = bolehSemuaOutlet || Boolean(pengelola && teamOutlet);
   const bolehPanduan = punyaAksesOutlet;
   const bolehPengajuan = punyaAksesOutlet && (bolehSemuaOutlet || Boolean(pengelola && teamOutlet) || bolehKompensasi);
   const bolehIzinBanding = bolehPengajuan && (bolehSemuaOutlet || Boolean(pengelola));
-  const bolehFreelance = crew || (peran === "owner" && teamOutlet);
+  const bolehFreelance = penggunaCrew || (peran === "owner" && teamOutlet);
   const aktivitas = [
     ...(bolehPanduan ? ["Panduan"] : []),
     ...(bolehAbsen ? ["Riwayat absen", "Jadwal"] : []),
@@ -171,18 +190,15 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
     ...(bolehPengajuan && bolehKompensasi ? ["Kompensasi"] : []),
   ];
   const team = {
-    ...outlet,
+    ...crew,
     bolehFreelance,
     groups: [
-      ...(dataUtama.length > 0 ? [{ name: "Data Utama", children: dataUtama }] : []),
-      ...(bolehStokOutlet ? [{ name: "Stok", children: ["Inventori Stok"] }] : []),
-      ...(bolehProdukOutlet ? [{ name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] }] : []),
       ...(aktivitas.length > 0 ? [{ name: "Aktivitas", children: aktivitas }] : []),
       { name: "Akun", children: ["Payslip saya", "Data diri"] },
     ],
     ruteTersembunyi,
   };
-  if (!peran || crew) return [team];
+  if (!peran || penggunaCrew) return [team, ...ruangOutlet];
   const semua = peran === "owner" || peran === "manager";
   const grup: Partial<Record<Peran, string[]>> = {
     hrd: ["HRD"], logistik: ["Maintenance", "Logistik"],
@@ -214,12 +230,12 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
       { name: "Finance", children: ["Pembayaran Supplier"] },
     );
   }
-  return [team, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
+  return [team, ...ruangOutlet, ...(semua || peran === "inventory" || peran === "purchasing" || peran === "finance" ? [centralKitchen] : []), { ...headOffice, groups }];
 }
 
 export function workspaceAwal(areas: Workspace[], peran?: Peran | "crew") {
   const slugAwal = peran === "inventory" || peran === "purchasing"
     ? centralKitchen.slug
-    : peran === "crew" ? outlet.slug : headOffice.slug;
-  return areas.find(({ slug }) => slug === slugAwal) ?? areas[1] ?? areas[0] ?? outlet;
+    : peran === "crew" ? crew.slug : headOffice.slug;
+  return areas.find(({ slug }) => slug === slugAwal) ?? areas[1] ?? areas[0] ?? crew;
 }

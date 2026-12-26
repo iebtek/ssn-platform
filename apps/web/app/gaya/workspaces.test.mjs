@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { areaPeran, menuItems, workspaceAwal } from "./workspaces.ts";
+import { areaPeran, crew, menuItems, menuPath, outlet, workspaceAwal } from "./workspaces.ts";
 
 const peranDaftar = [undefined, "owner", "manager", "hrd", "crew", "finance", "logistik", "inventory", "purchasing"];
 const tersembunyiPengajuan = new Set(["Perizinan", "Banding", "Kompensasi"]);
@@ -61,11 +61,22 @@ for (const peran of peranDaftar) {
   for (const tertaut of [false, true]) {
     for (const bolehKompensasi of [false, true]) {
       test(`${peran ?? "tanpa peran"}, tertaut = ${tertaut}, kompensasi = ${bolehKompensasi}`, () => {
-        const crew = areaPeran(peran, tertaut, bolehKompensasi).find(({ slug }) => slug === "outlet");
+        const areas = areaPeran(peran, tertaut, bolehKompensasi);
+        const ruangCrew = areas.find(({ slug }) => slug === crew.slug);
+        const ruangOutlet = areas.find(({ slug }) => slug === outlet.slug);
         const diharapkan = aturanLama(peran, tertaut, bolehKompensasi);
-        const terlihat = menuItems(crew, false);
-        const semua = menuItems(crew, true);
-        assert.ok(crew.groups.every((g) => (g.children?.length ?? 0) > 0), "kelompok kosong tidak tampil");
+        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Inventori Stok"]);
+        const terlihat = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, false));
+        const semua = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, true));
+        assert.ok(ruangCrew.groups.every((g) => g.children?.length && ["Aktivitas", "Akun"].includes(g.name)));
+        assert.deepEqual(urut(menuItems(ruangCrew, false).map(({ name }) => name)),
+          urut(diharapkan.terlihat.filter((name) => !menuOutlet.has(name))));
+        const diharapkanOutlet = diharapkan.terlihat.filter((name) => menuOutlet.has(name));
+        assert.equal(Boolean(ruangOutlet), diharapkanOutlet.length > 0);
+        if (ruangOutlet) {
+          assert.ok(ruangOutlet.groups.every((g) => g.children?.length));
+          assert.deepEqual(urut(menuItems(ruangOutlet, false).map(({ name }) => name)), urut(diharapkanOutlet));
+        }
         assert.deepEqual(urut(terlihat.map(({ name }) => name)), urut(diharapkan.terlihat));
         assert.deepEqual(urut(semua.map(({ name }) => name)), urut(diharapkan.rute));
         assert.equal(
@@ -86,20 +97,21 @@ for (const peran of peranDaftar) {
   }
 }
 
-test("susunan kelompok dan contoh wajib P161", () => {
-  const crew = areaPeran("crew", true, true).find(({ slug }) => slug === "outlet");
-  assert.deepEqual(crew.groups, [
-    { name: "Stok", children: ["Inventori Stok"] },
+test("susunan kelompok P161 dan P164", () => {
+  const ruangCrew = areaPeran("crew", true, true).find(({ slug }) => slug === crew.slug);
+  assert.deepEqual(ruangCrew.groups, [
     { name: "Aktivitas", children: ["Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan"] },
     { name: "Akun", children: ["Payslip saya", "Data diri"] },
   ]);
-  const manager = areaPeran("manager", true).find(({ slug }) => slug === "outlet");
+  const manager = areaPeran("manager", true).find(({ slug }) => slug === crew.slug);
   assert.ok(!menuItems(manager, true).some(({ name }) => name === "Lapor kerusakan"));
-  const finance = areaPeran("finance", false).find(({ slug }) => slug === "outlet");
-  assert.deepEqual(finance.groups, [
+  const finance = areaPeran("finance", false);
+  assert.deepEqual(finance.find(({ slug }) => slug === crew.slug).groups, [
+    { name: "Akun", children: ["Payslip saya", "Data diri"] },
+  ]);
+  assert.deepEqual(finance.find(({ slug }) => slug === outlet.slug).groups, [
     { name: "Data Utama", children: ["Bahan Baku"] },
     { name: "Stok", children: ["Inventori Stok"] },
-    { name: "Akun", children: ["Payslip saya", "Data diri"] },
   ]);
   const purchasing = areaPeran("purchasing", false).find(({ slug }) => slug === "outlet");
   assert.deepEqual(purchasing.groups, [
@@ -123,5 +135,29 @@ test("beranda awal mengikuti peran aktif dan ruang kerja yang diizinkan", () => 
   };
   for (const [peran, slug] of Object.entries(tujuan)) {
     assert.equal(workspaceAwal(areaPeran(peran), peran).slug, slug, peran);
+  }
+});
+
+test("akun yang hanya memiliki Outlet mendarat di Inventori Stok", () => {
+  const ruangOutlet = areaPeran("crew").find(({ slug }) => slug === outlet.slug);
+  const awal = workspaceAwal([ruangOutlet], "crew");
+  assert.equal(awal, ruangOutlet);
+  assert.equal(menuPath(awal, awal.home), "/outlet/inventori-stok/");
+});
+
+test("kepemilikan tautan langsung membedakan Crew dan Outlet pada jalur lama", () => {
+  const ruang = areaPeran("owner", true, true);
+  const tujuan = {
+    "/outlet/": crew,
+    "/outlet/panduan/": crew,
+    "/outlet/absen/": crew,
+    "/outlet/daftar-outlet/": outlet,
+    "/outlet/bahan-baku/": outlet,
+    "/outlet/inventori-stok/": outlet,
+  };
+  for (const [alamat, diharapkan] of Object.entries(tujuan)) {
+    const ditemukan = ruang.filter((space) =>
+      menuPath(space, space.home) === alamat || menuItems(space).some(({ path }) => path === alamat));
+    assert.deepEqual(ditemukan.map(({ slug }) => slug), [diharapkan.slug], alamat);
   }
 });

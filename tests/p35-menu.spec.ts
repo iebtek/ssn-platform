@@ -187,8 +187,10 @@ for (const jabatan of ["Staff", "SPV", "Wakil SPV"] as const) {
       }
       const pemilih = page.getByRole("button", { name: /Pilih workspace/ });
       await pemilih.click();
-      await expect(page.getByRole("menuitem")).toHaveCount(1);
-      await expect(page.getByRole("menuitem")).toContainText("Crew");
+      await expect(page.getByRole("menuitem")).toHaveText([
+        /Crew.*Aktivitas karyawan/,
+        /Outlet.*Operasional outlet/,
+      ]);
       await page.keyboard.press("Escape");
       await buktiMenu(page, info, sidebar, "menu-" + jabatan.toLowerCase().replaceAll(" ", "-"));
       const main = page.getByRole("main");

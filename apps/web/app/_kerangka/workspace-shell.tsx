@@ -38,7 +38,7 @@ import {
 } from "@ssn/ui/components/sidebar";
 import { MenuLinks, WorkspaceBrand } from "../gaya/navigation";
 import { usePathname } from "next/navigation";
-import { centralKitchen, menuItems, menuPath, type Workspace } from "../gaya/workspaces";
+import { centralKitchen, crew, menuItems, menuPath, outlet, type Workspace } from "../gaya/workspaces";
 import { ThemeToggle } from "../gaya/theme-toggle";
 import { LoncengPengumuman } from "../_hrd/lonceng-pengumuman";
 import { PengingatWajib } from "../_hrd/pengingat";
@@ -168,13 +168,14 @@ export function WorkspaceShell({
   const menuPertama = menuGrup?.[0] ?? group?.subgroups?.[0]?.children[0];
   const subgroup = item?.subgroup;
   const ck = space.slug === centralKitchen.slug;
-  const tampilPilihOutlet = space.slug === "outlet" && !["Daftar Outlet", "Supplier", "Monitoring Inventory"].includes(screen);
+  const ruangOutlet = space.slug === outlet.slug;
+  const tampilPilihOutlet = ruangOutlet && !["Daftar Outlet", "Supplier", "Monitoring Inventory"].includes(screen);
   const gayaTautan = "truncate hover:underline focus-visible:underline underline-offset-4";
   const beranda = menuPath(space, space.home);
   const sidebarTerbuka = useSyncExternalStore(pantauSidebar, bacaSidebar, sidebarAwal);
   return (
     <div data-template="b" data-merek={merekRuang(space.slug, akses)}>
-      {space.slug === "outlet" && akses.status === "aktif" && akses.teamOutlet &&
+      {(ruangOutlet || space.slug === crew.slug) && akses.status === "aktif" && akses.teamOutlet &&
         <PengingatWajib membaca={pathname.startsWith("/outlet/pengumuman")} />}
       <SidebarProvider
         open={sidebarTerbuka}
@@ -200,7 +201,7 @@ export function WorkspaceShell({
               <BreadcrumbList className={"flex-nowrap gap-0.5 whitespace-nowrap [&_[data-slot=breadcrumb-separator]>svg]:size-2.5 sm:[&_[data-slot=breadcrumb-separator]>svg]:size-3.5 text-xs sm:gap-1.5 sm:text-sm" +
                 (detail ? " max-sm:gap-0 max-sm:[&_[data-slot=breadcrumb-separator]>svg]:size-2" : "") +
                 (detail?.anak ? " max-sm:flex-wrap" : "")}>
-                {screen !== space.home && (
+                {(screen !== space.home || item) && (
                   <>
                     <BreadcrumbItem className={detail ? "shrink-0" : "min-w-0"}>
                       <BreadcrumbLink className={gayaTautan} render={<Link href={beranda} />}>

@@ -10,7 +10,7 @@ import {
   CommandItem,
   CommandList,
 } from "@ssn/ui/components/command";
-import { alamatLama, menuItems, menuPath, type Workspace } from "./workspaces";
+import { alamatLama, berandaTerpisah, menuItems, menuPath, type Workspace } from "./workspaces";
 
 export function MenuSearch({ space, tanpaJarakKiri }: { space: Workspace; tanpaJarakKiri?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -50,7 +50,7 @@ export function MenuSearch({ space, tanpaJarakKiri }: { space: Workspace; tanpaJ
           <CommandEmpty>Menu tidak ditemukan.</CommandEmpty>
           <CommandGroup heading={space.name}>
             {[
-              { name: space.home, path: menuPath(space, space.home), group: { legacy: false } },
+              ...(berandaTerpisah(space) ? [{ name: space.home, path: menuPath(space, space.home), group: { legacy: false } }] : []),
               ...menuItems(space, false),
             ].map(({ name, path, group }) => (
               <CommandItem
