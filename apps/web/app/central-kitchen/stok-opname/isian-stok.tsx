@@ -61,7 +61,7 @@ function KartuCatatan({
     <Card className={kartu}>
       <Field>
         <FieldLabel htmlFor="catatan-dokumen">Catatan</FieldLabel>
-        <Textarea
+        <Textarea placeholder="Contoh: Tambahkan catatan opname…"
           id="catatan-dokumen"
           className={"min-h-30 " + latarIsian}
           disabled={!ubah}
