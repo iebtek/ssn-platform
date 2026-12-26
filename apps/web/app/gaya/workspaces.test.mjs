@@ -25,6 +25,10 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     terlihat.push("Inventori Stok");
     rute.push("Inventori Stok");
   }
+  if (["owner", "manager", "purchasing"].includes(peran)) {
+    terlihat.push("Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep");
+    rute.push("Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep");
+  }
   if (punya) {
     terlihat.push("Panduan");
     rute.push("Panduan", "SPK", "Onboarding", "Onboarding Tim");
@@ -61,7 +65,7 @@ for (const peran of peranDaftar) {
         const ruangCrew = areas.find(({ slug }) => slug === crew.slug);
         const ruangOutlet = areas.find(({ slug }) => slug === outlet.slug);
         const diharapkan = aturanLama(peran, tertaut, bolehKompensasi);
-        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Inventori Stok"]);
+        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Inventori Stok", "Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"]);
         const terlihat = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, false));
         const semua = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, true));
         assert.ok(ruangCrew.groups.every((g) => g.children?.length && ["Aktivitas", "Akun"].includes(g.name)));
@@ -108,6 +112,12 @@ test("susunan kelompok P161 dan P164", () => {
   assert.deepEqual(finance.find(({ slug }) => slug === outlet.slug).groups, [
     { name: "Data Utama", children: ["Bahan Baku"] },
     { name: "Stok", children: ["Inventori Stok"] },
+  ]);
+  const purchasing = areaPeran("purchasing", false).find(({ slug }) => slug === outlet.slug);
+  assert.deepEqual(purchasing.groups, [
+    { name: "Data Utama", children: ["Bahan Baku"] },
+    { name: "Stok", children: ["Inventori Stok"] },
+    { name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] },
   ]);
 });
 

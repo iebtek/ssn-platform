@@ -107,6 +107,32 @@ async function buka(page: Page, path: string) {
     await page.goto(path);
     return;
   }
+  const tombolProduk: Record<string, string> = {
+    "/outlet/produk-utama/": "Buat produk utama",
+    "/outlet/produk-ekstra/": "Buat kelompok ekstra",
+    "/outlet/produk-paket/": "Buat produk paket",
+    "/outlet/master-resep/": "Buat master resep",
+  };
+  if (tombolProduk[path]) {
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await rpc(page, "outlet_produk_muat", {
+      terhubung_bahan: true,
+      sekarang_wib: "2026-12-26T09:00",
+      outlets: [{ id: "02", nama: "Outlet Dua", status: "Buka" }],
+      kategori: [],
+      satuan: [],
+      bahan: [],
+      master_resep: [],
+      ekstra: [],
+      utama: [],
+      paket: [],
+    });
+    await page.goto(path);
+    const tambah = tombol(page, tombolProduk[path]!);
+    await expect(tambah).toBeEnabled();
+    await tambah.click();
+    return;
+  }
   if (path.startsWith("/outlet/")) {
     await rpc(page, "peran_saya", "crew");
     await rpc(page, "hrd_team_outlet", true);
