@@ -57,3 +57,9 @@ Playwright juga menguji saringan Ekstra dan ketiadaan saklar, status terjadwal d
 - Regresi menu samping P137 di Chromium 360 lulus 11 tes, termasuk urutan menu setiap peran. Empat tes tata letak laptop dilewati pada proyek HP.
 
 Perangkat iPhone asli, login Google, dan pratinjau Staging belum diuji. Tes browser memakai data fiktif dan tidak membuktikan penerbitan lewat layanan Staging.
+
+## Tindak lanjut CI 52020338333
+
+Percobaan pertama gagal pada P14z dan P169. P14z masih mencari label tombol lama. Data uji P169 punya kelompok Ekstra aktif tanpa Produk Utama pemakai, sehingga dua baris berstatus Tidak tampil dan tes warna tidak bisa mengambil satu lencana yang tepat. Kedua tes disesuaikan dengan alur P171-A. Asersi ukuran bilah dan kecocokan warna tetap berlaku.
+
+Regresi lokal P14z, P169, dan P146 Produk lulus 50 tes di Chromium 360, Chromium 1280, dan WebKit 360. Empat tes bilah Chromium dilewati pada profil WebKit sesuai konfigurasi tes. Lint kedua berkas tes lulus. Pemantau akan menjalankan ulang CI setelah push.

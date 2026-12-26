@@ -34,7 +34,10 @@ const produk: DataProdukMuat = {
     status: keadaan === "aktif" ? "aktif" : "nonaktif",
   })),
   utama: penerbitan.map((keadaan) => ({
-    ...item(keadaan, { ...menu, nama: "Utama " + keadaan, satuan_id: null, satuan_nama: "Porsi", ekstra_ids: [], resep }),
+    ...item(keadaan, {
+      ...menu, nama: "Utama " + keadaan, satuan_id: null, satuan_nama: "Porsi",
+      ekstra_ids: keadaan === "aktif" ? ["aktif"] : [], resep,
+    }),
     tampil: keadaan === "aktif", terjual: false,
   })),
   paket: penerbitan.map((keadaan) => ({

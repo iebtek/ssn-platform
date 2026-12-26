@@ -20,3 +20,4 @@ Popup jadwal memakai status berlaku dan riwayat terbit yang sudah dikirim server
 - Aksi Ubah Produk Utama di HP berpindah dari dua ikon langsung ke menu **Aksi …** dengan item **Ubah**. Laptop tetap memakai ikon langsung. Asersi akses per peran dan harga modal tetap sama.
 - Langkah opsional pada alur simpan draf menerima **Lewati** di tempat **Lanjut**. Asersi pembuangan outlet yang sudah tidak layak dan simpan draf setelah jadwal gagal tetap sama.
 - Tes baru memeriksa pemilih banyak bahan, penolakan hapus, konfirmasi salin, status dan saringan Ekstra, nama langkah, jumlah paket kosong, tinggi harga, galat dalam tabel, serta dua keadaan riwayat jadwal.
+- P14z membuka form lewat **Buat produk ekstra**, pengganti **Buat kelompok ekstra**. Data uji P169 memasang kelompok Ekstra aktif pada Produk Utama yang tampil di outlet yang sama, sehingga tes tetap membandingkan warna lencana tabel dan saringan untuk ketiga status.
