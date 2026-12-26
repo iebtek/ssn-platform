@@ -25,9 +25,9 @@ td.md{font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nu
 .st{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:500;border-radius:99px;padding:2px 8px;white-space:nowrap}.st svg{width:12px;height:12px}
 .hijau{background:var(--okbg);color:var(--ok)}.kuning{background:var(--warnbg);color:var(--warn)}.biru{background:var(--birubg);color:var(--biru)}.merah{background:var(--merahbg);color:var(--merah)}.abu{background:var(--muted);color:var(--mfg)}
 .in{display:flex;align-items:center;gap:8px;height:36px;border:1px solid var(--border);border-radius:8px;padding:0 10px;color:var(--mfg);background:var(--card);font-size:13.5px;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
-.btn.kontrol{font-size:13.5px;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
-.hp .in,.hp .kontrol{font-size:16px}
-@media (width < 640px){.in,.btn.kontrol{font-size:16px}}
+.btn.kontrol{font-size:13px;box-shadow:0 1px 2px rgb(0 0 0 / 8%)}
+.hp .in{font-size:16px}
+@media (width < 640px){.in{font-size:16px}}
 .bilah{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.bilah .gap{flex:1}
 .pag{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 8px;font-size:13px}.pag .k{display:flex;gap:8px;align-items:center}.pag .sel{border:1px solid var(--border);border-radius:8px;padding:4px 10px;display:inline-flex;gap:6px;align-items:center}
 .pop{width:200px;border:1px solid var(--border);border-radius:12px;background:var(--card);box-shadow:0 8px 16px -4px rgba(0,0,0,.18);padding:4px}

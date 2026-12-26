@@ -64,11 +64,11 @@ export function ProductFilter({
           <ProductButton
             variant="outline"
             aria-label={columns ? label : "Filter " + label + (selected.length ? " " + teksLencana : "")}
-            className={columns ? "rupa-isian ms-auto h-9" : "rupa-isian h-9 border-dashed"}
+            className={"rupa-isian h-9 gap-1.5 px-2.5 [--ukuran-kontrol:0.8125rem] " + (columns ? "ms-auto" : "border-dashed")}
           />
         }
       >
-        {columns ? <ikonAksi.kolom /> : <CirclePlus />}
+        {columns ? <ikonAksi.kolom className="size-3.5" /> : <CirclePlus className="size-3.5" />}
         {label}
         {!columns && selected.length > 0 ? " " : ""}
         {!columns && selected.length > 0 && (statusTunggal

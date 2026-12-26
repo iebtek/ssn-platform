@@ -364,13 +364,32 @@ for (const tema of ["terang", "gelap"]) {
     await page.goto("/outlet/pengajuan-saya/");
 
     const cari = page.getByRole("searchbox", { name: "Cari nomor" });
-    const font = page.viewportSize()!.width < 640 ? "16px" : "13.5px";
+    const hp = page.viewportSize()!.width < 640;
+    const font = hp ? "16px" : "13.5px";
+    const judul = page.getByRole("heading", { name: "Pengajuan saya", exact: true });
+    const buat = page.getByRole("button", { name: "Buat pengajuan" });
+    await expect(judul).toHaveCSS("font-size", hp ? "20px" : "24px");
+    await expect(buat).toHaveCSS("font-size", "13.5px");
+    const kotakJudul = (await judul.boundingBox())!;
+    const kotakBuat = (await buat.boundingBox())!;
+    expect(kotakJudul.x + kotakJudul.width).toBeLessThan(kotakBuat.x);
+    expect(kotakJudul.y).toBeLessThan(kotakBuat.y + kotakBuat.height);
+    expect(kotakBuat.y).toBeLessThan(kotakJudul.y + kotakJudul.height);
+
+    const bulan = page.getByRole("button", { name: "Bulan", exact: true });
+    await expect(bulan).toHaveText("Semua bulan");
+    await expect.poll(() => bulan.evaluate((el) => {
+      const b = el.getBoundingClientRect();
+      const baris = el.parentElement!.getBoundingClientRect();
+      return b.left >= baris.left - 1 && b.right <= baris.right + 1 && el.scrollWidth <= el.clientWidth;
+    })).toBe(true);
+    await expect(cari).toHaveCSS("font-size", font);
     for (const elemen of [cari, page.getByRole("button", { name: "Filter Jenis", exact: true }),
       page.getByRole("button", { name: "Filter Status", exact: true }),
-      page.getByRole("button", { name: "Bulan", exact: true }), page.getByRole("button", { name: "Kolom", exact: true })]) {
+      bulan, page.getByRole("button", { name: "Kolom", exact: true })]) {
       await expect(elemen).toHaveCSS("height", "36px");
       await expect(elemen).toHaveCSS("border-radius", "8px");
-      await expect(elemen).toHaveCSS("font-size", font);
+      if (elemen !== cari) await expect(elemen).toHaveCSS("font-size", "13px");
     }
     await expect(cari.locator("..").locator("[data-ikon-cari]")).toBeVisible();
     await cari.focus();
@@ -397,18 +416,37 @@ for (const tema of ["terang", "gelap"]) {
     await expect(page.getByRole("menu")).toHaveCSS("animation-duration", "0.14s");
     await page.getByRole("menuitem", { name: "Perizinan", exact: true }).click();
     const popup = page.getByRole("dialog", { name: "Perizinan baru" });
-    await expect(popup.getByRole("button", { name: "Tutup", exact: true })).toBeFocused();
-    await expect(popup).toHaveCSS("animation-duration", page.viewportSize()!.width < 640 ? "0.2s" : "0.16s");
+    const tutup = popup.getByRole("button", { name: "Tutup", exact: true });
+    await expect(tutup).toBeFocused();
+    await expect(tutup).toHaveCSS("outline-style", "none");
+    await expect(popup).toHaveCSS("animation-duration", hp ? "0.2s" : "0.16s");
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(popup).toHaveCSS("animation-name", "none");
     const tanggal = popup.getByLabel("Tanggal", { exact: true });
     const sampai = popup.getByLabel("Sampai", { exact: true });
     await expect(tanggal).toHaveCSS("height", "36px");
+    await expect(tanggal).toHaveCSS("font-size", "13.5px");
+    const batal = popup.getByRole("button", { name: "Batal", exact: true });
+    await expect(batal).toHaveCSS("font-size", "13.5px");
+    await expect(batal.locator("svg")).toHaveCount(0);
+    const alasan = popup.getByRole("radiogroup", { name: "Alasan", exact: true });
+    await expect(alasan.locator("[data-tanda-pilihan]")).toHaveCount(0);
+    await expect(alasan.getByRole("radio", { name: "Sakit" })).toBeChecked();
+    await expect(popup.getByText("Belum ada foto dipilih", { exact: true })).toBeVisible();
     expect((await tanggal.boundingBox())?.y).toBe((await sampai.boundingBox())?.y);
     const keterangan = popup.getByLabel("Keterangan");
     await expect(keterangan).toHaveCSS("min-height", "92px");
     await expect(keterangan).toHaveCSS("font-size", font);
+    await expect(keterangan).toHaveAttribute("placeholder", "Tuliskan penjelasan singkat…");
     if (folder) await page.screenshot({ path: folder + "/hasil-popup-" + page.viewportSize()!.width + "-" + tema + ".png", animations: "disabled" });
+
+    if (browserName === "chromium") {
+      await page.keyboard.press("Tab");
+      await expect(tutup).not.toBeFocused();
+      await page.keyboard.press("Shift+Tab");
+      await expect(tutup).toBeFocused();
+      await expect(tutup).toHaveCSS("outline-style", "solid");
+    }
 
     await popup.getByRole("radio", { name: /Masuk sebagian/ }).click();
     expect((await popup.getByLabel("Jam masuk", { exact: true }).boundingBox())?.y)
@@ -417,9 +455,9 @@ for (const tema of ["terang", "gelap"]) {
       { name: "bukti-a.png", mimeType: "image/png", buffer: Buffer.from("foto uji A") },
       { name: "bukti-b.png", mimeType: "image/png", buffer: Buffer.from("foto uji B") },
     ]);
-    await expect(popup.getByText("2 foto dipilih")).toBeVisible();
+    await expect(popup.getByText("2/3 foto dipilih")).toBeVisible();
     await popup.getByRole("button", { name: "Hapus bukti-a.png" }).click();
-    await expect(popup.getByText("1 foto dipilih")).toBeVisible();
+    await expect(popup.getByText("1/3 foto dipilih")).toBeVisible();
     await expect(popup.getByText("bukti-b.png")).toBeVisible();
     await expect(popup.getByRole("button", { name: "Pilih foto" })).toBeFocused();
   });

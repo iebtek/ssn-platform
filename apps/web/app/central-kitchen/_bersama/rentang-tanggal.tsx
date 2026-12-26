@@ -99,7 +99,7 @@ export function PemilihKalender({
       className={"rupa-isian h-9 " + (satuTanggal ? "w-full justify-start bg-background font-normal dark:bg-background disabled:bg-input/50 dark:disabled:bg-input/80" : "whitespace-nowrap border-dashed")
         + (classNamePemicu ? " " + classNamePemicu : "")}
       aria-label={satuTanggal ? undefined : "Filter " + labelFilter + (terisi ? " · " + teksTombol : "")}>
-      <CalendarDays />
+      <CalendarDays className="size-3.5" />
       {teksTombol}
     </TombolFilter>
   );

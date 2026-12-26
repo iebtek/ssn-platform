@@ -198,7 +198,8 @@ function Form({
       <legend className="mb-2 text-sm font-medium">Alasan</legend>
       <ToggleGroup type="single" role="radiogroup" aria-label="Alasan" variant="outline" value={sebab}
         onValueChange={(v) => { if (v === "sakit" || v === "pribadi") setSebab(v); }}>
-        <ToggleGroupItem value="sakit">Sakit</ToggleGroupItem><ToggleGroupItem value="pribadi">Izin pribadi</ToggleGroupItem>
+        <ToggleGroupItem value="sakit" tanpaCentang={popup}>Sakit</ToggleGroupItem>
+        <ToggleGroupItem value="pribadi" tanpaCentang={popup}>Izin pribadi</ToggleGroupItem>
       </ToggleGroup>
       {sebab === "pribadi" && <p className="mt-2 text-sm text-muted-foreground">Keadaan darurat masuk Izin pribadi. HRD memutuskan hasilnya.</p>}
     </fieldset>}
@@ -220,7 +221,7 @@ function Form({
       <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
     </>}
     <Isian label={izin ? "Keterangan" : "Alasan"}><Textarea className="bg-background" value={alasan} maxLength={izin ? 480 : 500}
-      placeholder={izin ? "Contoh: Saya perlu izin datang terlambat karena ada janji pemeriksaan." : "Contoh: Saya lupa mencatat jam pulang setelah shift."}
+      placeholder="Tuliskan penjelasan singkat…"
       onChange={(e) => setAlasan(e.target.value)} /></Isian>
     {jenis !== "kompensasi" && <div role="group" aria-labelledby={formId + "-foto"} className="grid min-w-0 gap-2">
       <span id={formId + "-foto"} className="text-sm font-medium">Bukti foto</span>
@@ -236,8 +237,8 @@ function Form({
           }} />
         <Button ref={tombolFoto} type="button" variant="outline" className="rupa-isian"
           onClick={() => inputFoto.current?.click()}><Upload aria-hidden className="size-3.5" />Pilih foto</Button>
-        <span role="status" className="text-sm text-muted-foreground">
-          {foto.length ? foto.length + " foto dipilih" : "Belum ada foto"}
+        <span role="status" className="text-[13px] text-muted-foreground">
+          {foto.length ? foto.length + "/3 foto dipilih" : "Belum ada foto dipilih"}
         </span>
       </div>
       {foto.length > 0 && <ul className="flex min-w-0 flex-wrap gap-2">
@@ -280,10 +281,10 @@ function Form({
         </form>
       </div>
       <DialogFooter data-bilah-aksi className="flex shrink-0 flex-col gap-2 border-t bg-card px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        {ringkasan && <span className="text-xs text-muted-foreground sm:text-sm">{ringkasan}</span>}
-        <div className={cn("grid grid-cols-2 gap-2 sm:flex", jenis === "kompensasi" ? "sm:w-full sm:justify-between" : "sm:ml-auto")}>
-          <TombolAksi type="button" aksi="batal" disabled={sibuk} onClick={kembali}>Batal</TombolAksi>
-          <TombolAksi aksi="kirim" type="submit" form={formId} utama disabled={sibuk || (banding && !bisaKirimBanding)}>{kirim[jenis]}</TombolAksi>
+        {ringkasan && <span className="text-center text-xs text-muted-foreground sm:text-left sm:text-[12.5px]">{ringkasan}</span>}
+        <div className={cn("grid grid-cols-[1fr_1.35fr] gap-2 sm:flex", jenis === "kompensasi" ? "sm:w-full sm:justify-between" : "sm:ml-auto")}>
+          <TombolAksi type="button" aksi="batal" tanpaIkon className="rounded-lg px-[13px] text-[13.5px]" disabled={sibuk} onClick={kembali}>Batal</TombolAksi>
+          <TombolAksi aksi="kirim" className="rounded-lg px-[13px] text-[13.5px]" type="submit" form={formId} utama disabled={sibuk || (banding && !bisaKirimBanding)}>{kirim[jenis]}</TombolAksi>
         </div>
       </DialogFooter>
     </>;
@@ -380,13 +381,15 @@ export function PopupPengajuan({
           jenis === "izin" ? "sm:max-w-[840px]" : "sm:max-w-[560px]",
         )}
         onOpenAutoFocus={(event) => {
-          if (rujukan && event.currentTarget instanceof HTMLElement) {
-            const alasanEl = event.currentTarget.querySelector<HTMLTextAreaElement>("textarea");
-            if (alasanEl) {
-              event.preventDefault();
-              alasanEl.focus();
-            }
-          }
+          if (!(event.currentTarget instanceof HTMLElement)) return;
+          const fokus = event.currentTarget.querySelector<HTMLElement>(rujukan ? "textarea" : "[data-tutup-popup]");
+          if (!fokus) return;
+          event.preventDefault();
+          if (!rujukan) fokus.setAttribute("data-fokus-awal", "");
+          fokus.focus();
+        }}
+        onKeyDownCapture={(event) => {
+          if (event.key === "Tab") event.currentTarget.querySelector("[data-fokus-awal]")?.removeAttribute("data-fokus-awal");
         }}
         onCloseAutoFocus={pemicu ? (event) => {
           if (pemicu.isConnected && pemicu !== document.body) {
@@ -411,8 +414,8 @@ export function PopupPengajuan({
             <DialogDescription className="sr-only">Formulir {judul[jenis]}</DialogDescription>
           </DialogHeader>
         </div>
-        <button type="button" data-tutup-popup aria-label="Tutup" disabled={sedangKirim} onClick={mintaTutup}
-          className={cn(kelasTutupDialog, "disabled:pointer-events-none disabled:opacity-50")}>
+        <button type="button" data-tutup-popup data-fokus-awal="" aria-label="Tutup" disabled={sedangKirim} onClick={mintaTutup}
+          className={cn(kelasTutupDialog, "data-[fokus-awal]:focus-visible:outline-none disabled:pointer-events-none disabled:opacity-50")}>
           <XIcon aria-hidden className="size-4" />
         </button>
         {buka && <IsiPopup jenis={jenis} rujukan={rujukan} kotorRef={kotorRef} sibukRef={sibukRef}

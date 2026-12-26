@@ -8,6 +8,12 @@
 - Peraga Design Hub mengikuti waktu CSS aplikasi. Gaya masuk dropdown 140 ms, dialog 160 ms, lembar bawah HP 200 ms, dengan penutupan langsung serta dukungan pengaturan Kurangi gerakan. Hub mencatat pengecualian fokus dan X untuk Popup Pengajuan.
 - Petunjuk Cari di Data Karyawan menjadi “Cari nama…” agar utuh di HP setelah ditambah ikon. Nama aksesibel tetap menyebut nama dan ID.
 
+## Koreksi 1
+
+- Kepala Pengajuan saya mengikuti baris judul dan tombol dari mockup. Pada HP judul 20 px. Cari dan teks di dalam isian tetap 16 px pada HP. Tombol filter, Kolom dan bulan memakai 13 px dengan ikon 14 px. Pemicu tanggal dan tombol popup utama memakai 13,5 px.
+- Opsi <code>tanpaIkon</code> pada <code>TombolAksi</code> dipakai untuk Batal di popup ini. Opsi <code>tanpaCentang</code> pada <code>ToggleGroupItem</code> dipakai untuk Sakit dan Izin pribadi di popup ini. Nilai terpilih tetap memiliki penanda warna dan status aksesibel.
+- Keterangan dan Alasan memakai petunjuk dari mockup. Unggahan melaporkan jumlah dari batas tiga foto. Fokus awal di X ditandai sampai navigasi Tab dimulai. Saat kembali ke X dengan keyboard, cincin fokus tampil.
+
 ## Sisa untuk PM
 
 - Menu samping, termasuk acuan dan tangkapannya, menyusul setelah P164 digabung.

@@ -17,7 +17,11 @@
 }
 
 @utility rupa-isian {
-  &.rupa-isian { @apply teks-isian rounded-lg border border-border outline-none; }
+  &.rupa-isian {
+    @apply rounded-lg border border-border outline-none;
+    font-size: var(--ukuran-kontrol, 0.84375rem);
+  }
+  &.rupa-isian:is(input:not([type="file"]), textarea) { @apply teks-isian; }
   --bayangan-isian: 0 1px 2px rgb(0 0 0 / 8%);
   box-shadow: var(--bayangan-isian);
   transition: border-color 120ms ease-out, box-shadow 120ms ease-out;

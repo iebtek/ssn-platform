@@ -4,6 +4,7 @@ import { formatNamaOrang } from "@ssn/domain";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useEffectEvent, useState, type ReactNode } from "react";
 import { db } from "@ssn/db";
+import { cn } from "@ssn/ui/utils";
 import { Button } from "@ssn/ui/components/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { Input } from "../../gaya/b/_ui/input";
@@ -191,7 +192,10 @@ export function DaftarM2({ mode, judul, kepala, aksi, filterAwal, jenisPribadi, 
   ]]));
   const jumlahMaks = [...aksiPerBaris.values()].reduce((maks, tindakan) => Math.max(maks, tindakan.length), 0);
   return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-    <header className="flex flex-wrap items-end justify-between gap-3"><h1 className={judulHalaman}>{judul}</h1>{kepala}</header>
+    <header className={cn("flex flex-wrap items-end justify-between gap-3", crew && "items-center max-sm:gap-2")}>
+      <h1 className={cn(judulHalaman, crew && "max-sm:text-xl max-sm:leading-tight")}>{judul}</h1>
+      {kepala}
+    </header>
     {finance && <p className="text-sm text-muted-foreground">Total biaya admin {bulan || "bulan ini"} <strong>{formatRupiah(totalAdmin)}</strong></p>}
     <TabelCK judul={judul} page={page} setPage={setPage} aksi
       kosong={{
