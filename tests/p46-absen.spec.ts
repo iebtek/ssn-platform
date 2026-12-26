@@ -639,3 +639,54 @@ for (const wakil of [false, true]) {
     } finally { await context.close(); }
   });
 }
+
+test("P167 · outlet Tutup tetap menampilkan dan menerima absen pulang", async ({ browser }, info) => {
+  test.skip(info.project.name !== "chromium-360", "P167 membuat matriks tangkapan layar sendiri");
+  for (const tema of ["light", "dark"] as const) {
+    for (const lebar of [360, 1280] as const) {
+      const uji = await fixture(2);
+      sql(`update hrd.outlet set aktif=false, ditutup=true where id='${uji.outlet}';
+        insert into hrd.absen_kejadian(id,jenis,pelaku_id,akun_pelaku,subjek_id,outlet_id,tanggal,waktu,diterima_pada,offline,lokasi,foto,perlu_dicek)
+        values(gen_random_uuid(),'masuk','${uji.crew}','${uji.session.user.id}','${uji.crew}','${uji.outlet}',${hariWib},now()-interval '37 minutes',now(),false,'dalam_radius','p167-browser-${randomUUID()}',false);`);
+      const context = await browser.newContext({
+        ...opsiContext(info), viewport: { width: lebar, height: 900 }, colorScheme: tema, storageState: uji.storageState,
+      });
+      try {
+        const page = await context.newPage();
+        await page.addInitScript((mode) => localStorage.setItem("ssn-theme", mode), tema);
+        await tiruanHP(page);
+        await page.goto(alamat);
+        const pesan = "Outlet sudah ditutup. Kamu masih bisa absen pulang untuk shift ini.";
+        await expect(page.getByText(pesan, { exact: true })).toBeVisible();
+        await page.screenshot({
+          path: `docs/modul/hrd/qa-screenshot/p167/ditutup-${lebar}-${tema === "light" ? "terang" : "gelap"}.png`,
+          animations: "disabled",
+        });
+
+        await page.getByRole("button", { name: "Absen pulang", exact: true }).click();
+        await selfie(page, info);
+        await page.getByRole("button", { name: "Kirim", exact: true }).click();
+        await expect(page.getByRole("heading", { name: /^Tercatat / })).toBeVisible();
+        await expect(page.getByText(/Absen pulang · kerja \d+ j \d+ m/)).toBeVisible();
+        await page.screenshot({
+          path: `docs/modul/hrd/qa-screenshot/p167/pulang-berhasil-${lebar}-${tema === "light" ? "terang" : "gelap"}.png`,
+          animations: "disabled",
+        });
+        const masukLagi = await context.request.post(
+          process.env.NEXT_PUBLIC_SUPABASE_URL + "/rest/v1/rpc/hrd_catat_absen",
+          {
+            headers: {
+              apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+              Authorization: "Bearer " + uji.session.access_token,
+              "Content-Type": "application/json",
+            },
+            data: { data: { id: randomUUID(), jenis: "masuk", subjek_id: uji.crew, offline: false } },
+          },
+        );
+        expect((await masukLagi.json()).message).toBe("AKSES_DITOLAK");
+      } finally {
+        await context.close();
+      }
+    }
+  }
+});

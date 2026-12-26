@@ -259,6 +259,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
     tanggalWibAbsen.format(item.waktuHP) === tanggal);
   const masuk = tanggal === data.tanggal ? data.masuk : null;
   const pulang = tanggal === data.tanggal ? data.pulang : null;
+  const outletDitutup = data.outlet_ditutup && !!masuk && !pulang;
   const masukTertunda = antreanHariIni.some((item) => item.jenis === "masuk");
   const pulangTertunda = antreanHariIni.some((item) => item.jenis === "pulang");
   const jenis = aksiAbsen(!!masuk || masukTertunda, !!pulang || pulangTertunda);
@@ -285,6 +286,7 @@ function KartuJamKerja({ data, waktu, online, antrean, sibuk, mulai }: {
             disabled={!jadwal || sibuk}><Ikon aria-hidden />{labelAbsen(jenis)}</Button>}>
       <div className="grid gap-2">
         {status && <div>{status}</div>}
+        {outletDitutup && <PesanInduk gagal>Outlet sudah ditutup. Kamu masih bisa absen pulang untuk shift ini.</PesanInduk>}
         {jadwal && !libur && <SkalaJam jadwal={jadwal} waktu={waktu} online={online} />}
         {tertahan && <p className="text-xs text-muted-foreground">Konfirmasi pengumuman wajib sebelum absen pulang.</p>}
         {libur && jenis === "masuk" && <p className="text-xs text-muted-foreground">Absen tetap tercatat. Setelah masuk dan pulang tercatat, statusnya Perlu dicek, kecuali lembur disetujui.</p>}

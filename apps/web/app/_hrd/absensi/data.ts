@@ -15,6 +15,7 @@ export type HariAbsen = {
   nama: string;
   outlet: string;
   outlet_id: string;
+  outlet_ditutup: boolean;
   jam_kerja: JamKerja | null;
   libur?: boolean;
   titik: { lintang: number; bujur: number; radius_meter: number } | null;
