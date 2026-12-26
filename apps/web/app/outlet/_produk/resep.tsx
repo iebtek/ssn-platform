@@ -153,7 +153,9 @@ function PilihBahan({
                 ))}
                 {!daftar.length && (
                   <TableRow>
-                    <TableCell colSpan={5}>Bahan tidak ditemukan.</TableCell>
+                    <TableCell colSpan={5}>
+                      {daftarBahan.length ? "Bahan tidak ditemukan." : "Belum ada bahan baku. Tambah di menu Bahan Baku."}
+                    </TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -271,7 +273,9 @@ function PilihMaster({
                 })}
                 {!daftar.length && (
                   <TableRow>
-                    <TableCell colSpan={6}>Master Resep tidak ditemukan.</TableCell>
+                    <TableCell colSpan={6}>
+                      {daftarMaster.length ? "Master Resep tidak ditemukan." : "Belum ada Master Resep."}
+                    </TableCell>
                   </TableRow>
                 )}
               </TableBody>
