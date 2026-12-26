@@ -42,3 +42,7 @@ Koreksi 2 memakai Supabase lokal `SSN_JALUR=5` dan pintasan `pnpm` sementara di 
 
 - Penyebab keluhan dropdown resep berisi di Staging belum terbukti karena reproduksi lokal pada 1280, 1000, dan 360 px tetap terbuka normal.
 - Tangkapan akhir menu samping dibanding `8b9b0944` masih memiliki beda piksel tipis antialiasing dan 2 piksel `maxD=6-7` di ikon bawah `ck-ciut.png` (rincian di `QA-P170.md`).
+
+## Perbaikan CI 52013837409
+
+Tes P167 yang memeriksa antrean tersimpan saat data Absen ditolak menyimulasikan koneksi putus untuk pengiriman ulang `hrd_catat_absen`. Ini mengikuti pola tes P46 untuk RPC putus saat online dan menjaga entri IndexedDB yang sengaja disiapkan untuk asersi judul dan tautan pengumuman.
