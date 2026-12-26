@@ -40,10 +40,17 @@
 }
 
 @layer components {
-  :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"], [data-slot="select-content"], [data-slot="popover-content"]) {
+  :is([data-slot="select-content"], [data-slot="popover-content"]) {
     border-radius: 0.625rem;
     &:is([data-state="open"], [data-open]) {
       animation: ssn-dropdown-masuk 120ms ease-out;
+    }
+  }
+
+  :is([data-slot="dropdown-menu-content"], [data-slot="dropdown-menu-sub-content"]) {
+    border-radius: 0.625rem;
+    &:is([data-state="open"], [data-open]) {
+      animation: ssn-dropdown-masuk 140ms ease-out;
     }
   }
 
@@ -204,9 +211,9 @@
   align-items: center;
   text-align: start;
   height: auto;
-  min-height: 4.125rem;
-  padding: .625rem .75rem;
-  gap: .75rem;
+  min-height: 0;
+  padding: .5rem;
+  gap: .625rem;
   border: 1px solid var(--border);
   border-radius: .625rem;
   background: var(--card);
@@ -221,8 +228,8 @@
   display: grid;
   place-items: center;
   flex: 0 0 auto;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 1.875rem;
+  height: 1.875rem;
   border-radius: var(--radius);
   background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);

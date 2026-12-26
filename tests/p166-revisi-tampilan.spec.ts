@@ -24,14 +24,14 @@ test("P166 panel bersama dan pemilih workspace mengikuti acuan", async ({ page }
       garis: getComputedStyle(el).borderTopWidth,
     };
   });
-  expect(ukuranWorkspace).toMatchObject({ tinggi: 66, ikon: 36, garis: "1px" });
+  expect(ukuranWorkspace).toMatchObject({ tinggi: 48, ikon: 30, garis: "1px" });
 
   await page.getByRole("button", { name: "Buat pengajuan" }).click();
   const menu = page.getByRole("menu");
   await expect(menu).toBeVisible();
   await expect(menu).toHaveCSS("border-radius", "12px");
   await expect(menu).toHaveCSS("box-shadow", /rgba/);
-  await expect(menu).toHaveCSS("animation-duration", "0.12s");
+  await expect(menu).toHaveCSS("animation-duration", "0.14s");
   await menu.getByRole("menuitem", { name: "Perizinan" }).click();
 
   const kartu = page.locator('[aria-label="Aturan dan alur"]');
