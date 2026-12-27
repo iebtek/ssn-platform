@@ -101,6 +101,16 @@ async function buka(page: Page, path: string) {
     await tambah.click();
     return;
   }
+  if (path === "/outlet/purchase-order/") {
+    await rpc(page, "outlet_daftar_po", { daftar: [], status: {}, total: 0 });
+    await rpc(page, "outlet_opsi_po", { supplier: [], bahan: [] });
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await page.goto(path);
+    const tambah = page.locator("main header").getByRole("button", { name: "Buat dokumen", exact: true });
+    await expect(tambah).toBeEnabled();
+    await tambah.click();
+    return;
+  }
   if (path === "/outlet/supplier/") {
     await rpc(page, "outlet_daftar_supplier", []);
     await page.goto(path);
