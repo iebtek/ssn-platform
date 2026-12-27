@@ -19,8 +19,8 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     rute.push("Daftar Outlet");
   }
   if (["owner", "manager", "purchasing", "finance"].includes(peran)) {
-    terlihat.push("Bahan Baku", "Inventori Stok");
-    rute.push("Bahan Baku", "Inventori Stok");
+    terlihat.push("Bahan Baku", "Supplier", "Inventori Stok");
+    rute.push("Bahan Baku", "Supplier", "Inventori Stok");
   } else if (crew) {
     terlihat.push("Inventori Stok");
     rute.push("Inventori Stok");
@@ -65,7 +65,7 @@ for (const peran of peranDaftar) {
         const ruangCrew = areas.find(({ slug }) => slug === crew.slug);
         const ruangOutlet = areas.find(({ slug }) => slug === outlet.slug);
         const diharapkan = aturanLama(peran, tertaut, bolehKompensasi);
-        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Inventori Stok", "Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"]);
+        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Supplier", "Inventori Stok", "Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"]);
         const terlihat = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, false));
         const semua = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, true));
         assert.ok(ruangCrew.groups.every((g) => g.children?.length && ["Aktivitas", "Akun"].includes(g.name)));
@@ -110,12 +110,12 @@ test("susunan kelompok P161 dan P164", () => {
     { name: "Akun", children: ["Payslip saya", "Data diri"] },
   ]);
   assert.deepEqual(finance.find(({ slug }) => slug === outlet.slug).groups, [
-    { name: "Data Utama", children: ["Bahan Baku"] },
+    { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
     { name: "Stok", children: ["Inventori Stok"] },
   ]);
   const purchasing = areaPeran("purchasing", false).find(({ slug }) => slug === outlet.slug);
   assert.deepEqual(purchasing.groups, [
-    { name: "Data Utama", children: ["Bahan Baku"] },
+    { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
     { name: "Stok", children: ["Inventori Stok"] },
     { name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] },
   ]);
@@ -152,6 +152,7 @@ test("kepemilikan tautan langsung membedakan Crew dan Outlet pada jalur lama", (
     "/outlet/absen/": crew,
     "/outlet/daftar-outlet/": outlet,
     "/outlet/bahan-baku/": outlet,
+    "/outlet/supplier/": outlet,
     "/outlet/inventori-stok/": outlet,
   };
   for (const [alamat, diharapkan] of Object.entries(tujuan)) {

@@ -28,7 +28,7 @@ const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Payslip saya", "Data dir
 
 const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   owner: {
-    outlet: ["Daftar Outlet", "Bahan Baku", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"],
+    outlet: ["Daftar Outlet", "Bahan Baku", "Supplier", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"],
     crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
     ck,
@@ -37,18 +37,18 @@ const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   },
   manager: {
     crew: crewPengelola,
-    outlet: ["Daftar Outlet", "Bahan Baku", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"],
+    outlet: ["Daftar Outlet", "Bahan Baku", "Supplier", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"],
     ck,
     ho: ho([...hrd(false), ...komunikasi, "Maintenance", ...logistik, "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
   hrd: { crew: crewPengelola, ho: ho([...hrd(true), ...komunikasi]) },
   finance: {
     crew: crewDataDiri,
-    outlet: ["Bahan Baku", "Inventori Stok"],
+    outlet: ["Bahan Baku", "Supplier", "Inventori Stok"],
     ck,
     ho: ho([["Gaji", ["Periode gaji"]], "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
-  purchasing: { crew: crewDataDiri, outlet: ["Bahan Baku", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"], ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
+  purchasing: { crew: crewDataDiri, outlet: ["Bahan Baku", "Supplier", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"], ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
   inventory: { crew: crewDataDiri, ck, ho: ho([]) },
   logistik: { crew: crewDataDiri, ho: ho(["Tugas maintenance", "Checkpoint Logistik", "Pengantaran barang"]) },
   crew: {
@@ -117,11 +117,16 @@ async function aktifTerlihat(page: Page) {
 }
 
 async function periksaPetunjuk(page: Page) {
-  const meluap = await isiMenu(page).evaluate((kotak) => {
-    kotak.scrollTop = 0;
-    return kotak.scrollHeight - kotak.clientHeight > 1;
-  });
-  await expect(petunjuk(page)).toHaveCount(meluap ? 1 : 0);
+  const daftar = isiMenu(page);
+  const meluap = await daftar.evaluate((kotak) => kotak.scrollHeight - kotak.clientHeight > 1);
+  // Gulir otomatis ke menu aktif dapat terjadi saat pemeriksaan dimulai.
+  await expect.poll(() => daftar.evaluate((kotak) => {
+    if (kotak.scrollTop > 1) {
+      kotak.scrollTop = 0;
+      return null;
+    }
+    return kotak.parentElement!.querySelectorAll("[data-petunjuk-lagi]").length;
+  })).toBe(meluap ? 1 : 0);
   await isiMenu(page).evaluate((kotak) => { kotak.scrollTop = kotak.scrollHeight; });
   await expect(petunjuk(page)).toHaveCount(0);
   return meluap;
