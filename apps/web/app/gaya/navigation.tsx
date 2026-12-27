@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Building2, Check, ChefHat, ChevronRight, ChevronsUpDown, Store, Users } from "lucide-react";
 import {
   DropdownMenu,
@@ -19,11 +19,11 @@ import {
   SidebarMenuItem,
   useSidebar,
 } from "@ssn/ui/components/sidebar";
-import { alamatLama, berandaTerpisah, menuPath, namaMenuGrup, outlet, type MenuGroup, type Workspace } from "./workspaces";
+import { alamatLama, berandaTerpisah, menuPath, namaMenuGrup, outlet, type Workspace } from "./workspaces";
 import { useAkses } from "../masuk/sesi";
 import { merekRuang } from "../_kerangka/merek";
 import { IkonMenu } from "./menu-ikon";
-import { SubgrupCiut, usePanelSubgrup } from "./menu-ciut";
+import { SubgrupMenu, usePanelSubgrup } from "./menu-ciut";
 import { DaftarMenu, tampilkanMenuAktif } from "./menu-gulir";
 
 const workspaceIcons = {
@@ -35,7 +35,7 @@ const workspaceIcons = {
 
 export function LegacyBadge() {
   return (
-    <span className="shrink-0 rounded border px-1 text-[0.625rem] leading-4 text-muted-foreground">
+      <span className="ssn-sidebar-copy shrink-0 rounded border px-1 text-[0.625rem] leading-4 text-muted-foreground">
       di aplikasi lama
     </span>
   );
@@ -66,44 +66,24 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
         href={menuPath(space, space.home)}
         aria-label={lokasiDitunggu ? space.home : "Logo " + usaha + " · " + space.home}
         onClick={() => setOpenMobile(false)}
-        className="flex w-fit max-w-full items-center rounded-md focus-visible:outline-2"
+        data-compact={compact}
+        className="workspace-logo relative rounded-md focus-visible:outline-2"
+        data-snara={snara || lokasiDitunggu}
       >
-        {lokasiDitunggu ? (
-          <span aria-hidden="true" data-logo="menunggu" className={compact ? "size-8" : "h-16 w-[125px]"} />
-        ) : snara ? (
-          compact ? (
-            <Image src="/brand/logo-snara-food-simbol.png" alt="Snara Food" width={32} height={32} unoptimized />
+        <span className="workspace-logo-full flex h-16 items-center" aria-hidden={compact}>
+          {lokasiDitunggu ? <span data-logo={compact ? undefined : "menunggu"} className="h-16 w-[125px]" /> : snara ? (
+            <Image src="/brand/logo-snara-food-panjang.png" alt={compact ? "" : usaha} width={620} height={208} unoptimized className="h-[42px] w-[125px]" />
           ) : (
-            <span className="flex h-16 items-center">
-              <Image
-                src="/brand/logo-snara-food-panjang.png"
-                alt="Snara Food"
-                width={620}
-                height={208}
-                unoptimized
-                className="h-[42px] w-[125px]"
-              />
-            </span>
-          )
-        ) : compact ? (
-          <Image
-            src="/brand/maskot.png"
-            alt="Kepala maskot Seblak Ngambek"
-            width={32}
-            height={32}
-            unoptimized
-            className="rounded-md"
-          />
-        ) : (
-          <Image
-            src="/brand/logo.png"
-            alt="Seblak Ngambek"
-            width={920}
-            height={470}
-            unoptimized
-            className="h-16 w-auto rounded-md object-contain"
-          />
-        )}
+            <Image src="/brand/logo.png" alt={compact ? "" : usaha} width={920} height={470} unoptimized className="h-16 w-auto rounded-md object-contain" />
+          )}
+        </span>
+        {!isMobile && <span className="workspace-logo-compact" aria-hidden={!compact}>
+          {lokasiDitunggu ? <span data-logo={compact ? "menunggu" : undefined} className="block size-8" /> : snara ? (
+            <Image src="/brand/logo-snara-food-simbol.png" alt={compact ? usaha : ""} width={32} height={32} unoptimized />
+          ) : (
+            <Image src="/brand/maskot.png" alt={compact ? "Kepala maskot Seblak Ngambek" : ""} width={32} height={32} unoptimized className="rounded-md" />
+          )}
+        </span>}
       </Link>
       <SidebarMenu>
         <SidebarMenuItem>
@@ -129,15 +109,11 @@ export function WorkspaceBrand({ space, areas }: { space: Workspace; areas: Work
                 <span className="workspace-icon">
                   <Icon className="size-5" />
                 </span>
-                {!compact && (
-                  <>
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-semibold">{space.name} </span>
-                      <span className="whitespace-nowrap text-xs text-muted-foreground">{space.subtitle}</span>
-                    </span>
-                    <ChevronsUpDown className="ml-auto text-muted-foreground" />
-                  </>
-                )}
+                <span aria-hidden={compact} className="workspace-copy ssn-sidebar-copy flex min-w-0 flex-col">
+                  <span className="truncate text-sm font-semibold">{space.name} </span>
+                  <span className="whitespace-nowrap text-xs text-muted-foreground">{space.subtitle}</span>
+                </span>
+                <ChevronsUpDown className="workspace-chevron ssn-sidebar-copy ml-auto text-muted-foreground" />
               </button>
             </DropdownMenuTrigger>
             <DropdownMenuContent
@@ -198,7 +174,7 @@ function BarisMenu({ space, name, current, legacy, anak }: {
   const isi = (
     <>
       <IkonMenu nama={name} />
-      <span>{name}</span>
+      <span className="ssn-sidebar-copy">{name}</span>
     </>
   );
   return (
@@ -230,109 +206,60 @@ function BarisMenu({ space, name, current, legacy, anak }: {
   );
 }
 
-function Subgrup({ space, grup, current }: { space: Workspace; grup: MenuGroup; current: string }) {
-  const berisiAktif = namaMenuGrup(grup).includes(current);
-  const [buka, setBuka] = useState(berisiAktif);
-  const [currentLalu, setCurrentLalu] = useState(current);
-  if (current !== currentLalu) {
-    setCurrentLalu(current);
-    if (berisiAktif) setBuka(true);
-  }
-  return (
-    <SidebarMenuItem>
-      <SidebarMenuButton
-        type="button"
-        aria-expanded={buka}
-        data-current-group={berisiAktif}
-        className={"ssn-sidebar-menu-button max-md:h-11" + (berisiAktif ? " [&>svg:first-child]:text-sidebar-accent-foreground" : "")}
-        onClick={() => setBuka(!buka)}
-      >
-        <IkonMenu nama={grup.name} />
-        <span>{grup.name}</span>
-        <ChevronRight
-          aria-hidden="true"
-          className={"ml-auto transition-transform motion-reduce:transition-none " + (buka ? "rotate-90" : "")}
-        />
-      </SidebarMenuButton>
-      {buka && (
-        <ul className="ml-3.5 flex flex-col gap-1 border-l border-sidebar-border py-1 pl-2.5">
-          {grup.children?.map((name) => (
-            <BarisMenu key={name} space={space} name={name} current={current} anak />
-          ))}
-        </ul>
-      )}
-    </SidebarMenuItem>
-  );
-}
-
-const isiGrup = (group: MenuGroup) =>
-  group.children || group.subgroups ? (group.children ?? []) : [group.name];
-
-function MenuCiut({ space, current }: { space: Workspace; current: string }) {
-  const kendali = usePanelSubgrup();
-  return (
-    <>
-      {berandaTerpisah(space) && (
-        <SidebarGroup className="px-1 py-0">
-          <SidebarMenu>
-            <BarisMenu space={space} name={space.home} current={current} />
-          </SidebarMenu>
-        </SidebarGroup>
-      )}
-      {space.groups
-        .filter((group) => namaMenuGrup(group).length > 0)
-        .map((group) => (
-          <SidebarGroup key={group.name} className="px-1 py-0">
-            <SidebarMenu aria-label={group.name} className="mt-1.5 w-8 border-t border-sidebar-border pt-1.5">
-              {isiGrup(group).map((name) => (
-                <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
-              ))}
-              {group.subgroups?.map((subgroup) => (
-                <SubgrupCiut key={subgroup.name} space={space} grup={subgroup} current={current} kendali={kendali} />
-              ))}
-            </SidebarMenu>
-          </SidebarGroup>
-        ))}
-    </>
-  );
+function LabelGrup({ nama, ciut }: { nama: string; ciut: boolean }) {
+  const [tampil, setTampil] = useState(!ciut);
+  const teks = useRef<HTMLSpanElement>(null);
+  if (!ciut && !tampil) setTampil(true);
+  useLayoutEffect(() => {
+    if (!ciut || !tampil) return;
+    const animasi = teks.current?.getAnimations() ?? [];
+    let berlaku = true;
+    void Promise.allSettled(animasi.map((gerak) => gerak.finished)).then(() => {
+      if (berlaku) setTampil(false);
+    });
+    return () => { berlaku = false; };
+  }, [ciut, tampil]);
+  return tampil ? <span ref={teks} className="ssn-sidebar-copy">{nama}</span> : null;
 }
 
 export function MenuLinks({ space, current }: { space: Workspace; current: string }) {
   const { state, isMobile } = useSidebar();
   const ciut = state === "collapsed" && !isMobile;
   const grup = space.groups.filter((group) => namaMenuGrup(group).length > 0);
+  const kendali = usePanelSubgrup(ciut, space.slug);
   return (
     <DaftarMenu kunci={[space.slug, current, ...grup.flatMap(namaMenuGrup)].join("|")}>
-      <nav aria-label={"Menu " + space.name} className={ciut
-        ? "ssn-sidebar-nav ssn-sidebar-nav-ciut shrink-0 pt-2 pb-1.5"
-        : "ssn-sidebar-nav flex shrink-0 flex-col gap-3"}>
-        {ciut ? (
-          <MenuCiut key={space.slug} space={space} current={current} />
-        ) : (
-          <>
-            {berandaTerpisah(space) && (
-              <SidebarGroup>
-                <SidebarGroupLabel>Ruang kerja</SidebarGroupLabel>
-                <SidebarMenu>
-                  <BarisMenu space={space} name={space.home} current={current} />
-                </SidebarMenu>
-              </SidebarGroup>
-            )}
-            {grup.map((group) => (
-              <SidebarGroup key={space.slug + group.name}>
-                {(group.children || group.subgroups) && <SidebarGroupLabel>{group.name}</SidebarGroupLabel>}
-                <SidebarMenu aria-label={group.name}>
-                  {isiGrup(group).map((name) => (
-                    <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
-                  ))}
-                  {group.subgroups?.map((subgroup) => (
-                    <Subgrup key={subgroup.name} space={space} grup={subgroup} current={current} />
-                  ))}
-                </SidebarMenu>
-              </SidebarGroup>
-            ))}
-          </>
+      <nav aria-label={"Menu " + space.name} className="ssn-sidebar-nav flex shrink-0 flex-col gap-3">
+        {berandaTerpisah(space) && (
+          <SidebarGroup data-beranda>
+            <SidebarGroupLabel><LabelGrup nama="Ruang kerja" ciut={ciut} /></SidebarGroupLabel>
+            <SidebarMenu>
+              <BarisMenu space={space} name={space.home} current={current} />
+            </SidebarMenu>
+          </SidebarGroup>
         )}
+        {grup.map((group) => {
+          const berlabel = !!(group.children || group.subgroups);
+          return (
+            <SidebarGroup key={space.slug + group.name}>
+              <SidebarGroupLabel data-tanpa-judul={!berlabel || undefined}>
+                {berlabel && <LabelGrup nama={group.name} ciut={ciut} />}
+              </SidebarGroupLabel>
+              <SidebarMenu aria-label={group.name}>
+                {(berlabel ? group.children ?? [] : [group.name]).map((name) => (
+                  <BarisMenu key={name} space={space} name={name} current={current} legacy={group.legacy} />
+                ))}
+                {group.subgroups?.map((subgroup) => (
+                  <SubgrupMenu key={subgroup.name} space={space} grup={subgroup} current={current} kendali={kendali} ciut={ciut}>
+                    {subgroup.children?.map((name) => (
+                      <BarisMenu key={name} space={space} name={name} current={current} anak />
+                    ))}
+                  </SubgrupMenu>
+                ))}
+              </SidebarMenu>
+            </SidebarGroup>
+          );
+        })}
       </nav>
     </DaftarMenu>
   );

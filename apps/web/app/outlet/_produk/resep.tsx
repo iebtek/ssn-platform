@@ -54,6 +54,12 @@ export function PenyuntingResep({
       value: b.id,
       label: `${b.sku} · ${b.nama} (${b.satuan[0]?.satuan ?? "—"})`,
     }));
+  const pesanBahanKosong = daftarBahan.some((b) => b.status === "aktif")
+    ? "Semua bahan baku sudah ditambahkan"
+    : "Belum ada bahan baku. Tambah di menu Bahan Baku.";
+  const pesanMasterKosong = daftarMaster.length
+    ? "Semua Master Resep sudah ditambahkan"
+    : "Belum ada Master Resep.";
   const modalBarisBahan = (bahanId: string, satuanId: string | null, jumlah: number) => {
     if (!outletIds.length) return "—";
     const b = daftarBahan.find((item) => item.id === bahanId);
@@ -81,6 +87,7 @@ export function PenyuntingResep({
                   opsi={opsiBahan}
                   ubah={setPilihBahan}
                   placeholder="Pilih Bahan Baku"
+                  pesanKosong={pesanBahanKosong}
                 />
                 <Button
                   type="button"
@@ -112,6 +119,7 @@ export function PenyuntingResep({
                   opsi={opsiMaster}
                   ubah={setPilihMaster}
                   placeholder="Pilih Master Resep"
+                  pesanKosong={pesanMasterKosong}
                 />
                 <Button
                   type="button"
