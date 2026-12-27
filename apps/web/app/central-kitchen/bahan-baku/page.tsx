@@ -70,9 +70,9 @@ export default function Page() {
       kolom={["Nama", "Satuan dasar", "Kategori", "Dijual ke Outlet", "Status"]}
       kolomTersembunyiAwal={["Dijual ke Outlet"]}
       sel={(r) => [
-        <div key="nama" className="max-w-60">
-          <TeksSel>{r.nama}</TeksSel>
-          <span className="block text-xs text-muted-foreground">{r.sku}</span>
+        <div key="nama" className="max-w-60 max-sm:max-w-28">
+          <TeksSel className="max-sm:max-w-full">{r.nama}</TeksSel>
+          <span className="block truncate text-xs text-muted-foreground" title={r.sku ?? undefined}>{r.sku}</span>
         </div>,
         r.satuan[0]?.nama,
         kategori.find((k) => k.id === r.kategori_id)?.nama ?? "—",
