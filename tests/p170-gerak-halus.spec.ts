@@ -296,3 +296,25 @@ test("P170 subkelompok bergerak saat menu ciut dan melebar", async ({ page }) =>
   expect(tutupTanpaGerak.transisi).toBe(0);
   expect(tutupTanpaGerak.tengah.subgrup).toEqual(tutupTanpaGerak.akhir.subgrup);
 });
+
+test("P170 SidebarInset tidak meloncat pada saat tombol diklik", async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 768, "SidebarInset laptop diukur pada desktop.");
+  await siapkanProduk(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/outlet/produk-utama/");
+  const pemicu = page.locator('header [data-sidebar="trigger"]');
+  await expect(pemicu).toHaveAttribute("aria-expanded", "true");
+  const inset = page.locator("main").first();
+  const kiriAwal = (await inset.boundingBox())!.x;
+  await pemicu.evaluate((el: HTMLElement) => el.click());
+  const kiriNol = (await inset.boundingBox())!.x;
+  expect(kiriNol).toBe(kiriAwal);
+  await expect(inset).toHaveCSS("transition-duration", "0.28s");
+
+  await page.waitForTimeout(350);
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const kiriSebelumBuka = (await inset.boundingBox())!.x;
+  await pemicu.evaluate((el: HTMLElement) => el.click());
+  expect((await inset.boundingBox())!.x).not.toBe(kiriSebelumBuka);
+  expect((await inset.boundingBox())!.x).toBe(kiriAwal);
+});

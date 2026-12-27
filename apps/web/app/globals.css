@@ -275,6 +275,9 @@
   transition-duration: 280ms !important;
   transition-timing-function: cubic-bezier(.4,0,.2,1) !important;
 }
+.ssn-sidebar-inset {
+  transition: margin 280ms cubic-bezier(.4,0,.2,1);
+}
 .ssn-sidebar-motion :is([data-sidebar="header"], [data-sidebar="footer"], .ssn-sidebar-nav, .ssn-sidebar-nav [data-sidebar], [data-sidebar="footer"] [data-sidebar="menu-button"], .workspace-logo, .workspace-trigger, .workspace-trigger .workspace-icon) {
   transition: width var(--sidebar-gerak), height var(--sidebar-gerak), min-height var(--sidebar-gerak),
     padding var(--sidebar-gerak), margin var(--sidebar-gerak), gap var(--sidebar-gerak),
@@ -417,6 +420,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ssn-sidebar-inset { transition: none !important; }
   .ssn-sidebar-motion,
   .ssn-sidebar-motion *,
   .ssn-sidebar-motion *::after { transition: none !important; }
