@@ -183,7 +183,9 @@ function BarisMenu({ space, name, current, legacy, anak }: {
         asChild
         tooltip={name}
         isActive={aktif}
-        className={"ssn-sidebar-menu-button max-md:h-11" + (anak ? " ssn-menu-child" : "")}
+        className={"ssn-sidebar-menu-button max-md:h-11" + (anak
+          ? " ssn-menu-child focus-visible:ring-0 focus-visible:outline-2 focus-visible:outline-solid focus-visible:-outline-offset-4 focus-visible:outline-sidebar-ring"
+          : "")}
       >
         {legacy ? (
           <a

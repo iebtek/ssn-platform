@@ -42,20 +42,22 @@ async function ukurTengah(daftar: Locator, tombol: Locator) {
 test("BUG-84 ring fokus utuh dan isi tertahan di tengah gerak", async ({ page }) => {
   test.skip(page.viewportSize()!.width < 768, "Transisi subkelompok inline diuji di desktop.");
   await siapkanMenu(page);
-  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/head-office/periode-gaji/");
 
   const daftar = page.locator('[data-subgrup="Gaji"]');
   const tombol = page.getByRole("navigation", { name: "Menu Head Office" }).getByRole("button", { name: "Gaji", exact: true });
-  const tautan = page.getByRole("link", { name: "Periode gaji", exact: true });
+  const tautan = daftar.getByRole("link", { name: "Periode gaji", exact: true });
   await expect(daftar).toHaveAttribute("data-open", "true");
-  await tautan.focus();
+  await tombol.press("Tab");
   await expect(tautan).toBeFocused();
-  const offsetFokus = await tautan.evaluate((el) => getComputedStyle(el).outlineOffset);
-  expect(["-4px", "calc(4px * -1)"]).toContain(offsetFokus);
+  await expect(tautan).toHaveCSS("outline-style", "solid");
+  await expect(tautan).toHaveCSS("outline-width", "2px");
+  await expect(tautan).toHaveCSS("outline-offset", "-4px");
   await expect(daftar.locator(":scope > div")).toHaveCSS("overflow", "hidden");
 
   const tinggiBuka = (await daftar.boundingBox())!.height;
+  await page.emulateMedia({ reducedMotion: "no-preference" });
   const tutup = await ukurTengah(daftar, tombol);
   expect(tutup.terbuka).toBeNull();
   expect(tutup.overflow).toBe("hidden");
@@ -68,6 +70,7 @@ test("BUG-84 ring fokus utuh dan isi tertahan di tengah gerak", async ({ page })
   expect(buka.terbuka).toBe("true");
   expect(buka.overflow).toBe("hidden");
   expect(buka.tinggi).toBeGreaterThan(0);
+  expect(buka.tinggi).toBeLessThan(tinggiBuka);
   expect(buka.jarakKanan).toBeGreaterThanOrEqual(0);
 });
 

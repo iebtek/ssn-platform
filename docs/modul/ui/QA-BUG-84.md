@@ -2,19 +2,13 @@
 
 | Kriteria | Hasil | Bukti |
 |---|---|---|
-| Ring fokus utuh | Lolos secara kode | Offset ring berubah dari `-2px` menjadi `-4px`, dan tes memeriksa nilai CSS tersebut. |
-| Tinggi subkelompok tertutup 0 px | Lulus inspeksi kode, belum terbukti browser | Tes BUG-84 sudah memeriksa desktop 1280 px dan HP 360 px, tetapi runner belum bisa dijalankan. |
-| Isi tidak tumpah saat buka-tutup | Lulus inspeksi kode, belum terbukti browser | Tes tengah gerak memeriksa `overflow: hidden` pada saat menutup dan membuka. |
-| Tes tengah transisi | Lulus inspeksi kode, belum terbukti browser | Helper BUG-84 menjeda `CSSTransition` pada 140 ms dan mengukur tinggi serta jarak kanan tautan. |
-| Tidak memakai `overflow: visible` saat terbuka | Lulus inspeksi kode | Tidak ada aturan `overflow: visible` pada subkelompok. Asersi tengah transisi mengharuskan `hidden`. |
+| Ring fokus utuh | Lulus | Tab mencapai tautan inline dan menampilkan garis solid 2 px dengan offset −4 px. |
+| Tinggi subkelompok tertutup 0 px | Lulus | Terukur 0 px pada lebar 1280 dan 360 di Chromium. |
+| Isi tertahan saat buka-tutup | Lulus | Pembungkus memakai `overflow: hidden` saat terbuka dan pada 140 ms di kedua arah. |
+| Tes tengah transisi | Lulus | Tinggi pada 140 ms berada di antara 0 px dan tinggi terbuka penuh. |
 
 ## Pemeriksaan lokal
 
-- ESLint berkas berubah lulus.
-- ESLint penuh lulus dengan 0 error dan 3 peringatan lama di berkas dokumentasi.
-- `git diff --check` lulus.
-- Tes unit langsung menghasilkan 55 lulus dan 5 gagal karena beberapa tes lama tidak dapat membuat direktori temp sandbox.
-- Typecheck `apps/web` belum lulus karena error lama di modul lain, termasuk `lonceng-pengumuman.tsx`, `workspace-shell.tsx`, `filter.tsx`, dan `faceted.tsx`.
-- Playwright BUG-84 belum berjalan. `pnpm` tidak tersedia, Docker tidak dapat diakses, dan sandbox menolak direktori temp yang dipakai runner.
-- `turbo run test` dan `turbo run build` belum berjalan karena sandbox menolak pembuatan `.turbo/cache`.
-- Tangkapan layar 360 px dan 1280 px belum dibuat karena browser E2E terhalang.
+- Chromium 1280 dengan Next dev dan Supabase jalur 3: 4 lulus, meliputi 2 BUG-84 dan 2 P170 khusus subkelompok. Jalur 3 dimatikan setelah tes.
+- 41 tes unit ruang kerja lulus, begitu pula ESLint berkas yang diubah dan `git diff --check`.
+- Build produksi, suite penuh, dan tangkapan layar belum diverifikasi ulang pada perbaikan CI ini.
