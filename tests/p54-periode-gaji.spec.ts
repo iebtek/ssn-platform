@@ -115,6 +115,12 @@ test.describe("P54 · alur Owner", () => {
 
     const tabel = page.getByRole("table", { name: "Rekap gaji" });
     const pagination = page.getByRole("navigation", { name: "Pagination tabel" });
+    const nama = page.getByRole("link", { name: orang[0]!.nama, exact: true });
+    const selNama = tabel.getByRole("cell").filter({ has: nama });
+    const id = selNama.getByText(orang[0]!.id, { exact: true });
+    await expect(id).toBeVisible();
+    expect((await id.boundingBox())!.y).toBeGreaterThan((await selNama.getByText(orang[0]!.nama, { exact: true }).boundingBox())!.y);
+    await expect(tabel.getByRole("columnheader", { name: "ID", exact: true })).toHaveCount(0);
     await periksaStatusKanan(tabel);
     await expect(pagination).toBeVisible();
     await gambar(page, info, "rekap");
