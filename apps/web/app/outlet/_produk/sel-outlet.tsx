@@ -17,7 +17,7 @@ export function SelOutletProduk({
   const [buka, setBuka] = useState(false);
   const kode = kodeDijualOutlet(jualSemua, outletIds, tersedia);
   if (!kode.length) return <span className="text-muted-foreground">—</span>;
-  const ringkas = jualSemua ? "Semua" : kode.join(", ");
+  const ringkas = jualSemua ? "Semua outlet" : `${kode.length} outlet`;
   const lengkap = tersedia
     .filter((o) => kode.includes(o.id))
     .map((o) => `${o.id} ${o.nama}`)

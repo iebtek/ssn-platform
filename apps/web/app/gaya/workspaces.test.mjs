@@ -26,8 +26,8 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     rute.push("Inventori Stok");
   }
   if (["owner", "manager", "purchasing"].includes(peran)) {
-    terlihat.push("Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep");
-    rute.push("Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep");
+    terlihat.push("Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket");
+    rute.push("Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket");
   }
   if (punya) {
     terlihat.push("Panduan");
@@ -117,7 +117,7 @@ test("susunan kelompok P161 dan P164", () => {
   assert.deepEqual(purchasing.groups, [
     { name: "Data Utama", children: ["Bahan Baku"] },
     { name: "Stok", children: ["Inventori Stok"] },
-    { name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] },
+    { name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] },
   ]);
 });
 

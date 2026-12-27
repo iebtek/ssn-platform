@@ -33,7 +33,7 @@ export function DialogHargaSaluran({
       <TombolAksi
         type="button"
         aksi={boleh ? "ubah" : "lihat"}
-        className="md:h-8"
+        className="h-9 min-h-9 md:h-9 md:min-h-9"
         onClick={() => setBuka(true)}
       >
         {boleh ? "Harga saluran" : "Lihat harga"}

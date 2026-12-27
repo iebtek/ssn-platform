@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  bahanKurangOutlet,
+  ekstraTampilDiKasir,
   formatHargaTeks,
   formatModalRentang,
   formatRupiahProduk,
@@ -14,11 +16,37 @@ import {
   kodeOtomatis,
   marginKotorProduk,
   modalResepLintasOutlet,
+  outletHargaDiBawahModal,
   outletTerhalang,
+  pesanPaketTerhalang,
+  pernahTerbit,
   sekarangWIB,
+  takaranLengkap,
   teksKeHarga,
   waktuWIBValid,
 } from "./produk-logika.ts";
+
+test("Ekstra baru tampil setelah terbit, dipasang, dan mempunyai outlet bersama produk yang tampil", () => {
+  const outlets = [{ id: "01" }, { id: "02" }];
+  const ekstra = { id: "ek-1", status: "aktif", berlaku: { jual_semua: true, outlet_ids: [] } };
+  const berlaku = { jual_semua: false, outlet_ids: ["01"], ekstra_ids: ["ek-1"] };
+  const utama = { tampil: true, berlaku };
+  assert.equal(ekstraTampilDiKasir(ekstra, [], outlets), false);
+  assert.equal(ekstraTampilDiKasir(ekstra, [{ ...utama, tampil: false }], outlets), false);
+  assert.equal(ekstraTampilDiKasir({ ...ekstra, status: "nonaktif" }, [utama], outlets), false);
+  assert.equal(ekstraTampilDiKasir(ekstra, [{ ...utama, berlaku: { ...berlaku, ekstra_ids: [] } }], outlets), false);
+  assert.equal(ekstraTampilDiKasir(ekstra, [utama], outlets), true);
+  assert.equal(ekstraTampilDiKasir(ekstra, [utama], outlets, "01"), true);
+  assert.equal(ekstraTampilDiKasir(ekstra, [utama], outlets, "02"), false);
+  assert.equal(ekstraTampilDiKasir({ ...ekstra, berlaku: { jual_semua: false, outlet_ids: ["02"] } }, [utama], outlets), false);
+});
+
+test("popup jadwal membedakan riwayat terbit dari draf dan jadwal yang belum pernah berlaku", () => {
+  assert.equal(pernahTerbit(false, [{ aksi: "simpan" }, { aksi: "jadwal" }]), false);
+  assert.equal(pernahTerbit(false, [{ aksi: "sekarang" }, { aksi: "mati" }]), true);
+  assert.equal(pernahTerbit(false, [{ aksi: "jadwal_jalan" }]), true);
+  assert.equal(pernahTerbit(true, []), true);
+});
 
 test("harga 6 saluran membedakan kosong (ikut Kasir) dan 0 (gratis)", () => {
   const harga = { ...hargaKosong(12000), grabfood: 0, gofood: 15000 };
@@ -99,4 +127,31 @@ test("perhitungan harga modal resep, master resep, paket, dan nilai kosong per o
   assert.equal(formatModalRentang(modalResepLintasOutlet(resep, ["01", "02"], bahan, mr)), "Rp1.500 – Rp2.250");
   assert.equal(formatModalRentang(modalResepLintasOutlet(resep, ["01", "03"], bahan, mr)), "Belum ada harga");
   assert.equal(hitungModalPaketOutlet([{ produk_utama_id: "u1", jumlah: 2 }], "01", [{ id: "u1", berlaku: { resep } }], bahan, mr), 3000);
+});
+
+test("takaran, bahan kurang per outlet, peringatan 6 saluran, dan pesan paket Semua Outlet", () => {
+  assert.equal(takaranLengkap({ master: [{ id: "m1", jumlah: 1 }], bahan: [{ bahan_id: "b1", bahan_satuan_id: null, jumlah: 0.5 }] }), true);
+  assert.equal(takaranLengkap({ master: [], bahan: [{ bahan_id: "b1", bahan_satuan_id: null, jumlah: 0 }] }), false);
+  assert.deepEqual(
+    bahanKurangOutlet(
+      [{ master: [{ id: "m1", jumlah: 1 }], bahan: [{ bahan_id: "b2", bahan_satuan_id: null, jumlah: 1 }] }],
+      "02",
+      [
+        { id: "b1", nama: "Kerupuk", outlet_ids: ["01"] },
+        { id: "b2", nama: "Cabe", outlet_ids: ["01", "02"] },
+      ],
+      [{ id: "m1", berlaku: { resep: { master: [], bahan: [{ bahan_id: "b1", bahan_satuan_id: null, jumlah: 1 }] } } }],
+    ),
+    ["Kerupuk"],
+  );
+  assert.deepEqual(
+    outletHargaDiBawahModal({ ...hargaKosong(15000), gofood: 9000 }, [
+      { kode: "01", modal: 10000 },
+      { kode: "02", modal: 8000 },
+    ]),
+    ["01"],
+  );
+  const pesan = pesanPaketTerhalang([{ nama: "Paket Hemat", kurang: [], outletBaru: true }]);
+  assert.match(pesan, /Semua Outlet termasuk outlet baru/);
+  assert.match(pesan, /Sebagian/);
 });

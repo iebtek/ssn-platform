@@ -2,12 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { Eye, Pencil, Trash2 } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { DialogHapus } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -15,6 +16,7 @@ import { useAkses } from "../../masuk/sesi";
 import {
   jualDiOutlet,
   rpcProduk,
+  semuaVersiItem,
   terjadwalMenunggu,
   type CaraSimpan,
   type UtamaItem,
@@ -23,12 +25,14 @@ import {
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
 import { formatHargaTeks, formatModalRentang, formatWaktuWIB, kodeDijualOutlet, modalResepLintasOutlet } from "../_bersama/produk-logika";
 import { SelOutletProduk } from "../_produk/sel-outlet";
+import { useHp } from "../_produk/tata-letak-ringkas";
 import { NamaJadwal, StatusTerbit, varianStatusTerbit } from "../_produk/terbit-ui";
 import { FormUtama } from "./form";
 
 export default function ProdukUtamaPage() {
   const akses = useAkses();
   const outletAktif = useOutletAktif();
+  const hp = useHp();
   const bolehBaca = akses.status === "aktif" && ["owner", "manager", "purchasing"].includes(akses.peran);
   const bolehUbah = akses.status === "aktif" && ["owner", "manager"].includes(akses.peran);
 
@@ -110,22 +114,49 @@ export default function ProdukUtamaPage() {
     }
   }
 
+  const paketPemakai = (id: string) =>
+    (data?.paket ?? [])
+      .filter((pk) => semuaVersiItem(pk).some((v) => v.isi.some((i) => i.produk_utama_id === id)))
+      .map((pk) => pk.berlaku.nama);
+
+  const dipakaiPaket = hapusTarget ? paketPemakai(hapusTarget.id) : [];
   const dialogHapus = hapusTarget && (
     <DialogHapus
       open
       nama="produk utama"
       sibuk={sibuk}
-      tertolak={hapusTarget.terjual}
+      tertolak={hapusTarget.terjual || dipakaiPaket.length > 0}
       tutup={() => setHapusTarget(null)}
       identitas={[
         { label: "Nama", value: hapusTarget.berlaku.nama },
         { label: "SKU", value: hapusTarget.berlaku.sku },
       ]}
-      pesanTertolak={hapusTarget.terjual ? "Produk pernah terjual sehingga tidak bisa dihapus." : undefined}
-      jalanKeluar={hapusTarget.terjual ? "Matikan Tampil di kasir untuk berhenti menjual produk ini." : undefined}
+      pesanTertolak={
+        hapusTarget.terjual
+          ? "Produk pernah terjual sehingga tidak bisa dihapus."
+          : dipakaiPaket.length
+            ? "Produk masih dipakai dalam paket. Keluarkan dulu dari paket berikut."
+            : undefined
+      }
+      jalanKeluar={
+        hapusTarget.terjual
+          ? "Matikan Tampil di kasir untuk berhenti menjual produk ini."
+          : undefined
+      }
       deskripsi="Produk ini akan dihapus dari semua outlet."
       konfirmasi={konfirmasiHapus}
-    />
+    >
+      {!hapusTarget.terjual && dipakaiPaket.length > 0 && (
+        <div className="space-y-1 rounded-lg bg-muted p-3 text-sm">
+          <p className="font-semibold">Masih dipakai di {dipakaiPaket.length} paket</p>
+          <ul className="max-h-56 list-disc space-y-1 overflow-auto pl-5">
+            {dipakaiPaket.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </DialogHapus>
   );
 
   if (data && (modeBuat || editItem)) {
@@ -174,6 +205,9 @@ export default function ProdukUtamaPage() {
 
   const daftarSemua = data?.utama ?? [];
   const daftarOutlet = daftarSemua.filter((m) => jualDiOutlet(m.berlaku.jual_semua, m.berlaku.outlet_ids, outletAktif));
+  const tanpaDiOutlet = daftarSemua.length > 0 && !daftarOutlet.length && outletAktif !== "semua";
+  const outletDipilih = data?.outlets.find((o) => o.id === outletAktif);
+  const namaOutletAktif = outletDipilih ? outletDipilih.id + " " + outletDipilih.nama : "Outlet " + outletAktif;
   const statusBaris = (m: UtamaItem) => {
     const s: string[] = [];
     if (m.tampil) s.push("Tampil");
@@ -220,9 +254,6 @@ export default function ProdukUtamaPage() {
       </header>
       {pesan && <PesanInduk>{pesan}</PesanInduk>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-      {sumber.galat ? (
-        <GalatMuat galat={sumber.galat} coba={sumber.muat} />
-      ) : (
         <TabelCK
           judul="Produk Utama"
           kolom={["Nama", "Kategori", "Harga Kasir", "Harga modal", "Ekstra", "Dijual di outlet", "Status"]}
@@ -233,9 +264,16 @@ export default function ProdukUtamaPage() {
           memuat={sumber.data === undefined && !sumber.galat}
           menyegarkan={sumber.menyegarkan}
           kosong={
-            daftarOutlet.length
+            sumber.galat
+              ? {
+                  judul: "Data produk utama gagal dimuat.",
+                  aksi: <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>Coba lagi</Button>,
+                }
+              : daftarOutlet.length
               ? { judul: "Produk tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset }
-              : { judul: "Belum ada produk utama", catatan: "Daftar akan terisi setelah produk dibuat." }
+              : tanpaDiOutlet
+                ? { judul: "Belum ada produk utama di " + namaOutletAktif, catatan: "Pilih outlet lain di bagian atas." }
+                : { judul: "Belum ada produk utama", catatan: "Daftar akan terisi setelah produk dibuat." }
           }
           cari={
             <Input
@@ -298,7 +336,7 @@ export default function ProdukUtamaPage() {
             aksi: (
               <AksiBaris
                 nama={m.berlaku.nama}
-                jumlahMaks={2}
+                jumlahMaks={hp && bolehUbah ? 3 : 2}
                 tindakan={
                   bolehUbah
                     ? [
@@ -329,9 +367,7 @@ export default function ProdukUtamaPage() {
             ),
           }))}
         />
-      )}
       {dialogHapus}
     </section>
   );
 }
-

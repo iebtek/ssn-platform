@@ -80,6 +80,7 @@ export function KategoriProduk({
         <AturKategori
           data={daftar}
           jenis="produk"
+          deskripsi="Kategori untuk Produk Utama dan Produk Paket."
           tutup={() => setAtur(false)}
           tambah={async (nama) => {
             const hasil = await rpcProduk("outlet_kategori_simpan", { nama });

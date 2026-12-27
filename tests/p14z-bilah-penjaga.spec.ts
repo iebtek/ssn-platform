@@ -109,7 +109,7 @@ async function buka(page: Page, path: string) {
   }
   const tombolProduk: Record<string, string> = {
     "/outlet/produk-utama/": "Buat produk utama",
-    "/outlet/produk-ekstra/": "Buat kelompok ekstra",
+    "/outlet/produk-ekstra/": "Buat produk ekstra",
     "/outlet/produk-paket/": "Buat produk paket",
     "/outlet/master-resep/": "Buat master resep",
   };
