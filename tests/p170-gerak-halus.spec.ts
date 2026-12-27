@@ -322,7 +322,16 @@ test("P170 SidebarInset tidak meloncat pada saat tombol diklik", async ({ page }
   const inset = page.locator("main").first();
   const kiriAwal = (await inset.boundingBox())!.x;
   await pemicu.evaluate((el: HTMLElement) => el.click());
-  const kiriNol = (await inset.boundingBox())!.x;
+  const kiriNol = await inset.evaluate((el) => {
+    const transisi = el.getAnimations().filter((gerak) => gerak instanceof CSSTransition);
+    for (const gerak of transisi) {
+      gerak.pause();
+      gerak.currentTime = 0;
+    }
+    const kiri = el.getBoundingClientRect().x;
+    for (const gerak of transisi) gerak.finish();
+    return kiri;
+  });
   expect(kiriNol).toBe(kiriAwal);
   await expect(inset).toHaveCSS("transition-duration", "0.28s");
 

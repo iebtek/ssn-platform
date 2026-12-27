@@ -63,6 +63,10 @@ Item grid `.ssn-subgrup-daftar` sekarang hanya `min-h-0 overflow-hidden`. Margin
 
 Asersi tes gerak subkelompok kini menunggu dan mewajibkan wrapper `Gaji` benar-benar dilepas setelah transisi, bukan hanya menerima jumlah wrapper paling banyak satu.
 
+## Koreksi 4 · Butir 3
+
+Asersi tepi `SidebarInset` menjeda `CSSTransition` pada 0 ms sebelum mengukur posisi, lalu menyelesaikan animasi. Ini menjaga pengukuran deterministik dan tetap mendeteksi loncatan margin saat transisi tidak ada.
+
 ## Koreksi 3 · Butir 3
 
 `SidebarInset` dipakai oleh dua `WorkspaceShell` aplikasi. Kelas `.ssn-sidebar-inset` menambahkan transisi margin 280 ms dengan kurva sidebar yang sama. Aturan reduced motion mematikan transisi itu.
