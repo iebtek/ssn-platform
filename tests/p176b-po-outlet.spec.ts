@@ -162,6 +162,41 @@ test.describe("PO Outlet sebagai Owner",() => {
     await expect(page.getByRole("textbox",{ name:"Catatan" })).toBeDisabled();
   });
 
+  test("konfirmasi Final dan Void mengubah aksi sesuai status",async ({ page }) => {
+    const dok = await pasang(page);
+    await rpc(page,"outlet_simpan_po",(r) => {
+      expect(r.request().postDataJSON().data).toMatchObject({ id,final:true,revisi:1 });
+      dok.status = "Menunggu";
+      dok.revisi = 2;
+      return r.fulfill({ json:{ id,nomor,status:dok.status,revisi:dok.revisi } });
+    });
+    await rpc(page,"outlet_void_po",(r) => {
+      expect(r.request().postDataJSON().data).toMatchObject({ id,revisi:2,alasan:"Pembatalan sintetis" });
+      dok.status = "Void";
+      dok.revisi = 3;
+      dok.alasan_void = "Pembatalan sintetis";
+      return r.fulfill({ status:204 });
+    });
+    await page.goto(alamat+"?id="+id);
+    await tombol(page,"Simpan Final").click();
+    const final = page.getByRole("dialog",{ name:"Simpan Final Purchase Order" });
+    await final.getByRole("button",{ name:"Simpan Final",exact:true }).click();
+    await expect(tombol(page,"Cetak")).toBeVisible();
+    await expect(tombol(page,"Ubah")).toHaveCount(0);
+    const lainnya = tombol(page,"Lainnya");
+    if (await lainnya.isVisible()) {
+      await lainnya.click();
+      await page.getByRole("menuitem",{ name:"Void",exact:true }).click();
+    } else await tombol(page,"Void").click();
+    const dialog = page.getByRole("alertdialog",{ name:"Void Purchase Order?" });
+    await expect(dialog.getByRole("button",{ name:"Void",exact:true })).toBeDisabled();
+    await dialog.getByRole("textbox",{ name:"Alasan Void" }).fill("Pembatalan sintetis");
+    await dialog.getByRole("button",{ name:"Void",exact:true }).click();
+    await expect(page.getByText("Alasan Void · Pembatalan sintetis",{ exact:true })).toBeVisible();
+    await expect(tombol(page,"Cetak")).toBeVisible();
+    await expect(tombol(page,"Kirim WhatsApp")).toHaveCount(0);
+  });
+
   test("detail menampilkan status Pengambilan terpisah dan tautan tugas Outlet",async ({ page }) => {
     await pasang(page,"Menunggu");
     await page.unroute("**/rest/v1/rpc/outlet_pengambilan_po");
@@ -176,7 +211,7 @@ test.describe("PO Outlet sebagai Owner",() => {
     await expect(kartu.getByText("Dalam perjalanan",{ exact:true })).toBeVisible();
     await expect(kartu.getByRole("link",{ name:"Lihat tugas" })).toHaveAttribute("href",
       "/head-office/pengantaran-barang/?id="+id);
-    await kartu.scrollIntoViewIfNeeded();
+    await kartu.evaluate((el) => el.scrollIntoView({ block:"start" }));
     await bukti(page,"pengambilan-terang");
   });
 });
