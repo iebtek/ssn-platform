@@ -64,7 +64,7 @@ function Dokumen({ pilih, bolehUbah, outlet, pesan, kembali, selesai }: {
   const ambil = useCallback(() => pilih.id ? rpcPO("outlet_detail_po",{ id:pilih.id }) : Promise.resolve(null), [pilih.id]);
   const detail = useMuatDaftar(ambil);
   if (detail.galat) return <section className="grid gap-4">
-    <KembaliInduk judul="Purchase Order" kembali={kembali} />
+    <KembaliInduk judul="Purchase Order" href="/outlet/purchase-order/" kembali={kembali} />
     <GalatMuat galat={detail.galat} coba={detail.muat} ulangGalatBiasa />
   </section>;
   if (detail.data === undefined) return <GarisMemuat />;

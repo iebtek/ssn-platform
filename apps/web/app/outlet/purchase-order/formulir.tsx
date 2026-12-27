@@ -84,7 +84,7 @@ export function Formulir({ awal, aksiAwal, outlet, bolehUbah, pesan, kembali, se
   const ambilOpsi = useCallback(() => rpcPO("outlet_opsi_po",{ outlet_id:kebutuhanKatalog || undefined }), [kebutuhanKatalog]);
   const opsi = useMuatDaftar(ambilOpsi);
   const ck = isian.supplier==="CK";
-  const pengambilan = usePengambilan(false,!!isian.outlet_id && !!isian.supplier,awal?.id ?? "",!edit,isian.outlet_id);
+  const pengambilan = usePengambilan(false,!!isian.outlet_id && !!isian.supplier,awal?.id ?? "",!edit,undefined,isian.outlet_id);
   const katalog = opsi.data?.bahan ?? [];
   const pemasok = opsi.data?.supplier ?? [];
   const pilihanOutlet = outlets.data?.pilihan ?? [];
@@ -157,7 +157,7 @@ export function Formulir({ awal, aksiAwal, outlet, bolehUbah, pesan, kembali, se
 
   const kegagalan = opsi.galat || outlets.galat;
   return <section className="flex min-w-0 flex-1 flex-col gap-4 [&>*]:shrink-0">
-    <KepalaDetail kembali={<KembaliInduk judul="Purchase Order" kembali={edit ? kembaliDariUbah : kembali} />}
+    <KepalaDetail kembali={<KembaliInduk judul="Purchase Order" href="/outlet/purchase-order/" kembali={edit ? kembaliDariUbah : kembali} />}
       judul="Purchase Order" status={awal?.status} identitas={awal?.nomor ?? nomorOtomatis} />
     {awal?.alasan_void ? <PesanInduk menunggu>Alasan Void · {awal.alasan_void}</PesanInduk>
       : (sukses || pesan) && <PesanInduk>{sukses || pesan}</PesanInduk>}
