@@ -59,6 +59,10 @@ Daftar inline subkelompok memakai wrapper `.ssn-subgrup-daftar` dengan transisi 
 
 Item grid `.ssn-subgrup-daftar` sekarang hanya `min-h-0 overflow-hidden`. Margin, padding, dan border berada pada elemen anak di dalam item grid, sehingga baris tertutup benar-benar setinggi 0 tanpa garis kiri. Pola ini berlaku untuk menu lebar dan laci HP.
 
+## Koreksi 4 · Butir 2
+
+Asersi tes gerak subkelompok kini menunggu dan mewajibkan wrapper `Gaji` benar-benar dilepas setelah transisi, bukan hanya menerima jumlah wrapper paling banyak satu.
+
 ## Koreksi 3 · Butir 3
 
 `SidebarInset` dipakai oleh dua `WorkspaceShell` aplikasi. Kelas `.ssn-sidebar-inset` menambahkan transisi margin 280 ms dengan kurva sidebar yang sama. Aturan reduced motion mematikan transisi itu.

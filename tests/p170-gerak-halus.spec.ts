@@ -282,8 +282,7 @@ test("P170 subkelompok bergerak saat menu ciut dan melebar", async ({ page }) =>
   const tutup = await ambilTengah(panel, pemicu, { subgrup: ['[data-subgrup="Gaji"]', "height"] });
   expect(tutup.tengah.subgrup).toBeGreaterThan(tutup.akhir.subgrup);
   expect(tutup.tengah.subgrup).toBeLessThan(awal);
-  await expect.poll(() => daftar.count()).toBeLessThanOrEqual(1);
-  if (await daftar.count()) await expect(daftar).toHaveAttribute("inert");
+  await expect.poll(() => daftar.count()).toBe(0);
 
   await page.waitForTimeout(350);
   await page.emulateMedia({ reducedMotion: "no-preference" });
