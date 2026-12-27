@@ -238,6 +238,12 @@
   transition: rotate 150ms ease;
 }
 .ssn-subgrup[aria-expanded="true"]::after { rotate: 90deg; }
+.ssn-subgrup-daftar {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--sidebar-gerak, 280ms cubic-bezier(.4,0,.2,1));
+}
+.ssn-subgrup-daftar[data-open="true"] { grid-template-rows: 1fr; }
 .workspace-logo {
   width: calc(4rem * 920 / 470);
   height: 4rem;
@@ -399,6 +405,7 @@
 }
 
 @starting-style {
+  .ssn-subgrup-daftar[data-open="true"] { grid-template-rows: 0fr; }
   .ssn-sidebar-motion [data-sidebar="group-label"] > .ssn-sidebar-copy {
     opacity: 0;
   }
@@ -414,7 +421,8 @@
   .ssn-sidebar-motion *,
   .ssn-sidebar-motion *::after { transition: none !important; }
   .p170-kolom,
-  .ssn-subgrup::after { transition: none; }
+  .ssn-subgrup::after,
+  .ssn-subgrup-daftar { transition: none; }
 }
 
 .invoice-remove {

@@ -44,10 +44,17 @@ export function SubgrupMenu({ space, grup, current, kendali, ciut, children }: {
   const berisiAktif = !!grup.children?.includes(current);
   const [bukaDaftar, setBukaDaftar] = useState(berisiAktif);
   const [menuLalu, setMenuLalu] = useState({ current, ciut });
+  const [daftarTerpasang, setDaftarTerpasang] = useState(!ciut);
   if (menuLalu.current !== current || menuLalu.ciut !== ciut) {
     setMenuLalu({ current, ciut });
     if (menuLalu.ciut !== ciut || berisiAktif) setBukaDaftar(berisiAktif);
   }
+  if (!ciut && !daftarTerpasang) setDaftarTerpasang(true);
+  useEffect(() => {
+    if (!ciut) return;
+    const jeda = window.setTimeout(() => setDaftarTerpasang(false), 280);
+    return () => window.clearTimeout(jeda);
+  }, [ciut]);
 
   const tutup = () => aturPanel((lama) => (lama?.nama === grup.name ? null : lama));
   const fokusAwal = (wadah: HTMLElement | null) =>
@@ -187,10 +194,18 @@ export function SubgrupMenu({ space, grup, current, kendali, ciut, children }: {
           </ul>
         </PopoverContent>
       </Popover>
-      {!ciut && bukaDaftar && (
-        <ul className="ml-3.5 flex flex-col gap-1 border-l border-sidebar-border py-1 pl-2.5">
-          {children}
-        </ul>
+      {daftarTerpasang && (
+        <div
+          className="ssn-subgrup-daftar"
+          data-subgrup={grup.name}
+          data-open={!ciut && bukaDaftar ? "true" : undefined}
+          aria-hidden={!ciut && bukaDaftar ? undefined : "true"}
+          inert={!ciut && bukaDaftar ? undefined : true}
+        >
+          <ul className="ml-3.5 flex min-h-0 flex-col gap-1 overflow-hidden border-l border-sidebar-border py-1 pl-2.5">
+            {children}
+          </ul>
+        </div>
       )}
     </SidebarMenuItem>
   );

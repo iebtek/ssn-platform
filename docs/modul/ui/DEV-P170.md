@@ -50,3 +50,7 @@ Tes P167 yang memeriksa antrean tersimpan saat data Absen ditolak menyimulasikan
 ## Koreksi 3 · Butir 1
 
 `PenyuntingResep` kini membedakan sumber kosong dari semua sumber sudah terpilih. Bahan aktif tetap memakai pesan `Belum ada bahan baku. Tambah di menu Bahan Baku.`, sedangkan bahan aktif yang seluruhnya sudah ada di resep memakai `Semua bahan baku sudah ditambahkan`. Master Resep memakai pasangan pesan yang sama, yaitu `Belum ada Master Resep.` atau `Semua Master Resep sudah ditambahkan`. Perubahan ini mencakup pemakai `PenyuntingResep` di Produk Utama, Produk Ekstra, dan Master Resep. Tes P170 menambahkan bahan dan Master Resep lalu memeriksa pesan disabled pada dropdown berikutnya.
+
+## Koreksi 3 · Butir 2
+
+Daftar inline subkelompok memakai wrapper `.ssn-subgrup-daftar` dengan transisi `grid-template-rows` 280 ms dan kurva sidebar yang sama. Saat ciut, wrapper tetap terpasang sampai transisi selesai lalu dilepas. Saat lebar, wrapper dipasang sebelum transisi buka. Wrapper tertutup memakai `aria-hidden` dan `inert`, sehingga tautan di dalamnya tidak bisa difokus. Popover saat ciut tetap dirender melalui `PopoverContent` yang sama.

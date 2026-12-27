@@ -263,3 +263,36 @@ test("P170 dropdown resep memberi pesan semua sudah ditambahkan", async ({ page 
   await master.click();
   await expect(page.getByRole("option", { name: "Semua Master Resep sudah ditambahkan", exact: true })).toBeDisabled();
 });
+
+test("P170 subkelompok bergerak saat menu ciut dan melebar", async ({ page }) => {
+  test.skip(page.viewportSize()!.width < 768, "Subkelompok inline hanya ada di menu desktop.");
+  await siapkanProduk(page);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.goto("/head-office/periode-gaji/");
+  const pemicu = page.locator('header [data-sidebar="trigger"]');
+  const panel = page.locator('[data-sidebar="sidebar"]').locator("..");
+  if (await pemicu.getAttribute("aria-expanded") !== "true") await pemicu.click();
+  await expect(pemicu).toHaveAttribute("aria-expanded", "true");
+  const daftar = page.locator('[data-subgrup="Gaji"]');
+  const tombolGaji = page.getByRole("navigation", { name: "Menu Head Office" }).getByRole("button", { name: "Gaji", exact: true });
+  if (await tombolGaji.getAttribute("aria-expanded") !== "true") await tombolGaji.click();
+  await expect(daftar).toHaveAttribute("data-open", "true");
+  await page.waitForTimeout(350);
+  const awal = await daftar.evaluate((el) => el.getBoundingClientRect().height);
+  const tutup = await ambilTengah(panel, pemicu, { subgrup: ['[data-subgrup="Gaji"]', "height"] });
+  expect(tutup.tengah.subgrup).toBeGreaterThan(tutup.akhir.subgrup);
+  expect(tutup.tengah.subgrup).toBeLessThan(awal);
+  await expect.poll(() => daftar.count()).toBeLessThanOrEqual(1);
+  if (await daftar.count()) await expect(daftar).toHaveAttribute("inert");
+
+  await page.waitForTimeout(350);
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  const buka = await ambilTengah(panel, pemicu, { subgrup: ['[data-subgrup="Gaji"]', "height"] });
+  expect(buka.tengah.subgrup).toBeGreaterThan(0);
+  expect(buka.tengah.subgrup).toBeLessThan(buka.akhir.subgrup);
+
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const tutupTanpaGerak = await ambilTengah(panel, pemicu, { subgrup: ['[data-subgrup="Gaji"]', "height"] });
+  expect(tutupTanpaGerak.transisi).toBe(0);
+  expect(tutupTanpaGerak.tengah.subgrup).toEqual(tutupTanpaGerak.akhir.subgrup);
+});
