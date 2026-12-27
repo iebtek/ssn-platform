@@ -162,8 +162,9 @@ export default function BahanBakuOutletPage() {
         { label: "Nama", value: targetHapus.nama },
         { label: "SKU", value: targetHapus.sku },
       ]}
-      deskripsi={penghalang?.length
-        ? "Nolkan stok di semua outlet sebelum menghapus bahan baku ini."
+      deskripsi={penghalang?.some((item) => item.jenis === "PO Outlet")
+        ? "Selesaikan PO Draf yang masih memakai bahan ini sebelum menghapusnya."
+        : penghalang?.length ? "Nolkan stok di semua outlet sebelum menghapus bahan baku ini."
         : `${targetHapus.nama} akan dihapus dari daftar di semua outlet.`}
       tertolak={penghalang !== null}
       sibuk={hapusSibuk}
@@ -171,18 +172,20 @@ export default function BahanBakuOutletPage() {
       konfirmasi={() => void konfirmasiHapus()}
       pesanTertolak={penghalang?.length ? (
         <>
-          <p className="font-semibold">Stok belum nol</p>
+          <p className="font-semibold">{penghalang.some((item) => item.jenis === "PO Outlet") ? "Masih dipakai" : "Stok belum nol"}</p>
           <ul className="mt-2 divide-y divide-border text-sm">
             {penghalang.map((item) => (
               <li key={item.id} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
                 <span className="min-w-0 wrap-anywhere">
-                  {item.label ?? item.id} · {formatNumber(Number(item.nomor)).replace(/^-/, "−")} {item.satuan ?? ""}
+                  {item.jenis === "PO Outlet" ? `PO Outlet Draf ${item.nomor}` :
+                    <>{item.label ?? item.id} · {formatNumber(Number(item.nomor)).replace(/^-/, "−")} {item.satuan ?? ""}</>}
                 </span>
                 <a
                   className="shrink-0 underline"
-                  href={`/outlet/inventori-stok/?stok=${encodeURIComponent(targetHapus.id)}&outlet=${encodeURIComponent(item.id)}`}
+                  href={item.jenis === "PO Outlet" ? `/outlet/purchase-order/?id=${encodeURIComponent(item.id)}` :
+                    `/outlet/inventori-stok/?stok=${encodeURIComponent(targetHapus.id)}&outlet=${encodeURIComponent(item.id)}`}
                 >
-                  Lihat Detail Stok
+                  {item.jenis === "PO Outlet" ? "Buka PO Outlet" : "Lihat Detail Stok"}
                 </a>
               </li>
             ))}

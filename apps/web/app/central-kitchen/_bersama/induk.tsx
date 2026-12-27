@@ -160,7 +160,7 @@ export function useDaftar<T>(ambil: () => Promise<T>, kunci: string) {
 
 type Baris = { id: string; nama: string; status: Status; sku?: string | null; kota?: string | null };
 type AksiHapusInduk = "ck_hapus_supplier" | "ck_hapus_bahan" | ((id: string) => Promise<void>);
-type Pemakaian = { jenis: "PO" | "FP" | "Saldo"; nomor: string; id: string };
+type Pemakaian = { jenis: "PO" | "PO Outlet" | "FP" | "Saldo"; nomor: string; id: string };
 
 function identitasInduk(row: Baris, judul: string) {
   return [{ label: "Nama", value: row.nama }, judul === "Bahan Baku"
@@ -175,7 +175,7 @@ function referensi(e: unknown): Pemakaian[] | null {
   try {
     const daftar: unknown = JSON.parse(cause.details);
     return Array.isArray(daftar) ? daftar.filter((r) => r &&
-      (r.jenis === "PO" || r.jenis === "FP" || r.jenis === "Saldo") &&
+      (r.jenis === "PO" || r.jenis === "PO Outlet" || r.jenis === "FP" || r.jenis === "Saldo") &&
       typeof r.nomor === "string" && typeof r.id === "string") : [];
   } catch {
     return [];
@@ -183,9 +183,10 @@ function referensi(e: unknown): Pemakaian[] | null {
 }
 
 const tautanPemakaian = {
-  PO: { rute: "purchase-order/?id=", label: "Buka PO" },
-  FP: { rute: "faktur-pembelian/?id=", label: "Buka Faktur" },
-  Saldo: { rute: "inventori-stok/?stok=", label: "Lihat Detail Stok" },
+  PO: { rute: "/central-kitchen/purchase-order/?id=", label: "Buka PO" },
+  "PO Outlet": { rute: "/outlet/purchase-order/?id=", label: "Buka PO Outlet" },
+  FP: { rute: "/central-kitchen/faktur-pembelian/?id=", label: "Buka Faktur" },
+  Saldo: { rute: "/central-kitchen/inventori-stok/?stok=", label: "Lihat Detail Stok" },
 };
 
 function IsiPemakaian({ daftar, satuan }: { daftar: Pemakaian[]; satuan?: string }) {
@@ -197,8 +198,8 @@ function IsiPemakaian({ daftar, satuan }: { daftar: Pemakaian[]; satuan?: string
         const jumlah = formatNumber(Number(r.nomor)).replace(/^-/, "−");
         return <div key={r.jenis + r.id + i} className="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
           <span className="min-w-0 wrap-anywhere">{r.jenis === "Saldo" ? <>Stok {jumlah} {satuan}</>
-            : <>{r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} {r.nomor}</>}</span>
-          <a className="shrink-0 underline" href={"/central-kitchen/" + tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
+            : <>{r.jenis === "PO Outlet" ? "PO Outlet Draf" : r.jenis === "PO" ? "PO Draf" : "Faktur Draf"} {r.nomor}</>}</span>
+          <a className="shrink-0 underline" href={tautan.rute + encodeURIComponent(r.id)}>{tautan.label}</a>
         </div>;
       })}
     </div>
