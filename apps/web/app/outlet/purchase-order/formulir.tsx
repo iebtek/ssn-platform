@@ -6,6 +6,7 @@ import { AngkaBilah } from "../../central-kitchen/_bersama/angka-bilah";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
 import { KartuCatatan, kartuIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { DialogHapus, DialogVoid, useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
+import { formHalaman } from "../../central-kitchen/_bersama/kelas-tabel";
 import { KepalaDetail, nomorOtomatis } from "../../central-kitchen/_bersama/kepala-detail";
 import { Isian, KembaliInduk, PesanInduk, galat as bacaGalat } from "../../central-kitchen/_bersama/induk";
 import { formatRupiah, formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -156,7 +157,7 @@ export function Formulir({ awal, aksiAwal, outlet, bolehUbah, pesan, kembali, se
   }
 
   const kegagalan = opsi.galat || outlets.galat;
-  return <section className="flex min-w-0 flex-1 flex-col gap-4 [&>*]:shrink-0">
+  return <section className={formHalaman + " min-w-0 [&>*]:shrink-0"}>
     <KepalaDetail kembali={<KembaliInduk judul="Purchase Order" href="/outlet/purchase-order/" kembali={edit ? kembaliDariUbah : kembali} />}
       judul="Purchase Order" status={awal?.status} identitas={awal?.nomor ?? nomorOtomatis} />
     {awal?.alasan_void ? <PesanInduk menunggu>Alasan Void · {awal.alasan_void}</PesanInduk>
