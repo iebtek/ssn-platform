@@ -51,7 +51,8 @@ test("BUG-84 ring fokus utuh dan isi tertahan di tengah gerak", async ({ page })
   await expect(daftar).toHaveAttribute("data-open", "true");
   await tautan.focus();
   await expect(tautan).toBeFocused();
-  await expect(tautan).toHaveCSS("outline-offset", "-4px");
+  const offsetFokus = await tautan.evaluate((el) => getComputedStyle(el).outlineOffset);
+  expect(["-4px", "calc(4px * -1)"]).toContain(offsetFokus);
   await expect(daftar.locator(":scope > div")).toHaveCSS("overflow", "hidden");
 
   const tinggiBuka = (await daftar.boundingBox())!.height;
