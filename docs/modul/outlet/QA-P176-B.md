@@ -27,5 +27,5 @@ Belum diuji di iPhone fisik, printer fisik, login Google sungguhan, atau pengiri
 ## Perbaikan CI 52161127607 · percobaan 1
 
 - Chromium 1280 menemukan jarak 16 px di bawah bilah PO. Form kini memakai `formHalaman`, pola yang dipakai PO CK dan Supplier Outlet. Sepuluh pemeriksaan bilah dan alur Owner lulus di Chromium 360/1280. Matriks PO Outlet lulus 30 tes di Chromium 360/1280 dan WebKit 360. Dua tangkapan formulir diperbarui.
-- P137 masih mengharapkan menu tanpa Purchase Order untuk Owner, Manager, Finance dan Purchasing. Perubahan ekspektasi di berkas tes P137 memerlukan keputusan wilayah dari PM.
-- P90 lulus satu tes saat dijalankan sendiri di Chromium 1280. CI gagal memperoleh kunci pada `public.undangan` dan `hrd.kerusakan`. Uji lokal dengan kunci pesaing pada `hrd.kerusakan` menghasilkan SQLSTATE `55P03` sebelum fixture menulis data.
+- Setelah izin PM, P137 mengharapkan Purchase Order setelah Supplier untuk Owner, Manager, Finance dan Purchasing. Seluruh asersi lain tetap berlaku. P137 lulus 35 tes di Chromium 360, Chromium 1280 dan WebKit 360. Sepuluh tes dilewati sesuai pengaturan profil yang sudah ada.
+- P90 lulus satu tes saat dijalankan sendiri di Chromium 1280. CI gagal memperoleh kunci pada `public.undangan` dan `hrd.kerusakan`. Uji lokal dengan kunci pesaing pada `hrd.kerusakan` menghasilkan SQLSTATE `55P03` sebelum fixture menulis data. P90 dibiarkan sesuai keputusan PM dan ditangani pemantau CI.
