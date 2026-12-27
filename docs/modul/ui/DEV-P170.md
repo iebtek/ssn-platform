@@ -74,3 +74,4 @@ Asersi tepi `SidebarInset` menjeda `CSSTransition` pada 0 ms sebelum mengukur po
 ## Koreksi 3 · Butir 3
 
 `SidebarInset` dipakai oleh dua `WorkspaceShell` aplikasi. Kelas `.ssn-sidebar-inset` menambahkan transisi margin 280 ms dengan kurva sidebar yang sama. Aturan reduced motion mematikan transisi itu.
+Pembatalan Koreksi 5 Owner: perbaikan garis fokus subkelompok dari `edf655c8` dibatalkan dengan revert `1603b592`; bug dicatat sebagai `docs/brief/bug/BUG-84-garis-fokus-subkelompok.md`.
