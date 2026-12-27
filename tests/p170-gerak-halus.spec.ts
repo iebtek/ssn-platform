@@ -199,21 +199,19 @@ for (const ruang of ["central-kitchen", "outlet"] as const) {
 }
 
 for (const sempit of [false, true]) {
-test(`P170 dropdown resep berisi terbuka di Produk Utama dan Master Resep ${sempit ? "1000 px" : "lebar proyek"}`, async ({ page }, info) => {
+test(`P170 popup resep berisi terbuka di Produk Utama dan Master Resep ${sempit ? "1000 px" : "lebar proyek"}`, async ({ page }, info) => {
   test.skip(sempit && page.viewportSize()!.width < 768, "Lebar browser samping memakai profil desktop.");
   if (sempit) await page.setViewportSize({ width: 1000, height: 900 });
   await siapkanProduk(page);
   await page.goto("/outlet/produk-utama/");
   await page.getByRole("button", { name: "Buat produk utama", exact: true }).click();
-  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+  await page.getByRole("button", { name: /^Buka Harga dan resep,/ }).click();
   async function periksa(name: string, opsi: string, layar: string) {
-    const trigger = page.getByRole("combobox", { name, exact: true });
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    const popup = page.locator('[data-slot="select-content"]:visible').last();
+    const popup = page.getByRole("dialog");
+    await expect(popup).toBeHidden();
+    await page.getByRole("button", { name, exact: true }).click();
     await expect(popup).toBeVisible();
-    await expect(popup.getByRole("option", { name: new RegExp(opsi) })).toBeVisible();
+    await expect(popup.getByRole("checkbox", { name: "Pilih " + opsi, exact: true })).toBeVisible();
     const detail = await popup.evaluate((el) => {
       const box = el.getBoundingClientRect();
       const tengah = document.elementFromPoint(box.left + box.width / 2, box.top + Math.min(box.height / 2, 20));
@@ -229,56 +227,56 @@ test(`P170 dropdown resep berisi terbuka di Produk Utama dan Master Resep ${semp
       await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p170/${layar}-${name.replaceAll(" ", "-").toLowerCase()}-${page.viewportSize()!.width}.png` });
     }
     await page.keyboard.press("Escape");
-    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(popup).toBeHidden();
   }
 
-  await periksa("Tambah Bahan", "Bahan Uji P170", "produk-utama");
-  await periksa("Tambah Master Resep", "Master Resep Uji", "produk-utama");
+  await periksa("Tambah bahan", "Bahan Uji P170", "produk-utama");
+  await periksa("Tambah master resep", "Master Resep Uji", "produk-utama");
   await page.goto("/outlet/master-resep/");
   await page.getByRole("button", { name: "Buat master resep", exact: true }).click();
-  await periksa("Tambah Bahan", "Bahan Uji P170", "master-resep");
+  await periksa("Tambah bahan", "Bahan Uji P170", "master-resep");
 });
 }
 
-test("P170 dropdown resep kosong menampilkan pesan", async ({ page }) => {
+test("P170 popup resep kosong menampilkan pesan", async ({ page }) => {
   await siapkanProduk(page);
   await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) =>
     route.fulfill({ json: { ...dataProduk, bahan: [], master_resep: [] } }));
   await page.goto("/outlet/produk-utama/");
   await page.getByRole("button", { name: "Buat produk utama", exact: true }).click();
-  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+  await page.getByRole("button", { name: /^Buka Harga dan resep,/ }).click();
   for (const [nama, pesan] of [
-    ["Tambah Bahan", "Belum ada bahan baku. Tambah di menu Bahan Baku."],
-    ["Tambah Master Resep", "Belum ada Master Resep."],
+    ["Tambah bahan", "Belum ada bahan baku. Tambah di menu Bahan Baku."],
+    ["Tambah master resep", "Belum ada Master Resep."],
   ]) {
-    const trigger = page.getByRole("combobox", { name: nama, exact: true });
-    await trigger.click();
-    await expect(trigger).toHaveAttribute("aria-expanded", "true");
-    await expect(page.getByRole("option", { name: pesan, exact: true })).toBeDisabled();
+    await page.getByRole("button", { name: nama, exact: true }).click();
+    const popup = page.getByRole("dialog");
+    await expect(popup.getByText(pesan, { exact: true })).toBeVisible();
+    await expect(popup.getByRole("checkbox")).toHaveCount(0);
     await page.keyboard.press("Escape");
   }
 });
 
-test("P170 dropdown resep memberi pesan semua sudah ditambahkan", async ({ page }) => {
+test("P170 popup resep memberi pesan semua sudah ditambahkan", async ({ page }) => {
   await siapkanProduk(page);
   await page.goto("/outlet/produk-utama/");
   await page.getByRole("button", { name: "Buat produk utama", exact: true }).click();
-  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
-
-  const bahan = page.getByRole("combobox", { name: "Tambah Bahan", exact: true });
-  await bahan.click();
-  await page.getByRole("option", { name: /Bahan Uji P170/ }).click();
-  await page.getByRole("button", { name: "Tambah bahan", exact: true }).click();
-  await bahan.click();
-  await expect(page.getByRole("option", { name: "Semua bahan baku sudah ditambahkan", exact: true })).toBeDisabled();
-  await page.keyboard.press("Escape");
-
-  const master = page.getByRole("combobox", { name: "Tambah Master Resep", exact: true });
-  await master.click();
-  await page.getByRole("option", { name: /Master Resep Uji/ }).click();
-  await page.getByRole("button", { name: "Tambah", exact: true }).click();
-  await master.click();
-  await expect(page.getByRole("option", { name: "Semua Master Resep sudah ditambahkan", exact: true })).toBeDisabled();
+  await page.getByRole("button", { name: /^Buka Harga dan resep,/ }).click();
+  for (const [tombol, pilihan, pesan] of [
+    ["Tambah bahan", "Pilih Bahan Uji P170", "Semua bahan baku sudah ditambahkan"],
+    ["Tambah master resep", "Pilih Master Resep Uji", "Semua Master Resep sudah ditambahkan"],
+  ]) {
+    const pemicu = page.getByRole("button", { name: tombol, exact: true });
+    const popup = page.getByRole("dialog");
+    const centang = popup.getByRole("checkbox", { name: pilihan, exact: true });
+    await pemicu.click();
+    await centang.click();
+    await popup.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
+    await pemicu.click();
+    await expect(popup.getByText(pesan, { exact: true })).toBeVisible();
+    await expect(centang).toBeChecked();
+    await page.keyboard.press("Escape");
+  }
 });
 
 test("P170 subkelompok bergerak saat menu ciut dan melebar", async ({ page }) => {
