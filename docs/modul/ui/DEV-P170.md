@@ -67,6 +67,10 @@ Asersi tes gerak subkelompok kini menunggu dan mewajibkan wrapper `Gaji` benar-b
 
 Saat subkelompok terbuka, item grid membolehkan overflow terlihat agar outline fokus keyboard tautan tidak terpotong. Saat tertutup, overflow tetap tersembunyi sehingga tinggi tetap 0 dan tidak mengembalikan celah.
 
+## Koreksi 5 · Butir 1
+
+Pengukuran `SidebarInset` kini dilakukan dalam satu `page.evaluate`: klik tombol, force reflow, ambil semua `CSSTransition` dari `document.getAnimations()`, jeda semuanya pada 0 ms, ukur tepi `<main>`, lalu selesaikan animasi. Pengukuran lain di `p170-gerak-halus.spec.ts` hanya mengukur animasi descendant wrapper menu atau tabelnya sendiri dan tidak bergantung pada spacer sibling.
+
 ## Koreksi 4 · Butir 3
 
 Asersi tepi `SidebarInset` menjeda `CSSTransition` pada 0 ms sebelum mengukur posisi, lalu menyelesaikan animasi. Ini menjaga pengukuran deterministik dan tetap mendeteksi loncatan margin saat transisi tidak ada.

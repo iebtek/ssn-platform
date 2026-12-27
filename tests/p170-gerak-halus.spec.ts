@@ -331,18 +331,25 @@ test("P170 SidebarInset tidak meloncat pada saat tombol diklik", async ({ page }
   await expect(pemicu).toHaveAttribute("aria-expanded", "true");
   const inset = page.locator("main").first();
   const kiriAwal = (await inset.boundingBox())!.x;
-  await pemicu.evaluate((el: HTMLElement) => el.click());
-  const kiriNol = await inset.evaluate((el) => {
-    const transisi = el.getAnimations().filter((gerak) => gerak instanceof CSSTransition);
+  const kiriNol = await page.evaluate(async (selector) => {
+    const pemicu = document.querySelector<HTMLElement>(selector);
+    const inset = document.querySelector<HTMLElement>("main");
+    if (!pemicu || !inset) throw new Error("Pemicu atau SidebarInset tidak ditemukan");
+    pemicu.click();
+    void document.documentElement.offsetHeight;
+    await new Promise<void>((selesai) => requestAnimationFrame(() => selesai()));
+    void document.documentElement.offsetHeight;
+    const transisi = document.getAnimations().filter((gerak) => gerak instanceof CSSTransition);
     for (const gerak of transisi) {
       gerak.pause();
       gerak.currentTime = 0;
     }
-    const kiri = el.getBoundingClientRect().x;
+    const kiri = inset.getBoundingClientRect().x;
     for (const gerak of transisi) gerak.finish();
-    return kiri;
-  });
-  expect(kiriNol).toBe(kiriAwal);
+    return { kiri, jumlahTransisi: transisi.length };
+  }, 'header [data-sidebar="trigger"]');
+  expect(kiriNol.jumlahTransisi).toBeGreaterThan(0);
+  expect(kiriNol.kiri).toBe(kiriAwal);
   await expect(inset).toHaveCSS("transition-duration", "0.28s");
 
   await page.waitForTimeout(350);
