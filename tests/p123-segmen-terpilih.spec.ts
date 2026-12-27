@@ -415,10 +415,6 @@ test("P123 · alasan Pulang cepat di Absen dan pintasan Beranda", async ({ brows
           kanvas.width = 320;
           kanvas.height = 480;
           const gambar = kanvas.getContext("2d")!;
-          gambar.fillStyle = "#666";
-          gambar.fillRect(0, 0, kanvas.width, kanvas.height);
-          const stream = kanvas.captureStream(8);
-          const [track] = stream.getVideoTracks();
           let posisi = 0;
           // WebKit di CI perlu bingkai baru sampai video memicu onPlaying.
           function lukis() {
@@ -428,10 +424,12 @@ test("P123 · alasan Pulang cepat di Absen dan pintasan Beranda", async ({ brows
             gambar.fillRect(posisi, 0, 32, 32);
             posisi = (posisi + 4) % (kanvas.width - 32);
           }
+          lukis();
+          const stream = kanvas.captureStream();
+          const [track] = stream.getVideoTracks();
           const frame = window.setInterval(lukis, 100);
           const stop = track.stop.bind(track);
           track.stop = () => { window.clearInterval(frame); stop(); };
-          lukis();
           return stream;
         },
       } });

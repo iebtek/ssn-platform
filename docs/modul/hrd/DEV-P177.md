@@ -31,7 +31,13 @@ Dengan pnpm 12.23.0 dan Supabase jalur 5, perintah berjalan sampai selesai. Hasi
 - `pnpm typecheck` lulus pada empat paket.
 - Tidak ada perubahan aplikasi, Supabase, konfigurasi, dependency, fixture, atau export.
 
-Commit butir 1 adalah `1e52a71b`. Dokumentasi butir 2 dibuat dalam commit terpisah.
+## Perbaikan lanjutan setelah CI 52085363508
+
+CI WebKit 360 gagal di `tests/p123-segmen-terpilih.spec.ts:453` saat `Potret` belum aktif. Kamera tiruan P123 masih membuat stream dengan `captureStream(8)` sebelum lukisan pertama dari fungsi penggambar. Urutannya disamakan dengan P174, yaitu menggambar frame pertama, memanggil `captureStream()` tanpa argumen frame rate, lalu menjalankan interval 100 ms.
+
+Kasus P123 yang gagal dijalankan ulang di jalur 5 dengan WebKit 360, `--repeat-each=10 --retries=0`, dan lulus 10/10.
+
+Commit butir 1 adalah `1e52a71b`. Dokumentasi butir 2 dibuat dalam commit terpisah. Perbaikan lanjutan CI dibuat pada commit berikutnya.
 
 ## Sisa untuk PM
 
