@@ -526,15 +526,11 @@ async function kameraTiruan(page: Page) {
         // Isi kanvas sejak pembukaan pertama, lalu tangkap setiap perubahan lukisan.
         lukis();
         const aliran = kanvas.captureStream();
-        function kirimFrame() {
-          lukis();
-          frame = requestAnimationFrame(kirimFrame);
-        }
-        let frame = requestAnimationFrame(kirimFrame);
+        const frame = window.setInterval(lukis, 100);
         const [track] = aliran.getVideoTracks();
         const stop = track.stop.bind(track);
         track.stop = () => {
-          cancelAnimationFrame(frame);
+          window.clearInterval(frame);
           stop();
         };
         return aliran;
