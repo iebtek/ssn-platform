@@ -12,6 +12,7 @@ import unittest
 
 PATCH = Path(__file__).resolve().with_name("gabung-identitas.patch")
 SHA_SUMBER = "fd5e441f8cb4b71949ce25cfb98ff914fedbc7fb5b78062dfdb4f94c4980c27a"
+SUMBER = None
 GIT = shutil.which("git")
 BASH = shutil.which("bash")
 NAMA = "Peran Sintetis P107"
@@ -58,6 +59,8 @@ def lingkungan(root):
 
 class GabungIdentitas(unittest.TestCase):
     def setUp(self):
+        if SUMBER is None:
+            self.skipTest("sumber gabung.sh hanya tersedia saat tes dijalankan dengan argumen CLI")
         tmp = tempfile.TemporaryDirectory(prefix="p107-git-")
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)

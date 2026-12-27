@@ -113,6 +113,7 @@ export function LabelJadwalKepala({
   tayang,
   kata,
   boleh,
+  beda,
   batalJadwal,
   ubahWaktu,
 }: {
@@ -121,6 +122,7 @@ export function LabelJadwalKepala({
   tayang: boolean;
   kata: KataTerbit;
   boleh: boolean;
+  beda?: string[];
   batalJadwal?: () => Promise<void>;
   ubahWaktu?: (waktu: string) => Promise<void>;
 }) {
@@ -134,6 +136,7 @@ export function LabelJadwalKepala({
   if (!jadwal && !punyaDraf) return null;
   const gagal = !!jadwal?.gagal;
   const jadi = kata === "tampil" ? "ditampilkan" : "diterapkan";
+  const berlaku = kata === "tampil" ? "tampil" : "dipakai";
   const Ikon = gagal ? CalendarX : CalendarClock;
   const label = jadwal
     ? `${gagal ? "Jadwal gagal" : "Terjadwal"} ${formatWaktuWIB(jadwal.waktu).replace(" WIB", "")}`
@@ -170,15 +173,23 @@ export function LabelJadwalKepala({
               {jadwal ? `${formatWaktuWIB(jadwal.waktu)}. ` : ""}
               {!jadwal
                 ? tayang
-                  ? "Versi lama tetap berlaku sampai perubahan ditampilkan."
-                  : `Perubahan ini belum ${jadi}.`
+                  ? `${kata === "tampil" ? "Kasir" : "Menu"} tetap memakai versi lama.`
+                  : `Perubahan ini belum ${berlaku}.`
                 : gagal
-                  ? `${jadwal.gagal} Versi lama tetap berlaku.`
+                  ? `${jadwal.gagal} Versi lama tetap ${berlaku}. Isian formulir adalah versi yang dijadwalkan.`
                   : tayang
-                    ? "Versi lama tetap berlaku sampai waktu jadwal tiba."
-                    : `Belum berlaku sampai waktu jadwal tiba.`}
+                    ? `Versi lama tetap ${berlaku} sampai waktunya.`
+                    : `Belum ${berlaku} sampai waktunya.`}
             </DialogDescription>
           </DialogHeader>
+          {jadwal && !gagal && !modeUbah && (!tayang ? (
+            <p className="text-sm font-medium">{kata === "tampil" ? "Produk rilis" : "Resep rilis"}</p>
+          ) : !!beda?.length && (
+            <div className="space-y-1 text-sm">
+              <p className="font-medium">Yang akan berubah</p>
+              <ul className="list-disc pl-5">{beda.map((b) => <li key={b}>{b}</li>)}</ul>
+            </div>
+          ))}
           {galat && <p role="alert" className="text-sm text-destructive">{galat}</p>}
           {modeUbah && (
             <div className="grid grid-cols-2 gap-3">
@@ -255,31 +266,6 @@ export function LabelJadwalKepala({
   );
 }
 
-export function CatatanJadwal({
-  kata,
-  sudahTayang,
-  waktu,
-  boleh,
-}: {
-  kata: KataTerbit;
-  sudahTayang: boolean;
-  waktu: string;
-  boleh: boolean;
-}) {
-  return (
-    <p className="flex w-full items-start gap-2 rounded-lg bg-warning px-3 py-2 text-sm text-warning-foreground">
-      <CalendarClock aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
-      <span className="min-w-0">
-        {boleh ? "Mengubah versi terjadwal." : "Versi terjadwal."}{" "}
-        {sudahTayang
-          ? `${kata === "tampil" ? "Kasir" : "Menu"} tetap memakai versi lama`
-          : `Belum ${kata === "tampil" ? "ditampilkan" : "diterapkan"}`}{" "}
-        sampai {formatWaktuWIB(waktu)}.
-      </span>
-    </p>
-  );
-}
-
 export function SakelarKasir({
   aktif,
   ubah,
@@ -326,7 +312,7 @@ export function DialogTerbit({
   lebar,
   children,
 }: {
-  kata: KataTerbit;
+  kata: KataTerbit | "terbitkan";
   nama: string;
   sudahTayang: boolean;
   jadwalWaktu?: string;
@@ -344,8 +330,9 @@ export function DialogTerbit({
   const [jam, setJam] = useState(jadwalWaktu?.slice(11, 16) ?? "");
   const [galat, setGalat] = useState("");
   const tampil = kata === "tampil";
-  const perintah = tampil ? "Tampilkan" : "Terapkan";
-  const jadi = tampil ? "ditampilkan" : "diterapkan";
+  const ekstra = kata === "terbitkan";
+  const perintah = tampil ? "Tampilkan" : ekstra ? "Terbitkan" : "Terapkan";
+  const jadi = tampil ? "ditampilkan" : ekstra ? "diterbitkan" : "diterapkan";
   const tolak = masalahSimpan ?? masalah;
   const opsi: { nilai: Mode; judul: string; ket: string; mati: boolean }[] = jadwalWaktu
     ? [
@@ -357,7 +344,7 @@ export function DialogTerbit({
         {
           nilai: "sekarang",
           judul: `${perintah} sekarang`,
-          ket: tampil ? "Langsung berlaku di kasir." : "Langsung dipakai semua menu yang memakainya.",
+          ket: ekstra ? "Siap dipasang di Produk Utama." : tampil ? "Langsung berlaku di kasir." : "Langsung dipakai semua menu yang memakainya.",
           mati: !!tolak,
         },
         { nilai: "jadwal", judul: "Jadwalkan", ket: "Pilih tanggal dan jam WIB yang belum lewat.", mati: !!tolak },

@@ -17,23 +17,31 @@ import {
   type VersiUtama,
 } from "../_bersama/data-produk";
 import {
+  bahanKurangOutlet,
   formatHargaTeks,
   formatModalRentang,
   formatWaktuWIB,
   hargaKeTeks,
   hargaKosong,
+  hitungModalResepOutlet,
   kodeDijualOutlet,
   marginKotorProduk,
   modalResepLintasOutlet,
   normalTeks,
+  outletHargaDiBawahModal,
+  pernahTerbit,
   outletTerhalang,
+  pesanPaketTerhalang,
+  takaranLengkap,
   teksKeHarga,
 } from "../_bersama/produk-logika";
-import { DijualOutlet, type CatatanOutlet } from "../_produk/dijual-outlet";
-import { FormulirBagian, type BagianForm } from "../_produk/formulir-bagian";
+import { bedaUtama } from "../_produk/beda";
+import { DijualOutlet, PeringatanBelumTampil, type BelumTampil, type CatatanOutlet } from "../_produk/dijual-outlet";
+import { Bidang, FormulirBagian, type BagianForm, type Masalah } from "../_produk/formulir-bagian";
 import { FotoProduk } from "../_produk/foto-produk";
 import { DialogHargaSaluran } from "../_produk/harga-saluran";
 import { KategoriProduk, SatuanProduk } from "../_produk/kategori-satuan";
+import { ModalOutlet } from "../_produk/modal-outlet";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
 import { KonfirmasiMatikanKasir, LabelJadwalKepala, SakelarKasir } from "../_produk/terbit-ui";
@@ -85,8 +93,10 @@ export function FormUtama({
   const [membacaFoto, setMembacaFoto] = useState(false);
   const [galatFoto, setGalatFoto] = useState("");
   const [konfirmasiMati, setKonfirmasiMati] = useState(false);
+  const [galatBidang, setGalatBidang] = useState<Masalah>();
 
   const baru = !item;
+  const sudahTerbit = !!item && pernahTerbit(item.tampil, item.riwayat);
   const jadwalWaktu = item && terjadwalMenunggu(item.jadwal) ? item.jadwal!.waktu : undefined;
   const berubah =
     JSON.stringify(d) !== JSON.stringify(asal) ||
@@ -95,6 +105,7 @@ export function FormUtama({
   const ubah = (patch: Partial<VersiUtama>) => {
     if (!boleh) return;
     setD((lama) => ({ ...lama, ...patch }));
+    setGalatBidang(undefined);
   };
 
   const namaLain = [
@@ -106,30 +117,42 @@ export function FormUtama({
     ...data.paket.flatMap((p) => semuaVersiItem(p).map((v) => v.sku)),
   ];
 
-  const masalahNama = membacaFoto
-    ? "Tunggu sampai foto selesai diunggah."
+  const masalahNama: Masalah | undefined = membacaFoto
+    ? { bidang: "foto", pesan: "Tunggu sampai foto selesai diunggah." }
     : !d.nama.trim()
-      ? "Isi nama produk."
+      ? { bidang: "nama", pesan: "Isi nama produk." }
       : namaLain.some((n) => normalTeks(n) === normalTeks(d.nama))
-        ? "Nama ini sudah dipakai."
+        ? { bidang: "nama", pesan: "Nama ini sudah dipakai." }
         : d.sku.trim() && skuLain.some((s) => normalTeks(s) === normalTeks(d.sku))
-          ? "SKU ini sudah dipakai."
+          ? { bidang: "sku", pesan: "SKU ini sudah dipakai." }
           : undefined;
 
-  const masalahInfo =
+  const masalahInfo: Masalah | undefined =
     masalahNama ??
-    (!d.kategori_id ? "Pilih kategori produk." : !d.satuan_id ? "Pilih satuan produk." : undefined);
+    (!d.kategori_id
+      ? { bidang: "kategori", pesan: "Pilih kategori produk." }
+      : !d.satuan_id
+        ? { bidang: "satuan", pesan: "Pilih satuan produk." }
+        : undefined);
 
-  const masalahHarga =
+  const resepKosong = !d.resep.master.length && !d.resep.bahan.length;
+  const masalahHarga: Masalah | undefined =
     d.harga.kasir === null
-      ? "Isi harga Kasir."
-      : data.terhubung_bahan && !d.resep.master.length && !d.resep.bahan.length
-        ? "Tambahkan bahan atau master resep sebelum menampilkan produk di menu."
-        : undefined;
+      ? { bidang: "harga", pesan: "Isi harga Kasir." }
+      : data.terhubung_bahan && resepKosong
+        ? {
+            bidang: "resep",
+            longgar: true,
+            pesan: "Tambahkan bahan atau master resep sebelum menampilkan produk di menu.",
+          }
+        : data.terhubung_bahan && !takaranLengkap(d.resep)
+          ? { bidang: "resep", pesan: "Takaran harus lebih dari 0." }
+          : undefined;
 
   const ekstraTerpilih = data.ekstra.filter((e) => d.ekstra_ids.includes(e.id));
-  const ekstraWajibKurang = ekstraTerpilih
-    .filter((e) => e.berlaku.wajib && (e.status === "aktif" || !!e.jadwal))
+  const ekstraAktif = ekstraTerpilih.filter((e) => e.status === "aktif" || !!e.jadwal);
+  const ekstraWajibKurang = ekstraAktif
+    .filter((e) => e.berlaku.wajib)
     .flatMap((e) => {
       const h = outletTerhalang(d.jual_semua, d.outlet_ids, e.berlaku.jual_semua, e.berlaku.outlet_ids, data.outlets);
       return h ? [{ nama: e.berlaku.nama, ...h }] : [];
@@ -144,96 +167,158 @@ export function FormUtama({
         })
     : [];
 
-  const masalahOutlet =
+  const kodeOutlet = kodeDijualOutlet(d.jual_semua, d.outlet_ids, data.outlets);
+  const labelOutlet = (kode: string) => {
+    const o = data.outlets.find((item) => item.id === kode);
+    return o ? o.id + " " + o.nama : kode;
+  };
+  const kurangBahan = (kode: string) => {
+    if (!data.terhubung_bahan) return [];
+    const resepEkstra = ekstraAktif
+      .filter((e) => kodeDijualOutlet(e.berlaku.jual_semua, e.berlaku.outlet_ids, data.outlets).includes(kode))
+      .flatMap((e) => e.berlaku.pilihan.map((p) => p.resep));
+    return bahanKurangOutlet([d.resep, ...resepEkstra], kode, data.bahan, data.master_resep);
+  };
+  const belumTampil: BelumTampil[] = kodeOutlet.flatMap((kode) => {
+    const bahan = kurangBahan(kode);
+    const o = data.outlets.find((x) => x.id === kode);
+    return bahan.length
+      ? [{ kode, nama: o?.nama ?? kode, sebab: "bahan belum berlaku: " + bahan.join(", ") }]
+      : [];
+  });
+
+  const masalahOutlet: Masalah | undefined =
     !d.jual_semua && !d.outlet_ids.length
-      ? "Pilih minimal satu outlet."
+      ? { bidang: "outlet", pesan: "Pilih minimal satu outlet." }
       : ekstraWajibKurang.length
-        ? ekstraWajibKurang
-            .map((w) =>
-              w.kurang.length
-                ? `Ekstra wajib ${w.nama} tidak dijual di ${w.kurang.join(", ")}.`
-                : `Ekstra wajib ${w.nama} hanya dijual di sebagian outlet sehingga outlet baru tidak ikut.`,
-            )
-            .join(" ")
+        ? {
+            bidang: "outlet",
+            pesan: ekstraWajibKurang
+              .map((w) =>
+                w.kurang.length
+                  ? "Ekstra wajib " + w.nama + " tidak dijual di " + w.kurang.join(", ") + "."
+                  : "Ekstra wajib " + w.nama + " hanya dijual di sebagian outlet sehingga outlet baru tidak ikut.",
+              )
+              .join(" "),
+          }
         : paketTerhalang.length
-          ? `Outlet masih dipakai paket: ${paketTerhalang.map((p) => p.nama).join(", ")}.`
-          : undefined;
+          ? { bidang: "outlet", pesan: pesanPaketTerhalang(paketTerhalang) }
+          : belumTampil.length
+            ? { bidang: "outlet", longgar: true, pesan: "Lengkapi bahan di outlet yang belum siap sebelum menampilkan produk." }
+            : undefined;
 
   const tanpaWajib = !ekstraTerpilih.some((e) => e.berlaku.wajib && e.status === "aktif");
   const namaKat = data.kategori.find((k) => k.id === d.kategori_id)?.nama ?? "—";
   const namaSat = data.satuan.find((s) => s.id === d.satuan_id)?.nama ?? "—";
-  const kodeOutlet = kodeDijualOutlet(d.jual_semua, d.outlet_ids, data.outlets);
+  const biayaOutlet = kodeOutlet.map((kode) => ({
+    kode,
+    modal: hitungModalResepOutlet(d.resep, kode, data.bahan, data.master_resep),
+  }));
   const modalList = modalResepLintasOutlet(d.resep, kodeOutlet, data.bahan, data.master_resep);
-  const modalTeks = formatModalRentang(modalList);
+  const modalTeks = resepKosong ? "—" : formatModalRentang(modalList);
   const margin = marginKotorProduk(d.harga.kasir, modalList);
+  const rendah = outletHargaDiBawahModal(d.harga, biayaOutlet);
 
   function catatanOutlet(kode: string, dipilih: boolean): CatatanOutlet[] {
     const out: CatatanOutlet[] = [];
+    const bahan = kurangBahan(kode);
     for (const e of ekstraTerpilih) {
       if (e.berlaku.jual_semua || e.berlaku.outlet_ids.includes(kode)) continue;
       if (dipilih && e.berlaku.wajib) {
-        out.push({ teks: `Ekstra wajib tidak dijual di sini: ${e.berlaku.nama}.`, nada: "tolak" });
+        out.push({ teks: "Ekstra wajib tidak dijual di sini: " + e.berlaku.nama + ".", nada: "tolak" });
       } else if (dipilih) {
-        out.push({ teks: `Ekstra tidak dijual di sini: ${e.berlaku.nama}. Produk tetap dijual.` });
+        out.push({ teks: "Ekstra tidak dijual di sini: " + e.berlaku.nama + ". Produk tetap dijual." });
       }
     }
     if (!dipilih) {
-      const pk = paketTerhalang.filter((p) => p.kurang.includes(kode)).map((p) => p.nama);
-      if (pk.length) out.push({ teks: `Masih menjadi isi paket di sini: ${pk.join(", ")}.`, nada: "tolak" });
+      const pk = paketTerhalang.filter((p) => p.kurang.includes(kode) || p.outletBaru).map((p) => p.nama);
+      if (pk.length) out.push({ teks: "Masih menjadi isi paket di sini: " + pk.join(", ") + ".", nada: "tolak" });
+    }
+    if (bahan.length) {
+      out.push(
+        dipilih
+          ? { teks: "Belum bisa tampil. Bahan belum berlaku: " + bahan.join(", ") + ".", nada: "awas" }
+          : { teks: "Bahan belum berlaku: " + bahan.join(", ") + "." },
+      );
     }
     return out;
   }
 
+  const namaResep = [
+    ...d.resep.master.map((t) => data.master_resep.find((m) => m.id === t.id)?.berlaku.nama),
+    ...d.resep.bahan.map((t) => data.bahan.find((b) => b.id === t.bahan_id)?.nama),
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const namaEkstra = ekstraTerpilih.map((e) => e.berlaku.nama).join(", ");
+
   const bagian: BagianForm[] = [
     {
       judul: "Informasi",
-      ringkas: `${d.nama || "Belum ada nama"} · ${namaKat} · ${namaSat}`,
+      ringkas: (d.nama || "Belum ada nama") + " · " + namaKat + " · " + namaSat,
+      rinci:
+        (d.nama || "Belum ada nama") +
+        " · " +
+        (d.satuan_id ? namaSat : "Satuan belum dipilih") +
+        " · " +
+        (d.sku.trim() ? "SKU " + d.sku.trim() : "SKU otomatis"),
       masalah: masalahInfo,
       isi: (
         <div className="grid min-w-0 gap-4 md:grid-cols-[11rem_minmax(0,1fr)]">
-          <FotoProduk
-            fotoPath={d.foto_path}
-            boleh={boleh}
-            membaca={membacaFoto}
-            setMembaca={setMembacaFoto}
-            setGalat={setGalatFoto}
-            ubah={(foto_path) => ubah({ foto_path })}
-          />
-          <div className="grid min-w-0 gap-4 md:grid-cols-2">
-            <Isian label="Nama *">
-              <Input aria-label="Nama produk" disabled={!boleh} value={d.nama} onChange={(e) => ubah({ nama: e.target.value })} />
-            </Isian>
-            <Isian label="Kategori *">
-              <KategoriProduk
-                daftar={data.kategori}
-                nilai={d.kategori_id ?? ""}
-                boleh={boleh}
-                muatUlang={muatUlang}
-                pilih={(kategori_id) => ubah({ kategori_id: kategori_id || null })}
-              />
-            </Isian>
-            <Isian label="Satuan *">
-              <SatuanProduk
-                daftar={data.satuan}
-                label="Satuan produk"
-                nilai={d.satuan_id ?? ""}
-                boleh={boleh}
-                muatUlang={muatUlang}
-                pilih={(satuan_id) => ubah({ satuan_id: satuan_id || null })}
-              />
-            </Isian>
-            <Isian label="SKU">
-              <Input
-                aria-label="SKU"
-                disabled={!boleh}
-                placeholder="Otomatis bila dikosongkan"
-                value={d.sku}
-                onChange={(e) => ubah({ sku: e.target.value })}
-              />
-            </Isian>
+          <Bidang nama="foto" galat={galatBidang}>
+            <FotoProduk
+              fotoPath={d.foto_path}
+              boleh={boleh}
+              membaca={membacaFoto}
+              setMembaca={setMembacaFoto}
+              setGalat={setGalatFoto}
+              ubah={(foto_path) => ubah({ foto_path })}
+            />
+          </Bidang>
+          <div data-isian-info className="grid min-w-0 gap-4 md:grid-cols-2">
+            <Bidang nama="nama" galat={galatBidang}>
+              <Isian label="Nama *">
+                <Input aria-label="Nama produk" disabled={!boleh} value={d.nama} onChange={(e) => ubah({ nama: e.target.value })} />
+              </Isian>
+            </Bidang>
+            <Bidang nama="kategori" galat={galatBidang}>
+              <Isian label="Kategori *">
+                <KategoriProduk
+                  daftar={data.kategori}
+                  nilai={d.kategori_id ?? ""}
+                  boleh={boleh}
+                  muatUlang={muatUlang}
+                  pilih={(kategori_id) => ubah({ kategori_id: kategori_id || null })}
+                />
+              </Isian>
+            </Bidang>
+            <Bidang nama="satuan" galat={galatBidang}>
+              <Isian label="Satuan *">
+                <SatuanProduk
+                  daftar={data.satuan}
+                  label="Satuan produk"
+                  nilai={d.satuan_id ?? ""}
+                  boleh={boleh}
+                  muatUlang={muatUlang}
+                  pilih={(satuan_id) => ubah({ satuan_id: satuan_id || null })}
+                />
+              </Isian>
+            </Bidang>
+            <Bidang nama="sku" galat={galatBidang}>
+              <Isian label="SKU">
+                <Input
+                  aria-label="SKU"
+                  disabled={!boleh}
+                  placeholder="Otomatis bila dikosongkan"
+                  value={d.sku}
+                  onChange={(e) => ubah({ sku: e.target.value })}
+                />
+              </Isian>
+            </Bidang>
             <div className="min-w-0 md:col-span-2">
               <Isian label="Deskripsi">
-                <Textarea placeholder="Contoh: Jelaskan produk dan cara penyajiannya…"
+                <Textarea
+                  placeholder="Contoh: Jelaskan produk dan cara penyajiannya…"
                   className={latarIsian}
                   disabled={!boleh}
                   value={d.deskripsi}
@@ -248,47 +333,65 @@ export function FormUtama({
     {
       judul: "Harga dan resep",
       pendek: "Harga",
-      ringkas: d.harga.kasir === null ? "Harga belum diisi" : `Kasir ${formatHargaTeks(d.harga.kasir, true)}`,
+      ringkas: d.harga.kasir === null ? "Harga belum diisi" : "Kasir " + formatHargaTeks(d.harga.kasir, true) + " · modal " + modalTeks,
+      rinci: namaResep ? "Resep: " + namaResep : "Resep belum diisi",
       masalah: masalahHarga,
       isi: (
         <div className="min-w-0 space-y-4">
-          <div className="grid items-end gap-3 md:grid-cols-[minmax(0,16rem)_auto] md:justify-start">
-            <Isian label="Harga Kasir *">
-              <Angka
-                uang
-                wajib
-                value={hargaKeTeks(d.harga.kasir)}
-                disabled={!boleh}
-                ubah={(v) => ubah({ harga: { ...d.harga, kasir: teksKeHarga(v) } })}
+          <Bidang nama="harga" galat={galatBidang}>
+            <div className="grid items-end gap-3 md:grid-cols-[minmax(0,16rem)_auto] md:justify-start">
+              <div className="min-w-0 [&_input]:h-9">
+                <Isian label="Harga Kasir *">
+                  <Angka
+                    uang
+                    wajib
+                    value={hargaKeTeks(d.harga.kasir)}
+                    disabled={!boleh}
+                    ubah={(v) => ubah({ harga: { ...d.harga, kasir: teksKeHarga(v) } })}
+                  />
+                </Isian>
+              </div>
+              <DialogHargaSaluran
+                nama={d.nama}
+                harga={d.harga}
+                boleh={boleh}
+                ubah={(harga) => ubah({ harga })}
               />
-            </Isian>
-            <DialogHargaSaluran
-              nama={d.nama}
-              harga={d.harga}
-              boleh={boleh}
-              ubah={(harga) => ubah({ harga })}
-            />
-          </div>
-          <PenyuntingResep
-            nilai={d.resep}
-            ubah={(resep) => ubah({ resep })}
-            boleh={boleh}
-            daftarMaster={data.master_resep}
-            daftarBahan={data.bahan}
-            outletIds={kodeOutlet}
-            terhubungBahan={data.terhubung_bahan}
-          />
-          {margin.rugi && (
-            <p role="status" className="rounded-lg border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              Harga jual Kasir di bawah harga modal di salah satu outlet ({modalTeks}).
-            </p>
-          )}
+            </div>
+            {rendah.length > 0 && (
+              <p role="status" className="text-sm text-action-primary">
+                Harga jual di bawah harga modal di {rendah.map(labelOutlet).join(", ")}. Produk tetap bisa ditampilkan.
+              </p>
+            )}
+          </Bidang>
+          <Bidang nama="resep" galat={galatBidang}>
+            <div className="space-y-3">
+              <h3 className="text-sm font-semibold">Resep</h3>
+              <PenyuntingResep
+                ringkas
+                judulBahan="Bahan inventori"
+                nilai={d.resep}
+                ubah={(resep) => ubah({ resep })}
+                boleh={boleh}
+                daftarMaster={data.master_resep}
+                daftarBahan={data.bahan}
+                outletIds={kodeOutlet}
+                terhubungBahan={data.terhubung_bahan}
+                tampilkanHargaModal={false}
+              />
+              {data.terhubung_bahan && (
+                <ModalOutlet biaya={biayaOutlet} outlets={data.outlets} kosong={resepKosong} />
+              )}
+            </div>
+          </Bidang>
         </div>
       ),
     },
     {
       judul: "Ekstra",
-      ringkas: d.ekstra_ids.length ? `${d.ekstra_ids.length} kelompok Ekstra` : "Belum ada Ekstra",
+      ringkas: d.ekstra_ids.length ? d.ekstra_ids.length + " kelompok Ekstra" : "Belum ada Ekstra",
+      rinci: namaEkstra || "Belum ada Ekstra",
+      opsionalKosong: !d.ekstra_ids.length,
       isi: (
         <div className="space-y-3">
           <KelompokEkstra
@@ -309,22 +412,33 @@ export function FormUtama({
       judul: "Pilih Outlet",
       pendek: "Outlet",
       ringkas: d.jual_semua ? "Semua Outlet (outlet baru ikut)" : kodeOutlet.join(", ") || "Belum dipilih",
+      rinci: d.jual_semua ? "Semua" : kodeOutlet.join(", ") || "Belum ada outlet dipilih",
+      perluDicek: belumTampil.length > 0,
+      peringatan: belumTampil.length ? <PeringatanBelumTampil belum={belumTampil} /> : undefined,
       masalah: masalahOutlet,
       isi: (
-        <DijualOutlet
-          tersedia={data.outlets}
-          jualSemua={d.jual_semua}
-          outletIds={d.outlet_ids}
-          boleh={boleh}
-          galat={masalahOutlet}
-          catatan={catatanOutlet}
-          bereskan={
-            paketTerhalang.length
-              ? { judul: "Bereskan dulu di Produk Paket", baris: paketTerhalang.map((p) => p.nama) }
-              : undefined
-          }
-          ubah={(jual_semua, outlet_ids) => ubah({ jual_semua, outlet_ids })}
-        />
+        <Bidang nama="outlet" galat={galatBidang}>
+          <DijualOutlet
+            tersedia={data.outlets}
+            jualSemua={d.jual_semua}
+            outletIds={d.outlet_ids}
+            boleh={boleh}
+            catatan={catatanOutlet}
+            bereskan={
+              paketTerhalang.length
+                ? {
+                    judul: "Bereskan dulu di Produk Paket",
+                    baris: paketTerhalang.map((p) =>
+                      p.outletBaru
+                        ? p.nama + ' · diatur "Semua", termasuk outlet baru'
+                        : p.nama + " · dijual di " + p.kurang.map(labelOutlet).join(", "),
+                    ),
+                  }
+                : undefined
+            }
+            ubah={(jual_semua, outlet_ids) => ubah({ jual_semua, outlet_ids })}
+          />
+        </Bidang>
       ),
     },
     {
@@ -353,11 +467,13 @@ export function FormUtama({
 
   const samping = {
     angka: "margin" as const,
+    rugi: margin.rugi,
+    catatan: margin.catatan,
     baris: [
       ["Nama", d.nama.trim() || "—"],
       ["Kategori", namaKat],
       ["Harga jual", d.harga.kasir === null ? "—" : formatHargaTeks(d.harga.kasir, true)],
-      ["Ekstra", d.ekstra_ids.length ? `${d.ekstra_ids.length} kelompok` : "—"],
+      ["Ekstra", d.ekstra_ids.length ? d.ekstra_ids.length + " kelompok" : "—"],
       ["Outlet", d.jual_semua ? "Semua" : kodeOutlet.join(", ") || "—"],
       ["Tampil di kasir", kasirAktif ? "Ya" : "Tidak"],
       ...(jadwalWaktu ? ([["Jadwal", formatWaktuWIB(jadwalWaktu).replace(" WIB", "")]] as const) : []),
@@ -370,16 +486,17 @@ export function FormUtama({
     <>
       <FormulirBagian
         judul="Produk Utama"
-        identitas={item ? `${item.berlaku.sku} · ${item.berlaku.nama}` : "Data baru"}
+        identitas={item ? item.berlaku.sku + " · " + item.berlaku.nama : "Data baru"}
         status={item?.tampil ? "Tampil" : "Tidak tampil"}
         statusTambahan={
           item && (
             <LabelJadwalKepala
               jadwal={item.jadwal}
               punyaDraf={!!item.draf}
-              tayang={item.tampil}
+              tayang={item.jadwal ? sudahTerbit : item.tampil}
               kata="tampil"
               boleh={boleh}
+              beda={item.jadwal && sudahTerbit ? bedaUtama(item.berlaku, item.jadwal.versi, data.outlets, data.bahan) : []}
               batalJadwal={batalJadwal}
               ubahWaktu={ubahWaktuJadwal}
             />
@@ -387,6 +504,7 @@ export function FormUtama({
         }
         boleh={boleh}
         berubah={berubah}
+        baru={baru}
         kembali={kembali}
         hapus={hapus}
         ringkasan={<AngkaBilah label="Harga modal" nilai={modalTeks} />}
@@ -396,7 +514,10 @@ export function FormUtama({
         sudahTayang={!!item?.tampil}
         jadwalWaktu={jadwalWaktu}
         masalahSimpan={masalahNama}
+        infoTerbit={belumTampil.length ? <PeringatanBelumTampil belum={belumTampil} /> : undefined}
         galat={galatFoto || galatServer}
+        galatBidang={galatBidang}
+        gagal={setGalatBidang}
         riwayat={!baru && <RiwayatPerubahan data={item?.riwayat} />}
         mati={
           kasirAktif
@@ -421,4 +542,3 @@ export function FormUtama({
     </>
   );
 }
-

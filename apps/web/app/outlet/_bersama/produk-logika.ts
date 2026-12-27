@@ -91,6 +91,28 @@ export function menjualDiOutlet(
   return kodeDijualOutlet(jualSemua, outletIds, tersedia).includes(kode);
 }
 
+type CakupanJual = { jual_semua: boolean; outlet_ids: string[] };
+
+export function ekstraTampilDiKasir(
+  ekstra: { id: string; status: string; berlaku: CakupanJual },
+  utama: { tampil: boolean; berlaku: CakupanJual & { ekstra_ids: string[] } }[],
+  outlets: { id: string }[],
+  outletAktif = "semua",
+): boolean {
+  if (ekstra.status !== "aktif") return false;
+  const cakupan = kodeDijualOutlet(ekstra.berlaku.jual_semua, ekstra.berlaku.outlet_ids, outlets);
+  return utama.some(({ tampil, berlaku }) =>
+    tampil && berlaku.ekstra_ids.includes(ekstra.id) &&
+    kodeDijualOutlet(berlaku.jual_semua, berlaku.outlet_ids, outlets).some(
+      (kode) => cakupan.includes(kode) && (outletAktif === "semua" || kode === outletAktif),
+    ),
+  );
+}
+
+export function pernahTerbit(aktif: boolean, riwayat: { aksi: string }[]): boolean {
+  return aktif || riwayat.some(({ aksi }) => aksi === "sekarang" || aksi === "jadwal_jalan");
+}
+
 export function outletTerhalang(
   pemakaiSemua: boolean,
   pemakaiIds: string[],
@@ -195,6 +217,68 @@ export function hitungModalResepOutlet(
     total += (row.jumlah / mr.berlaku.hasil_jumlah) * modalMaster;
   }
   return total;
+}
+
+export function takaranLengkap(resep: ResepData): boolean {
+  return [...resep.master, ...resep.bahan].every((row) => Number.isFinite(row.jumlah) && row.jumlah > 0);
+}
+
+export function resepPunyaDuplikat(resep: ResepData): boolean {
+  const masterSet = new Set(resep.master.map((m) => m.id));
+  const bahanSet = new Set(resep.bahan.map((b) => b.bahan_id));
+  return masterSet.size !== resep.master.length || bahanSet.size !== resep.bahan.length;
+}
+
+export function bahanKurangOutlet(
+  reseps: ResepData[],
+  outletId: string,
+  bahanList: { id: string; nama: string; outlet_ids: string[] }[],
+  masterList: { id: string; berlaku: { resep: ResepData } }[],
+): string[] {
+  const ids = reseps.flatMap((r) => [
+    ...r.bahan.map((b) => b.bahan_id),
+    ...r.master.flatMap((t) => masterList.find((m) => m.id === t.id)?.berlaku.resep.bahan.map((b) => b.bahan_id) ?? []),
+  ]);
+  return [...new Set(ids)].flatMap((id) => {
+    const bahan = bahanList.find((b) => b.id === id);
+    return bahan && !bahan.outlet_ids.includes(outletId) ? [bahan.nama] : [];
+  });
+}
+
+export function outletHargaDiBawahModal(
+  harga: HargaSaluran,
+  biaya: { kode: string; modal: number | null }[],
+): string[] {
+  const kanal: SaluranHarga[] = ["Kasir", ...saluranTambahan];
+  return biaya
+    .filter((o) => o.modal !== null && kanal.some((k) => {
+      const h = hargaEfektif(harga, k);
+      return h !== null && h < o.modal!;
+    }))
+    .map((o) => o.kode);
+}
+
+export function pesanPaketTerhalang(
+  paket: { nama: string; kurang: string[]; outletBaru: boolean }[],
+): string {
+  const semua = paket.filter((p) => p.outletBaru);
+  const sebagian = paket.filter((p) => !p.outletBaru);
+  const bagian: string[] = [];
+  if (semua.length) {
+    bagian.push(
+      "Outlet masih dipakai paket " +
+        semua.map((p) => p.nama).join(", ") +
+        ". Paket berlaku di Semua Outlet termasuk outlet baru, sedangkan produk ini disetel Sebagian. Bereskan dengan mengatur paket ke Sebagian atau mengatur produk ini ke Semua Outlet.",
+    );
+  }
+  if (sebagian.length) {
+    bagian.push(
+      "Outlet masih dipakai paket: " +
+        sebagian.map((p) => p.nama + " (" + p.kurang.join(", ") + ")").join(", ") +
+        ". Bereskan dulu di Produk Paket.",
+    );
+  }
+  return bagian.join(" ");
 }
 
 export function modalResepLintasOutlet(

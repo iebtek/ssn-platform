@@ -2,12 +2,13 @@
 
 import { useCallback, useState } from "react";
 import { Copy, Eye, Pencil, Trash2 } from "lucide-react";
+import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { DialogHapus } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
+import { useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
@@ -22,7 +23,7 @@ import {
   type VersiEkstra,
 } from "../_bersama/data-produk";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
-import { formatWaktuWIB } from "../_bersama/produk-logika";
+import { ekstraTampilDiKasir, formatWaktuWIB } from "../_bersama/produk-logika";
 import { SelOutletProduk } from "../_produk/sel-outlet";
 import { NamaJadwal, StatusTerbit, varianStatusTerbit } from "../_produk/terbit-ui";
 import { FormEkstra } from "./form";
@@ -74,7 +75,7 @@ export default function ProdukEkstraPage() {
       setModeBuat(false);
       setPesan(
         cara.mode === "sekarang"
-          ? `${versi.nama.trim()} ditampilkan.`
+          ? `${versi.nama.trim()} siap dipasang di Produk Utama.`
           : cara.mode === "jadwal"
             ? `${versi.nama.trim()} dijadwalkan ${formatWaktuWIB(cara.waktu)}.`
             : cara.mode === "tetap"
@@ -125,16 +126,38 @@ export default function ProdukEkstraPage() {
     }
   }
 
+  const pemakaiEkstra = (id: string) =>
+    (data?.utama ?? [])
+      .filter((m) => semuaVersiItem(m).some((v) => v.ekstra_ids.includes(id)))
+      .map((m) => m.berlaku.nama);
+
+  const dipakaiTarget = hapusTarget ? pemakaiEkstra(hapusTarget.id) : [];
   const dialogHapus = hapusTarget && (
     <DialogHapus
       open
       nama="kelompok ekstra"
       sibuk={sibuk}
+      tertolak={dipakaiTarget.length > 0}
       tutup={() => setHapusTarget(null)}
       identitas={[{ label: "Nama", value: hapusTarget.berlaku.nama }]}
-      deskripsi="Kelompok ekstra ini akan dihapus dari semua outlet."
+      deskripsi={
+        dipakaiTarget.length
+          ? "Lepaskan " + hapusTarget.berlaku.nama + " dari pemakai ini lebih dulu, lalu hapus lagi."
+          : "Kelompok ekstra ini akan dihapus dari semua outlet."
+      }
       konfirmasi={konfirmasiHapus}
-    />
+    >
+      {dipakaiTarget.length > 0 && (
+        <div className="space-y-1 rounded-lg bg-muted p-3 text-sm">
+          <p className="font-semibold">Masih dipakai di {dipakaiTarget.length} tempat</p>
+          <ul className="max-h-56 list-disc space-y-1 overflow-auto pl-5">
+            {dipakaiTarget.map((n) => (
+              <li key={n}>{n}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </DialogHapus>
   );
 
   if (data && (modeBuat || editItem)) {
@@ -181,9 +204,10 @@ export default function ProdukEkstraPage() {
 
   const daftarSemua = data?.ekstra ?? [];
   const daftarOutlet = daftarSemua.filter((e) => jualDiOutlet(e.berlaku.jual_semua, e.berlaku.outlet_ids, outletAktif));
+  const tampilKasir = (e: EkstraItem) => ekstraTampilDiKasir(e, data?.utama ?? [], data?.outlets ?? [], outletAktif);
   const statusBaris = (e: EkstraItem) => {
     const s: string[] = [];
-    if (e.status === "aktif") s.push("Tampil");
+    if (tampilKasir(e)) s.push("Tampil");
     if (terjadwalMenunggu(e.jadwal)) s.push("Terjadwal");
     if (!s.length) s.push("Tidak tampil");
     return s;
@@ -193,8 +217,7 @@ export default function ProdukEkstraPage() {
       e.berlaku.nama.toLowerCase().includes(cari.trim().toLowerCase()) &&
       (!filterStatus.length || statusBaris(e).some((s) => filterStatus.includes(s))),
   );
-  const jumlahMenu = (id: string) =>
-    (data?.utama ?? []).filter((m) => semuaVersiItem(m).some((v) => v.ekstra_ids.includes(id))).length;
+  const jumlahMenu = (id: string) => pemakaiEkstra(id).length;
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-4">
@@ -214,25 +237,27 @@ export default function ProdukEkstraPage() {
               setModeBuat(true);
             }}
           >
-            Buat kelompok ekstra
+            Buat produk ekstra
           </TombolAksi>
         )}
       </header>
       {pesan && <PesanInduk>{pesan}</PesanInduk>}
       {galat && <PesanInduk gagal>{galat}</PesanInduk>}
-      {sumber.galat ? (
-        <GalatMuat galat={sumber.galat} coba={sumber.muat} />
-      ) : (
         <TabelCK
           judul="Produk Ekstra"
-          kolom={["Nama", "Aturan", "Pilihan", "Dipakai di menu", "Dijual di outlet", "Status"]}
+          kolom={["Nama", "Aturan", "Pilihan", "Dipasang di", "Dijual di outlet", "Status"]}
           aksi
           page={page}
           setPage={setPage}
           memuat={sumber.data === undefined && !sumber.galat}
           menyegarkan={sumber.menyegarkan}
           kosong={
-            daftarOutlet.length
+            sumber.galat
+              ? {
+                  judul: "Data produk ekstra gagal dimuat.",
+                  aksi: <Button type="button" variant="outline" size="sm" onClick={sumber.muat}>Coba lagi</Button>,
+                }
+              : daftarOutlet.length
               ? { judul: "Kelompok ekstra tidak ditemukan", catatan: "Coba kata kunci atau filter lain.", reset: () => { setCari(""); setFilterStatus([]); setPage(1); } }
               : { judul: "Belum ada kelompok ekstra", catatan: "Daftar akan terisi setelah kelompok ekstra dibuat." }
           }
@@ -277,7 +302,7 @@ export default function ProdukEkstraPage() {
                 outletIds={e.berlaku.outlet_ids}
                 tersedia={data?.outlets ?? []}
               />,
-              <StatusTerbit key="status" tayang={e.status === "aktif"} punyaDraf={!!e.draf} jadwal={e.jadwal} kata="tampil" />,
+              <StatusTerbit key="status" tayang={tampilKasir(e)} punyaDraf={!!e.draf} jadwal={e.jadwal} kata="tampil" />,
             ],
             aksi: (
               <AksiBaris
@@ -314,7 +339,6 @@ export default function ProdukEkstraPage() {
             ),
           }))}
         />
-      )}
       {dialogHapus}
     </section>
   );

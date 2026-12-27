@@ -25,7 +25,7 @@ export const outlet: Workspace = {
   groups: [
     { name: "Data Utama", children: ["Daftar Outlet", "Bahan Baku", "Supplier"] },
     { name: "Stok", children: ["Inventori Stok"] },
-    { name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] },
+    { name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] },
   ],
 };
 export const crew: Workspace = {
@@ -166,7 +166,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   const groupsOutlet = [
     ...(dataUtama.length > 0 ? [{ name: "Data Utama", children: dataUtama }] : []),
     ...(bolehStokOutlet ? [{ name: "Stok", children: ["Inventori Stok"] }] : []),
-    ...(bolehProdukOutlet ? [{ name: "Produk", children: ["Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"] }] : []),
+    ...(bolehProdukOutlet ? [{ name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] }] : []),
   ];
   const ruangOutlet = groupsOutlet.length > 0 ? [{ ...outlet, groups: groupsOutlet }] : [];
   const punyaAksesOutlet = Boolean(pengelola || teamOutlet || penggunaCrew);
