@@ -24,8 +24,8 @@ import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
 import { SelOutlet } from "../_bersama/sel-outlet";
 import { FormBahanOutlet } from "./form";
 
-const kolomLaptop = ["SKU", "Nama", "Satuan dasar", "Berlaku di outlet", "Status"] as const;
-const kolomHP = ["Nama", "SKU", "Satuan dasar", "Berlaku di outlet", "Status"] as const;
+const kolomLaptop = ["Nama", "Satuan dasar", "Berlaku di outlet", "Status"] as const;
+const kolomHP = ["Nama", "Satuan dasar", "Berlaku di outlet", "Status"] as const;
 
 type PenghalangHapus = { jenis: string; id: string; nomor: string; label?: string; satuan?: string };
 
@@ -195,11 +195,13 @@ export default function BahanBakuOutletPage() {
     </DialogHapus>
   );
 
+  const saringOutlet = outletAktif !== "semua" && daftarOutlet.some((o) => o.outlet_id === outletAktif);
   if (edit !== undefined) {
     return (
       <>
         <FormBahanOutlet
           bahan={edit}
+          outletAktif={saringOutlet ? outletAktif : "semua"}
           outletList={daftarOutlet}
           daftarCk={sumber.data?.ck ?? []}
           bolehUbah={bolehUbah}
@@ -218,7 +220,6 @@ export default function BahanBakuOutletPage() {
 
   const kolom = [...(hp ? kolomHP : kolomLaptop)];
   const kata = cari.trim().toLowerCase();
-  const saringOutlet = outletAktif !== "semua" && daftarOutlet.some((o) => o.outlet_id === outletAktif);
   const dasar = daftarBahan.filter((b) => {
     const cocokOutlet = !saringOutlet || b.outlet.some((o) => o.outlet_id === outletAktif && o.berlaku);
     const cocokCari = !kata || `${b.nama} ${b.sku}`.toLowerCase().includes(kata);
@@ -237,8 +238,12 @@ export default function BahanBakuOutletPage() {
   const rows = tersaringStatus.map((b) => {
     const berlaku = b.outlet.filter((o) => o.berlaku);
     const sel: Record<string, React.ReactNode> = {
-      SKU: b.sku,
-      Nama: <TeksSel key="nama" className="block max-w-56">{b.nama}</TeksSel>,
+      Nama: (
+        <div key="nama" className="min-w-0 max-w-56">
+          <TeksSel className="block truncate">{b.nama}</TeksSel>
+          <span className="block text-xs text-muted-foreground">{b.sku}</span>
+        </div>
+      ),
       "Satuan dasar": b.satuan[0]?.satuan ?? "—",
       "Berlaku di outlet": (
         <SelOutlet

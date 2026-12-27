@@ -102,11 +102,11 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
         // Isi kanvas sebelum captureStream agar bingkai pertama langsung tersedia.
         lukis();
         const gerak = kanvas.captureStream();
-        function kirimFrame() { lukis(); frame = requestAnimationFrame(kirimFrame); }
-        let frame = requestAnimationFrame(kirimFrame);
+        // Kamera tiruan tetap mengirim bingkai saat browser menunda animasi halaman.
+        const frame = window.setInterval(lukis, 100);
         for (const track of gerak.getTracks()) {
           const stop = track.stop.bind(track);
-          track.stop = () => { cancelAnimationFrame(frame); stop(); };
+          track.stop = () => { window.clearInterval(frame); stop(); };
         }
         return gerak;
       },
@@ -160,8 +160,12 @@ async function bukti(page: Page, info: TestInfo, layar: string, tinjauan = false
 
 async function selfie(page: Page, info: TestInfo, catat = false, diagnosis = "") {
   const kamera = page.getByRole("dialog");
+  const video = kamera.locator("video");
   const potret = kamera.getByRole("button", { name: "Potret" });
   try {
+    await expect.poll(() => video.evaluate((el: HTMLVideoElement) =>
+      !el.paused && el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
+    ), { message: "Video kamera tiruan mulai memutar bingkai" }).toBe(true);
     await expect(potret).toBeEnabled();
   } catch (error) {
     await diagnosisKameraAman(page, diagnosis || "Potret gagal aktif");
@@ -169,7 +173,7 @@ async function selfie(page: Page, info: TestInfo, catat = false, diagnosis = "")
   }
   if (diagnosis) await diagnosisKameraAman(page, diagnosis);
   if (catat) {
-    await expect.poll(() => kamera.locator("video").evaluate((video) => (video as HTMLVideoElement).currentTime)).toBeGreaterThan(0);
+    await expect.poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime)).toBeGreaterThan(0);
     await bukti(page, info, "absen-kamera");
   }
   await potret.click();
@@ -730,6 +734,8 @@ test("P167 · antrean pengumuman tetap terlihat saat data Absen ditolak", async 
         tx.onerror = () => reject(tx.error);
       };
     }), { akun: uji.session.user.id, id: kiriman, subjek: uji.crew, idPengumuman: pengumuman });
+    // Biarkan antrean uji tetap tersimpan saat aplikasi mencoba mengirim ulang.
+    await page.route("**/rpc/hrd_catat_absen", (route) => route.abort("connectionfailed"));
     let tolakMuat = true;
     await page.route("**/rest/v1/rpc/hrd_absen_hari", (route) => {
       if (!tolakMuat) return route.continue();

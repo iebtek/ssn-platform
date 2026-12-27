@@ -777,7 +777,7 @@ export default function IsianPembelian({
                         />
                         </CentangHP>
                       </TableHead>
-                      {["Nama", "SKU", "Kategori", "Satuan"].map((c) => (
+                      {["Nama", "Kategori", "Satuan"].map((c) => (
                         <TableHead key={c}>{c}</TableHead>
                       ))}
                     </TableRow>
@@ -799,8 +799,12 @@ export default function IsianPembelian({
                           />
                           </CentangHP>
                         </TableCell>
-                        <TableCell>{b.nama}</TableCell>
-                        <TableCell>{b.sku}</TableCell>
+                        <TableCell>
+                          <div className="max-w-60">
+                            <TeksSel className="max-w-52 max-sm:max-w-full" bukaSaatDiketuk>{b.nama}</TeksSel>
+                            <span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span>
+                          </div>
+                        </TableCell>
                         <TableCell>{b.kategori}</TableCell>
                         <TableCell>
                           {katalogIsian?.satuan

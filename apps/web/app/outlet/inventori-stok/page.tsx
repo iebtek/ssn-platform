@@ -63,13 +63,21 @@ const statusValues: StatusStokOutlet[] = ["Normal", "Di bawah Min", "Minus"];
 const peranStok = new Set(["owner", "manager", "purchasing", "finance", "crew"]);
 const peranUbahBahan = new Set(["owner", "manager", "purchasing"]);
 
+function tanggalSah(teks: string | null): teks is string {
+  if (!teks || !/^(?!0000)\d{4}-\d{2}-\d{2}$/.test(teks)) return false;
+  const waktu = Date.parse(teks + "T00:00:00Z");
+  return Number.isFinite(waktu) && new Date(waktu).toISOString().slice(0, 10) === teks;
+}
+
 function DetailStok({
   outletId,
   bahanId,
+  pratinjau,
   kembali,
 }: {
   outletId: string;
   bahanId: string;
+  pratinjau?: BarisRekapStokOutlet;
   kembali: () => void;
 }) {
   const muatDetail = useCallback(
@@ -78,46 +86,36 @@ function DetailStok({
   );
   const { data, galat, muat } = useMuatDaftar(muatDetail);
   const jejakKembali = useCallback(() => kembali(), [kembali]);
-  useJejakDetail("Detail Stok", jejakKembali, data?.nama);
+  const ringkas = data ?? pratinjau;
+  useJejakDetail("Detail Stok", jejakKembali, ringkas?.nama);
 
-  if (galat) {
-    return (
-      <section className={formLayout}>
-        <Kembali href="/outlet/inventori-stok/" asal="Inventori Stok" buka={kembali} />
-        <GalatMuat galat={galat} coba={muat} ulangGalatBiasa />
-      </section>
-    );
-  }
-  if (!data) {
-    return (
-      <section className={formLayout}>
-        <Kembali href="/outlet/inventori-stok/" asal="Inventori Stok" buka={kembali} />
-        <KerangkaMuat kolom={["Tanggal", "Gerakan", "Perubahan", "Stok Setelah", "Dokumen"]} />
-      </section>
-    );
-  }
-
-  const konversi = data.satuan.filter((s) => s.urutan > 1);
+  const konversi = data ? data.satuan.filter((s) => s.urutan > 1) : [];
+  const hargaModal = data?.harga_modal ?? 0;
   return (
     <section className={formLayout}>
       <KepalaDetail
         judul="Detail Stok"
-        statusTambahan={<BadgeStatusStok nilai={data.status_stok} />}
-        identitas={`${data.nama} · ${data.sku} · ${labelOutlet(data.outlet_id, data.outlet_nama)}`}
+        statusTambahan={ringkas && <BadgeStatusStok nilai={ringkas.status_stok} />}
+        identitas={ringkas && `${ringkas.nama} · ${ringkas.sku} · ${labelOutlet(ringkas.outlet_id, ringkas.outlet_nama)}`}
         kembali={<Kembali href="/outlet/inventori-stok/" asal="Inventori Stok" buka={kembali} />}
       />
       <Card className={kartu} role="region" aria-label="Informasi stok">
         <h2 className="text-base font-semibold">Informasi stok</h2>
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm md:grid-cols-3">
-          <StokSekarang saldo={data.saldo} dasar={data.satuan_dasar} min={data.min_stok} />
+          {data ? <StokSekarang saldo={data.saldo} dasar={data.satuan_dasar} min={data.min_stok} /> : (
+            <div className="min-w-0">
+              <dt className="text-muted-foreground">Stok sekarang</dt>
+              <dd className="text-3xl leading-tight font-bold tracking-tight">—</dd>
+            </div>
+          )}
           <div className="min-w-0">
             <dt className="text-muted-foreground">Harga modal rata-rata</dt>
             <dd className="wrap-anywhere font-semibold tabular-nums">
-              {formatRupiahOutlet(data.harga_modal)} / {data.satuan_dasar}
+              {data ? `${formatRupiahOutlet(hargaModal)} / ${data.satuan_dasar}` : "—"}
             </dd>
-            {data.harga_modal != null && konversi.map((s) => (
+            {konversi.map((s) => (
               <dd key={s.satuan} className="wrap-anywhere font-medium text-muted-foreground tabular-nums">
-                {formatRupiahOutlet(data.harga_modal! * s.konversi_ke_dasar)} / {s.satuan}
+                {formatRupiahOutlet(hargaModal * s.konversi_ke_dasar)} / {s.satuan}
               </dd>
             ))}
           </div>
@@ -125,14 +123,13 @@ function DetailStok({
         <hr className="border-border" />
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm md:grid-cols-3">
           {[
-            ["SKU", data.sku],
-            ["Outlet", labelOutlet(data.outlet_id, data.outlet_nama)],
-            ["Satuan dasar", data.satuan_dasar],
-            ["Sumber", data.sumber === "CK" ? "Central Kitchen" : "Supplier luar"],
+            ["SKU", ringkas?.sku],
+            ["Satuan dasar", ringkas?.satuan_dasar],
+            ["Sumber", ringkas?.sumber],
           ].map(([label, nilai]) => (
             <div key={label} className="min-w-0">
               <dt className="text-muted-foreground">{label}</dt>
-              <dd className="wrap-anywhere font-semibold">{nilai}</dd>
+              <dd className="wrap-anywhere font-semibold">{nilai ?? "—"}</dd>
             </div>
           ))}
           <div className="col-span-2 min-w-0">
@@ -140,51 +137,59 @@ function DetailStok({
             <dd className="mt-1 flex flex-wrap gap-1.5">
               {konversi.length ? konversi.map((s) => (
                 <span key={s.satuan} className="max-w-full wrap-anywhere rounded-md bg-muted px-2 py-0.5 text-xs font-medium">
-                  1 {s.satuan} = {angka(s.konversi_ke_dasar)} {data.satuan_dasar}
+                  1 {s.satuan} = {angka(s.konversi_ke_dasar)} {data?.satuan_dasar}
                 </span>
               )) : "—"}
             </dd>
           </div>
         </dl>
       </Card>
-      <Card className={kartu}>
-        <h2 className="font-semibold">Pergerakan Stok</h2>
-        <Tabel
-          pagerAktif={false}
-          kolomAngka={["Perubahan", "Stok Setelah"]}
-          kolom={["Tanggal", "Gerakan", "Perubahan", "Stok Setelah", "Dokumen"]}
-          kosong={{ judul: "Belum ada pergerakan stok", catatan: "Pergerakan stok barang ini akan muncul di sini." }}
-          baris={data.kartu_stok.map((k) => ({
-            id: String(k.urutan_simpan),
-            sel: [
-              tanggalTabel(k.tanggal),
-              (k.jenis_mutasi === "void" ? "Void · " : "") + k.kolom_daftar,
-              angka(k.perubahan),
-              angka(k.stok_setelah),
-              k.jenis_dokumen,
-            ],
-          }))}
-        />
-      </Card>
-      <Card className={kartu}>
-        <h2 className="font-semibold">Riwayat Harga Beli</h2>
-        <Tabel
-          pagerAktif={false}
-          kolomAngka={["Harga faktur", "Modal sesudah"]}
-          kolom={["Tanggal", "Harga faktur", "Modal sesudah", "Dokumen", "Status"]}
-          kosong={{ judul: "Belum ada pembelian", catatan: "Harga dari Faktur Pembelian barang ini akan tampil di sini." }}
-          baris={data.riwayat_harga.map((r) => ({
-            id: String(r.id),
-            sel: [
-              tanggalTabel(r.tanggal),
-              formatRupiahOutlet(r.harga_faktur),
-              formatRupiahOutlet(r.modal_sesudah),
-              r.nomor_dokumen,
-              <BadgeStatusStok key="status" nilai={r.status} />,
-            ],
-          }))}
-        />
-      </Card>
+      {galat ? (
+        <GalatMuat galat={galat} coba={muat} ulangGalatBiasa />
+      ) : !data ? (
+        <KerangkaMuat kolom={["Tanggal", "Gerakan", "Perubahan", "Stok Setelah", "Dokumen"]} />
+      ) : (
+        <>
+          <Card className={kartu}>
+            <h2 className="font-semibold">Pergerakan Stok</h2>
+            <Tabel
+              pagerAktif={false}
+              kolomAngka={["Perubahan", "Stok Setelah"]}
+              kolom={["Tanggal", "Gerakan", "Perubahan", "Stok Setelah", "Dokumen"]}
+              kosong={{ judul: "Belum ada pergerakan stok", catatan: "Pergerakan stok barang ini akan muncul di sini." }}
+              baris={data.kartu_stok.map((k) => ({
+                id: String(k.urutan_simpan),
+                sel: [
+                  tanggalTabel(k.tanggal),
+                  (k.jenis_mutasi === "void" ? "Void · " : "") + k.kolom_daftar,
+                  angka(k.perubahan),
+                  angka(k.stok_setelah),
+                  k.jenis_dokumen,
+                ],
+              }))}
+            />
+          </Card>
+          <Card className={kartu}>
+            <h2 className="font-semibold">Riwayat Harga Beli</h2>
+            <Tabel
+              pagerAktif={false}
+              kolomAngka={["Harga faktur", "Modal sesudah"]}
+              kolom={["Tanggal", "Harga faktur", "Modal sesudah", "Dokumen", "Status"]}
+              kosong={{ judul: "Belum ada pembelian", catatan: "Harga dari Faktur Pembelian barang ini akan tampil di sini." }}
+              baris={data.riwayat_harga.map((r) => ({
+                id: String(r.id),
+                sel: [
+                  tanggalTabel(r.tanggal),
+                  formatRupiahOutlet(r.harga_faktur),
+                  formatRupiahOutlet(r.modal_sesudah),
+                  r.nomor_dokumen,
+                  <BadgeStatusStok key="status" nilai={r.status} />,
+                ],
+              }))}
+            />
+          </Card>
+        </>
+      )}
     </section>
   );
 }
@@ -208,6 +213,9 @@ export default function InventoriStokOutletPage() {
   useEffect(() => {
     const sync = () => {
       const qs = new URLSearchParams(window.location.search);
+      const dari = qs.get("dari");
+      const sampai = qs.get("sampai");
+      if (tanggalSah(dari) && tanggalSah(sampai) && dari <= sampai) setPeriode([dari, sampai]);
       const stok = qs.get("stok");
       const outlet = qs.get("outlet");
       setDetail(stok && outlet ? { stok, outlet } : null);
@@ -245,11 +253,11 @@ export default function InventoriStokOutletPage() {
 
   const buka = useCallback((outlet: string, stok: string) => {
     const url = outlet && stok
-      ? `${window.location.pathname}?stok=${encodeURIComponent(stok)}&outlet=${encodeURIComponent(outlet)}`
+      ? `${window.location.pathname}?stok=${encodeURIComponent(stok)}&outlet=${encodeURIComponent(outlet)}&dari=${encodeURIComponent(mulai)}&sampai=${encodeURIComponent(akhir)}`
       : window.location.pathname;
     window.history.pushState(null, "", url);
     setDetail(outlet && stok ? { outlet, stok } : null);
-  }, []);
+  }, [mulai, akhir]);
 
   const hasil = useMemo(() => {
     const kata = cari.trim().toLocaleLowerCase("id-ID");
@@ -288,14 +296,17 @@ export default function InventoriStokOutletPage() {
   }
 
   if (detail) {
-    return <DetailStok outletId={detail.outlet} bahanId={detail.stok} kembali={() => buka("", "")} />;
+    const pratinjau = (rekap.data?.rows ?? []).find(
+      (item) => item.outlet_id === detail.outlet && item.bahan_id === detail.stok,
+    );
+    return <DetailStok key={JSON.stringify([detail.outlet, detail.stok])} outletId={detail.outlet} bahanId={detail.stok} pratinjau={pratinjau} kembali={() => buka("", "")} />;
   }
 
   const daftarKolomMenu = modeSemua ? ["Outlet", ...kolomBiasa] : kolomBiasa;
   const kolomTersedia = modeSemua ? semuaKolom : semuaKolom.filter((k) => k !== "Outlet");
   const kolomTampil = kolomTersedia.filter((k) =>
     k === "Nama Barang" || k === "Aksi" || (k === "Outlet" && modeSemua) || namaGrup.includes(k)
-    || pilih.includes(k) || rincian.includes(grupKolom[k]),
+    || pilih.includes(k) || rincian.includes(grupKolom[k]) || (grupKolom[k] && grupKolom[k] !== k),
   );
 
   const adaFilter = Boolean(cari.trim() || status.length);
@@ -409,7 +420,7 @@ export default function InventoriStokOutletPage() {
       {galatMuat ? (
         <GalatMuat galat={galatMuat} coba={cobaMuat} ulangGalatBiasa />
       ) : sedangMemuat ? (
-        <KerangkaMuat kolom={kolomTampil} />
+        <KerangkaMuat kolom={kolomTampil.filter((k) => !grupKolom[k] || grupKolom[k] === k)} />
       ) : (
         <Tabel
           periode={`${mulai}/${akhir}/${outletEfektif}`}

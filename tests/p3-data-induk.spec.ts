@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 const base = "/central-kitchen/";
 const btn = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 const row = (page: Page, nama: string) =>
-  page.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
+  page.getByRole("row").filter({ has: page.getByRole("cell").filter({ has: page.getByText(nama, { exact: true }) }) });
 async function simpanSupplier(page: Page, nama: string, kota?: string) {
   const daftar = page.waitForResponse(async (respons) => {
     if (respons.request().method() !== "GET" || !respons.ok() ||
@@ -375,10 +375,27 @@ test.describe("batas nama pada impor dan form", () => {
       return route.fulfill({ json: id });
     });
     await page.goto(base + "bahan-baku/");
-    const selNama = row(page, nama).getByRole("cell", { name: nama, exact: true }).locator("span");
+    const selNama = row(page, nama).getByRole("cell").getByText(nama, { exact: true });
+    await expect(selNama).toHaveCSS("text-overflow", "ellipsis");
     expect(await selNama.evaluate((el) => el.getBoundingClientRect().height / parseFloat(getComputedStyle(el).lineHeight)))
       .toBe(1);
     await expect(selNama).toHaveAttribute("title", nama);
+    const sku = row(page, nama).getByRole("cell").first().getByText("CK-LAMA", { exact: true });
+    await expect(sku).toBeVisible();
+    expect((await sku.boundingBox())!.y).toBeGreaterThan((await selNama.boundingBox())!.y);
+    const tabel = page.getByRole("table", { name: "Bahan Baku", exact: true });
+    await expect(tabel.getByRole("columnheader", { name: "SKU", exact: true })).toHaveCount(0);
+    if (page.viewportSize()?.width === 360) {
+      const satuan = tabel.getByRole("columnheader", { name: "Satuan dasar", exact: true });
+      const muat = await satuan.evaluate((el) => {
+        const teks = document.createRange();
+        teks.selectNodeContents(el);
+        const aksi = el.parentElement!.lastElementChild!;
+        const wadah = el.closest("[data-slot=table-container]")!;
+        return teks.getBoundingClientRect().right <= Math.min(aksi.getBoundingClientRect().left, wadah.getBoundingClientRect().right);
+      });
+      expect(muat).toBe(true);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize()!.width);
     await aksi(page, nama, "Ubah");
     await expect(page.getByText("36/30")).toBeVisible();

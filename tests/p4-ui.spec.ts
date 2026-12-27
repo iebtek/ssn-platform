@@ -165,8 +165,8 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
 
     await page.getByRole("button", { name: "Atur Barang" }).click();
     const pemilih = page.getByRole("table", { name: "Pilih barang" });
-    await expect(pemilih.getByRole("cell", { name: namaLama, exact: true })).toBeVisible();
-    await expect(pemilih.getByRole("columnheader", { name: "SKU", exact: true })).toBeVisible();
+    await expect(pemilih.getByRole("cell", { name: new RegExp(namaLama) }).filter({ hasText: "P4-UI" })).toBeVisible();
+    await expect(pemilih.getByRole("columnheader", { name: "SKU", exact: true })).toHaveCount(0);
     await page.getByRole("button", { name: "Filter Kategori" }).click();
     await page.getByRole("option", { name: "Rempah", exact: true }).click();
     await page.keyboard.press("Escape");

@@ -158,6 +158,7 @@ class PantauAgentTest(unittest.TestCase):
         self.assertEqual(alat.label_model_agen(dict(agent, model="claude/claude-sonnet-5-5", effort="medium")),
                          "sonnet5.5·M")
         self.assertEqual(alat.label_model_agen(dict(agent, model="gpt-6.3-astra")), "6.3astra·H")
+        self.assertEqual(alat.label_model_agen(dict(agent, model="gpt-6.2-sol", effort="xhigh")), "6.2sol·X")
 
     def test_p93_lepas_agent_menghapus_model(self):
         self.pasang_cli_uji()
@@ -583,7 +584,7 @@ class PantauAgentTest(unittest.TestCase):
                             status_agent=Mock(return_value=("SELESAI", self.awal)),
                             ringkasan_gagal=Mock(return_value="Uji P70"), jalankan=Mock(return_value=gh)), \
                 patch.object(alat.subprocess, "Popen") as spawn:
-            with self.assertRaisesRegex(RuntimeError, "harus medium atau high"):
+            with self.assertRaisesRegex(RuntimeError, "harus medium, high, atau xhigh"):
                 alat.penerusan(ci)
             spawn.assert_not_called()
             self.assertEqual(alat.DAFTAR.read_bytes(), sebelum)

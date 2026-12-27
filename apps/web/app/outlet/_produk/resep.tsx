@@ -82,6 +82,8 @@ function PilihBahan({
   const [cari, setCari] = useState("");
   const [terpilih, setTerpilih] = useState<string[]>([]);
   const kata = normalTeks(cari);
+  const bahanAktif = daftarBahan.filter((b) => b.status === "aktif");
+  const pesanKosong = bahanAktif.length ? "Bahan tidak ditemukan." : "Belum ada bahan baku. Tambah di menu Bahan Baku.";
   const daftar = useMemo(
     () =>
       daftarBahan.filter(
@@ -176,7 +178,7 @@ function PilihBahan({
                 {!daftar.length && (
                   <TableRow>
                     <TableCell colSpan={5}>
-                      {daftarBahan.length ? "Bahan tidak ditemukan." : "Belum ada bahan baku. Tambah di menu Bahan Baku."}
+                      {pesanKosong}
                     </TableCell>
                   </TableRow>
                 )}
@@ -184,6 +186,9 @@ function PilihBahan({
             </Table>
           </div>
           <DialogFooter className="flex-wrap gap-2">
+            {bahanAktif.length > 0 && bahanAktif.every((b) => nilai.some((row) => row.bahan_id === b.id)) && (
+              <p className="w-full text-sm text-muted-foreground">Semua bahan baku sudah ditambahkan</p>
+            )}
             <Button type="button" variant="outline" onClick={() => setBuka(false)}>
               Batal
             </Button>
@@ -216,6 +221,7 @@ function PilihMaster({
   const [cari, setCari] = useState("");
   const [terpilih, setTerpilih] = useState<string[]>([]);
   const kata = normalTeks(cari);
+  const masterAktif = daftarMaster.filter((m) => m.status === "aktif");
   const daftar = useMemo(
     () => daftarMaster.filter((m) => normalTeks(m.berlaku.nama + " " + m.berlaku.kode).includes(kata)),
     [daftarMaster, kata],
@@ -304,6 +310,9 @@ function PilihMaster({
             </Table>
           </div>
           <DialogFooter className="flex-wrap gap-2">
+            {masterAktif.length > 0 && masterAktif.every((m) => nilai.some((row) => row.id === m.id)) && (
+              <p className="w-full text-sm text-muted-foreground">Semua Master Resep sudah ditambahkan</p>
+            )}
             <Button type="button" variant="outline" onClick={() => setBuka(false)}>
               Batal
             </Button>
