@@ -23,3 +23,9 @@ Pengujian memakai Supabase lokal jalur 1 dan data sintetis. Browser memakai data
 Tangkapan [360 dan 1280 px](qa-screenshot/p176-b/) mencakup daftar terang/gelap, formulir, panel Pengambilan dan Void. Layar mengikuti mockup yang disetujui dengan tambahan Pengambilan, Kirim WhatsApp, dan pembatasan cetak Draf sesuai keputusan Owner. Bukti lokal memakai pola Supplier Outlet dan komponen CK yang tercatat di Hub Design System.
 
 Belum diuji di iPhone fisik, printer fisik, login Google sungguhan, atau pengiriman WhatsApp ke penerima sungguhan. CI dan pratinjau Staging diperiksa PM sesudah push.
+
+## Perbaikan CI 52161127607 · percobaan 1
+
+- Chromium 1280 menemukan jarak 16 px di bawah bilah PO. Form kini memakai `formHalaman`, pola yang dipakai PO CK dan Supplier Outlet. Sepuluh pemeriksaan bilah dan alur Owner lulus di Chromium 360/1280. Matriks PO Outlet lulus 30 tes di Chromium 360/1280 dan WebKit 360. Dua tangkapan formulir diperbarui.
+- P137 masih mengharapkan menu tanpa Purchase Order untuk Owner, Manager, Finance dan Purchasing. Perubahan ekspektasi di berkas tes P137 memerlukan keputusan wilayah dari PM.
+- P90 lulus satu tes saat dijalankan sendiri di Chromium 1280. CI gagal memperoleh kunci pada `public.undangan` dan `hrd.kerusakan`. Uji lokal dengan kunci pesaing pada `hrd.kerusakan` menghasilkan SQLSTATE `55P03` sebelum fixture menulis data.
