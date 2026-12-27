@@ -37,6 +37,8 @@ CI WebKit 360 gagal di `tests/p123-segmen-terpilih.spec.ts:453` saat `Potret` be
 
 Kasus P123 yang gagal dijalankan ulang di jalur 5 dengan WebKit 360, `--repeat-each=10 --retries=0`, dan lulus 10/10.
 
+CI berikutnya juga menunjukkan P51 perlu menunggu video siap sebelum memeriksa tombol `Potret`. Helper `selfie()` sekarang menunggu `playing` dan `HAVE_CURRENT_DATA` dengan `expect.poll`, mengikuti helper P174. Tiga skenario P51 terkait dijalankan 10× di jalur 5. Semua melewati helper kamera, lalu gagal pada asersi hasil `Tercatat` atau `Offline` setelah pengiriman absen. Asersi tersebut tidak diubah.
+
 Commit butir 1 adalah `1e52a71b`. Dokumentasi butir 2 dibuat dalam commit terpisah. Perbaikan lanjutan CI dibuat pada commit berikutnya.
 
 ## Sisa untuk PM
