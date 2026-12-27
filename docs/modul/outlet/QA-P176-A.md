@@ -32,5 +32,5 @@ Semua bukti memakai data sintetis di Supabase lokal jalur 1. Lebar 360 dan 1280 
 - Lulus typecheck, lint, unit dan build jalur 1. Lint mencatat tiga peringatan lama pada arsip dokumentasi. Vitest meluluskan 440 pemeriksaan dengan dua dilewati. Rangkaian Node paket DB, Web, dan akar meluluskan 96 pemeriksaan.
 - Lulus 164 pemeriksaan pgTAP pada lima berkas P176-A, P14c2 Supplier, P120 metode unik, P14c-1 pembayaran dan P3 data induk.
 - Lulus 15 skenario Playwright P176-A dan 18 regresi Supplier CK/Finance pada Chromium 360, Chromium 1280, dan WebKit 360. Regresi QRIS perlu layanan penyimpanan foto Supabase lokal. Lulus saat diulang dengan layanan aktif. Tes menu P137 meluluskan 35 kasus pada tiga proyek, dengan 10 kasus laptop dilewati sesuai seleksi proyek.
-- Gagal satu kasus P137 Owner di Chromium 360. Daftar harapan P137 masih belum memasukkan Supplier di Outlet. Perubahan daftar harapan berada di luar wilayah brief dan menunggu keputusan PM.
-- CI dan Staging belum diuji.
+- CI 52090323904 gagal pada label pembuka form Produk Ekstra di P14z dan pemeriksaan petunjuk gulir P137. Setelah label diselaraskan dengan P171-A dan pemeriksaan menunggu posisi gulir atas, P14z penjaga bilah, P137, dan P176-A meluluskan 150 kasus di tiga proyek lokal. Sebanyak 54 kasus dilewati sesuai profil.
+- Hasil CI untuk perbaikan ini dan Staging belum diverifikasi.

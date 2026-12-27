@@ -117,11 +117,16 @@ async function aktifTerlihat(page: Page) {
 }
 
 async function periksaPetunjuk(page: Page) {
-  const meluap = await isiMenu(page).evaluate((kotak) => {
-    kotak.scrollTop = 0;
-    return kotak.scrollHeight - kotak.clientHeight > 1;
-  });
-  await expect(petunjuk(page)).toHaveCount(meluap ? 1 : 0);
+  const daftar = isiMenu(page);
+  const meluap = await daftar.evaluate((kotak) => kotak.scrollHeight - kotak.clientHeight > 1);
+  // Gulir otomatis ke menu aktif dapat terjadi saat pemeriksaan dimulai.
+  await expect.poll(() => daftar.evaluate((kotak) => {
+    if (kotak.scrollTop > 1) {
+      kotak.scrollTop = 0;
+      return null;
+    }
+    return kotak.parentElement!.querySelectorAll("[data-petunjuk-lagi]").length;
+  })).toBe(meluap ? 1 : 0);
   await isiMenu(page).evaluate((kotak) => { kotak.scrollTop = kotak.scrollHeight; });
   await expect(petunjuk(page)).toHaveCount(0);
   return meluap;
