@@ -173,19 +173,28 @@ export function FormUtama({
     return o ? o.id + " " + o.nama : kode;
   };
   const kurangBahan = (kode: string) => {
-    if (!data.terhubung_bahan) return [];
+    if (!data.terhubung_bahan) return { dasar: [], ekstra: [] };
     const resepEkstra = ekstraAktif
       .filter((e) => kodeDijualOutlet(e.berlaku.jual_semua, e.berlaku.outlet_ids, data.outlets).includes(kode))
       .flatMap((e) => e.berlaku.pilihan.map((p) => p.resep));
-    return bahanKurangOutlet([d.resep, ...resepEkstra], kode, data.bahan, data.master_resep);
+    return {
+      dasar: bahanKurangOutlet([d.resep], kode, data.bahan, data.master_resep),
+      ekstra: bahanKurangOutlet(resepEkstra, kode, data.bahan, data.master_resep),
+    };
   };
+  const semuaBelumSiap = kodeOutlet.length > 0 && kodeOutlet.every((kode) => kurangBahan(kode).dasar.length > 0);
   const belumTampil: BelumTampil[] = kodeOutlet.flatMap((kode) => {
-    const bahan = kurangBahan(kode);
+    const { dasar, ekstra } = kurangBahan(kode);
     const o = data.outlets.find((x) => x.id === kode);
-    return bahan.length
-      ? [{ kode, nama: o?.nama ?? kode, sebab: "bahan belum berlaku: " + bahan.join(", ") }]
-      : [];
+    const sebab = [
+      dasar.length ? "Bahan resep belum berlaku: " + dasar.join(", ") : "",
+      ekstra.length ? "Bahan Ekstra belum berlaku: " + ekstra.join(", ") : "",
+    ].filter(Boolean).join(". ");
+    return sebab ? [{ kode, nama: o?.nama ?? kode, sebab }] : [];
   });
+  const peringatanBahan = belumTampil.length > 0
+    ? <PeringatanBelumTampil belum={belumTampil} awalan="Periksa bahan di" />
+    : undefined;
 
   const masalahOutlet: Masalah | undefined =
     !d.jual_semua && !d.outlet_ids.length
@@ -203,8 +212,8 @@ export function FormUtama({
           }
         : paketTerhalang.length
           ? { bidang: "outlet", pesan: pesanPaketTerhalang(paketTerhalang) }
-          : belumTampil.length
-            ? { bidang: "outlet", longgar: true, pesan: "Lengkapi bahan di outlet yang belum siap sebelum menampilkan produk." }
+          : semuaBelumSiap
+            ? { bidang: "outlet", longgar: true, pesan: "Belum ada outlet tujuan yang siap menurut resep produk." }
             : undefined;
 
   const tanpaWajib = !ekstraTerpilih.some((e) => e.berlaku.wajib && e.status === "aktif");
@@ -221,7 +230,7 @@ export function FormUtama({
 
   function catatanOutlet(kode: string, dipilih: boolean): CatatanOutlet[] {
     const out: CatatanOutlet[] = [];
-    const bahan = kurangBahan(kode);
+    const { dasar, ekstra } = kurangBahan(kode);
     for (const e of ekstraTerpilih) {
       if (e.berlaku.jual_semua || e.berlaku.outlet_ids.includes(kode)) continue;
       if (dipilih && e.berlaku.wajib) {
@@ -234,12 +243,15 @@ export function FormUtama({
       const pk = paketTerhalang.filter((p) => p.kurang.includes(kode) || p.outletBaru).map((p) => p.nama);
       if (pk.length) out.push({ teks: "Masih menjadi isi paket di sini: " + pk.join(", ") + ".", nada: "tolak" });
     }
-    if (bahan.length) {
+    if (dasar.length) {
       out.push(
         dipilih
-          ? { teks: "Belum bisa tampil. Bahan belum berlaku: " + bahan.join(", ") + ".", nada: "awas" }
-          : { teks: "Bahan belum berlaku: " + bahan.join(", ") + "." },
+          ? { teks: "Belum bisa tampil. Bahan resep belum berlaku: " + dasar.join(", ") + ".", nada: "awas" }
+          : { teks: "Bahan resep belum berlaku: " + dasar.join(", ") + "." },
       );
+    }
+    if (ekstra.length) {
+      out.push({ teks: "Bahan Ekstra belum berlaku: " + ekstra.join(", ") + ".", nada: dipilih ? "awas" : undefined });
     }
     return out;
   }
@@ -414,7 +426,7 @@ export function FormUtama({
       ringkas: d.jual_semua ? "Semua Outlet (outlet baru ikut)" : kodeOutlet.join(", ") || "Belum dipilih",
       rinci: d.jual_semua ? "Semua" : kodeOutlet.join(", ") || "Belum ada outlet dipilih",
       perluDicek: belumTampil.length > 0,
-      peringatan: belumTampil.length ? <PeringatanBelumTampil belum={belumTampil} /> : undefined,
+      peringatan: peringatanBahan,
       masalah: masalahOutlet,
       isi: (
         <Bidang nama="outlet" galat={galatBidang}>
@@ -514,7 +526,7 @@ export function FormUtama({
         sudahTayang={!!item?.tampil}
         jadwalWaktu={jadwalWaktu}
         masalahSimpan={masalahNama}
-        infoTerbit={belumTampil.length ? <PeringatanBelumTampil belum={belumTampil} /> : undefined}
+        infoTerbit={peringatanBahan}
         galat={galatFoto || galatServer}
         galatBidang={galatBidang}
         gagal={setGalatBidang}

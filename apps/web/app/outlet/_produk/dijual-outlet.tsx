@@ -20,7 +20,7 @@ const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-mut
 export type CatatanOutlet = { teks: string; nada?: "tolak" | "awas" };
 export type BelumTampil = { kode: string; nama: string; sebab: string };
 
-export function PeringatanBelumTampil({ belum }: { belum: BelumTampil[] }) {
+export function PeringatanBelumTampil({ belum, awalan = "Belum bisa tampil di" }: { belum: BelumTampil[]; awalan?: string }) {
   if (!belum.length) return null;
   const satu = belum.length === 1;
   return (
@@ -28,7 +28,7 @@ export function PeringatanBelumTampil({ belum }: { belum: BelumTampil[] }) {
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
       <div className="min-w-0 space-y-1 text-sm">
         <p className="font-semibold">
-          Belum bisa tampil di {satu ? belum[0]!.kode + " " + belum[0]!.nama : belum.length + " outlet"}
+          {awalan} {satu ? belum[0]!.kode + " " + belum[0]!.nama : belum.length + " outlet"}
         </p>
         <ul className="space-y-1 font-normal">
           {belum.map((b) => (
