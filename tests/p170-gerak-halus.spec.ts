@@ -297,6 +297,22 @@ test("P170 subkelompok bergerak saat menu ciut dan melebar", async ({ page }) =>
   expect(tutupTanpaGerak.tengah.subgrup).toEqual(tutupTanpaGerak.akhir.subgrup);
 });
 
+test("P170 subkelompok tertutup tidak menyisakan celah di desktop dan laci HP", async ({ page }) => {
+  await siapkanProduk(page);
+  for (const lebar of [1280, 360]) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await page.goto("/head-office/periode-gaji/");
+    if (lebar === 360) {
+      const pemicu = page.locator('header [data-sidebar="trigger"]');
+      if (await pemicu.getAttribute("aria-expanded") !== "true") await pemicu.click();
+      await expect(pemicu).toHaveAttribute("aria-expanded", "true");
+    }
+    const tertutup = page.locator('[data-subgrup="Absensi"]');
+    await expect(tertutup).toHaveAttribute("aria-hidden", "true");
+    expect((await tertutup.boundingBox())!.height).toBe(0);
+  }
+});
+
 test("P170 SidebarInset tidak meloncat pada saat tombol diklik", async ({ page }) => {
   test.skip(page.viewportSize()!.width < 768, "SidebarInset laptop diukur pada desktop.");
   await siapkanProduk(page);

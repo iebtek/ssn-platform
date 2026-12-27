@@ -202,9 +202,11 @@ export function SubgrupMenu({ space, grup, current, kendali, ciut, children }: {
           aria-hidden={!ciut && bukaDaftar ? undefined : "true"}
           inert={!ciut && bukaDaftar ? undefined : true}
         >
-          <ul className="ml-3.5 flex min-h-0 flex-col gap-1 overflow-hidden border-l border-sidebar-border py-1 pl-2.5">
-            {children}
-          </ul>
+          <div className="min-h-0 overflow-hidden">
+            <ul className="ml-3.5 flex flex-col gap-1 border-l border-sidebar-border py-1 pl-2.5">
+              {children}
+            </ul>
+          </div>
         </div>
       )}
     </SidebarMenuItem>

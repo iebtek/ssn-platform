@@ -55,6 +55,10 @@ Tes P167 yang memeriksa antrean tersimpan saat data Absen ditolak menyimulasikan
 
 Daftar inline subkelompok memakai wrapper `.ssn-subgrup-daftar` dengan transisi `grid-template-rows` 280 ms dan kurva sidebar yang sama. Saat ciut, wrapper tetap terpasang sampai transisi selesai lalu dilepas. Saat lebar, wrapper dipasang sebelum transisi buka. Wrapper tertutup memakai `aria-hidden` dan `inert`, sehingga tautan di dalamnya tidak bisa difokus. Popover saat ciut tetap dirender melalui `PopoverContent` yang sama.
 
+## Koreksi 4 · Butir 1
+
+Item grid `.ssn-subgrup-daftar` sekarang hanya `min-h-0 overflow-hidden`. Margin, padding, dan border berada pada elemen anak di dalam item grid, sehingga baris tertutup benar-benar setinggi 0 tanpa garis kiri. Pola ini berlaku untuk menu lebar dan laci HP.
+
 ## Koreksi 3 · Butir 3
 
 `SidebarInset` dipakai oleh dua `WorkspaceShell` aplikasi. Kelas `.ssn-sidebar-inset` menambahkan transisi margin 280 ms dengan kurva sidebar yang sama. Aturan reduced motion mematikan transisi itu.
