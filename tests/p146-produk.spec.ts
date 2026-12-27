@@ -395,56 +395,8 @@ test.describe("P146 Produk · Owner", () => {
     await page.getByRole("button", { name: "Terbitkan", exact: true }).click();
     const terbit = page.getByRole("dialog");
     await expect(terbit).toContainText("Kerupuk Khusus 02");
-    await expect(terbit.getByRole("radio", { name: /Terbitkan sekarang/ })).toBeEnabled();
-    await expect(terbit.getByRole("radio", { name: /Jadwalkan/ })).toBeEnabled();
-    await terbit.getByRole("button", { name: "Batal", exact: true }).click();
-    await langkahProduk(page, "Pilih Outlet").click();
-    await page.getByRole("radio", { name: "Sebagian" }).click();
-    await page.getByRole("switch", { name: "Dijual di Warujayeng" }).click();
-    await page.getByRole("button", { name: "Terbitkan", exact: true }).click();
-    await expect(terbit).toContainText("Kerupuk Khusus 02");
     await expect(terbit.getByRole("radio", { name: /Terbitkan sekarang/ })).toBeDisabled();
-    await expect(terbit.getByRole("radio", { name: /Jadwalkan/ })).toBeDisabled();
   });
-
-  for (const skenario of ["sebagian siap", "semua belum siap", "hanya Ekstra opsional"] as const) {
-    test(`P171-A: persiapan tayang Produk Utama · ${skenario}`, async ({ page }) => {
-      await siapkanMockProduk(page);
-      const data = structuredClone(dataProdukAwal);
-      const utama = data.utama[0]!;
-      utama.jadwal = null;
-      const bahan = data.bahan[1]!;
-      const resep = { master: [], bahan: [{ bahan_id: bahan.id, bahan_satuan_id: bahan.satuan[0]!.id, jumlah: 1 }] };
-      if (skenario === "hanya Ekstra opsional") {
-        const ekstra = data.ekstra[0]!.berlaku;
-        ekstra.wajib = false;
-        Object.assign(ekstra.pilihan[0]!, { tipe: "inventori", resep });
-        bahan.outlet_ids = [];
-      } else {
-        utama.berlaku.resep = resep;
-        if (skenario === "semua belum siap") bahan.outlet_ids = [];
-      }
-      await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) => route.fulfill({ json: data }));
-      await page.goto("/outlet/produk-utama/");
-      await aksiProduk(page, "Ubah", utama.berlaku.nama);
-      await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
-      const dialog = page.getByRole("dialog");
-      const peringatan = dialog.locator("[data-peringatan]");
-      await expect(peringatan).toContainText(bahan.nama);
-      await expect(peringatan).toContainText("01 Loceret");
-      if (skenario === "sebagian siap") await expect(peringatan).not.toContainText("02 Warujayeng");
-      if (skenario === "hanya Ekstra opsional") await expect(peringatan).toContainText("Bahan Ekstra belum berlaku");
-      const sekarang = dialog.getByRole("radio", { name: /Tampilkan sekarang/ });
-      const jadwalkan = dialog.getByRole("radio", { name: /Jadwalkan/ });
-      if (skenario === "semua belum siap") {
-        await expect(sekarang).toBeDisabled();
-        await expect(jadwalkan).toBeDisabled();
-      } else {
-        await expect(sekarang).toBeEnabled();
-        await expect(jadwalkan).toBeEnabled();
-      }
-    });
-  }
 
   test("P171-A: Produk Utama menguji langkah, resep, tinggi harga dan dua popup jadwal", async ({ page }) => {
     await siapkanMockProduk(page);

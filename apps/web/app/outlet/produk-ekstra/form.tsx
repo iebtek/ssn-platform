@@ -204,8 +204,8 @@ export function FormEkstra({
               (d.nama.trim() || "Kelompok ini") +
               " wajib dan masih dipakai produk di outlet yang dilepas.",
           }
-        : belumTampil.length > 0 && belumTampil.length === kodeOutlet.length
-          ? { bidang: "outlet", longgar: true, pesan: "Belum ada outlet tujuan yang siap menurut resep pilihan Ekstra." }
+        : belumTampil.length
+          ? { bidang: "outlet", longgar: true, pesan: "Lengkapi bahan di outlet yang belum siap sebelum menerbitkan kelompok." }
           : undefined;
 
   function catatanOutlet(kode: string, dipilih: boolean): CatatanOutlet[] {
