@@ -1,4 +1,4 @@
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
@@ -13,6 +13,32 @@ async function siapkanMenu(page: Page) {
   await page.addInitScript(() => localStorage.setItem("ssn-sidebar-aplikasi", "terbuka"));
 }
 
+async function ukurTengah(daftar: Locator, tombol: Locator) {
+  await tombol.evaluate((el) => (el as HTMLElement).click());
+  return daftar.evaluate((el) => {
+    const isi = el.firstElementChild;
+    if (!(isi instanceof HTMLElement)) throw new Error("Pembungkus subkelompok tidak ditemukan");
+    const transisi = el.getAnimations({ subtree: true }).filter((animasi) => animasi instanceof CSSTransition);
+    if (!transisi.length) throw new Error("Transisi subkelompok tidak ditemukan");
+    for (const animasi of transisi) {
+      animasi.pause();
+      animasi.currentTime = 140;
+    }
+    const tautan = isi.querySelector("a");
+    if (!tautan) throw new Error("Tautan subkelompok tidak ditemukan");
+    const kotakIsi = isi.getBoundingClientRect();
+    const kotakTautan = tautan.getBoundingClientRect();
+    const hasil = {
+      tinggi: el.getBoundingClientRect().height,
+      terbuka: el.getAttribute("data-open"),
+      overflow: getComputedStyle(isi).overflow,
+      jarakKanan: kotakIsi.right - kotakTautan.right,
+    };
+    for (const animasi of transisi) animasi.finish();
+    return hasil;
+  });
+}
+
 test("BUG-84 ring fokus utuh dan isi tertahan di tengah gerak", async ({ page }) => {
   test.skip(page.viewportSize()!.width < 768, "Transisi subkelompok inline diuji di desktop.");
   await siapkanMenu(page);
@@ -20,12 +46,28 @@ test("BUG-84 ring fokus utuh dan isi tertahan di tengah gerak", async ({ page })
   await page.goto("/head-office/periode-gaji/");
 
   const daftar = page.locator('[data-subgrup="Gaji"]');
+  const tombol = page.getByRole("navigation", { name: "Menu Head Office" }).getByRole("button", { name: "Gaji", exact: true });
   const tautan = page.getByRole("link", { name: "Periode gaji", exact: true });
   await expect(daftar).toHaveAttribute("data-open", "true");
   await tautan.focus();
   await expect(tautan).toBeFocused();
   await expect(tautan).toHaveCSS("outline-offset", "-4px");
   await expect(daftar.locator(":scope > div")).toHaveCSS("overflow", "hidden");
+
+  const tinggiBuka = (await daftar.boundingBox())!.height;
+  const tutup = await ukurTengah(daftar, tombol);
+  expect(tutup.terbuka).toBeNull();
+  expect(tutup.overflow).toBe("hidden");
+  expect(tutup.tinggi).toBeGreaterThan(0);
+  expect(tutup.tinggi).toBeLessThan(tinggiBuka);
+  expect(tutup.jarakKanan).toBeGreaterThanOrEqual(0);
+  await expect.poll(async () => (await daftar.boundingBox())?.height ?? 0).toBe(0);
+
+  const buka = await ukurTengah(daftar, tombol);
+  expect(buka.terbuka).toBe("true");
+  expect(buka.overflow).toBe("hidden");
+  expect(buka.tinggi).toBeGreaterThan(0);
+  expect(buka.jarakKanan).toBeGreaterThanOrEqual(0);
 });
 
 test("BUG-84 subkelompok tertutup tetap setinggi nol di desktop dan HP", async ({ page }) => {
