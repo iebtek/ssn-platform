@@ -11,7 +11,10 @@
 ## Pemeriksaan lokal
 
 - ESLint berkas berubah lulus.
+- ESLint penuh lulus dengan 0 error dan 3 peringatan lama di berkas dokumentasi.
 - `git diff --check` lulus.
+- Tes unit langsung menghasilkan 55 lulus dan 5 gagal karena beberapa tes lama tidak dapat membuat direktori temp sandbox.
 - Typecheck `apps/web` belum lulus karena error lama di modul lain, termasuk `lonceng-pengumuman.tsx`, `workspace-shell.tsx`, `filter.tsx`, dan `faceted.tsx`.
 - Playwright BUG-84 belum berjalan. `pnpm` tidak tersedia, Docker tidak dapat diakses, dan sandbox menolak direktori temp yang dipakai runner.
+- `turbo run test` dan `turbo run build` belum berjalan karena sandbox menolak pembuatan `.turbo/cache`.
 - Tangkapan layar 360 px dan 1280 px belum dibuat karena browser E2E terhalang.

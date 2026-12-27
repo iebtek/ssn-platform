@@ -17,6 +17,7 @@
 - `afcc085f` menambah tes ring fokus.
 - `93a1ac6a` menambah tes tinggi tertutup 0 px.
 - `7d1c14a4` menambah pengukuran pada tengah transisi.
+- `dfbc651c` mencatat DEV dan QA BUG-84.
 
 ## Sisa untuk PM
 
