@@ -876,6 +876,18 @@ isOneToOne: false
 "hrd_team_outlet":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"outlet_daftar_supplier":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"outlet_hapus_supplier":
+{ Args: { "data": Json }; Returns: undefined
+                           },
+"outlet_rincian_metode_supplier":
+{ Args: { "data": Json }; Returns: Json
+                           },
+"outlet_simpan_supplier":
+{ Args: { "data": Json }; Returns: string
+                           },
 "peran_saya":
 { Args: Record<PropertyKey, never>; Returns: Database["public"]['Enums']["peran"]
                            },
