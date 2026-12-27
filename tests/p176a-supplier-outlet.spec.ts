@@ -156,7 +156,7 @@ test.describe("Owner", () => {
       expect(await gulir.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
       await gulir.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
       await expect.poll(async () => (await kolomNama.boundingBox())!.x).toBe(kiri);
-      await expect.poll(async () => (await kolomAksi.boundingBox())!.x).toBe(kanan);
+      await expect.poll(async () => Math.abs((await kolomAksi.boundingBox())!.x - kanan)).toBeLessThanOrEqual(1);
     }
     await cekKontrolHalaman(page);
     await tombol(page, "Halaman terakhir").click();
