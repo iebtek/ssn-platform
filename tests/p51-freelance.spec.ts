@@ -526,15 +526,11 @@ async function kameraTiruan(page: Page) {
         // Isi kanvas sejak pembukaan pertama, lalu tangkap setiap perubahan lukisan.
         lukis();
         const aliran = kanvas.captureStream();
-        function kirimFrame() {
-          lukis();
-          frame = requestAnimationFrame(kirimFrame);
-        }
-        let frame = requestAnimationFrame(kirimFrame);
+        const frame = window.setInterval(lukis, 100);
         const [track] = aliran.getVideoTracks();
         const stop = track.stop.bind(track);
         track.stop = () => {
-          cancelAnimationFrame(frame);
+          window.clearInterval(frame);
           stop();
         };
         return aliran;
@@ -545,27 +541,13 @@ async function kameraTiruan(page: Page) {
 
 async function selfie(page: Page, nama: string) {
   const kamera = page.getByRole("dialog");
+  const video = kamera.locator("video");
   await expect(kamera.getByRole("heading", { name: new RegExp(nama, "i") })).toBeVisible();
   const potret = kamera.getByRole("button", { name: "Potret" });
-  try {
-    await expect(potret).toBeEnabled();
-  } catch (error) {
-    const keadaan = await kamera.locator("video").evaluate((video: HTMLVideoElement) => {
-      const aliran = video.srcObject;
-      const track = aliran instanceof MediaStream ? aliran.getVideoTracks()[0] : undefined;
-      return {
-        readyState: video.readyState,
-        paused: video.paused,
-        ukuran: [video.videoWidth, video.videoHeight],
-        track: track && { readyState: track.readyState, muted: track.muted },
-      };
-    }, undefined, { timeout: 1000 }).catch(() => null);
-    await test.info().attach("status-video-kamera", {
-      body: JSON.stringify(keadaan),
-      contentType: "application/json",
-    });
-    throw error;
-  }
+  await expect.poll(() => video.evaluate((el: HTMLVideoElement) =>
+    !el.paused && el.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA,
+  ), { message: "Video kamera tiruan mulai memutar bingkai" }).toBe(true);
+  await expect(potret).toBeEnabled();
   await potret.click();
   await kamera.getByRole("button", { name: "Pakai foto" }).click();
   await expect(page.getByRole("heading", { name: "Ringkasan" })).toBeVisible();
