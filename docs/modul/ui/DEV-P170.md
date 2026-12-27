@@ -46,3 +46,7 @@ Koreksi 2 memakai Supabase lokal `SSN_JALUR=5` dan pintasan `pnpm` sementara di 
 ## Perbaikan CI 52013837409
 
 Tes P167 yang memeriksa antrean tersimpan saat data Absen ditolak menyimulasikan koneksi putus untuk pengiriman ulang `hrd_catat_absen`. Ini mengikuti pola tes P46 untuk RPC putus saat online dan menjaga entri IndexedDB yang sengaja disiapkan untuk asersi judul dan tautan pengumuman.
+
+## Koreksi 3 · Butir 1
+
+`PenyuntingResep` kini membedakan sumber kosong dari semua sumber sudah terpilih. Bahan aktif tetap memakai pesan `Belum ada bahan baku. Tambah di menu Bahan Baku.`, sedangkan bahan aktif yang seluruhnya sudah ada di resep memakai `Semua bahan baku sudah ditambahkan`. Master Resep memakai pasangan pesan yang sama, yaitu `Belum ada Master Resep.` atau `Semua Master Resep sudah ditambahkan`. Perubahan ini mencakup pemakai `PenyuntingResep` di Produk Utama, Produk Ekstra, dan Master Resep. Tes P170 menambahkan bahan dan Master Resep lalu memeriksa pesan disabled pada dropdown berikutnya.

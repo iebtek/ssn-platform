@@ -241,3 +241,25 @@ test("P170 dropdown resep kosong menampilkan pesan", async ({ page }) => {
     await page.keyboard.press("Escape");
   }
 });
+
+test("P170 dropdown resep memberi pesan semua sudah ditambahkan", async ({ page }) => {
+  await siapkanProduk(page);
+  await page.goto("/outlet/produk-utama/");
+  await page.getByRole("button", { name: "Buat produk utama", exact: true }).click();
+  await page.getByRole("button", { name: "Lanjut", exact: true }).click();
+
+  const bahan = page.getByRole("combobox", { name: "Tambah Bahan", exact: true });
+  await bahan.click();
+  await page.getByRole("option", { name: /Bahan Uji P170/ }).click();
+  await page.getByRole("button", { name: "Tambah bahan", exact: true }).click();
+  await bahan.click();
+  await expect(page.getByRole("option", { name: "Semua bahan baku sudah ditambahkan", exact: true })).toBeDisabled();
+  await page.keyboard.press("Escape");
+
+  const master = page.getByRole("combobox", { name: "Tambah Master Resep", exact: true });
+  await master.click();
+  await page.getByRole("option", { name: /Master Resep Uji/ }).click();
+  await page.getByRole("button", { name: "Tambah", exact: true }).click();
+  await master.click();
+  await expect(page.getByRole("option", { name: "Semua Master Resep sudah ditambahkan", exact: true })).toBeDisabled();
+});
