@@ -479,11 +479,13 @@ test.describe("P146 Produk · Owner", () => {
     await page.goto("/outlet/produk-paket/");
     await aksiProduk(page, "Ubah", "Paket Hemat Uji");
     await langkahProduk(page, "Isi paket").click();
+    await expect(page.locator("[data-langkah]")).toBeFocused();
     const isi = page.getByRole("table", { name: "Isi paket" });
     const jumlah = isi.getByRole("textbox");
     if (page.viewportSize()!.width === 360) expect((await jumlah.boundingBox())?.height).toBeGreaterThanOrEqual(44);
     await buktiP171(page, 50);
     await jumlah.clear();
+    await expect(jumlah).toHaveValue("");
     await page.getByRole("button", { name: "Lanjut", exact: true }).click();
     await expect(page.locator("#pesan-produk")).toContainText("Jumlah harus berupa bilangan bulat minimal 1.");
     await buktiP171(page, 26);
