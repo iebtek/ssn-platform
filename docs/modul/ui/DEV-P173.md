@@ -44,6 +44,17 @@ Tes CSV di `tests/p54-periode-gaji.spec.ts` tidak diubah.
 - Wadah tabel dalam popup Stok Opname dan Stok Terbuang bisa menyusut di dalam kolom fleksibel. Wadah gulir mengikuti ruang yang tersedia di atas pagination dan tombol Terapkan. Tes `p88-pagination` tetap utuh.
 - Di HP, teks Nama pada popup stok dan pembelian dibatasi ke lebar isi kolom lengket. SKU memakai elipsis bila panjang, dengan teks lengkap di `title`. Ukuran Nama di laptop mengikuti batas 13 rem.
 
+## Tinjauan kedua
+
+Bahan Baku membatasi lebar isi Nama ke 112 px di HP agar judul Satuan dasar muat sebelum kolom Aksi. Tes P3 mengukur batas judul di 360 px. P3, P32, dan P54 memeriksa SKU atau ID berada di bawah nama di sel yang sama.
+
+| Selektor pada koreksi pertama | Lama | Baru |
+| --- | --- | --- |
+| `data-induk-fixture.ts`, helper `row` di `p3-data-induk`, dan dua cek di `p3-ui` | `getByRole("cell", { name: nama, exact: true })` | `getByRole("cell").filter({ has: page.getByText(nama, { exact: true }) })` |
+| Tes nama 36 karakter di `p3-data-induk` | `getByRole("cell", { name: nama, exact: true }).locator("span")` | `getByRole("cell").getByText(nama, { exact: true })` |
+| `bug-80`, Finance | `getByRole("cell", { name: contoh.nama, exact: true })` | `getByRole("cell").filter({ has: page.getByText(contoh.nama, { exact: true }) })` |
+| `p10c`, baris tersedia dan biasa | Sel dengan nama aksesibel persis `nama` atau `namaLain` | Helper `barisBahan` memfilter sel berdasarkan teks persis `namaBahan` |
+
 ## Sisa untuk PM
 
 - Folder `outlet/**`, tempat ragu, cetak/PDF, dan migrasi database tidak disentuh sesuai brief.
