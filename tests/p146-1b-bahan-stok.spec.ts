@@ -39,7 +39,7 @@ function buatBahanAwal(): MockBahan[] {
       nama: "Tepung Outlet Uji",
       status: "aktif",
       monitor: true,
-      min_stok: 10,
+      min_stok: 1250,
       frekuensi_opname: { setiap: 1, periode: "minggu", hari: ["Senin"], urutan: "pertama", tanggal: 1, bulanan: "hari" },
       sumber: "Supplier luar",
       tautan_ck_jenis: null,
@@ -51,7 +51,7 @@ function buatBahanAwal(): MockBahan[] {
       ],
       outlet: [
         { outlet_id: "01", outlet_nama: "Loceret", berlaku: false, min_stok: null, harga_modal_awal: null, saldo: 0, harga_modal: null, punya_faktur: false },
-        { outlet_id: "02", outlet_nama: "Warujayeng", berlaku: true, min_stok: 5, harga_modal_awal: 15, saldo: 3, harga_modal: 15, punya_faktur: false },
+        { outlet_id: "02", outlet_nama: "Warujayeng", berlaku: true, min_stok: 2500, harga_modal_awal: 15, saldo: 3, harga_modal: 15, punya_faktur: false },
         { outlet_id: "03", outlet_nama: "Kaliombo", berlaku: true, min_stok: null, harga_modal_awal: 16, saldo: 20, harga_modal: 16, punya_faktur: false },
       ],
     },
@@ -262,6 +262,28 @@ async function pasangMock(
 
 test.describe("P146-1b · Purchasing", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("purchasing")) });
+  test("harga modal satuan mengikuti outlet dan stok minimum memakai pemisah ribuan", async ({ page }) => {
+    await pasangMock(page, "purchasing", "light", "semua");
+    await page.goto("/outlet/bahan-baku/");
+    await page.getByRole("button", { name: "Ubah Tepung Outlet Uji", exact: true }).click();
+    const satuan = page.getByRole("table", { name: "Satuan bahan" });
+    await expect(satuan.getByRole("columnheader", { name: "Harga modal (Rp)" })).toBeVisible();
+    await expect(satuan.getByText("Beda per outlet", { exact: true })).toHaveCount(2);
+    const pilih = page.getByRole("combobox", { name: "Pilih outlet", exact: true });
+    await pilih.click();
+    await page.getByRole("option", { name: "02 Warujayeng", exact: true }).click();
+    await expect(satuan.getByRole("row").filter({ has: page.getByRole("textbox", { name: "Nama satuan 2" }) }).getByRole("cell").nth(4)).toHaveText(/Rp\s*15\.000/);
+    await expect(page.getByLabel("Stok minimum (gram)")).toHaveValue("1.250");
+    const pengaturan = page.getByRole("table", { name: "Pengaturan outlet" });
+    await expect(pengaturan.getByRole("row").filter({ hasText: "02 Warujayeng" }).getByPlaceholder("1.250")).toHaveValue("2.500");
+    await expect(pengaturan.getByRole("row").filter({ hasText: "03 Kaliombo" }).getByPlaceholder("1.250")).toHaveValue("");
+    await page.getByRole("button", { name: "Batal", exact: true }).click();
+    await pilih.click();
+    await page.getByRole("option", { name: "Semua Outlet", exact: true }).click();
+    await page.getByRole("button", { name: "Ubah Minyak Nonaktif Uji", exact: true }).click();
+    await expect(satuan.getByRole("row").nth(1).getByRole("cell").nth(4)).toHaveText(/Rp\s*38\.000/);
+  });
+
   test("menambah bahan, memilih barang CK, dan toggle Monitor", async ({ page }) => {
     await pasangMock(page, "purchasing", "light");
     await page.goto("/outlet/bahan-baku/");
@@ -375,6 +397,52 @@ test.describe("P146-1b · Manager", () => {
 
 test.describe("P146-1b · Owner", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+  test("judul dan kartu detail bertahan saat permintaan detail memuat lalu galat", async ({ page }) => {
+    await pasangMock(page, "owner", "light", "semua");
+    let jawab!: () => void;
+    const tunda = new Promise<void>((selesai) => { jawab = selesai; });
+    await page.route("**/rpc/outlet_detail_stok", async (r) => {
+      await tunda;
+      await r.fulfill({ status: 500, json: { message: "Gangguan server uji" } });
+    });
+    await page.goto("/outlet/inventori-stok/");
+    await page.getByRole("button", { name: "Lihat stok Tepung Outlet Uji 02 Warujayeng" }).click();
+    const judul = page.getByRole("heading", { name: "Detail Stok", exact: true });
+    const kartu = page.getByRole("region", { name: "Informasi stok" });
+    try {
+      await expect(judul).toBeVisible();
+      await expect(kartu).toBeVisible();
+      await expect(kartu.locator("dt").filter({ hasText: "Stok sekarang" }).locator("+ dd")).toHaveText("—");
+      await expect(kartu.locator("dt").filter({ hasText: "Harga modal rata-rata" }).locator("+ dd")).toHaveText("—");
+    } finally {
+      jawab();
+    }
+    await expect(page.getByRole("button", { name: "Coba lagi" })).toBeVisible();
+    await expect(judul).toBeVisible();
+    await expect(kartu).toBeVisible();
+    await expect(kartu.locator("dt").filter({ hasText: "Stok sekarang" }).locator("+ dd")).toHaveText("—");
+    await expect(kartu.locator("dt").filter({ hasText: "Harga modal rata-rata" }).locator("+ dd")).toHaveText("—");
+  });
+
+  test("rentang URL ditolak bila tanggal tidak sah atau terbalik", async ({ page }) => {
+    await pasangMock(page, "owner", "light", "semua");
+    for (const [kueri, diterima] of [
+      ["dari=2024-02-29&sampai=2024-03-01", true],
+      ["dari=2024-02-30&sampai=2024-03-01", false],
+      ["dari=2024-03-02&sampai=2024-03-01", false],
+    ] as const) {
+      const rekap = page.waitForRequest("**/rpc/outlet_rekap_stok");
+      await page.goto("/outlet/inventori-stok/?" + kueri);
+      const { data } = (await rekap).postDataJSON();
+      if (diterima) expect(data).toMatchObject({ mulai: "2024-02-29", akhir: "2024-03-01" });
+      else {
+        const tanggal = new URLSearchParams(kueri);
+        expect(data.mulai).not.toBe(tanggal.get("dari"));
+        expect(data.akhir).not.toBe(tanggal.get("sampai"));
+      }
+    }
+  });
+
   test("melihat Inventori Stok Semua Outlet, rincian kolom, dan Detail Stok", async ({ page }) => {
     await pasangMock(page, "owner", "light", "semua");
     await page.goto("/outlet/inventori-stok/");

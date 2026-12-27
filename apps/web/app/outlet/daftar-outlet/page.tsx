@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { formatNumber } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { Input } from "../../gaya/b/_ui/input";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
@@ -15,8 +16,8 @@ import { useAkses } from "../../masuk/sesi";
 import { rpcOutlet, type DataOutlet, type MuatanSimpanOutlet } from "../_bersama/data-outlet";
 import { BadgeStatusOutlet, FormOutlet, outletBaru, varianStatusOutlet } from "./form";
 
-const kolomLaptop = ["Kode", "Nama Outlet", "Kota", "Alamat", "Lokasi", "Status"] as const;
-const kolomHP = ["Nama Outlet", "Kode", "Kota", "Alamat", "Lokasi", "Status"] as const;
+const kolomLaptop = ["Nama Outlet", "Kota", "Alamat", "Lokasi", "Status"] as const;
+const kolomHP = ["Nama Outlet", "Kota", "Alamat", "Lokasi", "Status"] as const;
 
 export default function DaftarOutletPage() {
   const akses = useAkses();
@@ -160,15 +161,13 @@ export default function DaftarOutletPage() {
 
   const rows = (sumber.galat ? [] : hasil).map((o) => {
     const sel = {
-      Kode: (
-        <TeksSel key="kode" className="max-w-20" bukaSaatDiketuk>
-          {o.kode}
-        </TeksSel>
-      ),
       "Nama Outlet": (
-        <TeksSel key="nama" className="max-w-24 md:max-w-44" bukaSaatDiketuk>
-          {o.nama}
-        </TeksSel>
+        <div key="nama" className="min-w-0">
+          <TeksSel className="max-w-28 md:max-w-44" bukaSaatDiketuk>
+            {o.nama}
+          </TeksSel>
+          <span className="block text-xs text-muted-foreground">{o.kode}</span>
+        </div>
       ),
       Kota: (
         <TeksSel key="kota" bukaSaatDiketuk>
@@ -180,7 +179,7 @@ export default function DaftarOutletPage() {
           {o.alamat || "—"}
         </TeksSel>
       ),
-      Lokasi: o.lokasi_terisi ? `${o.radius_meter} m` : "Belum diisi",
+      Lokasi: o.lokasi_terisi ? `${formatNumber(o.radius_meter)} m` : "Belum diisi",
       Status: <BadgeStatusOutlet key="status" status={o.status} />,
     };
     return {

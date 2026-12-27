@@ -403,7 +403,7 @@
 @layer base {
   .p170-rincian-tersembunyi { padding-inline: 0 !important; }
   @starting-style {
-    .p170-rincian { padding-inline: 0 !important; }
+    .p170-rincian-membuka { padding-inline: 0 !important; }
   }
 }
 
@@ -412,7 +412,7 @@
   .ssn-sidebar-motion [data-sidebar="group-label"] > .ssn-sidebar-copy {
     opacity: 0;
   }
-  .p170-rincian {
+  .p170-rincian-membuka {
     width: 0;
     min-width: 0;
     opacity: 0;

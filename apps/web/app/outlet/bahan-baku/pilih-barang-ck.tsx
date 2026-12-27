@@ -87,7 +87,6 @@ export function PilihBarangCk({
                 <TableRow>
                   <TableHead>Pilih</TableHead>
                   <TableHead className={`${namaBeku} bg-muted`}>Nama</TableHead>
-                  <TableHead>SKU</TableHead>
                   <TableHead>Satuan</TableHead>
                   <TableHead angka>Harga CK</TableHead>
                   <TableHead>Keterangan</TableHead>
@@ -119,9 +118,9 @@ export function PilihBarangCk({
                         />
                       </TableCell>
                       <TableCell className={`${namaBeku} whitespace-normal font-medium ${dipilih ? "bg-muted" : "bg-card"}`}>
-                        <span>{label}</span>
+                        <span className="block">{label}</span>
+                        <span className="block text-xs font-normal text-muted-foreground">{barang.sku}</span>
                       </TableCell>
-                      <TableCell>{barang.sku}</TableCell>
                       <TableCell>{barang.satuan}</TableCell>
                       <TableCell angka>{formatRupiahOutlet(barang.harga_jual)}</TableCell>
                       <TableCell>
@@ -134,7 +133,7 @@ export function PilihBarangCk({
                 })}
                 {!hasil.length && (
                   <TableRow>
-                    <TableCell colSpan={6}>
+                    <TableCell colSpan={5}>
                       <IsiTabelKosong
                         judul="Barang CK tidak ditemukan"
                         catatan="Coba ubah kata kunci pencarian."

@@ -10,7 +10,7 @@ type ItemOutlet = { outlet_id: string; outlet_nama: string };
 export function SelOutlet({ daftar, semua }: { daftar: ItemOutlet[]; semua: boolean }) {
   const [buka, setBuka] = useState(false);
   if (!daftar.length) return <span className="whitespace-nowrap text-muted-foreground">Belum dipilih</span>;
-  const ringkas = semua ? "Semua outlet" : daftar.map((o) => o.outlet_id).join(", ");
+  const ringkas = semua ? "Semua outlet" : `${daftar.length} outlet`;
   const lengkap = daftar.map((o) => labelOutlet(o.outlet_id, o.outlet_nama));
   return (
     <Popover open={buka} onOpenChange={setBuka}>

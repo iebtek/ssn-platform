@@ -4,6 +4,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { ExternalLink } from "lucide-react";
 import {
   bacaTitikOutlet,
+  formatNumber,
   koordinatOutlet,
   labelOutlet,
   parseNonNegativeNumber,
@@ -96,7 +97,7 @@ function ringkasNilai(data: Record<string, unknown> | null) {
     Kota: String(data.kota ?? ""),
     Alamat: String(data.alamat ?? ""),
     Titik: titik,
-    Radius: `${data.radius_meter ?? 100} m`,
+    Radius: `${formatNumber(Number(data.radius_meter ?? 100))} m`,
     "Jam kerja": data.jam_terisi ? "Terisi" : "Belum",
     "Akun Wallet": data.wallet_terisi ? "Terisi" : "Belum",
   };
@@ -149,7 +150,8 @@ export function FormOutlet({
   const [kota, setKota] = useState(awal.kota);
   const [alamat, setAlamat] = useState(awal.alamat);
   const [titik, setTitik] = useState<TitikOutlet | null>(titikAwal);
-  const [radius, setRadius] = useState(String(awal.radius_meter || 100));
+  const radiusAwal = formatNumber(awal.radius_meter || 100);
+  const [radius, setRadius] = useState(radiusAwal);
   const [tautan, setTautan] = useState(tautanAwal);
   const [terbaca, setTerbaca] = useState(tautanAwal);
   const [benar, setBenar] = useState(!!titikAwal);
@@ -193,7 +195,7 @@ export function FormOutlet({
     tautan !== tautanAwal ||
     benar !== !!titikAwal ||
     titikBerubah ||
-    radius !== String(awal.radius_meter || 100);
+    radius !== radiusAwal;
 
   const keluar = () => batal(berubah, kembali);
   useJejakDetail(awal.kode ? `${awal.kode} · ${awal.nama}` : "Buat Outlet", keluar);
@@ -283,7 +285,7 @@ export function FormOutlet({
   return (
     <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
       <KepalaDetail
-        judul="Daftar Outlet"
+        judul={awal.kode ? "Ubah Outlet" : "Buat Outlet"}
         statusTambahan={<BadgeStatusOutlet status={statusDraft} />}
         identitas={awal.kode ? labelOutlet(awal.kode, awal.nama) : undefined}
         kembali={<KembaliInduk judul="Daftar Outlet" href="/outlet/daftar-outlet/" kembali={keluar} />}
@@ -321,34 +323,25 @@ export function FormOutlet({
               />
             </Isian>
             <div className="min-w-0 space-y-1.5">
-              {!awal.aktif && kurang.length > 0 ? (
-                <div className="min-w-0 space-y-1.5">
-                  <p className="text-sm font-medium leading-none">Status</p>
-                  <div className="flex h-9 items-center">
-                    <BadgeStatusOutlet status={statusDraft} />
-                  </div>
-                </div>
-              ) : (
-                <Isian label="Status">
-                  <PilihInduk
-                    name="status"
-                    label="Status"
-                    disabled={sibuk}
-                    className={latarIsian}
-                    value={statusPilih}
-                    opsi={[
-                      { label: "Buka", value: "Buka", disabled: !awal.aktif && kurang.length > 0 },
-                      { label: "Tutup", value: "Tutup" },
-                    ]}
-                    ubah={(v) => {
-                      if (v !== "Buka" && v !== "Tutup") return;
-                      setStatusPilih(v);
-                      setStatusDiubah(true);
-                      setGalat("");
-                    }}
-                  />
-                </Isian>
-              )}
+              <Isian label="Status">
+                <PilihInduk
+                  name="status"
+                  label="Status"
+                  disabled={sibuk}
+                  className={latarIsian}
+                  value={statusPilih}
+                  opsi={[
+                    { label: "Buka", value: "Buka", disabled: !awal.aktif && kurang.length > 0 },
+                    { label: "Tutup", value: "Tutup" },
+                  ]}
+                  ubah={(v) => {
+                    if (v !== "Buka" && v !== "Tutup") return;
+                    setStatusPilih(v);
+                    setStatusDiubah(true);
+                    setGalat("");
+                  }}
+                />
+              </Isian>
               {kurang.length > 0 && <p className={catatan}>Lengkapi {kurang.join(", ")} agar bisa memilih Buka.</p>}
             </div>
           </div>
@@ -412,7 +405,7 @@ export function FormOutlet({
                   />
                 </Isian>
               </div>
-              <Button type="button" variant="outline" size="sm" disabled={sibuk} onClick={() => bacaTautan(tautan)}>
+              <Button type="button" variant="outline" disabled={sibuk} onClick={() => bacaTautan(tautan)}>
                 Baca titik
               </Button>
             </div>
