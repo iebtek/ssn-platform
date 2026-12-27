@@ -45,6 +45,12 @@ export function StatusTugas({ tugas, tanpaTanda, sebaris }: { tugas: TugasAmbil;
   </span>;
 }
 
+function tautanJadwalUlang(tugas: TugasAmbil) {
+  if (!tugas.boleh_jadwal_ulang) return;
+  if (tugas.po_outlet_id) return "/outlet/purchase-order/?id=" + encodeURIComponent(tugas.po_outlet_id);
+  if (tugas.po_id) return "/central-kitchen/purchase-order/?id=" + encodeURIComponent(tugas.po_id);
+}
+
 export function aksiTugas(tugas: TugasAmbil, data: DaftarPengantaran, pantau: boolean) {
   const aksi: { mode?: ModeTugas; href?: string; nama: string; ikon: typeof ikonAksi.lihat; disabled?: boolean }[] = [];
   if (!pantau && data.lapor && tugas.boleh_lapor) {
@@ -65,8 +71,9 @@ export function aksiTugas(tugas: TugasAmbil, data: DaftarPengantaran, pantau: bo
       disabled: sendiri,
     });
   }
-  if (tugas.po_id && tugas.boleh_jadwal_ulang) {
-    aksi.push({ href: "/central-kitchen/purchase-order/?id=" + tugas.po_id, nama: "Jadwalkan ulang", ikon: ikonAksi.ubah });
+  const jadwalUlang = tautanJadwalUlang(tugas);
+  if (jadwalUlang) {
+    aksi.push({ href: jadwalUlang, nama: "Jadwalkan ulang", ikon: ikonAksi.ubah });
   }
   if (pantau && data.koreksi && tugas.boleh_koreksi) {
     aksi.push({ mode: "koreksi", nama: "Koreksi", ikon: ikonAksi.ubah });
@@ -170,7 +177,7 @@ function PopupLapor({ tugas, akunId, hariIni, awal, tutup, fokus, selesai }: {
       }
       const hasil = await rpcLogistik<string>("hrd_lapor_ambil", {
         id: tugas.id,
-        dari_po: !!tugas.po_id,
+        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
         hasil: ambil ? "Sudah diambil" : "Tidak bisa diambil",
         alasan: ambil ? undefined : alasan,
         keterangan: keterangan.trim(),
@@ -291,7 +298,7 @@ function PopupSerah({ tugas, akunId, tutup, fokus, selesai }: {
       await unggahBuktiLogistik(akunId, fotoId, foto);
       await rpcLogistik<string>("hrd_serah_ambil", {
         id: tugas.id,
-        dari_po: !!tugas.po_id,
+        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
         foto_id: fotoId,
         keterangan: keterangan.trim(),
         lintang: posisi?.lintang ?? null,
@@ -379,7 +386,7 @@ function PopupKonfirmasi({ tugas, akunId, tutup, fokus, selesai }: {
     try {
       await rpcLogistik<string>("hrd_konfirmasi_ambil", {
         id: tugas.id,
-        dari_po: !!tugas.po_id,
+        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
         keputusan,
         dilaporkan_pada: tugas.dilaporkan_pada,
       });
@@ -443,7 +450,7 @@ function PopupKoreksi({ tugas, tutup, fokus, selesai }: {
     try {
       await rpcLogistik<string>("hrd_koreksi_ambil", {
         id: tugas.id,
-        dari_po: !!tugas.po_id,
+        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
         koreksi: akhir,
         alasan: alasan.trim(),
         status_sebelum: tugas.status,
@@ -534,7 +541,7 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
   const aksi = aksiTugas(tugas, data, pantau).filter((a) => a.mode)
     .sort((a, b) => Number(b.mode === "batal") - Number(a.mode === "batal"));
   const aksiUtama = aksi.find((a) => a.mode !== "batal");
-  const jadwalUlang = tugas.po_id && tugas.boleh_jadwal_ulang;
+  const jadwalUlang = tautanJadwalUlang(tugas);
   const satuBukti = tugas.versi_alur === 1;
   const adaLaporanGagal = tugas.hasil === "Tidak bisa diambil";
 
@@ -552,13 +559,16 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
         aksi={a.mode === "koreksi" ? "ubah" : a.mode === "gagal" ? "kirim" : a.mode === "batal" ? "void" : "setujui"}
         onClick={() => a.mode && ubahMode(a.mode)}
       >{a.nama}</TombolAksi>)}
-      {jadwalUlang && <Link href={"/central-kitchen/purchase-order/?id=" + tugas.po_id}
+      {jadwalUlang && <Link href={jadwalUlang}
         className="inline-flex h-9 items-center justify-center rounded-md border px-3 text-sm font-medium hover:bg-accent">
         Jadwalkan ulang
       </Link>}
     </> : undefined}
   >
-    <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} /></div>
+    <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} />
+      {data.peran !== "logistik" && tugas.po_outlet_id && <Link className="text-sm text-action-primary hover:underline"
+        href={"/outlet/purchase-order/?id=" + encodeURIComponent(tugas.po_outlet_id)}>Buka PO Outlet</Link>}
+    </div>
     {tugas.nota_void && <Peringatan>Nota Penjualan di-Void sesudah barang diambil. Perlu dicek.</Peringatan>}
     {tugas.tanpa_bukti_serah && <Peringatan>Tertutup tanpa bukti serah. Owner atau Manager perlu memeriksa.</Peringatan>}
     {tugas.alasan_belum_serah && <Peringatan>Belum diserahkan saat catat tiba: {tugas.alasan_belum_serah}.</Peringatan>}

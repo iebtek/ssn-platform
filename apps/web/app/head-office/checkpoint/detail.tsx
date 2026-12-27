@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useAkses } from "../../masuk/sesi";
 import { useEffect, useState } from "react";
 import { db } from "@ssn/db";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -13,6 +15,7 @@ import type { CatatanAntrean } from "./antrean";
 type DokumenTiba = {
   id: string;
   nomor: string | null;
+  po_outlet_id?: string | null;
   supplier?: string | null;
   status?: string;
   tanpa_bukti_serah?: boolean;
@@ -65,6 +68,8 @@ export function DialogTujuan({ tujuan, infoDokumen, fokus, tutup }: {
   const [galat, setGalat] = useState("");
   const [lokal, setLokal] = useState("");
   const tampilLokasi = !!tujuan.antrean || (!!rincian.data && ("lintang" in rincian.data || "foto" in rincian.data));
+  const akses = useAkses();
+  const bukaPO = akses.status === "aktif" && ["owner","manager","purchasing"].includes(akses.peran);
   const dokumenServer = rincian.data?.dokumen ?? [];
   const dokumenAntrean = tujuan.antrean?.dokumen ?? [];
   useEffect(() => () => { if (lokal) URL.revokeObjectURL(lokal); }, [lokal]);
@@ -99,6 +104,8 @@ export function DialogTujuan({ tujuan, infoDokumen, fokus, tutup }: {
           <span className="inline-flex flex-wrap items-center gap-1">
             <Status nilai={item.status ?? "Diserahkan"} varian={item.status === "Diserahkan" ? "Selesai" : "Diproses"} />
             {item.tanpa_bukti_serah && <Status nilai="Tanpa bukti serah" varian="Perlu dicek" />}
+            {bukaPO && item.po_outlet_id && <Link className="text-action-primary hover:underline"
+              href={"/outlet/purchase-order/?id=" + encodeURIComponent(item.po_outlet_id)}>Buka PO Outlet</Link>}
           </span>
         </li>)}
       </ul>

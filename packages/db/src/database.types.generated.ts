@@ -876,6 +876,30 @@ isOneToOne: false
 "hrd_team_outlet":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"outlet_daftar_po":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_opsi_po":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_detail_po":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_simpan_po":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_hapus_po":
+{ Args: { "data": Json }; Returns: undefined
+}
+"outlet_void_po":
+{ Args: { "data": Json }; Returns: undefined
+}
+"outlet_pengambilan_po":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_izin_kirim_po":
+{ Args: { "data": Json }; Returns: string
+}
 "outlet_daftar_supplier":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },

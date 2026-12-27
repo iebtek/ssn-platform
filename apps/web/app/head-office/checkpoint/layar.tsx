@@ -36,6 +36,7 @@ type Catatan = { id: string; jenis: "Tiba"; outlet_id: string; waktu: string; ur
 type DokumenJalan = {
   id: string;
   po_id: string | null;
+  po_outlet_id?: string | null;
   faktur_id: string | null;
   nomor: string;
   outlet_id: string;
