@@ -39,7 +39,7 @@ const daftar = [
     isi: semuaKategori, kolom: ["Kategori", "Sumber Drive", "Berlaku untuk", "Wajib", "Onboarding", "Sinkron terakhir", "Status sinkron", "Aksi"] },
   { nama: "Data Karyawan", berkas: "data-karyawan", url: "/head-office/data-karyawan/", rpc: "hrd_daftar_karyawan",
     isi: { karyawan: [karyawan], pengajuan: [pengajuan] },
-    kolom: ["Nama", "ID", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding", "Status", "Aksi"] },
+    kolom: ["Nama", "Outlet", "Jabatan", "Peran", "Akun", "Onboarding", "Status", "Aksi"] },
   { nama: "Panduan", berkas: "panduan", url: "/outlet/panduan/", rpc: "hrd_panduan",
     isi: [{ ...dokumen, perlu_konfirmasi: true, diperbarui: waktu, isi: [] }],
     kolom: ["Judul", "Diperbarui", "Status", "Aksi"] },
@@ -76,6 +76,11 @@ for (const layar of daftar) {
     await expect(page.getByRole("navigation", { name: "Pagination tabel" })).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport?.width);
     if (layar.berkas === "data-karyawan") {
+      const nama = page.getByRole("button", { name: karyawan.nama_lengkap, exact: true });
+      const selNama = tabel.getByRole("cell").filter({ has: nama });
+      const id = selNama.getByText(karyawan.id, { exact: true });
+      await expect(id).toBeVisible();
+      expect((await id.boundingBox())!.y).toBeGreaterThan((await selNama.getByText(karyawan.nama_lengkap, { exact: true }).boundingBox())!.y);
       const opak = (el: Element) => {
         const piksel = document.createElement("canvas").getContext("2d")!;
         piksel.fillStyle = getComputedStyle(el).backgroundColor;

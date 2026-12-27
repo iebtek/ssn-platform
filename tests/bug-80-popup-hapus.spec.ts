@@ -254,7 +254,7 @@ test.describe("simulasi BUG-80", () => {
   test("Finance tidak melihat Hapus maupun Ubah", async ({ page }) => {
     await server(page, "finance");
     await page.goto("/central-kitchen/bahan-baku/");
-    await expect(page.getByRole("cell", { name: contoh.nama, exact: true })).toBeVisible();
+    await expect(page.getByRole("cell").filter({ has: page.getByText(contoh.nama, { exact: true }) })).toBeVisible();
     await expect(tombol(page, "Hapus " + contoh.nama)).toHaveCount(0);
     await expect(tombol(page, "Ubah " + contoh.nama)).toHaveCount(0);
   });

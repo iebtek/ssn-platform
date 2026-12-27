@@ -9,7 +9,8 @@ export async function cariDataInduk(page: Page, judul: string, nama: string) {
   await cari.fill("");
   await cari.pressSequentially(nama);
   await expect(cari).toHaveValue(nama);
-  const baris = tabel.getByRole("row").filter({ has: page.getByRole("cell", { name: nama, exact: true }) });
+  const selNama = page.getByRole("cell").filter({ has: page.getByText(nama, { exact: true }) });
+  const baris = tabel.getByRole("row").filter({ has: selNama });
   await expect(baris).toBeVisible();
   return baris;
 }

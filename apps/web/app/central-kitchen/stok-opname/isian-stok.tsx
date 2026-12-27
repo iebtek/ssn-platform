@@ -418,7 +418,7 @@ export default function IsianStok({
               </Button>
             )}
           </div>
-          <TabelGeser pemilih><div className="flex min-h-0 min-w-0 flex-col [&>div]:flex">
+          <TabelGeser pemilih><div className="flex min-h-0 min-w-0 flex-col [&>div:first-child]:flex [&>div:first-child]:min-h-0 [&_[data-slot=table-container]]:h-auto!">
             <Tabel
               nama="Pilihan barang"
               pagerAktif={false}
@@ -448,7 +448,6 @@ export default function IsianStok({
               kolom={[
                 "Pilih",
                 "Nama",
-                "SKU",
                 "Kategori",
                 "Satuan",
                 "Jenis",
@@ -469,8 +468,10 @@ export default function IsianStok({
                       )
                     }
                   /></CentangHP>,
-                  <TeksSel key="nama" className="min-w-28">{namaPilihan(b)}</TeksSel>,
-                  b.sku,
+                  <div key="nama" className="max-w-60">
+                    <TeksSel className="max-w-52 max-sm:max-w-full sm:min-w-28" bukaSaatDiketuk>{namaPilihan(b)}</TeksSel>
+                    <span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span>
+                  </div>,
                   b.kategori,
                   b.satuan.map((s) => s.nama).join(", "),
                   b.jenis === "produk" ? "Produk" : "Bahan",
