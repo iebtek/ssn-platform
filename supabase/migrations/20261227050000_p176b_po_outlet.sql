@@ -501,6 +501,12 @@ alter table hrd.ambil_barang
   drop constraint ambil_satu_sumber,
   add constraint ambil_satu_sumber check (num_nonnulls(po_id,po_outlet_id,faktur_id,titipan_id,nota_id)=1);
 
+alter table hrd.ambil_barang
+  drop constraint ambil_barang_mode_jadwal_po,
+  add constraint ambil_barang_mode_jadwal_po check (
+    mode_jadwal is null or (num_nonnulls(po_id,po_outlet_id)=1 and mode_jadwal in ('manual','otomatis'))
+  );
+
 create or replace function hrd.isi_id_ambil() returns trigger
 language plpgsql set search_path='' as $$
 begin

@@ -565,7 +565,10 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
       </Link>}
     </> : undefined}
   >
-    <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} /></div>
+    <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} />
+      {data.peran !== "logistik" && tugas.po_outlet_id && <Link className="text-sm text-action-primary hover:underline"
+        href={"/outlet/purchase-order/?id=" + encodeURIComponent(tugas.po_outlet_id)}>Buka PO Outlet</Link>}
+    </div>
     {tugas.nota_void && <Peringatan>Nota Penjualan di-Void sesudah barang diambil. Perlu dicek.</Peringatan>}
     {tugas.tanpa_bukti_serah && <Peringatan>Tertutup tanpa bukti serah. Owner atau Manager perlu memeriksa.</Peringatan>}
     {tugas.alasan_belum_serah && <Peringatan>Belum diserahkan saat catat tiba: {tugas.alasan_belum_serah}.</Peringatan>}
