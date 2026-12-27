@@ -94,7 +94,7 @@ export function KonfirmasiStok({
             : "Stok akan berkurang memakai tanggal dokumen."}</AlertDialogDescription>
           {tolak && <Field>
             <FieldLabel htmlFor={idAlasan}>Alasan penolakan</FieldLabel>
-            <Textarea id={idAlasan} rows={3} required disabled={sibuk}
+            <Textarea id={idAlasan} rows={3} placeholder="Contoh: Jelaskan alasan penolakan…" required disabled={sibuk}
               value={alasanVoid} onChange={(e) => isiAlasan(e.target.value)} />
           </Field>}
           {cekTelat && <InfoTelatInput hasil={infoTelat} />}

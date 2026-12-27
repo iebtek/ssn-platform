@@ -117,7 +117,7 @@ function DialogJamKerja({ baris, hariIni, tutup, selesai }: {
             }}>Komponen Gaji</Link>.
           </p>
           <label className="grid gap-1 text-sm">Alasan perubahan
-            <Textarea rows={2} maxLength={480} value={draf.alasan} disabled={sibuk}
+            <Textarea rows={2} maxLength={480} placeholder="Contoh: Jelaskan perubahan jam kerja…" value={draf.alasan} disabled={sibuk}
               onChange={(e) => ubah("alasan", e.target.value)} />
           </label>
           {galat && <PesanInduk gagal>{galat}</PesanInduk>}

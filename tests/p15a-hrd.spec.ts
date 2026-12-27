@@ -192,12 +192,17 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await kirim.click();
     await expect(akun.getByText("Pilih foto karyawan.", { exact: true })).toBeVisible();
     await expect(akun.getByText("Pilih foto ktp.", { exact: true })).toBeVisible();
+    const pilihKaryawan = akun.locator('[data-kolom-pengajuan="foto"] button').first();
+    await expect(pilihKaryawan).toBeVisible();
+    await expect(pilihKaryawan).toBeFocused();
+    await expect(pilihKaryawan).toHaveAttribute("aria-invalid", "true");
+    await expect(pilihKaryawan).toHaveAttribute("aria-describedby", /.+/);
     const foto = { name: "foto-fiktif.png", mimeType: "image/png", buffer: Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64") };
-    await akun.getByLabel("Foto karyawan", { exact: true }).setInputFiles(foto);
+    await akun.locator('[data-kolom-pengajuan="foto"] input[type="file"]').setInputFiles(foto);
     await kirim.click();
     await expect(akun.getByText("Pilih foto ktp.", { exact: true })).toBeVisible();
-    await akun.getByLabel("Foto KTP", { exact: true }).setInputFiles(foto);
+    await akun.locator('[data-kolom-pengajuan="foto_ktp"] input[type="file"]').setInputFiles(foto);
     if (process.env.P21A_GAMBAR && info.project.name.startsWith("chromium")) {
       await mkdir(lokasiP21a, { recursive: true });
       await akun.getByRole("heading", { name: "Foto", exact: true }).locator("..").screenshot({
@@ -215,7 +220,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(kotakFoto.getByText("foto-pengganti.png", { exact: true })).toBeVisible();
     await kotakFoto.getByRole("button", { name: "Hapus", exact: true }).click();
     await expect(kotakFoto.getByRole("button", { name: "Perbesar foto karyawan" })).toHaveCount(0);
-    await kotakFoto.getByLabel("Foto karyawan", { exact: true }).setInputFiles(foto);
+    await kotakFoto.locator('input[type="file"]').setInputFiles(foto);
     const [terkirim] = await Promise.all([
       akun.waitForResponse("**/rest/v1/rpc/hrd_ajukan_data", { timeout: 30_000 }),
       kirim.click(),

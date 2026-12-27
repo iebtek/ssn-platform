@@ -160,6 +160,9 @@ tesInventory("Inventory menyimpan Pembeli di database dengan pola Supplier", asy
   await page.getByLabel("Nama pembeli").fill(nama);
   await tombol(page, "Simpan").click();
   await expect(page.getByRole("alert").filter({ hasText: "Isi telepon pembeli." })).toBeVisible();
+  const telepon = page.getByLabel("Telepon", { exact: true });
+  await expect(telepon).toHaveAttribute("aria-invalid", "true");
+  await expect(telepon).toHaveAccessibleDescription("Isi telepon pembeli.");
   await tombol(page, "Batal").click();
   await tombol(page, "Tambah pembeli").click();
   await page.getByLabel("Nama pembeli").fill(nama);

@@ -60,8 +60,7 @@ function DialogPutusan({ pilihan, tutup, selesai }: { pilihan: Putusan; tutup: (
       </PesanInduk>}
     </Isian>}
     <Isian label={tolak ? "Catatan penolakan (wajib)" : "Catatan (opsional)"}>
-      <Textarea aria-label={tolak ? "Catatan penolakan (wajib)" : "Catatan (opsional)"} rows={3} maxLength={500}
-        placeholder={tolak ? "Tulis alasan penolakan" : "Tulis catatan jika perlu"}
+      <Textarea aria-label={tolak ? "Catatan penolakan (wajib)" : "Catatan (opsional)"} placeholder={tolak ? "Contoh: Jelaskan alasan penolakan…" : "Contoh: Tambahkan catatan…"} rows={3} maxLength={500}
         value={catatan} onChange={(e) => setCatatan(e.target.value)} required={tolak} disabled={sibuk} />
     </Isian>
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}

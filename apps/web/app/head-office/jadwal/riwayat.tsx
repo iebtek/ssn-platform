@@ -208,7 +208,7 @@ export function RiwayatJadwal({ outlet, nama, hariIni, edit, kembali, buatDraf, 
         </p>}
         <Field>
           <FieldLabel htmlFor="alasan-batal-jadwal">Alasan pembatalan (wajib)</FieldLabel>
-          <Textarea id="alasan-batal-jadwal" required rows={3} maxLength={240}
+          <Textarea id="alasan-batal-jadwal" placeholder="Contoh: Jelaskan alasan pembatalan…" required rows={3} maxLength={240}
             value={alasan} onChange={(event) => aturAlasan(event.target.value)} disabled={sibuk} />
         </Field>
         {gagal && <PesanInduk gagal>{gagal}</PesanInduk>}

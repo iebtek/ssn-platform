@@ -98,6 +98,7 @@ export function ShiftFreelance({ subjek, hari, sibuk, kembali, kirim, stepper }:
               </dl>
             </Card>
             {wajibAlasan && <KartuCatatan judul={judulAlasanLokasi(lokasi)} aria-required="true" maxLength={500}
+              placeholder="Contoh: Lokasi perangkat kurang akurat…"
               value={alasan} onChange={(e) => setAlasan(e.target.value)} />}
           </div>
         </div>

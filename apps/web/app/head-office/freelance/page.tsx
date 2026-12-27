@@ -96,7 +96,7 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
         </dl>
         <p className="rounded-lg bg-muted p-3 wrap-anywhere">{temuanShift(putusan.shift)}</p>
         <label className="grid gap-1 text-sm">{alasanWajib ? "Alasan penolakan" : "Catatan (opsional)"}
-          <Textarea rows={3} maxLength={500} required={alasanWajib} value={catatan}
+          <Textarea rows={3} maxLength={500} placeholder="Contoh: Jelaskan alasan…" required={alasanWajib} value={catatan}
             disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
         </label>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}
@@ -120,7 +120,7 @@ function DialogPutusan({ putusan, tutup, selesai }: { putusan: Putusan; tutup: (
           <Isian label="Jam pulang (WIB)"><PilihJam label="Jam pulang (WIB)" value={jam} required ubah={setJam} disabled={sibuk} /></Isian>
         </div>
         <Isian label="Alasan pulang manual">
-          <Textarea maxLength={500} required value={catatan}
+          <Textarea maxLength={500} required placeholder="Contoh: Jelaskan alasan pulang manual…" value={catatan}
             disabled={sibuk} onChange={(e) => setCatatan(e.target.value)} />
         </Isian>
         {galat && <PesanInduk gagal>{galat}</PesanInduk>}

@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { Banknote, Camera, Eye, Landmark, QrCode, TriangleAlert } from "lucide-react";
+import { Banknote, Camera, Eye, Landmark, QrCode, Trash2, TriangleAlert } from "lucide-react";
 import { parseNonNegativeNumber } from "@ssn/domain";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
@@ -189,10 +189,11 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
               <Camera aria-hidden className="size-5 text-muted-foreground" />
               <p className="min-w-32 flex-1 break-all text-sm text-muted-foreground">{bukti?.name ??
                 (metode === "tunai" ? "Kuitansi atau nota bertanda lunas" : "Tangkapan layar atau foto dari aplikasi bank/e-wallet")}</p>
-              <input hidden ref={kamera} type="file" capture="environment" accept="image/*" onChange={(e) => pilih(e.target.files?.[0])} />
-              <input hidden ref={berkas} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => pilih(e.target.files?.[0])} />
+              <input hidden ref={kamera} type="file" capture="environment" accept="image/*" onChange={(e) => { pilih(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+              <input hidden ref={berkas} type="file" accept="image/jpeg,image/png,image/webp,application/pdf" onChange={(e) => { pilih(e.target.files?.[0]); e.currentTarget.value = ""; }} />
               <Button variant="outline" size="sm" disabled={sibuk} onClick={() => kamera.current?.click()}>Buka kamera</Button>
               <Button variant="outline" size="sm" disabled={sibuk} onClick={() => berkas.current?.click()}>Pilih berkas</Button>
+              {bukti && <Button type="button" variant="ghost" size="icon" aria-label="Hapus berkas bukti" disabled={sibuk} onClick={() => setBukti(undefined)}><Trash2 aria-hidden /></Button>}
             </div>
           </div>
           <div className={kartuBayar}>

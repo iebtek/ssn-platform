@@ -117,4 +117,10 @@
 <p>Kartu informasi memakai tombol outline persegi 36 px dengan ikon mata 14 px. Beri nama aksi “Tampilkan data sensitif” dan “Samarkan data sensitif”. Tampilkan NIK, nomor rekening, dan email akun login dalam keadaan tersamar. Bidang kosong tampil sebagai “Belum tersedia”.</p>
 <p>Samarkan dua menit setelah data dibuka, saat tab tersembunyi, atau ketika layar atau karyawan berganti. Di Data Karyawan, tampilkan “Terakhir dilihat oleh” dan waktu WIB dari Riwayat. Di Data diri Crew, pemilik hanya membuka data sendiri.</p>
 </section>
+<h2 id="unggah-keterangan-galat">Unggah, Keterangan, dan galat</h2>
+<div class="pasang">
+<div class="kotak"><b>Pilih foto atau berkas</b><p>Gunakan tombol <b>Pilih foto</b> atau <b>Pilih berkas</b> untuk membuka pemilih perangkat. Tampilkan status “Belum ada …” atau jumlah berkas, nama berkas yang terpilih, dan tombol hapus. Input file disembunyikan dari tampilan. Kartu kamera yang sekaligus pratinjau tetap memakai pola kamera dan pratinjau layar tersebut.</p><div class="row"><button type="button" class="btn"><span aria-hidden>↑</span>Pilih foto</button><span class="in" style="height:auto;min-height:36px;max-width:180px;overflow:hidden;text-overflow:ellipsis">Belum ada foto</span></div></div>
+<div class="kotak"><b>Keterangan</b><p>Textarea memiliki tinggi minimum 92 px, padding 9 px 11 px, fokus mengikuti isian lain, dan placeholder berupa contoh kontekstual tanpa data pribadi.</p><div><label>Keterangan</label><div class="in" style="height:92px;align-items:flex-start;padding-top:9px;white-space:normal">Contoh: Tambahkan keterangan singkat…</div></div></div>
+<div class="kotak"><b>Pesan galat</b><p>Galat milik satu isian tampil tepat di bawah isian tersebut. Isian memakai <code>aria-invalid="true"</code> dan <code>aria-describedby</code> yang menunjuk ke pesan dengan <code>role="alert"</code>. Galat simpan atau muat umum tetap berada di area pesan formulir.</p><div><label>Telepon</label><div class="in" style="border-color:var(--bahaya)">Isian uji</div><p class="wajib">Nomor telepon belum valid.</p></div></div>
+</div>
 </main></body>

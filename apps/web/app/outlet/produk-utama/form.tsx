@@ -233,7 +233,7 @@ export function FormUtama({
             </Isian>
             <div className="min-w-0 md:col-span-2">
               <Isian label="Deskripsi">
-                <Textarea
+                <Textarea placeholder="Contoh: Jelaskan produk dan cara penyajiannya…"
                   className={latarIsian}
                   disabled={!boleh}
                   value={d.deskripsi}

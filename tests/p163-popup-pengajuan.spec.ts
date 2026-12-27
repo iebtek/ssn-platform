@@ -437,7 +437,7 @@ for (const tema of ["terang", "gelap"]) {
     const keterangan = popup.getByLabel("Keterangan");
     await expect(keterangan).toHaveCSS("min-height", "92px");
     await expect(keterangan).toHaveCSS("font-size", font);
-    await expect(keterangan).toHaveAttribute("placeholder", "Tuliskan penjelasan singkat…");
+    await expect(keterangan).toHaveAttribute("placeholder", "Contoh: Sakit dan perlu istirahat di rumah…");
     if (folder) await page.screenshot({ path: folder + "/hasil-popup-" + page.viewportSize()!.width + "-" + tema + ".png", animations: "disabled" });
 
     if (browserName === "chromium") {

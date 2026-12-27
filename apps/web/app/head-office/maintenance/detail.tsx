@@ -123,7 +123,7 @@ function Validasi({ r, aturan, selesai, kembali, riwayat }: {
             {nominalTidakValid && <p id="galat-nominal-maintenance" role="alert" className="text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">Nominal tidak valid.</p>}
           </>}
           <label className="grid gap-2">Catatan validasi
-            <Textarea className={latarIsian} value={catatan} onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
+            <Textarea className={latarIsian} value={catatan} placeholder="Contoh: Jelaskan hasil pemeriksaan…" onChange={(e) => setCatatan(e.target.value)} maxLength={1000}
               required={validasi === "Valid" && !!manual.trim()} disabled={sibuk} />
           </label>
         </form>
