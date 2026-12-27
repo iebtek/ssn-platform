@@ -130,8 +130,8 @@ class Workflow(unittest.TestCase):
 
 class Supabase(unittest.TestCase):
     def setUp(self):
-        if not (JALUR == "3" or (JALUR in ("ci", "ci2") and os.environ.get("GITHUB_ACTIONS") == "true")):
-            self.fail("Pilih SSN_JALUR=3 atau jalur CI untuk integrasi P90.")
+        if not (JALUR in ("1", "3") or (JALUR in ("ci", "ci2") and os.environ.get("GITHUB_ACTIONS") == "true")):
+            self.fail("Pilih SSN_JALUR=1, 3, atau jalur CI untuk integrasi P90.")
         self.psql = ["docker", "exec", "-i", "supabase_db_ssn-ck-jalur-" + JALUR,
                      "psql", "-XqAtw", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose",
                      "-U", "postgres", "-d", "postgres"]
@@ -349,6 +349,22 @@ ROLLBACK TO nomor_normal;
                                  + self.bagian_aksi("isi") + "ROLLBACK;")
                 self.assertEqual(hasil["status"], status)
                 self.assertFalse(hasil["aman"])
+
+    def test_tiga_pemicu_wajib(self):
+        for tabel, pemicu, fungsi in (
+            ("karyawan", "gaji_catat_tarif_lama", "gaji_catat_tarif_lama"),
+            ("kerusakan", "pemberitahuan_maintenance", "kabari_maintenance"),
+            ("log_checkpoint", "periksa_umur_foto", "periksa_umur_foto_logistik"),
+        ):
+            for sql in (
+                f"DROP TRIGGER {pemicu} ON hrd.{tabel};",
+                f"DROP FUNCTION hrd.{fungsi}() CASCADE;",
+            ):
+                with self.subTest(sql=sql):
+                    hasil, = self.db("BEGIN ISOLATION LEVEL SERIALIZABLE;\n" + p90.INISIASI + sql + "\n"
+                                     + self.bagian_aksi("isi") + "ROLLBACK;")
+                    self.assertEqual(hasil["status"], "tertahan")
+                    self.assertFalse(hasil["aman"])
 
     def test_hapus_tertahan_bila_ada_rujukan(self):
         awal, hapus, isi_ulang = self.db(
