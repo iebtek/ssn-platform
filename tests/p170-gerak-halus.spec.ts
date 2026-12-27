@@ -278,6 +278,16 @@ test("P170 subkelompok bergerak saat menu ciut dan melebar", async ({ page }) =>
   if (await tombolGaji.getAttribute("aria-expanded") !== "true") await tombolGaji.click();
   await expect(daftar).toHaveAttribute("data-open", "true");
   await page.waitForTimeout(350);
+  const tautanFokus = page.getByRole("link", { name: "Periode gaji", exact: true });
+  await tautanFokus.focus();
+  const buktiFokus = await daftar.evaluate((el) => ({
+    fokus: document.activeElement === el.querySelector("a"),
+    overflow: getComputedStyle(el.firstElementChild!).overflow,
+    tinggiTautan: el.querySelector("a")!.getBoundingClientRect().height,
+  }));
+  expect(buktiFokus.fokus).toBe(true);
+  expect(buktiFokus.overflow).toBe("visible");
+  expect(buktiFokus.tinggiTautan).toBeGreaterThan(0);
   const awal = await daftar.evaluate((el) => el.getBoundingClientRect().height);
   const tutup = await ambilTengah(panel, pemicu, { subgrup: ['[data-subgrup="Gaji"]', "height"] });
   expect(tutup.tengah.subgrup).toBeGreaterThan(tutup.akhir.subgrup);
