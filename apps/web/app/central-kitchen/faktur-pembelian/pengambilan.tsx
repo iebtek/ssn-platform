@@ -36,7 +36,7 @@ type DokumenAmbil = Omit<IsianAmbil,"tanggal"> & {
   tanggal: string | null; tertunda_dari?: string | null; boleh_jadwal_ulang?: boolean;
   boleh_konfirmasi?: boolean; dilaporkan_oleh?: string | null; tanpa_bukti_serah?: boolean;
   diserahkan_pada?: string | null; versi_alur?: number;
-  id: string; faktur_id: string | null; po_id: string | null; nomor: string; supplier: string | null; barang: BarangAmbil[];
+  id: string; faktur_id: string | null; po_id: string | null; po_outlet_id?: string | null; nomor: string; supplier: string | null; barang: BarangAmbil[];
   status: string; perlu_dicek: boolean; alasan: string | null; alasan_lokasi: string | null; keterangan: string | null; dilaporkan_pada: string | null;
   foto: string | null; lintang: number | null; bujur: number | null;
 };
@@ -92,9 +92,14 @@ function galatPengambilan(nilai: IsianAmbil, opsi: OpsiAmbil) {
   return opsi.tujuan.some((t) => t.id === nilai.tujuan) ? "" : "Pilih tujuan pengantaran.";
 }
 
-export function usePengambilan(faktur: boolean, aktif: boolean, id: string, bacaSaja: boolean, po?: string) {
+export function usePengambilan(faktur: boolean, aktif: boolean, id: string, bacaSaja: boolean, po?: string, outletTujuan?: string) {
   const rujukan = aktif ? id : "";
-  const ambil = useCallback(() => aktif ? muatPengambilan(faktur, rujukan || undefined, po) : Promise.resolve(undefined), [faktur,aktif,rujukan,po]);
+  const ambil = useCallback(() => {
+    if (!aktif) return Promise.resolve(undefined);
+    return outletTujuan !== undefined
+      ? rpcLogistik<OpsiAmbil>("outlet_pengambilan_po", { id: rujukan || undefined })
+      : muatPengambilan(faktur, rujukan || undefined, po);
+  }, [faktur,aktif,rujukan,po,outletTujuan]);
   const hasil = useMuatDaftar(ambil);
   const dialogBatal = useBatalUbah();
   const asal = aktif ? id + (bacaSaja ? ":detail" : ":form") : "";
@@ -108,7 +113,7 @@ export function usePengambilan(faktur: boolean, aktif: boolean, id: string, baca
     (nilaiEdit.mode === "otomatis" || nilaiEdit.tanggal === tersimpan.tanggal) && nilaiEdit.tujuan === tersimpan.tujuan &&
     nilaiEdit.alamat === tersimpan.alamat && nilaiEdit.catatan === tersimpan.catatan;
   const perubahan = sama ? undefined : nilaiEdit;
-  return { aktif, hasil, bacaSaja, perubahan, faktur,
+  return { aktif, hasil, bacaSaja, perubahan, faktur, outletTujuan,
     nilai: perubahan === undefined ? tersimpan : perubahan,
     ubah: (nilai: IsianAmbil | null) => setEdit({ asal, nilai }),
     batal: (lanjut: () => void) => dialogBatal.batal(perubahan !== undefined,lanjut),
@@ -137,7 +142,7 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses, memuatRingkas }: 
   const bolehKonfirmasi = hasil.data.boleh_putus && bacaSaja && !!laporan?.id;
   const bisaPutusLaporan = bolehKonfirmasi && laporan?.boleh_konfirmasi !== false;
   return <>
-    <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk} faktur={pengambilan.faktur}
+    <PengambilanFaktur opsi={hasil.data} nilai={nilai} ubah={ubah} bacaSaja={bacaSaja} disabled={sibuk} faktur={pengambilan.faktur} tujuanAwal={pengambilan.outletTujuan}
       konfirmasi={bisaPutusLaporan && laporan ? () => setKonfirmasi(laporan.id) : undefined}
       aturUlang={bolehKonfirmasi && laporan?.boleh_jadwal_ulang &&
         <JadwalkanUlang key={laporan.id} opsi={hasil.data} laporan={laporan} selesai={() => {
@@ -153,7 +158,7 @@ export function PanelPengambilan({ pengambilan, sibuk, sukses, memuatRingkas }: 
   </>;
 }
 
-export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktur, konfirmasi, aturUlang }: {
+export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktur, konfirmasi, aturUlang, tujuanAwal = "00" }: {
   opsi: OpsiAmbil;
   nilai: IsianAmbil | null;
   ubah: (v: IsianAmbil | null) => void;
@@ -162,6 +167,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
   faktur: boolean;
   konfirmasi?: () => void;
   aturUlang?: React.ReactNode;
+  tujuanAwal?: string;
 }) {
   const id = useId();
   const akses = useAkses();
@@ -176,7 +182,7 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
     {!bacaSaja && <div className="grid gap-1">
       <label className="flex items-center gap-2 text-sm font-medium">
         <Switch checked={nilai !== null} disabled={disabled || !opsi.boleh_atur} onCheckedChange={(aktif) => {
-          ubah(aktif ? { mode:"manual", tanggal:"", tujuan:"00", alamat:null, catatan:"" } : null);
+          ubah(aktif ? { mode:"manual", tanggal:"", tujuan:tujuanAwal, alamat:null, catatan:"" } : null);
         }} />Diambil tim Logistik
       </label>
       <p className="text-sm text-muted-foreground">Aktif bila Logistik yang menjemput dari supplier.</p>
@@ -304,7 +310,7 @@ function JadwalkanUlang({ opsi, laporan, selesai }: { opsi: OpsiAmbil; laporan: 
   const [jadwal,setJadwal] = useState<JadwalAmbil>({ mode: "manual", tanggal: "" });
   const [galat,setGalat] = useState("");
   const [sibuk,setSibuk] = useState(false);
-  const manualSaja = !laporan.po_id || laporan.status === "Tidak terambil";
+  const manualSaja = !(laporan.po_id || laporan.po_outlet_id) || laporan.status === "Tidak terambil";
   if (!terbuka) return <TombolAksi aksi="ubah" onClick={() => setTerbuka(true)}>Jadwalkan ulang</TombolAksi>;
   return <div className="grid gap-2">
     {perluAtur && <p className="rounded-lg bg-warning p-3 text-sm text-warning-foreground">Jadwal pengambilan perlu diatur ulang.</p>}
@@ -316,7 +322,7 @@ function JadwalkanUlang({ opsi, laporan, selesai }: { opsi: OpsiAmbil; laporan: 
     {galat && <p role="alert" className="text-sm text-warning-foreground">{galat}</p>}
     <TombolAksi aksi="simpan" className="w-fit" disabled={sibuk || !!galatJadwalAmbil(jadwal,opsi)} onClick={async () => {
       setSibuk(true); setGalat("");
-      try { await rpcLogistik("hrd_jadwalkan_ulang_ambil",{id:laporan.id,dari_po:!!laporan.po_id,...jadwal}); selesai(); }
+      try { await rpcLogistik("hrd_jadwalkan_ulang_ambil",{id:laporan.id,dari_po:!!(laporan.po_id || laporan.po_outlet_id),...jadwal}); selesai(); }
       catch (e) { setGalat(pesanLogistik(e)); }
       finally { setSibuk(false); }
     }}>Simpan tanggal</TombolAksi>
@@ -333,7 +339,7 @@ export function KonfirmasiPengambilan({ data, tutup, selesai }: {
     setGalat(""); setSibuk(true);
     try {
       await rpcLogistik("hrd_konfirmasi_ambil",{
-        id:data.id,dari_po:!!data.po_id,keputusan,dilaporkan_pada:data.dilaporkan_pada,
+        id:data.id,dari_po:!!(data.po_id || data.po_outlet_id),keputusan,dilaporkan_pada:data.dilaporkan_pada,
       });
       selesai();
     } catch (e) { setGalat(pesanLogistik(e)); }

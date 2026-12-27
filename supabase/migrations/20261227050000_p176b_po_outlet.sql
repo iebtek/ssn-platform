@@ -494,3 +494,204 @@ language sql stable set search_path = '' as $$
     or exists(select 1 from outlet.kartu_stok where outlet_id = p_outlet)
     or exists(select 1 from outlet.purchase_order where outlet_id = p_outlet)
 $$;
+
+-- Bentuk ID lama tetap sama. PO Outlet juga memakai ID dokumen pada tugasnya.
+alter table hrd.ambil_barang
+  add column po_outlet_id uuid unique references outlet.purchase_order(id),
+  drop constraint ambil_satu_sumber,
+  add constraint ambil_satu_sumber check (num_nonnulls(po_id,po_outlet_id,faktur_id,titipan_id,nota_id)=1);
+
+create or replace function hrd.isi_id_ambil() returns trigger
+language plpgsql set search_path='' as $$
+begin
+  new.id:=coalesce(new.po_id,new.po_outlet_id,new.faktur_id,new.titipan_id,new.nota_id);
+  return new;
+end $$;
+drop trigger isi_id_ambil on hrd.ambil_barang;
+create trigger isi_id_ambil before insert or update of po_id,po_outlet_id,faktur_id,titipan_id,nota_id on hrd.ambil_barang
+for each row execute function hrd.isi_id_ambil();
+
+create function hrd.ambil_dari_po(a hrd.ambil_barang) returns boolean
+language sql immutable set search_path='' as $$
+  select a.po_id is not null or a.po_outlet_id is not null
+$$;
+
+create or replace view hrd.dokumen_ambil as
+select f.id, f.nomor::text, f.supplier_id, f.status, f.dibuat_oleh, false as dari_po,
+  'Supplier'::text as jenis, null::text as asal, '/central-kitchen/faktur-pembelian/'::text as rute
+from ck.faktur f
+union all
+select p.id, p.nomor::text, p.supplier_id,
+  case when p.status in ('Draf','Void') then p.status else 'Diterima' end, p.dibuat_oleh, true, 'Supplier', null,
+  '/central-kitchen/purchase-order/'
+from ck.purchase_order p
+union all
+select t.id, t.nomor, null, case when t.dibatalkan_pada is null then 'Diterima' else 'Void' end,
+  t.dibuat_oleh, false, 'Titipan', coalesce(o.nama,t.asal_alamat), '/head-office/pengantaran-barang/'
+from hrd.titipan t left join hrd.outlet o on o.id=t.asal_id
+union all
+select n.id, n.nomor::text, null, case when n.status='Void' and not a.nota_void then 'Void' else 'Diterima' end,
+  n.dibuat_oleh, false, 'CK', 'Central Kitchen', '/head-office/pengantaran-barang/'
+from ck.penjualan n join hrd.ambil_barang a on a.nota_id=n.id
+union all
+select p.id,p.nomor,p.supplier_id,case when p.status in ('Draf','Void') then p.status else 'Diterima' end,
+  p.dibuat_oleh,true,'Supplier',p.supplier_nama,'/outlet/purchase-order/'
+from outlet.purchase_order p where p.sumber='supplier_luar';
+
+create or replace function hrd.barang_ambil_po(id uuid) returns jsonb
+language sql stable set search_path='' as $$
+  select coalesce(jsonb_agg(jsonb_build_object('nama',l.nama,'jumlah',l.qty,'satuan',l.satuan) order by l.urutan),'[]')
+  from (
+    select b.nama::text,l.qty::numeric,l.satuan::text,l.urutan
+    from ck.purchase_order_baris l join ck.bahan b on b.id=l.bahan_id where l.po_id=$1
+      and not exists(select from hrd.ambil_barang a where a.po_outlet_id=$1)
+    union all
+    select l.nama,l.qty,l.satuan,l.urutan from outlet.purchase_order_baris l where l.po_id=$1
+      and exists(select from hrd.ambil_barang a where a.po_outlet_id=$1)
+  ) l
+$$;
+
+create or replace function hrd.kunci_dokumen_ambil(id uuid, dari_po boolean) returns hrd.dokumen_ambil
+language plpgsql set search_path='' as $$
+declare a hrd.ambil_barang; d hrd.dokumen_ambil; rute_sumber text;
+begin
+  select * into a from hrd.ambil_barang b where b.id=kunci_dokumen_ambil.id;
+  if not found or hrd.ambil_dari_po(a) is distinct from dari_po then return null; end if;
+  if a.po_outlet_id is not null then
+    perform from outlet.purchase_order p where p.id=a.po_outlet_id for share;
+    rute_sumber:='/outlet/purchase-order/';
+  elsif a.po_id is not null then
+    perform from ck.purchase_order p where p.id=a.po_id for share;
+    rute_sumber:='/central-kitchen/purchase-order/';
+  elsif a.faktur_id is not null then
+    perform from ck.faktur f where f.id=a.faktur_id for share;
+    rute_sumber:='/central-kitchen/faktur-pembelian/';
+  elsif a.titipan_id is not null then
+    perform from hrd.titipan t where t.id=a.titipan_id for share;
+    rute_sumber:='/head-office/pengantaran-barang/';
+  else
+    perform from ck.penjualan n where n.id=a.nota_id for share;
+    rute_sumber:='/head-office/pengantaran-barang/';
+  end if;
+  select * into d from hrd.dokumen_ambil v where v.id=a.id and v.rute=rute_sumber;
+  return d;
+end $$;
+
+create function outlet.cek_rencana_po() returns trigger
+language plpgsql set search_path='' as $$
+declare
+  r jsonb := new.pengambilan;
+  tujuan text := r->>'tujuan';
+  alamat text := nullif(btrim(r->>'alamat'),'');
+  catatan text := coalesce(btrim(r->>'catatan'),'');
+  mode text := coalesce(r->>'mode','manual');
+  tanggal date := nullif(r->>'tanggal','')::date;
+begin
+  if r is null or new.status='Void' then return new; end if;
+  if r is not distinct from old.pengambilan and new.final_pada is not distinct from old.final_pada then return new; end if;
+  perform pg_advisory_xact_lock(hashtext('hrd.rute_logistik'));
+  if tujuan='lain' and alamat is not null then
+    null;
+  elsif exists(select from hrd.titik_logistik t join hrd.outlet o on o.id=t.outlet_id where o.id=tujuan and o.aktif) then
+    alamat:=null;
+  else
+    raise exception 'Pilih tujuan pengantaran yang sah atau isi alamat tujuan lain.';
+  end if;
+  if greatest(char_length(alamat),char_length(catatan))>500 then
+    raise exception 'Alamat dan catatan maksimal 500 karakter.';
+  end if;
+  if mode='otomatis' or r is distinct from old.pengambilan then
+    tanggal:=hrd.tanggal_rencana_ambil(mode,case when mode='manual' then tanggal end);
+  end if;
+  new.pengambilan:=jsonb_build_object('mode',mode,'tanggal',tanggal,'tujuan',tujuan,'alamat',alamat,'catatan',catatan);
+  return new;
+end $$;
+create trigger cek_rencana_po before update of status,pengambilan on outlet.purchase_order
+  for each row execute function outlet.cek_rencana_po();
+
+create function outlet.sinkron_tugas_po() returns trigger
+language plpgsql set search_path='' as $$
+declare
+  r jsonb := new.pengambilan;
+  tanggal date := (r->>'tanggal')::date;
+begin
+  if new.status='Void' and old.status<>'Void' then
+    update hrd.ambil_barang set status='Dibatalkan' where po_outlet_id=new.id;
+  elsif new.final_pada is not null and old.final_pada is null and r is not null then
+    insert into hrd.ambil_barang(po_outlet_id,tanggal,outlet_id,alamat,catatan,mode_jadwal,versi_alur,perlu_atur_ulang)
+    values(new.id,tanggal,nullif(r->>'tujuan','lain'),r->>'alamat',r->>'catatan',r->>'mode',2,
+      tanggal<(statement_timestamp() at time zone 'Asia/Jakarta')::date
+      or not exists(select from hrd.rute_logistik(tanggal) a where cardinality(a.outlet)>0));
+  end if;
+  return null;
+end $$;
+create trigger sinkron_tugas_po after update of status on outlet.purchase_order
+  for each row execute function outlet.sinkron_tugas_po();
+
+-- Tambah sumber PO pada daftar, bukti privat, Checkpoint dan tujuan notifikasi.
+do $$
+declare f regprocedure; asli text; baru text;
+begin
+  foreach f in array array[
+    'public.hrd_daftar_ambil(jsonb)', 'public.hrd_boleh_baca_foto_logistik(text)',
+    'public.hrd_checkpoint_hari(jsonb)', 'public.hrd_detail_checkpoint(jsonb)', 'public.hrd_catat_checkpoint(jsonb)',
+    'hrd.status_ambil_dengan_rute(hrd.ambil_barang,text,timestamptz,date,boolean,text)'
+  ]::regprocedure[] loop
+    asli:=pg_get_functiondef(f);
+    baru:=replace(replace(asli,'(a.po_id is not null)','hrd.ambil_dari_po(a)'),
+      'ambil.po_id is not null','hrd.ambil_dari_po(ambil)');
+    baru:=replace(baru,'''po_id'',a.po_id','''po_id'',a.po_id,''po_outlet_id'',a.po_outlet_id');
+    if baru=asli then raise exception 'Sumber tugas tidak ditemukan pada %',f; end if;
+    execute baru;
+  end loop;
+
+  f:='hrd.isian_ambil(hrd.ambil_barang,hrd.dokumen_ambil,date,date,text,text,boolean,boolean)'::regprocedure;
+  asli:=pg_get_functiondef(f);
+  baru:=replace(asli,'''nota_void'',a.nota_void','''po_outlet_id'',a.po_outlet_id,''nota_void'',a.nota_void');
+  if baru=asli then raise exception 'Isian sumber tugas tidak ditemukan'; end if;
+  execute baru;
+
+  f:='public.hrd_daftar_ambil(jsonb)'::regprocedure;
+  asli:=pg_get_functiondef(f);
+  baru:=replace(asli,'j.lewat_72_jam,peran=''owner'')','j.lewat_72_jam,peran=''owner'' or
+        ((j.a).po_outlet_id is not null and peran=''purchasing'' and (j.d).dibuat_oleh=auth.uid()))');
+  if baru=asli then raise exception 'Hak jadwal ulang PO Outlet tidak ditemukan'; end if;
+  execute baru;
+
+  f:='public.hrd_lapor_ambil(jsonb)'::regprocedure;
+  asli:=pg_get_functiondef(f);
+  baru:=regexp_replace(asli,'case when dokumen.jenis<>''Supplier'' then ''/head-office/pengantaran-barang/''[[:space:]]*when dari_po then ''/central-kitchen/purchase-order/'' else ''/central-kitchen/faktur-pembelian/'' end','dokumen.rute');
+  if baru=asli then raise exception 'Rute notifikasi tugas tidak ditemukan'; end if;
+  execute baru;
+end $$;
+
+create function public.outlet_pengambilan_po(data jsonb default '{}') returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare
+  p outlet.purchase_order;
+  d hrd.dokumen_ambil;
+  a hrd.ambil_barang;
+  info jsonb;
+  boleh_atur boolean;
+  peran public.peran := public.peran_saya();
+  doc_id uuid := (data->>'id')::uuid;
+begin
+  perform outlet.periksa_baca_bahan();
+  if doc_id is not null then
+    select * into p from outlet.purchase_order where id=doc_id;
+    if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
+  end if;
+  boleh_atur:=peran='owner' or (peran='purchasing' and (doc_id is null or p.dibuat_oleh=auth.uid()));
+  info:=p.pengambilan;
+  select * into a from hrd.ambil_barang where po_outlet_id=p.id;
+  if found then
+    select * into strict d from hrd.dokumen_ambil where id=p.id and rute='/outlet/purchase-order/';
+    info:=hrd.isian_ambil_dokumen(a,d);
+    info:=info||jsonb_build_object('po_outlet_id',p.id,
+      'boleh_konfirmasi',coalesce((info->>'boleh_konfirmasi')::boolean,false));
+  end if;
+  return hrd.opsi_ambil(info,coalesce(boleh_atur,false) and (doc_id is null or p.status='Draf'),peran<>'finance');
+end $$;
+revoke all on function hrd.ambil_dari_po(hrd.ambil_barang) from public, anon, authenticated;
+revoke all on function public.outlet_pengambilan_po(jsonb) from public, anon, authenticated, service_role;
+grant execute on function public.outlet_pengambilan_po(jsonb) to authenticated;
