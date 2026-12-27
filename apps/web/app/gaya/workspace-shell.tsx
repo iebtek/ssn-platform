@@ -61,11 +61,11 @@ function MenuAkun({ akses, onError }: { akses: Extract<Akses, { status: "aktif" 
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-sidebar-accent text-sm font-semibold text-sidebar-accent-foreground">
                   {inisial}
                 </span>
-                <span className="grid min-w-0 flex-1 text-left leading-tight group-data-[collapsible=icon]:sr-only">
+                <span className="ssn-sidebar-copy ssn-akun-teks grid min-w-0 flex-1 text-left leading-tight">
                   <span className="truncate font-medium">{akses.nama}</span>
                   <span className="text-xs">{(labelPeran[akses.peran] ?? "Crew")}</span>
                 </span>
-                <ChevronsUpDown className="ml-auto group-data-[collapsible=icon]:hidden" />
+                <ChevronsUpDown className="ssn-sidebar-copy ml-auto" />
               </SidebarMenuButton>
             </DropdownMenuTrigger>
             <DropdownMenuContent navigationLabel="Akun" side="top" align="start">
