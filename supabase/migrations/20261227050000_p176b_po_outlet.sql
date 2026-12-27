@@ -695,3 +695,22 @@ end $$;
 revoke all on function hrd.ambil_dari_po(hrd.ambil_barang) from public, anon, authenticated;
 revoke all on function public.outlet_pengambilan_po(jsonb) from public, anon, authenticated, service_role;
 grant execute on function public.outlet_pengambilan_po(jsonb) to authenticated;
+
+-- P176-D memperluas proyeksi ini dengan Faktur Diterima, FK baris dan penahan Void.
+-- Penerimaan akan mengunci baris purchase_order sebelum membaca sisa. Hanya PO terbuka
+-- dipilih, dan pencocokan outlet, sumber, supplier, PO/baris dan bahan dilakukan di D.
+create view outlet.purchase_order_terbuka as
+select p.id,p.outlet_id,p.nomor,p.tanggal,p.sumber,p.supplier_id,p.supplier_nama,p.status,
+  greatest(0,(statement_timestamp() at time zone 'Asia/Jakarta')::date-p.tanggal) umur_hari,
+  count(b.id)::integer jumlah_barang,0::integer barang_diterima,
+  null::uuid faktur_draf_id
+from outlet.purchase_order p join outlet.purchase_order_baris b on b.po_id=p.id
+where p.status in ('Menunggu','Diproses')
+group by p.id;
+
+create view outlet.purchase_order_sisa as
+select b.po_id,b.id as po_baris_id,b.bahan_id,b.satuan,b.konversi,
+  b.qty_dasar as dipesan_dasar,0::numeric as diterima_dasar,b.qty_dasar as sisa_dasar
+from outlet.purchase_order_baris b join outlet.purchase_order_terbuka p on p.id=b.po_id;
+
+revoke all on outlet.purchase_order_terbuka, outlet.purchase_order_sisa from public, anon, authenticated;
