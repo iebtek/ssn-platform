@@ -4,8 +4,7 @@ import { BilahAksi } from "../_bersama/bilah-aksi";
 import { AngkaBilah } from "../_bersama/angka-bilah";
 import { useCallback, useState, type FormEvent } from "react";
 import { jalankanCK, pesanGalatCK } from "@ssn/db";
-import { Textarea } from "../../gaya/b/_ui/textarea";
-import { KartuCatatan, latarIsian } from "../_bersama/kartu-catatan";
+import { KartuCatatan } from "../_bersama/kartu-catatan";
 import { Card } from "../../gaya/b/_ui/card";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { Button } from "@ssn/ui/components/button";
@@ -17,7 +16,7 @@ import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { KepalaDetail } from "../_bersama/kepala-detail";
 import { formHalaman } from "../_bersama/kelas-tabel";
 import { TombolAksi } from "../_bersama/tombol-aksi";
-import { Input } from "../../gaya/b/_ui/input";
+import { IsianUmumSupplier } from "./data-umum";
 import { useAkses } from "../../masuk/sesi";
 import {
   DaftarInduk,
@@ -25,11 +24,9 @@ import {
   KembaliInduk,
   PesanInduk,
   periksaForm,
-  identitas,
   Isian,
   kartu,
   nilai,
-  StatusInduk,
   useDaftar,
   useHapusInduk,
   type Status,
@@ -175,28 +172,7 @@ export default function Page() {
       <form noValidate className="flex flex-1 flex-col gap-4" onSubmit={simpan}>
         <Card className={kartu}>
           <h2 className="text-base font-semibold">{edit ? "Ubah" : "Buat"} supplier</h2>
-          <div className={identitas}>
-            <Isian label="Nama supplier">
-              <Input name="nama" defaultValue={edit?.nama} required />
-            </Isian>
-            <div>
-              <Isian label="Telepon">
-                <Input
-                  name="telepon"
-                  type="tel"
-                  aria-required="true"
-                  defaultValue={edit?.telepon ?? ""}
-                  aria-invalid={!!tel}
-                  aria-describedby={tel ? "galat-telepon" : undefined}
-                  onChange={() => setTel("")}
-                />
-              </Isian>
-              {tel && <p id="galat-telepon" role="alert" className="mt-1.5 text-sm text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]">{tel}</p>}
-            </div>
-            <Isian label="Kota *">
-              <Input name="kota" defaultValue={edit?.kota ?? ""} />
-            </Isian>
-            <StatusInduk nilai={edit?.status} onUbah={setAktif} />
+          <IsianUmumSupplier awal={edit} galatTelepon={tel} saatIsiTelepon={() => setTel("")} ubahStatus={setAktif}>
             <div className="grid gap-2">
               <span id="termin-supplier" className="text-sm font-medium">Termin pembayaran</span>
               <ToggleGroup type="single" variant="outline" size="sm" aria-labelledby="termin-supplier"
@@ -209,11 +185,7 @@ export default function Page() {
             }}
               opsi={kategoriWallet}
               disabled={!bolehAtur || sibuk} /></Isian>
-          </div>
-          <Isian label="Alamat *">
-            <Textarea rows={2} className={latarIsian} name="alamat" placeholder="Contoh: Jalan utama nomor 10…" defaultValue={edit?.alamat ?? ""} />
-          </Isian>
-          <p className="text-sm text-muted-foreground">* opsional</p>
+          </IsianUmumSupplier>
         </Card>
         {bolehAtur && <>
           {rincian.galat && <GalatMuat galat="Metode bayar belum bisa dimuat." coba={rincian.segarkan} ulangGalatBiasa />}
