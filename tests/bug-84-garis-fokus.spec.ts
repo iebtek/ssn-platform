@@ -27,3 +27,19 @@ test("BUG-84 ring fokus utuh dan isi tertahan di tengah gerak", async ({ page })
   await expect(tautan).toHaveCSS("outline-offset", "-4px");
   await expect(daftar.locator(":scope > div")).toHaveCSS("overflow", "hidden");
 });
+
+test("BUG-84 subkelompok tertutup tetap setinggi nol di desktop dan HP", async ({ page }) => {
+  await siapkanMenu(page);
+  for (const lebar of [1280, 360]) {
+    await page.setViewportSize({ width: lebar, height: 900 });
+    await page.goto("/head-office/periode-gaji/");
+    if (lebar === 360) {
+      const pemicu = page.locator('header [data-sidebar="trigger"]');
+      if (await pemicu.getAttribute("aria-expanded") !== "true") await pemicu.click();
+      await expect(pemicu).toHaveAttribute("aria-expanded", "true");
+    }
+    const tertutup = page.locator('[data-subgrup="Absensi"]');
+    await expect(tertutup).toHaveAttribute("aria-hidden", "true");
+    expect((await tertutup.boundingBox())!.height).toBe(0);
+  }
+});
