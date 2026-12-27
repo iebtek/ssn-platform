@@ -39,7 +39,8 @@ Cabang: `codex/p171-b` · Tanpa migrasi database. Wilayah `P171-A` (`outlet/_pro
 ## Kompatibilitas dengan cabang paralel
 
 - Tidak mengubah baris yang disentuh `codex/p169-b` (`sumber-bahan` aria-invalid/aria-describedby dan placeholder `Alamat lengkap`).
-- Tidak mengubah baris yang disentuh `codex/p170` (`kolomTampil` dan `KerangkaMuat` daftar inventori).
+- Penggabungan P170 dari `origin/main` mempertahankan pengaturan kolom Inventori dan perubahan pemilih `pilihan.tsx`.
+- [Tabel Inventori bersama](../../../apps/web/app/central-kitchen/inventori-stok/tampilan.tsx) memakai gaya awal gerak hanya untuk kelompok yang dibuka lewat judul. Tabel yang dipasang ulang saat Cari, urut, atau filter langsung tampil pada lebar akhir. Aturan tercatat di [Design System](../../panduan/design-system/index.html).
 - P169-B sudah masuk lewat penggabungan `origin/main` pada `a101245d`.
 
 ## Yang tidak diubah (sesuai keputusan Owner)

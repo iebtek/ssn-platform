@@ -169,6 +169,23 @@ for (const ruang of ["central-kitchen", "outlet"] as const) {
     expect(buka.tengah.faktur).toBeLessThan(buka.akhir.faktur);
     await expect(rincian).toHaveCount(1);
     expect(await lebarTetap()).toEqual(sebelumLebar);
+    await page.evaluate(() => {
+      document.addEventListener("transitionrun", (event) => {
+        if (event.target instanceof Element && event.target.closest(".p170-rincian")) {
+          document.body.setAttribute("data-p170-rincian-bergerak", "");
+        }
+      });
+    });
+    const cari = page.getByRole("textbox", { name: "Cari barang" });
+    await cari.pressSequentially("Bah");
+    await expect(cari).toHaveValue("Bah");
+    await expect(tombol).toHaveAttribute("aria-expanded", "true");
+    const lebarSaatCari = await rincian.evaluate(async (el) => {
+      await new Promise((selesai) => requestAnimationFrame(() => requestAnimationFrame(selesai)));
+      return el.getBoundingClientRect().width;
+    });
+    expect(lebarSaatCari).toBe(buka.akhir.faktur);
+    await expect(page.locator("body")).not.toHaveAttribute("data-p170-rincian-bergerak");
     if (process.env.P170_GAMBAR === "1") {
       await page.screenshot({ path: `docs/modul/ui/qa-screenshot/p170/inventori-${ruang}-${page.viewportSize()!.width}.png` });
     }

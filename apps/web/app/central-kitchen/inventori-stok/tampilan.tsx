@@ -140,6 +140,7 @@ export function Tabel({
     [ukuran, setUkuran] = useState(25);
   const [geser, setGeser] = useState(false);
   const tabel = useRef<HTMLTableElement>(null);
+  const [rincianMembuka, setRincianMembuka] = useState<string | null>(null);
   const [rincianLalu, setRincianLalu] = useState(rincianAktif);
   const [rincianMenutup, setRincianMenutup] = useState<string[]>([]);
   if (rincianAktif !== rincianLalu) {
@@ -157,6 +158,17 @@ export function Tabel({
     });
     return () => { berlaku = false; };
   }, [rincianMenutup]);
+  useLayoutEffect(() => {
+    if (!rincianMembuka || !tabel.current) return;
+    const animasi = tabel.current.getAnimations({ subtree: true }).filter((gerak) =>
+      gerak.effect instanceof KeyframeEffect &&
+      gerak.effect.target?.classList.contains("p170-rincian-membuka"));
+    let berlaku = true;
+    void Promise.allSettled(animasi.map((gerak) => gerak.finished)).then(() => {
+      if (berlaku) setRincianMembuka(null);
+    });
+    return () => { berlaku = false; };
+  }, [rincianMembuka]);
   const subkolom = (k: string) => !!grup[k] && grup[k] !== k;
   const tersembunyi = (k: string) => subkolom(k) && !rincianAktif.includes(grup[k]);
   const kolom = seluruhKolom.filter((k) => !toggleGrup || !tersembunyi(k) || rincianMenutup.includes(grup[k]));
@@ -194,6 +206,7 @@ export function Tabel({
     return toggleGrup && kolomAngka.includes(k) && cn(
       "p170-kolom",
       subkolom(k) && "p170-rincian",
+      subkolom(k) && grup[k] === rincianMembuka && !tersembunyi(k) && "p170-rincian-membuka",
       tersembunyi(k) && "p170-rincian-tersembunyi",
     );
   }
@@ -246,7 +259,10 @@ export function Tabel({
                           className="inline-flex items-center justify-center gap-1 font-semibold"
                           aria-expanded={rincianAktif.includes(g)}
                           aria-label={"Rincian " + g}
-                          onClick={() => toggleGrup(g)}
+                          onClick={() => {
+                            if (!rincianAktif.includes(g)) setRincianMembuka(g);
+                            toggleGrup(g);
+                          }}
                         >
                           {g.toLocaleUpperCase("id-ID")}
                           <span aria-hidden="true">{rincianAktif.includes(g) ? "▾" : "▸"}</span>

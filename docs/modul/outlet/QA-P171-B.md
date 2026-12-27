@@ -15,10 +15,12 @@ Tangkapan di `qa-screenshot/p171-b/` menyandingkan mockup di kiri dan aplikasi d
 | 55 | Pemeriksaan awal mengukur Jumlah satuan dan Simpan pada garis tengah yang sama di 1280 px. | `bahan-baku-form-1280.png` |
 | 56 | Judul dan kartu tetap tampil saat memuat dan setelah permintaan detail gagal. Stok sekarang dan modal berisi “—” pada kedua keadaan di aplikasi. | `p146-1b-bahan-stok.spec.ts`, `inventori-stok-{memuat,galat}-{360,1280}.png` |
 | Ringkas | Kode dan SKU tampil di bawah nama. Popup daftar outlet tetap terbuka dari ringkasan. Popup pemilih CK menampilkan SKU di bawah nama. | `daftar-outlet-list-{360,1280}.png`, `bahan-baku-list-{360,1280}.png`, `bahan-baku-pilih-ck-{360,1280}.png`, `p146-1b-bahan-stok.spec.ts` |
+| Animasi P170 | Di CK dan Outlet, tombol Rincian Masuk tetap menggerakkan lebar saat dibuka dan ditutup. Saat mengetik “Bah” dengan rincian terbuka, Faktur tetap selebar hasil buka dan kolom rincian tidak memulai transisi lagi. | `p170-gerak-halus.spec.ts` |
 
 ## Tes
 
 - Typecheck berhasil untuk 4 paket. Lint selesai tanpa galat dengan peringatan yang sudah ada di dua berkas referensi.
 - Unit test seluruh repo dan build lewat `scripts/lokal/jalur.mjs` berhasil. Build menghasilkan 83 halaman.
 - Jalur 3 menjalankan 51 tes Playwright di Chromium 360 dan 1280 px serta WebKit 360 px. Semua lulus. Sesi berasal dari Supabase lokal dan data menu memakai respons uji.
+- Setelah merge P170, jalur 1 menjalankan ulang kedua suite Outlet dan suite gerak P170. Hasilnya 73 lulus dan 8 skenario khusus desktop dilewati pada profil HP. Keenam skenario animasi Inventori lulus di tiga profil. Supabase jalur 1 dimatikan.
 - Uji Owner di Staging belum dilakukan.
