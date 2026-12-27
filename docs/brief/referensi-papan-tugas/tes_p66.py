@@ -225,6 +225,14 @@ else:
         self.assertEqual((buat[1][7], lanjut[1][5]), ("model_reasoning_effort=high",) * 2)
         self.assertEqual(json.loads(self.agents.read_text())[0]["effort"], "high")
 
+    def test_tugas_baru_effort_xhigh_dipakai_untuk_sesi_dan_peluncuran(self):
+        self.mode_codex.write_text("tanya")
+        hasil = self.jalan(*self.argumen(), "--effort", "xhigh")
+        self.assertEqual(hasil.returncode, 2, hasil)
+        buat, lanjut = self.rekaman("codex")
+        self.assertEqual((buat[1][7], lanjut[1][5]), ("model_reasoning_effort=xhigh",) * 2)
+        self.assertEqual(json.loads(self.agents.read_text())[0]["effort"], "xhigh")
+
     def test_p93_tugas_baru_memakai_model_pilihan(self):
         self.mode_codex.write_text("tanya")
         model = "claude/claude-sonnet-5-5"
@@ -239,7 +247,7 @@ else:
         for args in ((*self.argumen(), "--effort", "low"),
                      ("--lanjut", "C#2", "Jawaban PM", "--effort=low")):
             with self.subTest(args=args):
-                self.cek_tolak("choose from 'medium', 'high'", *args, kode_keluar=2)
+                self.cek_tolak("choose from 'medium', 'high', 'xhigh'", *args, kode_keluar=2)
         self.cek_tolak("expected one argument", *self.argumen(), "--effort", kode_keluar=2)
 
     def test_tolak_agent_sibuk(self):
@@ -337,7 +345,7 @@ else:
         agent = json.loads(self.agents.read_text())[0]
         del agent["effort"]
         self.simpan_agent(agent)
-        for pilihan, effort in (((), "high"), (("--effort=medium",), "medium"), ((), "medium")):
+        for pilihan, effort in (((), "high"), (("--effort=medium",), "medium"), (("--effort=xhigh",), "xhigh"), ((), "xhigh")):
             with self.subTest(pilihan=pilihan, effort=effort):
                 hasil = self.jalan("--lanjut", *pilihan, "C#2", "--pesan uji")
                 self.assertEqual(hasil.returncode, 2, hasil)

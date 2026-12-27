@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@ssn/ui/components/popover";
 import { SidebarMenuButton, SidebarMenuItem } from "@ssn/ui/components/sidebar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@ssn/ui/components/tooltip";
@@ -10,31 +10,51 @@ import { menuPath, type MenuGroup, type Workspace } from "./workspaces";
 
 type Panel = { nama: string; disematkan: boolean } | null;
 
-export function usePanelSubgrup() {
+export function usePanelSubgrup(ciut: boolean, ruang: string) {
   const [panel, aturPanel] = useState<Panel>(null);
+  const [keadaan, aturKeadaan] = useState({ ciut, ruang });
   const jeda = useRef<number | undefined>(undefined);
+  if (keadaan.ciut !== ciut || keadaan.ruang !== ruang) {
+    aturKeadaan({ ciut, ruang });
+    aturPanel(null);
+  }
   const tunda = (aksi?: () => void, lama?: number) => {
     window.clearTimeout(jeda.current);
     if (aksi) jeda.current = window.setTimeout(aksi, lama);
   };
-  useEffect(() => () => window.clearTimeout(jeda.current), []);
+  useEffect(() => () => window.clearTimeout(jeda.current), [ciut, ruang]);
   return { panel, aturPanel, tunda };
 }
 
-export function SubgrupCiut({ space, grup, current, kendali }: {
+export function SubgrupMenu({ space, grup, current, kendali, ciut, children }: {
   space: Workspace;
   grup: MenuGroup;
   current: string;
   kendali: ReturnType<typeof usePanelSubgrup>;
+  ciut: boolean;
+  children: ReactNode;
 }) {
   const { panel, aturPanel, tunda } = kendali;
-  const buka = panel?.nama === grup.name;
+  const buka = ciut && panel?.nama === grup.name;
   const pemicu = useRef<HTMLButtonElement>(null);
   const isi = useRef<HTMLDivElement>(null);
   const lewatKeyboard = useRef(false);
   const kembalikanFokus = useRef(false);
   const [fokusKeyboard, aturFokusKeyboard] = useState(false);
   const berisiAktif = !!grup.children?.includes(current);
+  const [bukaDaftar, setBukaDaftar] = useState(berisiAktif);
+  const [menuLalu, setMenuLalu] = useState({ current, ciut });
+  const [daftarTerpasang, setDaftarTerpasang] = useState(!ciut);
+  if (menuLalu.current !== current || menuLalu.ciut !== ciut) {
+    setMenuLalu({ current, ciut });
+    if (menuLalu.ciut !== ciut || berisiAktif) setBukaDaftar(berisiAktif);
+  }
+  if (!ciut && !daftarTerpasang) setDaftarTerpasang(true);
+  useEffect(() => {
+    if (!ciut) return;
+    const jeda = window.setTimeout(() => setDaftarTerpasang(false), 280);
+    return () => window.clearTimeout(jeda);
+  }, [ciut]);
 
   const tutup = () => aturPanel((lama) => (lama?.nama === grup.name ? null : lama));
   const fokusAwal = (wadah: HTMLElement | null) =>
@@ -87,35 +107,39 @@ export function SubgrupCiut({ space, grup, current, kendali }: {
   return (
     <SidebarMenuItem>
       <Popover open={buka} onOpenChange={(terbuka) => !terbuka && tutup()}>
-        <Tooltip open={fokusKeyboard && !buka} onOpenChange={(terbuka) => !terbuka && aturFokusKeyboard(false)}>
+        <Tooltip open={ciut && fokusKeyboard && !buka} onOpenChange={(terbuka) => !terbuka && aturFokusKeyboard(false)}>
           <PopoverTrigger asChild>
             <TooltipTrigger asChild>
               <SidebarMenuButton
                 ref={pemicu}
                 type="button"
                 aria-label={grup.name}
-                aria-current={berisiAktif ? "true" : undefined}
-                data-ikon-subgrup={grup.name}
-                isActive={berisiAktif}
-                className="relative data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
-                onPointerEnter={sorot}
-                onPointerLeave={tinggalkan}
+                aria-current={ciut && berisiAktif ? "true" : undefined}
+                aria-expanded={ciut ? buka : bukaDaftar}
+                aria-haspopup={ciut ? "dialog" : undefined}
+                data-ikon-subgrup={ciut ? grup.name : undefined}
+                data-current-group={berisiAktif}
+                isActive={ciut && berisiAktif}
+                className="ssn-sidebar-menu-button ssn-subgrup data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
+                onPointerEnter={ciut ? sorot : undefined}
+                onPointerLeave={ciut ? tinggalkan : undefined}
                 onFocus={(event) => aturFokusKeyboard(event.currentTarget.matches(":focus-visible"))}
                 onBlur={() => aturFokusKeyboard(false)}
                 onClick={(event) => {
                   event.preventDefault();
-                  if (buka && panel.disematkan && event.detail > 0) tutup();
+                  if (!ciut) setBukaDaftar(!bukaDaftar);
+                  else if (buka && panel.disematkan && event.detail > 0) tutup();
                   else bukaPanel(event.detail === 0);
                 }}
                 onKeyDown={(event) => {
-                  if (event.key !== "ArrowRight") return;
+                  if (!ciut || event.key !== "ArrowRight") return;
                   event.preventDefault();
                   bukaPanel(true);
                 }}
               >
                 <IkonMenu nama={grup.name} />
-                <span className="sr-only">{grup.name}</span>
-                {berisiAktif && (
+                <span className="ssn-sidebar-copy">{grup.name}</span>
+                {ciut && berisiAktif && (
                   <span aria-hidden="true" data-tanda-aktif
                     className="absolute left-0 top-1/2 h-[22px] w-[3px] -translate-y-1/2 rounded-full bg-primary" />
                 )}
@@ -170,6 +194,21 @@ export function SubgrupCiut({ space, grup, current, kendali }: {
           </ul>
         </PopoverContent>
       </Popover>
+      {daftarTerpasang && (
+        <div
+          className="ssn-subgrup-daftar"
+          data-subgrup={grup.name}
+          data-open={!ciut && bukaDaftar ? "true" : undefined}
+          aria-hidden={!ciut && bukaDaftar ? undefined : "true"}
+          inert={!ciut && bukaDaftar ? undefined : true}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <ul className="ml-3.5 flex flex-col gap-1 border-l border-sidebar-border py-1 pl-2.5">
+              {children}
+            </ul>
+          </div>
+        </div>
+      )}
     </SidebarMenuItem>
   );
 }

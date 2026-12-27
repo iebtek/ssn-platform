@@ -1243,7 +1243,7 @@ def kotak_agent(nama, tugas, a, keadaan_agent, agen, kerja, biasa, ok, prod, W):
     effort = teks_panel(k.get("effort"))
     info = pantau_agent.label_model_agen(a) if pantau_agent else ""
     if not info:
-        info = model + ("·" + ({"low": "L", "medium": "M", "high": "H"}.get(effort, effort)) if model and effort else "")
+        info = model + ("·" + ({"low": "L", "medium": "M", "high": "H", "xhigh": "X"}.get(effort, effort)) if model and effort else "")
     lebar_info = min(26, W - lebar(nama) - 7)
     ekor = f" {pas(info, lebar_info).rstrip()} " if info and lebar_info > 0 else ""
     return kotak(nama, isi, W, 7, ekor)

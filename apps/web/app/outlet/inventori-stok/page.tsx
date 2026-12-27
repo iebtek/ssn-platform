@@ -295,7 +295,7 @@ export default function InventoriStokOutletPage() {
   const kolomTersedia = modeSemua ? semuaKolom : semuaKolom.filter((k) => k !== "Outlet");
   const kolomTampil = kolomTersedia.filter((k) =>
     k === "Nama Barang" || k === "Aksi" || (k === "Outlet" && modeSemua) || namaGrup.includes(k)
-    || pilih.includes(k) || rincian.includes(grupKolom[k]),
+    || pilih.includes(k) || rincian.includes(grupKolom[k]) || (grupKolom[k] && grupKolom[k] !== k),
   );
 
   const adaFilter = Boolean(cari.trim() || status.length);
@@ -409,7 +409,7 @@ export default function InventoriStokOutletPage() {
       {galatMuat ? (
         <GalatMuat galat={galatMuat} coba={cobaMuat} ulangGalatBiasa />
       ) : sedangMemuat ? (
-        <KerangkaMuat kolom={kolomTampil} />
+        <KerangkaMuat kolom={kolomTampil.filter((k) => !grupKolom[k] || grupKolom[k] === k)} />
       ) : (
         <Tabel
           periode={`${mulai}/${akhir}/${outletEfektif}`}

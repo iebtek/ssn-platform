@@ -730,6 +730,8 @@ test("P167 · antrean pengumuman tetap terlihat saat data Absen ditolak", async 
         tx.onerror = () => reject(tx.error);
       };
     }), { akun: uji.session.user.id, id: kiriman, subjek: uji.crew, idPengumuman: pengumuman });
+    // Biarkan antrean uji tetap tersimpan saat aplikasi mencoba mengirim ulang.
+    await page.route("**/rpc/hrd_catat_absen", (route) => route.abort("connectionfailed"));
     let tolakMuat = true;
     await page.route("**/rest/v1/rpc/hrd_absen_hari", (route) => {
       if (!tolakMuat) return route.continue();

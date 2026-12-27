@@ -463,6 +463,7 @@ class DataTest(unittest.TestCase):
                          "Claude Sonnet 5.5 · Medium")
         self.assertEqual(panel.model_agent({"model": "claude/claude-haiku-5-5"}), "Claude Haiku 5.5 · High")
         self.assertEqual(panel.model_agent({"model": "gpt-6.3-astra"}), "GPT 6.3 Astra · High")
+        self.assertEqual(panel.model_agent({"model": "gpt-6.2-sol", "effort": "xhigh"}), "GPT 6.2 Sol · Xhigh")
 
     def test_metadata_agent_dan_bukti_ci_cocok_dengan_head(self):
         self.tulis("papan.json", {"todo": [

@@ -97,6 +97,11 @@ async function bukaMenu(page: Page, namaRuang: string) {
 async function ciutkan(page: Page) {
   if (await pemicuMenu(page).getAttribute("aria-expanded") === "true") await pemicuMenu(page).click();
   await expect(pemicuMenu(page)).toHaveAttribute("aria-expanded", "false");
+  if (!hp(page)) {
+    await page.locator('[data-sidebar="sidebar"]').evaluate(async (panel) => {
+      await Promise.all(panel.getAnimations().map((animasi) => animasi.finished));
+    });
+  }
 }
 
 async function aktifTerlihat(page: Page) {
@@ -186,6 +191,11 @@ for (const peran of Object.keys(menu) as Peran[]) {
           await expect(popup).toBeHidden();
         }
         await pemicuMenu(page).click();
+        if (!hp(page)) {
+          await page.locator('[data-sidebar="sidebar"]').evaluate(async (panel) => {
+            await Promise.all(panel.getAnimations().map((animasi) => animasi.finished));
+          });
+        }
       }
 
       const kunciTerakhir = menuPeran.at(-1)![0];
@@ -378,6 +388,9 @@ test.describe("P137 · tata letak dan perilaku", () => {
         await aktifTerlihat(page);
         if (gambar) await foto(page, "ck-ciut");
         await pemicuMenu(page).click();
+        await page.locator('[data-sidebar="sidebar"]').evaluate(async (panel) => {
+          await Promise.allSettled(panel.parentElement!.getAnimations({ subtree: true }).map((animasi) => animasi.finished));
+        });
         await jarak(page, false);
         if (gambar) await foto(page, "ck-terbuka");
       });
