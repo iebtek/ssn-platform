@@ -31,7 +31,7 @@ KODE = re.compile(r"^(?:P[0-9][A-Za-z0-9]*|BUG)(?:-[A-Za-z0-9]+)*$", re.I)
 MODEL_AGEN = "gpt-6.2-sol"
 EFFORT_BARU = "medium"
 EFFORT_LAMA = "high"
-PILIHAN_EFFORT = (EFFORT_BARU, EFFORT_LAMA)
+PILIHAN_EFFORT = (EFFORT_BARU, EFFORT_LAMA, "xhigh")
 CABANG = re.compile(r"codex/[a-z0-9][a-z0-9-]*")
 SHA = re.compile(r"[0-9a-f]{40}")
 LIMIT = re.compile(r"out of credits|usage limit|rate limit", re.I)
@@ -260,7 +260,7 @@ def simpan_ponytail(a, pilihan):
 def effort_agen(a):
     effort = a.get("effort", EFFORT_LAMA)
     if effort not in PILIHAN_EFFORT:
-        raise RuntimeError(f"Effort untuk {a['agent']} di agents.json harus medium atau high.")
+        raise RuntimeError(f"Effort untuk {a['agent']} di agents.json harus medium, high, atau xhigh.")
     return effort
 
 
