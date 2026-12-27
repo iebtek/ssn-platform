@@ -180,7 +180,7 @@ export function SubgrupMenu({ space, grup, current, kendali, ciut, children }: {
                 <Link
                   href={menuPath(space, nama)}
                   aria-current={nama === current ? "page" : undefined}
-                  className="ssn-menu-row ssn-menu-child w-full focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring"
+                  className="ssn-menu-row ssn-menu-child w-full focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-ring"
                   onClick={() => {
                     kembalikanFokus.current = lewatKeyboard.current;
                     tutup();
