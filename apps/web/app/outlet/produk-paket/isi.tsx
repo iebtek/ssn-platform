@@ -59,6 +59,14 @@ export function IsiPaket({
   const [pilihan, setPilihan] = useState<string[]>([]);
   const [teksJumlah, setTeksJumlah] = useState<Record<string, string>>({});
 
+  function ubahDaftarIsi(baru: IsiPaketBaris[]) {
+    const tetapAda = new Set(baru.map((row) => row.produk_utama_id));
+    setTeksJumlah((lama) => Object.fromEntries(
+      Object.entries(lama).filter(([id]) => tetapAda.has(id)),
+    ));
+    ubah(baru);
+  }
+
   const hasil = daftarUtama.filter((m) =>
     normalTeks(m.berlaku.nama + " " + m.berlaku.sku).includes(normalTeks(cari)),
   );
@@ -160,7 +168,7 @@ export function IsiPaket({
                           size="icon"
                           className="max-sm:size-11"
                           aria-label={"Hapus " + nama}
-                          onClick={() => ubah(isi.filter((row) => row.produk_utama_id !== item.produk_utama_id))}
+                          onClick={() => ubahDaftarIsi(isi.filter((row) => row.produk_utama_id !== item.produk_utama_id))}
                         >
                           <Trash2 aria-hidden="true" className="size-4" />
                         </Button>
@@ -233,7 +241,7 @@ export function IsiPaket({
             <Button
               type="button"
               onClick={() => {
-                ubah(pilihan.map((id) => isi.find((row) => row.produk_utama_id === id) ?? { produk_utama_id: id, jumlah: 1 }));
+                ubahDaftarIsi(pilihan.map((id) => isi.find((row) => row.produk_utama_id === id) ?? { produk_utama_id: id, jumlah: 1 }));
                 setBuka(false);
               }}
             >

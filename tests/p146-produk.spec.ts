@@ -547,6 +547,42 @@ test.describe("P146 Produk · Owner", () => {
     await buktiP171(page, 27);
   });
 
+  test("P171-A: isi Paket yang dihapus dan ditambah lagi kembali ke jumlah 1", async ({ page }) => {
+    await siapkanMockProduk(page);
+    await page.goto("/outlet/produk-paket/");
+    await aksiProduk(page, "Ubah", "Paket Hemat Uji");
+    await langkahProduk(page, "Isi paket").click();
+    await expect(page.locator("[data-langkah]")).toBeFocused();
+    const jumlah = page.getByRole("table", { name: "Isi paket" }).getByRole("textbox");
+    const tambah = page.getByRole("button", { name: "Tambah produk", exact: true });
+    const popup = page.getByRole("dialog", { name: "Tambah produk" });
+    const pilih = popup.getByRole("checkbox", { name: "Pilih Seblak Ori Uji" });
+    for (const cara of ["tombol hapus", "popup"] as const) {
+      await jumlah.fill("5");
+      await expect(jumlah).toHaveValue("5");
+      if (cara === "tombol hapus") {
+        await page.getByRole("button", { name: "Hapus Seblak Ori Uji", exact: true }).click();
+      } else {
+        await tambah.click();
+        await pilih.click();
+        await popup.getByRole("button", { name: "Terapkan (0)", exact: true }).click();
+      }
+      await expect(jumlah).toHaveCount(0);
+      await tambah.click();
+      await pilih.click();
+      await popup.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
+      await expect(jumlah).toHaveValue("1");
+    }
+    await page.route("**/rest/v1/rpc/outlet_produk_simpan", async (route) => {
+      const { data } = route.request().postDataJSON();
+      expect(data.versi.isi).toEqual([{ produk_utama_id: "pu-1", jumlah: 1 }]);
+      await route.fulfill({ json: { id: "pk-1" } });
+    });
+    await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Tampilkan sekarang", exact: true }).click();
+    await expect(page.getByText("Paket Hemat Uji ditampilkan.")).toBeVisible();
+  });
+
   test("P171-A: status Ekstra mengikuti produk pemakai dan galat daftar tetap di tabel", async ({ page }) => {
     await siapkanMockProduk(page);
     const data = structuredClone(dataProdukAwal);
