@@ -88,14 +88,14 @@ function Layar({ peran }: { peran: string }) {
   if (sesi.galat) return <GalatMuat galat={sesi.galat} coba={sesi.muat} />;
   if (!outlet) return <GarisMemuat />;
   if (!pilih || (!pilih.id && !bolehUbah)) return <Daftar key={outlet+":"+versi} outlet={outlet}
-    bolehUbah={bolehUbah} crew={crew} bolehPeriksa={bolehPeriksa} buka={(id,a)=>buka(id,a)} pesan={pesan} versi={versi} />;
+    bolehUbah={bolehUbah} crew={crew} bolehPeriksa={bolehPeriksa} buka={(id,a)=>buka(id,a)} pesan={pesan} />;
   return <Dokumen key={pilih.id+":"+versi} pilih={pilih} outlet={outlet} crew={crew} bolehUbah={bolehUbah} bolehPeriksa={bolehPeriksa}
-    pesan={pesan} kembali={kembali} kembaliStok={kembaliStok} buka={buka} selesai={(id,p)=>selesai(id,p)} />;
+    pesan={pesan} kembali={kembali} buka={buka} selesai={(id,p)=>selesai(id,p)} />;
 }
 
-function Dokumen({ pilih, outlet, crew, bolehUbah, bolehPeriksa, pesan, kembali, kembaliStok, buka, selesai }: {
+function Dokumen({ pilih, outlet, crew, bolehUbah, bolehPeriksa, pesan, kembali, buka, selesai }: {
   pilih: Pilihan; outlet: string; crew: boolean; bolehUbah: boolean; bolehPeriksa: boolean; pesan: string;
-  kembali: () => void; kembaliStok?: string; buka: (id: string, aksi: AksiFaktur) => void; selesai: (id: string, p: string) => void;
+  kembali: () => void; buka: (id: string, aksi: AksiFaktur) => void; selesai: (id: string, p: string) => void;
 }) {
   const cetak = pilih.aksi === "cetak";
   const ambil = useCallback(() => pilih.id ? rpcFaktur("outlet_detail_faktur",{ id: pilih.id, cetak }) : Promise.resolve(null), [pilih.id,cetak]);
