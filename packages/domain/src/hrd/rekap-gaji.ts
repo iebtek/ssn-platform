@@ -4,7 +4,8 @@ import { hitungHarianGaji } from "#domain/hrd/rumus-gaji";
 import type { VersiPayslip } from "#domain/hrd/payslip";
 import type { HariRekapAbsen } from "#domain/hrd/rekap-absen";
 
-type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut">;
+// catatan dan selisihDibagi hanya keterangan slip.
+type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut"> & { catatan?: string; selisihDibagi?: boolean };
 type HariSumber = HariRekapAbsen & { durasi: number | null; atribut?: string[]; atribut_lama?: string[]; koreksi_tf2?: boolean };
 type KaryawanSumber = {
   id: string; nama: string; outlet_id: string; outlet: string; jabatan: string;
@@ -20,10 +21,19 @@ export type SumberGaji = {
 };
 export type IdentitasGaji = Pick<KaryawanSumber, "id" | "nama" | "outlet_id" | "outlet" | "jabatan">;
 type NominalGaji = { tf1: number | null; tf2: number | null; total: number | null };
+// Keterangan tampilan slip. Tidak dipakai hitungan; slip yang terbit sebelum P58-B tidak memilikinya.
+export type RincianSlip = {
+  jamKerja: string[];
+  aturanTelat: { lebihDari: number; pengali: number };
+  telat: { tanggal: string; menit: number; masuk: string | null; denda: number; dibatalkan: boolean }[];
+  catatan?: string;
+  selisihDibagi?: boolean;
+};
 export type HasilPegawai = IdentitasGaji & {
   hasil: HasilGajiBulanan | null;
   alasan: string | null;
   terlambat: { tanggal: string; menit: number }[];
+  rincianSlip?: RincianSlip;
   koreksiTf2?: number;
   riwayatTransfer?: boolean;
   nominalTercatat?: NominalGaji;
@@ -128,6 +138,9 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
           : [] },
       };
       data.hasil = hitungGajiUntukRekap(masukan);
+      const { catatan, selisihDibagi } = k.penyesuaian;
+      data.rincianSlip = { ...rincianSlip(hari, k.tanggal_keluar, masukan),
+        ...(catatan ? { catatan } : {}), ...(selisihDibagi ? { selisihDibagi } : {}) };
       const koreksi = new Set(hari.filter(({ baris }) => baris.koreksi_tf2).map(({ baris }) => baris.tanggal));
       if (koreksi.size) {
         const sebelum = hitungGajiUntukRekap({ ...masukan,
@@ -144,6 +157,28 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
     absenKosong: perOrang.filter(({ hari }) => hari.some(({ baris, nilai }) =>
       !!baris.bagian_kosong && baris.bagian_kosong !== "keduanya" && !nilai?.hadir
       && !baris.banding.some(({ status }) => status !== "Ditolak"))).length } };
+}
+
+function rincianSlip(hari: { baris: HariSumber; masukan: HariGaji; nilai: ReturnType<typeof hitungHarianGaji> | null }[],
+  tanggalKeluar: string | null, masukan: MasukanGajiBulanan): RincianSlip {
+  const dihitung = hari.filter(({ baris }) => !tanggalKeluar || baris.tanggal <= tanggalKeluar);
+  const jam = (waktu: string) => waktu.slice(0, 5).replace(":", ".");
+  return {
+    jamKerja: [...new Set(dihitung.flatMap(({ baris, nilai }) =>
+      nilai?.hadir && baris.jam ? [jam(baris.jam.jam_masuk) + "–" + jam(baris.jam.jam_pulang)] : []))],
+    aturanTelat: { lebihDari: masukan.dendaTelat.lebih_dari, pengali: masukan.dendaTelat.pengali },
+    telat: dihitung.flatMap(({ baris, masukan: h, nilai }) => {
+      if (!nilai?.hadir) return [];
+      const dibatalkan = h.bandingTelat === true && nilai.menitTelatGaji === 0;
+      const menit = dibatalkan
+        ? hitungHarianGaji({ ...h, bandingTelat: false }, baris.jam!, parameterP53).menitTelatGaji : nilai.menitTelatGaji;
+      if (!menit) return [];
+      // Denda satu hari dari rumus resmi, tanpa pengali bulanan.
+      const denda = dibatalkan ? 0 : hitungGajiUntukRekap({ ...masukan, hari: [h],
+        dendaTelat: { ...masukan.dendaTelat, pengali: 1 } }).komponen.dendaTelat;
+      return [{ tanggal: baris.tanggal, menit, masuk: h.masuk && jam(h.masuk), denda, dibatalkan }];
+    }),
+  };
 }
 
 function hitungNominalRekap(orang: BarisSnapshotGaji, tf1Beku?: number): NominalGaji | null {
@@ -168,8 +203,8 @@ export function tampilkanRekap(snapshot: SnapshotGaji, overlay: OverlayGaji, dit
     // riwayat hanya memakai nominalHitung atau komponen P53 yang tersimpan.
     const nominal = ditutup && o.nominalHitung !== undefined ? o.nominalHitung
       : hitungNominalRekap(o, ditutup ? undefined : overlay.tf1Beku[o.id]);
-    const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer } = o;
-    return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, riwayatTransfer,
+    const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, rincianSlip, koreksiTf2, riwayatTransfer } = o;
+    return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, rincianSlip, koreksiTf2, riwayatTransfer,
       tf1Dibekukan: (ditutup ? o.tf1Dibekukan : Object.hasOwn(overlay.tf1Beku, id)) || undefined,
       nominalTercatat: nominal ?? undefined, nominal, ringkasanHadir: hasil?.komponen.hadir ?? null, bolehRinci: true };
   });
@@ -181,7 +216,8 @@ export function batasiRincian(data: PeriodeGajiTersaji, peran: string): PeriodeG
   return {
     ...data,
     bayar: data.bayar.map((t) => ({ ...t, nominal: undefined })),
-    orang: data.orang.map((o) => ({ ...o, hasil: null, terlambat: [], koreksiTf2: undefined, bolehRinci: false })),
+    orang: data.orang.map((o) => ({ ...o, hasil: null, terlambat: [], rincianSlip: undefined, koreksiTf2: undefined,
+      bolehRinci: false })),
   };
 }
 

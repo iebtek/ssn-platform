@@ -332,22 +332,21 @@ test.describe("P54 · pembatasan Finance", () => {
     const slip = page.getByRole("region", { name: "Format gaji" });
 
     await page.goto(rinci + tanpaAbsen.id);
-    await expect(transfer.getByText("Menunggu", { exact: true })).toBeVisible();
-    await expect(transfer.getByText("Nominal resmi")).toHaveCount(0);
+    await expect(transfer).toContainText("Menunggu");
+    await expect(transfer).not.toContainText("Sudah dibayar");
     await expect(slip).toContainText("Rp251.000");
 
     data.bayar[0] = { karyawan_id: tanpaAbsen.id, tahap: 2, status: "dibayar", nominal: 123500 };
     await page.reload();
-    await expect(transfer.getByText("Sudah dibayar", { exact: true })).toBeVisible();
-    await expect(transfer.getByText("Rp123.500", { exact: true })).toBeVisible();
+    await expect(transfer.getByText("Sudah dibayar · Rp123.500")).toBeVisible();
     await expect(slip).toContainText("Rp251.000");
     await expect(slip).not.toContainText("Rp123.500");
     await transfer.scrollIntoViewIfNeeded();
-    await expect(transfer.getByText("Rp123.500", { exact: true })).toBeInViewport();
+    await expect(transfer.getByText("Sudah dibayar · Rp123.500")).toBeInViewport();
     await gambar(page, info, "rinci-transfer");
 
     await page.goto(rinci + terbit.id);
-    await expect(transfer.getByText("Rp124.500", { exact: true })).toBeVisible();
+    await expect(transfer.getByText("Sudah dibayar · Rp124.500")).toBeVisible();
     await expect(slip.getByText("SLIP GAJI KARYAWAN")).toBeVisible();
     await expect(slip).toContainText("Rp122.000");
     await expect(slip).not.toContainText("Rp124.500");
@@ -407,7 +406,7 @@ test.describe("P54 · rekap Manager", () => {
     await expect(page.getByRole("region", { name: "Format gaji" })).toContainText("Rp366.000");
     const transfer = page.getByRole("region", { name: "Transfer", exact: true });
     await expect(transfer.getByText("Sudah dibayar", { exact: true })).toHaveCount(2);
-    await expect(transfer.getByText("Nominal resmi")).toHaveCount(0);
+    await expect(transfer).not.toContainText("Rp");
   });
 });
 
