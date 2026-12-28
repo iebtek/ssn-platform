@@ -5,7 +5,7 @@ import { siapkanRekapGaji, tampilkanRekap } from "../../packages/domain/src/hrd/
 const idContoh = "P179-01";
 const [sebelum, sesudah] = JSON.parse(readFileSync(0, "utf8"));
 
-function potret({ sumber, overlay, berkah, alpa }) {
+function potret({ sumber, overlay, berkah, alpa, jadwal }) {
   const snapshot = siapkanRekapGaji("2026-12-01", sumber, overlay);
   const { orang } = tampilkanRekap(snapshot, overlay, null, null);
   const perOrang = new Map();
@@ -18,6 +18,7 @@ function potret({ sumber, overlay, berkah, alpa }) {
   for (const id of snapshot.tidakTampil) catat(id, "tidakTampil", true);
   for (const baris of berkah) catat(baris.karyawan_id, "berkah", baris);
   for (const baris of alpa) catat(baris.karyawan_id, "alpa", baris);
+  for (const baris of jadwal ?? []) catat(baris.karyawan_id, "jadwal", baris);
   return { orang, perOrang };
 }
 
