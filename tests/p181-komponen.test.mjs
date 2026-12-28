@@ -2,17 +2,22 @@ import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import { test } from "node:test";
 
-registerHooks({
+const hook = registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier.startsWith(".") && !specifier.endsWith(".ts") && !specifier.endsWith(".mjs")) {
-      return nextResolve(specifier + ".ts", context);
+    if (context.parentURL?.endsWith("/outlet/_produk/beda.ts") && specifier === "../_bersama/produk-logika") {
+      return nextResolve("../_bersama/produk-logika.ts", context);
     }
     return nextResolve(specifier, context);
   },
 });
 
-const { bedaEkstra, bedaPaket, bedaUtama } = await import("../apps/web/app/outlet/_produk/beda.ts");
-const { hargaKosong } = await import("../apps/web/app/outlet/_bersama/produk-logika.ts");
+let bedaEkstra, bedaPaket, bedaUtama, hargaKosong;
+try {
+  ({ bedaEkstra, bedaPaket, bedaUtama } = await import("../apps/web/app/outlet/_produk/beda.ts"));
+  ({ hargaKosong } = await import("../apps/web/app/outlet/_bersama/produk-logika.ts"));
+} finally {
+  hook.deregister();
+}
 
 const outlets = [{ id: "01", nama: "Loceret", status: "Buka" }];
 
