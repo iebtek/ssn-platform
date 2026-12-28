@@ -88,7 +88,7 @@ function Layar({ peran }: { peran: string }) {
   if (sesi.galat) return <GalatMuat galat={sesi.galat} coba={sesi.muat} />;
   if (!outlet) return <GarisMemuat />;
   if (!pilih || (!pilih.id && !bolehUbah)) return <Daftar key={outlet+":"+versi} outlet={outlet}
-    bolehUbah={bolehUbah} crew={crew} bolehPeriksa={bolehPeriksa} buka={(id,a)=>buka(id,a)} pesan={pesan} />;
+    bolehUbah={bolehUbah} crew={crew} bolehPeriksa={bolehPeriksa} buka={buka} pesan={pesan} />;
   return <Dokumen key={pilih.id+":"+versi} pilih={pilih} outlet={outlet} crew={crew} bolehUbah={bolehUbah} bolehPeriksa={bolehPeriksa}
     pesan={pesan} kembali={kembali} buka={buka} selesai={(id,p)=>selesai(id,p)} />;
 }
@@ -119,5 +119,5 @@ function Dokumen({ pilih, outlet, crew, bolehUbah, bolehPeriksa, pesan, kembali,
   const aksi = pilih.aksi === "cek" && (!bolehPeriksa || !dok.boleh_cek) || pilih.aksi === "void" && !bolehPeriksa
     || pilih.aksi === "hapus" && !bolehUbah ? "lihat" : pilih.aksi;
   return <DetailFaktur dok={dok} aksi={aksi} bolehUbah={bolehUbah} bolehPeriksa={bolehPeriksa} crew={crew} pesan={pesan}
-    ubah={() => buka(dok.id,"ubah")} kembali={kembali} selesai={p => selesai(dok.id,p)} />;
+    ubah={() => buka(dok.id,"ubah")} cek={() => buka(dok.id,"cek")} cetak={() => buka(dok.id,"cetak")} kembali={kembali} selesai={p => selesai(dok.id,p)} />;
 }
