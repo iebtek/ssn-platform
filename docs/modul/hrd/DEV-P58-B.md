@@ -23,7 +23,7 @@ Yang memakainya: Jam kerja di identitas, rincian denda telat dan keterangan ×2,
 
 Tidak punya data ini (tampil seperti semula, tidak dihitung ulang): slip yang sudah terbit, dan slip dari periode yang sudah ditutup sebelum Edge `periode-gaji` versi ini terpasang, karena rekapnya sudah beku.
 
-Catatan Bonus / Potongan lain kini tampil di bawah barisnya, dan keterangan "dibagi tim outlet sesuai hari masuk" tampil di bawah Potongan selisih stok bila pembagian Outlet tersimpan. Keduanya dibekukan di `rincianSlip`; slip lama tetap tidak mengambil catatan dari data sekarang.
+Catatan Bonus / Potongan lain kini tampil di bawah barisnya, dan keterangan "dibagi tim outlet sesuai hari masuk" tampil di bawah Potongan selisih stok bila pembagian Outlet tersimpan dan nominal karyawan itu tidak ditimpa manual. Keduanya dibekukan di `rincianSlip`; slip lama tetap tidak mengambil catatan dari data sekarang.
 
 ## Edge function
 

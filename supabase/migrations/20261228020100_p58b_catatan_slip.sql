@@ -11,7 +11,8 @@ language sql stable set search_path='' as $$
         'catatan',case when n.bonus<>0 or n.potongan_lain<>0 then nullif(n.catatan,'') end,
         'selisihDibagi',case when n.selisih_stok<>0 then (
           select true from hrd.p55_pembagian b where b.bulan=p_bulan and b.jenis='selisih_stok'
-            and b.outlet_id=o.isi->>'outlet_id' and b.total is not null) end)))
+            and b.outlet_id=o.isi->>'outlet_id' and b.total is not null
+            and not (b.manual ? (o.isi->>'id'))) end)))
       order by o.urut)
     from jsonb_array_elements(d.isi->'orang') with ordinality o(isi,urut)
     left join hrd.p54_penyesuaian n on n.bulan=p_bulan and n.karyawan_id=o.isi->>'id'
