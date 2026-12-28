@@ -16,7 +16,7 @@ import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/ta
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { bulan, hariIni, setelah, tanggal } from "../../central-kitchen/_bersama/tanggal-ck";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
-import { bacaFotoAbsen, batasFoto, idFotoAbsen, labelHari, labelJamWIB, labelMenit, labelOutlet,
+import { bacaFotoAbsen, batasFoto, idFotoAbsen, labelHari, labelJamWIB, labelMenit, labelOutlet, labelPenandaFoto,
   labelStatusFoto, penandaFoto, putusFotoAbsen, type BuktiAbsen, type FotoAbsen } from "./data";
 import { DialogFotoAbsen, FotoPrivat, labelJenisFoto } from "./dialog-foto";
 import { DialogTolakAbsen } from "./dialog-alasan";
@@ -58,6 +58,7 @@ function DaftarFoto() {
   const hasil = useMuatDaftar(ambil);
   const [status, setStatus] = useState<string[]>([labelStatusFoto.belum]);
   const [outlet, setOutlet] = useState<string[]>([]);
+  const [penanda, setPenanda] = useState<string[]>([]);
   const [cari, setCari] = useState("");
   const [page, setPage] = useState(1);
   const [centang, setCentang] = useState<string[]>([]);
@@ -69,7 +70,8 @@ function DaftarFoto() {
   const semua = hasil.data ?? [];
   const namaTempat = (row: FotoAbsen) => labelOutlet(row.outlet_id,row.outlet);
   const baris = semua.filter((r) => r.nama.toLocaleLowerCase("id").includes(cari.trim().toLocaleLowerCase("id"))
-    && (!status.length || status.includes(labelStatusFoto[r.status])) && (!outlet.length || outlet.includes(namaTempat(r))));
+    && (!status.length || status.includes(labelStatusFoto[r.status])) && (!outlet.length || outlet.includes(namaTempat(r)))
+    && (!penanda.length || penandaFoto(r).some((label) => penanda.includes(label))));
   const masih = baris.filter((r) => r.status === "belum" && !r.terkunci);
   function bersihkan() { setPage(1); setCentang([]); }
   async function simpan(rows: readonly FotoAbsen[], putusan: "ok" | "tolak", alasan?: string) {
@@ -103,8 +105,9 @@ function DaftarFoto() {
     <TabelCK judul={judul} kolom={["Nama","Tanggal","Masuk","Pulang","Total jam","Penanda","Catatan","Status"]}
       kolomAngka={["Total jam"]} page={page} setPage={setPage} aksi={bolehPutus}
       kosong={{ judul: "Belum ada foto absen", catatan: "Foto absen pada periode ini akan muncul di sini.",
-        reset: !!(cari.trim() || (semua.length && status.length) || outlet.length || awal !== awalBulan || akhir !== hari) && (() => {
-          setCari(""); setStatus([]); setOutlet([]); setPeriode([awalBulan, hari]); bersihkan();
+        reset: !!(cari.trim() || (semua.length && status.length) || outlet.length || penanda.length
+          || awal !== awalBulan || akhir !== hari) && (() => {
+          setCari(""); setStatus([]); setOutlet([]); setPenanda([]); setPeriode([awalBulan, hari]); bersihkan();
         }) }}
       pesan={galatMuat}
       memuat={!hasil.data && hasil.menyegarkan} menyegarkan={hasil.menyegarkan && !!hasil.data}
@@ -118,6 +121,8 @@ function DaftarFoto() {
         <ProductFilter label="Outlet" values={[...new Set(semua.map(namaTempat))].sort()} selected={outlet}
           onChange={(v) => { setOutlet(v); bersihkan(); }} />
         <ProductFilter label="Status" values={Object.values(labelStatusFoto)} selected={status} onChange={(v) => { setStatus(v); bersihkan(); }} />
+        <ProductFilter label="Penanda" values={Object.values(labelPenandaFoto)} selected={penanda}
+          onChange={(v) => { setPenanda(v); bersihkan(); }} />
       </>}
       pilihan={bolehPutus ? { ids: centang, onChange: setCentang, syarat: "bisa diperiksa", aksi: (ids) => {
         const rows = masih.filter((r) => ids.includes(idFotoAbsen(r)));
@@ -140,7 +145,7 @@ function DaftarFoto() {
             <FotoKecil key="masuk" row={r} jenis="masuk" buka={() => buka(r,"masuk")} />,
             <FotoKecil key="pulang" row={r} jenis="pulang" buka={() => buka(r,"pulang")} />,
             lama === null || lama < 0 ? "—" : labelMenit(lama),
-            <TeksSel key="penanda" bukaSaatDiketuk className="max-w-44">{penandaFoto(r) || "—"}</TeksSel>,
+            <TeksSel key="penanda" bukaSaatDiketuk className="max-w-44">{penandaFoto(r).join(" · ") || "—"}</TeksSel>,
             <TeksSel key="alasan" bukaSaatDiketuk className="max-w-48">{r.alasan || "—"}</TeksSel>,
             <Status key="status" nilai={labelStatusFoto[r.status]} />,
           ],
