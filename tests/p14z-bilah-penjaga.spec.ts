@@ -101,6 +101,16 @@ async function buka(page: Page, path: string) {
     await tambah.click();
     return;
   }
+  if (path === "/outlet/stok-opname/") {
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await rpc(page, "outlet_daftar_opname", []);
+    await rpc(page, "outlet_jadwal_opname", { tanggal: "2026-12-05", draf: [], baris: [] });
+    await page.goto(path);
+    await page.getByRole("heading", { name: "Stok Opname", exact: true }).locator("..")
+      .getByRole("button", { name: "Buat dokumen", exact: true }).click();
+    await expect(tombol(page, "Simpan Draf")).toBeVisible();
+    return;
+  }
   if (path === "/outlet/purchase-order/") {
     await rpc(page, "outlet_daftar_po", { daftar: [], status: {}, total: 0 });
     await rpc(page, "outlet_opsi_po", { supplier: [], bahan: [] });
@@ -377,6 +387,21 @@ test("Bilah berada di dasar kartu Pengaturan Wallet", async ({ page }) => {
     viewport: window.innerHeight,
   }));
   expect(Math.abs(batas.bawah - batas.viewport)).toBeLessThanOrEqual(1);
+});
+
+test("Bilah detail Opname Tersimpan menempel di HP", async ({ page }) => {
+  test.skip(page.viewportSize()!.width !== 360, "Penjaga ini khusus detail HP 360 px.");
+  await page.addInitScript(() => localStorage.setItem("ssn-outlet-aktif", "semua"));
+  await rpc(page, "outlet_detail_opname", {
+    id: kode, nomor: "SO-UJI-01", tanggal: "2026-12-05", status: "Tersimpan", outlet_id: "03",
+    outlet_nama: "Outlet Contoh", revisi: 1, catatan: "", riwayat: [],
+    baris: [{ id: "baris-uji", bahan_id: "bahan-uji", nama: "Bahan Uji", satuan_dasar: "gram",
+      satuan: [{ id: "gram", nama: "gram", faktor: 1, jumlah: 1 }], fisik: 1,
+      stok_sistem: 1, selisih_hitung: 0, telat_input: 0, catatan: null }],
+  });
+  await page.goto("/outlet/stok-opname/?id=" + kode);
+  await expect(page.getByRole("heading", { name: "Stok Opname", exact: true })).toBeVisible();
+  await ukurBilah(utama(page));
 });
 
 test("Lapor kerusakan tetap terender dengan tombol laporan", async ({ page }) => {

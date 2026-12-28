@@ -94,8 +94,13 @@ export default function DaftarOutletPage() {
       setPesan(`${nama} dihapus.`);
       sumber.muat();
     } catch (error) {
-      setHapusTarget(null);
-      setGalatSimpan(error instanceof Error ? error.message : "Outlet gagal dihapus.");
+      if (error instanceof Error && error.message.startsWith("Outlet sudah dipakai")) {
+        setHapusTarget({ ...hapusTarget, dipakai: true });
+        sumber.muat();
+      } else {
+        setHapusTarget(null);
+        setGalatSimpan(error instanceof Error ? error.message : "Outlet gagal dihapus.");
+      }
     } finally {
       setSibuk(false);
     }
@@ -112,7 +117,7 @@ export default function DaftarOutletPage() {
         { label: "Nama", value: hapusTarget.nama },
         { label: "Kode", value: hapusTarget.kode },
       ]}
-      pesanTertolak={hapusTarget.dipakai ? "Outlet sudah dipakai dalam data karyawan, absen, jadwal, atau modul lain." : undefined}
+      pesanTertolak={hapusTarget.dipakai ? "Data karyawan, absen, jadwal, atau dokumen stok seperti Stok Opname masih merujuk outlet ini." : undefined}
       jalanKeluar={
         hapusTarget.dipakai
           ? hapusTarget.aktif

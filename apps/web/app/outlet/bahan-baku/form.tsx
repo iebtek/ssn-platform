@@ -118,7 +118,7 @@ export function FormBahanOutlet({
       harga_modal_awal: null,
       saldo: 0,
       harga_modal: null,
-      punya_faktur: false,
+      modal_awal_terkunci: false,
     });
   });
   const [periksaCk, setPeriksaCk] = useState(false);
@@ -236,7 +236,7 @@ export function FormBahanOutlet({
         outlet_id: o.outlet_id,
         berlaku: o.berlaku,
         min_stok: o.berlaku ? o.min_stok : null,
-        harga_modal_awal: o.berlaku && !o.punya_faktur ? o.harga_modal_awal : null,
+        ...(o.modal_awal_terkunci ? {} : { harga_modal_awal: o.berlaku ? o.harga_modal_awal : null }),
       })),
     });
   }
@@ -549,7 +549,7 @@ export function FormBahanOutlet({
                             <Angka
                               uang
                               placeholder="0"
-                              disabled={!o.berlaku || o.punya_faktur}
+                              disabled={!o.berlaku || o.modal_awal_terkunci}
                               value={o.berlaku && o.harga_modal_awal != null ? String(o.harga_modal_awal) : ""}
                               ubah={(v) => ubahOutlet(o.outlet_id, { harga_modal_awal: v === "" ? null : Number(v) })}
                             />
@@ -558,8 +558,8 @@ export function FormBahanOutlet({
                           )}
                           <span className="text-sm text-muted-foreground">/{satuanDasar}</span>
                         </div>
-                        {o.berlaku && o.punya_faktur && (
-                          <p className="mt-1 text-xs text-muted-foreground">Mengikuti pergerakan stok</p>
+                        {o.berlaku && o.modal_awal_terkunci && (
+                          <p className="mt-1 text-xs text-muted-foreground">Terkunci setelah penerimaan pertama menetapkan nilai modal</p>
                         )}
                       </TableCell>
                     </TableRow>

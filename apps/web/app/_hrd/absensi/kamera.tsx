@@ -56,6 +56,7 @@ export function KameraAbsen({ label, batal, gagal, ambilUlang, pakai }: {
           return;
         }
         video.current.srcObject = aliran;
+        void video.current.play().catch(() => {});
       } catch {
         if (!dibatalkan) saatGagal();
       }

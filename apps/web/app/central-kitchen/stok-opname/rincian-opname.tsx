@@ -29,27 +29,30 @@ function hitung(row: Isian, barang?: Barang) {
   try { return barang ? fisik(row, barang) : null; } catch { return null; }
 }
 
-export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, cari = "", resetCari, cetak, tandaJadwal }: {
+export function RincianOpname({ barang, baris, rows, saldo, stokAwal, galat, hapus, ubah, cari = "", resetCari, cetak, tandaJadwal, sembunyikanSistem }: {
   barang: Map<string, Barang>;
   baris?: Baris[];
   rows?: Isian[];
   saldo?: Map<string, number>;
+  stokAwal?: ReadonlySet<string>;
   galat?: Record<string, string>;
   hapus?: (id: string) => void;
   ubah?: (id: string, patch: Partial<Isian>) => void;
   cari?: string;
   resetCari?: () => void;
   cetak?: boolean;
+  sembunyikanSistem?: boolean;
   tandaJadwal?: Map<string, StatusJadwal>;
 }) {
   const edit = !!rows;
   const hp = useHP();
   const fisikDulu = hp && !cetak;
-  const sebelahSistem = (sistem: ReactNode, fisik: ReactNode) => fisikDulu ? [fisik, sistem] : [sistem, fisik];
+  const sebelahSistem = (sistem: ReactNode, fisik: ReactNode) => sembunyikanSistem ? fisik : fisikDulu ? [fisik, sistem] : [sistem, fisik];
   const data: Nilai[] = baris ?? (rows ?? []).map((row) => {
-    const sistem = saldo ? saldo.get(row.id) ?? 0 : null;
+    const awal = stokAwal?.has(row.id);
+    const sistem = awal ? null : saldo?.get(row.id) ?? (saldo && !stokAwal ? 0 : null);
     const total = hitung(row, barang.get(row.id));
-    return { row, sistem, total, selisih: sistem !== null && total !== null ? total - sistem : null };
+    return { row, sistem, total, awal, selisih: awal ? total : sistem !== null && total !== null ? total - sistem : null };
   });
   const kelompok = kelompokOpname(data, barang).filter((g) =>
     [g.barang?.nama, ...g.anggota.map(({ row }) => barang.get(row.id)?.nama)]
@@ -57,7 +60,8 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   const halaman = usePagingDetail(kelompok);
   const tampil = cetak ? kelompok : halaman.baris;
   const urutStok = fisikDulu ? ["Stok Fisik", "Stok Sistem"] : ["Stok Sistem", "Stok Fisik"];
-  const kolom = edit ? ["Barang", ...urutStok, "Selisih", "Catatan", "Aksi"]
+  const kolom = sembunyikanSistem ? ["Barang", "Stok Fisik", "Catatan", ...(edit ? ["Aksi"] : [])]
+    : edit ? ["Barang", ...urutStok, "Selisih", "Catatan", "Aksi"]
     : ["Barang", ...urutStok, "Selisih saat hitung", "Telat Input", "Total", "Catatan"];
 
   function fisikInput(row: Isian, unit: string, label: string, tampil: string) {
@@ -79,11 +83,11 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
       <Trash2 className="text-action-bahaya" />
     </Button> : null;
   }
-  const telat = (nilai: Nilai, dasar: string) => !edit && <>
+  const telat = (nilai: Nilai, dasar: string) => !edit && !sembunyikanSistem && <>
     <td role="cell" data-angka className={"opname-telat " + angkaSel}>{qty(nilai.telat ?? null, dasar)}</td>
     <td role="cell" data-angka className={"opname-total " + angkaSel}>{qty(nilai.selisih === null ? null : (nilai.awal ? 0 : nilai.selisih) + (nilai.telat ?? 0), dasar)}</td>
   </>;
-  const ringkasTelat = (nilai: Nilai) => !edit && nilai.selisih !== null &&
+  const ringkasTelat = (nilai: Nilai) => !edit && !sembunyikanSistem && nilai.selisih !== null &&
     <span className="block text-xs text-muted-foreground">Telat input · {angka(nilai.jumlahDokumen ?? 0)} dokumen</span>;
   const beda = (nilai: Nilai, dasar: string) => nilai.awal ? "Awal · " + qty(nilai.selisih, dasar)
     : nilai.selisih === null && nilai.total === null ? "belum dihitung" : qty(nilai.selisih, dasar);
@@ -153,7 +157,7 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
             <td role="cell"><strong>{nama}</strong>{tanda}{b && <span className="opname-keterangan">{b.jenis === "bahan" ? "Bahan" : "Sub Produk"} · {unit.length} satuan{unit.length > 1 && " · hitung campur satuan"}</span>}{ringkasTelat(item)}{peringatan(id)}</td>
             {sebelahSistem(<td key="sistem" role="cell" data-angka className={"opname-sistem " + angkaSel}>{jumlahDasar(sistem)}</td>,
               <td key="fisik" role="cell" data-angka className={"opname-fisik " + angkaSel}>{(campur ? "= " : "") + jumlahDasar(total)}</td>)}
-            <td role="cell" data-angka className={"opname-selisih " + angkaSel + " " + selisihKelas(item.selisih)}>{item.awal && "Awal · "}{jumlahDasar(item.selisih)}</td>
+            {!sembunyikanSistem && <td role="cell" data-angka className={"opname-selisih " + angkaSel + " " + selisihKelas(item.selisih)}>{item.awal && "Awal · "}{jumlahDasar(item.selisih)}</td>}
             {telat(item, dasar)}
             <td role="cell" className="opname-catatan">{catatan(row, nama)}</td>
             {edit && <td role="cell" className="opname-aksi">{aksi(id, nama)}</td>}
@@ -165,8 +169,8 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
               <th scope="row">{indentasi} {u}{faktor > 1 && <span className="opname-konversi"> (isi {jumlahDasar(faktor)})</span>}</th>
               {sebelahSistem(<td key="sistem" role="cell" data-angka className={"opname-sistem " + angkaSel}>—</td>,
                 <td key="fisik" role="cell" data-angka className={angkaSel}>{fisikInput(row, u, edit ? u : u + " · " + nama, row.rincian[u] || "—")}</td>)}
-              <td role="cell" data-angka className={angkaSel}>{u !== dasar || unit.length > 1 ? jumlahDasar(nilai) : "—"}</td>
-              <td role="cell" colSpan={kolom.length - 4} className="opname-kosong" />
+              {!sembunyikanSistem && <td role="cell" data-angka className={angkaSel}>{u !== dasar || unit.length > 1 ? jumlahDasar(nilai) : "—"}</td>}
+              <td role="cell" colSpan={kolom.length - (sembunyikanSistem ? 2 : 4)} className="opname-kosong" />
             </tr>;
           })}
         </tbody>;

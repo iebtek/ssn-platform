@@ -25,7 +25,7 @@ export type OutletBahan = {
   harga_modal_awal: number | null;
   saldo: number;
   harga_modal: number | null;
-  punya_faktur: boolean;
+  modal_awal_terkunci: boolean;
 };
 
 export type TautanCkInfo = {
@@ -121,6 +121,7 @@ export type KartuStokOutlet = {
   stok_setelah: number;
   jenis_dokumen: string;
   dokumen_id: string;
+  nomor_dokumen?: string | null;
   catatan: string | null;
   dibuat_pada: string;
 };

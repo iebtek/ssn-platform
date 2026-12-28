@@ -537,7 +537,8 @@ test("P164 · Crew membuka Inventori Stok dari pemilih workspace", async ({ page
 
   if (await tombol.getAttribute("aria-expanded") === "false") await tombol.click();
   const outlet = page.getByRole("navigation", { name: "Menu Outlet", exact: true });
-  await expect(outlet.getByRole("link")).toHaveText(["Inventori Stok"]);
+  await expect(outlet.getByRole("link")).toHaveText(["Inventori Stok", "Stok Opname"]);
+  await expect(outlet.getByRole("link", { name: "Stok Opname", exact: true })).toHaveAttribute("href", "/outlet/stok-opname/");
   await expect(outlet.getByRole("link", { name: "Inventori Stok" })).toHaveAttribute("aria-current", "page");
 });
 
