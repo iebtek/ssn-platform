@@ -35,3 +35,9 @@ Draf Crew menyembunyikan angka pembanding. Draf Finance dan Void kehilangan aksi
 ## Belum diuji
 
 Pergantian akun di tab yang sama, dua transaksi aktif yang benar-benar bersaing, pengecekan setiap jabatan Crew satu per satu, penerimaan D/G, verifikasi Wallet/pembayaran dengan cuplikan data, ponsel asli, login Google sungguhan, pencetak fisik dan Staging. Bukti peran dari browser memakai sesi uji terpisah, dan pembatasan data diperiksa langsung di RPC dengan pgTAP.
+
+## Susulan CI 52206437858
+
+Ketiga job browser yang gagal berhenti pada pemeriksaan daftar tautan Outlet untuk Crew di tes P146-1b. Ekspektasi lama masih mencantumkan satu tautan. Tes sekarang memeriksa Inventori Stok dan Stok Opname dalam urutan yang benar, tujuan tautan Stok Opname, dan penanda aktif Inventori Stok.
+
+Uji ulang P146-1b, P137, dan P176-C pada Chromium 360, Chromium 1280, dan WebKit 360 lulus 90 tes, dengan 12 dilewati sesuai profil. Typecheck, lint, tes unit, dan build juga lulus.
