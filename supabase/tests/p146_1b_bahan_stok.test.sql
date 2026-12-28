@@ -525,7 +525,7 @@ select throws_ok(
   'Tautan baru ke barang CK yang tidak lagi dijual tetap ditolak'
 );
 
--- 11. Koreksi 1: harga_modal tidak ditimpa harga_modal_awal jika pasangan bahan-outlet sudah punya kartu stok (non-Faktur).
+-- P176-C: kartu stok yang belum menetapkan nilai modal tidak mengunci harga awal.
 select public.outlet_simpan_bahan(jsonb_build_object(
   'id', '22222222-2222-4222-8222-222222222201',
   'sku', 'BHN-SEED-1B', 'nama', 'Bahan Seed Kartu', 'status', 'aktif', 'monitor', true, 'min_stok', 10,
@@ -534,8 +534,8 @@ select public.outlet_simpan_bahan(jsonb_build_object(
 ));
 select is(
   (select harga_modal from outlet.stok_saldo where outlet_id = '02' and bahan_id = '22222222-2222-4222-8222-222222222201'),
-  1500::numeric,
-  'harga_modal tidak tertimpa harga_modal_awal saat kartu_stok non-Faktur sudah ada'
+  9999::numeric,
+  'harga_modal mengikuti harga awal selama penerimaan belum menetapkan nilai modal'
 );
 
 reset role;
