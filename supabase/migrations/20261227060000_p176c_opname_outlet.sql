@@ -1177,3 +1177,179 @@ revoke all on function public.outlet_daftar_opname(jsonb), public.outlet_detail_
 grant execute on function public.outlet_daftar_opname(jsonb), public.outlet_detail_opname(jsonb),
   public.outlet_opsi_opname(jsonb), public.outlet_simpan_opname(jsonb), public.outlet_hapus_opname(jsonb),
   public.outlet_void_opname(jsonb), public.outlet_jadwal_opname(jsonb) to authenticated;
+
+create or replace function public.outlet_hapus_bahan(data jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid := nullif(btrim(coalesce(data->>'id', '')), '')::uuid;
+  v_daftar jsonb;
+  v_daftar_resep jsonb;
+  v_dasar text;
+  v_pakai_resep text;
+begin
+  perform outlet.periksa_tulis_bahan(true);
+  perform pg_advisory_xact_lock(hashtext('outlet.produk'));
+  perform pg_advisory_xact_lock(hashtext('outlet.bahan_simpan'));
+
+  if v_id is null then
+    raise exception 'TIDAK_DITEMUKAN';
+  end if;
+  perform 1 from outlet.bahan where id = v_id and dihapus_pada is null for update;
+  if not found then
+    raise exception 'TIDAK_DITEMUKAN';
+  end if;
+
+  select u.satuan into v_dasar
+  from outlet.bahan_satuan u
+  where u.bahan_id = v_id and u.urutan = 1;
+
+  select jsonb_agg(jsonb_build_object(
+    'jenis', 'Saldo',
+    'id', s.outlet_id,
+    'nomor', s.saldo::text,
+    'label', s.outlet_id || ' ' || o.nama,
+    'satuan', coalesce(v_dasar, '')
+  ) order by s.outlet_id)
+  into v_daftar
+  from outlet.stok_saldo s
+  join hrd.outlet o on o.id = s.outlet_id
+  where s.bahan_id = v_id and s.saldo <> 0;
+
+  v_pakai_resep := outlet.bahan_dipakai_resep(v_id);
+  if v_pakai_resep is not null then
+    v_daftar_resep := jsonb_build_array(jsonb_build_object(
+      'jenis', 'Resep',
+      'id', v_id::text,
+      'nomor', '',
+      'label', v_pakai_resep
+    ));
+    v_daftar := coalesce(v_daftar, '[]'::jsonb) || v_daftar_resep;
+  end if;
+
+  v_daftar := coalesce(v_daftar,'[]') || coalesce((
+    select jsonb_agg(jsonb_build_object('jenis','PO Outlet','id',p.id,'nomor',p.nomor) order by p.nomor)
+    from outlet.purchase_order p join outlet.purchase_order_baris l on l.po_id=p.id
+    where p.status='Draf' and l.bahan_id=v_id
+  ), '[]');
+  v_daftar := v_daftar || coalesce((
+    select jsonb_agg(jsonb_build_object('jenis','Stok Opname','id',o.id,'nomor',o.nomor) order by o.nomor)
+    from outlet.stok_opname o join outlet.stok_opname_baris l on l.opname_id = o.id
+    where o.status = 'Draf' and l.bahan_id = v_id
+  ), '[]');
+  if jsonb_array_length(v_daftar)>0 then
+    raise exception using message = 'MASIH_DIPAKAI', detail = v_daftar::text;
+  end if;
+
+  update outlet.bahan
+  set dihapus_pada = now(),
+      tautan_ck_jenis = null,
+      tautan_ck_item_id = null,
+      diubah_oleh = auth.uid(),
+      diubah_pada = now()
+  where id = v_id;
+end $$;
+
+create or replace function hrd.outlet_dipakai(p_outlet text) returns boolean
+language sql stable set search_path = '' as $$
+  select
+    exists(select 1 from hrd.karyawan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.pengajuan_data where outlet_id = p_outlet)
+    or exists(select 1 from hrd.pengajuan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.kerusakan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.absen_kejadian where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jam_kerja_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.wallet_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.log_checkpoint where outlet_id = p_outlet)
+    or exists(select 1 from hrd.ambil_barang where outlet_id = p_outlet)
+    or exists(select 1 from hrd.titipan where asal_id = p_outlet)
+    or exists(select 1 from hrd.freelance where outlet_daftar_id = p_outlet)
+    or exists(select 1 from hrd.freelance_shift where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jadwal_omzet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jadwal_outlet_versi where outlet_id = p_outlet)
+    or exists(select 1 from hrd.berkah_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.berkah_hasil where outlet_id = p_outlet)
+    or exists(select 1 from hrd.p55_pembagian where outlet_id = p_outlet)
+    or exists(select 1 from hrd.p57_transfer where outlet_id = p_outlet)
+    or exists(select 1 from ck.pembeli where outlet_id = p_outlet)
+    or exists(select 1 from hrd.rute_param where p_outlet = any(outlet))
+    or exists(select 1 from hrd.rute_pengecualian where p_outlet = any(outlet))
+    or exists(select 1 from outlet.stok_saldo where outlet_id = p_outlet and saldo <> 0)
+    or exists(select 1 from outlet.kartu_stok where outlet_id = p_outlet)
+    or exists(select 1 from outlet.purchase_order where outlet_id = p_outlet)
+    or exists(select 1 from outlet.stok_opname where outlet_id = p_outlet)
+$$;
+
+create or replace function public.outlet_detail_stok(data jsonb) returns jsonb
+language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_outlet text;
+  v_bahan_id uuid := nullif(btrim(coalesce(data->>'bahan_id', '')), '')::uuid;
+  v_hasil jsonb;
+begin
+  v_outlet := outlet.periksa_outlet_stok(data->>'outlet_id', true);
+  if v_bahan_id is null then
+    raise exception 'TIDAK_DITEMUKAN';
+  end if;
+
+  select jsonb_build_object(
+    'outlet_id', o.id,
+    'outlet_nama', o.nama,
+    'bahan_id', b.id,
+    'sku', b.sku,
+    'nama', b.nama,
+    'satuan_dasar', u.satuan,
+    'sumber', case when b.tautan_ck_item_id is not null then 'CK' else 'Supplier luar' end,
+    'monitor', b.monitor,
+    'min_stok', case when b.monitor then coalesce(bo.min_stok, b.min_stok) else null end,
+    'saldo', coalesce(s.saldo, 0),
+    'harga_modal', coalesce(s.harga_modal, bo.harga_modal_awal),
+    'status_stok', outlet.hitung_status_stok(coalesce(s.saldo, 0), b.monitor, coalesce(bo.min_stok, b.min_stok)),
+    'terakhir_opname', s.terakhir_opname,
+    'satuan', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'satuan', su.satuan,
+        'konversi_ke_dasar', su.konversi_ke_dasar,
+        'urutan', su.urutan
+      ) order by su.urutan)
+      from outlet.bahan_satuan su
+      where su.bahan_id = b.id and (su.status = 'aktif' or su.urutan = 1)
+    ), '[]'::jsonb),
+    'kartu_stok', coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'urutan_simpan', k.urutan_simpan,
+        'tanggal', k.tanggal,
+        'jenis_mutasi', k.jenis_mutasi,
+        'kolom_daftar', k.kolom_daftar,
+        'perubahan', k.perubahan,
+        'stok_setelah', k.stok_setelah,
+        'jenis_dokumen', k.jenis_dokumen,
+        'dokumen_id', k.dokumen_id,
+        'nomor_dokumen', d.nomor,
+        'posisi_id', k.posisi_id,
+        'posisi_nomor', k.posisi_nomor,
+        'catatan', k.catatan,
+        'dibuat_pada', k.dibuat_pada
+      ) order by k.urutan_simpan desc)
+      from outlet.kartu_stok k
+      left join outlet.stok_opname d on d.id = k.dokumen_id and k.jenis_dokumen = 'Opname'
+        and d.outlet_id = k.outlet_id
+      where k.outlet_id = o.id and k.bahan_id = b.id
+    ), '[]'::jsonb),
+    'riwayat_harga', '[]'::jsonb
+  )
+  into v_hasil
+  from outlet.bahan_outlet bo
+  join outlet.bahan b on b.id = bo.bahan_id and b.dihapus_pada is null
+  join hrd.outlet o on o.id = bo.outlet_id and o.id not in ('00', 'HO')
+  left join outlet.bahan_satuan u on u.bahan_id = b.id and u.urutan = 1
+  left join outlet.stok_saldo s on s.outlet_id = o.id and s.bahan_id = b.id
+  where bo.outlet_id = v_outlet
+    and bo.bahan_id = v_bahan_id
+    and bo.berlaku;
+
+  if v_hasil is null then
+    raise exception 'TIDAK_DITEMUKAN';
+  end if;
+
+  return v_hasil;
+end $$;
