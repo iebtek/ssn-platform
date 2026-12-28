@@ -23,19 +23,28 @@ const labelOutlet = (jualSemua: boolean, outletIds: string[], outlets: OutletLay
   return jumlah ? `${jumlah} outlet` : "tidak ada outlet";
 };
 
-function bedaHarga(a: HargaSaluran, b: HargaSaluran, awalan = ""): string[] {
+function bedaHarga(
+  a: HargaSaluran,
+  b: HargaSaluran,
+  aktifA = false,
+  aktifB = false,
+  awalan = "",
+): string[] {
   const kanal = [
     ["kasir", "Kasir"],
     ...saluranTambahan.map((s) => [s.toLowerCase(), s]),
   ] as [keyof HargaSaluran, string][];
-  return kanal.flatMap(([kunci, label]) => {
-    const lama = a[kunci];
-    const baru = b[kunci];
-    if (lama === baru) return [];
-    const teks = (v: number | null) =>
-      v === null ? (kunci === "kasir" ? "belum diisi" : "ikut Kasir") : formatRupiahProduk(v);
-    return [`${awalan}Harga ${label} ${teks(lama)} menjadi ${teks(baru)}`];
-  });
+  return [
+    ...(aktifA === aktifB ? [] : [`${awalan}Harga saluran ${aktifB ? "aktif" : "nonaktif"}`]),
+    ...kanal.flatMap(([kunci, label]) => {
+      const lama = a[kunci];
+      const baru = b[kunci];
+      if (lama === baru) return [];
+      const teks = (v: number | null) =>
+        v === null ? (kunci === "kasir" ? "belum diisi" : "ikut Kasir") : formatRupiahProduk(v);
+      return [`${awalan}Harga ${label} ${teks(lama)} menjadi ${teks(baru)}`];
+    }),
+  ];
 }
 
 function bedaUmum(
@@ -46,9 +55,6 @@ function bedaUmum(
   const outletA = a.jual_semua ? "semua" : kodeDijualOutlet(false, a.outlet_ids, outlets).join(",");
   const outletB = b.jual_semua ? "semua" : kodeDijualOutlet(false, b.outlet_ids, outlets).join(",");
   return [
-    ...(a.harga_saluran_aktif === b.harga_saluran_aktif
-      ? []
-      : [`Harga saluran ${b.harga_saluran_aktif ? "aktif" : "nonaktif"}`]),
     ...(a.nama === b.nama ? [] : [`Nama ${a.nama} menjadi ${b.nama}`]),
     ...(outletA === outletB
       ? []
@@ -96,7 +102,7 @@ export function bedaUtama(
 ): string[] {
   const hasil = [
     ...bedaUmum(a, b, outlets),
-    ...bedaHarga(a.harga, b.harga),
+    ...bedaHarga(a.harga, b.harga, a.harga_saluran_aktif ?? false, b.harga_saluran_aktif ?? false),
     ...bedaBahan(a.resep.bahan, b.resep.bahan, bahanList),
     ...(beda(a.resep.master, b.resep.master) ? ["Master Resep yang dipakai berubah"] : []),
     ...(beda(a.ekstra_ids, b.ekstra_ids) ? ["Kelompok Ekstra yang dipasang berubah"] : []),
@@ -107,7 +113,7 @@ export function bedaUtama(
 export function bedaPaket(a: VersiPaket, b: VersiPaket, outlets: OutletLayak[]): string[] {
   const hasil = [
     ...bedaUmum(a, b, outlets),
-    ...bedaHarga(a.harga, b.harga),
+    ...bedaHarga(a.harga, b.harga, a.harga_saluran_aktif ?? false, b.harga_saluran_aktif ?? false),
     ...(beda(a.isi, b.isi) ? ["Isi paket berubah"] : []),
   ];
   return hasil.length ? hasil : [lain];
@@ -120,10 +126,13 @@ export function bedaEkstra(a: VersiEkstra, b: VersiEkstra, outlets: OutletLayak[
       const lama = a.pilihan.find((x) => x.id === p.id);
       if (!lama) return [`Pilihan baru ${p.nama}`];
       return [
-        ...bedaHarga(lama.harga, p.harga, `${p.nama} — `),
-        ...(lama.harga_saluran_aktif === p.harga_saluran_aktif
-          ? []
-          : [`${p.nama} — Harga saluran ${p.harga_saluran_aktif ? "aktif" : "nonaktif"}`]),
+        ...bedaHarga(
+          lama.harga,
+          p.harga,
+          lama.harga_saluran_aktif ?? false,
+          p.harga_saluran_aktif ?? false,
+          `${p.nama} — `,
+        ),
         ...(beda(lama.resep, p.resep) ? [`${p.nama} — resep berubah`] : []),
       ];
     }),

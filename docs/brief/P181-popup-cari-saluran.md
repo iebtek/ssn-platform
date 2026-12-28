@@ -4,6 +4,8 @@ Cabang `codex/p181`. Dikerjakan sesudah **P180** dan **P176-D** digabung ke `mai
 Mockup sudah ACC DESAIN di `/Users/iebtek/Documents/claude-project/alat-pm/masukan-28des/mockup/` (`index.html` tab 3 dan 4, `halaman-produk.html` untuk sakelar harga saluran).
 Bacaan `docs/brief/draf-masukan-desain-28des.md`, `docs/brief/draf-audit-desain-28des.md`, `origin/main:docs/brief/P146-outlet-produk.md`, `origin/main:docs/brief/P176-D-faktur-outlet.md`, dan `origin/main:docs/panduan/design-system/index.html`.
 
+Tujuan: Menyeragamkan popup pemilih barang, menambahkan pencarian di dropdown dinamis, dan mengganti dialog harga saluran menjadi sakelar on/off pada tiga form Produk.
+
 ## Lingkup
 
 ### (a) Popup pemilih barang seragam (14 alur)

@@ -218,7 +218,7 @@ export function FormUtama({
   const modalList = modalResepLintasOutlet(d.resep, kodeOutlet, data.bahan, data.master_resep);
   const modalTeks = resepKosong ? "—" : formatModalRentang(modalList);
   const margin = marginKotorProduk(d.harga.kasir, modalList);
-  const rendah = outletHargaDiBawahModal(d.harga, biayaOutlet, d.harga_saluran_aktif);
+  const rendah = outletHargaDiBawahModal(d.harga, biayaOutlet, d.harga_saluran_aktif ?? false);
 
   function catatanOutlet(kode: string, dipilih: boolean): CatatanOutlet[] {
     const out: CatatanOutlet[] = [];
@@ -354,7 +354,7 @@ export function FormUtama({
               </div>
               <DialogHargaSaluran
                 harga={d.harga}
-                aktif={d.harga_saluran_aktif ?? true}
+                aktif={d.harga_saluran_aktif ?? false}
                 boleh={boleh}
                 ubah={(harga) => ubah({ harga })}
                 ubahAktif={(harga_saluran_aktif) => ubah({ harga_saluran_aktif })}
