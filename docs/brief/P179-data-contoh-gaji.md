@@ -4,6 +4,15 @@
 
 Pakai skrip data contoh lewat workflow Staging dengan aksi `cek`, `isi`, `hapus`. Satu karyawan fiktif, Desember 2026 tetap terbuka. `isi` hanya dijalankan sesudah Owner menyetujui hasil `cek`. Agent TIDAK memanggil Staging dan tidak menjalankan workflow; Orchestrator yang menjalankan.
 
+### Keputusan lanjutan Owner (28 Des 2026, opsi 1 B)
+
+Hasil `cek` Staging menunjukkan `roster_tidak_tersedia` karena Outlet 01 belum memiliki jadwal pada 1 Desember 2026. Keputusan ini menggantikan syarat roster awal dan pola salin roster di bawah:
+
+- Skrip P179 membuat jadwal sendiri yang hanya berisi karyawan contoh (`P179-01`), hanya pada hari berabsen (1–5 dan 7 Desember 2026), ditandai `[P179] Jadwal contoh`, lalu ditutup dengan versi kosong pada 8 Desember 2026 agar pola tidak berulang.
+- Skrip tidak mengubah atau menyalin jadwal/versi yang sudah ada.
+- `cek` tetap rollback total dan `isi` batal bila ada karyawan lain terdampak pada rekap, denda, Berkah, alpa, atau jadwal efektif.
+- `hapus` melaporkan bagian jadwal yang tidak bisa dihapus lewat `jadwal_bisa_dihapus` dan `jadwal_tertahan`.
+
 ## Tujuan dan batas
 
 - Mengisi contoh sesedikit mungkin agar Owner dapat melihat Rekap gaji bernilai, Rincian Draf, Tunjangan/Penyesuaian, pembayaran TF1/TF2, dan payslip.
