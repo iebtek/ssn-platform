@@ -29,6 +29,7 @@ import {
 } from "../_bersama/data-bahan";
 import { rpcOutlet } from "../_bersama/data-outlet";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
+import { alamatOpname } from "../stok-opname/data";
 import { BadgeStatusStok, FilterStatusStok, MenuKolomOutlet, grupKolom, kolomBiasa, namaGrup } from "./kolom";
 
 type NamaKolom =
@@ -73,11 +74,13 @@ function DetailStok({
   outletId,
   bahanId,
   pratinjau,
+  periode,
   kembali,
 }: {
   outletId: string;
   bahanId: string;
   pratinjau?: BarisRekapStokOutlet;
+  periode: [string,string];
   kembali: () => void;
 }) {
   const muatDetail = useCallback(
@@ -161,10 +164,13 @@ function DetailStok({
                 id: String(k.urutan_simpan),
                 sel: [
                   tanggalTabel(k.tanggal),
-                  (k.jenis_mutasi === "void" ? "Void · " : "") + k.kolom_daftar,
+                  (k.jenis_mutasi === "void" || k.jenis_mutasi === "Void Opname" ? "Void · " : "") + k.kolom_daftar,
                   angka(k.perubahan),
                   angka(k.stok_setelah),
-                  k.jenis_dokumen,
+                  k.jenis_dokumen === "Opname" && k.nomor_dokumen
+                    ? <Link key="opname" className="text-primary underline" href={alamatOpname + "?" + new URLSearchParams({
+                        id: k.dokumen_id, stok: bahanId, outlet: outletId, dari: periode[0], sampai: periode[1],
+                      })}>{k.nomor_dokumen}</Link> : k.jenis_dokumen,
                 ],
               }))}
             />
@@ -299,7 +305,7 @@ export default function InventoriStokOutletPage() {
     const pratinjau = (rekap.data?.rows ?? []).find(
       (item) => item.outlet_id === detail.outlet && item.bahan_id === detail.stok,
     );
-    return <DetailStok key={JSON.stringify([detail.outlet, detail.stok])} outletId={detail.outlet} bahanId={detail.stok} pratinjau={pratinjau} kembali={() => buka("", "")} />;
+    return <DetailStok key={JSON.stringify([detail.outlet, detail.stok])} outletId={detail.outlet} bahanId={detail.stok} pratinjau={pratinjau} periode={[mulai,akhir]} kembali={() => buka("", "")} />;
   }
 
   const daftarKolomMenu = modeSemua ? ["Outlet", ...kolomBiasa] : kolomBiasa;
