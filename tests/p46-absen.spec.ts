@@ -101,14 +101,15 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
         }
         // Isi kanvas sebelum captureStream agar bingkai pertama langsung tersedia.
         lukis();
-        // Laju eksplisit membuat WebKit meminta bingkai secara berkala.
-        const bingkaiPerDetik = 10;
-        const gerak = kanvas.captureStream(bingkaiPerDetik);
-        const frame = window.setInterval(lukis, 1000 / bingkaiPerDetik);
-        for (const track of gerak.getTracks()) {
-          const stop = track.stop.bind(track);
-          track.stop = () => { window.clearInterval(frame); stop(); };
-        }
+        const gerak = kanvas.captureStream(0);
+        const [track] = gerak.getVideoTracks() as CanvasCaptureMediaStreamTrack[];
+        const frame = window.setInterval(() => {
+          // Minta bingkai sebelum melukis agar WebKit menangkap perubahan yang sama.
+          track.requestFrame();
+          lukis();
+        }, 100);
+        const stop = track.stop.bind(track);
+        track.stop = () => { window.clearInterval(frame); stop(); };
         return gerak;
       },
     } });
