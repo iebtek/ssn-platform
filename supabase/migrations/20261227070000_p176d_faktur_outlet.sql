@@ -473,7 +473,7 @@ create function public.outlet_opsi_faktur(data jsonb default '{}') returns jsonb
 language plpgsql stable security definer set search_path='' as $$
 declare
   cakupan text:=outlet.periksa_faktur(data->>'outlet_id');
-  id_po uuid:=(data->>'po_id')::uuid;
+  id_po uuid:=(nullif(data->>'po_id',''))::uuid;
   pesanan jsonb;
 begin
   if id_po is not null then
