@@ -5,6 +5,16 @@ pola_rencana AS (
   ) THEN '1' ELSE '0' END,'' ORDER BY i) AS pola
   FROM generate_series(1,7) i
 ),
+tumpang AS (
+  SELECT v.id
+  FROM p179_rencana r
+  JOIN hrd.jadwal_versi_sah v ON v.outlet_id=r.outlet_id
+  JOIN hrd.jadwal_outlet_versi raw ON raw.id=v.id
+  WHERE raw.alasan<>r.alasan_jadwal
+    AND (v.berlaku_mulai BETWEEN r.bulan AND r.bulan+7
+      OR (v.id=hrd.jadwal_versi_pada(r.outlet_id,r.bulan)
+        AND EXISTS (SELECT FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=v.id)))
+),
 jumlah AS (
   SELECT
     (SELECT count(*) FROM hrd.karyawan WHERE id=r.karyawan_id)::int AS karyawan,
@@ -33,14 +43,10 @@ jumlah AS (
     (SELECT count(*) FROM hrd.jadwal_outlet_anggota a JOIN hrd.jadwal_outlet_versi v ON v.id=a.versi_id
       WHERE a.karyawan_id=r.karyawan_id
         AND NOT (v.outlet_id=r.outlet_id AND v.alasan=r.alasan_jadwal AND v.berlaku_mulai IN (r.bulan,r.bulan+7)))::int AS jadwal_luar_p179,
-    (SELECT count(*) FROM hrd.jadwal_versi_sah v JOIN hrd.jadwal_outlet_versi raw ON raw.id=v.id
-      WHERE v.outlet_id=r.outlet_id AND v.berlaku_mulai BETWEEN r.bulan+1 AND r.bulan+6
-        AND raw.alasan<>r.alasan_jadwal)::int AS jadwal_tumpang_tindih,
-    (SELECT count(DISTINCT a.karyawan_id) FROM hrd.jadwal_versi_sah v
-      JOIN hrd.jadwal_outlet_versi raw ON raw.id=v.id
-      JOIN hrd.jadwal_outlet_anggota a ON a.versi_id=v.id
-      WHERE v.outlet_id=r.outlet_id AND v.berlaku_mulai BETWEEN r.bulan+1 AND r.bulan+6
-        AND raw.alasan<>r.alasan_jadwal AND a.karyawan_id<>r.karyawan_id)::int AS terdampak_tumpang_tindih,
+    (SELECT count(*) FROM tumpang)::int AS jadwal_tumpang_tindih,
+    (SELECT count(DISTINCT a.karyawan_id) FROM tumpang t
+      JOIN hrd.jadwal_outlet_anggota a ON a.versi_id=t.id
+      WHERE a.karyawan_id<>r.karyawan_id)::int AS terdampak_tumpang_tindih,
     (SELECT count(*) FROM hrd.absen_kejadian a JOIN p179_absen x ON x.id=a.id
       WHERE a.subjek_id=r.karyawan_id AND a.outlet_id=r.outlet_id AND a.tanggal=x.tanggal
         AND a.jenis=x.jenis AND a.waktu=x.waktu AND a.foto=x.foto AND NOT a.perlu_dicek)::int AS absen,
@@ -128,6 +134,7 @@ SELECT CASE
   karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
   tarif_umum,denda,jam_kerja,periode_terbuka,0::int AS rekap_sebelum,0::int AS rekap_sesudah,
   terdampak_tumpang_tindih AS karyawan_lama_terdampak,
+  0::int AS karyawan_pindah_tidak_tampil,
   0::int AS cakupan_tarif,
   (pembayaran+riwayat_penyesuaian+riwayat_berkah+riwayat_karyawan+salin_rekening+rujukan_asing+jadwal_luar_p179)::int AS tertahan,
   CASE WHEN pembayaran>0 THEN 'pembayaran'

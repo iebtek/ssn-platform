@@ -28,7 +28,7 @@ ALASAN = {
 KUNCI_HASIL = {
     "status", "aman", "karyawan", "jadwal", "absen", "putusan", "penyesuaian",
     "rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka",
-    "rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif", "tertahan",
+    "rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "karyawan_pindah_tidak_tampil", "cakupan_tarif", "tertahan",
     "jadwal_bisa_dihapus", "jadwal_tertahan", "alasan",
 }
 INISIASI = """
@@ -119,14 +119,15 @@ async def jalankan(aksi, perintah, env=None, query=None):
                 if banding.returncode:
                     raise Ditolak("perbandingan_gagal")
                 beda = json.loads(banding.stdout)
-                for k in ("rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif"):
+                for k in ("rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak",
+                          "karyawan_pindah_tidak_tampil", "cakupan_tarif"):
                     hasil[k] = beda[k]
                 if sesudah is not None:
                     if beda["karyawan_lama_terdampak"] > 0:
                         hasil.update(status="dibatalkan", aman=False, alasan="karyawan_lama_terdampak")
                     elif beda["alpa_contoh"] > 0:
                         hasil.update(status="dibatalkan", aman=False, alasan="alpa_contoh")
-                    elif not beda["gaji_contoh"] or beda["rekap_sesudah"] != beda["rekap_sebelum"] + 1:
+                    elif not beda["gaji_contoh"] or beda["rekap_sesudah"] != beda["rekap_sebelum"] - beda["karyawan_pindah_tidak_tampil"] + 1:
                         hasil.update(status="dibatalkan", aman=False, alasan="rekap_contoh_berbeda")
                     elif aksi == "cek":
                         hasil["status"] = "cek"
@@ -158,7 +159,8 @@ def hasil_aman(isi):
         or type(hasil["aman"]) is not bool
         or any(type(hasil[k]) is not int or not 0 <= hasil[k] <= 1_000_000 for k in
                ("karyawan", "jadwal", "absen", "putusan", "penyesuaian", "rekap_sebelum",
-                "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif", "tertahan", "jadwal_tertahan"))
+                "rekap_sesudah", "karyawan_lama_terdampak", "karyawan_pindah_tidak_tampil",
+                "cakupan_tarif", "tertahan", "jadwal_tertahan"))
         or any(type(hasil[k]) is not bool for k in
                ("rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka", "jadwal_bisa_dihapus"))
         or type(hasil["alasan"]) is not str
