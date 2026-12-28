@@ -13,3 +13,6 @@ Kedua berkas lulus berulang (WebKit 360 minimal 10 kali untuk tes kamera), Chrom
 
 ## Tambahan (run 52317183501 percobaan 2)
 `tests/p46-absen.spec.ts:461` (WebKit 360) masih gagal "Video kamera tiruan mulai memutar bingkai" walau sudah memakai laju bingkai eksplisit. Jadi pola 71d1c014 belum cukup: cari akarnya dulu (mis. video belum `play()` sesudah dipasang ulang untuk foto kedua), jangan sekadar menyalin pola, dan sertakan p46 dalam uji berulang.
+
+## Tambahan (audit CI 29 Des)
+Satukan kamera tiruan menjadi satu pembantu bersama di `tests/` dan pakai di semua tes kamera (p46, p51, p123). Lihat `docs/tech-debt-ci.md` UT-4.
