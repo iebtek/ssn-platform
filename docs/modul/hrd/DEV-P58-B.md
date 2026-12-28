@@ -1,6 +1,6 @@
 # DEV P58-B · Slip gaji sesuai mockup
 
-Brief: `docs/brief/P58-B-slip-sesuai-mockup.md`. Acuan: `referensi-mockup/mockup-hrd-v4-m4.html` (`payslip`, `payslip-ck`, `payslip-saya`, `payslip-saya-kosong`). Aturan hitung, waktu terbit, isi beku, revisi, RLS, dan Kirim ke WA tidak diubah. Tanpa migrasi.
+Brief: `docs/brief/P58-B-slip-sesuai-mockup.md`. Acuan: `referensi-mockup/mockup-hrd-v4-m4.html` (`payslip`, `payslip-ck`, `payslip-saya`, `payslip-saya-kosong`). Aturan hitung, waktu terbit, isi beku, revisi, RLS, dan Kirim ke WA tidak diubah. Satu migrasi: `20261228020100_p58b_catatan_slip.sql` (catatan slip).
 
 ## Yang berubah
 
@@ -35,6 +35,10 @@ Catatan Bonus / Potongan lain kini tampil di bawah barisnya, dan keterangan "dib
 ## CI merah #52285485860
 
 `p88-pagination` "Payslip saya": perbaikan sebelumnya membuat tabel setinggi isinya, sehingga pada 26 baris pagination terdorong ke bawah layar. Sekarang tabel setinggi isi hanya bila ada slip dan baris tidak lebih dari `ukuranHalamanAwal`; selebihnya satu layar penuh seperti menu daftar lain. Tes tidak diubah.
+
+## CI merah #52308518146
+
+Fixture pembanding P92 (`p92_sumber_main.inc`) mendefinisikan ulang `p54_masukan` sehingga menimpa bungkus catatan P58-B; sisi "main" kehilangan catatan. Fixture kini mendefinisikan ulang `p54_masukan_hitung`, jadi kedua sisi lewat bungkus yang sama. Asersi lama tidak diubah; pgTAP P92 menambah satu cek bahwa sumber pembanding memuat `catatan` dan `selisihDibagi`. Nomor migrasi digeser dari `20261228020000` (bentrok dengan P181-A).
 
 ## Beda lain dengan mockup
 

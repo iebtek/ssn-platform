@@ -18,6 +18,8 @@ Supabase lokal jalur 3, Chromium headless 360 dan 1280, data sintetis.
 
 Hasil: `typecheck`, `lint`, `test`, `build`, dan tes SQL lokal 4.943 asersi lolos. E2E Chromium 360 dan 1280 P58: 42 lolos; WebKit 360 P58-B: 3 lolos. Edge `periode-gaji` lokal ikut teruji.
 
+CI #52308518146 (P92) dan penggantian nomor migrasi, di jalur 3: pgTAP 4.944 lolos (pgTAP P92 gagal di tes 6, 7, 12 sebelum fixture diperbaiki); tes domain, `typecheck`, `lint`, penjadwal P88 (4 mode), kunci P54, kunci dan migrasi P55 (proyek `ssn-ck-jalur-3-p111`), data contoh P83/P90/P179, dan Edge `periode-gaji` lolos. **Tidak dijalankan lokal:** `tests/p92-periode-gaji.mjs` dan `p92-pengaman-gagal-dini.mjs` (volume `ssn-p92-test` di laptop sisa 15 Des, tidak dihapus); buktinya menunggu CI.
+
 Gambar berdampingan (mockup kiri, aplikasi kanan): `qa-screenshot/p58-b/`.
 
 Tidak diuji: seluruh suite CI, iPhone asli, data dan login Staging, membuka PDF di aplikasi pembaca HP.
