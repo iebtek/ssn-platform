@@ -2,8 +2,6 @@ DO $$
 DECLARE
   e record;
   r record;
-  versi_lama bigint;
-  versi_baru bigint;
 BEGIN
   SELECT * INTO STRICT e FROM p179_keadaan;
   IF e.status<>'cek' THEN
@@ -11,26 +9,35 @@ BEGIN
     RETURN;
   END IF;
   SELECT * INTO STRICT r FROM p179_rencana;
-  SELECT hrd.jadwal_versi_pada(r.outlet_id,r.bulan) INTO versi_lama;
   INSERT INTO hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,
-    tanggal_tercatat,jenis_rekening,bank,nama_pemilik_rekening,catatan)
-  VALUES (r.karyawan_id,r.outlet_id,r.nama,r.jabatan,true,true,r.bulan,'bank','BANK CONTOH',r.nama,r.catatan);
+    tanggal_tercatat,skema_manual,jenis_rekening,bank,nama_pemilik_rekening,catatan)
+  VALUES (r.karyawan_id,r.outlet_id,r.nama,r.jabatan,true,true,r.bulan,'normal','bank','BANK CONTOH',r.nama,r.catatan);
   INSERT INTO hrd.karyawan_rahasia(karyawan_id,nomor_rekening)
   VALUES (r.karyawan_id,'000000000179');
   /* P179_SESUDAH_KARYAWAN */
 
-  INSERT INTO hrd.jadwal_outlet_versi(id,outlet_id,berlaku_mulai,alasan,peran_penyimpan)
-  OVERRIDING SYSTEM VALUE
-  VALUES (CASE WHEN current_setting('p179.simulasi')='on'
-    THEN (SELECT coalesce(max(id),0)+1 FROM hrd.jadwal_outlet_versi)
-    ELSE nextval('hrd.jadwal_outlet_versi_id_seq') END,r.outlet_id,r.bulan,r.alasan_jadwal,'owner')
-  RETURNING id INTO versi_baru;
+  -- Versi libur tanggal 6 dan pemulihan roster tanggal 8 mencegah pola contoh berulang.
+  WITH rencana AS MATERIALIZED (
+    SELECT r.bulan+d.n AS tanggal,hrd.jadwal_versi_pada(r.outlet_id,r.bulan+d.n) AS sumber,d.n
+    FROM generate_series(0,7) d(n)
+  ), baru AS (
+    INSERT INTO hrd.jadwal_outlet_versi(id,outlet_id,berlaku_mulai,alasan,peran_penyimpan)
+    OVERRIDING SYSTEM VALUE
+    SELECT CASE WHEN current_setting('p179.simulasi')='on'
+        THEN (SELECT coalesce(max(id),0) FROM hrd.jadwal_outlet_versi)+n+1
+        ELSE nextval('hrd.jadwal_outlet_versi_id_seq') END,
+      r.outlet_id,tanggal,r.alasan_jadwal,'owner'
+    FROM rencana ORDER BY n RETURNING id,berlaku_mulai
+  )
   INSERT INTO hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,jenis_kelamin,tampil,pola)
-  SELECT versi_baru,a.posisi,a.karyawan_id,a.nama,a.jabatan,a.outlet_asal,a.jenis_kelamin,a.tampil,a.pola
-  FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=versi_lama;
-  INSERT INTO hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
-  VALUES (versi_baru,coalesce((SELECT max(posisi)+1 FROM hrd.jadwal_outlet_anggota WHERE versi_id=versi_baru),1),
-    r.karyawan_id,r.nama,r.jabatan,r.outlet_id,true,'1111111');
+  SELECT b.id,a.posisi,a.karyawan_id,a.nama,a.jabatan,a.outlet_asal,a.jenis_kelamin,a.tampil,a.pola
+  FROM baru b JOIN rencana t ON t.tanggal=b.berlaku_mulai
+  JOIN hrd.jadwal_outlet_anggota a ON a.versi_id=t.sumber
+  UNION ALL
+  SELECT b.id,coalesce((SELECT max(a.posisi) FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=t.sumber),0)+1,
+    r.karyawan_id,r.nama,r.jabatan,r.outlet_id,NULL,true,x.pola
+  FROM baru b JOIN rencana t ON t.tanggal=b.berlaku_mulai
+  JOIN p179_absen x ON x.tanggal=t.tanggal AND x.jenis='masuk';
 
   INSERT INTO hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,
     offline,lokasi,foto,perlu_dicek)

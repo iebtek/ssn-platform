@@ -26,10 +26,10 @@ BEGIN
   DELETE FROM hrd.p48_putusan WHERE subjek='P179-01';
   DELETE FROM hrd.absen_kejadian WHERE subjek_id='P179-01';
   DELETE FROM hrd.jadwal_outlet_anggota a USING hrd.jadwal_outlet_versi v
-    WHERE a.versi_id=v.id AND v.outlet_id='01' AND v.berlaku_mulai=DATE '2026-12-01'
+    WHERE a.versi_id=v.id AND v.outlet_id='01' AND v.berlaku_mulai BETWEEN DATE '2026-12-01' AND DATE '2026-12-08'
       AND v.alasan='[P179] Jadwal contoh';
   DELETE FROM hrd.jadwal_outlet_versi
-    WHERE outlet_id='01' AND berlaku_mulai=DATE '2026-12-01' AND alasan='[P179] Jadwal contoh';
+    WHERE outlet_id='01' AND berlaku_mulai BETWEEN DATE '2026-12-01' AND DATE '2026-12-08' AND alasan='[P179] Jadwal contoh';
   DELETE FROM hrd.karyawan_rahasia WHERE karyawan_id='P179-01';
   DELETE FROM hrd.karyawan WHERE id='P179-01' AND catatan='CONTOH P179';
   IF EXISTS (SELECT FROM hrd.karyawan WHERE id='P179-01') THEN
