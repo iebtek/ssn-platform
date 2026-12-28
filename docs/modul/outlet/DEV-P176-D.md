@@ -27,3 +27,11 @@
 
 - Perlu menjalankan ulang Playwright setelah memperbaiki sesi QA lokal agar daftar dan formulir HP terbukti melalui browser.
 - Belum ada integrasi kartu PO belum difakturkan di `apps/web/app/outlet/purchase-order/**` dan belum ada uji penerimaan parsial/penuh dari PO melalui layar browser.
+
+## Revisi tinjauan kedua · 28 Des 2026
+
+- Perbaikan penghalang 1–4 masuk pada commit `9f03ff4e`, `0b542177`, dan `07705e4e`. Payload mengirim null untuk UUID opsional, form edit memakai PO/supplier/satuan dari detail, angka dinormalisasi dua arah, alasan Cek Harga wajib, dan modal menghitung Stok Awal/Selisih Hitung yang masih bernilai.
+- Kartu PO belum difakturkan, tautan buat/lanjut, pemilih barang dengan cari nama/SKU, pilih satuan, hapus baris, anti klik ganda, galat unggah, dan OCR nota supplier luar masuk pada `42838631` serta `9f03ff4e`.
+- Aksi Crew tanpa Void/Cek Harga dan Finance tanpa Cek Harga masuk `c680fb10`. RPC PO belum difakturkan tersedia dari migrasi P176-D.
+- pgTAP ditambah untuk Cek Harga tanpa alasan, modal stok awal campuran, serta PO parsial dan lengkap pada `58575d62`.
+- Pemeriksaan statis memakai `apps/web` TypeScript dan ESLint lokal karena binary `pnpm` tidak tersedia. Tes Supabase lokal, Playwright alur PO, tangkapan 360/1280, dan push belum dijalankan pada saat catatan ini ditulis.
