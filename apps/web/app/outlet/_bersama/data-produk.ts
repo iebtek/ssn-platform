@@ -70,6 +70,7 @@ export type VersiEkstra = {
   jual_semua: boolean;
   outlet_ids: string[];
   pilihan: PilihanEkstra[];
+  harga_saluran_aktif?: boolean;
 };
 
 export type EkstraItem = {
