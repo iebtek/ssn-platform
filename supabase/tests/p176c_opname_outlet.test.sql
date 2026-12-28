@@ -42,8 +42,17 @@ from unnest(array['owner','crew','finance','hrd']) n;
 insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
 values ('P176C-CREW',pg_temp.id('crew'),'02','Crew Uji','Kasir',true,true,pg_temp.tgl(-10));
 
-insert into outlet.bahan(id,sku,nama,monitor,frekuensi_opname)
-values (pg_temp.id('bahan'),'P176C-UJI','Bahan Uji',true,
+insert into ck.bahan(id,sku,nama,status,bisa_dijual)
+values (pg_temp.id('bahan-ck'),'P176C-CK','Bahan Tertaut Uji','aktif',true);
+insert into ck.stok_saldo(jenis_item,item_id,saldo,harga_modal)
+values ('bahan',pg_temp.id('bahan-ck'),200,10);
+insert into ck.kartu_stok(jenis_item,item_id,tanggal,jenis_mutasi,kolom_daftar,perubahan,stok_setelah,
+  jenis_dokumen,dokumen_id,posisi_id,dibuat_oleh)
+values ('bahan',pg_temp.id('bahan-ck'),pg_temp.tgl(-1),'Awal','Awal',200,200,
+  'Opname',pg_temp.id('awal-ck'),pg_temp.id('awal-ck'),pg_temp.id('owner'));
+
+insert into outlet.bahan(id,sku,nama,monitor,tautan_ck_jenis,tautan_ck_item_id,frekuensi_opname)
+values (pg_temp.id('bahan'),'P176C-UJI','Bahan Uji',true,'bahan',pg_temp.id('bahan-ck'),
   '{"setiap":1,"periode":"hari","hari":[],"urutan":"pertama","tanggal":1,"bulanan":"tanggal"}');
 insert into outlet.bahan_satuan(id,bahan_id,urutan,satuan,konversi_ke_dasar)
 values (pg_temp.id('gram'),pg_temp.id('bahan'),1,'gram',1),
@@ -100,7 +109,10 @@ select throws_ok(format('select public.outlet_simpan_opname(pg_temp.isian(''usan
 
 reset role;
 select is((select count(*) from outlet.kartu_stok where bahan_id=pg_temp.id('bahan')),0::bigint,'Draf tidak menambah kartu stok');
-select ok(hrd.outlet_dipakai('02'),'Dokumen Opname ikut menahan hapus Outlet');
+insert into hrd.outlet(id,nama) values ('96','Outlet Dokumen Uji');
+select ok(not hrd.outlet_dipakai('96'),'Outlet sintetis semula belum dirujuk');
+select public.outlet_simpan_opname(pg_temp.isian('outlet-terpakai','96',pg_temp.tgl(0),'[]',false));
+select ok(hrd.outlet_dipakai('96'),'Draf Opname saja cukup untuk menahan hapus Outlet');
 update outlet.bahan_satuan set konversi_ke_dasar=600 where id=pg_temp.id('pak');
 select throws_ok(format('select public.outlet_simpan_opname(pg_temp.isian(''satuan'',''02'',pg_temp.tgl(0),pg_temp.baris(0,1),true) || pg_temp.aksi(%L,''satuan'',1))',:'draf'),
   'P0001','Satuan Bahan Uji sudah berubah. Muat ulang dan periksa jumlahnya.','Faktor Draf usang menahan Final');
