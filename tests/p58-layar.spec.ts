@@ -93,7 +93,7 @@ test.describe("P58 · Rincian gaji", () => {
     await expect(tf1).toContainText("Rp285.001");
     await expect(tf1).toContainText("Rp199.501");
     await expect(tf1).not.toContainText("Rp305.001");
-    await expect(format.getByText("Denda atribut", { exact: true })).toHaveCount(1);
+    await expect(format.getByText("Potongan denda atribut")).toHaveCount(1);
     await expect(tf2).toContainText("Rp87.000");
     await expect(tf2).toContainText("Rp1.500");
     await expect(tf2).toContainText("Rp149.500");
@@ -104,7 +104,7 @@ test.describe("P58 · Rincian gaji", () => {
     const berkas = await unduh;
     expect((await readFile((await berkas.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
     expect(await page.evaluate(() => [...(window as typeof window & { teksPdf: Set<string> }).teksPdf]))
-      .toEqual(expect.arrayContaining(["Denda atribut", "−Rp10.000", "Rp199.501", "Rp87.000", "Rp1.500", "Rp149.500", "Rp349.001"]));
+      .toEqual(expect.arrayContaining(["Potongan denda atribut", "−Rp10.000", "Rp199.501", "+Rp87.000", "+Rp1.500", "Rp149.500", "Rp349.001"]));
   });
 
   test("PDF dari tema gelap memakai warna periode dan total versi terang", async ({ page }) => {
@@ -113,9 +113,9 @@ test.describe("P58 · Rincian gaji", () => {
       const buatGambar = HTMLCanvasElement.prototype.toDataURL;
       HTMLCanvasElement.prototype.toDataURL = function (this: HTMLCanvasElement, ...args: Parameters<typeof buatGambar>) {
         const lembar = document.querySelector("[data-ekspor-pdf]");
-        const periode = lembar?.querySelector("p");
+        const periode = lembar?.querySelector("[data-periode]");
         const total = [...(lembar?.querySelectorAll("dl") ?? [])]
-          .find((el) => el.querySelector("dt")?.textContent === "Total gaji diterima");
+          .find((el) => el.querySelector("dt")?.textContent === "TOTAL GAJI DITERIMA");
         if (periode && total) {
           document.documentElement.dataset.warnaPdf = JSON.stringify({
             periode: getComputedStyle(periode).color,
@@ -131,13 +131,13 @@ test.describe("P58 · Rincian gaji", () => {
     await page.goto("/head-office/periode-gaji/?bulan=2026-11&karyawan=" + id);
     await expect(page.locator("html")).toHaveClass(/dark/);
     await expect(page.getByRole("region", { name: "Format gaji" }).getByText("Total gaji diterima"))
-      .toHaveCSS("color", "rgb(250, 250, 250)");
+      .toHaveCSS("color", "rgb(255, 255, 255)");
     const unduh = page.waitForEvent("download");
     await page.getByRole("button", { name: "Unduh PDF" }).click();
     const berkas = await unduh;
     expect((await readFile((await berkas.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
     expect(JSON.parse((await page.locator("html").getAttribute("data-warna-pdf"))!)).toEqual({
-      periode: "rgb(102, 102, 102)", teksTotal: "rgb(17, 17, 17)", latarTotal: "rgb(245, 245, 245)",
+      periode: "rgb(255, 255, 255)", teksTotal: "rgb(255, 255, 255)", latarTotal: "rgb(200, 16, 46)",
     });
   });
 
@@ -151,7 +151,7 @@ test.describe("P58 · Rincian gaji", () => {
       catat.menitTercetak = new Set();
       const gambar = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function (teks, x, y, lebar) {
-        if (/^(7[1-9]|80)$/.test(teks) && document.querySelector("[data-ekspor-pdf] [data-payslip-keterlambatan]")) {
+        if (/^(7[1-9]|80) mnt$/.test(teks) && document.querySelector("[data-ekspor-pdf] [data-payslip-keterlambatan]")) {
           const m = this.getTransform();
           const kiri = m.a * x + m.c * y + m.e;
           const atas = m.b * x + m.d * y + m.f;
@@ -176,7 +176,7 @@ test.describe("P58 · Rincian gaji", () => {
     const berkas = await unduh;
     expect((await readFile((await berkas.path())!)).subarray(0, 5).toString()).toBe("%PDF-");
     const tercetak = await page.evaluate(() => [...(window as typeof window & { menitTercetak: Set<string> }).menitTercetak].sort());
-    expect(tercetak, "Nilai keterlambatan di dalam halaman PDF").toEqual(terlambat.map(({ menit }) => String(menit)));
+    expect(tercetak, "Nilai keterlambatan di dalam halaman PDF").toEqual(terlambat.map(({ menit }) => menit + " mnt"));
   });
 
   test("format resmi dan PDF memuat angka versi yang dipilih, CK draf belum dapat diunduh", async ({ page }) => {
@@ -196,7 +196,7 @@ test.describe("P58 · Rincian gaji", () => {
     const format = page.getByRole("region", { name: "Format gaji" });
     await expect(format).toContainText("SLIP GAJI KARYAWAN");
     await expect(format).toContainText("Revisi 1");
-    await expect(format.getByText("Tanggal transfer", { exact: true })).toHaveCount(1);
+    await expect(format.getByText("dibayar Min, 13 Des 2026", { exact: true })).toHaveCount(1);
     await expect(format.getByText("Rp122.000", { exact: true })).toBeVisible();
     await foto(page, "payslip");
     const unduh = page.waitForEvent("download");
@@ -214,7 +214,7 @@ test.describe("P58 · Rincian gaji", () => {
     await rekap(page, false, true);
     await page.goto(alamat);
     await expect(format).toContainText("Draf perhitungan");
-    await expect(format).toContainText("30 menit");
+    await expect(format).toContainText("0 j 30 m");
     await expect(format.getByText("Uang makan", { exact: true })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Unduh PDF" })).toBeDisabled();
     await foto(page, "payslip-ck");
@@ -245,7 +245,7 @@ test("P58 · Payslip saya memuat mode CK dan keadaan kosong", async ({ browser }
     await expect(tabel.getByRole("columnheader")).toHaveText(["Periode", "Status", "Aksi"]);
     await expect(tabel.getByText("Revisi 1", { exact: true })).toBeVisible();
     await expect(tabel.getByRole("button", { name: "Unduh PDF November 2026" })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Format gaji" })).toContainText("30 menit");
+    await expect(page.getByRole("region", { name: "Format gaji" })).toContainText("0 j 30 m");
     await expect(page.getByRole("main").evaluate((el) => el.scrollWidth <= el.clientWidth)).resolves.toBe(true);
     await foto(page, "payslip-saya");
     await page.unroute("**/rest/v1/rpc/hrd_p58_slip_saya");
