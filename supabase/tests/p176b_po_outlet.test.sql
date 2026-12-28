@@ -223,6 +223,26 @@ select is((select sisa_dasar from outlet.purchase_order_sisa where po_id=(pg_tem
   2::numeric,'D hanya melihat sisa PO terbuka');
 select ok(not exists(select from outlet.purchase_order_sisa where po_id=(pg_temp.dok('final')->>'id')::uuid),
   'Void tidak tersedia untuk penerimaan');
+-- BUG-86: pemasok terhapus lunak yang dirujuk PO lama tetap muncul di filter riwayat, tetapi tidak untuk PO baru.
+insert into ck.supplier(id,nama,telepon,dihapus_pada)
+values (pg_temp.uid('supplier-lepas'),'Supplier Terhapus Tanpa PO',repeat('0',10),statement_timestamp());
+update ck.supplier set dihapus_pada=statement_timestamp() where id=pg_temp.uid('supplier');
+set local role authenticated;
+select pg_temp.sebagai('purchasing');
+select ok(not exists(select from jsonb_array_elements(outlet_opsi_po('{}')->'supplier') s
+  where s->>'id'=pg_temp.uid('supplier')::text),
+  'Pemasok terhapus lunak tidak ditawarkan untuk PO baru');
+select ok(exists(select from jsonb_array_elements(outlet_opsi_po('{}')->'supplier_filter') s
+  where s->>'id'=pg_temp.uid('supplier')::text and s->>'status'='nonaktif'),
+  'Pemasok terhapus lunak dengan PO lama tetap ada di filter riwayat');
+select ok(not exists(select from jsonb_array_elements(outlet_opsi_po('{}')->'supplier_filter') s
+  where s->>'id'=pg_temp.uid('supplier-lepas')::text),
+  'Pemasok terhapus lunak tanpa PO tidak masuk filter riwayat');
+select is((outlet_daftar_po(jsonb_build_object('supplier',jsonb_build_array(pg_temp.uid('supplier'))))->'total')::integer,
+  4,'Filter riwayat menemukan PO lama dari pemasok terhapus lunak');
+select throws_ok($$select outlet_simpan_po(pg_temp.muat('po-supplier-hapus'))$$,
+  'P0001','Supplier tidak aktif atau sudah dihapus.','PO baru menolak pemasok terhapus lunak');
+reset role;
 select is(pg_temp.jejak(t),v,'Isi '||t||' tetap sama') from jejak_po;
 select * from finish();
 rollback;

@@ -72,6 +72,14 @@ select is(pg_temp.baris(id::text)->>'nama', 'Supplier CK Uji P176A', 'Outlet mem
 select is(pg_temp.baris(id::text)->>'status', 'nonaktif', 'Status bersama ikut berubah') from uji;
 select throws_ok($$select outlet_simpan_supplier(pg_temp.muatan() || '{"nama":"Supplier CK Uji P176A"}')$$,
   'P0001','SUPPLIER_KEMBAR','Nama ganda ditolak');
+select throws_ok($$select outlet_simpan_supplier(pg_temp.muatan() || '{"nama":"Central Kitchen"}')$$,
+  'P0001','SUPPLIER_KEMBAR','Nama Central Kitchen ditolak di Outlet');
+select throws_ok($$select outlet_simpan_supplier(pg_temp.muatan() || '{"nama":"  central kitchen  "}')$$,
+  'P0001','SUPPLIER_KEMBAR','Nama central kitchen berspasi dan huruf kecil ditolak di Outlet');
+select throws_ok($$select outlet_simpan_supplier(pg_temp.muatan(id) || '{"nama":"CENTRAL KITCHEN"}') from uji$$,
+  'P0001','SUPPLIER_KEMBAR','Ubah nama ke CENTRAL KITCHEN ditolak di Outlet');
+select throws_ok($$select ck_simpan_supplier(pg_temp.muatan() || '{"nama":"central kitchen"}')$$,
+  'P0001','SUPPLIER_KEMBAR','Nama central kitchen ditolak di CK');
 select throws_ok($$select outlet_simpan_supplier(pg_temp.muatan() || '{"nama":"  "}')$$,
   'P0001','Nama supplier wajib diisi.','Nama kosong ditolak');
 select throws_ok($$select outlet_simpan_supplier(pg_temp.muatan() || '{"telepon":""}')$$,
