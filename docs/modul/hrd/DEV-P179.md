@@ -1,5 +1,19 @@
 # DEV-P179 · Data contoh gaji
 
+## P179-D · Pemilihan periode dengan absen sah
+
+- Cek Staging 52280556729 melaporkan 4 karyawan terdampak dan 24 pindah ke Tidak tampil. Jumlah baris rekap Desember berubah dari 31 menjadi 4.
+- P179 kini memilih bulan terbuka terbaru yang sudah punya minimal satu hari hadir sah karyawan asli pada tanggal 7 atau sesudahnya. Tanggal 7 adalah hari terakhir absen contoh. Skrip membaca sumber `p54_masukan` dan memakai `p55_ada_hari_sah`. Karyawan contoh P83, P87, P90, dan P179 tidak dapat memenuhi syarat ini. Bila tidak ada periode yang cocok, `cek` dan `isi` batal dengan alasan `periode_tanpa_absen_sah_memadai`.
+- Jadwal, absen, Bonus, tarif, dan batas denda memakai bulan terpilih. Jadwal P179 berakhir dengan versi kosong pada tanggal 8. P179 yang sudah ada tetap memakai bulan tercatat untuk pengecekan, pengisian ulang, dan pembersihan.
+- `cek` melaporkan bulan yang dipilih dan menyimulasikan penulisan lalu rollback. `isi` memeriksa ulang sumber saat dibuat. Jika sumber berubah di antara dua aksi, pilihan untuk data contoh baru bisa berubah. Penjaga benturan jadwal, denda, Berkah, alpa, dan tarif tetap berlaku.
+- Pembanding memakai Rekap Gaji aplikasi untuk bulan terpilih. Penambahan satu baris contoh wajib menghasilkan `rekap_sesudah = rekap_sebelum + 1`, `karyawan_lama_terdampak=0`, dan `karyawan_pindah_tidak_tampil=0`. Perpindahan ke Tidak tampil sekarang dihitung sebagai dampak.
+
+## Sisa untuk PM
+
+Kelayakan periode terhadap data Staging menunggu hasil `cek` dari Orchestrator. Jalur Owner untuk TF1, TF2, dan payslip tetap menunggu data contoh yang disetujui.
+
+## Catatan implementasi awal
+
 - Workflow manual dari `main` menjalankan `cek`, `isi`, atau `hapus`. Penjaga koneksi mengikuti P83/P90 dan keluaran hanya berisi status serta angka agregat.
 - `cek` mensimulasikan `isi` dalam transaksi serializable lalu selalu membatalkannya. ID jadwal simulasi dihitung tanpa mengambil nomor dari sequence. `isi` mengulang pemeriksaan sebelum commit.
 - Pembanding memakai rumus Rekap Gaji aplikasi dan membandingkan keanggotaan, rincian angka, denda, calon Tidak tampil, hasil serta proyeksi Berkah, dan alpa harian Outlet 01. Satu karyawan lama berubah sudah cukup untuk membatalkan isi. Jumlah orang sebelum dan sesudah tetap dilaporkan bila simulasi bisa berlangsung.
