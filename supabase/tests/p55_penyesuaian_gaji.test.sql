@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(52);
+select plan(54);
 
 create function pg_temp.uid(p text) returns uuid language sql immutable as $$
   select md5('p55-'||p||chr(64)||'example.test')::uuid
@@ -71,6 +71,15 @@ reset role;
 select is((select o->'penyesuaian' from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o where o->>'id'='P55-A'),
   '{"rewardCheckpoint":100,"selisihStok":20,"bonus":50,"potonganLain":7,"catatan":"Catatan uji"}'::jsonb,
   'P54 membaca empat nominal untuk P53 dan catatan untuk slip');
+select is((select array_agg(proname||' '||coalesce(proacl::text,'bawaan') order by proname) from pg_proc
+  where pronamespace='hrd'::regnamespace and proname in ('p54_masukan','p54_masukan_hitung')),
+  array['p54_masukan {postgres=X/postgres}','p54_masukan_hitung {postgres=X/postgres}'],
+  'Bungkus dan fungsi hitung sumber gaji hanya bisa dijalankan pemiliknya');
+set local role service_role;
+select is((select o#>>'{penyesuaian,catatan}' from jsonb_array_elements(
+  public.hrd_p54_sumber(pg_temp.bulan(),pg_temp.uid('owner'))#>'{sumber,orang}') o where o->>'id'='P55-A'),
+  'Catatan uji','Pemanggil resmi tetap menerima sumber berikut catatan lewat bungkus');
+reset role;
 insert into hrd.p55_pembagian(bulan,outlet_id,jenis,total,manual,revisi)
   values(pg_temp.bulan(),'01','selisih_stok',20,'{}',1);
 select is((select o#>>'{penyesuaian,selisihDibagi}' from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o

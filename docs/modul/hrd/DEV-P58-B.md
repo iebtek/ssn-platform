@@ -27,6 +27,8 @@ Catatan Bonus / Potongan lain kini tampil di bawah barisnya, dan keterangan "dib
 
 ## Edge function
 
+Hak akses: `p54_masukan` dan `p54_masukan_hitung` hanya bisa dijalankan pemilik database. ACL lama ikut pindah saat rename; migrasi menegaskannya ulang dan pgTAP P55 menguncinya. Pemanggil resmi tetap lewat `public.hrd_p54_sumber` (security definer).
+
 `periode-gaji` perlu dipasang ulang karena membundel kedua berkas domain. Tidak ada yang dipasang manual.
 
 - Staging: `.github/workflows/staging.yml` memasangnya saat digabung ke `main`.

@@ -18,4 +18,5 @@ language sql stable set search_path='' as $$
     left join hrd.p54_penyesuaian n on n.bulan=p_bulan and n.karyawan_id=o.isi->>'id'
   ),'[]')) from data d
 $$;
-revoke execute on function hrd.p54_masukan(date) from public,anon,authenticated;
+-- ACL lama ikut pindah saat rename; ditegaskan ulang untuk kedua nama.
+revoke execute on function hrd.p54_masukan(date),hrd.p54_masukan_hitung(date) from public,anon,authenticated,service_role;
