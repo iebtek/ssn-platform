@@ -4,7 +4,8 @@ import { hitungHarianGaji } from "#domain/hrd/rumus-gaji";
 import type { VersiPayslip } from "#domain/hrd/payslip";
 import type { HariRekapAbsen } from "#domain/hrd/rekap-absen";
 
-type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut">;
+// catatan dan selisihDibagi hanya keterangan slip.
+type Penyesuaian = Omit<MasukanGajiBulanan["penyesuaian"], "tanggalAtribut"> & { catatan?: string; selisihDibagi?: boolean };
 type HariSumber = HariRekapAbsen & { durasi: number | null; atribut?: string[]; atribut_lama?: string[]; koreksi_tf2?: boolean };
 type KaryawanSumber = {
   id: string; nama: string; outlet_id: string; outlet: string; jabatan: string;
@@ -25,6 +26,8 @@ export type RincianSlip = {
   jamKerja: string[];
   aturanTelat: { lebihDari: number; pengali: number };
   telat: { tanggal: string; menit: number; masuk: string | null; denda: number; dibatalkan: boolean }[];
+  catatan?: string;
+  selisihDibagi?: boolean;
 };
 export type HasilPegawai = IdentitasGaji & {
   hasil: HasilGajiBulanan | null;
@@ -135,7 +138,8 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
           : [] },
       };
       data.hasil = hitungGajiUntukRekap(masukan);
-      data.rincianSlip = rincianSlip(hari, k.tanggal_keluar, masukan);
+      const { catatan, selisihDibagi } = k.penyesuaian;
+      data.rincianSlip = { ...rincianSlip(hari, k.tanggal_keluar, masukan), catatan, selisihDibagi };
       const koreksi = new Set(hari.filter(({ baris }) => baris.koreksi_tf2).map(({ baris }) => baris.tanggal));
       if (koreksi.size) {
         const sebelum = hitungGajiUntukRekap({ ...masukan,

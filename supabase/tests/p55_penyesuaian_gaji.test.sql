@@ -1,7 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
-select plan(49);
+select plan(50);
 
 create function pg_temp.uid(p text) returns uuid language sql immutable as $$
   select md5('p55-'||p||chr(64)||'example.test')::uuid
@@ -69,7 +69,14 @@ select throws_ok($$select hrd_p55_simpan(pg_temp.bulan(),jsonb_build_object('P55
 reset role;
 
 select is((select o->'penyesuaian' from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o where o->>'id'='P55-A'),
-  '{"rewardCheckpoint":100,"selisihStok":20,"bonus":50,"potonganLain":7}'::jsonb,'P54 membaca empat nominal untuk P53');
+  '{"rewardCheckpoint":100,"selisihStok":20,"bonus":50,"potonganLain":7,"catatan":"Catatan uji"}'::jsonb,
+  'P54 membaca empat nominal untuk P53 dan catatan untuk slip');
+insert into hrd.p55_pembagian(bulan,outlet_id,jenis,total,manual,revisi)
+  values(pg_temp.bulan(),'01','selisih_stok',20,'{}',1);
+select is((select o#>>'{penyesuaian,selisihDibagi}' from jsonb_array_elements(hrd.p54_masukan(pg_temp.bulan())->'orang') o
+  where o->>'id'='P55-A'),'true','Selisih stok dari pembagian tim ditandai untuk slip');
+update hrd.p55_pembagian set manual='{"P55-A":20}' where bulan=pg_temp.bulan();
+delete from hrd.p55_pembagian where bulan=pg_temp.bulan();
 select is((select nominal from hrd.p54_tf1_beku where bulan=pg_temp.bulan() and karyawan_id='P55-A'),12000::bigint,'TF 1 beku utuh');
 select is((select pelaku from hrd.p55_riwayat_penyesuaian where bulan=pg_temp.bulan() and karyawan_id='P55-A'),pg_temp.uid('owner'),'Audit mencatat akun Owner sekali');
 

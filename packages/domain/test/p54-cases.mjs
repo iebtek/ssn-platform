@@ -103,8 +103,14 @@ test("P58-B: keterangan slip hanya menambah data; denda resmi tetap dari kompone
   const hari = [...[1, 2, 3, 4, 5].map((i) => efektif("2026-11-0" + i, { masuk: "09:56" })),
     efektif(tanggal42), efektif("2026-11-18", { banding: [{ status: "Disetujui", rincian: "telat" }] })];
   const overlay = { tf1Beku: {}, bayar: [], slip: {}, seblak: null };
-  const data = tampilkanRekap(siapkanRekapGaji(bulan, { ...sumber, orang: [{ ...calon, hari }] }), overlay, null, "t");
+  const orang = { ...calon, hari, penyesuaian: { ...calon.penyesuaian, bonus: 100000 } };
+  const rekap = (tambahan) => tampilkanRekap(siapkanRekapGaji(bulan, { ...sumber,
+    orang: [{ ...orang, penyesuaian: { ...orang.penyesuaian, ...tambahan } }] }), overlay, null, "t");
+  const keterangan = { catatan: "Catatan uji", selisihDibagi: true };
+  const data = rekap(keterangan);
   const [{ hasil, rincianSlip }] = data.orang;
+  assert.deepEqual(hasil, rekap({}).orang[0].hasil);
+  assert.deepEqual({ catatan: rincianSlip.catatan, selisihDibagi: rincianSlip.selisihDibagi }, keterangan);
   assert.deepEqual(rincianSlip.jamKerja, ["09.45–21.45"]);
   assert.deepEqual(rincianSlip.aturanTelat, { lebihDari: 5, pengali: 2 });
   assert.deepEqual(rincianSlip.telat.map((t) => [t.masuk, t.denda, t.dibatalkan]),
