@@ -31,7 +31,8 @@ export function ProgresNota({ id, foto }: { id: string; foto: number }) {
       isiGalat("Nota belum terbaca. Coba Baca ulang.");
     } finally { isiSibuk(false); }
   }
-  return <TampilanProgresNota foto={data?.jumlahFoto ?? foto} mulai={data?.mulai ?? null} rata={data?.rataPerFoto}
+  // key: sesudah Baca ulang timer mulai dari awal walau server tidak mengirim waktu mulai baru.
+  return <TampilanProgresNota key={Number(ulang)} foto={data?.jumlahFoto ?? foto} mulai={data?.mulai ?? null} rata={data?.rataPerFoto}
     po={data?.po ?? null} ulang={() => void bacaUlang()} sibuk={sibuk} galat={galat} />;
 }
 
