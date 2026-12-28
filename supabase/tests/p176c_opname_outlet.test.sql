@@ -225,6 +225,21 @@ select (public.outlet_simpan_opname(pg_temp.isian('hapus','01',pg_temp.tgl(0),pg
 select lives_ok(format('select public.outlet_hapus_opname(pg_temp.aksi(%L,''hapus-draf'',1))',:'hapus'),'Hapus Draf berhasil');
 select lives_ok(format('select public.outlet_hapus_opname(pg_temp.aksi(%L,''hapus-draf'',1))',:'hapus'),'Ulang Hapus Draf aman');
 select ok(not exists(select from outlet.stok_opname where id=:'hapus'::uuid),'Draf yang dihapus tidak tersedia');
+-- Contoh Owner: Faktur dicatat sesudah Opname, dengan tanggal efektif sebelum Awal.
+select lives_ok($$select public.outlet_simpan_opname(
+  pg_temp.isian('contoh-awal','01',date '2026-01-10',pg_temp.baris(20),true)
+)$$,'Contoh Owner: opname pertama tanggal 10 Jan berjumlah 20');
+select results_eq(
+  $$select kolom_daftar,perubahan from outlet.kartu_stok where outlet_id='01' and bahan_id=pg_temp.id('bahan')$$,
+  $$values ('Awal'::text,20::numeric)$$,'Hitungan pertama dicatat sebagai Awal 20');
+select lives_ok($$select outlet.terapkan_gerakan_stok('01',pg_temp.id('bahan'),date '2026-01-08','Faktur',
+  'FP-CONTOH-OWNER',pg_temp.id('faktur-contoh'),5,'Faktur',pg_temp.id('faktur-contoh'),false,null)$$,
+  'Contoh Owner: Faktur 5 bertanggal 8 Jan dicatat sesudah Opname');
+select is((select saldo from outlet.stok_saldo where outlet_id='01' and bahan_id=pg_temp.id('bahan')),25::numeric,
+  'Contoh Owner: saldo sesudah Awal 20 dan Faktur mundur 5 menjadi 25');
+select ok(not exists(select from outlet.kartu_stok
+  where outlet_id='01' and bahan_id=pg_temp.id('bahan') and kolom_daftar='Telat Input'),
+  'Awal 10 Jan tidak menjadi posisi penyeimbang Faktur 8 Jan');
 select is((select count(*) from ck.kartu_stok),(select kartu from ck_sebelum),'Jumlah kartu stok CK tetap');
 select is((select md5(coalesce(jsonb_agg(to_jsonb(s) order by s.jenis_item,s.item_id)::text,'')) from ck.stok_saldo s),
   (select saldo from ck_sebelum),'Saldo CK tetap');
