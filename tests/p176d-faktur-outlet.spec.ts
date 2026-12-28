@@ -11,7 +11,7 @@ async function pasang(page: Page) {
   await page.route("**/rest/v1/rpc/outlet_detail_faktur", r => r.fulfill({ json: dok }));
 }
 test.describe("Faktur Outlet", () => {
-  test.use({ storageState: async ({}, use) => use(await storagePeran("owner")) });
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
   test("daftar menampilkan status dan aksi", async ({ page }) => {
     await pasang(page); await page.goto(alamat);
     const tabel = page.getByRole("table", { name: "Faktur Pembelian", exact: true });
