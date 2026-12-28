@@ -126,33 +126,45 @@ select is((select saldo from outlet.stok_saldo where outlet_id='01' and bahan_id
 select pg_temp.login('owner');
 select lives_ok($$select outlet.terapkan_gerakan_stok('02',pg_temp.id('bahan'),pg_temp.tgl(-1),'Faktur',
   'FP-UJI',pg_temp.id('faktur'),100,'Faktur',pg_temp.id('faktur'),false,null)$$,
-  'Penerimaan tanggal mundur masuk buku dan memakai patokan Awal');
-select is((select saldo from outlet.stok_saldo where outlet_id='02' and bahan_id=pg_temp.id('bahan')),500::numeric,
-  'Penyimbang menjaga saldo di patokan Awal');
-select is((select perubahan from outlet.kartu_stok where dokumen_id=pg_temp.id('faktur') and posisi_id=:'draf'::uuid),
-  -100::numeric,'Telat Input menyimpan pemicu dan posisi yang berbeda');
+  'Penerimaan bertanggal mundur masuk buku meski sesudah simpan Awal');
+select is((select saldo from outlet.stok_saldo where outlet_id='02' and bahan_id=pg_temp.id('bahan')),600::numeric,
+  'Awal 500 dan penerimaan bertanggal mundur 100 menghasilkan saldo 600');
+select ok(not exists(select from outlet.kartu_stok where dokumen_id=pg_temp.id('faktur') and kolom_daftar='Telat Input'),
+  'Awal tidak membuat penyeimbang Telat Input');
 select throws_ok($$select outlet.terapkan_gerakan_stok('02',pg_temp.id('bahan'),pg_temp.tgl(-2),'Kirim Mutasi',
   'KM-UJI',pg_temp.id('mutasi'),-1,'Kirim Mutasi',pg_temp.id('mutasi'),false,null)$$,
   'P0001','Stok Bahan Uji tidak cukup pada tanggal dokumen atau sesudahnya.','Pengeluaran sebelum ada stok ditolak');
-select is((public.outlet_detail_opname(jsonb_build_object('id',:'draf'))#>>'{baris,0,total}')::numeric,-100::numeric,
-  'Awal dilaporkan terpisah dan total penyesuaian Awal sama dengan Telat Input');
+select is((public.outlet_detail_opname(jsonb_build_object('id',:'draf'))#>>'{baris,0,total}')::numeric,0::numeric,
+  'Angka Awal dilaporkan terpisah dari penyesuaian');
 
 update hrd.outlet set ditutup = false where id = '02';
-select (public.outlet_simpan_opname(pg_temp.isian('kedua','02',pg_temp.tgl(0),pg_temp.baris(600),true))->>'id') as kedua \gset
+select (public.outlet_simpan_opname(pg_temp.isian('kedua','02',pg_temp.tgl(0),pg_temp.baris(650),true))->>'id') as kedua \gset
+select (public.outlet_simpan_opname(pg_temp.isian('ketiga','02',pg_temp.tgl(0),pg_temp.baris(700),true))->>'id') as ketiga \gset
+select lives_ok($$select outlet.terapkan_gerakan_stok('02',pg_temp.id('bahan'),pg_temp.tgl(-1),'Faktur',
+  'FP-UJI-2',pg_temp.id('faktur2'),30,'Faktur',pg_temp.id('faktur2'),false,null)$$,
+  'Penerimaan lama memakai Selisih Hitung sah pertama');
+select is((select perubahan from outlet.kartu_stok where dokumen_id=pg_temp.id('faktur2') and posisi_id=:'kedua'::uuid),
+  -30::numeric,'Telat Input membedakan pemicu dan posisi Selisih Hitung');
+select is((public.outlet_detail_opname(jsonb_build_object('id',:'kedua'))#>>'{baris,0,total}')::numeric,20::numeric,
+  'Total Selisih Hitung 50 dan Telat Input minus 30 menjadi 20');
+update hrd.outlet set ditutup = true where id = '02';
 select lives_ok(format('select public.outlet_void_opname(pg_temp.aksi(%L,''void-awal'',2))',:'draf'),
-  'Void Awal memakai patokan penerus pada tanggal yang sama');
-select is((select saldo from outlet.stok_saldo where outlet_id='02' and bahan_id=pg_temp.id('bahan')),600::numeric,
+  'Void dokumen Awal di outlet Tutup tetap memakai posisi asal');
+select lives_ok(format('select public.outlet_void_opname(pg_temp.aksi(%L,''void-kedua'',1))',:'kedua'),
+  'Void Selisih Hitung memakai patokan penerus pada tanggal yang sama');
+select is((select saldo from outlet.stok_saldo where outlet_id='02' and bahan_id=pg_temp.id('bahan')),700::numeric,
   'Patokan penerus mempertahankan hitungan fisiknya');
 select is((select sum(perubahan) from outlet.kartu_stok
-  where dokumen_id=pg_temp.id('faktur') and posisi_id=:'draf'::uuid),0::numeric,'Penyeimbang lama dinetralkan');
+  where dokumen_id=pg_temp.id('faktur2') and posisi_id=:'kedua'::uuid),0::numeric,'Penyeimbang lama dinetralkan');
 select is((select sum(perubahan) from outlet.kartu_stok
-  where dokumen_id=pg_temp.id('faktur') and posisi_id=:'kedua'::uuid),-100::numeric,'Penyeimbang dipindah ke patokan penerus');
+  where dokumen_id=pg_temp.id('faktur2') and posisi_id=:'ketiga'::uuid),-30::numeric,'Penyeimbang dipindah ke patokan penerus');
 select throws_ok(format('select public.outlet_detail_opname(jsonb_build_object(''id'',%L,''cetak'',true))',:'draf'),
   '42501','CETAK_TIDAK_TERSEDIA','Void tidak dapat dicetak');
-select lives_ok(format('select public.outlet_void_opname(pg_temp.aksi(%L,''void-akhir'',1))',:'kedua'),
+select lives_ok(format('select public.outlet_void_opname(pg_temp.aksi(%L,''void-akhir'',1))',:'ketiga'),
   'Void tanpa patokan penerus menyisakan penerimaan');
-select is((select saldo from outlet.stok_saldo where outlet_id='02' and bahan_id=pg_temp.id('bahan')),100::numeric,
-  'Saldo tanpa patokan kembali ke penerimaan efektif');
+update hrd.outlet set ditutup = false where id = '02';
+select is((select saldo from outlet.stok_saldo where outlet_id='02' and bahan_id=pg_temp.id('bahan')),130::numeric,
+  'Saldo tanpa patokan kembali ke dua penerimaan efektif');
 select is((select terakhir_opname from outlet.stok_saldo where outlet_id='02' and bahan_id=pg_temp.id('bahan')),null,
   'Void patokan terakhir mengosongkan terakhir opname');
 select is((select v->>'nomor_dokumen' from jsonb_array_elements(public.outlet_detail_stok(
@@ -177,7 +189,7 @@ select lives_ok($$select pg_temp.ubah_bahan(0,null)$$,'Harga 0 boleh diisi sesud
 select results_eq($$select sebelum,sesudah from outlet.riwayat_modal_awal where bahan_id=pg_temp.id('bahan') and outlet_id='02'$$,
   $$values (null::numeric,0::numeric)$$,'Audit membedakan harga kosong dan nol');
 select results_eq($$select saldo,harga_modal from outlet.stok_saldo where bahan_id=pg_temp.id('bahan') and outlet_id='02'$$,
-  $$values (100::numeric,0::numeric)$$,'Harga awal hanya mengubah modal, tanpa mengubah saldo kuantitas');
+  $$values (130::numeric,0::numeric)$$,'Harga awal hanya mengubah modal, tanpa mengubah saldo kuantitas');
 select lives_ok($$select outlet.tandai_penerimaan_modal(pg_temp.id('bahan'),'02','Faktur',pg_temp.id('faktur'))$$,
   'Kontrak D/G menandai penerimaan saat nilai modal ditetapkan');
 select throws_ok($$select pg_temp.ubah_bahan(1,null)$$,

@@ -714,7 +714,7 @@ begin
   select s.* into tuju from outlet.posisi_stok s
   join outlet.stok_opname o on o.id = s.id and o.status = 'Tersimpan'
   where s.outlet_id = p_outlet and s.bahan_id = p_bahan and s.id <> p_posisi
-    and s.kolom in ('Awal','Selisih Hitung')
+    and s.kolom = 'Selisih Hitung'
     and (s.tanggal, outlet.urutan_posisi_stok(s.kolom), s.nomor collate "C", s.id)
       > (p_tanggal, outlet.urutan_posisi_stok(p_kolom), p_nomor collate "C", p_posisi)
   order by s.tanggal, outlet.urutan_posisi_stok(s.kolom), s.nomor collate "C", s.id limit 1;
@@ -724,7 +724,7 @@ begin
       -p_perubahan,p_jenis_dokumen,p_dokumen,tuju.id,tuju.kolom,tuju.nomor,p_catatan);
   end if;
 
-  if p_void and p_kolom in ('Awal','Selisih Hitung') then
+  if p_void and p_kolom = 'Selisih Hitung' then
     for telat in
       select k.jenis_dokumen, k.dokumen_id, sum(k.perubahan) as perubahan
       from outlet.kartu_stok k
