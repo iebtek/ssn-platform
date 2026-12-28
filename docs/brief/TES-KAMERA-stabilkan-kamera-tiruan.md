@@ -10,3 +10,6 @@ Terapkan pola yang sama pada kamera tiruan di `tests/p51-freelance.spec.ts` dan 
 
 ## Lulus bila
 Kedua berkas lulus berulang (WebKit 360 minimal 10 kali untuk tes kamera), Chromium 360 lulus, `pnpm lint` dan `typecheck` lulus.
+
+## Tambahan (run 52317183501 percobaan 2)
+`tests/p46-absen.spec.ts:461` (WebKit 360) masih gagal "Video kamera tiruan mulai memutar bingkai" walau sudah memakai laju bingkai eksplisit. Jadi pola 71d1c014 belum cukup: cari akarnya dulu (mis. video belum `play()` sesudah dipasang ulang untuk foto kedua), jangan sekadar menyalin pola, dan sertakan p46 dalam uji berulang.
