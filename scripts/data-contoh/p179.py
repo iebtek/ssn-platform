@@ -18,18 +18,18 @@ AKSI = ("cek", "isi", "hapus")
 STATUS = {
     "cek", "terisi", "sudah_lengkap", "terhapus", "sudah_kosong", "tertahan",
     "benturan", "periode_ditutup", "outlet_tidak_tersedia", "tarif_kosong",
-    "denda_kosong", "jam_kerja_kosong", "roster_tidak_tersedia", "dibatalkan",
+    "denda_kosong", "jam_kerja_kosong", "dibatalkan",
 }
 ALASAN = {
     "", "alpa_contoh", "benturan", "berkah_hasil_cron", "jadwal_berubah", "karyawan_lama_terdampak",
     "karyawan_riwayat", "p57_salin_rekening", "pembayaran", "periode_ditutup", "rekap_contoh_berbeda",
-    "riwayat_penyesuaian", "roster_tidak_tersedia", "rujukan_asing",
+    "riwayat_penyesuaian", "rujukan_asing",
 }
 KUNCI_HASIL = {
     "status", "aman", "karyawan", "jadwal", "absen", "putusan", "penyesuaian",
     "rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka",
     "rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif", "tertahan",
-    "jadwal_bisa_dihapus", "alasan",
+    "jadwal_bisa_dihapus", "jadwal_tertahan", "alasan",
 }
 INISIASI = """
 SET LOCAL search_path = pg_catalog, pg_temp;
@@ -158,7 +158,7 @@ def hasil_aman(isi):
         or type(hasil["aman"]) is not bool
         or any(type(hasil[k]) is not int or not 0 <= hasil[k] <= 1_000_000 for k in
                ("karyawan", "jadwal", "absen", "putusan", "penyesuaian", "rekap_sebelum",
-                "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif", "tertahan"))
+                "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif", "tertahan", "jadwal_tertahan"))
         or any(type(hasil[k]) is not bool for k in
                ("rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka", "jadwal_bisa_dihapus"))
         or type(hasil["alasan"]) is not str

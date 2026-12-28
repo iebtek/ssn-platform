@@ -1,9 +1,38 @@
 WITH r AS (SELECT * FROM p179_rencana),
+pola_rencana AS (
+  SELECT string_agg(CASE WHEN EXISTS (
+    SELECT FROM p179_absen x WHERE x.jenis='masuk' AND extract(isodow FROM x.tanggal)::int=i
+  ) THEN '1' ELSE '0' END,'' ORDER BY i) AS pola
+  FROM generate_series(1,7) i
+),
 jumlah AS (
   SELECT
     (SELECT count(*) FROM hrd.karyawan WHERE id=r.karyawan_id)::int AS karyawan,
-    (SELECT count(*) FROM hrd.jadwal_outlet_versi WHERE outlet_id=r.outlet_id AND berlaku_mulai BETWEEN r.bulan AND r.bulan+7
+    (SELECT count(*) FROM hrd.jadwal_outlet_versi WHERE outlet_id=r.outlet_id AND berlaku_mulai IN (r.bulan,r.bulan+7)
       AND alasan=r.alasan_jadwal)::int AS jadwal,
+    (SELECT count(*) FROM hrd.jadwal_outlet_versi v
+      WHERE v.alasan=r.alasan_jadwal AND (
+        v.outlet_id<>r.outlet_id
+        OR v.berlaku_mulai NOT IN (r.bulan,r.bulan+7)
+        OR v.dibatalkan_pada IS NOT NULL
+        OR v.disimpan_oleh IS NOT NULL
+        OR v.peran_penyimpan<>'owner'
+        OR (SELECT count(*) FROM hrd.jadwal_outlet_versi v2
+          WHERE v2.outlet_id=v.outlet_id AND v2.alasan=r.alasan_jadwal AND v2.berlaku_mulai=v.berlaku_mulai)>1
+        OR (v.berlaku_mulai=r.bulan AND (
+          (SELECT count(*) FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=v.id)<>1
+          OR NOT EXISTS (SELECT FROM hrd.jadwal_outlet_anggota a
+            WHERE a.versi_id=v.id AND a.posisi=1 AND a.karyawan_id=r.karyawan_id
+              AND a.nama=r.nama AND a.jabatan=r.jabatan AND a.outlet_asal=r.outlet_id
+              AND a.jenis_kelamin IS NULL AND a.tampil AND a.pola=p.pola)
+        ))
+        OR (v.berlaku_mulai=r.bulan+7 AND EXISTS (
+          SELECT FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=v.id
+        ))
+      ))::int AS jadwal_p179_berubah,
+    (SELECT count(*) FROM hrd.jadwal_outlet_anggota a JOIN hrd.jadwal_outlet_versi v ON v.id=a.versi_id
+      WHERE a.karyawan_id=r.karyawan_id
+        AND NOT (v.outlet_id=r.outlet_id AND v.alasan=r.alasan_jadwal AND v.berlaku_mulai IN (r.bulan,r.bulan+7)))::int AS jadwal_luar_p179,
     (SELECT count(*) FROM hrd.absen_kejadian a JOIN p179_absen x ON x.id=a.id
       WHERE a.subjek_id=r.karyawan_id AND a.outlet_id=r.outlet_id AND a.tanggal=x.tanggal
         AND a.jenis=x.jenis AND a.waktu=x.waktu AND a.foto=x.foto AND NOT a.perlu_dicek)::int AS absen,
@@ -23,11 +52,6 @@ jumlah AS (
     jsonb_typeof(hrd.baca_tarif_gaji(r.bulan)->'umum') IS NOT DISTINCT FROM 'object' AS tarif_umum,
     EXISTS (SELECT FROM hrd.denda_jadwal_efektif(DATE '2026-12-31')) AS denda,
     (SELECT count(*)=12 FROM p179_absen) AS jam_kerja,
-    EXISTS (SELECT FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=(
-      SELECT v.id FROM hrd.jadwal_outlet_versi v
-      WHERE v.outlet_id=r.outlet_id AND v.berlaku_mulai<=r.bulan AND v.alasan<>r.alasan_jadwal
-      ORDER BY v.berlaku_mulai DESC,v.id DESC LIMIT 1
-    ) AND a.karyawan_id<>r.karyawan_id) AS roster_tersedia,
     EXISTS (SELECT FROM hrd.outlet o WHERE o.id=r.outlet_id AND o.aktif) AS outlet_aktif,
     NOT hrd.riwayat_periode_tertutup(r.bulan) AS periode_terbuka,
     (SELECT count(*) FROM hrd.p54_transfer_resmi WHERE karyawan_id=r.karyawan_id)
@@ -44,9 +68,6 @@ jumlah AS (
         (p.sumber='crew' AND p.subjek=r.karyawan_id OR EXISTS (SELECT FROM p179_absen x WHERE x.id=ANY(p.bukti)))
         AND NOT EXISTS (SELECT FROM p179_absen x WHERE x.tanggal=p.tanggal
           AND p.id=md5('P179:putusan:hari:' || x.tanggal)::uuid AND p.jenis='hari'))
-      + (SELECT count(*) FROM hrd.jadwal_outlet_anggota a JOIN hrd.jadwal_outlet_versi v ON v.id=a.versi_id
-        WHERE a.karyawan_id=r.karyawan_id
-          AND NOT (v.outlet_id=r.outlet_id AND v.alasan=r.alasan_jadwal AND v.berlaku_mulai BETWEEN r.bulan AND r.bulan+7))
       + (SELECT count(*) FROM hrd.absen_kejadian a WHERE r.karyawan_id IN (a.subjek_id,a.pelaku_id)
         AND NOT EXISTS (SELECT FROM p179_absen x WHERE x.id=a.id))
       + (SELECT count(*) FROM hrd.karyawan k WHERE k.menggantikan_id=r.karyawan_id) AS rujukan_asing,
@@ -55,7 +76,7 @@ jumlah AS (
       WHERE a.subjek_id<>r.karyawan_id)::int AS benturan_absen,
     (SELECT count(*) FROM hrd.p48_putusan p
       WHERE p.subjek<>r.karyawan_id AND p.id IN (SELECT id FROM p179_absen))::int AS benturan_putusan
-  FROM r
+  FROM r CROSS JOIN pola_rencana p
 ), cocok AS (
   SELECT jumlah.*,
     karyawan=1 AND EXISTS (SELECT FROM hrd.karyawan k JOIN p179_rencana r ON r.karyawan_id=k.id
@@ -63,7 +84,7 @@ jumlah AS (
         AND k.tampil_di_web AND k.wajib_absen AND k.skema_manual='normal'
         AND k.tanggal_tercatat=r.bulan AND k.akun_id IS NULL AND k.email IS NULL
         AND k.telepon IS NULL AND k.catatan=r.catatan) AS karyawan_cocok,
-    jadwal=8 AND NOT EXISTS (
+    jadwal=2 AND jadwal_p179_berubah=0 AND jadwal_luar_p179=0 AND NOT EXISTS (
       SELECT FROM p179_rencana r CROSS JOIN generate_series(0,30) d(n)
       WHERE (hrd.jadwal_efektif_karyawan(r.karyawan_id,r.outlet_id,r.bulan+d.n)
         IS NOT DISTINCT FROM 'masuk') IS DISTINCT FROM
@@ -73,7 +94,7 @@ jumlah AS (
     putusan=6 AS putusan_cocok,
     penyesuaian=1 AS penyesuaian_cocok,
     rekening=1 AS rekening_cocok,
-    (karyawan>0 OR jadwal>0 OR absen>0 OR putusan>0 OR penyesuaian>0) AS ada_data
+    (karyawan>0 OR jadwal>0 OR jadwal_p179_berubah>0 OR absen>0 OR putusan>0 OR penyesuaian>0) AS ada_data
   FROM jumlah
 ), status AS (
   SELECT c.*,
@@ -86,7 +107,6 @@ SELECT CASE
     WHEN benturan THEN 'benturan'
     WHEN NOT outlet_aktif THEN 'outlet_tidak_tersedia'
     WHEN NOT periode_terbuka THEN 'periode_ditutup'
-    WHEN NOT roster_tersedia THEN 'roster_tidak_tersedia'
     WHEN NOT tarif_umum THEN 'tarif_kosong'
     WHEN NOT denda THEN 'denda_kosong'
     WHEN NOT jam_kerja THEN 'jam_kerja_kosong'
@@ -94,33 +114,19 @@ SELECT CASE
       AND penyesuaian_cocok AND rekening_cocok THEN 'sudah_lengkap'
     ELSE 'cek'
   END AS status,
-  (NOT benturan AND outlet_aktif AND periode_terbuka AND roster_tersedia AND tarif_umum AND denda AND jam_kerja) AS aman,
+  (NOT benturan AND outlet_aktif AND periode_terbuka AND tarif_umum AND denda AND jam_kerja) AS aman,
   karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
   tarif_umum,denda,jam_kerja,periode_terbuka,0::int AS rekap_sebelum,0::int AS rekap_sesudah,
   0::int AS karyawan_lama_terdampak,
   0::int AS cakupan_tarif,
-  (pembayaran+riwayat_penyesuaian+riwayat_berkah+riwayat_karyawan+salin_rekening+rujukan_asing)::int AS tertahan,
+  (pembayaran+riwayat_penyesuaian+riwayat_berkah+riwayat_karyawan+salin_rekening+rujukan_asing+jadwal_luar_p179)::int AS tertahan,
   CASE WHEN pembayaran>0 THEN 'pembayaran'
     WHEN riwayat_berkah>0 THEN 'berkah_hasil_cron'
     WHEN riwayat_karyawan>0 THEN 'karyawan_riwayat'
     WHEN salin_rekening>0 THEN 'p57_salin_rekening'
     WHEN riwayat_penyesuaian>0 THEN 'riwayat_penyesuaian'
-    WHEN rujukan_asing>0 THEN 'rujukan_asing'
-    WHEN NOT roster_tersedia THEN 'roster_tidak_tersedia' ELSE '' END AS alasan,
-  NOT EXISTS (
-    SELECT FROM hrd.jadwal_outlet_versi v CROSS JOIN p179_rencana r
-    LEFT JOIN LATERAL (
-      SELECT lama.id FROM hrd.jadwal_outlet_versi lama
-      WHERE lama.outlet_id=r.outlet_id AND lama.berlaku_mulai<=v.berlaku_mulai
-        AND lama.alasan<>r.alasan_jadwal
-      ORDER BY lama.berlaku_mulai DESC,lama.id DESC LIMIT 1
-    ) lama ON true
-    WHERE v.outlet_id=r.outlet_id AND v.alasan=r.alasan_jadwal AND v.berlaku_mulai BETWEEN r.bulan AND r.bulan+7
-      AND (lama.id IS NULL OR
-        (SELECT jsonb_agg(to_jsonb(a)-'versi_id' ORDER BY a.posisi)
-          FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=v.id AND a.karyawan_id<>r.karyawan_id)
-        IS DISTINCT FROM
-        (SELECT jsonb_agg(to_jsonb(a)-'versi_id' ORDER BY a.posisi)
-          FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=lama.id))
-  ) AS jadwal_bisa_dihapus
+    WHEN (rujukan_asing+jadwal_luar_p179)>0 THEN 'rujukan_asing'
+    WHEN jadwal_p179_berubah>0 THEN 'jadwal_berubah' ELSE '' END AS alasan,
+  (jadwal_p179_berubah+jadwal_luar_p179)=0 AS jadwal_bisa_dihapus,
+  (jadwal_p179_berubah+jadwal_luar_p179)::int AS jadwal_tertahan
 FROM status

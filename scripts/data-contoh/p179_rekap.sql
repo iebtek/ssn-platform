@@ -22,12 +22,24 @@ SELECT jsonb_build_object(
       FROM generate_series(0,30) d(n)
       CROSS JOIN LATERAL hrd.berkah_alpa_hari(r.outlet_id,r.bulan+d.n) a
     ) h
+  ),'[]'::jsonb),
+  'jadwal',coalesce((
+    SELECT jsonb_agg(jsonb_build_object(
+      'karyawan_id',a.karyawan_id,'tanggal',r.bulan+d.n,'jadwal',j.jadwal
+    ) ORDER BY r.bulan+d.n,a.karyawan_id)
+    FROM generate_series(0,30) d(n)
+    CROSS JOIN LATERAL (
+      SELECT DISTINCT m.karyawan_id FROM hrd.jadwal_outlet_anggota m
+      WHERE m.versi_id=hrd.jadwal_versi_pada(r.outlet_id,r.bulan+d.n)
+    ) a
+    CROSS JOIN LATERAL hrd.jadwal_efektif_karyawan(a.karyawan_id,r.outlet_id,r.bulan+d.n) j(jadwal)
+    WHERE j.jadwal IS NOT NULL
   ),'[]'::jsonb)
 ) AS data FROM p179_rencana r;
 
 CREATE TEMP TABLE p179_sebelum AS
 SELECT CASE WHEN e.status='cek' THEN (SELECT data FROM p179_potret)
   WHEN e.status IN ('tarif_kosong','sudah_lengkap') THEN jsonb_build_object(
-    'sumber',hrd.p54_masukan(r.bulan),'overlay',hrd.p54_overlay(r.bulan),'berkah','[]'::jsonb,'alpa','[]'::jsonb
+    'sumber',hrd.p54_masukan(r.bulan),'overlay',hrd.p54_overlay(r.bulan),'berkah','[]'::jsonb,'alpa','[]'::jsonb,'jadwal','[]'::jsonb
   ) END AS data
 FROM p179_keadaan e CROSS JOIN p179_rencana r;
