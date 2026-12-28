@@ -5,7 +5,7 @@ Jalur lokal 1 memakai data sintetis. Uji layar Chromium pada 360 dan 1280 px mem
 | Kriteria | Hasil dan bukti |
 | --- | --- |
 | Outlet, peran dan data hitung | Lulus untuk skenario teruji. Crew dibatasi ke outlet sesi, respons Draf dan opsi Crew tidak memuat angka sistem, Inventori Stok masih memuat saldo. Finance membaca angka Draf dan ditolak menulis atau mencetak Draf. HRD dan anon ditolak. P137 memeriksa menu per peran. |
-| Navbar dan jadwal | Lulus untuk form laptop dan daftar. Uji browser menyimpan 0 saat navbar pindah outlet, mempertahankan outlet dokumen, lalu menampilkan satu pesan ketika hasil berada di luar filter. Kartu jadwal membuka tabel dengan rujukan Draf. Regresi P13a/P13b dan P151 meliputi aturan jadwal CK yang digunakan kembali. Alur isian HP tertahan oleh benturan acuan. |
+| Navbar dan jadwal | Lulus untuk form laptop dan daftar. Uji browser menyimpan 0 saat navbar pindah outlet, mempertahankan outlet dokumen, lalu menampilkan satu pesan ketika hasil berada di luar filter. Kartu jadwal membuka tabel dengan rujukan Draf. Regresi P13a/P13b dan P151 meliputi aturan jadwal CK yang digunakan kembali. Crew bisa membuka Opname sekarang, membuat dan melanjutkan Draf, lalu menyimpan Final pada 360 px. |
 | Validasi dan persaingan simpan | Lulus untuk Draf kosong, Final kosong ditolak, satuan berubah, revisi usang, satuan campuran, dan Final bernilai 0. pgTAP membuktikan pengulangan permintaan Simpan dan Hapus Draf. Balapan dua transaksi aktif belum diuji. |
 | Saldo, Telat Input dan Void | Lulus. Contoh Owner terbukti di pgTAP. Opname pertama 20 pada 10 Jan dicatat sebagai Awal. Faktur 5 bertanggal 8 Jan dicatat belakangan, menghasilkan saldo 25 tanpa penyeimbang Telat Input. Awal 500 ditambah penerimaan bertanggal lebih awal 100 menghasilkan saldo 600 sesuai revisi C2. Setelah Selisih Hitung menjadi patokan, penerimaan lama 30 mendapat penyeimbang −30. Void memindahkan rujukan pada hari yang sama, mempertahankan saldo 700 di patokan penerus, dan menyisakan saldo 130 setelah patokan terakhir di-Void. Void yang memunculkan stok pada pasangan yang sudah dilepas ditolak. Saldo outlet lain dan buku CK yang tertaut ke bahan uji tetap. Tautan dari Inventori Stok mengembalikan periode asal. |
 | Harga awal | Lulus. Final selesai tanpa harga, kemudian 0 bisa ditetapkan dan diaudit. Penanda penerimaan sintetis mengunci harga. Saldo kuantitas tetap. Integrasi penerimaan riil menunggu D/G. |
@@ -23,6 +23,7 @@ Jalur lokal 1 memakai data sintetis. Uji layar Chromium pada 360 dan 1280 px mem
 
 - Daftar terang [360](qa-screenshot/p176-c/daftar-360.png) · [1280](qa-screenshot/p176-c/daftar-1280.png) dan gelap [360](qa-screenshot/p176-c/daftar-gelap-360.png) · [1280](qa-screenshot/p176-c/daftar-gelap-1280.png)
 - Kartu jadwal terbuka [360](qa-screenshot/p176-c/kartu-jadwal-360.png) · [1280](qa-screenshot/p176-c/kartu-jadwal-1280.png)
+- Form Crew [360](qa-screenshot/p176-c/form-crew-360.png)
 - Form [laptop](qa-screenshot/p176-c/form-laptop-1280.png) dan Draf Crew [360](qa-screenshot/p176-c/draf-crew-360.png) · [1280](qa-screenshot/p176-c/draf-crew-1280.png)
 - Draf Finance [360](qa-screenshot/p176-c/draf-finance-360.png) · [1280](qa-screenshot/p176-c/draf-finance-1280.png)
 - Detail Final [360](qa-screenshot/p176-c/detail-final-360.png) · [1280](qa-screenshot/p176-c/detail-final-1280.png)
@@ -30,7 +31,7 @@ Jalur lokal 1 memakai data sintetis. Uji layar Chromium pada 360 dan 1280 px mem
 
 ## Beda dari mockup
 
-Draf Crew menyembunyikan angka pembanding. Draf Finance dan Void kehilangan aksi cetak sesuai 3 A. Pada HP, daftar dan detail mengikuti tabel bersama. Formulir hitungan, Ubah dan Opname sekarang di HP menunggu PM memilih tabel geser 162 A atau kartu per barang 189 A.
+Draf Crew menyembunyikan angka pembanding. Draf Finance dan Void kehilangan aksi cetak sesuai 3 A. Pada HP, daftar dan detail mengikuti tabel bersama. Formulir hitungan di HP memakai kartu per barang sesuai keputusan 189 A.
 
 ## Belum diuji
 

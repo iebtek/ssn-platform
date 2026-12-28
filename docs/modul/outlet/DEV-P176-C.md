@@ -17,6 +17,6 @@ Dasar `149b4974` memuat revisi C2 dan gabungan P176-A/B. Cabang `codex/p176-c` m
 - Informasi Dokumen, pindah outlet dan Catatan mengikuti Purchase Order Outlet. Rincian barang, angka, dan cetak memakai komponen Opname CK, dengan kop Seblak Ngambek seperti cetak PO Outlet. Batal serta konfirmasi hapus/void memakai dialog bersama. Dialog master menggunakan penahan PO Outlet sebagai pola.
 - Catatan penerapan 189 A ada di [Design Hub](../../panduan/design-system/index.html#stok-opname-outlet).
 
-## Sisa untuk PM
+## Isian HP
 
-Brief P176-C meminta kartu per barang di isian sempit dan menyebutnya sesuai Hub. Design Hub [Tabel Geser](../../panduan/design-system/tabel.html#tabel-geser) menetapkan tabel geser untuk formulir HP lewat keputusan 162 A. Layar CK sekarang memakai TabelGeser. Halaman laptop sudah memakai pola CK. Di HP, daftar, jadwal, detail, finalisasi Draf yang sudah dihitung, Hapus, Void dan cetak tetap tersedia sesuai peran. Tombol buat, Ubah dan Opname sekarang ditahan pada lebar di bawah 640 px sampai PM menetapkan pola isian.
+Orchestrator menetapkan kartu per barang pada formulir Stok Opname Outlet di bawah 640 px. Kartu mengikuti pola KartuBarangHP dan ringkasan Opname CK sebelum P136. Daftar, pemilih barang dan detail tetap memakai tabel geser. Buat, Ubah dan Opname sekarang mengikuti hak peran pada semua lebar.

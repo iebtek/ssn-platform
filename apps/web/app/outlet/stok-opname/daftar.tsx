@@ -23,8 +23,8 @@ const tindakan = {
   cetak: { nama: "Cetak", ikon: ikonAksi.cetak },
 };
 
-export function DaftarOpname({ outlet, bolehUbah, bolehIsian, buka, pesan }: {
-  outlet: string; bolehUbah: boolean; bolehIsian: boolean;
+export function DaftarOpname({ outlet, bolehUbah, buka, pesan }: {
+  outlet: string; bolehUbah: boolean;
   buka: (id: string, aksi: Aksi, isiJadwal?: boolean) => void; pesan: string;
 }) {
   const [cari, setCari] = useState("");
@@ -41,12 +41,12 @@ export function DaftarOpname({ outlet, bolehUbah, bolehIsian, buka, pesan }: {
   const cocok = data.filter((d) => (!awal || d.tanggal >= awal) && (!akhir || d.tanggal <= akhir)
     && (!status.length || status.includes(d.status))
     && (!kata || [d.nomor,...d.barang].some((nama) => nama.toLocaleLowerCase("id").includes(kata))));
-  const jumlahMaks = cocok.reduce((maks,d) => Math.max(maks,tindakanOpname(d,bolehUbah,bolehIsian).length),1);
+  const jumlahMaks = cocok.reduce((maks,d) => Math.max(maks,tindakanOpname(d,bolehUbah).length),1);
   const tersaring = !!(kata || awal || akhir || status.length);
   function reset() {
     setCari(""); setPeriode(["",""]); setStatus([]); setHalaman(1);
   }
-  const buat = bolehIsian && <TombolAksi aksi="tambah" utama onClick={() => buka("","ubah")}>Buat dokumen</TombolAksi>;
+  const buat = bolehUbah && <TombolAksi aksi="tambah" utama onClick={() => buka("","ubah")}>Buat dokumen</TombolAksi>;
   return <section className="flex min-h-0 flex-1 flex-col gap-4">
     <header className="flex flex-wrap items-center justify-between gap-2">
       <h1 className={judulHalaman}>Stok Opname</h1>{buat}
@@ -54,7 +54,7 @@ export function DaftarOpname({ outlet, bolehUbah, bolehIsian, buka, pesan }: {
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
     {jadwal.galat ? <GalatMuat galat={jadwal.galat} coba={jadwal.muat} ulangGalatBiasa />
       : <IsiKartuOpnameHariIni data={jadwal.data} sibuk={jadwal.menyegarkan} outlet={semua ? "semua" : "satu"}
-        bukaForm={bolehIsian ? () => buka(jadwal.data?.draf?.id ?? "","ubah",true) : undefined} />}
+        bukaForm={bolehUbah ? () => buka(jadwal.data?.draf?.id ?? "","ubah",true) : undefined} />}
     <TabelCK judul="Stok Opname" kolom={["Nomor","Tanggal",...(semua ? ["Outlet"] : []),"Barang","Total barang","Status"]}
       kolomAngka={["Total barang"]} aksi page={halaman} setPage={setHalaman}
       memuat={!daftar.data && !daftar.galat} menyegarkan={!!daftar.data && daftar.menyegarkan}
@@ -73,7 +73,7 @@ export function DaftarOpname({ outlet, bolehUbah, bolehIsian, buka, pesan }: {
           ...(semua ? [<TeksSel key="outlet" bukaSaatDiketuk>{labelOutlet(d.outlet_id,d.outlet_nama)}</TeksSel>] : []),
           <SelBarang key="barang" barang={d.barang} cari={cari} />,formatNumber(d.total_barang),<Status key="status" nilai={d.status} />],
         aksi: <AksiBaris nama={d.nomor} jumlahMaks={jumlahMaks}
-          tindakan={tindakanOpname(d,bolehUbah,bolehIsian).map((a) => ({ ...tindakan[a], jalankan: () => buka(d.id,a) }))} />,
+          tindakan={tindakanOpname(d,bolehUbah).map((a) => ({ ...tindakan[a], jalankan: () => buka(d.id,a) }))} />,
       }))}
     />
   </section>;

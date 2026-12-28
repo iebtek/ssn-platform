@@ -4,8 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { db } from "@ssn/db";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
-import { KembaliInduk, PesanInduk } from "../../central-kitchen/_bersama/induk";
-import { useHP } from "../../central-kitchen/_bersama/tabel-geser";
+import { KembaliInduk } from "../../central-kitchen/_bersama/induk";
 import { useAkses } from "../../masuk/sesi";
 import { rpcOutlet } from "../_bersama/data-outlet";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
@@ -35,8 +34,6 @@ function Pintu() {
 
 function OpnameOutlet({ crew, bolehUbah }: { crew: boolean; bolehUbah: boolean }) {
   const params = useSearchParams();
-  const hp = useHP();
-  const bolehIsian = bolehUbah && !hp;
   const id = params.get("id") ?? "";
   const outletNavbar = useOutletAktif();
   const ambil = useCallback(() => crew ? ambilOutlet() : Promise.resolve(null), [crew]);
@@ -81,24 +78,22 @@ function OpnameOutlet({ crew, bolehUbah }: { crew: boolean; bolehUbah: boolean }
     setVersi((v) => v+1);
   }
   if (pilih?.id) return <Dokumen key={pilih.id + ":" + versi} pilih={pilih} crew={crew}
-    bolehUbah={bolehUbah} bolehIsian={bolehIsian} ubah={() => buka(pilih.id,"ubah")} pesan={pesan}
+    bolehUbah={bolehUbah} ubah={() => buka(pilih.id,"ubah")} pesan={pesan}
     kembali={kembali} kembaliStok={kembaliStok} outletAktif={outlet}
     kembaliDetail={() => setPilih({ id: pilih.id, aksi: "lihat" })} selesaiForm={selesaiForm}
     selesai={(aksi,info) => { if (aksi === "hapus") { kembali(); setPesan(info); setVersi((v) => v+1); } }} />;
 
   if (outletCrew.galat) return <GalatMuat galat={outletCrew.galat} coba={outletCrew.muat} ulangGalatBiasa />;
   if (!outlet) return <GarisMemuat />;
-  if (pilih?.aksi === "ubah" && bolehUbah) return bolehIsian
-    ? <Formulir awal={null} outletAwal={outlet === "semua" ? "" : outlet} outletAktif={outlet}
-        crew={crew} isiJadwal={!!pilih.isiJadwal} kembali={kembali} selesai={selesaiForm} />
-    : <PesanInduk menunggu>Pengisian hitungan tersedia di laptop.</PesanInduk>;
+  if (pilih?.aksi === "ubah" && bolehUbah) return <Formulir awal={null} outletAwal={outlet === "semua" ? "" : outlet} outletAktif={outlet}
+        crew={crew} isiJadwal={!!pilih.isiJadwal} kembali={kembali} selesai={selesaiForm} />;
   return <DaftarOpname key={outlet + ":" + versi} outlet={outlet} bolehUbah={bolehUbah}
-    bolehIsian={bolehIsian} buka={buka} pesan={pesan} />;
+    buka={buka} pesan={pesan} />;
 }
 
-function Dokumen({ pilih, crew, bolehUbah, bolehIsian, ubah, pesan, kembali, kembaliDetail,
+function Dokumen({ pilih, crew, bolehUbah, ubah, pesan, kembali, kembaliDetail,
   kembaliStok, outletAktif, selesaiForm, selesai }: {
-  pilih: PilihanOpname; crew: boolean; bolehUbah: boolean; bolehIsian: boolean;
+  pilih: PilihanOpname; crew: boolean; bolehUbah: boolean;
   ubah: () => void; pesan: string; kembali: () => void; kembaliDetail: () => void;
   selesaiForm: (id: string, pesan: string) => void;
   kembaliStok: string | null; outletAktif: string; selesai: (aksi: Aksi,info: string) => void;
@@ -110,10 +105,10 @@ function Dokumen({ pilih, crew, bolehUbah, bolehIsian, ubah, pesan, kembali, kem
     <GalatMuat galat={hasil.galat} coba={hasil.muat} ulangGalatBiasa />
   </section>;
   if (!hasil.data) return <GarisMemuat />;
-  if (pilih.aksi === "ubah" && bolehIsian && hasil.data.status === "Draf") return <Formulir awal={hasil.data}
+  if (pilih.aksi === "ubah" && bolehUbah && hasil.data.status === "Draf") return <Formulir awal={hasil.data}
     outletAwal={hasil.data.outlet_id} outletAktif={outletAktif} crew={crew} isiJadwal={!!pilih.isiJadwal}
     kembali={kembaliDetail} selesai={selesaiForm} />;
-  return <Detail dok={hasil.data} aksiAwal={pilih.aksi} crew={crew} bolehUbah={bolehUbah} bolehIsian={bolehIsian} ubah={ubah} pesanAwal={pesan}
+  return <Detail dok={hasil.data} aksiAwal={pilih.aksi} crew={crew} bolehUbah={bolehUbah} ubah={ubah} pesanAwal={pesan}
     kembali={kembali} kembaliStok={kembaliStok} outletAktif={outletAktif}
     selesai={(aksi,info) => { selesai(aksi,info); if (aksi !== "hapus") hasil.muat(); }} />;
 }

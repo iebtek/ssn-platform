@@ -107,9 +107,8 @@ export function rincianOpname(dok: DetailOpname) {
   return { barang, baris };
 }
 
-export function tindakanOpname(dok: Pick<RingkasOpname,"status">, bolehUbah: boolean, bolehIsian: boolean): Aksi[] {
-  if (dok.status === "Draf" && bolehUbah) return bolehIsian
-    ? ["lihat","ubah","final","hapus"] : ["lihat","final","hapus"];
+export function tindakanOpname(dok: Pick<RingkasOpname,"status">, bolehUbah: boolean): Aksi[] {
+  if (dok.status === "Draf" && bolehUbah) return ["lihat","ubah","final","hapus"];
   if (dok.status === "Tersimpan") return bolehUbah ? ["lihat","cetak","void"] : ["lihat","cetak"];
   return ["lihat"];
 }

@@ -100,7 +100,7 @@ test.describe("Stok Opname Outlet sebagai Owner", () => {
   });
 
   test("form laptop menjaga outlet dan menyimpan angka nol",async ({page}) => {
-    test.skip(page.viewportSize()!.width < 640,"Aturan tampilan isian barang HP menunggu keputusan PM.");
+    test.skip(page.viewportSize()!.width < 640,"Skenario ini memeriksa tabel formulir laptop.");
     await siapkan(page,"owner");
     await rpc(page,"outlet_daftar_opname",[]);
     await rpc(page,"outlet_pilihan",{ mode: "semua",outlet_id: null,
@@ -234,3 +234,73 @@ for (const peran of ["crew","finance"] as const) {
     });
   });
 }
+
+test.describe("Form Opname Crew di HP", () => {
+  test.use({ storageState: async ({},pakai) => pakai(await storagePeran("owner")) });
+
+  test("membuat lalu melanjutkan Draf dengan kartu barang dan Simpan Final", async ({ page }) => {
+    test.skip(page.viewportSize()!.width !== 360,"Skenario ini memeriksa kartu formulir 360 px.");
+    await siapkan(page,"crew");
+    let dok = { ...dasar,status: "Draf",baris: [{ ...item,catatan: "Hitungan pertama",stok_sistem: undefined as number | undefined,selisih_hitung: undefined as number | undefined }] };
+    let tersimpan = false;
+    const jadwal = { setiap: 1,periode: "hari",hari: [],urutan: "pertama",tanggal: 1,bulanan: "tanggal" };
+    await page.unroute("**/rest/v1/rpc/outlet_jadwal_opname");
+    await page.route("**/rest/v1/rpc/outlet_jadwal_opname",(r) => r.fulfill({ json: {
+      tanggal,draf: tersimpan ? [{ id,nomor,outlet_id: "02" }] : [],
+      baris: [{ item_id: bahan,jenis_item: "bahan",nama: item.nama,outlet_id: "02",outlet_nama: "Outlet Uji",
+        terakhir: null,sudah_nomor: null,draf_nomor: tersimpan ? nomor : null,jadwal }],
+    } }));
+    await page.route("**/rest/v1/rpc/outlet_daftar_opname",(r) => r.fulfill({ json: tersimpan ? [dok] : [] }));
+    await page.route("**/rest/v1/rpc/outlet_detail_opname",(r) => r.fulfill({ json: dok }));
+    await rpc(page,"outlet_opsi_opname",[{ id: bahan,nama: item.nama,sku: "UJI-TEP",satuan_dasar: "gram",
+      satuan: [{ id: "pak",nama: "pak",faktor: 500 }] }]);
+    const kiriman: unknown[] = [];
+    await page.route("**/rest/v1/rpc/outlet_simpan_opname",(r) => {
+      const data = r.request().postDataJSON().data;
+      kiriman.push(data);
+      tersimpan = true;
+      if (data.final) dok = { ...dok,status: "Tersimpan",revisi: 2,
+        baris: [{ ...item,fisik: 1000,satuan: [{ ...item.satuan[0],jumlah: 2 }],
+          stok_sistem: 600,selisih_hitung: 400 }] };
+      return r.fulfill({ json: { id,outlet_id: "02",revisi: dok.revisi } });
+    });
+
+    const tombol = (name: string) => page.getByRole("button",{ name,exact: true });
+    const kartu = page.getByRole("region",{ name: item.nama,exact: true });
+    const isian = kartu.getByRole("textbox",{ name: "pak · " + item.nama,exact: true });
+    const catatan = kartu.getByRole("textbox",{ name: "Catatan " + item.nama,exact: true });
+    await page.goto(alamat);
+    await tombol("Opname sekarang · 1 barang").click();
+    await expect(kartu).toBeVisible();
+    await tombol("Batal").click();
+    await page.getByRole("button",{ name: "Buang",exact: true }).click();
+    await page.getByRole("heading",{ name: "Stok Opname",exact: true }).locator("..").getByRole("button",{ name: "Buat dokumen" }).click();
+    await tombol("Atur Barang").click();
+    await page.getByRole("checkbox",{ name: "Pilih " + item.nama }).click();
+    await tombol("Terapkan").click();
+    await isian.fill("1");
+    await catatan.fill("Hitungan pertama");
+    await expect(kartu).not.toContainText(/Stok Sistem|Selisih/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
+    await bukti(page,"form-crew");
+    await tombol("Simpan Draf").click();
+    await expect(page.getByText(nomor,{ exact: true })).toBeVisible();
+    await expect(page.getByRole("columnheader",{ name: "Stok Fisik" })).toBeVisible();
+    await tombol("Ubah").click();
+    await expect(isian).toHaveValue("1");
+    await tombol("Batal").click();
+    await page.getByRole("link",{ name: "Kembali ke Stok Opname" }).click();
+    await tombol("Lanjutkan " + nomor).click();
+    await expect(isian).toHaveValue("1");
+    await expect(catatan).toHaveValue("Hitungan pertama");
+    await expect(kartu).not.toContainText(/Stok Sistem|Selisih/);
+    await isian.fill("2");
+    await tombol("Simpan Final").click();
+    await tombol("Ya, simpan").click();
+    await expect(page.getByRole("columnheader",{ name: "Stok Sistem" })).toBeVisible();
+    expect(kiriman).toMatchObject([
+      { outlet_id: "02",final: false,baris: [{ satuan: [{ jumlah: 1 }] }] },
+      { id,revisi: 1,final: true,baris: [{ satuan: [{ jumlah: 2 }] }] },
+    ]);
+  });
+});

@@ -15,12 +15,14 @@ import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { formHalaman } from "../../central-kitchen/_bersama/tabel";
+import { useHP } from "../../central-kitchen/_bersama/tabel-geser";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { hariIni, type Barang } from "../../central-kitchen/inventori-stok/data";
 import { RincianOpname } from "../../central-kitchen/stok-opname/rincian-opname";
 import { jumlah, type Isian } from "../../central-kitchen/stok-opname/transaksi";
 import { rpcOutlet } from "../_bersama/data-outlet";
 import { alamatOpname, jadwalOpname, rincianOpname, rpcOpname, type DetailOpname, type OpsiOpname } from "./data";
+import { KartuBarangHP } from "./kartu-barang-hp";
 import { PemilihBarang } from "./pemilih-barang";
 
 type BarangDihitung = { opsi: OpsiOpname; isian: Isian };
@@ -35,6 +37,7 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
   awal: DetailOpname | null; outletAwal: string; outletAktif: string; crew: boolean; isiJadwal: boolean;
   kembali: () => void; selesai: (id: string,pesan: string) => void;
 }) {
+  const hp = useHP();
   const { batal, dialog: dialogBatal } = useBatalUbah();
   const [outlet,setOutlet] = useState(awal?.outlet_id ?? outletAwal);
   const [tanggal,setTanggal] = useState(awal?.tanggal ?? hariIni);
@@ -60,7 +63,7 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
   const ambilBarang = useCallback(() => !outlet ? Promise.resolve([]) : rpcOpname("outlet_opsi_opname",{
     outlet_id: outlet, tanggal, ...(awal ? { id: awal.id } : {}),
   }), [outlet,tanggal,awal]);
-  const opsiBarang = useMuatDaftar(ambilBarang,outlet);
+  const opsiBarang = useMuatDaftar(ambilBarang);
   const katalog = opsiBarang.data ?? [];
   const pilihan = (outletList.data?.pilihan ?? []).filter((o) => o.id !== "00" && o.id !== "HO" && (o.aktif || o.status === "Belum lengkap") && o.status !== "Tutup");
   const outletNama = awal?.outlet_nama ?? outletList.data?.pilihan.find((o) => o.id === outlet)?.nama;
@@ -99,6 +102,12 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
     setGalat("");
     if (!baris.length) setOutlet(baru);
     else { setTujuan(baru); setDialog("outlet"); }
+  }
+  function ubahBaris(id: string, patch: Partial<Isian>) {
+    setBaris((lama) => lama.map((b) => b.opsi.id === id ? { ...b,isian: { ...b.isian,...patch } } : b));
+  }
+  function hapusBaris(id: string) {
+    setBaris((lama) => lama.filter((b) => b.opsi.id !== id));
   }
   function pilihBarang(ids: string[]) {
     setBaris(ids.flatMap((id) => {
@@ -184,10 +193,10 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
           onClick={() => setDialog("barang")}>Atur Barang</TombolAksi>
       </div>
       {opsiBarang.galat && <GalatMuat galat={opsiBarang.galat} coba={opsiBarang.muat} ulangGalatBiasa />}
-      <RincianOpname barang={peta} rows={baris.map((b) => b.isian)} saldo={saldo} galat={perubahanSatuan}
-        sembunyikanSistem={crew}
-        ubah={(id,patch) => setBaris((lama) => lama.map((b) => b.opsi.id === id ? { ...b,isian: { ...b.isian,...patch } } : b))}
-        hapus={(id) => setBaris((lama) => lama.filter((b) => b.opsi.id !== id))} />
+      {hp ? <KartuBarangHP barang={peta} rows={baris.map((b) => b.isian)} saldo={saldo} galat={perubahanSatuan}
+        sembunyikanSistem={crew} ubah={ubahBaris} hapus={hapusBaris} />
+        : <RincianOpname barang={peta} rows={baris.map((b) => b.isian)} saldo={saldo} galat={perubahanSatuan}
+          sembunyikanSistem={crew} ubah={ubahBaris} hapus={hapusBaris} />}
     </Card>
     <KartuCatatan value={catatan} onChange={(e) => setCatatan(e.target.value)} disabled={sibuk} />
     <BilahAksi label="Tombol bawah" pisahkanAksi={!!awal} sekunder={[

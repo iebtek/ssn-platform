@@ -25,12 +25,12 @@ const peran = { owner: "Owner", manager: "Manager", purchasing: "Purchasing", fi
 const pesanAksi = { hapus: "Draf dihapus.", final: "Opname disimpan final.", void: "Opname di-Void." };
 const jam = new Intl.DateTimeFormat("id-ID", { dateStyle: "medium", timeStyle: "short", timeZone: "Asia/Jakarta" });
 
-export function Detail({ dok, aksiAwal, crew, bolehUbah, bolehIsian, ubah, pesanAwal, kembali, kembaliStok, outletAktif, selesai }: {
+export function Detail({ dok, aksiAwal, crew, bolehUbah, ubah, pesanAwal, kembali, kembaliStok, outletAktif, selesai }: {
   dok: DetailOpname; aksiAwal: Aksi; crew: boolean; bolehUbah: boolean;
-  bolehIsian: boolean; ubah: () => void; pesanAwal: string;
+  ubah: () => void; pesanAwal: string;
   kembali: () => void; kembaliStok: string | null; outletAktif: string; selesai: (aksi: Aksi,info: string) => void;
 }) {
-  const tindakan = tindakanOpname(dok,bolehUbah,bolehIsian);
+  const tindakan = tindakanOpname(dok,bolehUbah);
   const [dialog, setDialog] = useState<Aksi>(tindakan.includes(aksiAwal) ? aksiAwal : "lihat");
   const [alasan, setAlasan] = useState("");
   const [status, setStatus] = useState({ sibuk: false, galat: "", pesan: pesanAwal });
