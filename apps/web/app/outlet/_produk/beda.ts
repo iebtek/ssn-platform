@@ -46,6 +46,9 @@ function bedaUmum(
   const outletA = a.jual_semua ? "semua" : kodeDijualOutlet(false, a.outlet_ids, outlets).join(",");
   const outletB = b.jual_semua ? "semua" : kodeDijualOutlet(false, b.outlet_ids, outlets).join(",");
   return [
+    ...(a.harga_saluran_aktif === b.harga_saluran_aktif
+      ? []
+      : [`Harga saluran ${b.harga_saluran_aktif ? "aktif" : "nonaktif"}`]),
     ...(a.nama === b.nama ? [] : [`Nama ${a.nama} menjadi ${b.nama}`]),
     ...(outletA === outletB
       ? []
@@ -118,6 +121,9 @@ export function bedaEkstra(a: VersiEkstra, b: VersiEkstra, outlets: OutletLayak[
       if (!lama) return [`Pilihan baru ${p.nama}`];
       return [
         ...bedaHarga(lama.harga, p.harga, `${p.nama} — `),
+        ...(lama.harga_saluran_aktif === p.harga_saluran_aktif
+          ? []
+          : [`${p.nama} — Harga saluran ${p.harga_saluran_aktif ? "aktif" : "nonaktif"}`]),
         ...(beda(lama.resep, p.resep) ? [`${p.nama} — resep berubah`] : []),
       ];
     }),

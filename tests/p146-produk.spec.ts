@@ -199,7 +199,7 @@ function langkahProduk(page: Page, judul: string) {
 
 async function cekTinggiHarga(page: Page) {
   const harga = page.getByRole("textbox", { name: /Harga Kasir/ });
-  const saluran = page.getByRole("button", { name: "Harga saluran", exact: true });
+  const saluran = page.getByRole("switch", { name: "Harga saluran", exact: true });
   expect((await harga.boundingBox())?.height).toBe(36);
   expect((await saluran.boundingBox())?.height).toBe(36);
 }

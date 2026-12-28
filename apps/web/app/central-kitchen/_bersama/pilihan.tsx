@@ -1,7 +1,11 @@
 "use client";
 
+import { useState } from "react";
 import { cn } from "@ssn/ui/utils";
 import * as Select from "../../gaya/b/_ui/select";
+import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "../../gaya/b/_ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "../../gaya/b/_ui/popover";
+import { Button } from "@ssn/ui/components/button";
 
 export const pilihanSatuan = "w-44";
 
@@ -17,6 +21,7 @@ export function Pilihan({
   labelledBy,
   className,
   pesanKosong,
+  cari = false,
 }: {
   id?: string;
   name?: string;
@@ -29,8 +34,38 @@ export function Pilihan({
   labelledBy?: string;
   className?: string;
   pesanKosong?: string;
+  cari?: boolean;
 }) {
   const items = opsi.length || !pesanKosong ? opsi : [{ value: "__kosong__", label: pesanKosong, disabled: true }];
+  const [buka, setBuka] = useState(false);
+  if (cari) {
+    const terpilih = items.find((o) => o.value === value);
+    return (
+      <Popover open={buka} onOpenChange={setBuka}>
+        {name && <input type="hidden" name={name} value={value} />}
+        <PopoverTrigger
+          render={<Button id={id} type="button" variant="outline" disabled={disabled} aria-label={label} aria-labelledby={labelledBy}
+            className={cn("w-full min-w-0 justify-between bg-background text-left dark:bg-background", className)} />}
+        >
+          <span className="min-w-0 truncate">{terpilih?.label ?? placeholder}</span>
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-[min(20rem,calc(100vw-1rem))] p-1">
+          <Command label={label ? "Cari " + label : "Cari pilihan"}>
+            <CommandInput aria-label={label ? "Cari " + label : "Cari pilihan"} placeholder="Cari…" />
+            <CommandList>
+              <CommandEmpty>Tidak ada hasil</CommandEmpty>
+              {items.map((o) => (
+                <CommandItem key={o.value} value={o.label} keywords={[o.label]} disabled={o.disabled}
+                  onSelect={() => { ubah(o.value); setBuka(false); }}>
+                  {o.label}
+                </CommandItem>
+              ))}
+            </CommandList>
+          </Command>
+        </PopoverContent>
+      </Popover>
+    );
+  }
   return (
     <Select.Select name={name} items={items} value={value === "" && !items.some((o) => o.value === "") ? null : value} disabled={disabled}
       onValueChange={(nilai) => ubah(nilai ?? "")}>

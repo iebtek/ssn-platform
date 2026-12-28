@@ -33,7 +33,8 @@ export function hargaKosong(kasir: number | null = null): HargaSaluran {
   return { kasir, grabfood: null, gofood: null, shopeefood: null, qpon: null, tiktok: null };
 }
 
-export function hargaEfektif(harga: HargaSaluran, kanal: SaluranHarga): number | null {
+export function hargaEfektif(harga: HargaSaluran, kanal: SaluranHarga, aktif = true): number | null {
+  if (!aktif) return harga.kasir;
   if (kanal === "Kasir") return harga.kasir;
   const kunci = kanal.toLowerCase() as keyof Omit<HargaSaluran, "kasir">;
   const nilai = harga[kunci];
@@ -248,11 +249,12 @@ export function bahanKurangOutlet(
 export function outletHargaDiBawahModal(
   harga: HargaSaluran,
   biaya: { kode: string; modal: number | null }[],
+  aktif = true,
 ): string[] {
   const kanal: SaluranHarga[] = ["Kasir", ...saluranTambahan];
   return biaya
     .filter((o) => o.modal !== null && kanal.some((k) => {
-      const h = hargaEfektif(harga, k);
+      const h = hargaEfektif(harga, k, aktif);
       return h !== null && h < o.modal!;
     }))
     .map((o) => o.kode);

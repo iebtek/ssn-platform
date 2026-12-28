@@ -59,6 +59,7 @@ export type PilihanEkstra = {
   nama: string;
   tipe: "baru" | "inventori";
   harga: HargaSaluran;
+  harga_saluran_aktif?: boolean;
   resep: ResepData;
 };
 
@@ -69,6 +70,7 @@ export type VersiEkstra = {
   jual_semua: boolean;
   outlet_ids: string[];
   pilihan: PilihanEkstra[];
+  harga_saluran_aktif?: boolean;
 };
 
 export type EkstraItem = {
@@ -90,6 +92,7 @@ export type VersiUtama = {
   satuan_id: string | null;
   satuan_nama: string;
   harga: HargaSaluran;
+  harga_saluran_aktif?: boolean;
   favorit: boolean;
   jual_semua: boolean;
   outlet_ids: string[];
@@ -117,6 +120,7 @@ export type VersiPaket = {
   kategori_id: string | null;
   kategori_nama: string;
   harga: HargaSaluran;
+  harga_saluran_aktif?: boolean;
   favorit: boolean;
   jual_semua: boolean;
   outlet_ids: string[];
