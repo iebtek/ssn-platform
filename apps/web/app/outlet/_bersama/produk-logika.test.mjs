@@ -61,6 +61,8 @@ test("harga 6 saluran membedakan kosong (ikut Kasir) dan 0 (gratis)", () => {
   assert.equal(formatHargaTeks(null, false), "Ikut Kasir");
   assert.equal(formatHargaTeks(null, true), "Belum diisi");
   assert.equal(formatHargaTeks(0, false), "Rp0");
+  assert.equal(hargaEfektif(harga, "GrabFood", false), 12000);
+  assert.deepEqual(outletHargaDiBawahModal(harga, [{ kode: "01", modal: 12500 }], false), ["01"]);
 });
 
 test("kode otomatis melewati kode yang sudah dipakai tanpa peduli huruf besar", () => {
