@@ -45,7 +45,7 @@ insert into outlet.kartu_stok(outlet_id,bahan_id,tanggal,jenis_mutasi,kolom_daft
 values('D176',pg_temp.uid('bahan-mix'),pg_temp.hari(),'Awal','Awal',100,100,'Awal',pg_temp.uid('awal-mix'),pg_temp.uid('purchasing'));
 insert into storage.objects(bucket_id,name) values('outlet-nota','D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-mix')||'.jpg');
 select outlet_simpan_faktur(jsonb_build_object('permintaan',pg_temp.uid('final-mix'),'outlet_id','D176','tanggal',pg_temp.hari(),'sumber','supplier_luar','supplier_id',pg_temp.uid('supplier'),'baris',jsonb_build_array(jsonb_build_object('bahan_id',pg_temp.uid('bahan-mix'),'satuan_id',pg_temp.uid('unit-mix'),'konversi',1,'qty',1,'harga_satuan',1000)),'foto',array['D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-mix')||'.jpg'],'final',true));
-select is((select harga_modal from outlet.stok_saldo where outlet_id='D176' and bahan_id=pg_temp.uid('bahan-mix')),round((100*100+1*1000)/101,3),'Modal campuran memakai stok awal bernilai');
+select is((select harga_modal from outlet.stok_saldo where outlet_id='D176' and bahan_id=pg_temp.uid('bahan-mix')),(100*100+1*1000)/101,'Modal campuran memakai stok awal bernilai');
 select is((select saldo from outlet.stok_saldo where outlet_id='D176' and bahan_id=pg_temp.uid('bahan-mix')),101::numeric,'Stok campuran bertambah');
 insert into outlet.purchase_order(id,outlet_id,nomor,tanggal,sumber,supplier_id,supplier_nama,status)
 values(pg_temp.uid('po'),'D176','PO-D176-001',pg_temp.hari(),'supplier_luar',pg_temp.uid('supplier'),'Supplier D Sintetis','Menunggu');
