@@ -127,7 +127,7 @@ async function buka(page: Page, path: string) {
     await rpc(page, "outlet_opsi_faktur", { outlet: [], supplier: [], bahan: [], daftar_po: [] });
     await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
     await page.goto(path);
-    const tambah = page.locator("main header").getByRole("button", { name: "Buat Faktur", exact: true });
+    const tambah = page.locator("main header").getByRole("button", { name: "Buat dokumen", exact: true });
     await expect(tambah).toBeEnabled();
     await tambah.click();
     return;

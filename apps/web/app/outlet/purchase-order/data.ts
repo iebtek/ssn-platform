@@ -24,7 +24,7 @@ export type DetailPO = RingkasPO & {
 type DaftarPO = { daftar: (RingkasPO & { barang: string[]; total_barang: number })[];
   total: number; status: Partial<Record<StatusPO, number>> };
 export type SaringanPO = { outlet_id: string; cari: string; supplier: string[]; status: string[]; awal?: string; akhir?: string };
-export type POBelum = { id: string; nomor: string; tanggal: string; supplier_nama: string; status: "Menunggu" | "Diproses"; umur_hari: number; barang_diterima: number; barang_total: number; faktur_draf_id: string | null };
+export type POBelum = { id: string; nomor: string; tanggal: string; supplier_nama: string; status: "Menunggu" | "Diproses"; umur_hari: number; barang_diterima: number; barang_total: number; barang_tersisa: number; faktur_draf_id: string | null };
 export type IsianPO = { outlet_id: string; tanggal: string; supplier: string; catatan: string; baris: IsianBarisPO[] };
 export type IsianBarisPO = { bahan: string; satuan: string; qty: string; harga: string; asal?: BarisPO };
 type Identitas = { id: string; revisi: number };
