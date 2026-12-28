@@ -560,3 +560,86 @@ begin
     limit 1
   );
 end $$;
+
+create table outlet.stok_opname (
+  id uuid primary key default gen_random_uuid(),
+  outlet_id text not null references hrd.outlet(id) on update cascade on delete restrict
+    check (outlet_id not in ('00', 'HO')),
+  nomor text not null unique,
+  tanggal date not null check (isfinite(tanggal)),
+  status text not null check (status in ('Draf', 'Tersimpan', 'Void')),
+  catatan text,
+  revisi integer not null default 1,
+  dibuat_oleh uuid references auth.users(id) on delete set null default auth.uid(),
+  dibuat_pada timestamptz not null default clock_timestamp(),
+  diubah_oleh uuid references auth.users(id) on delete set null,
+  diubah_pada timestamptz,
+  final_oleh uuid references auth.users(id) on delete set null,
+  final_pada timestamptz,
+  void_oleh uuid references auth.users(id) on delete set null,
+  void_pada timestamptz
+);
+
+create index stok_opname_outlet_tanggal on outlet.stok_opname(outlet_id, tanggal desc, nomor desc);
+
+create table outlet.stok_opname_baris (
+  id uuid primary key default gen_random_uuid(),
+  opname_id uuid not null references outlet.stok_opname(id) on delete cascade,
+  bahan_id uuid not null references outlet.bahan(id) on delete restrict,
+  urutan integer not null,
+  nama text not null,
+  satuan_dasar text not null,
+  satuan jsonb not null,
+  fisik numeric,
+  stok_sistem numeric,
+  selisih_hitung numeric,
+  catatan text,
+  unique (opname_id, bahan_id)
+);
+
+create index stok_opname_baris_bahan on outlet.stok_opname_baris(bahan_id, opname_id);
+
+create table outlet.stok_opname_riwayat (
+  id bigint generated always as identity primary key,
+  opname_id uuid not null references outlet.stok_opname(id) on delete cascade,
+  status text not null check (status in ('Draf', 'Tersimpan', 'Void')),
+  pelaku uuid references auth.users(id) on delete set null default auth.uid(),
+  peran public.peran not null default public.peran_saya(),
+  waktu timestamptz not null default clock_timestamp(),
+  alasan text
+);
+create index stok_opname_riwayat_doc on outlet.stok_opname_riwayat(opname_id,id);
+
+create table outlet.nomor_stok_opname (
+  outlet_id text not null,
+  bulan text not null,
+  akhir bigint not null,
+  primary key(outlet_id, bulan)
+);
+
+create table outlet.aksi_stok_opname (
+  pelaku uuid not null references auth.users(id) on delete cascade,
+  permintaan uuid not null,
+  opname_id uuid not null,
+  outlet_id text not null,
+  revisi integer not null,
+  aksi text not null check (aksi in ('simpan', 'hapus', 'void')),
+  primary key(pelaku, permintaan)
+);
+
+alter table outlet.stok_opname enable row level security;
+alter table outlet.stok_opname_baris enable row level security;
+alter table outlet.stok_opname_riwayat enable row level security;
+alter table outlet.nomor_stok_opname enable row level security;
+alter table outlet.aksi_stok_opname enable row level security;
+
+revoke all on outlet.stok_opname, outlet.stok_opname_baris, outlet.stok_opname_riwayat,
+  outlet.nomor_stok_opname, outlet.aksi_stok_opname from public, anon, authenticated;
+
+create function outlet.nomor_opname(p_outlet text, p_tanggal date) returns text
+language sql set search_path = '' as $$
+  insert into outlet.nomor_stok_opname as n(outlet_id, bulan, akhir)
+  values (p_outlet, to_char(p_tanggal,'YYMM'), 1)
+  on conflict (outlet_id, bulan) do update set akhir = n.akhir + 1
+  returning 'SO-' || p_outlet || '-' || bulan || '-' || lpad(akhir::text, greatest(4, length(akhir::text)), '0')
+$$;
