@@ -791,3 +791,389 @@ revoke all on function outlet.nomor_opname(text,date), outlet.urutan_posisi_stok
   outlet.tambah_kartu_outlet(text,uuid,date,text,text,numeric,text,uuid,uuid,text,text,text),
   outlet.terapkan_gerakan_stok(text,uuid,date,text,text,uuid,numeric,text,uuid,boolean,text)
   from public, anon, authenticated;
+
+create function outlet.periksa_opname(p_outlet text, p_tulis boolean, p_wajib boolean)
+returns text language plpgsql stable set search_path = '' as $$
+begin
+  if auth.uid() is null or (p_tulis and public.peran_saya() = 'finance') then
+    raise exception using errcode = '42501', message = 'AKSES_DITOLAK';
+  end if;
+  return outlet.periksa_outlet_stok(p_outlet,p_wajib);
+end $$;
+
+create function outlet.ulangi_aksi_opname(p_permintaan uuid, p_aksi text, p_id uuid)
+returns outlet.aksi_stok_opname language plpgsql set search_path = '' as $$
+declare hasil outlet.aksi_stok_opname;
+begin
+  if p_permintaan is null then raise exception 'Permintaan tidak valid.'; end if;
+  perform pg_advisory_xact_lock(hashtextextended(auth.uid()::text || ':stok-opname:' || p_permintaan::text,176));
+  select * into hasil from outlet.aksi_stok_opname a
+    where a.pelaku = auth.uid() and a.permintaan = p_permintaan;
+  if found then
+    perform outlet.periksa_opname(hasil.outlet_id,true,true);
+    if hasil.aksi <> p_aksi or (p_id is not null and hasil.opname_id <> p_id) then
+      raise exception 'Permintaan sudah dipakai untuk aksi lain.';
+    end if;
+  end if;
+  return hasil;
+end $$;
+
+create function public.outlet_daftar_opname(data jsonb default '{}')
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_outlet text := outlet.periksa_opname(data->>'outlet_id',false,false);
+begin
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id',o.id,'nomor',o.nomor,'tanggal',o.tanggal,'status',o.status,'outlet_id',o.outlet_id,
+      'outlet_nama',h.nama,'revisi',o.revisi,'barang',l.barang,'total_barang',l.jumlah
+    ) order by o.tanggal desc,o.nomor desc)
+    from outlet.stok_opname o join hrd.outlet h on h.id = o.outlet_id
+    cross join lateral (
+      select coalesce(jsonb_agg(b.nama order by b.urutan),'[]') as barang,count(*) as jumlah
+      from outlet.stok_opname_baris b where b.opname_id = o.id
+    ) l
+    where (v_outlet is null or o.outlet_id = v_outlet)
+      and ((data->>'mulai') is null or o.tanggal >= (data->>'mulai')::date)
+      and ((data->>'akhir') is null or o.tanggal <= (data->>'akhir')::date)
+      and ((data->>'status') is null or o.status = data->>'status')
+  ), '[]');
+end $$;
+
+create function public.outlet_detail_opname(data jsonb)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_outlet text := outlet.periksa_opname(null,false,false);
+  o outlet.stok_opname;
+  v_nama text;
+  angka_terbuka boolean;
+begin
+  select * into o from outlet.stok_opname d
+    where d.id = (data->>'id')::uuid and (v_outlet is null or d.outlet_id = v_outlet);
+  if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
+  if coalesce((data->>'cetak')::boolean,false) and o.status <> 'Tersimpan' then
+    raise exception using errcode = '42501', message = 'CETAK_TIDAK_TERSEDIA';
+  end if;
+  select h.nama into v_nama from hrd.outlet h where h.id = o.outlet_id;
+  angka_terbuka := o.status <> 'Draf' or public.peran_saya() <> 'crew';
+
+  return jsonb_build_object(
+    'id',o.id,'nomor',o.nomor,'tanggal',o.tanggal,'status',o.status,'outlet_id',o.outlet_id,
+    'outlet_nama',v_nama,'revisi',o.revisi,'catatan',o.catatan,
+    'baris',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'id',b.id,'bahan_id',b.bahan_id,'nama',b.nama,'satuan_dasar',b.satuan_dasar,
+        'satuan',b.satuan,'fisik',b.fisik,'catatan',b.catatan
+      ) || case when angka_terbuka then (
+        select jsonb_build_object('stok_sistem',nilai.stok,'selisih_hitung',nilai.selisih,
+          'telat_input',v.telat,'total',nilai.selisih+v.telat,'rujukan_telat',v.rujukan,
+          'awal',exists(select from outlet.kartu_stok k where k.outlet_id = o.outlet_id and k.bahan_id = b.bahan_id
+            and k.posisi_id = o.id and k.dokumen_id = o.id and k.kolom_daftar = 'Awal'))
+        from lateral (
+          select case when o.status = 'Draf' then
+            outlet.saldo_sebelum_posisi(o.outlet_id,b.bahan_id,o.tanggal,'Selisih Hitung',o.nomor,o.id)
+          else b.stok_sistem end as stok
+        ) stok
+        cross join lateral (
+          select stok.stok,case when o.status = 'Draf' then b.fisik-stok.stok else b.selisih_hitung end as selisih
+        ) nilai
+        cross join lateral (
+          select case when o.status <> 'Draf' then coalesce(sum(t.jumlah),0) end as telat,
+            coalesce(jsonb_agg(jsonb_build_object('dokumen_id',t.dokumen_id,'jenis',t.jenis_dokumen,
+              'nomor',coalesce(d.nomor,t.nomor,t.dokumen_id::text),'perubahan',t.jumlah)
+              order by t.jenis_dokumen,t.dokumen_id),'[]') as rujukan
+          from (
+            select k.dokumen_id,k.jenis_dokumen,sum(k.perubahan) as jumlah,min(s.posisi_nomor) as nomor
+            from outlet.kartu_stok k
+            left join lateral (
+              select p.posisi_nomor from outlet.kartu_stok p
+              where p.outlet_id = k.outlet_id and p.bahan_id = k.bahan_id and p.posisi_id = k.dokumen_id
+                and p.kolom_daftar <> 'Telat Input'
+              order by p.urutan_simpan limit 1
+            ) s on true
+            where o.status <> 'Draf' and k.posisi_id = o.id and k.outlet_id = o.outlet_id
+              and k.bahan_id = b.bahan_id and k.kolom_daftar = 'Telat Input'
+            group by k.dokumen_id,k.jenis_dokumen having sum(k.perubahan) <> 0
+          ) t left join outlet.stok_opname d on d.id = t.dokumen_id and t.jenis_dokumen = 'Opname'
+        ) v
+      ) else '{}'::jsonb end order by b.urutan)
+      from outlet.stok_opname_baris b where b.opname_id = o.id
+    ),'[]'),
+    'riwayat',coalesce((
+      select jsonb_agg(jsonb_build_object('status',r.status,'peran',r.peran,'waktu',r.waktu,'alasan',r.alasan)
+        order by r.id)
+      from outlet.stok_opname_riwayat r where r.opname_id = o.id
+    ),'[]')
+  );
+end $$;
+
+create function public.outlet_opsi_opname(data jsonb)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_outlet text := outlet.periksa_opname(data->>'outlet_id',false,true);
+  tanggal date := (data->>'tanggal')::date;
+  dok outlet.stok_opname;
+begin
+  if data->>'id' is not null then
+    select * into dok from outlet.stok_opname o
+      where o.id = (data->>'id')::uuid and o.outlet_id = v_outlet and o.status = 'Draf';
+    if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object(
+      'id',m.id,'nama',m.nama,'sku',m.sku,'satuan_dasar',u.dasar,'satuan',u.daftar
+    ) || case when public.peran_saya() <> 'crew' and tanggal is not null then
+      jsonb_build_object('stok_sistem',outlet.saldo_sebelum_posisi(v_outlet,m.id,tanggal,'Selisih Hitung',
+        coalesce(dok.nomor,'~'),coalesce(dok.id,'ffffffff-ffff-ffff-ffff-ffffffffffff')))
+      else '{}'::jsonb end order by lower(m.nama),m.id)
+    from outlet.bahan m join outlet.bahan_outlet bo on bo.bahan_id = m.id and bo.outlet_id = v_outlet
+    cross join lateral (
+      select max(s.satuan) filter(where s.urutan = 1) as dasar,
+        jsonb_agg(jsonb_build_object('id',s.id,'nama',s.satuan,'faktor',s.konversi_ke_dasar)
+          order by s.konversi_ke_dasar desc,s.urutan) as daftar
+      from outlet.bahan_satuan s where s.bahan_id = m.id and s.status = 'aktif'
+    ) u
+    where m.status = 'aktif' and m.dihapus_pada is null and bo.berlaku and u.dasar is not null
+  ),'[]');
+end $$;
+
+create function public.outlet_simpan_opname(data jsonb)
+returns jsonb language plpgsql security definer set search_path = '' as $$
+declare
+  cakupan text := outlet.periksa_opname(null,true,false);
+  tujuan text := outlet.periksa_opname(data->>'outlet_id',true,true);
+  id_dok uuid := (data->>'id')::uuid;
+  permintaan uuid := (data->>'permintaan')::uuid;
+  tgl date := (data->>'tanggal')::date;
+  final boolean := coalesce((data->>'final')::boolean,false);
+  hasil outlet.aksi_stok_opname;
+  dok outlet.stok_opname;
+  baris record;
+  rincian record;
+  unit outlet.bahan_satuan;
+  bahan outlet.bahan;
+  dipilih uuid[] := '{}';
+  unit_dipilih uuid[];
+  detail jsonb;
+  satuan_dasar text;
+  v_bahan_id uuid;
+  jumlah numeric;
+  fisik numeric;
+  sistem numeric;
+  kolom text;
+  sudah_dihitung boolean := false;
+begin
+  hasil := outlet.ulangi_aksi_opname(permintaan,'simpan',id_dok);
+  if hasil.permintaan is not null then
+    return jsonb_build_object('id',hasil.opname_id,'outlet_id',hasil.outlet_id,'revisi',hasil.revisi);
+  end if;
+  if tgl is null or not isfinite(tgl) then raise exception 'Tanggal dokumen wajib diisi.'; end if;
+  if jsonb_typeof(data->'baris') is distinct from 'array' then raise exception 'Daftar barang tidak valid.'; end if;
+
+  if id_dok is not null then
+    select * into dok from outlet.stok_opname o where o.id = id_dok
+      and (cakupan is null or o.outlet_id = cakupan) for update;
+    if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
+    if dok.status <> 'Draf' then raise exception 'DOKUMEN_TERKUNCI'; end if;
+    if dok.revisi is distinct from (data->>'revisi')::integer then raise exception 'Opname sudah berubah. Muat ulang detail.'; end if;
+    if dok.outlet_id <> tujuan then raise exception 'Outlet dokumen bernomor tidak bisa diubah.'; end if;
+  end if;
+
+  perform from hrd.outlet h where h.id = tujuan and (
+    id_dok is not null or (not h.ditutup and hrd.outlet_snapshot(h)->>'status' <> 'Tutup')
+  ) for share;
+  if not found then raise exception 'Outlet tidak tersedia atau sudah Tutup.'; end if;
+
+  if id_dok is null then
+    insert into outlet.stok_opname(outlet_id,nomor,tanggal,status,catatan)
+    values(tujuan,outlet.nomor_opname(tujuan,tgl),tgl,'Draf',nullif(btrim(data->>'catatan'),''))
+    returning * into dok;
+  else
+    update outlet.stok_opname o set tanggal = tgl, catatan = nullif(btrim(data->>'catatan'),''),
+      revisi = o.revisi+1, diubah_oleh = auth.uid(), diubah_pada = clock_timestamp()
+    where o.id = dok.id returning * into dok;
+    delete from outlet.stok_opname_baris l where l.opname_id = dok.id
+      and not exists (select from jsonb_array_elements(data->'baris') b where (b->>'bahan_id')::uuid = l.bahan_id);
+  end if;
+
+  perform from outlet.bahan m where m.id in (
+    select (b->>'bahan_id')::uuid from jsonb_array_elements(data->'baris') b
+  ) order by m.id for share;
+  for baris in select * from jsonb_array_elements(data->'baris') with ordinality loop
+    v_bahan_id := (baris.value->>'bahan_id')::uuid;
+    if v_bahan_id = any(dipilih) then raise exception 'Barang yang sama hanya boleh satu baris.'; end if;
+    dipilih := array_append(dipilih,v_bahan_id);
+    select m.* into bahan from outlet.bahan m
+      join outlet.bahan_outlet bo on bo.bahan_id = m.id and bo.outlet_id = tujuan
+      where m.id = v_bahan_id and m.status = 'aktif' and m.dihapus_pada is null and bo.berlaku;
+    if not found then raise exception 'Barang tidak aktif atau tidak berlaku untuk outlet.'; end if;
+    select s.satuan into satuan_dasar from outlet.bahan_satuan s
+      where s.bahan_id = bahan.id and s.urutan = 1 and s.status = 'aktif';
+    if not found then raise exception 'Satuan dasar tidak aktif atau tidak sah untuk %.',bahan.nama; end if;
+
+    fisik := null;
+    unit_dipilih := '{}';
+    detail := '{}';
+    if jsonb_typeof(baris.value->'satuan') is distinct from 'array' then
+      raise exception 'Daftar satuan % tidak valid.',bahan.nama;
+    end if;
+    for rincian in select value from jsonb_array_elements(baris.value->'satuan') loop
+      select * into unit from outlet.bahan_satuan s where s.bahan_id = bahan.id
+        and s.id = (rincian.value->>'id')::uuid and s.status = 'aktif';
+      if not found or unit.satuan is distinct from rincian.value->>'nama'
+        or unit.konversi_ke_dasar is distinct from (rincian.value->>'faktor')::numeric then
+        raise exception 'Satuan % sudah berubah. Muat ulang dan periksa jumlahnya.',bahan.nama;
+      end if;
+      if unit.id = any(unit_dipilih) then raise exception 'Satuan % hanya boleh satu kali.',bahan.nama; end if;
+      unit_dipilih := array_append(unit_dipilih,unit.id);
+      jumlah := (rincian.value->>'jumlah')::numeric;
+      if jumlah < 0 or jumlah >= 1e15 or jumlah <> round(jumlah,3) then
+        raise exception 'Jumlah % tidak sah. Gunakan maksimal tiga desimal.',bahan.nama;
+      end if;
+      if jumlah is not null then
+        fisik := coalesce(fisik,0)+jumlah*unit.konversi_ke_dasar;
+        detail := detail || jsonb_build_object(unit.id::text,jumlah);
+      end if;
+    end loop;
+    if fisik >= 1e15 or fisik <> round(fisik,3) then
+      raise exception 'Jumlah dasar % tidak sah. Gunakan maksimal tiga desimal.',bahan.nama;
+    end if;
+    sudah_dihitung := sudah_dihitung or fisik is not null;
+
+    insert into outlet.stok_opname_baris as l(opname_id,bahan_id,urutan,nama,satuan_dasar,satuan,fisik,catatan)
+    select dok.id,bahan.id,baris.ordinality,bahan.nama,satuan_dasar,
+      jsonb_agg(jsonb_build_object('id',s.id,'nama',s.satuan,'faktor',s.konversi_ke_dasar,'jumlah',detail->s.id::text)
+        order by s.konversi_ke_dasar desc,s.urutan),fisik,nullif(btrim(baris.value->>'catatan'),'')
+    from outlet.bahan_satuan s where s.bahan_id = bahan.id and s.status = 'aktif'
+    on conflict on constraint stok_opname_baris_opname_id_bahan_id_key do update
+      set urutan = excluded.urutan,nama = excluded.nama,satuan_dasar = excluded.satuan_dasar,
+        satuan = excluded.satuan,fisik = excluded.fisik,catatan = excluded.catatan;
+  end loop;
+
+  if final then
+    if not sudah_dihitung then raise exception 'Isi hitungan minimal satu barang, termasuk jika hasilnya 0.'; end if;
+    update outlet.stok_opname set status = 'Tersimpan',final_oleh = auth.uid(),final_pada = clock_timestamp()
+      where id = dok.id;
+    for baris in
+      select l.* from outlet.stok_opname_baris l where l.opname_id = dok.id and l.fisik is not null order by l.bahan_id
+    loop
+      perform from outlet.stok_saldo s where s.outlet_id = tujuan and s.bahan_id = baris.bahan_id for update;
+      if not found then raise exception 'Pasangan bahan dan outlet tidak ditemukan.'; end if;
+      kolom := case when exists(
+        select from outlet.kartu_stok k where k.outlet_id = tujuan and k.bahan_id = baris.bahan_id
+      ) then 'Selisih Hitung' else 'Awal' end;
+      sistem := outlet.saldo_sebelum_posisi(tujuan,baris.bahan_id,tgl,kolom,dok.nomor,dok.id);
+      update outlet.stok_opname_baris set stok_sistem = sistem,
+        selisih_hitung = case when kolom = 'Awal' then 0 else baris.fisik-sistem end where id = baris.id;
+      perform outlet.terapkan_gerakan_stok(tujuan,baris.bahan_id,tgl,kolom,dok.nomor,dok.id,
+        baris.fisik-sistem,'Opname',dok.id,false,baris.catatan);
+    end loop;
+  end if;
+
+  insert into outlet.stok_opname_riwayat(opname_id,status)
+  values(dok.id,case when final then 'Tersimpan' else 'Draf' end);
+  insert into outlet.aksi_stok_opname(pelaku,permintaan,opname_id,outlet_id,revisi,aksi)
+  values(auth.uid(),permintaan,dok.id,tujuan,dok.revisi,'simpan');
+  return jsonb_build_object('id',dok.id,'outlet_id',tujuan,'revisi',dok.revisi);
+exception when check_violation or numeric_value_out_of_range then
+  raise exception 'Jumlah barang di luar batas pencatatan stok.';
+end $$;
+
+create function outlet.akhiri_opname(data jsonb,p_aksi text)
+returns void language plpgsql set search_path = '' as $$
+declare
+  cakupan text := outlet.periksa_opname(null,true,false);
+  id_dok uuid := (data->>'id')::uuid;
+  permintaan uuid := (data->>'permintaan')::uuid;
+  alasan text := nullif(btrim(data->>'alasan'),'');
+  hasil outlet.aksi_stok_opname;
+  dok outlet.stok_opname;
+  sumber record;
+begin
+  hasil := outlet.ulangi_aksi_opname(permintaan,p_aksi,id_dok);
+  if hasil.permintaan is not null then return; end if;
+  select * into dok from outlet.stok_opname o
+    where o.id = id_dok and (cakupan is null or o.outlet_id = cakupan) for update;
+  if not found then raise exception 'TIDAK_DITEMUKAN'; end if;
+  if dok.revisi is distinct from (data->>'revisi')::integer then raise exception 'Opname sudah berubah. Muat ulang detail.'; end if;
+
+  if p_aksi = 'hapus' then
+    if dok.status <> 'Draf' then raise exception 'DOKUMEN_TERKUNCI'; end if;
+    delete from outlet.stok_opname where id = dok.id;
+  else
+    if dok.status <> 'Tersimpan' then raise exception 'DOKUMEN_TERKUNCI'; end if;
+    if alasan is null then raise exception 'Alasan Void wajib diisi.'; end if;
+    perform from hrd.outlet h where h.id = dok.outlet_id for share;
+    perform from outlet.bahan m where m.id in (
+      select b.bahan_id from outlet.stok_opname_baris b where b.opname_id = dok.id and b.fisik is not null
+    ) order by m.id for share;
+    update outlet.stok_opname set status = 'Void',revisi = revisi+1,void_oleh = auth.uid(),void_pada = clock_timestamp()
+      where id = dok.id;
+    for sumber in
+      select k.* from outlet.kartu_stok k where k.outlet_id = dok.outlet_id and k.posisi_id = dok.id
+        and k.dokumen_id = dok.id and k.jenis_dokumen = 'Opname' and k.kolom_daftar in ('Awal','Selisih Hitung')
+      order by k.bahan_id
+    loop
+      perform outlet.terapkan_gerakan_stok(dok.outlet_id,sumber.bahan_id,dok.tanggal,sumber.kolom_daftar,
+        dok.nomor,dok.id,-sumber.perubahan,'Opname',dok.id,true,alasan);
+    end loop;
+    insert into outlet.stok_opname_riwayat(opname_id,status,alasan) values(dok.id,'Void',alasan);
+  end if;
+  insert into outlet.aksi_stok_opname(pelaku,permintaan,opname_id,outlet_id,revisi,aksi)
+  values(auth.uid(),permintaan,dok.id,dok.outlet_id,dok.revisi+1,p_aksi);
+end $$;
+
+create function public.outlet_hapus_opname(data jsonb)
+returns void language sql security definer set search_path = '' as $$
+  select outlet.akhiri_opname(data,'hapus')
+$$;
+create function public.outlet_void_opname(data jsonb)
+returns void language sql security definer set search_path = '' as $$
+  select outlet.akhiri_opname(data,'void')
+$$;
+
+create function public.outlet_jadwal_opname(data jsonb default '{}')
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare
+  v_outlet text := outlet.periksa_opname(data->>'outlet_id',false,false);
+  hari date := (now() at time zone 'Asia/Jakarta')::date;
+begin
+  return jsonb_build_object('tanggal',hari,
+    'draf',coalesce((
+      select jsonb_agg(jsonb_build_object('id',o.id,'nomor',o.nomor,'outlet_id',o.outlet_id)
+        order by o.nomor desc)
+      from outlet.stok_opname o where o.status = 'Draf' and o.tanggal = hari
+        and (v_outlet is null or o.outlet_id = v_outlet)
+    ),'[]'),
+    'baris',coalesce((
+      select jsonb_agg(jsonb_build_object(
+        'item_id',m.id,'jenis_item','bahan','nama',m.nama,'outlet_id',h.id,'outlet_nama',h.nama,
+        'jadwal',m.frekuensi_opname,'terakhir',s.terakhir_opname,
+        'sudah_nomor',sudah.nomor,'draf_nomor',draf.nomor
+      ) order by lower(m.nama),h.id)
+      from outlet.bahan m join outlet.bahan_outlet bo on bo.bahan_id = m.id and bo.berlaku
+      join hrd.outlet h on h.id = bo.outlet_id and not h.ditutup and hrd.outlet_snapshot(h)->>'status' = 'Buka'
+      left join outlet.stok_saldo s on s.outlet_id = h.id and s.bahan_id = m.id
+      left join lateral (
+        select o.nomor from outlet.stok_opname o join outlet.stok_opname_baris b on b.opname_id = o.id
+        where o.outlet_id = h.id and o.status = 'Tersimpan' and o.tanggal = hari and b.bahan_id = m.id and b.fisik is not null
+        order by o.nomor desc limit 1
+      ) sudah on true
+      left join lateral (
+        select o.nomor from outlet.stok_opname o join outlet.stok_opname_baris b on b.opname_id = o.id
+        where o.outlet_id = h.id and o.status = 'Draf' and o.tanggal = hari and b.bahan_id = m.id
+        order by o.nomor desc limit 1
+      ) draf on true
+      where m.monitor and m.status = 'aktif' and m.dihapus_pada is null and jsonb_typeof(m.frekuensi_opname) = 'object'
+        and (v_outlet is null or h.id = v_outlet)
+    ),'[]')
+  );
+end $$;
+
+revoke all on function outlet.periksa_opname(text,boolean,boolean), outlet.ulangi_aksi_opname(uuid,text,uuid),
+  outlet.akhiri_opname(jsonb,text) from public, anon, authenticated;
+revoke all on function public.outlet_daftar_opname(jsonb), public.outlet_detail_opname(jsonb),
+  public.outlet_opsi_opname(jsonb), public.outlet_simpan_opname(jsonb), public.outlet_hapus_opname(jsonb),
+  public.outlet_void_opname(jsonb), public.outlet_jadwal_opname(jsonb) from public, anon, authenticated;
+grant execute on function public.outlet_daftar_opname(jsonb), public.outlet_detail_opname(jsonb),
+  public.outlet_opsi_opname(jsonb), public.outlet_simpan_opname(jsonb), public.outlet_hapus_opname(jsonb),
+  public.outlet_void_opname(jsonb), public.outlet_jadwal_opname(jsonb) to authenticated;
