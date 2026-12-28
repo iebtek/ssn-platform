@@ -248,6 +248,36 @@ select is(public.outlet_detail_opname(jsonb_build_object('id',:'awal_draf'))#>'{
 select ok(not exists(select from outlet.kartu_stok
   where outlet_id='01' and bahan_id=pg_temp.id('bahan') and kolom_daftar='Telat Input'),
   'Awal 10 Jan tidak menjadi posisi penyeimbang Faktur 8 Jan');
+select a.opname_id as contoh_awal from outlet.aksi_stok_opname a
+where a.pelaku=pg_temp.id('owner') and a.permintaan=pg_temp.id('contoh-awal') \gset
+select lives_ok($$select outlet.terapkan_gerakan_stok('01',pg_temp.id('bahan'),date '2026-01-12','Terbuang',
+  'TB-CONTOH',pg_temp.id('terbuang-contoh'),-23,'Terbuang',pg_temp.id('terbuang-contoh'),false,null)$$,
+  'Pengeluaran 23 menyisakan saldo 2 dari stok 25');
+select throws_ok(format('select public.outlet_void_opname(pg_temp.aksi(%L,''void-minus'',1))',:'contoh_awal'),
+  'P0001','Stok Bahan Uji tidak cukup pada tanggal dokumen atau sesudahnya.',
+  'Void Opname ditolak jika pengeluaran berikutnya akan membuat stok minus');
+select results_eq(
+  format('select status,revisi from outlet.stok_opname where id=%L',:'contoh_awal'),
+  $$values ('Tersimpan'::text,1)$$,'Void minus tidak mengubah status atau revisi dokumen');
+select is((select saldo from outlet.stok_saldo where outlet_id='01' and bahan_id=pg_temp.id('bahan')),2::numeric,
+  'Void minus tidak mengubah saldo');
+select ok(not exists(select from outlet.kartu_stok where posisi_id=:'contoh_awal'::uuid and jenis_mutasi='Void Opname'),
+  'Void minus tidak meninggalkan baris pembalik');
+
+select outlet.terapkan_gerakan_stok('01',pg_temp.id('bahan'),date '2026-01-20','Faktur',
+  'FP-BATAS',pg_temp.id('faktur-batas'),999999999999995,'Faktur',pg_temp.id('faktur-batas'),false,null);
+select throws_ok($$select public.outlet_simpan_opname(
+  pg_temp.isian('jumlah-melebihi-batas','01',date '2026-01-14',pg_temp.baris(5),true)
+)$$,'P0001','Jumlah barang di luar batas pencatatan stok.',
+  'Saldo di luar batas mendapat pesan batas jumlah');
+
+alter table outlet.stok_opname add constraint p176c_catatan_uji check (catatan is distinct from 'Hitungan uji') not valid;
+select throws_ok($$select public.outlet_simpan_opname(
+  pg_temp.isian('cek-lain','01',pg_temp.tgl(0),'[]',false)
+)$$,'23514','new row for relation "stok_opname" violates check constraint "p176c_catatan_uji"',
+  'Kegagalan constraint selain batas jumlah diteruskan');
+alter table outlet.stok_opname drop constraint p176c_catatan_uji;
+
 select is((select count(*) from ck.kartu_stok),(select kartu from ck_sebelum),'Jumlah kartu stok CK tetap');
 select is((select md5(coalesce(jsonb_agg(to_jsonb(s) order by s.jenis_item,s.item_id)::text,'')) from ck.stok_saldo s),
   (select saldo from ck_sebelum),'Saldo CK tetap');

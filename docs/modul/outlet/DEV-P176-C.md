@@ -9,7 +9,9 @@ Dasar `149b4974` memuat revisi C2 dan gabungan P176-A/B. Cabang `codex/p176-c` m
 - Draf dan opsi isian untuk Finance dan pengelola menandai pasangan tanpa kartu stok sebagai Awal. Final memakai pemeriksaan yang sama, dan Crew tidak menerima tanda maupun angka pembanding saat Draf.
 - Sesuai keputusan Owner 28 Des, hanya Selisih Hitung yang menjadi patokan Telat Input. Contoh dalam pgTAP memakai Opname Awal 20 pada 10 Jan dan Faktur 5 bertanggal 8 Jan yang dicatat belakangan. Saldo menjadi 25. Urutan harian mengikuti buku CK dengan Awal, gerakan reguler, lalu hitungan. Nomor dokumen stabil menjadi pemutus urutan. Rekap menempatkan fisik pertama di Awal. Total penyesuaian di Detail Opname menjumlahkan Selisih Hitung dan Telat Input.
 - `outlet.tandai_penerimaan_modal` dipanggil oleh transaksi Faktur atau Terima Mutasi saat gerakan tersebut menetapkan nilai modal. Panggilan diulang secara aman dan menyimpan penerimaan pertama. Harga kosong dan nol dibedakan. Audit perubahan harga awal dipertahankan per pasangan bahan–outlet. D/G perlu menghubungkan penanda ini ke transaksi penerimaan mereka.
-- Draf kosong dan nol ikut menahan hapus bahan. Semua status menahan hapus outlet. Penutupan outlet tetap mengizinkan penyelesaian dokumen lama. Void menolak pembalikan yang memunculkan stok bahan terhapus atau yang sudah dilepas dari outlet.
+- Draf kosong dan nol ikut menahan hapus bahan. Semua status menahan hapus outlet. Penutupan outlet tetap mengizinkan penyelesaian dokumen lama. Void menolak pembalikan yang membuat saldo minus atau memunculkan stok bahan terhapus atau yang sudah dilepas dari outlet.
+
+Simpan Opname menerjemahkan hanya constraint batas kuantitas di kartu stok dan saldo. Constraint lain diteruskan dengan galat aslinya.
 
 ## Pola layar
 

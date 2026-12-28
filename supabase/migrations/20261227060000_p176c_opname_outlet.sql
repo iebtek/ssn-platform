@@ -974,6 +974,9 @@ declare
   sistem numeric;
   kolom text;
   sudah_dihitung boolean := false;
+  skema_galat text;
+  tabel_galat text;
+  batas_galat text;
 begin
   hasil := outlet.ulangi_aksi_opname(permintaan,'simpan',id_dok);
   if hasil.permintaan is not null then
@@ -1085,8 +1088,15 @@ begin
   insert into outlet.aksi_stok_opname(pelaku,permintaan,opname_id,outlet_id,revisi,aksi)
   values(auth.uid(),permintaan,dok.id,tujuan,dok.revisi,'simpan');
   return jsonb_build_object('id',dok.id,'outlet_id',tujuan,'revisi',dok.revisi);
-exception when check_violation or numeric_value_out_of_range then
-  raise exception 'Jumlah barang di luar batas pencatatan stok.';
+exception when check_violation then
+  get stacked diagnostics skema_galat = schema_name, tabel_galat = table_name, batas_galat = constraint_name;
+  if skema_galat = 'outlet' and (
+    (tabel_galat = 'kartu_stok' and batas_galat in ('kartu_stok_perubahan_check','kartu_stok_stok_setelah_check'))
+    or (tabel_galat = 'stok_saldo' and batas_galat = 'stok_saldo_saldo_check')
+  ) then
+    raise exception 'Jumlah barang di luar batas pencatatan stok.';
+  end if;
+  raise;
 end $$;
 
 create function outlet.akhiri_opname(data jsonb,p_aksi text)
