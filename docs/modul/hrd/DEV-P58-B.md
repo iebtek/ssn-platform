@@ -23,7 +23,7 @@ Yang memakainya: Jam kerja di identitas, rincian denda telat dan keterangan ×2,
 
 Tidak punya data ini (tampil seperti semula, tidak dihitung ulang): slip yang sudah terbit, dan slip dari periode yang sudah ditutup sebelum Edge `periode-gaji` versi ini terpasang, karena rekapnya sudah beku.
 
-Tetap belum tampil: catatan Bonus / Potongan lain (menunggu Owner, tidak disimpan) dan keterangan pembagian selisih stok (tidak ada di sumber).
+Catatan Bonus / Potongan lain kini tampil di bawah barisnya, dan keterangan "dibagi tim outlet sesuai hari masuk" tampil di bawah Potongan selisih stok bila pembagian Outlet tersimpan. Keduanya dibekukan di `rincianSlip`; slip lama tetap tidak mengambil catatan dari data sekarang.
 
 ## Edge function
 
@@ -50,4 +50,4 @@ Jam terbit dan tanda Revisi (keputusan 121 B), pilihan Versi payslip, keterangan
 ## Sisa untuk PM
 
 - Cara memasang `periode-gaji` ke Prod saat rilis.
-- Keputusan Owner soal catatan HRD di slip.
+- Tidak ada pertanyaan bisnis tersisa untuk butir catatan HRD.
