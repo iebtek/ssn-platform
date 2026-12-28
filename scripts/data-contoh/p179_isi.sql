@@ -43,14 +43,14 @@ BEGIN
     offline,lokasi,foto,perlu_dicek)
   SELECT x.id,x.jenis,r.karyawan_id,r.karyawan_id,r.outlet_id,x.tanggal,x.waktu,x.waktu,
     false,'dalam_radius',x.foto,false FROM p179_absen x;
-  INSERT INTO hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,atribut,bukti,sebab,akun,dibuat)
-  SELECT 'foto','crew',r.karyawan_id,x.tanggal,'ok','{}',
+  INSERT INTO hrd.p48_putusan(id,jenis,sumber,subjek,tanggal,putusan,atribut,bukti,sebab,akun,dibuat)
+  SELECT md5('P179:putusan:foto:' || x.tanggal)::uuid,'foto','crew',r.karyawan_id,x.tanggal,'ok','{}',
     ARRAY[(SELECT id FROM p179_absen WHERE tanggal=x.tanggal AND jenis='masuk'),
       (SELECT id FROM p179_absen WHERE tanggal=x.tanggal AND jenis='pulang')],'{}',
     md5('P179:pelaku')::uuid,TIMESTAMPTZ '2026-12-28 12:00+07'
   FROM (SELECT DISTINCT tanggal FROM p179_absen) x;
-  INSERT INTO hrd.p48_putusan(jenis,sumber,subjek,tanggal,putusan,sebab,akun,dibuat)
-  SELECT 'hari','crew',r.karyawan_id,x.tanggal,'sah','{}',md5('P179:pelaku')::uuid,
+  INSERT INTO hrd.p48_putusan(id,jenis,sumber,subjek,tanggal,putusan,sebab,akun,dibuat)
+  SELECT md5('P179:putusan:hari:' || x.tanggal)::uuid,'hari','crew',r.karyawan_id,x.tanggal,'sah','{}',md5('P179:pelaku')::uuid,
     TIMESTAMPTZ '2026-12-28 12:01+07' FROM (SELECT DISTINCT tanggal FROM p179_absen) x;
   INSERT INTO hrd.p54_penyesuaian(bulan,karyawan_id,reward_checkpoint,bonus,selisih_stok,potongan_lain,catatan,revisi)
   VALUES (r.bulan,r.karyawan_id,0,r.bonus,0,0,r.catatan,1);

@@ -1,40 +1,43 @@
 DO $$
 DECLARE
-  e record;
+  e p179_keadaan;
+  r p179_rencana;
 BEGIN
   SELECT * INTO STRICT e FROM p179_keadaan;
-  IF e.karyawan=0 AND e.jadwal=0 AND e.absen=0 AND e.putusan=0 AND e.penyesuaian=0 THEN
-    INSERT INTO p179_hasil SELECT 'sudah_kosong',e.aman,e.karyawan,e.jadwal,e.absen,e.putusan,e.penyesuaian,
-      e.rekening,e.tarif_umum,e.denda,e.jam_kerja,e.periode_terbuka,e.rekap_sebelum,e.rekap_sesudah,
-      e.karyawan_lama_terdampak,e.tertahan,e.alasan,e.jadwal_bisa_dihapus;
-    RETURN;
-  END IF;
-  IF NOT e.periode_terbuka OR e.tertahan>0 OR NOT e.jadwal_bisa_dihapus THEN
-    INSERT INTO p179_hasil SELECT 'tertahan',e.aman,e.karyawan,e.jadwal,e.absen,e.putusan,e.penyesuaian,
-      e.rekening,e.tarif_umum,e.denda,e.jam_kerja,e.periode_terbuka,e.rekap_sebelum,e.rekap_sesudah,
-      e.karyawan_lama_terdampak,e.tertahan,e.alasan,e.jadwal_bisa_dihapus;
-    RETURN;
-  END IF;
-  IF e.status='benturan' THEN
-    INSERT INTO p179_hasil VALUES (e.status,e.aman,e.karyawan,e.jadwal,e.absen,e.putusan,e.penyesuaian,
-      e.rekening,e.tarif_umum,e.denda,e.jam_kerja,e.periode_terbuka,e.rekap_sebelum,e.rekap_sesudah,
-      e.karyawan_lama_terdampak,e.tertahan,e.alasan,e.jadwal_bisa_dihapus);
-    RETURN;
-  END IF;
+  SELECT * INTO STRICT r FROM p179_rencana;
+  INSERT INTO p179_hasil SELECT * FROM p179_keadaan;
 
-  DELETE FROM hrd.p54_penyesuaian WHERE bulan=DATE '2026-12-01' AND karyawan_id='P179-01';
-  DELETE FROM hrd.p48_putusan WHERE subjek='P179-01';
-  DELETE FROM hrd.absen_kejadian WHERE subjek_id='P179-01';
-  DELETE FROM hrd.jadwal_outlet_anggota a USING hrd.jadwal_outlet_versi v
-    WHERE a.versi_id=v.id AND v.outlet_id='01' AND v.berlaku_mulai BETWEEN DATE '2026-12-01' AND DATE '2026-12-08'
-      AND v.alasan='[P179] Jadwal contoh';
-  DELETE FROM hrd.jadwal_outlet_versi
-    WHERE outlet_id='01' AND berlaku_mulai BETWEEN DATE '2026-12-01' AND DATE '2026-12-08' AND alasan='[P179] Jadwal contoh';
-  DELETE FROM hrd.karyawan_rahasia WHERE karyawan_id='P179-01';
-  DELETE FROM hrd.karyawan WHERE id='P179-01' AND catatan='CONTOH P179';
-  IF EXISTS (SELECT FROM hrd.karyawan WHERE id='P179-01') THEN
-    RAISE EXCEPTION USING ERRCODE='P1792', MESSAGE='P179 data berubah';
+  IF e.status='benturan' THEN
+    UPDATE p179_hasil SET alasan='benturan';
+  ELSIF e.karyawan=0 AND e.jadwal=0 AND e.absen=0 AND e.putusan=0 AND e.penyesuaian=0 THEN
+    UPDATE p179_hasil SET status='sudah_kosong',aman=true,alasan='';
+  ELSIF NOT e.periode_terbuka OR e.tertahan>0 OR NOT e.jadwal_bisa_dihapus THEN
+    UPDATE p179_hasil SET status='tertahan',aman=false,alasan=CASE
+      WHEN NOT e.periode_terbuka THEN 'periode_ditutup'
+      WHEN e.tertahan>0 THEN e.alasan ELSE 'jadwal_berubah' END;
+  ELSE
+    BEGIN
+      DELETE FROM hrd.p54_penyesuaian n WHERE (n.bulan,n.karyawan_id,n.catatan)=(r.bulan,r.karyawan_id,r.catatan);
+      DELETE FROM hrd.p48_putusan p WHERE p.id IN (
+        SELECT md5('P179:putusan:' || putusan || ':' || tanggal)::uuid
+        FROM p179_absen CROSS JOIN (VALUES ('foto'),('hari')) k(putusan)
+      ) AND p.subjek=r.karyawan_id;
+      DELETE FROM hrd.absen_kejadian a USING p179_absen x
+        WHERE a.id=x.id AND a.subjek_id=r.karyawan_id AND a.foto=x.foto;
+      DELETE FROM hrd.jadwal_outlet_anggota a USING hrd.jadwal_outlet_versi v
+        WHERE a.versi_id=v.id AND v.outlet_id=r.outlet_id AND v.berlaku_mulai BETWEEN r.bulan AND r.bulan+7
+          AND v.alasan=r.alasan_jadwal;
+      DELETE FROM hrd.jadwal_outlet_versi v WHERE v.outlet_id=r.outlet_id
+        AND v.berlaku_mulai BETWEEN r.bulan AND r.bulan+7 AND v.alasan=r.alasan_jadwal;
+      DELETE FROM hrd.karyawan_rahasia s WHERE s.karyawan_id=r.karyawan_id;
+      DELETE FROM hrd.karyawan k WHERE k.id=r.karyawan_id AND k.catatan=r.catatan;
+      IF EXISTS (SELECT FROM hrd.karyawan k WHERE k.id=r.karyawan_id) THEN
+        RAISE EXCEPTION USING ERRCODE='P1792', MESSAGE='P179 data berubah';
+      END IF;
+      UPDATE p179_hasil SET status='terhapus',aman=true,alasan='',karyawan=0,jadwal=0,
+        absen=0,putusan=0,penyesuaian=0,rekening=false;
+    EXCEPTION WHEN foreign_key_violation THEN
+      UPDATE p179_hasil SET status='tertahan',aman=false,alasan='rujukan_asing',tertahan=1;
+    END;
   END IF;
-  INSERT INTO p179_hasil VALUES ('terhapus',true,0,0,0,0,0,false,e.tarif_umum,e.denda,e.jam_kerja,
-    e.periode_terbuka,e.rekap_sebelum,e.rekap_sebelum,0,0,'',true);
 END $$;

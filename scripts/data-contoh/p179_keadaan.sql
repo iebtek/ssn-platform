@@ -8,9 +8,11 @@ jumlah AS (
       WHERE a.subjek_id=r.karyawan_id AND a.outlet_id=r.outlet_id AND a.tanggal=x.tanggal
         AND a.jenis=x.jenis AND a.waktu=x.waktu AND a.foto=x.foto AND NOT a.perlu_dicek)::int AS absen,
     (SELECT count(DISTINCT p.id) FROM hrd.p48_putusan p JOIN p179_absen x ON x.id=ANY(p.bukti)
-      WHERE p.subjek=r.karyawan_id AND p.sumber='crew' AND p.jenis='foto' AND p.putusan='ok')::int
+      WHERE p.id=md5('P179:putusan:foto:' || p.tanggal)::uuid
+        AND p.subjek=r.karyawan_id AND p.sumber='crew' AND p.jenis='foto' AND p.putusan='ok')::int
       + (SELECT count(*) FROM hrd.p48_putusan p
-      WHERE p.subjek=r.karyawan_id AND p.sumber='crew' AND p.jenis='hari' AND p.putusan='sah')::int AS putusan,
+      WHERE p.id=md5('P179:putusan:hari:' || p.tanggal)::uuid
+        AND p.subjek=r.karyawan_id AND p.sumber='crew' AND p.jenis='hari' AND p.putusan='sah')::int AS putusan,
     (SELECT count(*) FROM hrd.p54_penyesuaian n
       WHERE n.bulan=r.bulan AND n.karyawan_id=r.karyawan_id AND n.bonus=r.bonus
         AND n.reward_checkpoint=0 AND n.selisih_stok=0 AND n.potongan_lain=0
@@ -25,11 +27,26 @@ jumlah AS (
       AND v.berlaku_mulai<=r.bulan AND v.alasan<>r.alasan_jadwal) AS roster_tersedia,
     EXISTS (SELECT FROM hrd.outlet o WHERE o.id=r.outlet_id AND o.aktif) AS outlet_aktif,
     NOT hrd.riwayat_periode_tertutup(r.bulan) AS periode_terbuka,
-    (SELECT count(*) FROM hrd.p54_transfer_resmi WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id)
-      + (SELECT count(*) FROM hrd.p54_tf1_beku WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id)
-      + (SELECT count(*) FROM hrd.p54_slip_resmi WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id)
-      + (SELECT count(*) FROM hrd.p57_transfer WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id)
-      + (SELECT count(*) FROM hrd.p55_riwayat_penyesuaian WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id) AS terkunci,
+    (SELECT count(*) FROM hrd.p54_transfer_resmi WHERE karyawan_id=r.karyawan_id)
+      + (SELECT count(*) FROM hrd.p54_tf1_beku WHERE karyawan_id=r.karyawan_id)
+      + (SELECT count(*) FROM hrd.p54_slip_resmi WHERE karyawan_id=r.karyawan_id)
+      + (SELECT count(*) FROM hrd.p57_transfer WHERE karyawan_id=r.karyawan_id) AS pembayaran,
+    (SELECT count(*) FROM hrd.p55_riwayat_penyesuaian WHERE karyawan_id=r.karyawan_id) AS riwayat_penyesuaian,
+    (SELECT count(*) FROM hrd.berkah_hasil WHERE karyawan_id=r.karyawan_id)
+      + (SELECT count(*) FROM hrd.berkah_keputusan_alpa WHERE karyawan_id=r.karyawan_id) AS riwayat_berkah,
+    (SELECT count(*) FROM hrd.karyawan_riwayat WHERE karyawan_id=r.karyawan_id) AS riwayat_karyawan,
+    (SELECT count(*) FROM hrd.p57_salin_rekening WHERE karyawan_id=r.karyawan_id) AS salin_rekening,
+    (SELECT count(*) FROM hrd.impor_foto_lama WHERE karyawan_id=r.karyawan_id)
+      + (SELECT count(*) FROM hrd.p48_putusan p WHERE
+        (p.sumber='crew' AND p.subjek=r.karyawan_id OR EXISTS (SELECT FROM p179_absen x WHERE x.id=ANY(p.bukti)))
+        AND NOT EXISTS (SELECT FROM p179_absen x WHERE x.tanggal=p.tanggal
+          AND p.id=md5('P179:putusan:' || p.jenis || ':' || x.tanggal)::uuid))
+      + (SELECT count(*) FROM hrd.jadwal_outlet_anggota a JOIN hrd.jadwal_outlet_versi v ON v.id=a.versi_id
+        WHERE a.karyawan_id=r.karyawan_id
+          AND NOT (v.outlet_id=r.outlet_id AND v.alasan=r.alasan_jadwal AND v.berlaku_mulai BETWEEN r.bulan AND r.bulan+7))
+      + (SELECT count(*) FROM hrd.absen_kejadian a WHERE r.karyawan_id IN (a.subjek_id,a.pelaku_id)
+        AND NOT EXISTS (SELECT FROM p179_absen x WHERE x.id=a.id))
+      + (SELECT count(*) FROM hrd.karyawan k WHERE k.menggantikan_id=r.karyawan_id) AS rujukan_asing,
     (SELECT count(*) FROM hrd.karyawan WHERE btrim(nama_lengkap)=r.nama AND id<>r.karyawan_id)::int AS benturan_nama,
     (SELECT count(*) FROM hrd.absen_kejadian a JOIN p179_absen x ON x.id=a.id
       WHERE a.subjek_id<>r.karyawan_id)::int AS benturan_absen,
@@ -57,8 +74,6 @@ jumlah AS (
   FROM jumlah
 ), status AS (
   SELECT c.*,
-    EXISTS (SELECT FROM hrd.karyawan k WHERE k.id='P179-01' AND k.catatan='CONTOH P179')
-      AND NOT c.karyawan_cocok AS karyawan_tanda,
     CASE WHEN c.benturan_nama>0 OR c.benturan_absen>0 OR c.benturan_putusan>0
       OR (c.ada_data AND NOT (c.karyawan_cocok AND c.jadwal_cocok AND c.absen_cocok
         AND c.putusan_cocok AND c.penyesuaian_cocok AND c.rekening_cocok)) THEN true ELSE false END AS benturan
@@ -80,8 +95,14 @@ SELECT CASE
   karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
   tarif_umum,denda,jam_kerja,periode_terbuka,0::int AS rekap_sebelum,0::int AS rekap_sesudah,
   0::int AS karyawan_lama_terdampak,
-  terkunci::int AS tertahan,
-  CASE WHEN NOT roster_tersedia THEN 'roster_tidak_tersedia' ELSE '' END AS alasan,
+  (pembayaran+riwayat_penyesuaian+riwayat_berkah+riwayat_karyawan+salin_rekening+rujukan_asing)::int AS tertahan,
+  CASE WHEN pembayaran>0 THEN 'pembayaran'
+    WHEN riwayat_berkah>0 THEN 'berkah_hasil_cron'
+    WHEN riwayat_karyawan>0 THEN 'karyawan_riwayat'
+    WHEN salin_rekening>0 THEN 'p57_salin_rekening'
+    WHEN riwayat_penyesuaian>0 THEN 'riwayat_penyesuaian'
+    WHEN rujukan_asing>0 THEN 'rujukan_asing'
+    WHEN NOT roster_tersedia THEN 'roster_tidak_tersedia' ELSE '' END AS alasan,
   NOT EXISTS (
     SELECT FROM hrd.jadwal_outlet_versi v CROSS JOIN p179_rencana r
     LEFT JOIN LATERAL (
