@@ -203,7 +203,7 @@ begin
     left join outlet.faktur f on f.id=s.id and f.status='Diterima' and f.outlet_id=s.outlet_id
     left join outlet.faktur_baris l on l.faktur_id=f.id and l.bahan_id=s.bahan_id
     where s.outlet_id=p_outlet and s.bahan_id=p_bahan
-    order by s.tanggal,(s.kolom='Awal') desc,s.nomor collate "C",s.id
+    order by s.tanggal,outlet.urutan_posisi_stok(s.kolom),s.nomor collate "C",s.id
   loop
     if r.perubahan>0 and r.baris_id is null and modal is not null then
       -- Stok Awal dan Selisih Hitung memakai modal stok yang sudah bernilai.
@@ -230,7 +230,7 @@ language plpgsql security definer set search_path='' as $$
 declare
   aksi text:=case when coalesce((data->>'final')::boolean,false) then 'final' else 'simpan' end;
   tujuan text:=outlet.periksa_faktur(data->>'outlet_id',aksi,true);
-  id_dok uuid:=(data->>'id')::uuid;
+  id_dok uuid:=(nullif(data->>'id',''))::uuid;
   id_po uuid:=(nullif(data->>'po_id',''))::uuid;
   pemasok uuid:=(nullif(data->>'supplier_id',''))::uuid;
   sumber text:=data->>'sumber';
@@ -332,7 +332,7 @@ begin
     if (barang.value->>'konversi')::numeric is distinct from satuan.konversi_ke_dasar then
       raise exception 'Konversi % berubah. Periksa jumlah dan satuan.',bahan.nama;
     end if;
-    jumlah:=(barang.value->>'qty')::numeric;
+    jumlah:=(nullif(barang.value->>'qty',''))::numeric;
     dasar:=jumlah*satuan.konversi_ke_dasar;
     if jumlah<0 or jumlah>=1e15 or jumlah<>round(jumlah,3) or dasar>=1e15 or dasar<>round(dasar,3)
       or (aksi='final' and coalesce(dasar,0)<=0) then
@@ -350,7 +350,7 @@ begin
     if pemasok is null then
       select h.harga,h.alasan into harga,alasan from outlet.harga_po_ck(bahan,satuan.konversi_ke_dasar) h;
     else
-      harga:=(barang.value->>'harga_satuan')::numeric;
+      harga:=(nullif(barang.value->>'harga_satuan',''))::numeric;
       if (aksi='final' and harga is null) or harga<>round(harga,3) then raise exception 'Periksa harga %.',bahan.nama; end if;
     end if;
     if harga<0 or harga>=1e15 then raise exception 'Harga % tidak sah.',bahan.nama; end if;
@@ -600,4 +600,4 @@ revoke all on function public.outlet_simpan_faktur(jsonb),public.outlet_aksi_fak
   public.outlet_opsi_faktur(jsonb),public.outlet_daftar_faktur(jsonb),public.outlet_detail_faktur(jsonb),public.outlet_po_belum_difaktur(jsonb)
 from public,anon,authenticated,service_role;
 grant execute on function public.outlet_simpan_faktur(jsonb),public.outlet_aksi_faktur(jsonb),
-  public.outlet_opsi_faktur(jsonb),public.outlet_daftar_faktur(jsonb),public.outlet_detail_faktur(jsonb) to authenticated;
+  public.outlet_opsi_faktur(jsonb),public.outlet_daftar_faktur(jsonb),public.outlet_detail_faktur(jsonb),public.outlet_po_belum_difaktur(jsonb) to authenticated;
