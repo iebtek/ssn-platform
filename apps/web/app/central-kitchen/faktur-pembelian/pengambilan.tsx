@@ -282,16 +282,19 @@ function IsianJadwalAmbil({ opsi, nilai, ubah, label = "Ambil kapan", disabled }
   const [galat, setGalat] = useState("");
   const otomatis = nilai.mode === "otomatis";
   return <div className="grid gap-1">
-    {otomatis ? (opsi.tanggal_otomatis
-      ? <div className="flex items-start gap-2 rounded-lg border bg-card p-3">
-        <CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />
-        <div><p className="text-sm font-medium">{label}</p>
-          <p className="text-base font-semibold">{formatTanggalAmbil(opsi.tanggal_otomatis)}</p>
+    {otomatis ? <>
+      <p className="text-sm font-medium">{label}</p>
+      {opsi.tanggal_otomatis
+        ? <>
+          <div className="rupa-isian flex h-9 min-w-0 items-center gap-2 bg-card px-2.5 font-medium">
+            <CalendarDays className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="truncate">{formatTanggalAmbil(opsi.tanggal_otomatis)}</span>
+          </div>
           <p className="text-sm text-muted-foreground">Dihitung dari hari rute Logistik.</p>
-        </div>
-      </div>
-      : <p role="alert" className="flex items-start gap-2 rounded-lg bg-warning p-3 text-sm text-warning-foreground"><CalendarDays className="mt-0.5 size-4 shrink-0" aria-hidden />{pesanTanggal.kosong}</p>
-    ) : <>
+        </>
+        : <p role="alert" className="flex min-h-9 items-center gap-2 rounded-lg bg-warning px-2.5 py-2 text-sm text-warning-foreground"><CalendarDays className="size-3.5 shrink-0" aria-hidden />{pesanTanggal.kosong}</p>
+      }
+    </> : <>
       <label htmlFor={id} className="text-sm font-medium">{label}</label>
       <PilihTanggal id={id} nilai={nilai.tanggal} disabled={disabled} ubah={(tanggal) => {
         const pesan = galatTanggalAmbil(tanggal,opsi);
