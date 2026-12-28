@@ -24,6 +24,7 @@ export type DetailPO = RingkasPO & {
 type DaftarPO = { daftar: (RingkasPO & { barang: string[]; total_barang: number })[];
   total: number; status: Partial<Record<StatusPO, number>> };
 export type SaringanPO = { outlet_id: string; cari: string; supplier: string[]; status: string[]; awal?: string; akhir?: string };
+export type POBelum = { id: string; nomor: string; tanggal: string; supplier_nama: string; status: "Menunggu" | "Diproses"; umur_hari: number; barang_diterima: number; barang_total: number; faktur_draf_id: string | null };
 export type IsianPO = { outlet_id: string; tanggal: string; supplier: string; catatan: string; baris: IsianBarisPO[] };
 export type IsianBarisPO = { bahan: string; satuan: string; qty: string; harga: string; asal?: BarisPO };
 type Identitas = { id: string; revisi: number };
@@ -36,10 +37,12 @@ type Kontrak = {
   outlet_hapus_po: [Identitas, undefined];
   outlet_void_po: [Identitas & { alasan: string }, undefined];
   outlet_izin_kirim_po: [{ id: string }, string];
+  outlet_po_belum_difaktur: [{ outlet_id?: string }, { baris: POBelum[] }];
 };
 
 export async function rpcPO<N extends keyof Kontrak>(nama: N, data: Kontrak[N][0]): Promise<Kontrak[N][1]> {
-  const hasil = await db().rpc(nama, { data });
+  const client = db() as unknown as { rpc: (nama: string, args: { data: unknown }) => Promise<{ data: unknown; error: { code?: string; message: string } | null }> };
+  const hasil = await client.rpc(nama, { data });
   if (hasil.error) {
     const { code, message } = hasil.error;
     throw new Error(code === "42501" ? "Aksi ini tidak tersedia untuk peranmu."
