@@ -139,7 +139,8 @@ export function siapkanRekapGaji(bulan: string, sumber: SumberGaji,
       };
       data.hasil = hitungGajiUntukRekap(masukan);
       const { catatan, selisihDibagi } = k.penyesuaian;
-      data.rincianSlip = { ...rincianSlip(hari, k.tanggal_keluar, masukan), catatan, selisihDibagi };
+      data.rincianSlip = { ...rincianSlip(hari, k.tanggal_keluar, masukan),
+        ...(catatan ? { catatan } : {}), ...(selisihDibagi ? { selisihDibagi } : {}) };
       const koreksi = new Set(hari.filter(({ baris }) => baris.koreksi_tf2).map(({ baris }) => baris.tanggal));
       if (koreksi.size) {
         const sebelum = hitungGajiUntukRekap({ ...masukan,
