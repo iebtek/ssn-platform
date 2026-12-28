@@ -9,8 +9,8 @@ import type { Barang } from "../../central-kitchen/inventori-stok/data";
 import { angka } from "../../central-kitchen/inventori-stok/tampilan";
 import { fisik, type Isian } from "../../central-kitchen/stok-opname/transaksi";
 
-export function KartuBarangHP({ barang, rows, saldo, galat, sembunyikanSistem, ubah, hapus }: {
-  barang: Map<string, Barang>; rows: Isian[]; saldo?: Map<string, number>;
+export function KartuBarangHP({ barang, rows, saldo, stokAwal, galat, sembunyikanSistem, ubah, hapus }: {
+  barang: Map<string, Barang>; rows: Isian[]; saldo?: Map<string, number>; stokAwal?: ReadonlySet<string>;
   galat: Record<string, string>; sembunyikanSistem: boolean;
   ubah: (id: string, patch: Partial<Isian>) => void; hapus: (id: string) => void;
 }) {
@@ -21,6 +21,7 @@ export function KartuBarangHP({ barang, rows, saldo, galat, sembunyikanSistem, u
       const b = barang.get(row.id)!;
       let hitungan: number | null = null;
       try { hitungan = fisik(row,b); } catch { /* Isian belum valid. */ }
+      const awal = stokAwal?.has(b.id);
       const sistem = saldo?.get(row.id) ?? null;
       const selisih = sistem === null || hitungan === null ? null : hitungan - sistem;
       const tampil = (nilai: number | null) => nilai === null ? "—" : angka(nilai) + " " + b.dasar;
@@ -40,10 +41,12 @@ export function KartuBarangHP({ barang, rows, saldo, galat, sembunyikanSistem, u
         </div>
         <dl className="grid grid-cols-3 gap-2 text-sm">
           <div><dt>Stok Fisik</dt><dd className="wrap-anywhere font-semibold">{tampil(hitungan)}</dd></div>
-          {!sembunyikanSistem && <>
+          {!sembunyikanSistem && (awal
+            ? <div><dt>Awal</dt><dd className="wrap-anywhere font-semibold">{tampil(hitungan)}</dd></div>
+            : <>
             <div><dt>Stok Sistem</dt><dd className="wrap-anywhere font-semibold">{tampil(sistem)}</dd></div>
             <div><dt>Selisih</dt><dd className="wrap-anywhere font-semibold">{tampil(selisih)}</dd></div>
-          </>}
+          </>)}
         </dl>
         <label className="grid gap-1 text-sm">Catatan
           <Input aria-label={"Catatan " + b.nama} className="h-11 bg-background" value={row.catatan}

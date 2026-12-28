@@ -29,11 +29,12 @@ function hitung(row: Isian, barang?: Barang) {
   try { return barang ? fisik(row, barang) : null; } catch { return null; }
 }
 
-export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, cari = "", resetCari, cetak, tandaJadwal, sembunyikanSistem }: {
+export function RincianOpname({ barang, baris, rows, saldo, stokAwal, galat, hapus, ubah, cari = "", resetCari, cetak, tandaJadwal, sembunyikanSistem }: {
   barang: Map<string, Barang>;
   baris?: Baris[];
   rows?: Isian[];
   saldo?: Map<string, number>;
+  stokAwal?: ReadonlySet<string>;
   galat?: Record<string, string>;
   hapus?: (id: string) => void;
   ubah?: (id: string, patch: Partial<Isian>) => void;
@@ -48,9 +49,10 @@ export function RincianOpname({ barang, baris, rows, saldo, galat, hapus, ubah, 
   const fisikDulu = hp && !cetak;
   const sebelahSistem = (sistem: ReactNode, fisik: ReactNode) => sembunyikanSistem ? fisik : fisikDulu ? [fisik, sistem] : [sistem, fisik];
   const data: Nilai[] = baris ?? (rows ?? []).map((row) => {
-    const sistem = saldo ? saldo.get(row.id) ?? 0 : null;
+    const awal = stokAwal?.has(row.id);
+    const sistem = awal ? null : saldo?.get(row.id) ?? (saldo && !stokAwal ? 0 : null);
     const total = hitung(row, barang.get(row.id));
-    return { row, sistem, total, selisih: sistem !== null && total !== null ? total - sistem : null };
+    return { row, sistem, total, awal, selisih: awal ? total : sistem !== null && total !== null ? total - sistem : null };
   });
   const kelompok = kelompokOpname(data, barang).filter((g) =>
     [g.barang?.nama, ...g.anggota.map(({ row }) => barang.get(row.id)?.nama)]

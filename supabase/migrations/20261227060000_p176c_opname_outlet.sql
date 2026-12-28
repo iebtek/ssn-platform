@@ -839,6 +839,13 @@ begin
   ), '[]');
 end $$;
 
+create function outlet.opname_awal(p_outlet text,p_bahan uuid) returns boolean
+language sql stable set search_path = '' as $$
+  select not exists (
+    select from outlet.kartu_stok k where k.outlet_id = p_outlet and k.bahan_id = p_bahan
+  )
+$$;
+
 create function public.outlet_detail_opname(data jsonb)
 returns jsonb language plpgsql stable security definer set search_path = '' as $$
 declare
@@ -866,12 +873,16 @@ begin
       ) || case when angka_terbuka then (
         select jsonb_build_object('stok_sistem',nilai.stok,'selisih_hitung',nilai.selisih,
           'telat_input',v.telat,'total',nilai.selisih+v.telat,'rujukan_telat',v.rujukan,
-          'awal',exists(select from outlet.kartu_stok k where k.outlet_id = o.outlet_id and k.bahan_id = b.bahan_id
-            and k.posisi_id = o.id and k.dokumen_id = o.id and k.kolom_daftar = 'Awal'))
+          'awal',posisi.awal)
         from lateral (
-          select case when o.status = 'Draf' then
-            outlet.saldo_sebelum_posisi(o.outlet_id,b.bahan_id,o.tanggal,'Selisih Hitung',o.nomor,o.id)
-          else b.stok_sistem end as stok
+          select case when o.status = 'Draf' then outlet.opname_awal(o.outlet_id,b.bahan_id)
+          else exists(select from outlet.kartu_stok k where k.outlet_id = o.outlet_id and k.bahan_id = b.bahan_id
+            and k.posisi_id = o.id and k.dokumen_id = o.id and k.kolom_daftar = 'Awal') end as awal
+        ) posisi
+        cross join lateral (
+          select case when o.status <> 'Draf' then b.stok_sistem
+          when not posisi.awal then outlet.saldo_sebelum_posisi(o.outlet_id,b.bahan_id,o.tanggal,'Selisih Hitung',o.nomor,o.id)
+          end as stok
         ) stok
         cross join lateral (
           select stok.stok,case when o.status = 'Draf' then b.fisik-stok.stok else b.selisih_hitung end as selisih
@@ -922,8 +933,10 @@ begin
     select jsonb_agg(jsonb_build_object(
       'id',m.id,'nama',m.nama,'sku',m.sku,'satuan_dasar',u.dasar,'satuan',u.daftar
     ) || case when public.peran_saya() <> 'crew' and tanggal is not null then
-      jsonb_build_object('stok_sistem',outlet.saldo_sebelum_posisi(v_outlet,m.id,tanggal,'Selisih Hitung',
-        coalesce(dok.nomor,'~'),coalesce(dok.id,'ffffffff-ffff-ffff-ffff-ffffffffffff')))
+      case when outlet.opname_awal(v_outlet,m.id) then jsonb_build_object('awal',true)
+      else jsonb_build_object('awal',false,
+        'stok_sistem',outlet.saldo_sebelum_posisi(v_outlet,m.id,tanggal,'Selisih Hitung',
+          coalesce(dok.nomor,'~'),coalesce(dok.id,'ffffffff-ffff-ffff-ffff-ffffffffffff'))) end
       else '{}'::jsonb end order by lower(m.nama),m.id)
     from outlet.bahan m join outlet.bahan_outlet bo on bo.bahan_id = m.id and bo.outlet_id = v_outlet
     cross join lateral (
@@ -1058,9 +1071,7 @@ begin
     loop
       perform from outlet.stok_saldo s where s.outlet_id = tujuan and s.bahan_id = baris.bahan_id for update;
       if not found then raise exception 'Pasangan bahan dan outlet tidak ditemukan.'; end if;
-      kolom := case when exists(
-        select from outlet.kartu_stok k where k.outlet_id = tujuan and k.bahan_id = baris.bahan_id
-      ) then 'Selisih Hitung' else 'Awal' end;
+      kolom := case when outlet.opname_awal(tujuan,baris.bahan_id) then 'Awal' else 'Selisih Hitung' end;
       sistem := outlet.saldo_sebelum_posisi(tujuan,baris.bahan_id,tgl,kolom,dok.nomor,dok.id);
       update outlet.stok_opname_baris set stok_sistem = sistem,
         selisih_hitung = case when kolom = 'Awal' then 0 else baris.fisik-sistem end where id = baris.id;
@@ -1170,7 +1181,7 @@ begin
 end $$;
 
 revoke all on function outlet.periksa_opname(text,boolean,boolean), outlet.ulangi_aksi_opname(uuid,text,uuid),
-  outlet.akhiri_opname(jsonb,text) from public, anon, authenticated;
+  outlet.akhiri_opname(jsonb,text), outlet.opname_awal(text,uuid) from public, anon, authenticated;
 revoke all on function public.outlet_daftar_opname(jsonb), public.outlet_detail_opname(jsonb),
   public.outlet_opsi_opname(jsonb), public.outlet_simpan_opname(jsonb), public.outlet_hapus_opname(jsonb),
   public.outlet_void_opname(jsonb), public.outlet_jadwal_opname(jsonb) from public, anon, authenticated;

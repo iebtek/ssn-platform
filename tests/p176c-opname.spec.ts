@@ -105,7 +105,7 @@ test.describe("Stok Opname Outlet sebagai Owner", () => {
     await rpc(page,"outlet_daftar_opname",[]);
     await rpc(page,"outlet_pilihan",{ mode: "semua",outlet_id: null,
       pilihan: [...pilihan,{ id: "03",nama: "Outlet Uji Dua",aktif: true,status: "Buka" }] });
-    await rpc(page,"outlet_opsi_opname",[{ id: bahan,nama: item.nama,sku: "UJI-TEP",satuan_dasar: "gram",stok_sistem: 100,
+    await rpc(page,"outlet_opsi_opname",[{ id: bahan,nama: item.nama,sku: "UJI-TEP",satuan_dasar: "gram",awal: true,
       satuan: [{ id: "gram",nama: "gram",faktor: 1 }] }]);
     await rpc(page,"outlet_detail_opname",{ ...dasar,status: "Draf",baris: [item] });
     let isian: unknown;
@@ -126,6 +126,9 @@ test.describe("Stok Opname Outlet sebagai Owner", () => {
     await page.getByRole("checkbox",{ name: "Pilih Tepung Sintetis" }).click();
     await page.getByRole("button",{ name: "Terapkan",exact: true }).click();
     await page.getByLabel("gram",{ exact: true }).fill("0");
+    const hitungan = page.getByRole("row").filter({ hasText: item.nama });
+    await expect(hitungan).toContainText("Awal · 0 gram");
+    await expect(hitungan.locator(".opname-sistem")).toHaveText("—");
     await page.getByRole("combobox",{ name: "Pilih outlet",exact: true }).click();
     await page.getByRole("option",{ name: /Outlet Uji Dua/ }).click();
     await expect(page.getByLabel("gram",{ exact: true })).toHaveValue("0");
@@ -214,7 +217,7 @@ for (const peran of ["crew","finance"] as const) {
       await siapkan(page,peran);
       await rpc(page,"outlet_detail_opname",{
         ...dasar,status: "Draf",
-        baris: [peran === "crew" ? item : { ...item,stok_sistem: 450,selisih_hitung: 50 }],
+        baris: [peran === "crew" ? item : { ...item,awal: true,stok_sistem: null,selisih_hitung: null }],
       });
       await page.goto(alamat + "?id=" + id);
       await expect(page.getByText(nomor,{ exact: true })).toBeVisible();
@@ -224,6 +227,9 @@ for (const peran of ["crew","finance"] as const) {
         await expect(page.getByRole("button",{ name: "Simpan Final",exact: true })).toBeVisible();
       } else {
         await expect(sistem).toBeVisible();
+        const hitungan = page.getByRole("row").filter({ hasText: item.nama });
+        await expect(hitungan).toContainText("Awal · 500 gram");
+        await expect(hitungan.locator(".opname-sistem")).toHaveText("—");
         await expect(page.getByRole("button",{ name: "Simpan Final",exact: true })).toHaveCount(0);
       }
       await expect(page.getByRole("button",{ name: "Cetak",exact: true })).toHaveCount(0);

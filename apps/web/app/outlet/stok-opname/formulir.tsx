@@ -73,6 +73,7 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
   }]));
   const saldo = crew || opsiBarang.menyegarkan ? undefined
     : new Map(katalog.flatMap((o) => o.stok_sistem == null ? [] : [[o.id,o.stok_sistem]]));
+  const stokAwal = saldo && new Set(katalog.filter((o) => o.awal).map((o) => o.id));
   const perubahanSatuan: Record<string,string> = {};
   if (opsiBarang.data && !opsiBarang.menyegarkan) {
     for (const { opsi } of baris) {
@@ -193,9 +194,9 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
           onClick={() => setDialog("barang")}>Atur Barang</TombolAksi>
       </div>
       {opsiBarang.galat && <GalatMuat galat={opsiBarang.galat} coba={opsiBarang.muat} ulangGalatBiasa />}
-      {hp ? <KartuBarangHP barang={peta} rows={baris.map((b) => b.isian)} saldo={saldo} galat={perubahanSatuan}
+      {hp ? <KartuBarangHP barang={peta} rows={baris.map((b) => b.isian)} saldo={saldo} stokAwal={stokAwal} galat={perubahanSatuan}
         sembunyikanSistem={crew} ubah={ubahBaris} hapus={hapusBaris} />
-        : <RincianOpname barang={peta} rows={baris.map((b) => b.isian)} saldo={saldo} galat={perubahanSatuan}
+        : <RincianOpname barang={peta} rows={baris.map((b) => b.isian)} saldo={saldo} stokAwal={stokAwal} galat={perubahanSatuan}
           sembunyikanSistem={crew} ubah={ubahBaris} hapus={hapusBaris} />}
     </Card>
     <KartuCatatan value={catatan} onChange={(e) => setCatatan(e.target.value)} disabled={sibuk} />

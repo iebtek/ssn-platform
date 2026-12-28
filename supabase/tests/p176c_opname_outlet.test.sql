@@ -83,17 +83,23 @@ select is(public.outlet_simpan_opname(pg_temp.isian('draf','02',pg_temp.tgl(0),p
 select is(public.outlet_detail_opname(jsonb_build_object('id',:'draf'))#>>'{baris,0,fisik}',null,
   'Isian kosong Draf tetap kosong');
 select ok(not (public.outlet_detail_opname(jsonb_build_object('id',:'draf'))#>'{baris,0}' ?| array[
-  'stok_sistem','selisih_hitung','telat_input','total','rujukan_telat'
+  'stok_sistem','selisih_hitung','telat_input','total','rujukan_telat','awal'
 ]),'Draf Crew tidak memuat angka turunan');
-select ok(not (select o ? 'stok_sistem' from jsonb_array_elements(public.outlet_opsi_opname(
+select ok(not (select o ?| array['stok_sistem','awal'] from jsonb_array_elements(public.outlet_opsi_opname(
   jsonb_build_object('outlet_id','02','tanggal',pg_temp.tgl(0))
 )) o where o->>'id'=pg_temp.id('bahan')::text),'Opsi hitung Crew tidak memuat saldo');
 select ok((select o ? 'saldo_akhir' from jsonb_array_elements(public.outlet_rekap_stok()) o
   where o->>'bahan_id'=pg_temp.id('bahan')::text),'Saldo tetap tersedia di Inventori Stok Crew');
 
+select pg_temp.login('owner');
+select (public.outlet_simpan_opname(pg_temp.isian('awal-draf-finance','01',pg_temp.tgl(0),pg_temp.baris(20),false))->>'id') as awal_draf \gset
 select pg_temp.login('finance');
-select is(public.outlet_detail_opname(jsonb_build_object('id',:'draf'))#>>'{baris,0,stok_sistem}',
-  '0','Finance dapat melihat stok sistem Draf');
+select ok(public.outlet_detail_opname(jsonb_build_object('id',:'awal_draf'))#>'{baris,0}'
+  @> '{"awal":true,"fisik":20,"stok_sistem":null,"selisih_hitung":null}'::jsonb,
+  'Finance melihat Awal dan fisik 20 di Draf pertama tanpa stok sistem atau selisih palsu');
+select ok((select o @> '{"awal":true}' and not (o ? 'stok_sistem')
+  from jsonb_array_elements(public.outlet_opsi_opname(jsonb_build_object('outlet_id','01','tanggal',pg_temp.tgl(0)))) o
+  where o->>'id'=pg_temp.id('bahan')::text),'Opsi hitung menandai pasangan tanpa kartu sebagai Awal');
 select throws_ok(format('select public.outlet_detail_opname(jsonb_build_object(''id'',%L,''cetak'',true))',:'draf'),
   '42501','CETAK_TIDAK_TERSEDIA','Draf tidak dapat dicetak Finance');
 select throws_ok($$select public.outlet_simpan_opname(pg_temp.isian('finance','02',pg_temp.tgl(0),'[]',false))$$,
@@ -237,6 +243,8 @@ select lives_ok($$select outlet.terapkan_gerakan_stok('01',pg_temp.id('bahan'),d
   'Contoh Owner: Faktur 5 bertanggal 8 Jan dicatat sesudah Opname');
 select is((select saldo from outlet.stok_saldo where outlet_id='01' and bahan_id=pg_temp.id('bahan')),25::numeric,
   'Contoh Owner: saldo sesudah Awal 20 dan Faktur mundur 5 menjadi 25');
+select is(public.outlet_detail_opname(jsonb_build_object('id',:'awal_draf'))#>'{baris,0}'->>'awal',
+  'false','Sesudah ada kartu stok, Draf yang sama bukan lagi Awal');
 select ok(not exists(select from outlet.kartu_stok
   where outlet_id='01' and bahan_id=pg_temp.id('bahan') and kolom_daftar='Telat Input'),
   'Awal 10 Jan tidak menjadi posisi penyeimbang Faktur 8 Jan');

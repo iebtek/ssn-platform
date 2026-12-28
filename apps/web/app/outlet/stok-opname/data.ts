@@ -21,7 +21,7 @@ export type RingkasOpname = {
 
 type Satuan = { id: string; nama: string; faktor: number; jumlah: number | null };
 export type OpsiOpname = {
-  id: string; nama: string; sku: string; satuan_dasar: string; stok_sistem?: number;
+  id: string; nama: string; sku: string; satuan_dasar: string; stok_sistem?: number; awal?: boolean;
   satuan: Omit<Satuan,"jumlah">[];
 };
 type Baris = {
@@ -96,7 +96,7 @@ export function rincianOpname(dok: DetailOpname) {
     return {
       row: { id: b.bahan_id, jenis: "bahan", catatan: b.catatan ?? "", satuan: "", qty: "", alasan: "",
         rincian: Object.fromEntries(b.satuan.map((s) => [s.nama, s.jumlah == null ? "" : formatNumber(s.jumlah)])) },
-      sistem: b.stok_sistem ?? null,
+      sistem: b.awal ? null : b.stok_sistem ?? null,
       total: b.fisik,
       selisih: b.awal ? b.fisik : b.selisih_hitung ?? null,
       telat: b.telat_input ?? 0,
