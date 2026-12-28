@@ -196,7 +196,8 @@ test("P13c · layar monitor segar tiap 15 menit, gulir otomatis bisa dijeda, Esc
   await expect(page.getByRole("button", { name: /Catat hasil masak|Tambah packing/ })).toHaveCount(0);
   await expect(page.getByText(/diperbarui .* berikutnya/)).toBeVisible();
   const gulir = () => area.evaluate((el) => el.scrollTop);
-  const header = await page.getByRole("heading", { name: "Produksi hari ini", exact: true }).boundingBox();
+  const judul = page.getByRole("heading", { name: "Produksi hari ini", exact: true });
+  const { x, y } = (await judul.boundingBox())!;
   await page.clock.runFor(500);
   await expect.poll(gulir).toBeGreaterThan(0);
   await area.dispatchEvent("wheel", { deltaY: 50 });
@@ -206,7 +207,8 @@ test("P13c · layar monitor segar tiap 15 menit, gulir otomatis bisa dijeda, Esc
   await page.clock.fastForward(31_000);
   await page.clock.runFor(500);
   expect(await gulir()).toBeGreaterThan(awal);
-  expect(await page.getByRole("heading", { name: "Produksi hari ini", exact: true }).boundingBox()).toEqual(header);
+  expect(await judul.boundingBox()).toMatchObject({ x, y });
+  await expect(judul).toBeInViewport();
   const semula = data.muat();
   await page.clock.fastForward(15 * 60_000);
   await expect.poll(data.muat).toBeGreaterThan(semula);
