@@ -113,10 +113,5 @@ select is((select harga_satuan from outlet.faktur_baris where faktur_id=pg_temp.
 select is(ck.subtotal(2.32,6.25),15::numeric,'Subtotal membulatkan setengah ke atas, sama dengan pratinjau layar');
 update outlet.faktur set cek='Perlu cek harga',kecocokan=jsonb_build_array(jsonb_build_object('id',(select id from outlet.faktur_baris where faktur_id=pg_temp.fp()),'hargaNota',900,'satuanBeda',true)) where id=pg_temp.fp();
 select is((select v->>'selisih' from jsonb_array_elements(outlet_daftar_faktur('{"outlet_id":"D176"}')->'perlu_cek') v where v->>'id'=pg_temp.fp()::text),null,'Harga nota bersatuan lain tidak diselisihkan');
-select ok(public.outlet_izin_hapus_foto_faktur('D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-yatim')||'.jpg'),'Pengunggah boleh membersihkan foto yang belum menempel');
-select ok(not public.outlet_izin_hapus_foto_faktur('D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-over')||'.jpg'),'Foto yang menempel di Faktur tidak bisa dihapus');
-select ok(exists(select from pg_policies where schemaname='storage' and tablename='objects' and policyname='outlet_nota_hapus' and cmd='DELETE'),'Kebijakan hapus foto terpasang');
-select pg_temp.sebagai('finance');
-select ok(not public.outlet_izin_hapus_foto_faktur('D176/'||pg_temp.uid('finance')||'/'||pg_temp.uid('foto-yatim')||'.jpg'),'Finance tidak boleh menghapus foto');
 select * from finish();
 rollback;

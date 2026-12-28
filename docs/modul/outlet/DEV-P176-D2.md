@@ -29,6 +29,7 @@
 - `purchase-order/cetak.tsx`: harga kosong tercetak "—".
 
 ## Sisa untuk PM
+- Foto yatim: bila satu unggahan gagal, foto yang sudah terunggah sebelumnya tetap tertinggal di bucket `outlet-nota` (`apps/web/app/outlet/faktur-pembelian/nota.tsx`). Sengaja dibiarkan (Koreksi 2): izin hapus Storage bisa balapan dengan simpan dan menambah hak akses yang tidak diminta.
 - Pola pembulatan float yang sama masih ada di Faktur CK (`apps/web/app/central-kitchen/faktur-pembelian/layar-cek-harga.tsx:141` dan `:234`, `Math.round(harga × jumlah)`). Di luar wilayah koreksi, belum diubah.
 - Urut kolom Nomor (`apps/web/app/outlet/faktur-pembelian/daftar.tsx`): `TabelCK` belum mendukung urut. A: biarkan dulu (rekomendasi). B: tambah urut di `TabelCK` atau tabel sendiri seperti `central-kitchen/purchase-order/daftar.tsx`.
 - Cetak A4 (`apps/web/app/outlet/faktur-pembelian/cetak.tsx`): brief meminta identitas lengkap dan tanda tangan, mockup hanya beberapa baris teks. A: tetap ikut brief (rekomendasi). B: polos seperti mockup.

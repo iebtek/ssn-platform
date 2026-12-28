@@ -245,17 +245,12 @@ test.describe("Faktur Outlet", () => {
     await simpanDraf(page, kirim);
   });
 
-  test("foto: outlet terkunci selama unggah, dan foto pertama dibersihkan bila foto kedua gagal", async ({ page }) => {
+  test("foto: outlet terkunci selama unggah, dan terbuka lagi bila unggahan gagal", async ({ page }) => {
     await pasang(page);
     let lanjut = () => {};
     const tahan = new Promise<void>((ok) => { lanjut = ok; });
-    const dibuang: string[][] = [];
     let unggahan = 0;
     await page.route("**/storage/v1/object/**", async (r) => {
-      if (r.request().method() === "DELETE") {
-        dibuang.push((r.request().postDataJSON() as { prefixes: string[] }).prefixes);
-        return r.fulfill({ json: [] });
-      }
       if (++unggahan === 1) { await tahan; return r.fulfill({ json: { Key: "outlet-nota/uji", Id: "uji" } }); }
       return r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } });
     });
@@ -269,9 +264,6 @@ test.describe("Faktur Outlet", () => {
     lanjut();
     await expect(page.getByText("Foto gagal diunggah.")).toBeVisible();
     await expect(outlet).toBeEnabled();
-    expect(dibuang).toHaveLength(1);
-    expect(dibuang[0]).toHaveLength(1);
-    expect(dibuang[0][0]).toMatch(/^02\/.+\.jpg$/);
   });
 
   test("Cek Harga: pembulatan sama dengan SQL, dan harga nota bersatuan lain tidak jadi isian", async ({ page }) => {

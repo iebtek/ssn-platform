@@ -14,20 +14,15 @@ async function unggah(outlet: string, files: File[]) {
   const pengguna = (await db().auth.getSession()).data.session?.user.id;
   if (!pengguna) throw new Error("Sesi berakhir. Masuk kembali.");
   const jalur: string[] = [];
-  try {
-    for (const file of files) {
-      const foto = await siapkanFoto(file);
-      if (!foto || foto.size > 2 * 1024 * 1024) throw new Error("Foto tidak bisa dibuka atau masih lebih dari 2 MB.");
-      const path = outlet + "/" + pengguna + "/" + crypto.randomUUID() + ".jpg";
-      const { error } = await storageNotaOutlet().upload(path, foto, { contentType: "image/jpeg" });
-      if (error) throw new Error("Foto gagal diunggah.");
-      jalur.push(path);
-    }
-    return jalur;
-  } catch (error) {
-    if (jalur.length) await storageNotaOutlet().remove(jalur);
-    throw error;
+  for (const file of files) {
+    const foto = await siapkanFoto(file);
+    if (!foto || foto.size > 2 * 1024 * 1024) throw new Error("Foto tidak bisa dibuka atau masih lebih dari 2 MB.");
+    const path = outlet + "/" + pengguna + "/" + crypto.randomUUID() + ".jpg";
+    const { error } = await storageNotaOutlet().upload(path, foto, { contentType: "image/jpeg" });
+    if (error) throw new Error("Foto gagal diunggah.");
+    jalur.push(path);
   }
+  return jalur;
 }
 
 export function NotaBaca({ alasan, foto }: { alasan: string | null; foto: string[] }) {

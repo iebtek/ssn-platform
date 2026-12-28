@@ -193,14 +193,3 @@ begin
   ) order by p.tanggal,p.nomor) from outlet.purchase_order_terbuka p
   where cakupan is null or p.outlet_id=cakupan),'[]'::jsonb));
 end $$;
-
--- Unggahan yang gagal separuh jalan dibersihkan pengunggahnya; foto yang menempel di Faktur tidak (seperti ck_nota_foto_hapus).
-create function public.outlet_izin_hapus_foto_faktur(p_nama text) returns boolean
-language sql stable security definer set search_path='' as $$
-  select public.outlet_izin_foto_faktur(p_nama,true)
-    and not exists(select from outlet.faktur f where p_nama=any(f.foto))
-$$;
-revoke all on function public.outlet_izin_hapus_foto_faktur(text) from public,anon,authenticated;
-grant execute on function public.outlet_izin_hapus_foto_faktur(text) to authenticated;
-create policy outlet_nota_hapus on storage.objects for delete to authenticated
-using(bucket_id='outlet-nota' and public.outlet_izin_hapus_foto_faktur(name));
