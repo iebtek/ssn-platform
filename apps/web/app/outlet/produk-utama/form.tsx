@@ -353,7 +353,6 @@ export function FormUtama({
                 </Isian>
               </div>
               <DialogHargaSaluran
-                nama={d.nama}
                 harga={d.harga}
                 aktif={d.harga_saluran_aktif ?? true}
                 boleh={boleh}

@@ -407,7 +407,6 @@ export function FormEkstra({
                                   </Isian>
                                 </div>
                                 <DialogHargaSaluran
-                                  nama={pil.nama}
                                   harga={pil.harga}
                                   aktif={pil.harga_saluran_aktif ?? true}
                                   boleh={boleh}

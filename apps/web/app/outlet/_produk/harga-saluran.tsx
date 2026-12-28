@@ -5,8 +5,7 @@ import { Angka } from "../../central-kitchen/bahan-baku/angka";
 import { Isian } from "../../central-kitchen/_bersama/induk";
 import { hargaKeTeks, saluranTambahan, teksKeHarga, type HargaSaluran as HargaSaluranData } from "../_bersama/produk-logika";
 
-export function HargaSaluran({ nama, harga, aktif, boleh, ubah, ubahAktif }: {
-  nama: string;
+export function HargaSaluran({ harga, aktif, boleh, ubah, ubahAktif }: {
   harga: HargaSaluranData;
   aktif: boolean;
   boleh: boolean;
