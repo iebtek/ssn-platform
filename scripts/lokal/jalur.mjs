@@ -13,6 +13,7 @@ import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
 import { portJalur } from "./port.mjs";
 import { siapkanImageEdge } from "./image-edge.mjs";
+import { jalankanMulaiCI } from "./mulai-ci.mjs";
 
 const lane = portJalur();
 const [cmd, ...args] = process.argv.slice(2);
@@ -83,15 +84,14 @@ if (cmd === "preview" || cmd === "serve-test") {
   if (cmd === "start") {
     const kecualikan = "studio,edge-runtime,imgproxy,realtime,logflare,vector,mailpit";
     const pakaiStorage = ["ssn-ck-jalur-ci", "ssn-ck-jalur-ci2"].includes(lane.id) || process.env.NOTA_AI_MODE === "contoh";
-    run(
-      cli,
-      [
+    const mulai = () => run(cli, [
         "start",
         "-x",
         pakaiStorage ? kecualikan : kecualikan + ",storage-api,postgres-meta",
-      ],
-      quiet,
-    );
+      ], quiet);
+    if (process.env.GITHUB_ACTIONS === "true") {
+      jalankanMulaiCI(mulai, () => run(cli, ["stop", "--project-id", lane.id, "--no-backup"], quiet));
+    } else mulai();
   } else if (cmd === "stop") {
     run(cli, ["stop", "--project-id", lane.id], quiet);
   } else if (cmd === "test-db") {
