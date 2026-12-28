@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { bolehTutupGaji, kelayakanGaji, langkahGaji, periodeGaji, skemaGajiPeriode, statusGaji } from "../src/hrd/periode-gaji.ts";
 import { batasiRincian, bekukanRekapGaji, siapkanRekapGaji, tampilkanRekap, tarifAtributDariSlip } from "../src/hrd/rekap-gaji.ts";
+import { bekukanPayslip } from "../src/hrd/payslip.ts";
 import { jamOutlet, masukanCK, masukanOutlet } from "./p53-fixture.mjs";
 
 const bulan = "2026-11-01";
@@ -96,6 +97,22 @@ test("P54: absen perlu dicek tidak dibayar, 137 dan 138 memakai P53", () => {
   assert.equal(tampilkanRekap(arsip, overlay, "waktu tutup", null).orang[0].nominal.tf1, 100);
   assert.equal(batasiRincian(aktif, "manager").orang[0].hasil, null);
   assert.equal(batasiRincian(aktif, "finance").orang[0].nominal.tf1, 100);
+});
+
+test("P58-B: keterangan slip hanya menambah data; denda resmi tetap dari komponen", () => {
+  const hari = [...[1, 2, 3, 4, 5].map((i) => efektif("2026-11-0" + i, { masuk: "09:56" })),
+    efektif(tanggal42), efektif("2026-11-18", { banding: [{ status: "Disetujui", rincian: "telat" }] })];
+  const overlay = { tf1Beku: {}, bayar: [], slip: {}, seblak: null };
+  const data = tampilkanRekap(siapkanRekapGaji(bulan, { ...sumber, orang: [{ ...calon, hari }] }), overlay, null, "t");
+  const [{ hasil, rincianSlip }] = data.orang;
+  assert.deepEqual(rincianSlip.jamKerja, ["09.45–21.45"]);
+  assert.deepEqual(rincianSlip.aturanTelat, { lebihDari: 5, pengali: 2 });
+  assert.deepEqual(rincianSlip.telat.map((t) => [t.masuk, t.denda, t.dibatalkan]),
+    [...Array(5).fill(["09.56", 5000, false]), ["10.22", 25000, false], ["10.22", 0, true]]);
+  assert.equal(rincianSlip.telat.at(-1).menit, rincianSlip.telat.at(-2).menit);
+  assert.equal(hasil.komponen.dendaTelat, 100000);
+  assert.deepEqual(bekukanPayslip(data.orang[0]).rincianSlip, rincianSlip);
+  assert.equal(batasiRincian(data, "manager").orang[0].rincianSlip, undefined);
 });
 
 test("P54: skema atau tarif yang belum tersedia tidak menjadi nominal rekaan", () => {
