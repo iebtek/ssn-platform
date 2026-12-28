@@ -62,8 +62,8 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
   }), [outlet,tanggal,awal]);
   const opsiBarang = useMuatDaftar(ambilBarang,outlet);
   const katalog = opsiBarang.data ?? [];
-  const pilihan = (outletList.data?.pilihan ?? []).filter((o) => o.id !== "00" && o.id !== "HO" && o.status !== "Tutup");
-  const outletNama = awal?.outlet_nama ?? pilihan.find((o) => o.id === outlet)?.nama;
+  const pilihan = (outletList.data?.pilihan ?? []).filter((o) => o.id !== "00" && o.id !== "HO" && (o.aktif || o.status === "Belum lengkap") && o.status !== "Tutup");
+  const outletNama = awal?.outlet_nama ?? outletList.data?.pilihan.find((o) => o.id === outlet)?.nama;
   const peta = new Map<string, Barang>(baris.map(({ opsi }) => [opsi.id,{
     id: opsi.id, jenis: "bahan", nama: opsi.nama, sku: opsi.sku, kategori: "", dasar: opsi.satuan_dasar,
     satuan: opsi.satuan, saldo: 0, min: null, monitor: false, bolehPilih: true,
@@ -95,6 +95,8 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
   }, [isiJadwal,outlet,opsiBarang.data,opsiBarang.menyegarkan]);
 
   function pilihOutlet(baru: string) {
+    if (baru === outlet) return;
+    setGalat("");
     if (!baris.length) setOutlet(baru);
     else { setTujuan(baru); setDialog("outlet"); }
   }
@@ -188,7 +190,7 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
         hapus={(id) => setBaris((lama) => lama.filter((b) => b.opsi.id !== id))} />
     </Card>
     <KartuCatatan value={catatan} onChange={(e) => setCatatan(e.target.value)} disabled={sibuk} />
-    <BilahAksi label="Tombol bawah" pisahkanAksi sekunder={[
+    <BilahAksi label="Tombol bawah" pisahkanAksi={!!awal} sekunder={[
       awal && { aksi: "hapus", label: "Hapus Draf", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") },
       { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: keluar },
       { aksi: "draf", label: "Simpan Draf", disabled: sibuk, jalankan: () => void simpan(false) },
