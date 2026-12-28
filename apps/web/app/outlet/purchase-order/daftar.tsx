@@ -12,7 +12,6 @@ import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/ta
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi, ikonAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
-import { KartuPOBelumDifaktur } from "./kartu-po-belum-difaktur";
 import { aksiPO, daftarPO, rpcPO, statusPO, type AksiPO } from "./data";
 
 const tindakan = {
@@ -54,7 +53,6 @@ export function Daftar({ outlet, bolehUbah, buat, buka, pesan }: {
       {buatPO}
     </header>
     {pesan && <PesanInduk>{pesan}</PesanInduk>}
-    <KartuPOBelumDifaktur outlet={outlet} bolehUbah={bolehUbah} />
     <TabelCK judul="Purchase Order" kolom={["Nomor", "Tanggal", ...(semuaOutlet ? ["Outlet"] : []),
       "Supplier", "Barang", "Total barang", "Total", "Status"]}
       kolomAngka={["Total barang", "Total"]} aksi page={halaman} setPage={setHalaman}

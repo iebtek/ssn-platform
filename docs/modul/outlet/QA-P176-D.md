@@ -55,3 +55,10 @@ Kegagalan CI yang terjadi pada `c05f0ebf`:
 | ESLint area berubah & build web (TypeScript) | Lulus | ESLint 0 galat, `next build` **87/87 halaman** |
 
 Catatan: `pnpm` tidak tersedia di PATH sehingga verifikasi memakai biner lokal (`eslint`, `next build`, `serve`, `playwright`, `supabase`). Pengujian CI tiga proyek (`webkit-360`), simpan PO langsung ke Postgres lewat browser, `keseragaman-daftar.spec.ts`, unggah Storage/OCR E2E, layanan AI asli, login Google asli, dan iPhone fisik belum dijalankan.
+
+## Koreksi CI `52248805808` · 28 Des 2026
+
+- Penyebab gagal pada ketiga job (`check`, `Chromium (1280)`, `WebKit (2/3)`) hanya `tests/p176b-po-outlet.spec.ts:110` akibat `KartuPOBelumDifaktur` masih terpasang ganda di `apps/web/app/outlet/purchase-order/daftar.tsx` (menggeser kotak cari/tabel PO 92,56 px di 1280 px dan 176,56 px di 360 px dibanding Supplier). Pola CK hanya menampilkan kartu ini di halaman Faktur Pembelian.
+- Perbaikan: menghapus duplikat `KartuPOBelumDifaktur` dari `apps/web/app/outlet/purchase-order/daftar.tsx`; kartu tetap tampil di `apps/web/app/outlet/faktur-pembelian/daftar.tsx`.
+- Bukti lokal (`SSN_JALUR=1`): ESLint berkas berubah lulus, `next build` + TypeScript **87/87 halaman**, Playwright `p176b-po-outlet.spec.ts` dan `p176d-faktur-outlet.spec.ts` **42/42 PASS** (`chromium-360`, `chromium-1280`, `webkit-360`).
+- Daftar `p146`–`p14c-1` tidak gagal pada log CI `52248805808` (`check`: 1463 lulus/1 gagal, `Chromium (1280)`: 1423 lulus/1 gagal, `WebKit (2/3)`: 397 lulus/1 gagal, `WebKit (1/3)` dan `WebKit (3/3)` sukses).
