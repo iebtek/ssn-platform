@@ -8,7 +8,7 @@ import { Status } from "../../central-kitchen/_bersama/status";
 import { KartuRingkasHariIni } from "../../central-kitchen/_bersama/kartu-ringkas-hari-ini";
 import { TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
 import { bulanAcuanJadwal, kebutuhanPadaTanggal, kebutuhanPerHari } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
-import { indeksHariJadwal, statusPerbandinganJadwal, type hitungJadwal, type pekanDrafJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
+import { statusPerbandinganJadwal, type hitungJadwal, type pekanDrafJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
 import type { AturanKebutuhan } from "../pengaturan-jadwal/data";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { tanggalJadwal, type bacaOmzetDraf } from "./data";
@@ -33,22 +33,25 @@ export function bandingkanJadwal(
     })[0]?.hari ?? [] : [];
     return [bulan, { hari, tanggalMerah, gagal: !data }];
   }));
+  const butuh: (number | null)[] = [];
   const hari = pekan.map((baris) => {
     const bulan = baris.tanggal.slice(0, 7) + "-01";
     const data = perBulan.get(bulan);
+    const kebutuhan = data && aturan ? kebutuhanPadaTanggal({
+      tanggal: baris.tanggal, hari: data.hari, tanggalMerah: data.tanggalMerah,
+      tangga: aturan.tangga, pengali: aturan.pengali_merah,
+    }) : null;
+    butuh[baris.indeks] = kebutuhan;
     return {
       ...baris, bulan, gagal: data?.gagal ?? false,
-      rataOmzet: data?.hari[indeksHariJadwal(baris.tanggal)]?.rataOmzet ?? null,
+      rataOmzet: data?.hari[baris.indeks]?.rataOmzet ?? null,
       merah: data?.tanggalMerah.includes(baris.tanggal) ?? false,
-      butuh: data && aturan ? kebutuhanPadaTanggal({
-        tanggal: baris.tanggal, hari: data.hari, tanggalMerah: data.tanggalMerah,
-        tangga: aturan.tangga, pengali: aturan.pengali_merah,
-      }) : null,
+      butuh: kebutuhan,
     };
   });
   const bulanAcuan = [...new Set(hari.filter((baris) => baris.rataOmzet !== null).map((baris) => baris.bulan))]
     .sort().map(bulanAcuanJadwal);
-  return { hari, butuh: hari.map((baris) => baris.butuh), bulanAcuan };
+  return { hari, butuh, bulanAcuan };
 }
 
 export function AnalisaJadwal({ outlet, jumlahDraf, analisa, memuat, aturanGagal, bulanGagal, bolehBukaOmzet }: {
@@ -61,8 +64,8 @@ export function AnalisaJadwal({ outlet, jumlahDraf, analisa, memuat, aturanGagal
   bolehBukaOmzet: boolean;
 }) {
   const { aktif, terjadwal, ideal } = jumlahDraf;
-  const hari = analisa.hari.map((baris, i) => {
-    const jumlah = terjadwal[i];
+  const hari = analisa.hari.map((baris) => {
+    const jumlah = terjadwal[baris.indeks];
     const perbandingan = statusPerbandinganJadwal(jumlah, baris.butuh);
     const status = perbandingan ?? (baris.gagal ? "Omzet gagal dimuat"
       : aturanGagal ? "Aturan belum tersedia" : baris.rataOmzet === null ? "Omzet belum tersedia" : "Belum dapat dibandingkan");

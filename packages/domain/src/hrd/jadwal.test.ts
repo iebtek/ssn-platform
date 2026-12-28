@@ -34,12 +34,18 @@ describe("jadwal Outlet P49", () => {
   it("memakai kemunculan hari pertama sejak draf mulai dan mengecualikan versi berikutnya", () => {
     const pekan = pekanDrafJadwal("2026-12-30", "2027-01-02");
     expect(pekan.map(({ tanggal }) => tanggal)).toEqual([
-      "2027-01-04", "2027-01-05", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03",
+      "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03", "2027-01-04", "2027-01-05",
     ]);
+    expect(pekan.map(({ indeks }) => indeks)).toEqual([2, 3, 4, 5, 6, 0, 1]);
     expect(pekan.map(({ diLuarDraf }) => diLuarDraf)).toEqual([
-      "Versi berikutnya", "Versi berikutnya", null, null, null, "Versi berikutnya", "Versi berikutnya",
+      null, null, null, "Versi berikutnya", "Versi berikutnya", "Versi berikutnya", "Versi berikutnya",
     ]);
-    expect(pekanDrafJadwal("2026-12-28", null).every(({ diLuarDraf }) => diLuarDraf === null)).toBe(true);
+    const mulaiSenin = pekanDrafJadwal("2026-12-28", null);
+    expect(mulaiSenin.map(({ hari }) => hari)).toEqual(["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]);
+    expect(mulaiSenin.every(({ diLuarDraf }) => diLuarDraf === null)).toBe(true);
+    expect(pekanDrafJadwal("2026-12-16", null).map(({ tanggal }) => tanggal)).toEqual([
+      "2026-12-16", "2026-12-17", "2026-12-18", "2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22",
+    ]);
   });
 
   it("menghitung hari aktif, mengecualikan freelance dan Tidak tampil, serta membulatkan ideal", () => {

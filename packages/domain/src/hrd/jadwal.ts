@@ -29,14 +29,13 @@ export function indeksHariJadwal(tanggal: string) {
 }
 
 export function pekanDrafJadwal(mulai: string, versiBerikutnya: string | null) {
-  const panjangPekan = HARI_JADWAL.length;
   const hariMulai = indeksHariJadwal(mulai);
   const waktuMulai = Date.parse(mulai + "T00:00:00Z");
-  return HARI_JADWAL.map((hari, indeks) => {
-    const selisih = (indeks - hariMulai + panjangPekan) % panjangPekan;
+  return HARI_JADWAL.map((_, selisih) => {
+    const indeks = (hariMulai + selisih) % HARI_JADWAL.length;
     const tanggal = new Date(waktuMulai + selisih * 86_400_000).toISOString().slice(0, 10);
     const diLuarDraf = versiBerikutnya && tanggal >= versiBerikutnya ? "Versi berikutnya" : null;
-    return { hari, tanggal, diLuarDraf };
+    return { hari: HARI_JADWAL[indeks], indeks, tanggal, diLuarDraf };
   });
 }
 

@@ -9,14 +9,16 @@ export function PeringatanOutlet({ peringatan, pekan }: {
 }) {
   const { pimpinanBelumLengkap, hari } = peringatan;
   if (!pimpinanBelumLengkap && !hari.length) return null;
-  const rincian = hari.map(({ indeks, tanpaPimpinan, jumatTanpaPerempuan, kurang }) => ({
-    ...pekan[indeks],
-    isi: [
+  const rincian = pekan.flatMap((baris) => {
+    const catatan = hari.find(({ indeks }) => indeks === baris.indeks);
+    if (!catatan) return [];
+    const { tanpaPimpinan, jumatTanpaPerempuan, kurang } = catatan;
+    return [{ ...baris, isi: [
       tanpaPimpinan ? "Tanpa SPV/Wakil SPV" : "",
       jumatTanpaPerempuan ? "Jumat tanpa karyawan perempuan" : "",
       kurang > 0 ? "Kurang " + formatNumber(kurang) + " orang" : "",
-    ].filter(Boolean).join(" · "),
-  })).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+    ].filter(Boolean).join(" · ") }];
+  });
   const bagian = [
     { label: "Jika disimpan", rincian: rincian.filter((baris) => !baris.diLuarDraf) },
     { label: "Hanya simulasi", rincian: rincian.filter((baris) => baris.diLuarDraf) },
