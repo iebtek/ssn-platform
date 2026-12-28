@@ -5,6 +5,7 @@ import { Suspense, useState } from "react";
 import { Download } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { db } from "@ssn/db";
+import { Button } from "@ssn/ui/components/button";
 import type { VersiPayslip } from "../../../../../packages/domain/src/hrd/payslip";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -33,7 +34,18 @@ function DaftarPayslip() {
   const terpilih = daftar.find((s) => s.bulan === bulan || (!bulan && s.bulan.slice(0, 7) === bulanAwal)) ?? daftar[0];
 
   return <section data-merek="seblak" className="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
-    <h1 className={judulHalaman}>{judul}</h1>
+    <header className="flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <h1 className={judulHalaman}>{judul}</h1>
+        <p className="text-muted-foreground">Slip terbit begitu TF 2 gajimu dibayar</p>
+      </div>
+      {terpilih && <Button variant="outline" className="w-full sm:w-auto" disabled={pdf.sibuk}
+        onClick={() => void pdf.unduh(terpilih.bulan, terpilih)}>
+        <Download aria-hidden />Unduh PDF
+      </Button>}
+    </header>
+    {/* Ada slip di bawahnya: tabel setinggi isinya supaya tidak digencet sampai 0. */}
+    <div className={"flex flex-col gap-4 " + (terpilih ? "shrink-0" : "min-h-0 flex-1")}>
     <TabelCK judul={judul} kolom={["Periode", "Status"]} aksi toolbar={null} page={page} setPage={setPage}
       memuat={hasil.menyegarkan} pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
       kosong={{ judul: "Belum ada payslip", catatan: "Payslip muncul setelah TF 2 gajimu dibayar." }}
@@ -47,6 +59,7 @@ function DaftarPayslip() {
           ]} />,
         };
       })} />
+    </div>
     {pdf.galat && <p role="alert" className="rounded-lg border p-2 text-sm">{pdf.galat}</p>}
     {terpilih && <FormatPayslip orang={terpilih.isi} bulan={terpilih.bulan} terbit revisi={terpilih.versi} terbitPada={terpilih.terbit_pada} />}
   </section>;
