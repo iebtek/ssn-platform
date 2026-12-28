@@ -53,6 +53,7 @@ const versiKosong = (): VersiPaket => ({
   kategori_id: null,
   kategori_nama: "",
   harga: hargaKosong(null),
+  harga_saluran_aktif: false,
   favorit: false,
   jual_semua: true,
   outlet_ids: [],
@@ -230,7 +231,7 @@ export function FormPaket({
     return total;
   })();
   const hemat = totalSatuan !== null && d.harga.kasir !== null ? totalSatuan - d.harga.kasir : null;
-  const rendah = outletHargaDiBawahModal(d.harga, biayaOutlet);
+  const rendah = outletHargaDiBawahModal(d.harga, biayaOutlet, d.harga_saluran_aktif);
   const margin = marginKotorProduk(d.harga.kasir, biayaOutlet.map((o) => o.modal));
   const isiTeks = d.isi
     .map((i) => {
@@ -352,8 +353,10 @@ export function FormPaket({
               <DialogHargaSaluran
                 nama={d.nama}
                 harga={d.harga}
+                aktif={d.harga_saluran_aktif ?? true}
                 boleh={boleh}
                 ubah={(harga) => ubah({ harga })}
+                ubahAktif={(harga_saluran_aktif) => ubah({ harga_saluran_aktif })}
               />
             </div>
           </Bidang>

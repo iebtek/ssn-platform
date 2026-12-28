@@ -59,6 +59,7 @@ const pilihanBaru = (): PilihanEkstra => ({
   nama: "",
   tipe: "baru",
   harga: hargaKosong(null),
+  harga_saluran_aktif: false,
   resep: { master: [], bahan: [] },
 });
 
@@ -408,10 +409,16 @@ export function FormEkstra({
                                 <DialogHargaSaluran
                                   nama={pil.nama}
                                   harga={pil.harga}
+                                  aktif={pil.harga_saluran_aktif ?? true}
                                   boleh={boleh}
                                   ubah={(harga) =>
                                     ubah({
                                       pilihan: d.pilihan.map((p) => (p.id === pil.id ? { ...p, harga } : p)),
+                                    })
+                                  }
+                                  ubahAktif={(harga_saluran_aktif) =>
+                                    ubah({
+                                      pilihan: d.pilihan.map((p) => (p.id === pil.id ? { ...p, harga_saluran_aktif } : p)),
                                     })
                                   }
                                 />
