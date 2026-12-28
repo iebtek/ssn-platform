@@ -238,6 +238,25 @@ for (const peran of ["crew","finance"] as const) {
       await expect(page.locator(".ck-lembar-cetak")).toHaveCount(0);
       await expect(page.getByText(nomor,{ exact: true })).toBeHidden();
     });
+
+    test("Draf dengan kartu stok menampilkan angka sesuai hak peran",async ({page}) => {
+      await siapkan(page,peran);
+      await rpc(page,"outlet_detail_opname",{
+        ...dasar,status: "Draf",
+        baris: [{ ...item,awal: false,stok_sistem: 450,selisih_hitung: 50 }],
+      });
+      await page.goto(alamat + "?id=" + id);
+      const hitungan = page.getByRole("row").filter({ hasText: item.nama });
+      if (peran === "crew") {
+        await expect(page.getByRole("columnheader",{ name: "Stok Sistem" })).toHaveCount(0);
+        await expect(hitungan.locator(".opname-sistem")).toHaveCount(0);
+        await expect(hitungan.locator(".opname-selisih")).toHaveCount(0);
+      } else {
+        await expect(page.getByRole("columnheader",{ name: "Stok Sistem" })).toBeVisible();
+        await expect(hitungan.locator(".opname-sistem")).toHaveText("450 gram");
+        await expect(hitungan.locator(".opname-selisih")).toHaveText("50 gram");
+      }
+    });
   });
 }
 

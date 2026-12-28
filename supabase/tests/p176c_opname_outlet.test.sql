@@ -113,7 +113,7 @@ select throws_ok($$select public.outlet_hapus_bahan(jsonb_build_object('id',pg_t
 select throws_ok(format('select public.outlet_simpan_opname(pg_temp.isian(''usang'',''02'',pg_temp.tgl(0),pg_temp.baris(0),true) || pg_temp.aksi(%L,''usang'',0))',:'draf'),
   'P0001','Opname sudah berubah. Muat ulang detail.','Revisi usang ditolak');
 
-reset role;
+set local role postgres;
 select is((select count(*) from outlet.kartu_stok where bahan_id=pg_temp.id('bahan')),0::bigint,'Draf tidak menambah kartu stok');
 insert into hrd.outlet(id,nama) values ('96','Outlet Dokumen Uji');
 select ok(not hrd.outlet_dipakai('96'),'Outlet sintetis semula belum dirujuk');
@@ -231,6 +231,9 @@ select (public.outlet_simpan_opname(pg_temp.isian('hapus','01',pg_temp.tgl(0),pg
 select lives_ok(format('select public.outlet_hapus_opname(pg_temp.aksi(%L,''hapus-draf'',1))',:'hapus'),'Hapus Draf berhasil');
 select lives_ok(format('select public.outlet_hapus_opname(pg_temp.aksi(%L,''hapus-draf'',1))',:'hapus'),'Ulang Hapus Draf aman');
 select ok(not exists(select from outlet.stok_opname where id=:'hapus'::uuid),'Draf yang dihapus tidak tersedia');
+
+reset role;
+select pg_temp.login('owner');
 -- Contoh Owner: Faktur dicatat sesudah Opname, dengan tanggal efektif sebelum Awal.
 select lives_ok($$select public.outlet_simpan_opname(
   pg_temp.isian('contoh-awal','01',date '2026-01-10',pg_temp.baris(20),true)
@@ -277,6 +280,30 @@ select throws_ok($$select public.outlet_simpan_opname(
 )$$,'23514','new row for relation "stok_opname" violates check constraint "p176c_catatan_uji"',
   'Kegagalan constraint selain batas jumlah diteruskan');
 alter table outlet.stok_opname drop constraint p176c_catatan_uji;
+
+select lives_ok($$select outlet.terapkan_gerakan_stok('02',pg_temp.id('bahan'),pg_temp.tgl(1),'Faktur',
+  'FP-DRAF-KARTU',pg_temp.id('faktur-draf-kartu'),100,'Faktur',pg_temp.id('faktur-draf-kartu'),false,null)$$,
+  'Pasangan outlet 02 sudah memiliki kartu stok');
+set local role authenticated;
+select pg_temp.login('owner');
+select (public.outlet_simpan_opname(pg_temp.isian('draf-kartu','02',pg_temp.tgl(1),pg_temp.baris(150),false))->>'id') as draf_kartu \gset
+select pg_temp.login('finance');
+select ok(public.outlet_detail_opname(jsonb_build_object('id',:'draf_kartu'))#>'{baris,0}'
+  @> '{"awal":false,"fisik":150,"stok_sistem":100,"selisih_hitung":50}'::jsonb,
+  'Finance melihat stok sistem 100 dan selisih 50 pada Draf dengan kartu stok');
+select ok((select o @> '{"awal":false,"stok_sistem":100}'
+  from jsonb_array_elements(public.outlet_opsi_opname(jsonb_build_object('outlet_id','02','tanggal',pg_temp.tgl(1)))) o
+  where o->>'id'=pg_temp.id('bahan')::text),
+  'Opsi Finance melihat stok sistem pasangan yang sudah memiliki kartu');
+select pg_temp.login('crew');
+select ok(not (public.outlet_detail_opname(jsonb_build_object('id',:'draf_kartu'))#>'{baris,0}' ?| array[
+  'stok_sistem','selisih_hitung','awal']),
+  'Crew tidak melihat stok sistem atau selisih pada Draf dengan kartu stok');
+select ok(not (select o ?| array['stok_sistem','awal'] from jsonb_array_elements(public.outlet_opsi_opname(
+  jsonb_build_object('outlet_id','02','tanggal',pg_temp.tgl(1))) ) o
+  where o->>'id'=pg_temp.id('bahan')::text),
+  'Opsi Crew tidak memuat stok sistem pasangan yang sudah memiliki kartu');
+reset role;
 
 select is((select count(*) from ck.kartu_stok),(select kartu from ck_sebelum),'Jumlah kartu stok CK tetap');
 select is((select md5(coalesce(jsonb_agg(to_jsonb(s) order by s.jenis_item,s.item_id)::text,'')) from ck.stok_saldo s),
