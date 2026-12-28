@@ -61,7 +61,7 @@ function BagianTransfer({ tahap, baris, total, tanggal, beku, catatan }: {
       {baris.filter(([, nilai]) => nilai !== 0).map(([label, nilai, keterangan]) =>
         <div key={label} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 border-t border-dashed py-2">
           <dt className="min-w-0 font-medium">{label}
-            {keterangan && <span className="block text-xs font-normal text-muted-foreground">{keterangan}</span>}</dt>
+            {keterangan && <span className="block text-xs font-normal break-words text-muted-foreground">{keterangan}</span>}</dt>
           <dd className={"self-center text-right font-semibold whitespace-nowrap tabular-nums " +
             (nilai < 0 ? "text-primary" : "text-success-foreground")}>{(nilai > 0 ? "+" : "") + rupiahGaji(nilai)}</dd>
         </div>)}
@@ -171,8 +171,10 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
             Number.isInteger(c.tunjanganLembur * 60 / c.menitLemburCK)
             ? " × " + rupiahGaji(c.tunjanganLembur * 60 / c.menitLemburCK) + " per jam" : "")],
         ["Setor tunai", c.setorTunai], ["Reward Checkpoint", c.rewardCheckpoint], ["Tunjangan loyalitas", c.loyalitas],
-        ["Bonus / penyesuaian", c.bonus], ["Koreksi banding TF 2", orang.koreksiTf2 ?? 0],
-        ["Potongan selisih stok", -c.selisihStok], ["Potongan lain", -c.potonganLain],
+        // Satu catatan HRD untuk Bonus dan Potongan lain.
+        ["Bonus / penyesuaian", c.bonus, slip?.catatan], ["Koreksi banding TF 2", orang.koreksiTf2 ?? 0],
+        ["Potongan selisih stok", -c.selisihStok, slip?.selisihDibagi ? "dibagi tim outlet sesuai hari masuk" : undefined],
+        ["Potongan lain", -c.potonganLain, slip?.catatan],
       ]} />
       <section className="px-4 pt-4 @lg:px-5">
         <dl className="grid items-center gap-x-3 rounded-xl bg-primary px-4 py-3 text-primary-foreground @lg:grid-cols-[minmax(0,1fr)_auto]">
