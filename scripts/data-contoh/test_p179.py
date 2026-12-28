@@ -33,7 +33,7 @@ def hasil_uji():
         "putusan": 0, "penyesuaian": 0, "rekening": False, "tarif_umum": True,
         "denda": True, "jam_kerja": True, "periode_terbuka": True,
         "rekap_sebelum": 2, "rekap_sesudah": 2, "karyawan_lama_terdampak": 0,
-        "tertahan": 0, "jadwal_bisa_dihapus": True, "alasan": "",
+        "tertahan": 0, "jadwal_bisa_dihapus": True, "alasan": "", "cakupan_tarif": 0,
     }
 
 
@@ -174,7 +174,14 @@ class Supabase(unittest.TestCase):
         self.assertEqual(self.jejak(), jejak)
         terisi = self.aksi("isi")
         self.assertEqual((terisi["status"], terisi["karyawan"], terisi["jadwal"], terisi["absen"],
-                          terisi["putusan"], terisi["penyesuaian"]), ("terisi", 1, 8, 12, 12, 1))
+                          terisi["putusan"], terisi["penyesuaian"]), ("terisi", 1, 8, 12, 6, 1))
+        self.assertEqual(self.db("""
+          SELECT json_build_array(
+            (SELECT count(*) FROM hrd.absen_kejadian
+              WHERE subjek_id='P179-01' AND foto LIKE 'CONTOH P179 - foto tidak diunggah - %'),
+            (SELECT count(*) FROM hrd.p48_putusan WHERE subjek='P179-01' AND jenis='foto')
+          );
+        """), [[12, 0]])
         self.assertEqual(self.aksi("isi")["status"], "sudah_lengkap")
         self.assertEqual(self.aksi("hapus")["status"], "terhapus")
         self.assertEqual(self.aksi("hapus")["status"], "sudah_kosong")
@@ -268,6 +275,7 @@ class Supabase(unittest.TestCase):
     def test_tarif_kosong_tidak_mengisi_global(self):
         hasil = self.dengan_fixture("isi", "DELETE FROM hrd.gaji_tarif_umum;")
         self.assertEqual((hasil["status"], hasil["karyawan"]), ("tarif_kosong", 0))
+        self.assertGreaterEqual(hasil["cakupan_tarif"], 1)
 
 
 if __name__ == "__main__":

@@ -26,5 +26,8 @@ SELECT jsonb_build_object(
 ) AS data FROM p179_rencana r;
 
 CREATE TEMP TABLE p179_sebelum AS
-SELECT CASE WHEN e.status='cek' THEN (SELECT data FROM p179_potret) END AS data
-FROM p179_keadaan e;
+SELECT CASE WHEN e.status='cek' THEN (SELECT data FROM p179_potret)
+  WHEN e.status IN ('tarif_kosong','sudah_lengkap') THEN jsonb_build_object(
+    'sumber',hrd.p54_masukan(r.bulan),'overlay',hrd.p54_overlay(r.bulan),'berkah','[]'::jsonb,'alpa','[]'::jsonb
+  ) END AS data
+FROM p179_keadaan e CROSS JOIN p179_rencana r;

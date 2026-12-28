@@ -22,7 +22,7 @@ function potret({ sumber, overlay, berkah, alpa }) {
 }
 
 const awal = potret(sebelum);
-const akhir = potret(sesudah);
+const akhir = sesudah ? potret(sesudah) : awal;
 const id = new Set([...awal.perOrang.keys(), ...akhir.perOrang.keys()]);
 id.delete(idContoh);
 const karyawan_lama_terdampak = [...id].filter((k) =>
@@ -33,6 +33,8 @@ console.log(JSON.stringify({
   rekap_sebelum: awal.orang.length,
   rekap_sesudah: akhir.orang.length,
   karyawan_lama_terdampak,
+  cakupan_tarif: sebelum.sumber.tarif.umum ? 0 : awal.orang.filter(({ id, riwayatTransfer }) =>
+    id !== idContoh && !riwayatTransfer).length,
   alpa_contoh: akhir.perOrang.get(idContoh)?.alpa?.length ?? 0,
   gaji_contoh: komponen?.hadir === 6 && komponen.kejadianTelat === 6 && komponen.dendaTelat > 0
     && contoh.nominal?.tf1 > 0 && contoh.nominal?.tf2 > 0,

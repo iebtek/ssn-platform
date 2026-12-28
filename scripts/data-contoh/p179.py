@@ -19,12 +19,16 @@ STATUS = {
     "cek", "terisi", "sudah_lengkap", "terhapus", "sudah_kosong", "tertahan",
     "benturan", "periode_ditutup", "outlet_tidak_tersedia", "tarif_kosong",
     "denda_kosong", "jam_kerja_kosong", "roster_tidak_tersedia", "dibatalkan",
-    "prasyarat_gagal",
+}
+ALASAN = {
+    "", "alpa_contoh", "benturan", "berkah_hasil_cron", "jadwal_berubah", "karyawan_lama_terdampak",
+    "karyawan_riwayat", "p57_salin_rekening", "pembayaran", "periode_ditutup", "rekap_contoh_berbeda",
+    "riwayat_penyesuaian", "roster_tidak_tersedia", "rujukan_asing",
 }
 KUNCI_HASIL = {
     "status", "aman", "karyawan", "jadwal", "absen", "putusan", "penyesuaian",
     "rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka",
-    "rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "tertahan",
+    "rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif", "tertahan",
     "jadwal_bisa_dihapus", "alasan",
 }
 INISIASI = """
@@ -106,7 +110,7 @@ async def jalankan(aksi, perintah, env=None, query=None):
                 raise Ditolak("transaksi_gagal")
             hasil, sebelum, sesudah = json.loads(baris)
             hasil = hasil_aman(hasil)
-            if aksi != "hapus" and hasil["status"] == "terisi":
+            if sebelum is not None:
                 banding = subprocess.run(
                     ["node", str(DIREKTORI / "p179_banding.mjs")],
                     input=json.dumps([sebelum, sesudah]), text=True, capture_output=True,
@@ -115,18 +119,19 @@ async def jalankan(aksi, perintah, env=None, query=None):
                 if banding.returncode:
                     raise Ditolak("perbandingan_gagal")
                 beda = json.loads(banding.stdout)
-                for k in ("rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak"):
+                for k in ("rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif"):
                     hasil[k] = beda[k]
-                if beda["karyawan_lama_terdampak"] > 0:
-                    hasil.update(status="dibatalkan", aman=False, alasan="karyawan_lama_terdampak")
-                elif beda["alpa_contoh"] > 0:
-                    hasil.update(status="dibatalkan", aman=False, alasan="alpa_contoh")
-                elif not beda["gaji_contoh"] or beda["rekap_sesudah"] != beda["rekap_sebelum"] + 1:
-                    hasil.update(status="dibatalkan", aman=False, alasan="rekap_contoh_berbeda")
-                elif aksi == "cek":
-                    hasil["status"] = "cek"
+                if sesudah is not None:
+                    if beda["karyawan_lama_terdampak"] > 0:
+                        hasil.update(status="dibatalkan", aman=False, alasan="karyawan_lama_terdampak")
+                    elif beda["alpa_contoh"] > 0:
+                        hasil.update(status="dibatalkan", aman=False, alasan="alpa_contoh")
+                    elif not beda["gaji_contoh"] or beda["rekap_sesudah"] != beda["rekap_sebelum"] + 1:
+                        hasil.update(status="dibatalkan", aman=False, alasan="rekap_contoh_berbeda")
+                    elif aksi == "cek":
+                        hasil["status"] = "cek"
             hasil = hasil_aman(hasil)
-            simpan = aksi == "isi" and hasil["status"] == "terisi" or aksi == "hapus" and hasil["status"] == "terhapus"
+            simpan = (aksi, hasil["status"]) in {("isi", "terisi"), ("hapus", "terhapus")}
             sisa, _ = await proses.communicate(b"COMMIT;\n" if simpan else b"ROLLBACK;\n")
             if proses.returncode or sisa.strip():
                 raise Ditolak("transaksi_gagal")
@@ -153,10 +158,11 @@ def hasil_aman(isi):
         or type(hasil["aman"]) is not bool
         or any(type(hasil[k]) is not int or not 0 <= hasil[k] <= 1_000_000 for k in
                ("karyawan", "jadwal", "absen", "putusan", "penyesuaian", "rekap_sebelum",
-                "rekap_sesudah", "karyawan_lama_terdampak", "tertahan"))
+                "rekap_sesudah", "karyawan_lama_terdampak", "cakupan_tarif", "tertahan"))
         or any(type(hasil[k]) is not bool for k in
                ("rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka", "jadwal_bisa_dihapus"))
         or type(hasil["alasan"]) is not str
+        or hasil["alasan"] not in ALASAN
         or (hasil["status"] in ("terisi", "sudah_lengkap") and hasil["karyawan_lama_terdampak"] != 0)
     ):
         raise Ditolak("hasil_tidak_valid")

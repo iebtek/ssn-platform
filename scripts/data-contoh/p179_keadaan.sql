@@ -7,24 +7,27 @@ jumlah AS (
     (SELECT count(*) FROM hrd.absen_kejadian a JOIN p179_absen x ON x.id=a.id
       WHERE a.subjek_id=r.karyawan_id AND a.outlet_id=r.outlet_id AND a.tanggal=x.tanggal
         AND a.jenis=x.jenis AND a.waktu=x.waktu AND a.foto=x.foto AND NOT a.perlu_dicek)::int AS absen,
-    (SELECT count(DISTINCT p.id) FROM hrd.p48_putusan p JOIN p179_absen x ON x.id=ANY(p.bukti)
-      WHERE p.id=md5('P179:putusan:foto:' || p.tanggal)::uuid
-        AND p.subjek=r.karyawan_id AND p.sumber='crew' AND p.jenis='foto' AND p.putusan='ok')::int
-      + (SELECT count(*) FROM hrd.p48_putusan p
+    (SELECT count(*) FROM hrd.p48_putusan p
       WHERE p.id=md5('P179:putusan:hari:' || p.tanggal)::uuid
-        AND p.subjek=r.karyawan_id AND p.sumber='crew' AND p.jenis='hari' AND p.putusan='sah')::int AS putusan,
+        AND p.subjek=r.karyawan_id AND p.sumber='crew' AND p.jenis='hari' AND p.putusan='sah'
+        AND p.akun=md5('P179:pelaku')::uuid
+        AND EXISTS (SELECT FROM p179_absen x WHERE x.tanggal=p.tanggal))::int AS putusan,
     (SELECT count(*) FROM hrd.p54_penyesuaian n
       WHERE n.bulan=r.bulan AND n.karyawan_id=r.karyawan_id AND n.bonus=r.bonus
         AND n.reward_checkpoint=0 AND n.selisih_stok=0 AND n.potongan_lain=0
         AND n.catatan=r.catatan)::int AS penyesuaian,
     (SELECT count(*) FROM hrd.karyawan k JOIN hrd.karyawan_rahasia s ON s.karyawan_id=k.id
       WHERE k.id=r.karyawan_id AND k.jenis_rekening='bank' AND k.bank='BANK CONTOH'
-        AND k.nama_pemilik_rekening=r.nama AND s.nomor_rekening='000000000179')::int AS rekening,
-    jsonb_typeof(hrd.baca_tarif_gaji(r.bulan)->'umum')='object' AS tarif_umum,
+        AND k.nama_pemilik_rekening=r.nama
+        AND jsonb_strip_nulls(to_jsonb(s)-'karyawan_id')=jsonb_build_object('nomor_rekening','000000000179'))::int AS rekening,
+    jsonb_typeof(hrd.baca_tarif_gaji(r.bulan)->'umum') IS NOT DISTINCT FROM 'object' AS tarif_umum,
     EXISTS (SELECT FROM hrd.denda_jadwal_efektif(DATE '2026-12-31')) AS denda,
     (SELECT count(*)=12 FROM p179_absen) AS jam_kerja,
-    EXISTS (SELECT FROM hrd.jadwal_outlet_versi v WHERE v.outlet_id=r.outlet_id
-      AND v.berlaku_mulai<=r.bulan AND v.alasan<>r.alasan_jadwal) AS roster_tersedia,
+    EXISTS (SELECT FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=(
+      SELECT v.id FROM hrd.jadwal_outlet_versi v
+      WHERE v.outlet_id=r.outlet_id AND v.berlaku_mulai<=r.bulan AND v.alasan<>r.alasan_jadwal
+      ORDER BY v.berlaku_mulai DESC,v.id DESC LIMIT 1
+    ) AND a.karyawan_id<>r.karyawan_id) AS roster_tersedia,
     EXISTS (SELECT FROM hrd.outlet o WHERE o.id=r.outlet_id AND o.aktif) AS outlet_aktif,
     NOT hrd.riwayat_periode_tertutup(r.bulan) AS periode_terbuka,
     (SELECT count(*) FROM hrd.p54_transfer_resmi WHERE karyawan_id=r.karyawan_id)
@@ -40,7 +43,7 @@ jumlah AS (
       + (SELECT count(*) FROM hrd.p48_putusan p WHERE
         (p.sumber='crew' AND p.subjek=r.karyawan_id OR EXISTS (SELECT FROM p179_absen x WHERE x.id=ANY(p.bukti)))
         AND NOT EXISTS (SELECT FROM p179_absen x WHERE x.tanggal=p.tanggal
-          AND p.id=md5('P179:putusan:' || p.jenis || ':' || x.tanggal)::uuid))
+          AND p.id=md5('P179:putusan:hari:' || x.tanggal)::uuid AND p.jenis='hari'))
       + (SELECT count(*) FROM hrd.jadwal_outlet_anggota a JOIN hrd.jadwal_outlet_versi v ON v.id=a.versi_id
         WHERE a.karyawan_id=r.karyawan_id
           AND NOT (v.outlet_id=r.outlet_id AND v.alasan=r.alasan_jadwal AND v.berlaku_mulai BETWEEN r.bulan AND r.bulan+7))
@@ -67,7 +70,7 @@ jumlah AS (
         (EXISTS (SELECT FROM p179_absen x WHERE x.tanggal=r.bulan+d.n))
     ) AS jadwal_cocok,
     absen=12 AS absen_cocok,
-    putusan=12 AS putusan_cocok,
+    putusan=6 AS putusan_cocok,
     penyesuaian=1 AS penyesuaian_cocok,
     rekening=1 AS rekening_cocok,
     (karyawan>0 OR jadwal>0 OR absen>0 OR putusan>0 OR penyesuaian>0) AS ada_data
@@ -95,6 +98,7 @@ SELECT CASE
   karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
   tarif_umum,denda,jam_kerja,periode_terbuka,0::int AS rekap_sebelum,0::int AS rekap_sesudah,
   0::int AS karyawan_lama_terdampak,
+  0::int AS cakupan_tarif,
   (pembayaran+riwayat_penyesuaian+riwayat_berkah+riwayat_karyawan+salin_rekening+rujukan_asing)::int AS tertahan,
   CASE WHEN pembayaran>0 THEN 'pembayaran'
     WHEN riwayat_berkah>0 THEN 'berkah_hasil_cron'

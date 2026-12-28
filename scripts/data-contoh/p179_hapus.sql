@@ -19,9 +19,8 @@ BEGIN
     BEGIN
       DELETE FROM hrd.p54_penyesuaian n WHERE (n.bulan,n.karyawan_id,n.catatan)=(r.bulan,r.karyawan_id,r.catatan);
       DELETE FROM hrd.p48_putusan p WHERE p.id IN (
-        SELECT md5('P179:putusan:' || putusan || ':' || tanggal)::uuid
-        FROM p179_absen CROSS JOIN (VALUES ('foto'),('hari')) k(putusan)
-      ) AND p.subjek=r.karyawan_id;
+        SELECT md5('P179:putusan:hari:' || tanggal)::uuid FROM p179_absen
+      ) AND p.subjek=r.karyawan_id AND p.jenis='hari' AND p.akun=md5('P179:pelaku')::uuid;
       DELETE FROM hrd.absen_kejadian a USING p179_absen x
         WHERE a.id=x.id AND a.subjek_id=r.karyawan_id AND a.foto=x.foto;
       DELETE FROM hrd.jadwal_outlet_anggota a USING hrd.jadwal_outlet_versi v
