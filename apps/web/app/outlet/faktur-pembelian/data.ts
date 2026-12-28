@@ -20,8 +20,8 @@ type Kontrak = {
   outlet_aksi_faktur: [{ id: string; revisi: number; permintaan: string; aksi: "hapus" | "void" | "cek"; alasan?: string; harga?: Record<string, number> }, { id: string; status: StatusFaktur; revisi: number; cek: string | null }];
 };
 export async function rpcFaktur<K extends keyof Kontrak>(nama: K, data: Kontrak[K][0]): Promise<Kontrak[K][1]> {
-  const rpc = db().rpc as unknown as (nama: string, args: { data: unknown }) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>;
-  const hasil = await rpc(nama, { data });
+  const client = db() as unknown as { rpc: (nama: string, args: { data: unknown }) => Promise<{ data: unknown; error: { code?: string; message: string } | null }> };
+  const hasil = await client.rpc(nama, { data });
   if (hasil.error) throw new Error(hasil.error.code === "42501" ? "Aksi ini tidak tersedia untuk peranmu." : hasil.error.code === "P0001" ? hasil.error.message : pesanGalatCK(hasil.error));
   return hasil.data as unknown as Kontrak[K][1];
 }

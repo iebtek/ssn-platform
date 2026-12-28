@@ -41,8 +41,8 @@ type Kontrak = {
 };
 
 export async function rpcPO<N extends keyof Kontrak>(nama: N, data: Kontrak[N][0]): Promise<Kontrak[N][1]> {
-  const rpc = db().rpc as unknown as (nama: string, args: { data: unknown }) => Promise<{ data: unknown; error: { code?: string; message: string } | null }>;
-  const hasil = await rpc(nama, { data });
+  const client = db() as unknown as { rpc: (nama: string, args: { data: unknown }) => Promise<{ data: unknown; error: { code?: string; message: string } | null }> };
+  const hasil = await client.rpc(nama, { data });
   if (hasil.error) {
     const { code, message } = hasil.error;
     throw new Error(code === "42501" ? "Aksi ini tidak tersedia untuk peranmu."
