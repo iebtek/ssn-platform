@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { db } from "@ssn/db";
-import { Button } from "@ssn/ui/components/button";
 import { labelTermin } from "../../../../../packages/domain/src/termin-supplier";
 import { AksiBaris } from "../../central-kitchen/_bersama/aksi-baris";
 import { ProductFilter } from "../../central-kitchen/_bersama/filter";
@@ -38,7 +37,6 @@ function SupplierPage({ bolehUbah, bolehHapus }: { bolehUbah: boolean; bolehHapu
   const daftar = useMuatDaftar(daftarSupplierOutlet);
   const [cari, aturCari] = useState("");
   const [status, aturStatus] = useState<string[]>([]);
-  const [metodeKosong, aturMetodeKosong] = useState(false);
   const [halaman, aturHalaman] = useState(1);
   const [tampilan, aturTampilan] = useState<Tampilan>();
   const [pesan, aturPesan] = useState("");
@@ -58,7 +56,6 @@ function SupplierPage({ bolehUbah, bolehHapus }: { bolehUbah: boolean; bolehHapu
   function reset() {
     aturCari("");
     aturStatus([]);
-    aturMetodeKosong(false);
     aturHalaman(1);
   }
 
@@ -84,10 +81,9 @@ function SupplierPage({ bolehUbah, bolehHapus }: { bolehUbah: boolean; bolehHapu
   }
 
   const kata = cari.trim().toLocaleLowerCase("id");
-  const dasar = (daftar.data ?? []).filter((s) => s.nama.toLocaleLowerCase("id").includes(kata)
-    && (!metodeKosong || s.ada_metode_bayar === false));
+  const dasar = (daftar.data ?? []).filter((s) => s.nama.toLocaleLowerCase("id").includes(kata));
   const hasil = dasar.filter((s) => !status.length || status.includes(labelStatus(s)));
-  const tersaring = !!(kata || status.length || metodeKosong);
+  const tersaring = !!(kata || status.length);
   const buat = bolehUbah && <TombolAksi aksi="tambah" utama disabled={!daftar.data || !!daftar.galat}
     onClick={() => buka({ mode: "form", supplier: null })}>Buat supplier</TombolAksi>;
 
@@ -107,14 +103,8 @@ function SupplierPage({ bolehUbah, bolehHapus }: { bolehUbah: boolean; bolehHapu
         aksi: buat, reset: tersaring && reset }}
       cari={<Input type="search" aria-label="Cari supplier" placeholder="Cari supplier…" value={cari}
         onChange={(e) => { aturCari(e.target.value); aturHalaman(1); }} />}
-      toolbar={<>
-        <ProductFilter label="Status" statusBaris={dasar.map(labelStatus)} values={["Aktif", "Nonaktif"]}
-          selected={status} onChange={(nilai) => { aturStatus(nilai); aturHalaman(1); }} />
-        <Button type="button" className="h-9" variant={metodeKosong ? "secondary" : "outline"}
-          aria-pressed={metodeKosong} onClick={() => { aturMetodeKosong(!metodeKosong); aturHalaman(1); }}>
-          Metode bayar kosong
-        </Button>
-      </>}
+      toolbar={<ProductFilter label="Status" statusBaris={dasar.map(labelStatus)} values={["Aktif", "Nonaktif"]}
+        selected={status} onChange={(nilai) => { aturStatus(nilai); aturHalaman(1); }} />}
       rows={(daftar.galat ? [] : hasil).map((s) => {
         const tindakan = [{ nama: "Lihat", ikon: ikonAksi.lihat, jalankan: () => buka({ mode: "detail", supplier: s }) }];
         if (s.sumber === "supplier_luar" && bolehUbah) {

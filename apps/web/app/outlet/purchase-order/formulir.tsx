@@ -91,7 +91,6 @@ export function Formulir({ awal, aksiAwal, outlet, bolehUbah, pesan, kembali, se
   const pilihanOutlet = outlets.data?.pilihan ?? [];
   const tersedia = pilihanOutlet.filter((o) => (o.aktif || o.status==="Belum lengkap") && o.status!=="Tutup");
   const namaOutlet = pilihanOutlet.find((o) => o.id===isian.outlet_id)?.nama ?? awal?.outlet_nama;
-  const namaSupplier = pemasok.find((s) => s.id===isian.supplier)?.nama ?? awal?.supplier_nama;
   const total = !edit ? awal?.total ?? 0 : isian.baris.reduce((n,r) => {
     const satuan = katalog.find((b) => b.id===r.bahan)?.satuan.find((u) => u.id===r.satuan || (!r.satuan && u.nama===r.asal?.satuan));
     return n+(subtotal(ck ? { ...r,harga:hargaAwal(satuan,true) } : r) ?? 0);
@@ -184,7 +183,7 @@ export function Formulir({ awal, aksiAwal, outlet, bolehUbah, pesan, kembali, se
               const u = katalog.find((b) => b.id===r.bahan)?.satuan.find((s) => s.id===r.satuan || (!r.satuan && s.nama===r.asal?.satuan));
               return { ...r,harga:hargaAwal(u,supplier==="CK") };
             }) });
-          }} /> : <span>{namaSupplier ?? "—"}</span>}</Isian>
+          }} /> : <span>{awal?.supplier_nama ?? "—"}</span>}</Isian>
       </div>
     </Card>
     <Card className={kartuIsian + " min-w-0"}>

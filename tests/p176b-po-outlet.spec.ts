@@ -214,6 +214,42 @@ test.describe("PO Outlet sebagai Owner",() => {
     await kartu.evaluate((el) => el.scrollIntoView({ block:"start" }));
     await bukti(page,"pengambilan-terang");
   });
+
+  test("detail baca memakai snapshot supplier_nama yang sama dengan cetak",async ({ page }) => {
+    await pasang(page,"Menunggu");
+    await page.unroute("**/rest/v1/rpc/outlet_opsi_po");
+    await json(page,"outlet_opsi_po",{ supplier:[sistem,{ ...supplier,nama:"Supplier Nama Baru" }],bahan:[bahan] });
+    await page.goto(alamat+"?id="+id);
+    await expect(page.getByText(supplier.nama,{ exact:true }).first()).toBeVisible();
+    await expect(page.getByText("Supplier Nama Baru",{ exact:true })).toHaveCount(0);
+    await expect(page.locator(".po-cetak")).toContainText(supplier.nama);
+    await expect(page.locator(".po-cetak")).not.toContainText("Supplier Nama Baru");
+  });
+
+  test("filter riwayat memuat pemasok historis tetapi form PO baru tidak menawarkannya",async ({ page }) => {
+    const lama = { ...supplier,id:"176b0000-0000-4000-8000-000000000099",nama:"Supplier Historis",status:"nonaktif" };
+    let saringan: string[] = [];
+    await pasang(page,"Menunggu");
+    await page.unroute("**/rest/v1/rpc/outlet_opsi_po");
+    await page.unroute("**/rest/v1/rpc/outlet_daftar_po");
+    await json(page,"outlet_opsi_po",{ supplier:[sistem,supplier],supplier_filter:[sistem,supplier,lama],bahan:[bahan] });
+    await rpc(page,"outlet_daftar_po",(r) => {
+      const q = r.request().postDataJSON().data;
+      saringan = q.supplier;
+      return r.fulfill({ json:{ daftar:[{ ...asal,status:"Menunggu",supplier_id:lama.id,supplier_nama:lama.nama }],
+        total:1,status:{ Menunggu:1 } } });
+    });
+    await page.goto(alamat);
+    await page.getByRole("button",{ name:/^Filter Supplier/ }).click();
+    await page.getByRole("option",{ name:lama.nama }).click();
+    await page.keyboard.press("Escape");
+    await expect.poll(() => saringan).toEqual([lama.id]);
+    await page.locator("main header").getByRole("button",{ name:"Buat dokumen" }).click();
+    await pilih(page,"Outlet tujuan",/Outlet Uji Satu/);
+    await page.getByRole("combobox",{ name:"Supplier",exact:true }).click();
+    await expect(page.getByRole("option",{ name:supplier.nama })).toBeVisible();
+    await expect(page.getByRole("option",{ name:lama.nama })).toHaveCount(0);
+  });
 });
 
 test.describe("PO Outlet sebagai Finance",() => {

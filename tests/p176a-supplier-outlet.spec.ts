@@ -117,8 +117,7 @@ test.describe("Owner", () => {
     await expect(pagination(page)).toHaveCount(0);
 
     const cari = page.getByRole("searchbox", { name: "Cari supplier" });
-    await tombol(page, "Metode bayar kosong").click();
-    await expect(row(page, "Central Kitchen")).toHaveCount(0);
+    await expect(tombol(page, "Metode bayar kosong")).toHaveCount(0);
     await expect(row(page, "[C#1] Supplier 002")).toBeVisible();
     await cari.fill("[C#1] supplier 002");
     await expect(tabel(page).locator("tbody tr")).toHaveCount(1);
@@ -144,6 +143,9 @@ test.describe("Owner", () => {
     expect(ckLayout.lebarCari).toBe(outletLayout.lebarCari);
     expect(ckLayout.posisi[1]).toBe(outletLayout.posisi[1]);
     expect(Math.abs(ckLayout.posisi[0] - outletLayout.posisi[0])).toBeLessThanOrEqual(layar === 360 ? 4 : 0);
+    await tombol(page, "Metode bayar kosong").click();
+    await expect(row(page, "[C#1] Supplier 002")).toBeVisible();
+    await expect(row(page, "[C#1] Supplier 001")).toHaveCount(0);
 
     jumlah = contoh.length;
     await page.goto(outlet);

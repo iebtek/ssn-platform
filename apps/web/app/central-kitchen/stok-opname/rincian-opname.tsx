@@ -19,6 +19,7 @@ type Baris = Awaited<ReturnType<typeof detail>>["baris"][number];
 type Nilai = { row: Isian; sistem: number | null; total: number | null; selisih: number | null; telat?: number; jumlahDokumen?: number; awal?: boolean };
 
 const isian = "h-9 w-full min-w-0 bg-background";
+const isianFisik = isian + " text-right sm:w-32 sm:shrink-0";
 const angkaSel = "text-right tabular-nums";
 const merah = "text-[color-mix(in_srgb,var(--destructive)_65%,var(--foreground))]";
 const namaAnak = (b: Barang | undefined, curah: boolean) => curah ? "Belum dikemas" : b?.kemasan ?? b?.nama ?? "Barang terhapus";
@@ -66,12 +67,14 @@ export function RincianOpname({ barang, baris, rows, saldo, stokAwal, galat, hap
 
   function fisikInput(row: Isian, unit: string, label: string, tampil: string) {
     return edit
-      ? <div className="flex min-w-0 items-center gap-1">
-          <InputAngka aria-label={label} className={isian + " text-right"} value={row.rincian[unit] ?? ""}
+      ? <div className="flex min-w-0 items-center justify-end gap-1">
+          <InputAngka aria-label={label} className={isianFisik} value={row.rincian[unit] ?? ""}
             ubah={(nilai) => ubah?.(row.id, { rincian: { ...row.rincian, [unit]: nilai } })} />
-          <span className="hidden text-xs text-muted-foreground sm:inline">{unit}</span>
+          <span className="hidden w-14 shrink-0 text-left text-xs whitespace-nowrap text-muted-foreground sm:inline">{unit}</span>
         </div>
-      : cetak ? tampil : <Input aria-label={label} value={tampil} disabled className={isian + " text-right"} />;
+      : cetak ? tampil : <div className="flex min-w-0 items-center justify-end">
+          <Input aria-label={label} value={tampil} disabled className={isianFisik} />
+        </div>;
   }
   function catatan(row: Isian, label: string) {
     if (cetak) return row.catatan || "—";
