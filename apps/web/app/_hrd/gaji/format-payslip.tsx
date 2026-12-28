@@ -5,6 +5,7 @@ import { Card, CardTitle } from "@ssn/ui/components/card";
 import { labelHari, labelMenit } from "../../head-office/periksa-foto/data";
 import { labelBulan } from "../../head-office/rekap-absen/data";
 import { TabelKartuRingkas } from "../../central-kitchen/_bersama/kartu-ringkas-bertab";
+import { Status } from "../../central-kitchen/_bersama/status";
 import { rupiahGaji, type HasilPegawai } from "./data";
 import type { IsiPayslip } from "../../../../../packages/domain/src/hrd/payslip";
 import { periodeGaji } from "../../../../../packages/domain/src/hrd/periode-gaji";
@@ -83,6 +84,20 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
   const rincianTf1Berubah = orang.tf1Dibekukan && nominal?.tf1 !== rincianTf1?.tf1;
   const ck = (orang.mode ?? (orang.outlet_id === "00" ? "CK" : "Outlet")) === "CK";
   const mode = "Mode " + (ck ? "CK" : "Outlet");
+  // Slip yang terbit sebelum P58-B tidak punya rincianSlip: jangan dihitung ulang, tampilkan yang tersimpan.
+  const slip = orang.rincianSlip;
+  const aturan = slip && slip.aturanTelat.pengali > 1 ? slip.aturanTelat : undefined;
+  let ketTelat = "";
+  if (c) {
+    const denda = slip?.telat.flatMap((t) => t.denda ? [t.denda] : []) ?? [];
+    const berlipat = !!aturan && c.kejadianTelat > aturan.lebihDari;
+    ketTelat = formatNumber(c.kejadianTelat) + " kali";
+    if (denda.length && denda.reduce((a, b) => a + b, 0) * (berlipat ? aturan.pengali : 1) === c.dendaTelat) {
+      ketTelat += " · " + denda.map(rupiahGaji).join(" + ") + (!aturan ? "" : berlipat
+        ? " · ×" + aturan.pengali + " (lebih dari " + aturan.lebihDari + " kali)"
+        : " · tidak ×" + aturan.pengali + " (maks. " + aturan.lebihDari + " kali)");
+    }
+  }
   // Slip terbit hanya menyebut tanggal yang tercatat; draf menampilkan jadwal.
   const jadwal = terbit ? { tf1: orang.tanggalTf1, tf2: orang.tanggalTf2 } : periodeGaji(bulan);
   const tanggalPita = [jadwal.tf1 && "TF 1 " + labelHari(jadwal.tf1), jadwal.tf2 && "TF 2 " + labelHari(jadwal.tf2)]
@@ -117,6 +132,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
         <Isian label="Outlet" nilai={orang.outlet} />
         <Isian label="Jabatan" nilai={orang.jabatan} />
         {orang.hasil && <Isian label="Status gaji" nilai={statusSkema[orang.hasil.skema]} />}
+        {!!slip?.jamKerja.length && <Isian label="Jam kerja" nilai={slip.jamKerja.join(", ")} />}
       </dl>
     </section>
     {c && rincianTf1 ? <>
@@ -139,8 +155,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
         baris={[
           ["Gaji pokok", rincianTf1.gajiBruto,
             rincianTf1.gajiBruto === c.gajiBruto ? kali(c.gajiBruto, c.jamReguler, "jam") : undefined],
-          ["Potongan denda telat", -rincianTf1.dendaTelat,
-            rincianTf1.dendaTelat === c.dendaTelat ? formatNumber(c.kejadianTelat) + " kali" : undefined],
+          ["Potongan denda telat", -rincianTf1.dendaTelat, rincianTf1.dendaTelat === c.dendaTelat ? ketTelat : undefined],
           // Di atas 5 pelanggaran tarifnya berlipat, jadi pembagian tidak lagi berarti.
           ["Potongan denda atribut", -rincianTf1.dendaAtribut,
             rincianTf1.dendaAtribut !== c.dendaAtribut ? undefined : c.kejadianAtribut <= 5
@@ -167,10 +182,18 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
             <dd className="text-xs">{"TF 1 " + rupiahGaji(nominal.tf1) + " + TF 2 " + rupiahGaji(nominal.tf2)}</dd>}
         </dl>
       </section>
-      {!!orang.terlambat.length && <section data-payslip-keterlambatan className="grid min-w-0 gap-2 px-4 pt-4 @lg:px-5">
-        <Judul teks="Rincian keterlambatan" />
-        <TabelKartuRingkas judul="Rincian keterlambatan" kolom={["Tanggal", "Telat"]} kolomAngka={["Telat"]}
-          rows={orang.terlambat.map((h) => ({ id: h.tanggal, nama: labelHari(h.tanggal), sel: [formatNumber(h.menit) + " mnt"] }))} />
+      {!!(slip?.telat ?? orang.terlambat).length && <section data-payslip-keterlambatan
+        className="grid min-w-0 gap-2 px-4 pt-4 @lg:px-5">
+        <Judul teks="Rincian keterlambatan" catatan={aturan &&
+          "lebih dari " + aturan.lebihDari + " kali sebulan = semua denda ×" + aturan.pengali} />
+        <TabelKartuRingkas judul="Rincian keterlambatan" kolomAngka={["Telat", "Denda"]}
+          kolom={slip ? ["Tanggal", "Status", "Jam masuk", "Telat", "Denda"] : ["Tanggal", "Telat"]}
+          rows={slip ? slip.telat.map((t) => ({ id: t.tanggal, nama: labelHari(t.tanggal), sel: [
+            <Status key="status" {...t.dibatalkan ? { nilai: "Dibatalkan banding", varian: "Sudah keluar" as const }
+              : t.denda ? { nilai: "Dikenakan", varian: "Menipis" as const }
+              : { nilai: "Tanpa denda", varian: "Belum diisi" as const }} />,
+            t.masuk ?? "—", formatNumber(t.menit) + " mnt", rupiahGaji(t.denda),
+          ] })) : orang.terlambat.map((h) => ({ id: h.tanggal, nama: labelHari(h.tanggal), sel: [formatNumber(h.menit) + " mnt"] }))} />
       </section>}
     </> : <section className="grid gap-3 px-4 pt-4 @lg:px-5">
       <p className="rounded-lg border p-3 text-sm">{orang.alasan ?? "Perhitungan belum tersedia"}.</p>

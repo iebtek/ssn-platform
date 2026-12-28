@@ -19,11 +19,17 @@ const outlet = {
   hasil: { skema: "normal", komponen }, alasan: null, nominal, nominalTercatat: nominal, bolehRinci: true,
   terlambat: [{ tanggal: "2026-11-17", menit: 6 }, { tanggal: "2026-11-24", menit: 21 }],
   tanggalTf1: "2026-12-05", tanggalTf2: "2026-12-15",
+  rincianSlip: { jamKerja: ["10.15–22.15"], aturanTelat: { lebihDari: 5, pengali: 2 }, telat: [
+    { tanggal: "2026-11-17", menit: 6, masuk: "10.21", denda: 5000, dibatalkan: false },
+    { tanggal: "2026-11-24", menit: 21, masuk: "10.36", denda: 25000, dibatalkan: false },
+    { tanggal: "2026-11-27", menit: 16, masuk: "10.31", denda: 0, dibatalkan: true },
+  ] },
 };
 const nominalCK = { tf1: 960000, tf2: 262250, total: 1222250 };
 const ck = {
   ...outlet, nama: "Crew Contoh Dapur", outlet_id: "00", outlet: "00-Central Kitchen", jabatan: "Staff", mode: "CK",
   terlambat: [], nominal: nominalCK, nominalTercatat: nominalCK, tanggalTf1: null, tanggalTf2: null,
+  rincianSlip: { ...outlet.rincianSlip, jamKerja: ["07.00–15.00"], telat: [] },
   hasil: { skema: "normal", komponen: { ...komponen, hadir: 24, jamReguler: 192, hariLembur: 0, menitLemburCK: 390,
     gajiBruto: 960000, kejadianTelat: 0, dendaTelat: 0, kejadianAtribut: 0, dendaAtribut: 0, gajiPokokBersih: 960000,
     tf1: 960000, transport: 180000, makan: 0, tunjanganJabatan: 0, tunjanganLembur: 42250, rewardCheckpoint: 0,
@@ -100,6 +106,8 @@ test.describe("P58-B · Rincian gaji", () => {
     const format = page.getByRole("region", { name: "Format gaji" });
     for (const teks of ["SLIP GAJI KARYAWAN", "Dokumen rahasia · tidak untuk disebarluaskan", "Mode Outlet",
       "TF 1 Sab, 5 Des · TF 2 Sel, 15 Des", "Status gaji", "258 jam × Rp4.000", "1 pelanggaran × Rp5.000",
+      "10.15–22.15", "2 kali · Rp5.000 + Rp25.000 · tidak ×2 (maks. 5 kali)", "Dikenakan", "Dibatalkan banding",
+      "lebih dari 5 kali sebulan = semua denda ×2",
       "22 hari × Rp4.000", "22 hari × Rp10.000", "1 hari × Rp10.000", "TF 1 Rp997.000 + TF 2 Rp769.000"]) {
       await expect(format).toContainText(teks);
     }
@@ -119,6 +127,7 @@ test.describe("P58-B · Rincian gaji", () => {
     });
     expect(pdf.logoPdf).toBe(true);
     expect(pdf.teksPdf).toEqual(expect.arrayContaining(["KEHADIRAN", "TRANSFER 1", "TOTAL GAJI DITERIMA", "258 jam × Rp4.000"]));
+    expect(pdf.teksPdf.join(" ").replace(/\s+/g, " ")).toContain("Dibatalkan banding");
     await banding(page, "payslip-pdf", pdf.halamanPdf);
   });
 
@@ -132,8 +141,13 @@ test.describe("P58-B · Rincian gaji", () => {
     await expect(format.getByText("Uang makan", { exact: true })).toHaveCount(0);
     await banding(page, "payslip-ck");
 
-    await rincian(page, { ...ck, hasil: { ...ck.hasil, komponen: { ...ck.hasil.komponen, transport: 180001 } } }, false);
+    await expect(format).toContainText("07.00–15.00");
+
+    // Slip lama tanpa rincianSlip: tidak ada keterangan rekaan.
+    await rincian(page, { ...ck, rincianSlip: undefined!,
+      hasil: { ...ck.hasil, komponen: { ...ck.hasil.komponen, transport: 180001 } } }, false);
     await expect(format).toContainText("24 hari");
+    await expect(format).not.toContainText("Jam kerja");
     await expect(format).not.toContainText("24 hari ×");
   });
 });
