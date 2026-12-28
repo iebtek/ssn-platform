@@ -199,6 +199,97 @@ test.describe("Faktur Outlet", () => {
     await expect.poll(() => page.evaluate(() => (window as unknown as { dicetak?: boolean }).dicetak)).toBe(true);
     await expect(page).toHaveURL(/id=d176-faktur$/);
   });
+
+  // PO dua baris, supaya satu baris bisa dibuang lalu dipilih lagi.
+  const duaBaris = async (page: Page) => page.route("**/rest/v1/rpc/outlet_opsi_faktur", (r) => {
+    const d = (r.request().postDataJSON() as { data: Kiriman }).data;
+    return r.fulfill({ json: { outlet: pilihan, supplier, bahan, daftar_po: daftarPO, po: d.po_id ? { ...opsiPo, baris: [...opsiPo.baris,
+      { po_baris_id: "d176-po-lain", bahan_id: "d176-lain", nama: "Cabai Uji", satuan: "kg", konversi: 1, harga_satuan: 700, sisa_dasar: 2 }] } : null } });
+  });
+  const pilihLagi = async (page: Page) => {
+    await page.getByRole("button", { name: "Atur Barang" }).click();
+    const dialog = page.getByRole("dialog", { name: "Atur Barang" });
+    await dialog.getByRole("checkbox", { name: "Pilih Bahan Sintetis" }).check();
+    await dialog.getByRole("button", { name: "Terapkan" }).click();
+  };
+  const simpanDraf = async (page: Page, kirim: Kiriman[]) => {
+    await page.getByLabel("Jumlah Bahan Sintetis").fill("1");
+    await page.getByRole("button", { name: "Simpan Draf", exact: true }).click();
+    await expect.poll(() => kirim.length).toBe(1);
+    expect(kirim[0].outlet_id).toBe("02");
+    expect((kirim[0].baris as Kiriman[]).find((b) => b.bahan_id === "d176-bahan"))
+      .toMatchObject({ po_baris_id: "d176-po-baris", harga_satuan: "850" });
+  };
+
+  test("Buat Faktur dari kartu: outlet PO menang atas navbar, barang PO yang dipilih lagi tetap tertaut", async ({ page }) => {
+    const { kirim } = await pasang(page);
+    await duaBaris(page);
+    await page.addInitScript(() => localStorage.setItem("ssn-outlet-aktif", "03"));
+    await page.goto(alamat);
+    await page.locator('main button[aria-expanded="false"][aria-controls]').first().click();
+    await page.getByRole("button", { name: /Buat Faktur/ }).first().click();
+    await expect(page.getByLabel("Harga Bahan Sintetis")).toHaveValue("850");
+    await expect(page.getByRole("combobox", { name: "Outlet", exact: true })).toContainText("Outlet Uji");
+    await page.getByRole("button", { name: "Hapus Bahan Sintetis", exact: true }).click();
+    await pilihLagi(page);
+    await simpanDraf(page, kirim);
+  });
+
+  test("Draf ber-PO: barang PO yang sudah dibuang bisa dipilih lagi dan tetap tertaut", async ({ page }) => {
+    const { kirim } = await pasang(page, { ...draf, po_id: "d176-po", nomor_po: "PO-02-2612-001",
+      baris: [{ ...baris, id: "b2", po_baris_id: "d176-po-lain", bahan_id: "d176-lain", nama: "Cabai Uji", sku: "D176-CBI" }] });
+    await duaBaris(page);
+    await page.goto(alamat + "?id=d176-faktur");
+    await page.getByRole("button", { name: "Ubah", exact: true }).click();
+    await pilihLagi(page);
+    await simpanDraf(page, kirim);
+  });
+
+  test("foto: outlet terkunci selama unggah, dan foto pertama dibersihkan bila foto kedua gagal", async ({ page }) => {
+    await pasang(page);
+    let lanjut = () => {};
+    const tahan = new Promise<void>((ok) => { lanjut = ok; });
+    const dibuang: string[][] = [];
+    let unggahan = 0;
+    await page.route("**/storage/v1/object/**", async (r) => {
+      if (r.request().method() === "DELETE") {
+        dibuang.push((r.request().postDataJSON() as { prefixes: string[] }).prefixes);
+        return r.fulfill({ json: [] });
+      }
+      if (++unggahan === 1) { await tahan; return r.fulfill({ json: { Key: "outlet-nota/uji", Id: "uji" } }); }
+      return r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } });
+    });
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
+    const outlet = page.getByRole("combobox", { name: "Outlet", exact: true });
+    await expect(outlet).toBeEnabled();
+    const logo = readFileSync("apps/web/public/brand/logo.png");
+    await page.getByLabel("Pilih foto nota").setInputFiles(["a.png", "b.png"].map((name) => ({ name, mimeType: "image/png", buffer: logo })));
+    await expect(outlet).toBeDisabled();
+    lanjut();
+    await expect(page.getByText("Foto gagal diunggah.")).toBeVisible();
+    await expect(outlet).toBeEnabled();
+    expect(dibuang).toHaveLength(1);
+    expect(dibuang[0]).toHaveLength(1);
+    expect(dibuang[0][0]).toMatch(/^02\/.+\.jpg$/);
+  });
+
+  test("Cek Harga: pembulatan sama dengan SQL, dan harga nota bersatuan lain tidak jadi isian", async ({ page }) => {
+    const pecahan = { ...diterima, baris: [{ ...baris, qty: 2.32, harga_satuan: 6.25, harga_po: 12.5 }], kecocokan: [] };
+    await pasang(page, pecahan);
+    await page.goto(alamat + "?id=d176-faktur&cek=1");
+    await page.getByLabel("Penyesuaian Harga Satuan Bahan Sintetis").filter({ visible: true }).fill("6,25");
+    await expect(page.getByText("= Rp15", { exact: true }).filter({ visible: true })).toBeVisible();
+    await expect(page.getByText("−Rp15", { exact: true }).filter({ visible: true }).first()).toBeVisible();
+    await expect(page.getByText("= Rp14", { exact: true })).toHaveCount(0);
+
+    await page.route("**/rest/v1/rpc/outlet_detail_faktur", (r) => r.fulfill({ json: { ...diterima,
+      kecocokan: [{ id: "b1", jumlahNota: 1, hargaNota: 9000, satuanNota: "dus", satuanBeda: true }] } }));
+    await page.reload();
+    await expect(page.getByLabel("Penyesuaian Harga Satuan Bahan Sintetis").filter({ visible: true })).toHaveValue("850");
+    await expect(page.getByText("Rp9.000/dus").filter({ visible: true }).first()).toBeVisible();
+    if (page.viewportSize()!.width >= 640) await expect(page.getByRole("cell", { name: "1 dus", exact: true })).toBeVisible();
+  });
 });
 
 test.describe("Faktur Outlet Finance", () => {
