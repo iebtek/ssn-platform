@@ -22,11 +22,12 @@ STATUS = {
 }
 ALASAN = {
     "", "alpa_contoh", "benturan", "berkah_hasil_cron", "jadwal_berubah", "karyawan_lama_terdampak",
-    "karyawan_riwayat", "p57_salin_rekening", "pembayaran", "periode_ditutup", "rekap_contoh_berbeda",
+    "karyawan_riwayat", "p57_salin_rekening", "pembayaran", "periode_ditutup", "periode_tanpa_absen_sah_memadai",
+    "rekap_contoh_berbeda",
     "riwayat_penyesuaian", "rujukan_asing",
 }
 KUNCI_HASIL = {
-    "status", "aman", "karyawan", "jadwal", "absen", "putusan", "penyesuaian",
+    "status", "aman", "bulan", "karyawan", "jadwal", "absen", "putusan", "penyesuaian",
     "rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka",
     "rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "karyawan_pindah_tidak_tampil", "cakupan_tarif", "tertahan",
     "jadwal_bisa_dihapus", "jadwal_tertahan", "alasan",
@@ -75,7 +76,7 @@ def kueri(aksi):
     bagian = [
         "BEGIN ISOLATION LEVEL SERIALIZABLE;", INISIASI, sql("kunci"),
         "SET LOCAL p179.simulasi = '" + ("on" if aksi == "cek" else "off") + "';",
-        "CREATE TEMP VIEW p179_rencana AS " + sql("rencana") + ";",
+        "CREATE TEMP TABLE p179_rencana AS " + sql("rencana") + ";",
         "CREATE TEMP VIEW p179_absen AS " + sql("absen") + ";",
         "CREATE TEMP VIEW p179_keadaan AS " + sql("keadaan") + ";",
         "CREATE TEMP TABLE p179_hasil AS SELECT * FROM p179_keadaan WITH NO DATA;",
@@ -127,7 +128,7 @@ async def jalankan(aksi, perintah, env=None, query=None):
                         hasil.update(status="dibatalkan", aman=False, alasan="karyawan_lama_terdampak")
                     elif beda["alpa_contoh"] > 0:
                         hasil.update(status="dibatalkan", aman=False, alasan="alpa_contoh")
-                    elif not beda["gaji_contoh"] or beda["rekap_sesudah"] != beda["rekap_sebelum"] - beda["karyawan_pindah_tidak_tampil"] + 1:
+                    elif not beda["gaji_contoh"] or beda["rekap_sesudah"] != beda["rekap_sebelum"] + 1:
                         hasil.update(status="dibatalkan", aman=False, alasan="rekap_contoh_berbeda")
                     elif aksi == "cek":
                         hasil["status"] = "cek"
@@ -157,6 +158,9 @@ def hasil_aman(isi):
         or type(hasil["status"]) is not str
         or hasil["status"] not in STATUS
         or type(hasil["aman"]) is not bool
+        or (hasil["bulan"] is not None and (
+            type(hasil["bulan"]) is not str or not re.fullmatch(r"[0-9]{4}-(?:0[1-9]|1[0-2])-01", hasil["bulan"])
+        ))
         or any(type(hasil[k]) is not int or not 0 <= hasil[k] <= 1_000_000 for k in
                ("karyawan", "jadwal", "absen", "putusan", "penyesuaian", "rekap_sebelum",
                 "rekap_sesudah", "karyawan_lama_terdampak", "karyawan_pindah_tidak_tampil",
@@ -165,7 +169,7 @@ def hasil_aman(isi):
                ("rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka", "jadwal_bisa_dihapus"))
         or type(hasil["alasan"]) is not str
         or hasil["alasan"] not in ALASAN
-        or (hasil["status"] in ("terisi", "sudah_lengkap") and hasil["karyawan_lama_terdampak"] != 0)
+        or (hasil["status"] in ("terisi", "sudah_lengkap") and (hasil["karyawan_lama_terdampak"] != 0 or hasil["karyawan_pindah_tidak_tampil"] != 0))
     ):
         raise Ditolak("hasil_tidak_valid")
     return hasil
