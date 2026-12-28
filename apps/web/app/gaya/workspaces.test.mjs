@@ -111,15 +111,15 @@ test("susunan kelompok P161 dan P164", () => {
   ]);
   assert.deepEqual(finance.find(({ slug }) => slug === outlet.slug).groups, [
     { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
-    { name: "Pengadaan", children: ["Purchase Order"] },
     { name: "Stok", children: ["Inventori Stok"] },
+    { name: "Pengadaan", children: ["Purchase Order"] },
   ]);
   const purchasing = areaPeran("purchasing", false).find(({ slug }) => slug === outlet.slug);
   assert.deepEqual(purchasing.groups, [
     { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
-    { name: "Pengadaan", children: ["Purchase Order"] },
     { name: "Stok", children: ["Inventori Stok"] },
     { name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] },
+    { name: "Pengadaan", children: ["Purchase Order"] },
   ]);
 });
 
