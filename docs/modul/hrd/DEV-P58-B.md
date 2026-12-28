@@ -15,14 +15,26 @@ Brief: `docs/brief/P58-B-slip-sesuai-mockup.md`. Acuan: `referensi-mockup/mockup
 
 Baris "Gaji pokok bersih" (sekarang keterangan di Total transfer 1 bila berbeda), baris "Tanggal transfer" (pindah ke judul bagian), tulisan "Nominal resmi".
 
-## Belum bisa tampil (slip lama maupun baru)
+## Data tambahan slip (jawaban PM 1 A)
 
-Data ini tidak tersimpan di isi slip. Menyimpannya perlu mengubah `packages/domain/src/hrd/{rekap-gaji,payslip}.ts`, di luar wilayah brief.
+`rincianSlip` (jam kerja, aturan berlipat, daftar telat) ditambahkan di `rekap-gaji.ts` dan ikut dibekukan oleh `payslip.ts`. Hanya untuk tampilan: komponen dan nominal tidak berubah, dan field ini tidak memicu revisi. Denda per baris memakai rumus resmi untuk satu hari tanpa pengali. Manager tidak menerimanya.
 
-- Jam kerja di identitas.
-- Rincian denda telat per kejadian dan keterangan ×2.
-- Kolom Status, Jam masuk, Denda pada tabel keterlambatan, termasuk baris "Dibatalkan banding", serta catatan di judul tabel.
-- Catatan Bonus / Potongan lain dan keterangan pembagian selisih stok.
+Yang memakainya: Jam kerja di identitas, rincian denda telat dan keterangan ×2, kolom Status, Jam masuk, Denda, baris "Dibatalkan banding", dan catatan judul tabel.
+
+Tidak punya data ini (tampil seperti semula, tidak dihitung ulang): slip yang sudah terbit, dan slip dari periode yang sudah ditutup sebelum Edge `periode-gaji` versi ini terpasang, karena rekapnya sudah beku.
+
+Tetap belum tampil: catatan Bonus / Potongan lain (menunggu Owner, tidak disimpan) dan keterangan pembagian selisih stok (tidak ada di sumber).
+
+## Edge function
+
+`periode-gaji` perlu dipasang ulang karena membundel kedua berkas domain. Tidak ada yang dipasang manual.
+
+- Staging: `.github/workflows/staging.yml` memasangnya saat digabung ke `main`.
+- Prod: `.github/workflows/prod.yml` hanya memasang `nota-baca` dan `dokumen-sinkron`. `periode-gaji` tidak ikut otomatis.
+
+## CI merah #52285485860
+
+`p88-pagination` "Payslip saya": perbaikan sebelumnya membuat tabel setinggi isinya, sehingga pada 26 baris pagination terdorong ke bawah layar. Sekarang tabel setinggi isi hanya bila ada slip dan baris tidak lebih dari `ukuranHalamanAwal`; selebihnya satu layar penuh seperti menu daftar lain. Tes tidak diubah.
 
 ## Beda lain dengan mockup
 
@@ -37,4 +49,5 @@ Jam terbit dan tanda Revisi (keputusan 121 B), pilihan Versi payslip, keterangan
 
 ## Sisa untuk PM
 
-- Keputusan wilayah domain untuk data di "Belum bisa tampil".
+- Cara memasang `periode-gaji` ke Prod saat rilis.
+- Keputusan Owner soal catatan HRD di slip.
