@@ -6,7 +6,7 @@ import type { Baris, Dok, masterPembelian } from "./data";
 
 export function TabelCetakPembelian({ kelas, judul, unit, merek, tandaTangan, isian, baris, total }: {
   kelas: string; judul: string; unit?: string; merek?: "snara-food" | "seblak-ngambek"; tandaTangan: [string,string];
-  isian: [string,ReactNode][]; baris: { nama: string; jumlah: number; satuan: string; harga: number; subtotal: number }[];
+  isian: [string,ReactNode][]; baris: { nama: string; jumlah: number; satuan: string; harga: number | null; subtotal: number | null }[];
   total?: number;
 }) {
   const harga = total !== undefined;
@@ -18,7 +18,7 @@ export function TabelCetakPembelian({ kelas, judul, unit, merek, tandaTangan, is
         data-angka={["Jumlah","Harga","Subtotal"].includes(nama) || undefined}>{nama}</th>)}</tr></thead>
       <tbody>{baris.map((r,i) => <tr key={i}>
         <td>{i+1}</td><td>{r.nama}</td><td data-angka>{formatNumber(r.jumlah)}</td><td>{r.satuan}</td>
-        {harga && <><td data-angka>{formatRupiah(r.harga)}</td><td data-angka>{formatRupiah(r.subtotal)}</td></>}
+        {harga && <><td data-angka>{r.harga === null ? "—" : formatRupiah(r.harga)}</td><td data-angka>{r.subtotal === null ? "—" : formatRupiah(r.subtotal)}</td></>}
       </tr>)}</tbody>
       {harga && <TotalCetak kolom={kolom.length} nilai={formatRupiah(total)} />}
     </table>

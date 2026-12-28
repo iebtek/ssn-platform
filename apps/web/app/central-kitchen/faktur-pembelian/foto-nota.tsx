@@ -29,11 +29,12 @@ export async function unggahNota(files: File[]) {
   }
 }
 
-export function GaleriNota({ foto, besar = false, hapus, barang = false }: {
+export function GaleriNota({ foto, besar = false, hapus, barang = false, simpanan = storageNota }: {
   foto: string[];
   besar?: boolean;
   barang?: boolean;
   hapus?: (path: string) => void;
+  simpanan?: typeof storageNota;
 }) {
   const labelFoto = barang ? "Foto barang diterima" : "Foto nota";
   const [terpilih, pilih] = useState<string>();
@@ -41,11 +42,11 @@ export function GaleriNota({ foto, besar = false, hapus, barang = false }: {
   useEffect(() => {
     if (!foto.length) return;
     let aktif = true;
-    void storageNota().createSignedUrls(foto, 300).then(({ data }) => {
+    void simpanan().createSignedUrls(foto, 300).then(({ data }) => {
       if (aktif && data) setUrls(Object.fromEntries(data.flatMap((f) => f.path && f.signedUrl ? [[f.path, f.signedUrl]] : [])));
     });
     return () => { aktif = false; };
-  }, [foto]);
+  }, [foto, simpanan]);
   return (
     <>
       <div className={besar ? "grid gap-2" : "flex flex-wrap gap-2"}>
@@ -82,8 +83,9 @@ export function GaleriNota({ foto, besar = false, hapus, barang = false }: {
   );
 }
 
-export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus, barang = false }: {
+export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus, barang = false, simpanan }: {
   foto: string[];
+  simpanan?: typeof storageNota;
   baca: boolean;
   dariPO: boolean;
   sibuk: boolean;
@@ -95,12 +97,12 @@ export function FotoNota({ foto, baca, dariPO, sibuk, memproses, tambah, hapus, 
   return (
     <section id="foto-nota" tabIndex={-1} className="grid gap-2" aria-labelledby="judul-foto-nota">
       <h3 id="judul-foto-nota" className="font-medium">{barang ? "Foto barang diterima" : "Foto nota supplier"} {!baca && <span className="text-destructive">*</span>}</h3>
-      {foto.length > 0 && <GaleriNota foto={foto} barang={barang} hapus={baca || sibuk ? undefined : hapus} />}
+      {foto.length > 0 && <GaleriNota foto={foto} barang={barang} simpanan={simpanan} hapus={baca || sibuk ? undefined : hapus} />}
       {baca && !foto.length && <p className="text-sm text-muted-foreground">Tanpa nota</p>}
       {!baca && (
         <div className="flex flex-wrap items-center gap-3 rounded-lg border border-dashed bg-card p-3">
           <Camera className="size-5 shrink-0" />
-          <div className="min-w-0 flex-1">
+          <div className={"min-w-0 flex-1" + (simpanan ? " basis-56" : "")}>
             <p className="font-medium">{foto.length ? foto.length + " dari 5 foto" : barang ? "Ambil foto barang" : "Ambil foto nota"}</p>
             <p className="text-sm text-muted-foreground">{barang ? "Kamera atau pilih dari galeri." : dariPO && foto.length
               ? "Dibaca AI setelah Simpan Final." : "Kamera atau pilih dari galeri. Pastikan semua baris harga terlihat."}</p>

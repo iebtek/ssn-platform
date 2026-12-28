@@ -16,14 +16,14 @@ tumpang AS (
         AND EXISTS (SELECT FROM hrd.jadwal_outlet_anggota a WHERE a.versi_id=v.id)))
 ),
 jumlah AS (
-  SELECT
+  SELECT r.bulan,r.absen_lama_memadai,
     (SELECT count(*) FROM hrd.karyawan WHERE id=r.karyawan_id)::int AS karyawan,
     (SELECT count(*) FROM hrd.jadwal_outlet_versi WHERE outlet_id=r.outlet_id AND berlaku_mulai IN (r.bulan,r.bulan+7)
       AND alasan=r.alasan_jadwal)::int AS jadwal,
     (SELECT count(*) FROM hrd.jadwal_outlet_versi v
       WHERE v.alasan=r.alasan_jadwal AND (
         v.outlet_id<>r.outlet_id
-        OR v.berlaku_mulai NOT IN (r.bulan,r.bulan+7)
+        OR r.bulan IS NULL OR v.berlaku_mulai NOT IN (r.bulan,r.bulan+7)
         OR v.dibatalkan_pada IS NOT NULL
         OR v.disimpan_oleh IS NOT NULL
         OR v.peran_penyimpan<>'owner'
@@ -64,10 +64,10 @@ jumlah AS (
         AND k.nama_pemilik_rekening=r.nama
         AND jsonb_strip_nulls(to_jsonb(s)-'karyawan_id')=jsonb_build_object('nomor_rekening','000000000179'))::int AS rekening,
     jsonb_typeof(hrd.baca_tarif_gaji(r.bulan)->'umum') IS NOT DISTINCT FROM 'object' AS tarif_umum,
-    EXISTS (SELECT FROM hrd.denda_jadwal_efektif(DATE '2026-12-31')) AS denda,
+    EXISTS (SELECT FROM hrd.denda_jadwal_efektif((r.bulan+interval '1 month - 1 day')::date)) AS denda,
     (SELECT count(*)=12 FROM p179_absen) AS jam_kerja,
     EXISTS (SELECT FROM hrd.outlet o WHERE o.id=r.outlet_id AND o.aktif) AS outlet_aktif,
-    NOT hrd.riwayat_periode_tertutup(r.bulan) AS periode_terbuka,
+    r.bulan IS NOT NULL AND NOT hrd.riwayat_periode_tertutup(r.bulan) AS periode_terbuka,
     (SELECT count(*) FROM hrd.p54_transfer_resmi WHERE karyawan_id=r.karyawan_id)
       + (SELECT count(*) FROM hrd.p54_tf1_beku WHERE karyawan_id=r.karyawan_id)
       + (SELECT count(*) FROM hrd.p54_slip_resmi WHERE karyawan_id=r.karyawan_id)
@@ -99,7 +99,7 @@ jumlah AS (
         AND k.tanggal_tercatat=r.bulan AND k.akun_id IS NULL AND k.email IS NULL
         AND k.telepon IS NULL AND k.catatan=r.catatan) AS karyawan_cocok,
     jadwal=2 AND jadwal_p179_berubah=0 AND jadwal_luar_p179=0 AND NOT EXISTS (
-      SELECT FROM p179_rencana r CROSS JOIN generate_series(0,30) d(n)
+      SELECT FROM p179_rencana r CROSS JOIN generate_series(0,(r.bulan+interval '1 month - 1 day')::date-r.bulan) d(n)
       WHERE (hrd.jadwal_efektif_karyawan(r.karyawan_id,r.outlet_id,r.bulan+d.n)
         IS NOT DISTINCT FROM 'masuk') IS DISTINCT FROM
         (EXISTS (SELECT FROM p179_absen x WHERE x.tanggal=r.bulan+d.n))
@@ -120,7 +120,8 @@ jumlah AS (
 SELECT CASE
     WHEN benturan THEN 'benturan'
     WHEN NOT outlet_aktif THEN 'outlet_tidak_tersedia'
-    WHEN NOT periode_terbuka THEN 'periode_ditutup'
+    WHEN bulan IS NOT NULL AND NOT periode_terbuka THEN 'periode_ditutup'
+    WHEN NOT absen_lama_memadai THEN 'dibatalkan'
     WHEN terdampak_tumpang_tindih>0 THEN 'dibatalkan'
     WHEN jadwal_tumpang_tindih>0 THEN 'benturan'
     WHEN NOT tarif_umum THEN 'tarif_kosong'
@@ -130,8 +131,8 @@ SELECT CASE
       AND penyesuaian_cocok AND rekening_cocok THEN 'sudah_lengkap'
     ELSE 'cek'
   END AS status,
-  (NOT benturan AND outlet_aktif AND periode_terbuka AND jadwal_tumpang_tindih=0 AND tarif_umum AND denda AND jam_kerja) AS aman,
-  karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
+  (NOT benturan AND outlet_aktif AND periode_terbuka AND absen_lama_memadai AND jadwal_tumpang_tindih=0 AND tarif_umum AND denda AND jam_kerja) AS aman,
+  bulan,karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
   tarif_umum,denda,jam_kerja,periode_terbuka,0::int AS rekap_sebelum,0::int AS rekap_sesudah,
   terdampak_tumpang_tindih AS karyawan_lama_terdampak,
   0::int AS karyawan_pindah_tidak_tampil,
@@ -145,7 +146,9 @@ SELECT CASE
     WHEN (rujukan_asing+jadwal_luar_p179)>0 THEN 'rujukan_asing'
     WHEN jadwal_p179_berubah>0 THEN 'jadwal_berubah'
     WHEN terdampak_tumpang_tindih>0 THEN 'karyawan_lama_terdampak'
-    WHEN jadwal_tumpang_tindih>0 THEN 'benturan' ELSE '' END AS alasan,
+    WHEN jadwal_tumpang_tindih>0 THEN 'benturan'
+    WHEN NOT absen_lama_memadai AND (bulan IS NULL OR periode_terbuka) THEN 'periode_tanpa_absen_sah_memadai'
+    ELSE '' END AS alasan,
   (jadwal_p179_berubah+jadwal_luar_p179)=0 AS jadwal_bisa_dihapus,
   (jadwal_p179_berubah+jadwal_luar_p179)::int AS jadwal_tertahan
 FROM status
