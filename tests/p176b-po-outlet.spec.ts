@@ -220,7 +220,7 @@ test.describe("PO Outlet sebagai Owner",() => {
     await page.unroute("**/rest/v1/rpc/outlet_opsi_po");
     await json(page,"outlet_opsi_po",{ supplier:[sistem,{ ...supplier,nama:"Supplier Nama Baru" }],bahan:[bahan] });
     await page.goto(alamat+"?id="+id);
-    await expect(page.getByText(supplier.nama,{ exact:true })).toBeVisible();
+    await expect(page.getByText(supplier.nama,{ exact:true }).first()).toBeVisible();
     await expect(page.getByText("Supplier Nama Baru",{ exact:true })).toHaveCount(0);
     await expect(page.locator(".po-cetak")).toContainText(supplier.nama);
     await expect(page.locator(".po-cetak")).not.toContainText("Supplier Nama Baru");
