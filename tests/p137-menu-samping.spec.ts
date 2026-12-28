@@ -28,7 +28,7 @@ const crewPengelola: Isi = ["Beranda Crew", "Panduan", "Payslip saya", "Data dir
 
 const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   owner: {
-    outlet: ["Daftar Outlet", "Bahan Baku", "Supplier", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket", "Purchase Order"],
+    outlet: ["Daftar Outlet", "Bahan Baku", "Supplier", "Inventori Stok", "Stok Opname", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket", "Purchase Order"],
     crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
     ck,
@@ -37,22 +37,22 @@ const menu: Record<Peran, Partial<Record<keyof typeof ruang, Isi>>> = {
   },
   manager: {
     crew: crewPengelola,
-    outlet: ["Daftar Outlet", "Bahan Baku", "Supplier", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket", "Purchase Order"],
+    outlet: ["Daftar Outlet", "Bahan Baku", "Supplier", "Inventori Stok", "Stok Opname", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket", "Purchase Order"],
     ck,
     ho: ho([...hrd(false), ...komunikasi, "Maintenance", ...logistik, "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
   hrd: { crew: crewPengelola, ho: ho([...hrd(true), ...komunikasi]) },
   finance: {
     crew: crewDataDiri,
-    outlet: ["Bahan Baku", "Supplier", "Inventori Stok", "Purchase Order"],
+    outlet: ["Bahan Baku", "Supplier", "Inventori Stok", "Stok Opname", "Purchase Order"],
     ck,
     ho: ho([["Gaji", ["Periode gaji"]], "Pembayaran Supplier", "Pembayaran karyawan"]),
   },
-  purchasing: { crew: crewDataDiri, outlet: ["Bahan Baku", "Supplier", "Inventori Stok", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket", "Purchase Order"], ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
+  purchasing: { crew: crewDataDiri, outlet: ["Bahan Baku", "Supplier", "Inventori Stok", "Stok Opname", "Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket", "Purchase Order"], ck, ho: ho(["Pengantaran barang", "Pembayaran Supplier"]) },
   inventory: { crew: crewDataDiri, ck, ho: ho([]) },
   logistik: { crew: crewDataDiri, ho: ho(["Tugas maintenance", "Checkpoint Logistik", "Pengantaran barang"]) },
   crew: {
-    outlet: ["Inventori Stok"],
+    outlet: ["Inventori Stok", "Stok Opname"],
     crew: ["Beranda Crew", "Panduan", "Riwayat absen", "Jadwal", "Pengajuan saya", "Lapor kerusakan",
       "Payslip saya", "Data diri"],
   },
@@ -223,6 +223,7 @@ test.describe("P164 · tautan langsung Crew dan Outlet", () => {
       ["/outlet/daftar-outlet/", "Outlet", "Daftar Outlet"],
       ["/outlet/bahan-baku/", "Outlet", "Bahan Baku"],
       ["/outlet/inventori-stok/", "Outlet", "Inventori Stok"],
+      ["/outlet/stok-opname/", "Outlet", "Stok Opname"],
       ["/outlet/panduan/", "Crew", "Panduan"],
       ["/outlet/data-diri/", "Crew", "Data diri"],
     ]) {

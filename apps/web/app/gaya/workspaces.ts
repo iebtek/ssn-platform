@@ -24,7 +24,7 @@ export const outlet: Workspace = {
   home: "Inventori Stok",
   groups: [
     { name: "Data Utama", children: ["Daftar Outlet", "Bahan Baku", "Supplier"] },
-    { name: "Stok", children: ["Inventori Stok"] },
+    { name: "Stok", children: ["Inventori Stok", "Stok Opname"] },
     { name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] },
     { name: "Pengadaan", children: ["Purchase Order"] },
   ],
@@ -166,7 +166,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   ];
   const groupsOutlet = [
     ...(dataUtama.length > 0 ? [{ name: "Data Utama", children: dataUtama }] : []),
-    ...(bolehStokOutlet ? [{ name: "Stok", children: ["Inventori Stok"] }] : []),
+    ...(bolehStokOutlet ? [{ name: "Stok", children: ["Inventori Stok", "Stok Opname"] }] : []),
     ...(bolehProdukOutlet ? [{ name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] }] : []),
     ...(bolehBahanOutlet ? [{ name: "Pengadaan", children: ["Purchase Order"] }] : []),
   ];

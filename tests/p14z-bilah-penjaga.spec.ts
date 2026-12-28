@@ -101,6 +101,25 @@ async function buka(page: Page, path: string) {
     await tambah.click();
     return;
   }
+  if (path === "/outlet/stok-opname/") {
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await rpc(page, "outlet_detail_opname", {
+      id: kode, nomor: "SO-03-2612-0001", tanggal: "2026-12-05", status: "Tersimpan", revisi: 1,
+      outlet_id: "03", outlet_nama: "Outlet Uji", catatan: "", baris: [], riwayat: [],
+    });
+    if ((page.viewportSize()?.width ?? 360) >= 640) {
+      await rpc(page, "outlet_daftar_opname", []);
+      await rpc(page, "outlet_jadwal_opname", { tanggal: "2026-12-05", draf: [], baris: [] });
+      await page.goto(path);
+      await page.getByRole("heading", { name: "Stok Opname", exact: true }).locator("..")
+        .getByRole("button", { name: "Buat dokumen", exact: true }).click();
+      await expect(tombol(page, "Simpan Draf")).toBeVisible();
+    } else {
+      await page.goto(path + "?id=" + kode);
+      await expect(tombol(page, "Cetak")).toBeVisible();
+    }
+    return;
+  }
   if (path === "/outlet/purchase-order/") {
     await rpc(page, "outlet_daftar_po", { daftar: [], status: {}, total: 0 });
     await rpc(page, "outlet_opsi_po", { supplier: [], bahan: [] });

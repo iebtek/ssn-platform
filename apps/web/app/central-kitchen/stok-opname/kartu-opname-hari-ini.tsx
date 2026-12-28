@@ -19,6 +19,8 @@ export type BarisJadwal = {
   jadwalTerlewat?: string;
   draf_nomor?: string | null;
   sudah_nomor?: string | null;
+  outlet_id?: string;
+  outlet_nama?: string;
 };
 export type RingkasanJadwal = {
   tanggal: string;
@@ -67,13 +69,19 @@ export function KartuOpnameHariIni({ data: terbaru, sibuk, bukaForm }: {
   data?: RingkasanJadwal | null; sibuk: boolean; bukaForm?: () => void;
 }) {
   const data = useDataKartuTerakhir(simpanan, terbaru);
+  return <IsiKartuOpnameHariIni data={data} sibuk={sibuk} bukaForm={bukaForm} />;
+}
+
+export function IsiKartuOpnameHariIni({ data, sibuk, bukaForm, outlet }: {
+  data?: RingkasanJadwal | null; sibuk: boolean; bukaForm?: () => void; outlet?: "semua" | "satu";
+}) {
   const baris = data?.baris ?? [];
   const hitung = data?.hitung;
   const draf = data?.draf;
   const tanggalJadwal = data?.tanggal ?? hariIni();
   const tersisa = (hitung?.belum ?? 0) + (hitung?.terlewat ?? 0);
   const aksi = draf ? "Lanjutkan " + draf.nomor : "Opname sekarang · " + formatNumber(tersisa) + " barang";
-  return <KartuRingkasHariIni kunci="opname-hari-ini" judul="Opname hari ini" ikon={<CalendarCheck aria-hidden />}
+  return <KartuRingkasHariIni kunci={outlet ? "opname-hari-ini-outlet" : "opname-hari-ini"} judul="Opname hari ini" ikon={<CalendarCheck aria-hidden />}
     keterangan={tanggal(tanggalJadwal, { weekday: "long" }) + ", " + tanggalRingkas(tanggalJadwal)}
     nilai={hitung?.sudah ?? 0} total={hitung?.target ?? 0} satuan="sudah"
     memuat={!data}
@@ -83,14 +91,14 @@ export function KartuOpnameHariIni({ data: terbaru, sibuk, bukaForm }: {
       <SquareCheckBig aria-hidden />{aksi}
     </Button>}>
     {baris.length > 0 && <TabelKartuRingkas judul="Opname hari ini" labelRincian="Rincian jadwal opname"
-      kolom={["Barang", "Kategori", "Jadwal", "Status"]} rows={baris.map((b) => {
+      kolom={["Barang", ...(outlet ? outlet === "semua" ? ["Outlet"] : [] : ["Kategori"]), "Jadwal", "Status"]} rows={baris.map((b) => {
         const kategori = b.kategori ?? "—";
         const jadwal = nilaiJadwal(b.jadwal);
         const status = <StatusBarang baris={b} />;
         return {
-          id: b.jenis_item + ":" + b.item_id, nama: b.nama,
+          id: [b.jenis_item, b.item_id, b.outlet_id].filter(Boolean).join(":"), nama: b.nama,
           tambahanNama: b.jenis_item === "produk" ? <span className={chip + " ml-1 bg-warning text-warning-foreground max-md:hidden"}>Belum dikemas</span> : undefined,
-          sel: [kategori, jadwal, status],
+          sel: [...(outlet === "satu" ? [] : [outlet ? b.outlet_nama : kategori]), jadwal, status],
         };
       })} />}
   </KartuRingkasHariIni>;
