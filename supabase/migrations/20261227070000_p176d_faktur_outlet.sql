@@ -205,7 +205,10 @@ begin
     where s.outlet_id=p_outlet and s.bahan_id=p_bahan
     order by s.tanggal,(s.kolom='Awal') desc,s.nomor collate "C",s.id
   loop
-    if r.perubahan>0 and r.baris_id is not null then
+    if r.perubahan>0 and r.baris_id is null and modal is not null then
+      -- Stok Awal dan Selisih Hitung memakai modal stok yang sudah bernilai.
+      berbobot:=berbobot+r.perubahan;
+    elsif r.perubahan>0 and r.baris_id is not null then
       if r.harga is not null then
         sebelum:=modal;
         modal:=ck.modal(berbobot,modal,r.perubahan,r.harga);
@@ -228,8 +231,8 @@ declare
   aksi text:=case when coalesce((data->>'final')::boolean,false) then 'final' else 'simpan' end;
   tujuan text:=outlet.periksa_faktur(data->>'outlet_id',aksi,true);
   id_dok uuid:=(data->>'id')::uuid;
-  id_po uuid:=(data->>'po_id')::uuid;
-  pemasok uuid:=(data->>'supplier_id')::uuid;
+  id_po uuid:=(nullif(data->>'po_id',''))::uuid;
+  pemasok uuid:=(nullif(data->>'supplier_id',''))::uuid;
   sumber text:=data->>'sumber';
   nama_pemasok text:='Central Kitchen';
   tgl date:=(data->>'tanggal')::date;
@@ -317,14 +320,14 @@ begin
 
   for barang in select * from jsonb_array_elements(data->'baris') with ordinality loop
     id_bahan:=(barang.value->>'bahan_id')::uuid;
-    id_baris_po:=(barang.value->>'po_baris_id')::uuid;
+    id_baris_po:=(nullif(barang.value->>'po_baris_id',''))::uuid;
     if id_bahan=any(dipilih) then raise exception 'Barang yang sama hanya boleh satu baris.'; end if;
     dipilih:=array_append(dipilih,id_bahan);
     select b.* into bahan from outlet.bahan b join outlet.bahan_outlet bo on bo.bahan_id=b.id
     where b.id=id_bahan and b.status='aktif' and b.dihapus_pada is null and bo.outlet_id=tujuan and bo.berlaku;
     if not found then raise exception 'Barang tidak aktif atau tidak berlaku untuk outlet tujuan.'; end if;
     select * into satuan from outlet.bahan_satuan
-    where id=(barang.value->>'satuan_id')::uuid and bahan_id=id_bahan and status='aktif';
+    where id=(nullif(barang.value->>'satuan_id',''))::uuid and bahan_id=id_bahan and status='aktif';
     if not found then raise exception 'Satuan tidak sah untuk %.',bahan.nama; end if;
     if (barang.value->>'konversi')::numeric is distinct from satuan.konversi_ke_dasar then
       raise exception 'Konversi % berubah. Periksa jumlah dan satuan.',bahan.nama;
@@ -578,11 +581,23 @@ begin
   return hasil;
 end $$;
 
+create function public.outlet_po_belum_difaktur(data jsonb default '{}') returns jsonb
+language plpgsql stable security definer set search_path='' as $$
+declare cakupan text:=outlet.periksa_faktur(data->>'outlet_id');
+begin
+  return jsonb_build_object('baris',coalesce((select jsonb_agg(jsonb_build_object(
+    'id',p.id,'nomor',p.nomor,'tanggal',p.tanggal,'supplier_nama',p.supplier_nama,
+    'status',p.status,'umur_hari',p.umur_hari,'barang_diterima',p.barang_diterima,
+    'barang_total',p.jumlah_barang,'faktur_draf_id',p.faktur_draf_id
+  ) order by p.tanggal,p.nomor) from outlet.purchase_order_terbuka p
+  where cakupan is null or p.outlet_id=cakupan),'[]'::jsonb));
+end $$;
+
 revoke all on function outlet.sinkron_po_faktur(uuid),outlet.tahan_void_po_faktur(),outlet.nomor_fp(text,date),
   outlet.periksa_faktur(text,text,boolean),outlet.ulangi_faktur(jsonb,text),outlet.hitung_modal_faktur(text,uuid)
 from public,anon,authenticated;
 revoke all on function public.outlet_simpan_faktur(jsonb),public.outlet_aksi_faktur(jsonb),
-  public.outlet_opsi_faktur(jsonb),public.outlet_daftar_faktur(jsonb),public.outlet_detail_faktur(jsonb)
+  public.outlet_opsi_faktur(jsonb),public.outlet_daftar_faktur(jsonb),public.outlet_detail_faktur(jsonb),public.outlet_po_belum_difaktur(jsonb)
 from public,anon,authenticated,service_role;
 grant execute on function public.outlet_simpan_faktur(jsonb),public.outlet_aksi_faktur(jsonb),
   public.outlet_opsi_faktur(jsonb),public.outlet_daftar_faktur(jsonb),public.outlet_detail_faktur(jsonb) to authenticated;
