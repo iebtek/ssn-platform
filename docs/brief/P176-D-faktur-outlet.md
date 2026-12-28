@@ -6,7 +6,7 @@
 
 Jawaban Owner berikut mengalahkan kalimat yang bertentangan di PRD atau mockup.
 
-- **3 A.** Pembaca yang berhak, termasuk Finance dan Crew di outletnya, hanya bisa mencetak dokumen Final yang masih berlaku, status **Tersimpan**.
+- **3 A.** Pembaca yang berhak, termasuk Finance dan Crew di outletnya, hanya bisa mencetak dokumen Final yang masih berlaku, status **Diterima**.
 - **4 A.** Crew tidak boleh membatalkan Faktur Final dengan Void. Void hanya untuk Purchasing, Manager, dan Owner.
 - **5 B.** Faktur Final pemasok luar cukup dicetak sesuai mockup, tanpa Kirim WhatsApp.
 - **6 A.** Faktur dari PO menampilkan ringkasan Pengambilan Logistik untuk semua pembaca Faktur terkait, termasuk Crew dan Finance. Foto dan tindakan tetap mengikuti hak Pengantaran.
@@ -15,6 +15,14 @@ Jawaban Owner berikut mengalahkan kalimat yang bertentangan di PRD atau mockup.
 - **9 A.** Faktur CK tanpa harga tetap menambah stok saat Final. Nilainya menunggu cek harga, lalu modal dihitung ulang.
 - **10 A.** Harga otomatis CK terkunci untuk semua peran sampai Cek Harga.
 - **11 A.** Jika jumlah dan harga cocok dengan nota, Faktur otomatis ditandai Harga sudah dicek tanpa tindakan Purchasing.
+
+### Konfirmasi Owner 28 Des 2026
+
+1. Di HP, isian Barang Diterima memakai kartu per barang. Daftar dan detail baca saja tetap memakai tabel geser.
+2. Status Final bernama **Diterima**. Cetak hanya selagi dokumen berstatus Diterima.
+3. Perluas pembaca foto nota CK untuk Outlet, termasuk berkas pembaca di luar wilayah awal. Pertahankan perilaku CK dan uji regresinya. Tes menggunakan hasil baca sintetis tanpa layanan AI asli. Bila perlu biaya atau kunci baru, berhenti dan laporkan.
+4. Kuantitas tanpa harga masuk stok fisik saat Final. Keluarkan kuantitas itu dari dasar rata-rata modal sampai harga ditetapkan, lalu hitung ulang.
+5. Draf lama di outlet Tutup masih boleh difinalkan seperti Stok Opname. Outlet Tutup tidak dapat dipakai untuk dokumen baru.
 
 ## Lingkup
 
