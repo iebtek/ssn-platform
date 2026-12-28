@@ -36,3 +36,22 @@
 | Tangkapan layar 360 & 1280 terang | Ada | `docs/modul/outlet/qa-screenshot/p176-d/{daftar,form,detail}-{360,1280}.png` |
 
 Belum terbukti: uji balapan dua koneksi bersamaan sungguhan pada baris PO/Faktur yang sama (pgTAP hanya menguji idempotensi UUID dan penolakan revisi usang dalam satu transaksi), alur simpan PO parsial/penuh langsung ke Postgres lewat browser (Playwright memakai Auth lokal asli dengan fixture `page.route` untuk RPC), E2E browser peran `crew` (`tests/local-auth.mjs` belum memuat `crew`), `webkit-360`, `keseragaman-daftar.spec.ts`, perbandingan berdampingan dengan Supplier, unggah foto Storage asli, Edge Function `nota-baca` end-to-end dengan `NOTA_AI_MODE=contoh`, layanan AI asli, login Google asli, dan iPhone fisik.
+
+## Koreksi kegagalan CI `c05f0ebf` · 28 Des 2026
+
+Kegagalan CI yang terjadi pada `c05f0ebf`:
+
+- `scripts/ck/uji-bersamaan.mjs` merah (`outlet_izin_foto_faktur does not exist`) karena dump skema storage ikut menyalin policy `outlet_nota_` sebelum migrasi dijalankan.
+- `tests/p14z-bilah-penjaga.spec.ts` gagal pada `/outlet/faktur-pembelian/` karena rute itu jatuh ke handler Crew HRD, bukan Faktur Pembelian.
+- `tests/p146-1b-bahan-stok.spec.ts:540` gagal karena daftar tautan Menu Outlet untuk Crew bertambah `Faktur Pembelian`.
+
+| Kriteria | Hasil | Bukti |
+|---|---|---|
+| `scripts/ck/uji-bersamaan.mjs` (`SSN_JALUR=1`) | Lulus | `d0bc39d7`, saldo CK bersamaan `70 -> 75` dan wallet tiruan lulus |
+| `p14z-bilah-penjaga.spec.ts` (`/outlet/faktur-pembelian/`) | Lulus | `7908f919`, **2/2 PASS** (`chromium-360` dan `chromium-1280`) |
+| `p146-1b-bahan-stok.spec.ts` | Lulus | `7908f919`, **24/24 PASS** (20 non-Crew dan 4 Crew dengan `SSN_QA_STORAGE`) |
+| `p176d-faktur-outlet.spec.ts` | Lulus | `99d71f76`, **8/8 PASS** (satuan/harga PO, hitung ulang CK, galat unggah tanpa outlet, dialog Hapus/Void dari daftar, screenshot hanya bila `P176D_BUKTI=1`) |
+| pgTAP `p176d_faktur_outlet.test.sql` | Lulus | **34/34 PASS** setelah `reset-jalur` |
+| ESLint area berubah & build web (TypeScript) | Lulus | ESLint 0 galat, `next build` **87/87 halaman** |
+
+Catatan: `pnpm` tidak tersedia di PATH sehingga verifikasi memakai biner lokal (`eslint`, `next build`, `serve`, `playwright`, `supabase`). Pengujian CI tiga proyek (`webkit-360`), simpan PO langsung ke Postgres lewat browser, `keseragaman-daftar.spec.ts`, unggah Storage/OCR E2E, layanan AI asli, login Google asli, dan iPhone fisik belum dijalankan.
