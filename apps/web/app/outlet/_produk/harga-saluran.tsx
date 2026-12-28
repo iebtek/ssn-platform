@@ -16,7 +16,7 @@ export function HargaSaluran({ harga, aktif, boleh, ubah, ubahAktif }: {
     <div className="space-y-3">
       <div className="flex min-h-9 items-center justify-between gap-3">
         <span className="text-sm font-medium">Harga saluran</span>
-        <Switch aria-label="Harga saluran" checked={aktif} disabled={!boleh} onCheckedChange={ubahAktif} />
+        <Switch className="h-9" aria-label="Harga saluran" checked={aktif} disabled={!boleh} onCheckedChange={ubahAktif} />
       </div>
       {aktif && (
         <div className="grid gap-3 sm:grid-cols-2 [&_input]:text-right">

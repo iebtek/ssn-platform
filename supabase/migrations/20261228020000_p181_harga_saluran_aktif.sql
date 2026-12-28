@@ -72,6 +72,11 @@ begin
     'harga_qpon, harga_tiktok, harga_saluran_aktif
       ) values (');
   baru := replace(baru,
+    'harga_qpon, harga_tiktok,
+      favorit, jual_semua',
+    'harga_qpon, harga_tiktok, harga_saluran_aktif,
+      favorit, jual_semua');
+  baru := replace(baru,
     'outlet.parse_harga(v_harga->''tiktok'')
       ) returning id into v_pil_id;',
     'outlet.parse_harga(v_harga->''tiktok''),
