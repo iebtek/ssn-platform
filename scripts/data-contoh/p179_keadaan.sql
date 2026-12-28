@@ -128,6 +128,7 @@ SELECT CASE
   karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
   tarif_umum,denda,jam_kerja,periode_terbuka,0::int AS rekap_sebelum,0::int AS rekap_sesudah,
   terdampak_tumpang_tindih AS karyawan_lama_terdampak,
+  0::int AS karyawan_pindah_tidak_tampil,
   0::int AS cakupan_tarif,
   (pembayaran+riwayat_penyesuaian+riwayat_berkah+riwayat_karyawan+salin_rekening+rujukan_asing+jadwal_luar_p179)::int AS tertahan,
   CASE WHEN pembayaran>0 THEN 'pembayaran'
