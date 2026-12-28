@@ -30,7 +30,7 @@ type Identitas = { id: string; revisi: number };
 
 type Kontrak = {
   outlet_daftar_po: [SaringanPO & { halaman: number; ukuran: number }, DaftarPO];
-  outlet_opsi_po: [{ outlet_id?: string }, { supplier: SupplierPO[]; bahan: BahanPO[] }];
+  outlet_opsi_po: [{ outlet_id?: string }, { supplier: SupplierPO[]; supplier_filter?: SupplierPO[]; bahan: BahanPO[] }];
   outlet_detail_po: [{ id: string }, DetailPO];
   outlet_simpan_po: [ReturnType<typeof muatanPO>, Identitas & { nomor: string; status: StatusPO }];
   outlet_hapus_po: [Identitas, undefined];

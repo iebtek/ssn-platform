@@ -38,7 +38,7 @@ export function Daftar({ outlet, bolehUbah, buat, buka, pesan }: {
     awal: awal || undefined, akhir: akhir || undefined }), [outlet, cari, pemasok, status, awal, akhir]);
   const daftar = useMuatDaftar(muat);
   const semuaOutlet = outlet === "semua";
-  const supplier = opsi.data?.supplier ?? [];
+  const supplier = opsi.data?.supplier_filter ?? opsi.data?.supplier ?? [];
   const buatPO = bolehUbah && <TombolAksi aksi="tambah" utama disabled={!daftar.data || !!daftar.galat}
     onClick={buat}>Buat dokumen</TombolAksi>;
   const galat = daftar.galat || opsi.galat;
