@@ -23,3 +23,7 @@ Simpan Opname menerjemahkan hanya constraint batas kuantitas di kartu stok dan s
 ## Isian HP
 
 Orchestrator menetapkan kartu per barang pada formulir Stok Opname Outlet di bawah 640 px. Kartu mengikuti pola KartuBarangHP dan ringkasan Opname CK sebelum P136. Daftar, pemilih barang dan detail tetap memakai tabel geser. Buat, Ubah dan Opname sekarang mengikuti hak peran pada semua lebar.
+
+## Perubahan di luar lingkup
+
+`apps/web/app/_hrd/absensi/kamera.tsx` tetap memanggil `HTMLVideoElement.play()` setelah stream kamera terpasang, tetapi penolakannya diabaikan tanpa membuka layar "Izinkan kamera". Perubahan ini diperlukan karena CI WebKit sebelumnya gagal memulai bingkai pada pembukaan kamera kedua meski izin sudah diberikan.
