@@ -61,8 +61,8 @@ function AturBarang({ katalog, nilai, tutup, terapkan }: {
   </Dialog>;
 }
 
-export function BarangDiterima({ edit, outlet, ck, baris, katalog, sibuk, ubah }: {
-  edit: boolean; outlet: string; ck: boolean; baris: BarisIsi[]; katalog: Bahan[]; sibuk: boolean; ubah: (baris: BarisIsi[]) => void;
+export function BarangDiterima({ edit, outlet, ck, baris, katalog, barisPO, sibuk, ubah }: {
+  edit: boolean; outlet: string; ck: boolean; baris: BarisIsi[]; katalog: Bahan[]; barisPO: BarisIsi[]; sibuk: boolean; ubah: (baris: BarisIsi[]) => void;
 }) {
   const [atur, setAtur] = useState(false);
   const hp = useHP();
@@ -133,7 +133,7 @@ export function BarangDiterima({ edit, outlet, ck, baris, katalog, sibuk, ubah }
       ubah(ids.flatMap((id) => {
         const lama = baris.find((r) => r.bahan_id === id);
         const b = katalog.find((x) => x.id === id);
-        const baru = lama ?? (b && barisBaru(b, ck));
+        const baru = lama ?? barisPO.find((r) => r.bahan_id === id) ?? (b && barisBaru(b, ck));
         return baru ? [baru] : [];
       }));
       setAtur(false);

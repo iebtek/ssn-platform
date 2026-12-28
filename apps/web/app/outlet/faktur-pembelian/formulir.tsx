@@ -26,7 +26,7 @@ import { BarangDiterima, barisBaru, hargaSatuan } from "./barang";
 import { CetakFaktur } from "./cetak";
 import { LencanaPemeriksaan } from "./lencana";
 import { Nota, NotaBaca } from "./nota";
-import { alamatFaktur, angka, bacaUlangNota, isianAwal, rpcFaktur, simpanFaktur, subtotal, validasiFinal, type AksiFaktur, type Bahan, type Detail, type Isian as Muatan } from "./data";
+import { alamatFaktur, angka, bacaUlangNota, isianAwal, rpcFaktur, simpanFaktur, subtotal, validasiFinal, type AksiFaktur, type Bahan, type Detail, type Isian as Muatan, type Opsi } from "./data";
 
 const muatOutlet = () => rpcOutlet("outlet_pilihan");
 const kosong = (outlet: string, po: string): Muatan => ({ outlet_id: outlet, tanggal: tanggalHariIniWIB(), po_id: po || null, sumber: "supplier_luar",
@@ -36,6 +36,13 @@ const katalogDokumen = (d: Detail): Bahan[] => d.baris.map((b) => {
   const satuan = (id: string, nama: string, faktor: number) => ({ id, nama, faktor, sku: null, harga_luar: null, harga_ck: null, alasan_harga: null });
   return { id: b.bahan_id, nama: b.nama, sku: b.sku ?? null, satuan: [satuan(b.satuan_id ?? b.satuan, b.satuan, b.konversi),
     ...(b.satuan_dasar && b.konversi !== 1 ? [satuan("dasar", b.satuan_dasar, 1)] : [])] };
+});
+// Baris dari sisa PO: dipakai saat PO dimuat dan saat barangnya dipilih lagi, supaya po_baris_id tidak hilang.
+const barisDariPO = (po: NonNullable<Opsi["po"]>, bahan: Bahan[]): Muatan["baris"] => po.baris.map((b) => {
+  const list = bahan.find((x) => x.id === b.bahan_id)?.satuan ?? [];
+  const u = list.find((s) => s.nama === b.satuan && s.faktor === b.konversi) ?? list.find((s) => s.nama === b.satuan);
+  const harga = po.sumber === "CK" ? angka(u?.harga_ck) : b.harga_satuan != null ? angka(b.harga_satuan) : angka(u?.harga_luar);
+  return { bahan_id: b.bahan_id, po_baris_id: b.po_baris_id, satuan_id: u?.id ?? null, konversi: u?.faktor ?? b.konversi, qty: "", harga_satuan: harga };
 });
 
 export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, periksa, aksiAwal, asalStok, pesan, kembali, ubahDokumen, cek, selesai, muatUlang }: {
@@ -63,7 +70,7 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
   const permintaan = useRef({ tanda: "", id: "" });
   const batal = useBatalUbah();
   const opsi = useMuatDaftar(useCallback(() => edit ? rpcFaktur("outlet_opsi_faktur", { outlet_id: isi.outlet_id || undefined,
-    po_id: !awal && isi.po_id || undefined }) : Promise.resolve(null), [edit, awal, isi.outlet_id, isi.po_id]));
+    po_id: isi.po_id || undefined }) : Promise.resolve(null), [edit, isi.outlet_id, isi.po_id]));
   const outlets = useMuatDaftar(useCallback(() => edit ? muatOutlet() : Promise.resolve(null), [edit]));
   const data = opsi.data;
   const ck = isi.sumber === "CK";
@@ -77,12 +84,7 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
     const po = data?.po;
     if (awal || !po || po.id !== isi.po_id || isi.baris.length) return;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setIsi((v) => ({ ...v, outlet_id: v.outlet_id || po.outlet_id, sumber: po.sumber, supplier_id: po.supplier_id, baris: po.baris.flatMap((b) => {
-      const list = data.bahan.find((x) => x.id === b.bahan_id)?.satuan ?? [];
-      const u = list.find((s) => s.nama === b.satuan && s.faktor === b.konversi) ?? list.find((s) => s.nama === b.satuan);
-      const harga = po.sumber === "CK" ? angka(u?.harga_ck) : b.harga_satuan != null ? angka(b.harga_satuan) : angka(u?.harga_luar);
-      return [{ bahan_id: b.bahan_id, po_baris_id: b.po_baris_id, satuan_id: u?.id ?? null, konversi: u?.faktor ?? b.konversi, qty: "", harga_satuan: harga }];
-    }) }));
+    setIsi((v) => ({ ...v, outlet_id: v.outlet_id || po.outlet_id, sumber: po.sumber, supplier_id: po.supplier_id, baris: barisDariPO(po, data.bahan) }));
   }, [data, awal, isi.po_id, isi.baris.length]);
   useEffect(() => {
     if (!tanpaOutlet) return;
@@ -173,7 +175,7 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
       {edit && kegagalan && <GalatMuat galat={kegagalan} coba={() => { opsi.muat(); outlets.muat(); }} ulangGalatBiasa />}
       <div className="grid min-w-0 grid-cols-1 gap-4 md:grid-cols-3">
         <div ref={wadahOutlet} className="min-w-0">
-          <Isian label="Outlet *"><Pilihan label="Outlet" value={isi.outlet_id} disabled={!edit || !!awal || crew || sibuk} placeholder="Pilih outlet"
+          <Isian label="Outlet *"><Pilihan label="Outlet" value={isi.outlet_id} disabled={!edit || !!awal || crew || sibuk || unggah} placeholder="Pilih outlet"
             className={tanpaOutlet && !isi.outlet_id ? "border-destructive" : undefined} opsi={daftarOutlet}
             ubah={(id) => { if (id && id !== isi.outlet_id) { if (isi.baris.length) setGantiOutlet(id); else terapkanOutlet(id); } }} /></Isian>
           {!!tanpaOutlet && !isi.outlet_id && <p role="alert" className="mt-1 text-sm text-destructive">Pilih outlet lebih dulu.</p>}
@@ -200,6 +202,7 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
     </Card>
     <Card className={kartuIsian + " p4-kartu-isian min-w-0"}>
       <BarangDiterima edit={edit} outlet={isi.outlet_id} ck={ck} baris={isi.baris} katalog={katalog}
+        barisPO={data?.po && data.po.id === isi.po_id ? barisDariPO(data.po, data.bahan) : []}
         sibuk={sibuk || edit && !data} ubah={(baris) => ubah({ baris })} />
     </Card>
     <KartuCatatan value={isi.catatan} bacaSaja={!edit} onChange={(e) => ubah({ catatan: e.target.value })} />
