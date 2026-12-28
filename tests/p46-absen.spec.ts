@@ -101,9 +101,10 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
         }
         // Isi kanvas sebelum captureStream agar bingkai pertama langsung tersedia.
         lukis();
-        const gerak = kanvas.captureStream();
-        // Kamera tiruan tetap mengirim bingkai saat browser menunda animasi halaman.
-        const frame = window.setInterval(lukis, 100);
+        // Laju eksplisit membuat WebKit meminta bingkai secara berkala.
+        const bingkaiPerDetik = 10;
+        const gerak = kanvas.captureStream(bingkaiPerDetik);
+        const frame = window.setInterval(lukis, 1000 / bingkaiPerDetik);
         for (const track of gerak.getTracks()) {
           const stop = track.stop.bind(track);
           track.stop = () => { window.clearInterval(frame); stop(); };
