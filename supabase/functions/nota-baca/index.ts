@@ -33,14 +33,15 @@ async function panggilServer(nama: string, data: unknown) {
   });
 }
 
-async function kerjakan(ambil: Upaya, final: boolean) {
+async function kerjakan(ambil: Upaya, final: boolean, outlet: boolean) {
   const contoh = Deno.env.get("NOTA_AI_MODE") === "contoh";
   const kunci = contoh ? undefined : Deno.env.get("ANTHROPIC_API_KEY");
   const pakaiTersimpan = ambil.hasil && !ambil.contoh && Boolean(kunci);
   const modelBaca = contoh ? "contoh" : model;
+  const bucket = outlet ? "outlet-nota" : "ck-nota";
   const bacaan = contoh || pakaiTersimpan
     ? jenisHasilNota(contoh ? (final ? contohDariFaktur(ambil.baris) : contohPratinjau) : ambil.hasil!)
-    : await bacaClaude(ambil.foto, kunci, (jalur) => fetch(url + "/storage/v1/object/authenticated/ck-nota/" + jalur, {
+    : await bacaClaude(ambil.foto, kunci, (jalur) => fetch(url + "/storage/v1/object/authenticated/" + bucket + "/" + jalur, {
       headers: { Authorization: "Bearer " + server, apikey: server! },
       signal: AbortSignal.timeout(8000),
     }), fetch, server, final ? ambil.baris : []);
@@ -57,7 +58,7 @@ async function kerjakan(ambil: Upaya, final: boolean) {
       const f = ambil.baris.find((item) => item.id === b.id)!;
       return total + (selisihHargaRupiah(b.satuanBeda ? f.harga : b.hargaSatuanFaktur ?? b.hargaNota ?? f.harga, f.harga, f.jumlah) ?? 0);
     }, 0);
-  const rekam = await panggilServer("nota_selesai", {
+  const rekam = await panggilServer(outlet ? "outlet_nota_selesai" : "nota_selesai", {
     upaya: ambil.upaya, hasil, contoh, model: modelBaca,
     alasan, penyebab,
     kecocokan: cocok?.baris ?? [], selisih,
@@ -79,24 +80,26 @@ Deno.serve(async (req) => {
     });
     if (!pengguna.ok) return jawab({ pesan: "Akses ditolak." }, 401);
     const { id: pelaku } = await pengguna.json();
-    const { id, foto, draf_id, ulang } = await req.json();
-    if ((id !== undefined && (typeof id !== "string" || !uuid.test(id))) ||
+    const { id, foto, draf_id, ulang, ruang } = await req.json();
+    const outlet = ruang === "outlet";
+    if ((outlet && (!id || draf_id !== undefined || foto !== undefined)) ||
+      (id !== undefined && (typeof id !== "string" || !uuid.test(id))) ||
       (draf_id !== undefined && (typeof draf_id !== "string" || !uuid.test(draf_id))) ||
       (ulang !== undefined && typeof ulang !== "boolean") ||
       (!id && (!Array.isArray(foto) || foto.length < 1 || foto.length > 5 ||
         foto.some((jalur: unknown) => typeof jalur !== "string" || !pathFoto.test(jalur))))) {
       return jawab({ pesan: "Foto atau Faktur tidak valid." }, 400);
     }
-    const mulai = await panggilServer("nota_mulai", { pelaku, id, foto, draf_id, ulang });
+    const mulai = await panggilServer(outlet ? "outlet_nota_mulai" : "nota_mulai", { pelaku, id, foto, draf_id, ulang });
     if (!mulai.ok) return jawab({ pesan: "Nota tidak dapat dibaca untuk Faktur ini." }, mulai.status);
     const ambil = await mulai.json() as Upaya | null;
     if (!ambil) return jawab({ menunggu: true }, 202);
     if (!ambil.upaya) return jawab({ hasil: ambil.hasil, contoh: ambil.contoh });
     if (id && !ulang) {
-      EdgeRuntime.waitUntil(kerjakan(ambil, true).catch(() => undefined));
+      EdgeRuntime.waitUntil(kerjakan(ambil, true, outlet).catch(() => undefined));
       return jawab({ menunggu: true }, 202);
     }
-    return jawab(await kerjakan(ambil, Boolean(id)));
+    return jawab(await kerjakan(ambil, Boolean(id), outlet));
   } catch {
     return jawab({ pesan: "Nota belum terbaca." }, 502);
   }
