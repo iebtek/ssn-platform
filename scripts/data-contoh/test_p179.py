@@ -32,7 +32,7 @@ def hasil_uji():
         "status": "cek", "aman": True, "karyawan": 0, "jadwal": 0, "absen": 0,
         "putusan": 0, "penyesuaian": 0, "rekening": False, "tarif_umum": True,
         "denda": True, "jam_kerja": True, "periode_terbuka": True,
-        "rekap_sebelum": 2, "rekap_sesudah": 2, "karyawan_lama_terdampak": 0,
+        "rekap_sebelum": 2, "rekap_sesudah": 2, "karyawan_lama_terdampak": 0, "karyawan_pindah_tidak_tampil": 0,
         "tertahan": 0, "jadwal_bisa_dihapus": True, "jadwal_tertahan": 0, "alasan": "", "cakupan_tarif": 0,
     }
 
@@ -157,10 +157,11 @@ class Supabase(unittest.TestCase):
         """)[0]
         self.addCleanup(self.db, f"DELETE FROM hrd.jadwal_outlet_anggota WHERE versi_id={versi};"
                                  f"DELETE FROM hrd.jadwal_outlet_versi WHERE id={versi};")
-        self.db(f"""
-          INSERT INTO hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
-          VALUES ({versi},1,'UJI-P179-LAMA','Pembanding P179','Staff','01',true,'{pola}');
-        """)
+        if pola is not None:
+            self.db(f"""
+              INSERT INTO hrd.jadwal_outlet_anggota(versi_id,posisi,karyawan_id,nama,jabatan,outlet_asal,tampil,pola)
+              VALUES ({versi},1,'UJI-P179-LAMA','Pembanding P179','Staff','01',true,'{pola}');
+            """)
         return versi
 
     def jejak(self):
@@ -237,7 +238,8 @@ class Supabase(unittest.TestCase):
                                          "WHERE karyawan_id='UJI-P179-LAMA';"), [0])
 
     def test_absen_sah_pertama_mengubah_keanggotaan_walau_total_sama(self):
-        query = p179.kueri("cek").replace("'sumber',hrd.p54_masukan(r.bulan),", """
+        # Keputusan 1A: tanpa absen di sebelum maupun sesudah, pindah ke tidakTampil diizinkan.
+        tanpa_absen = p179.kueri("cek").replace("'sumber',hrd.p54_masukan(r.bulan),", """
           'sumber',jsonb_set(hrd.p54_masukan(r.bulan),'{orang}',(
             SELECT jsonb_agg(CASE WHEN o->>'id'='UJI-P179-LAMA'
               THEN jsonb_set(o,'{hari}','[]') ELSE o END)
@@ -245,10 +247,154 @@ class Supabase(unittest.TestCase):
             WHERE o->>'id' IN ('UJI-P179-LAMA','P179-01')
           )),
         """)
-        hasil = self.aksi("cek", query)
-        self.assertEqual((hasil["status"], hasil["karyawan_lama_terdampak"]), ("dibatalkan", 1))
+        hasil = self.aksi("cek", tanpa_absen)
+        self.assertEqual(
+            (hasil["status"], hasil["karyawan_lama_terdampak"], hasil["karyawan_pindah_tidak_tampil"]),
+            ("cek", 0, 1),
+        )
         self.assertEqual((hasil["rekap_sebelum"], hasil["rekap_sesudah"]), (1, 1))
         self.assertEqual(self.jejak()[0][:4], [0, 0, 0, 0])
+
+        # Bila karyawan lama punya absen sah di sebelum lalu hilang dari rekap, tetap dibatalkan.
+        punya_absen = p179.kueri("cek").replace("'sumber',hrd.p54_masukan(r.bulan),", """
+          'sumber',jsonb_set(hrd.p54_masukan(r.bulan),'{orang}',(
+            SELECT jsonb_agg(o)
+            FROM jsonb_array_elements(hrd.p54_masukan(r.bulan)->'orang') o
+            WHERE o->>'id' IN ('UJI-P179-LAMA','P179-01')
+          )),
+        """).replace(
+            "THEN (SELECT data FROM p179_potret) END",
+            """THEN (
+              SELECT jsonb_set(data,'{sumber,orang}',(
+                SELECT jsonb_agg(CASE WHEN o->>'id'='UJI-P179-LAMA'
+                  THEN jsonb_set(o,'{hari}','[]') ELSE o END)
+                FROM jsonb_array_elements(data->'sumber'->'orang') o
+              )) FROM p179_potret
+            ) END""",
+        )
+        ditolak = self.aksi("cek", punya_absen)
+        self.assertEqual(
+            (ditolak["status"], ditolak["alasan"], ditolak["karyawan_lama_terdampak"],
+             ditolak["karyawan_pindah_tidak_tampil"]),
+            ("dibatalkan", "karyawan_lama_terdampak", 1, 0),
+        )
+        self.assertEqual((ditolak["rekap_sebelum"], ditolak["rekap_sesudah"]), (1, 1))
+        self.assertEqual(self.jejak()[0][:4], [0, 0, 0, 0])
+
+    def test_bulan_tanpa_absen_mengizinkan_pindah_tidak_tampil(self):
+        self.db("DELETE FROM hrd.absen_kejadian WHERE subjek_id='UJI-P179-LAMA';")
+        self.db("""
+          INSERT INTO hrd.karyawan(id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
+          VALUES ('UJI-P179-NONWAJIB','01','Nonwajib P179','Staff',true,false,DATE '2025-01-01');
+        """)
+        self.addCleanup(self.db, "DELETE FROM hrd.karyawan WHERE id='UJI-P179-NONWAJIB';")
+
+        def lingkup(aksi):
+            # Saring ke fixture tes agar meniru bulan tanpa absen pada database yang sudah berisi data uji lain.
+            return p179.kueri(aksi).replace("'sumber',hrd.p54_masukan(r.bulan),", """
+              'sumber',jsonb_set(hrd.p54_masukan(r.bulan),'{orang}',(
+                SELECT jsonb_agg(o)
+                FROM jsonb_array_elements(hrd.p54_masukan(r.bulan)->'orang') o
+                WHERE o->>'id' IN ('UJI-P179-LAMA','UJI-P179-NONWAJIB','P179-01')
+              )),
+            """)
+
+        jejak = self.jejak()
+        awal = self.aksi("cek", lingkup("cek"))
+        self.assertEqual(
+            (awal["status"], awal["aman"], awal["rekap_sebelum"], awal["rekap_sesudah"],
+             awal["karyawan_pindah_tidak_tampil"], awal["karyawan_lama_terdampak"]),
+            ("cek", True, 2, 2, 1, 0),
+        )
+        self.assertEqual(self.jejak(), jejak)
+        terisi = self.aksi("isi", lingkup("isi"))
+        self.assertEqual(
+            (terisi["status"], terisi["rekap_sebelum"], terisi["rekap_sesudah"],
+             terisi["karyawan_pindah_tidak_tampil"], terisi["karyawan_lama_terdampak"]),
+            ("terisi", 2, 2, 1, 0),
+        )
+        self.assertEqual(self.aksi("isi", lingkup("isi"))["status"], "sudah_lengkap")
+        self.assertEqual(self.aksi("hapus")["status"], "terhapus")
+
+        gaji_berubah = self.aksi("isi", lingkup("isi").replace("/* P179_SESUDAH_KARYAWAN */", """
+          INSERT INTO hrd.p54_penyesuaian(bulan,karyawan_id,bonus,catatan)
+          VALUES (DATE '2026-12-01','UJI-P179-NONWAJIB',5000,'Pembanding P179');
+        """))
+        self.assertEqual(
+            (gaji_berubah["status"], gaji_berubah["alasan"],
+             gaji_berubah["karyawan_lama_terdampak"], gaji_berubah["karyawan_pindah_tidak_tampil"]),
+            ("dibatalkan", "karyawan_lama_terdampak", 1, 1),
+        )
+        self.assertEqual(self.jejak()[0][:4], [0, 0, 0, 0])
+
+        dengan_beku = self.aksi("isi", lingkup("isi").replace(
+            "BEGIN ISOLATION LEVEL SERIALIZABLE;",
+            """BEGIN ISOLATION LEVEL SERIALIZABLE;
+          INSERT INTO hrd.p54_tf1_beku(bulan,karyawan_id,nominal)
+          VALUES (DATE '2026-12-01','UJI-P179-LAMA',100000);""",
+            1,
+        ))
+        self.assertEqual(
+            (dengan_beku["status"], dengan_beku["alasan"], dengan_beku["karyawan_lama_terdampak"]),
+            ("dibatalkan", "karyawan_lama_terdampak", 1),
+        )
+        self.assertEqual(self.jejak()[0][:4], [0, 0, 0, 0])
+
+        berkah_berubah = self.aksi("cek", lingkup("cek").replace(
+            "THEN (SELECT data FROM p179_potret) END",
+            "THEN (SELECT jsonb_set(data,'{berkah}',(data->'berkah') || jsonb_build_array("
+            "jsonb_build_object('bulan','2026-12-01','voucher',1,"
+            "'karyawan_id','UJI-P179-LAMA','status','alpa','kejadian','[]'::jsonb,'jenis','proyeksi'))) "
+            "FROM p179_potret) END",
+        ))
+        self.assertEqual(
+            (berkah_berubah["status"], berkah_berubah["alasan"],
+             berkah_berubah["karyawan_lama_terdampak"], berkah_berubah["karyawan_pindah_tidak_tampil"]),
+            ("dibatalkan", "karyawan_lama_terdampak", 1, 0),
+        )
+
+        # Karyawan lama tanpa absen yang ada riwayat absen tertunda (belum sah) tetap ditahan.
+        pending = self.aksi("cek", lingkup("cek").replace(
+            "BEGIN ISOLATION LEVEL SERIALIZABLE;",
+            """BEGIN ISOLATION LEVEL SERIALIZABLE;
+          INSERT INTO hrd.absen_kejadian(id,jenis,pelaku_id,subjek_id,outlet_id,tanggal,waktu,diterima_pada,
+            offline,lokasi,foto,perlu_dicek)
+          SELECT md5('uji-p179-pending:masuk')::uuid,'masuk','UJI-P179-LAMA','UJI-P179-LAMA','01',
+            DATE '2026-12-02',(DATE '2026-12-02' + j.jam_masuk) AT TIME ZONE 'Asia/Jakarta',
+            (DATE '2026-12-02' + j.jam_masuk) AT TIME ZONE 'Asia/Jakarta',
+            false,'dalam_radius','P179 pending - masuk',true
+          FROM hrd.jam_kerja_efektif('01',DATE '2026-12-02') j;""",
+            1,
+        ))
+        self.assertEqual(
+            (pending["status"], pending["alasan"],
+             pending["karyawan_lama_terdampak"], pending["karyawan_pindah_tidak_tampil"]),
+            ("dibatalkan", "karyawan_lama_terdampak", 1, 0),
+        )
+        self.assertEqual(self.jejak()[0][:4], [0, 0, 0, 0])
+
+    def test_roster_outlet_01_tidak_tertimpa(self):
+        for nama, tanggal, pola, status, alasan, terdampak in (
+            ("kosong_1_des", "2026-12-01", None, "benturan", "benturan", 0),
+            ("kosong_8_des", "2026-12-08", None, "benturan", "benturan", 0),
+            ("isi_8_des", "2026-12-08", "1111111", "dibatalkan", "karyawan_lama_terdampak", 1),
+            ("aktif_15_nov", "2026-11-15", "1111111", "dibatalkan", "karyawan_lama_terdampak", 1),
+        ):
+            with self.subTest(kasus=nama):
+                versi = self.tambah_roster_lama(tanggal, pola=pola)
+                for aksi in ("cek", "isi"):
+                    hasil = self.aksi(aksi)
+                    self.assertEqual(
+                        (hasil["status"], hasil["aman"], hasil["alasan"], hasil["karyawan_lama_terdampak"]),
+                        (status, False, alasan, terdampak),
+                    )
+                    self.assertEqual(self.jejak()[0][:4], [0, 0, 0, 0])
+                self.db(f"DELETE FROM hrd.jadwal_outlet_anggota WHERE versi_id={versi};"
+                        f"DELETE FROM hrd.jadwal_outlet_versi WHERE id={versi};")
+        self.tambah_roster_lama("2026-11-15", pola="1111111")
+        self.tambah_roster_lama("2026-11-30", pola=None)
+        self.assertEqual(self.aksi("isi")["status"], "terisi")
+        self.assertEqual(self.aksi("hapus")["status"], "terhapus")
 
     def test_jadwal_dan_alpa_berkah(self):
         self.tambah_roster_lama("2026-12-10")
