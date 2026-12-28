@@ -289,6 +289,9 @@ jobs:
       - name: Uji pengisian Alur 4 P90 pada Supabase lokal
         if: steps.scope.outputs.db == 'true'
         run: python3 -B scripts/data-contoh/test_p90.py
+      - name: Uji data contoh gaji P179 pada Supabase lokal
+        if: steps.scope.outputs.db == 'true'
+        run: python3 -B scripts/data-contoh/test_p179.py
       - name: Uji kunci transaksi Periode gaji
         if: steps.scope.outputs.db == 'true'
         run: node tests/p54-kunci-bersamaan.mjs "supabase_db_$SUPABASE_CI_PROJECT"
