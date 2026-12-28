@@ -643,3 +643,151 @@ language sql set search_path = '' as $$
   on conflict (outlet_id, bulan) do update set akhir = n.akhir + 1
   returning 'SO-' || p_outlet || '-' || bulan || '-' || lpad(akhir::text, greatest(4, length(akhir::text)), '0')
 $$;
+
+alter table outlet.kartu_stok
+  add column posisi_id uuid,
+  add column posisi_kolom text check (posisi_kolom in ('Awal','Selisih Hitung','Faktur','Terima Mutasi','Terbuang','Kirim Mutasi')),
+  add column posisi_nomor text,
+  add constraint kartu_stok_posisi_lengkap check (
+    num_nonnulls(posisi_id, posisi_kolom, posisi_nomor) in (0, 3)
+  );
+
+create function outlet.urutan_posisi_stok(p_kolom text) returns integer
+language sql immutable set search_path = '' as $$
+  select case p_kolom when 'Awal' then -1 when 'Selisih Hitung' then 1 else 0 end
+$$;
+
+create view outlet.posisi_stok as
+select outlet_id, bahan_id, coalesce(posisi_id, dokumen_id) as id,
+  min(tanggal) as tanggal,
+  (array_agg(coalesce(posisi_nomor, dokumen_id::text) order by urutan_simpan))[1] as nomor,
+  (array_agg(coalesce(posisi_kolom, kolom_daftar) order by urutan_simpan))[1] as kolom,
+  sum(perubahan) as perubahan
+from outlet.kartu_stok
+group by outlet_id, bahan_id, coalesce(posisi_id, dokumen_id);
+revoke all on outlet.posisi_stok from public, anon, authenticated;
+
+create function outlet.saldo_sebelum_posisi(p_outlet text, p_bahan uuid, p_tanggal date, p_kolom text, p_nomor text, p_id uuid)
+returns numeric language sql stable set search_path = '' as $$
+  select coalesce(sum(s.perubahan),0) from outlet.posisi_stok s
+  where s.outlet_id = p_outlet and s.bahan_id = p_bahan
+    and (s.tanggal, outlet.urutan_posisi_stok(s.kolom), s.nomor collate "C", s.id)
+      < (p_tanggal, outlet.urutan_posisi_stok(p_kolom), p_nomor collate "C", p_id)
+$$;
+
+create function outlet.tambah_kartu_outlet(
+  p_outlet text, p_bahan uuid, p_tanggal date, p_jenis text, p_kolom text, p_perubahan numeric,
+  p_jenis_dokumen text, p_dokumen uuid, p_posisi uuid, p_posisi_kolom text, p_nomor text, p_catatan text
+) returns void language sql set search_path = '' as $$
+  insert into outlet.kartu_stok (
+    outlet_id, bahan_id, tanggal, jenis_mutasi, kolom_daftar, perubahan, stok_setelah,
+    jenis_dokumen, dokumen_id, posisi_id, posisi_kolom, posisi_nomor, catatan, dibuat_oleh
+  )
+  select p_outlet, p_bahan, p_tanggal, p_jenis, p_kolom, p_perubahan,
+    outlet.saldo_sebelum_posisi(p_outlet, p_bahan, p_tanggal, p_posisi_kolom, p_nomor, p_posisi)
+      + coalesce((select s.perubahan from outlet.posisi_stok s
+        where s.outlet_id = p_outlet and s.bahan_id = p_bahan and s.id = p_posisi), 0) + p_perubahan,
+    p_jenis_dokumen, p_dokumen, p_posisi, p_posisi_kolom, p_nomor, p_catatan, auth.uid()
+$$;
+
+-- Penulis D/E/F/G mengunci outlet dan semua bahan berurutan sebelum memanggil fungsi ini.
+-- Saat Void, kirim posisi dokumen asal dan negasi gerakan utamanya.
+create function outlet.terapkan_gerakan_stok(
+  p_outlet text, p_bahan uuid, p_tanggal date, p_kolom text, p_nomor text, p_posisi uuid,
+  p_perubahan numeric, p_jenis_dokumen text, p_dokumen uuid, p_void boolean, p_catatan text
+) returns void language plpgsql set search_path = '' as $$
+declare
+  tuju record;
+  telat record;
+  saldo_akhir numeric;
+  nama_bahan text;
+  nama_outlet text;
+begin
+  perform from outlet.bahan where id = p_bahan for share;
+  perform from outlet.stok_saldo where outlet_id = p_outlet and bahan_id = p_bahan for update;
+  if not found then raise exception 'Pasangan bahan dan outlet tidak ditemukan.'; end if;
+
+  perform outlet.tambah_kartu_outlet(p_outlet,p_bahan,p_tanggal,
+    case when p_void then 'Void ' || p_jenis_dokumen else p_jenis_dokumen end,
+    p_kolom,p_perubahan,p_jenis_dokumen,p_dokumen,p_posisi,p_kolom,p_nomor,p_catatan);
+
+  select s.* into tuju from outlet.posisi_stok s
+  join outlet.stok_opname o on o.id = s.id and o.status = 'Tersimpan'
+  where s.outlet_id = p_outlet and s.bahan_id = p_bahan and s.id <> p_posisi
+    and s.kolom in ('Awal','Selisih Hitung')
+    and (s.tanggal, outlet.urutan_posisi_stok(s.kolom), s.nomor collate "C", s.id)
+      > (p_tanggal, outlet.urutan_posisi_stok(p_kolom), p_nomor collate "C", p_posisi)
+  order by s.tanggal, outlet.urutan_posisi_stok(s.kolom), s.nomor collate "C", s.id limit 1;
+
+  if tuju.id is not null and p_perubahan <> 0 then
+    perform outlet.tambah_kartu_outlet(p_outlet,p_bahan,tuju.tanggal,'Telat Input','Telat Input',
+      -p_perubahan,p_jenis_dokumen,p_dokumen,tuju.id,tuju.kolom,tuju.nomor,p_catatan);
+  end if;
+
+  if p_void and p_kolom in ('Awal','Selisih Hitung') then
+    for telat in
+      select k.jenis_dokumen, k.dokumen_id, sum(k.perubahan) as perubahan
+      from outlet.kartu_stok k
+      where k.outlet_id = p_outlet and k.bahan_id = p_bahan
+        and k.posisi_id = p_posisi and k.kolom_daftar = 'Telat Input'
+      group by k.jenis_dokumen, k.dokumen_id
+      having sum(k.perubahan) <> 0
+      order by k.jenis_dokumen,k.dokumen_id
+    loop
+      perform outlet.tambah_kartu_outlet(p_outlet,p_bahan,p_tanggal,'Telat Input','Telat Input',
+        -telat.perubahan,telat.jenis_dokumen,telat.dokumen_id,p_posisi,p_kolom,p_nomor,p_catatan);
+      if tuju.id is not null then
+        perform outlet.tambah_kartu_outlet(p_outlet,p_bahan,tuju.tanggal,'Telat Input','Telat Input',
+          telat.perubahan,telat.jenis_dokumen,telat.dokumen_id,tuju.id,tuju.kolom,tuju.nomor,p_catatan);
+      end if;
+    end loop;
+  end if;
+
+  select sum(s.perubahan) into saldo_akhir from outlet.posisi_stok s
+  where s.outlet_id = p_outlet and s.bahan_id = p_bahan;
+
+  -- Uji setiap posisi setelah sumber, sebelum ataupun sesudah patokan Telat Input.
+  if p_void or p_kolom in ('Kirim Mutasi','Terbuang') then
+    if exists (
+      select from (
+        select s.id, s.tanggal, s.nomor, outlet.urutan_posisi_stok(s.kolom) as urutan,
+          sum(s.perubahan) over (
+            order by s.tanggal, outlet.urutan_posisi_stok(s.kolom), s.nomor collate "C", s.id
+          ) as saldo
+        from outlet.posisi_stok s where s.outlet_id = p_outlet and s.bahan_id = p_bahan
+      ) s
+      where s.saldo < 0 and (s.tanggal, s.urutan, s.nomor collate "C", s.id)
+        >= (p_tanggal, outlet.urutan_posisi_stok(p_kolom), p_nomor collate "C", p_posisi)
+    ) then
+      select nama into nama_bahan from outlet.bahan where id = p_bahan;
+      raise exception 'Stok % tidak cukup pada tanggal dokumen atau sesudahnya.', nama_bahan;
+    end if;
+  end if;
+
+  if saldo_akhir <> 0 and p_void then
+    select m.nama,o.nama into nama_bahan,nama_outlet
+    from outlet.bahan m cross join hrd.outlet o
+    where m.id = p_bahan and o.id = p_outlet and (m.dihapus_pada is not null or not exists (
+      select from outlet.bahan_outlet bo where bo.bahan_id = p_bahan and bo.outlet_id = p_outlet and bo.berlaku
+    ));
+    if found then
+      raise exception 'Void akan memunculkan stok % di %. Aktifkan kembali bahan untuk outlet tersebut.', nama_bahan,nama_outlet;
+    end if;
+  end if;
+
+  update outlet.stok_saldo s set saldo = saldo_akhir, diperbarui_pada = clock_timestamp(),
+    status_stok = outlet.hitung_status_stok(saldo_akhir,m.monitor,coalesce(bo.min_stok,m.min_stok)),
+    terakhir_opname = (
+      select max(o.tanggal) from outlet.stok_opname o join outlet.stok_opname_baris l on l.opname_id = o.id
+      where o.outlet_id = p_outlet and o.status = 'Tersimpan' and l.bahan_id = p_bahan and l.fisik is not null
+    )
+  from outlet.bahan m
+  left join outlet.bahan_outlet bo on bo.bahan_id = m.id and bo.outlet_id = p_outlet
+  where s.outlet_id = p_outlet and s.bahan_id = p_bahan and m.id = p_bahan;
+end $$;
+
+revoke all on function outlet.nomor_opname(text,date), outlet.urutan_posisi_stok(text),
+  outlet.saldo_sebelum_posisi(text,uuid,date,text,text,uuid),
+  outlet.tambah_kartu_outlet(text,uuid,date,text,text,numeric,text,uuid,uuid,text,text,text),
+  outlet.terapkan_gerakan_stok(text,uuid,date,text,text,uuid,numeric,text,uuid,boolean,text)
+  from public, anon, authenticated;
