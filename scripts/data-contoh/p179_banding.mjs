@@ -1,0 +1,39 @@
+import { readFileSync } from "node:fs";
+import { isDeepStrictEqual } from "node:util";
+import { siapkanRekapGaji, tampilkanRekap } from "../../packages/domain/src/hrd/rekap-gaji.ts";
+
+const idContoh = "P179-01";
+const [sebelum, sesudah] = JSON.parse(readFileSync(0, "utf8"));
+
+function potret({ sumber, overlay, berkah, alpa }) {
+  const snapshot = siapkanRekapGaji("2026-12-01", sumber, overlay);
+  const { orang } = tampilkanRekap(snapshot, overlay, null, null);
+  const perOrang = new Map();
+  function catat(id, jenis, nilai) {
+    if (!perOrang.has(id)) perOrang.set(id, {});
+    const data = perOrang.get(id);
+    (data[jenis] ??= []).push(nilai);
+  }
+  for (const baris of orang) catat(baris.id, "rekap", baris);
+  for (const id of snapshot.tidakTampil) catat(id, "tidakTampil", true);
+  for (const baris of berkah) catat(baris.karyawan_id, "berkah", baris);
+  for (const baris of alpa) catat(baris.karyawan_id, "alpa", baris);
+  return { orang, perOrang };
+}
+
+const awal = potret(sebelum);
+const akhir = potret(sesudah);
+const id = new Set([...awal.perOrang.keys(), ...akhir.perOrang.keys()]);
+id.delete(idContoh);
+const karyawan_lama_terdampak = [...id].filter((k) =>
+  !isDeepStrictEqual(awal.perOrang.get(k), akhir.perOrang.get(k))).length;
+const contoh = akhir.orang.find((k) => k.id === idContoh);
+const komponen = contoh?.hasil?.komponen;
+console.log(JSON.stringify({
+  rekap_sebelum: awal.orang.length,
+  rekap_sesudah: akhir.orang.length,
+  karyawan_lama_terdampak,
+  alpa_contoh: akhir.perOrang.get(idContoh)?.alpa?.length ?? 0,
+  gaji_contoh: komponen?.hadir === 6 && komponen.kejadianTelat === 6 && komponen.dendaTelat > 0
+    && contoh.nominal?.tf1 > 0 && contoh.nominal?.tf2 > 0,
+}));

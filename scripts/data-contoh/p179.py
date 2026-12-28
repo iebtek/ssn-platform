@@ -1,5 +1,6 @@
 """Data contoh gaji P179. Titik masuk Staging hanya dari workflow di main."""
 
+import asyncio
 import json
 import os
 from pathlib import Path
@@ -17,13 +18,14 @@ AKSI = ("cek", "isi", "hapus")
 STATUS = {
     "cek", "terisi", "sudah_lengkap", "terhapus", "sudah_kosong", "tertahan",
     "benturan", "periode_ditutup", "outlet_tidak_tersedia", "tarif_kosong",
-    "denda_kosong", "jam_kerja_kosong", "prasyarat_gagal",
+    "denda_kosong", "jam_kerja_kosong", "roster_tidak_tersedia", "dibatalkan",
+    "prasyarat_gagal",
 }
 KUNCI_HASIL = {
     "status", "aman", "karyawan", "jadwal", "absen", "putusan", "penyesuaian",
     "rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka",
     "rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak", "tertahan",
-    "jadwal_bisa_dihapus",
+    "jadwal_bisa_dihapus", "alasan",
 }
 INISIASI = """
 SET LOCAL search_path = pg_catalog, pg_temp;
@@ -66,35 +68,81 @@ def sql(nama):
 def kueri(aksi):
     if aksi not in AKSI:
         raise Ditolak("aksi_tidak_valid")
-    if aksi == "cek":
-        keadaan = sql("keadaan")
-        return "\n".join((
-            "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY;", INISIASI,
-            "WITH p179_rencana AS (" + sql("rencana") + "), p179_absen AS (" + sql("absen") + "),",
-            "p179_keadaan AS (" + keadaan + ")",
-            "SELECT to_jsonb(e) FROM p179_keadaan e;", "COMMIT;",
-        )) + "\n"
     bagian = [
         "BEGIN ISOLATION LEVEL SERIALIZABLE;", INISIASI, sql("kunci"),
+        "SET LOCAL p179.simulasi = '" + ("on" if aksi == "cek" else "off") + "';",
         "CREATE TEMP VIEW p179_rencana AS " + sql("rencana") + ";",
         "CREATE TEMP VIEW p179_absen AS " + sql("absen") + ";",
         "CREATE TEMP VIEW p179_keadaan AS " + sql("keadaan") + ";",
+        "CREATE TEMP TABLE p179_hasil AS SELECT * FROM p179_keadaan WITH NO DATA;",
     ]
-    if aksi == "cek":
-        bagian.append("SELECT to_jsonb(e) FROM p179_keadaan e;")
+    if aksi == "hapus":
+        bagian.extend((sql("hapus"), "SELECT jsonb_build_array(to_jsonb(h),null,null) FROM p179_hasil h;"))
     else:
-        bagian.extend([
-            "CREATE TEMP TABLE p179_hasil AS SELECT * FROM p179_keadaan WITH NO DATA;",
-            sql(aksi),
-            "SELECT to_jsonb(h) FROM p179_hasil h;",
-        ])
-    bagian.append("COMMIT;")
+        bagian.extend((
+            sql("rekap"), sql("isi"),
+            "SELECT jsonb_build_array(to_jsonb(h),s.data,CASE WHEN h.status='terisi' "
+            "THEN (SELECT data FROM p179_potret) END) FROM p179_hasil h CROSS JOIN p179_sebelum s;",
+        ))
     return "\n".join(bagian) + "\n"
+
+
+async def jalankan(aksi, perintah, env=None, query=None):
+    proses = await asyncio.create_subprocess_exec(
+        *perintah, stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE, env=env, limit=32 * 1024 * 1024,
+    )
+    try:
+        async with asyncio.timeout(120):
+            proses.stdin.write((query or kueri(aksi)).encode())
+            await proses.stdin.drain()
+            baris = await proses.stdout.readline()
+            if not baris:
+                galat = (await proses.stderr.read()).decode(errors="replace")
+                if re.search(r"^(?:ERROR|FATAL):\s+(?:40001|40P01|55P03)\s*$", galat, re.M):
+                    raise Ditolak("data_berubah_atau_terkunci")
+                if "certificate" in galat.lower() or "ssl" in galat.lower():
+                    raise Ditolak("verifikasi_tls_gagal")
+                raise Ditolak("transaksi_gagal")
+            hasil, sebelum, sesudah = json.loads(baris)
+            hasil = hasil_aman(hasil)
+            if aksi != "hapus" and hasil["status"] == "terisi":
+                banding = subprocess.run(
+                    ["node", str(DIREKTORI / "p179_banding.mjs")],
+                    input=json.dumps([sebelum, sesudah]), text=True, capture_output=True,
+                    timeout=20, env={"PATH": (env or os.environ).get("PATH", os.defpath)},
+                )
+                if banding.returncode:
+                    raise Ditolak("perbandingan_gagal")
+                beda = json.loads(banding.stdout)
+                for k in ("rekap_sebelum", "rekap_sesudah", "karyawan_lama_terdampak"):
+                    hasil[k] = beda[k]
+                if beda["karyawan_lama_terdampak"] > 0:
+                    hasil.update(status="dibatalkan", aman=False, alasan="karyawan_lama_terdampak")
+                elif beda["alpa_contoh"] > 0:
+                    hasil.update(status="dibatalkan", aman=False, alasan="alpa_contoh")
+                elif not beda["gaji_contoh"] or beda["rekap_sesudah"] != beda["rekap_sebelum"] + 1:
+                    hasil.update(status="dibatalkan", aman=False, alasan="rekap_contoh_berbeda")
+                elif aksi == "cek":
+                    hasil["status"] = "cek"
+            hasil = hasil_aman(hasil)
+            simpan = aksi == "isi" and hasil["status"] == "terisi" or aksi == "hapus" and hasil["status"] == "terhapus"
+            sisa, _ = await proses.communicate(b"COMMIT;\n" if simpan else b"ROLLBACK;\n")
+            if proses.returncode or sisa.strip():
+                raise Ditolak("transaksi_gagal")
+            return hasil
+    finally:
+        if proses.returncode is None:
+            try:
+                proses.kill()
+            except ProcessLookupError:
+                pass
+            await proses.communicate()
 
 
 def hasil_aman(isi):
     try:
-        hasil = json.loads(isi)
+        hasil = json.loads(isi) if isinstance(isi, str) else isi
     except ValueError:
         raise Ditolak("hasil_tidak_valid") from None
     if (
@@ -108,9 +156,8 @@ def hasil_aman(isi):
                 "rekap_sesudah", "karyawan_lama_terdampak", "tertahan"))
         or any(type(hasil[k]) is not bool for k in
                ("rekening", "tarif_umum", "denda", "jam_kerja", "periode_terbuka", "jadwal_bisa_dihapus"))
-        or hasil["karyawan_lama_terdampak"] != 0
-        or hasil["rekap_sesudah"] < hasil["rekap_sebelum"]
-        or hasil["status"] not in ("terisi", "sudah_lengkap") and hasil["tertahan"] < 0
+        or type(hasil["alasan"]) is not str
+        or (hasil["status"] in ("terisi", "sudah_lengkap") and hasil["karyawan_lama_terdampak"] != 0)
     ):
         raise Ditolak("hasil_tidak_valid")
     return hasil
@@ -129,21 +176,12 @@ def staging(aksi, env):
             psql = shutil.which("psql", path=koneksi["PATH"])
             if not psql:
                 raise Ditolak("psql_tidak_tersedia")
-            proses = subprocess.run(
-                [psql, "-XqAtw", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=sqlstate"],
-                input=kueri(aksi), text=True, encoding="utf-8", errors="replace",
-                env={**koneksi, "LC_ALL": "C", "PGGSSENCMODE": "disable"},
-                capture_output=True, timeout=120, check=False,
-            )
+            perintah = [psql, "-XqAtw", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=sqlstate"]
+            return asyncio.run(jalankan(
+                aksi, perintah, {**koneksi, "LC_ALL": "C", "PGGSSENCMODE": "disable"},
+            ))
     except ValueError:
         raise Ditolak("tujuan_tidak_valid") from None
-    if proses.returncode != 0:
-        if re.search(r"^(?:ERROR|FATAL):\s+(?:40001|40P01|55P03)\s*$", proses.stderr, re.M):
-            raise Ditolak("data_berubah_atau_terkunci")
-        if "certificate" in proses.stderr.lower() or "ssl" in proses.stderr.lower():
-            raise Ditolak("verifikasi_tls_gagal")
-        raise Ditolak("transaksi_gagal")
-    return hasil_aman(proses.stdout)
 
 
 def main(argv, env):

@@ -1,0 +1,30 @@
+CREATE TEMP VIEW p179_potret AS
+SELECT jsonb_build_object(
+  'sumber',hrd.p54_masukan(r.bulan),
+  'overlay',hrd.p54_overlay(r.bulan),
+  'berkah',coalesce((
+    SELECT jsonb_agg(to_jsonb(b) ORDER BY b.bulan,b.voucher,b.karyawan_id,b.jenis)
+    FROM (
+      SELECT h.bulan,h.voucher,h.karyawan_id,h.status,h.kejadian,'tersimpan' AS jenis
+      FROM hrd.berkah_hasil h
+      WHERE h.bulan BETWEEN r.bulan AND (r.bulan+interval '1 month')::date
+      UNION ALL
+      SELECT m.bulan,j.voucher,n.karyawan_id,n.status,n.kejadian,'proyeksi'
+      FROM hrd.berkah_bulan m CROSS JOIN LATERAL hrd.berkah_jendela(m.bulan) j
+      CROSS JOIN LATERAL hrd.berkah_nilai(m.bulan,j.voucher) n
+      WHERE m.bulan BETWEEN r.bulan AND (r.bulan+interval '1 month')::date
+    ) b
+  ),'[]'::jsonb),
+  'alpa',coalesce((
+    SELECT jsonb_agg(to_jsonb(h) ORDER BY h.tanggal,h.karyawan_id,h.status)
+    FROM (
+      SELECT r.bulan+d.n AS tanggal,a.*
+      FROM generate_series(0,30) d(n)
+      CROSS JOIN LATERAL hrd.berkah_alpa_hari(r.outlet_id,r.bulan+d.n) a
+    ) h
+  ),'[]'::jsonb)
+) AS data FROM p179_rencana r;
+
+CREATE TEMP TABLE p179_sebelum AS
+SELECT CASE WHEN e.status='cek' THEN (SELECT data FROM p179_potret) END AS data
+FROM p179_keadaan e;

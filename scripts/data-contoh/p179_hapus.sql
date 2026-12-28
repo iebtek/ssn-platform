@@ -6,19 +6,19 @@ BEGIN
   IF e.karyawan=0 AND e.jadwal=0 AND e.absen=0 AND e.putusan=0 AND e.penyesuaian=0 THEN
     INSERT INTO p179_hasil SELECT 'sudah_kosong',e.aman,e.karyawan,e.jadwal,e.absen,e.putusan,e.penyesuaian,
       e.rekening,e.tarif_umum,e.denda,e.jam_kerja,e.periode_terbuka,e.rekap_sebelum,e.rekap_sesudah,
-      e.karyawan_lama_terdampak,e.tertahan,e.jadwal_bisa_dihapus;
+      e.karyawan_lama_terdampak,e.tertahan,e.alasan,e.jadwal_bisa_dihapus;
     RETURN;
   END IF;
   IF NOT e.periode_terbuka OR e.tertahan>0 OR NOT e.jadwal_bisa_dihapus THEN
     INSERT INTO p179_hasil SELECT 'tertahan',e.aman,e.karyawan,e.jadwal,e.absen,e.putusan,e.penyesuaian,
       e.rekening,e.tarif_umum,e.denda,e.jam_kerja,e.periode_terbuka,e.rekap_sebelum,e.rekap_sesudah,
-      e.karyawan_lama_terdampak,e.tertahan,e.jadwal_bisa_dihapus;
+      e.karyawan_lama_terdampak,e.tertahan,e.alasan,e.jadwal_bisa_dihapus;
     RETURN;
   END IF;
   IF e.status='benturan' THEN
     INSERT INTO p179_hasil VALUES (e.status,e.aman,e.karyawan,e.jadwal,e.absen,e.putusan,e.penyesuaian,
       e.rekening,e.tarif_umum,e.denda,e.jam_kerja,e.periode_terbuka,e.rekap_sebelum,e.rekap_sesudah,
-      e.karyawan_lama_terdampak,e.tertahan,e.jadwal_bisa_dihapus);
+      e.karyawan_lama_terdampak,e.tertahan,e.alasan,e.jadwal_bisa_dihapus);
     RETURN;
   END IF;
 
@@ -36,5 +36,5 @@ BEGIN
     RAISE EXCEPTION USING ERRCODE='P1792', MESSAGE='P179 data berubah';
   END IF;
   INSERT INTO p179_hasil VALUES ('terhapus',true,0,0,0,0,0,false,e.tarif_umum,e.denda,e.jam_kerja,
-    e.periode_terbuka,e.rekap_sebelum,e.rekap_sebelum,0,0,true);
+    e.periode_terbuka,e.rekap_sebelum,e.rekap_sebelum,0,0,'',true);
 END $$;

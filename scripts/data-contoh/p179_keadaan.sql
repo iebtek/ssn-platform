@@ -28,10 +28,6 @@ jumlah AS (
       + (SELECT count(*) FROM hrd.p54_slip_resmi WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id)
       + (SELECT count(*) FROM hrd.p57_transfer WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id)
       + (SELECT count(*) FROM hrd.p55_riwayat_penyesuaian WHERE bulan=r.bulan AND karyawan_id=r.karyawan_id) AS terkunci,
-    jsonb_array_length(hrd.p54_masukan(r.bulan)->'orang')
-      - CASE WHEN EXISTS (SELECT FROM hrd.karyawan WHERE id=r.karyawan_id)
-        THEN 1 ELSE 0 END AS rekap_sebelum,
-    jsonb_array_length(hrd.p54_masukan(r.bulan)->'orang') AS rekap_sesudah,
     (SELECT count(*) FROM hrd.karyawan WHERE btrim(nama_lengkap)=r.nama AND id<>r.karyawan_id)::int AS benturan_nama,
     (SELECT count(*) FROM hrd.absen_kejadian a JOIN p179_absen x ON x.id=a.id
       WHERE a.subjek_id<>r.karyawan_id)::int AS benturan_absen,
@@ -77,9 +73,10 @@ SELECT CASE
   END AS status,
   (NOT benturan AND outlet_aktif AND periode_terbuka AND tarif_umum AND denda AND jam_kerja) AS aman,
   karyawan,jadwal,absen,putusan,penyesuaian,rekening=1 AS rekening,
-  tarif_umum,denda,jam_kerja,periode_terbuka,rekap_sebelum,rekap_sesudah,
+  tarif_umum,denda,jam_kerja,periode_terbuka,0::int AS rekap_sebelum,0::int AS rekap_sesudah,
   0::int AS karyawan_lama_terdampak,
   terkunci::int AS tertahan,
+  ''::text AS alasan,
   NOT EXISTS (SELECT FROM hrd.jadwal_outlet_versi v JOIN p179_rencana r
     ON v.outlet_id=r.outlet_id AND v.berlaku_mulai=r.bulan AND v.alasan=r.alasan_jadwal
     JOIN hrd.jadwal_outlet_anggota a ON a.versi_id=v.id AND a.karyawan_id<>r.karyawan_id
