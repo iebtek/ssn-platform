@@ -35,6 +35,14 @@ export function PopupPilihBarang<T>({
 }) {
   const [cari, setCari] = useState("");
   const [draf, setDraf] = useState(terpilih);
+  const [bukaLalu, setBukaLalu] = useState(buka);
+  if (buka !== bukaLalu) {
+    setBukaLalu(buka);
+    if (buka) {
+      setCari("");
+      setDraf(terpilih);
+    }
+  }
   function tutup(next: boolean) {
     if (next) setDraf(terpilih);
     if (!next) {
@@ -46,25 +54,27 @@ export function PopupPilihBarang<T>({
   const hasil = baris.filter((baris) => baris.teksCari.toLocaleLowerCase().includes(cari.toLocaleLowerCase()));
   return (
     <Dialog open={buka} onOpenChange={tutup}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:max-w-3xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] min-w-0 flex-col sm:max-w-3xl">
+        <DialogHeader className="shrink-0">
           <DialogTitle>{judul}</DialogTitle>
           <DialogDescription>{deskripsi}</DialogDescription>
         </DialogHeader>
-        <KotakCari aria-label={`Cari ${judul.toLowerCase()}`} placeholder="Cari nama atau SKU" value={cari} onChange={(e) => setCari(e.target.value)} />
-        {saringanKategori}
-        <div className="min-h-0 overflow-auto rounded-lg border">
+        <div className="shrink-0">
+          <KotakCari aria-label={`Cari ${judul.toLowerCase()}`} placeholder="Cari nama atau SKU" value={cari} onChange={(e) => setCari(e.target.value)} />
+        </div>
+        {saringanKategori && <div className="shrink-0">{saringanKategori}</div>}
+        <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
           <Table aria-label={judul}>
             <TableHeader className="bg-muted"><TableRow>{kolom.map((kolom, i) => <TableHead key={i}>{kolom}</TableHead>)}</TableRow></TableHeader>
             <TableBody>
               {hasil.map((baris) => render(baris, draf.includes(baris.id), (pilih) =>
-                setDraf(pilih ? [...draf, baris.id] : draf.filter((id) => id !== baris.id))))}
+                setDraf((lama) => pilih ? (lama.includes(baris.id) ? lama : [...lama, baris.id]) : lama.filter((id) => id !== baris.id))))}
               {!hasil.length && <TableRow><TableCell colSpan={kolom.length}>Tidak ada hasil</TableCell></TableRow>}
             </TableBody>
           </Table>
         </div>
-        {pagination}
-        <DialogFooter className="flex-wrap gap-2">
+        {pagination && <div className="shrink-0">{pagination}</div>}
+        <DialogFooter className="shrink-0 flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => tutup(false)}>Batal</Button>
           <Button type="button" onClick={() => { ubahTerpilih(draf); tutup(false); }}>Terapkan ({draf.length})</Button>
         </DialogFooter>

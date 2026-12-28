@@ -9,6 +9,7 @@
 - Design Hub memuat aturan baru untuk Harga saluran, dropdown data banyak, dan popup pemilih barang.
 - Koreksi peninjau menambahkan pemeriksaan gagal-migrasi per setiap `replace`, termasuk bentuk indentasi khusus Produk Paket. Flag Ekstra sekarang berada di level pilihan, sejajar dengan tipe dan nama, sehingga simpan, muat, dan salin mempertahankannya.
 - Popup bersama menyimpan centang di draf lokal sampai Terapkan, mengosongkan pencarian saat ditutup, menerima slot `saringanKategori` dan `pagination`, serta dropdown cari memakai label sebagai `keywords` dan mempertahankan `name` lewat input tersembunyi.
+- Koreksi peninjau tahap 2 menyinkronkan `draf` dan mengosongkan pencarian setiap `buka` berubah menjadi `true`, mengubah kerangka `PopupPilihBarang` ke `flex flex-col` dengan pembungkus tabel `min-h-0 flex-1 overflow-auto` agar slot kategori dan pagination muat di 360 px, mengganti `CommandItem` di `Pilihan` ke `value` unik (`o.value`) dengan filter kustom berbasis label saja, menyelaraskan fallback `harga_saluran_aktif ?? false` di tiga form Produk, menghapus field mati `harga_saluran_aktif` pada `VersiEkstra` serta memusatkan diff sakelar di `bedaHarga`, dan merender teks rupiah statis (`Ikuti Kasir` / `formatRupiahProduk`) pada mode baca saja `HargaSaluran`.
 
 ## Pola yang ditiru
 

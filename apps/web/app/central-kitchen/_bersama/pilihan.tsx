@@ -50,12 +50,19 @@ export function Pilihan({
           <span className="min-w-0 truncate">{terpilih?.label ?? placeholder}</span>
         </PopoverTrigger>
         <PopoverContent align="start" className="w-[min(20rem,calc(100vw-1rem))] p-1">
-          <Command label={label ? "Cari " + label : "Cari pilihan"}>
+          <Command
+            label={label ? "Cari " + label : "Cari pilihan"}
+            filter={(_nilai, kata, keywords) => {
+              const cariTeks = kata.trim().toLocaleLowerCase();
+              if (!cariTeks) return 1;
+              return (keywords ?? []).some((k) => k.toLocaleLowerCase().includes(cariTeks)) ? 1 : 0;
+            }}
+          >
             <CommandInput aria-label={label ? "Cari " + label : "Cari pilihan"} placeholder="Cari…" />
             <CommandList>
               <CommandEmpty>Tidak ada hasil</CommandEmpty>
               {items.map((o) => (
-                <CommandItem key={o.value} value={o.label} keywords={[o.label]} disabled={o.disabled}
+                <CommandItem key={o.value} value={o.value || "__pilihan_kosong__"} keywords={[o.label]} data-checked={o.value === value || undefined} disabled={o.disabled}
                   onSelect={() => { ubah(o.value); setBuka(false); }}>
                   {o.label}
                 </CommandItem>

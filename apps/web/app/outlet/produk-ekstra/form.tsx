@@ -408,7 +408,7 @@ export function FormEkstra({
                                 </div>
                                 <DialogHargaSaluran
                                   harga={pil.harga}
-                                  aktif={pil.harga_saluran_aktif ?? true}
+                                  aktif={pil.harga_saluran_aktif ?? false}
                                   boleh={boleh}
                                   ubah={(harga) =>
                                     ubah({
