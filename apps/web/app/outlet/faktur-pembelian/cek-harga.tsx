@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { RotateCw } from "lucide-react";
-import { formatNumber, hargaDasar, hargaDipakai, parseNonNegativeNumber, perluAlasanHarga, selisihHargaRupiah } from "@ssn/domain";
+import { formatNumber, hargaDasar, hargaDipakai, invoiceSubtotal, parseNonNegativeNumber, perluAlasanHarga } from "@ssn/domain";
 import { Button } from "@ssn/ui/components/button";
 import { AngkaBilah } from "../../central-kitchen/_bersama/angka-bilah";
 import { BilahAksi } from "../../central-kitchen/_bersama/bilah-aksi";
@@ -24,6 +24,8 @@ const beda = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "") + formatRupiah(Ma
 const tanggal = (t: string, tahun: boolean) => new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "short",
   ...(tahun ? { year: "numeric" } : {}) }).format(new Date(t + "T00:00:00+07:00"));
 const bacaTeks = (s: string) => parseNonNegativeNumber(s) ?? null;
+// Sama dengan round() di SQL: perkalian tepat, setengah menjauhi nol (float biasa memberi 2,32 × 6,25 = 14).
+const kali = (jumlah: number, harga: number) => Math.sign(harga) * invoiceSubtotal(formatNumber(jumlah), formatNumber(Math.abs(harga)));
 const gagalBaca = ["Nota belum terbaca", "AI kurang yakin, cek manual"];
 
 export function CekHarga({ d, kembali, selesai, muatUlang }: { d: Detail; kembali: () => void; selesai: (pesan: string) => void; muatUlang: () => void }) {
@@ -40,20 +42,22 @@ export function CekHarga({ d, kembali, selesai, muatUlang }: { d: Detail; kembal
   const cocok = (b: Baris) => tanpa ? undefined : d.kecocokan?.find((k) => k.id === b.id);
   const nota = (b: Baris) => cocok(b)?.hargaSatuanFaktur ?? cocok(b)?.hargaNota ?? null;
   const jumlahNota = (b: Baris) => cocok(b)?.jumlahNota ?? null;
+  // Harga nota bersatuan lain tidak boleh jadi isian awal atau dijumlahkan.
+  const setara = (b: Baris) => cocok(b)?.satuanBeda ? null : nota(b);
   const dasar = (b: Baris) => hargaDasar(b.harga_satuan, b.harga_po);
-  const bawaan = (b: Baris) => hargaDipakai(b.harga_satuan, dasar(b), nota(b), false);
+  const bawaan = (b: Baris) => hargaDipakai(b.harga_satuan, dasar(b), setara(b), false);
   const isian = (b: Baris) => harga[b.id] ?? (bawaan(b) == null ? "" : formatNumber(bawaan(b)!));
   const nilai = (b: Baris) => harga[b.id] === undefined ? bawaan(b) : bacaTeks(harga[b.id]);
   const qty = (b: Baris) => b.qty ?? 0;
-  const selisih = (b: Baris) => selisihHargaRupiah(nilai(b), dasar(b), qty(b));
+  const selisih = (b: Baris) => { const n = nilai(b), d = dasar(b); return n === null || d === null ? null : kali(qty(b), n - d); };
   const wajibAlasan = d.baris.some((b) => { const n = nilai(b); return n !== null && perluAlasanHarga(n, dasar(b), nota(b), cocok(b)); });
   const pulang = () => batal.batal(Object.keys(harga).length > 0 || !!alasan, kembali);
   const jumlahkan = (ambil: (b: Baris) => number | null) =>
-    d.baris.every((b) => ambil(b) !== null) ? d.baris.reduce((s, b) => s + Math.round(ambil(b)!), 0) : null;
-  const totalDasar = jumlahkan((b) => dasar(b) == null ? null : dasar(b)! * qty(b));
-  const totalNota = jumlahkan((b) => nota(b) == null ? null : nota(b)! * qty(b));
+    d.baris.every((b) => ambil(b) !== null) ? d.baris.reduce((s, b) => s + ambil(b)!, 0) : null;
+  const totalDasar = jumlahkan((b) => dasar(b) == null ? null : kali(qty(b), dasar(b)!));
+  const totalNota = jumlahkan((b) => setara(b) == null ? null : kali(qty(b), setara(b)!));
   const totalSelisih = jumlahkan(selisih);
-  const total = d.baris.reduce((s, b) => s + Math.round((nilai(b) ?? 0) * qty(b)), 0);
+  const total = d.baris.reduce((s, b) => s + kali(qty(b), nilai(b) ?? 0), 0);
 
   async function terapkan(pakaiDasar: boolean) {
     if (sibuk || menunggu) return;
@@ -85,15 +89,16 @@ export function CekHarga({ d, kembali, selesai, muatUlang }: { d: Detail; kembal
         <span aria-hidden className={"pointer-events-none absolute inset-y-0 right-2 flex items-center text-xs text-muted-foreground " + (panjang ? "max-w-14" : "max-w-7")}>
           <span className="truncate">/{b.satuan}</span></span>
       </div>
-      <span className="text-xs text-muted-foreground">{n == null ? "—" : "= " + formatRupiah(Math.round(n * qty(b)))}</span>
+      <span className="text-xs text-muted-foreground">{n == null ? "—" : "= " + formatRupiah(kali(qty(b), n))}</span>
     </div>;
   }
   const sel = (n: number | null) => <span className={n === null ? undefined : n === 0 ? (tanpa ? "text-success-foreground" : "text-muted-foreground")
     : n < 0 ? "font-semibold text-success-foreground" : "font-semibold text-destructive"}>
-    {n === null ? "—" : n === 0 ? (tanpa ? "cocok" : "sama dengan " + label) : beda(Math.round(n))}</span>;
+    {n === null ? "—" : n === 0 ? (tanpa ? "cocok" : "sama dengan " + label) : beda(n)}</span>;
   const tanda = (b: Baris) => b.harga_satuan == null && <span className="block text-xs text-warning-foreground">Belum ditautkan</span>;
-  const nilaiNota = (b: Baris) => tanpa ? "Tanpa nota" : nota(b) !== null ? rupiah(nota(b)) : "Cek manual";
-  const jumlahDiNota = (b: Baris) => jumlahNota(b) === null ? "—" : formatNumber(jumlahNota(b)!) + " " + b.satuan;
+  const nilaiNota = (b: Baris) => tanpa ? "Tanpa nota" : nota(b) === null ? "Cek manual"
+    : rupiah(nota(b)) + (cocok(b)?.satuanBeda && cocok(b)?.satuanNota ? "/" + cocok(b)!.satuanNota : "");
+  const jumlahDiNota = (b: Baris) => jumlahNota(b) === null ? "—" : formatNumber(jumlahNota(b)!) + " " + (cocok(b)?.satuanNota ?? b.satuan);
 
   return <article className={formHalaman + " min-w-0 [&>*]:shrink-0"}>
     <KembaliInduk judul="Faktur Pembelian" href={alamatFaktur} kembali={pulang} />
@@ -123,7 +128,7 @@ export function CekHarga({ d, kembali, selesai, muatUlang }: { d: Detail; kembal
             {["Barang", "Diterima", ...(!tanpa ? ["Jml di Nota"] : []), "Harga " + label, "Harga nota", "Penyesuaian Harga Satuan",
               "Selisih dari " + label + " (Rp)"].map((v, i) => <TableHead key={v} angka={i > 0} className="whitespace-normal">{v}</TableHead>)}
           </TableRow></TableHeader>
-          <TableBody>{d.baris.map((b) => <TableRow key={b.id} className={nota(b) !== null && dasar(b) !== null && nota(b) !== dasar(b) ? "bg-destructive/10" : undefined}>
+          <TableBody>{d.baris.map((b) => <TableRow key={b.id} className={cocok(b)?.satuanBeda || setara(b) !== null && dasar(b) !== null && setara(b) !== dasar(b) ? "bg-destructive/10" : undefined}>
             <TableCell className="font-medium">{b.nama}{tanda(b)}</TableCell>
             <TableCell angka>{formatNumber(qty(b))} {b.satuan}</TableCell>
             {!tanpa && <TableCell angka>{jumlahDiNota(b)}</TableCell>}
