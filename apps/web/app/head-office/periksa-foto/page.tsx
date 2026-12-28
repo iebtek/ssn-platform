@@ -14,7 +14,7 @@ import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { PemilihKalender, type Periode } from "../../central-kitchen/_bersama/rentang-tanggal";
 import { Status, TabelCK, judulHalaman } from "../../central-kitchen/_bersama/tabel";
 import { TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
-import { bulan, hariIni, setelah } from "../../central-kitchen/_bersama/tanggal-ck";
+import { bulan, hariIni, setelah, tanggal } from "../../central-kitchen/_bersama/tanggal-ck";
 import { ikonAksi, TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { bacaFotoAbsen, batasFoto, idFotoAbsen, labelHari, labelJamWIB, labelMenit, labelOutlet,
   labelStatusFoto, penandaFoto, putusFotoAbsen, type BuktiAbsen, type FotoAbsen } from "./data";
@@ -22,6 +22,12 @@ import { DialogFotoAbsen, FotoPrivat, labelJenisFoto } from "./dialog-foto";
 import { DialogTolakAbsen } from "./dialog-alasan";
 
 const judul = "Periksa foto";
+
+function tanggalTautanValid(nilai: string | null): nilai is string {
+  if (!nilai || !/^\d{4}-\d{2}-\d{2}$/.test(nilai)) return false;
+  const waktu = tanggal(nilai);
+  return Number.isFinite(+waktu) && waktu.toISOString().slice(0, 10) === nilai;
+}
 
 function FotoKecil({ row, jenis, buka }: { row: FotoAbsen; jenis: BuktiAbsen["jenis"]; buka: () => void }) {
   const bukti = row.bukti.find((b) => b.jenis === jenis);
@@ -37,10 +43,16 @@ function DaftarFoto() {
   const hari = hariIni();
   const awalBulan = bulan(hari, 0);
   const sejak = query.get("sejak");
-  const [periode, setPeriode] = useState<Periode>(() => [
-    sejak && /^\d{4}-\d{2}-\d{2}$/.test(sejak) && sejak <= hari ? (sejak < setelah(hari,-30) ? setelah(hari,-30) : sejak) : awalBulan,
-    hari,
-  ]);
+  const sampai = query.get("sampai");
+  const [periode, setPeriode] = useState<Periode>(() => {
+    if (tanggalTautanValid(sejak) && tanggalTautanValid(sampai)
+      && sejak <= sampai && sampai <= hari && sejak >= setelah(sampai, -30)) return [sejak, sampai];
+    const batasAwal = setelah(hari, -30);
+    if (sampai === null && tanggalTautanValid(sejak) && sejak <= hari) {
+      return [sejak < batasAwal ? batasAwal : sejak, hari];
+    }
+    return [awalBulan, hari];
+  });
   const [awal, akhir] = periode;
   const ambil = useCallback(() => bacaFotoAbsen(awal, akhir), [awal,akhir]);
   const hasil = useMuatDaftar(ambil);

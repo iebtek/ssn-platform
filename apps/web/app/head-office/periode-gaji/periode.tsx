@@ -31,12 +31,16 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
   const bayar = data.orang.map((k) => statusPerOrang(data, k.id));
   const { perluDicek, absenKosong, fotoBelum, bandingMenunggu, izinMenunggu } = data.temuan;
   const b = data.bulan.slice(0, 7);
+  const periode = periodeGaji(data.bulan);
+  const hari = hariIni();
+  const akhirFoto = periode.akhir > hari ? hari : periode.akhir;
   const rekap = "/head-office/rekap-absen/?bulan=" + b;
   const belum = bayar.filter((t) => t.status === "menunggu").length;
   const temuan = [
     { nama: "Absen perlu dicek", jumlah: perluDicek, href: aksesAbsen ? rekap + "&tab=perlu-dicek" : null },
     { nama: "Absen kosong", jumlah: absenKosong, href: aksesAbsen ? rekap : null },
-    { nama: "Foto belum dicek", jumlah: fotoBelum, href: aksesAbsen ? "/head-office/periksa-foto/?sejak=" + b + "-01" : null },
+    { nama: "Foto belum dicek", jumlah: fotoBelum,
+      href: aksesAbsen ? "/head-office/periksa-foto/?sejak=" + periode.bulan + "&sampai=" + akhirFoto : null },
     { nama: "Banding menunggu", jumlah: bandingMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=banding&status=menunggu&bulan=" + b : null },
     { nama: "Izin menunggu", jumlah: izinMenunggu, href: aksesAbsen ? "/head-office/verifikasi-pengajuan/?jenis=izin&status=menunggu&bulan=" + b : null },
     { nama: "Pembayaran menunggu", jumlah: data.bayar.length ? belum : null, href: aksesTransfer ? alamatTransfer + "?bulan=" + b : null },
@@ -57,7 +61,7 @@ function RingkasanPeriode({ data, aksesAbsen, aksesTransfer, batasBanding }: Rin
   const jumlahDibayar = bayar.filter((t) => t.tf1?.status === "dibayar").length;
   const kartu = [
     { judul: "Total TF 1", nilai: jumlahTf1, format: adaAngka ? formatRupiah : () => "—", satuan: "", ikon: BadgeDollarSign,
-      catatan: "Dibayar " + labelHari(periodeGaji(data.bulan).tf1) },
+      catatan: "Dibayar " + labelHari(periode.tf1) },
     { judul: "Karyawan dibayar", nilai: jumlahDibayar, format: data.bayar.length ? formatNumber : () => "—",
       satuan: "", ikon: Users, catatan: data.bayar.length ? "TF 1 · dari " + data.orang.length + " orang" : "Status TF belum tersedia" },
     { judul: "Ditahan", nilai: belum, format: data.bayar.length ? formatNumber : () => "—",
