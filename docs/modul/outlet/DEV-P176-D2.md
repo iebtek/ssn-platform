@@ -16,7 +16,7 @@
 - PO pada dokumen yang sudah bernomor tetap terkunci karena server melarang ganti.
 
 ## Keputusan teknis
-- Migrasi `20261228010000_p176d2_faktur_outlet_ui.sql`: RPC daftar, detail, dan PO mengirim kolom tambahan untuk layar.
+- Migrasi `20261228010200_p176d2_faktur_outlet_ui.sql`: RPC daftar, detail, dan PO mengirim kolom tambahan untuk layar.
 - **Pakai Harga PO/Faktur** (`pakai:"dasar"`): server menghitung harga sendiri, alasan tidak wajib (Keputusan Owner 3).
 - Jalur penyesuaian manual: alasan wajib hanya bila harga beda dari harga nota (atau harga dasar bila nota kosong), atau jumlah/satuan beda. Sama dengan aturan CK.
 - Cek harga tetap bisa dibuka selagi AI membaca (menampilkan progres), sama seperti mockup.
@@ -29,5 +29,6 @@
 - `purchase-order/cetak.tsx`: harga kosong tercetak "—".
 
 ## Sisa untuk PM
+- Pola pembulatan float yang sama masih ada di Faktur CK (`apps/web/app/central-kitchen/faktur-pembelian/layar-cek-harga.tsx:141` dan `:234`, `Math.round(harga × jumlah)`). Di luar wilayah koreksi, belum diubah.
 - Urut kolom Nomor (`apps/web/app/outlet/faktur-pembelian/daftar.tsx`): `TabelCK` belum mendukung urut. A: biarkan dulu (rekomendasi). B: tambah urut di `TabelCK` atau tabel sendiri seperti `central-kitchen/purchase-order/daftar.tsx`.
 - Cetak A4 (`apps/web/app/outlet/faktur-pembelian/cetak.tsx`): brief meminta identitas lengkap dan tanda tangan, mockup hanya beberapa baris teks. A: tetap ikut brief (rekomendasi). B: polos seperti mockup.
