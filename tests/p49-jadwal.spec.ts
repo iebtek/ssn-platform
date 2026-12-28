@@ -246,6 +246,14 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(jumat.getByRole("cell").nth(2)).toHaveText("7");
     await expect(rincian.getByRole("row", { name: /^Sab / }).getByRole("cell").nth(2)).toHaveText("6");
     await gambar(page, "jadwal-pekan-lintas");
+    if (process.env.P49_GAMBAR) {
+      await tabel.getByRole("columnheader", { name: "Peringatan" }).evaluate((kepala) => {
+        kepala.scrollIntoView({ block: "center", inline: "nearest" });
+        const wadah = kepala.closest<HTMLElement>("[data-slot=table-container]")!;
+        wadah.scrollLeft = kepala.getBoundingClientRect().width;
+      });
+      await gambar(page, "jadwal-tabel");
+    }
 
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
     const wakilBaris = tabel.getByRole("row").filter({ hasText: wakil.nama });
