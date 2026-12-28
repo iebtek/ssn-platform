@@ -42,6 +42,7 @@ export function Pilihan({
     const terpilih = items.find((o) => o.value === value);
     return (
       <Popover open={buka} onOpenChange={setBuka}>
+        {name && <input type="hidden" name={name} value={value} />}
         <PopoverTrigger
           render={<Button id={id} type="button" variant="outline" disabled={disabled} aria-label={label} aria-labelledby={labelledBy}
             className={cn("w-full min-w-0 justify-between bg-background text-left dark:bg-background", className)} />}
@@ -54,7 +55,7 @@ export function Pilihan({
             <CommandList>
               <CommandEmpty>Tidak ada hasil</CommandEmpty>
               {items.map((o) => (
-                <CommandItem key={o.value} value={`${o.label} ${o.value}`} disabled={o.disabled}
+                <CommandItem key={o.value} value={o.label} keywords={[o.label]} disabled={o.disabled}
                   onSelect={() => { ubah(o.value); setBuka(false); }}>
                   {o.label}
                 </CommandItem>

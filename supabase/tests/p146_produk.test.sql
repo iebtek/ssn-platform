@@ -338,6 +338,7 @@ select set_config('test.pu_semua_id', (
       'kategori_id', current_setting('test.kat_id'),
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 12000, 'grabfood', null, 'gofood', 0, 'shopeefood', null, 'qpon', null, 'tiktok', null),
+      'harga_saluran_aktif', true,
       'jual_semua', true,
       'outlet_ids', '[]'::jsonb,
       'ekstra_ids', '[]'::jsonb,
@@ -366,6 +367,13 @@ select is(
    where p->>'id' = current_setting('test.pu_semua_id')),
   true,
   'Produk baru tersimpan dengan penanda jual_semua = true'
+);
+select is(
+  (select (p->'berlaku'->>'harga_saluran_aktif')::boolean
+   from jsonb_array_elements(public.outlet_produk_muat()->'utama') p
+   where p->>'id' = current_setting('test.pu_semua_id')),
+  true,
+  'Produk Utama menyimpan dan memuat flag harga saluran'
 );
 
 -- Outlet Tutup atau terhapus dibuang, dengan minimal satu outlet tersisa.
@@ -427,7 +435,8 @@ select set_config('test.ek_wajib_id', (
       'pilihan', jsonb_build_array(jsonb_build_object(
         'nama', 'Level 1',
         'tipe', 'baru',
-        'harga', jsonb_build_object('kasir', 0, 'grabfood', null, 'gofood', null, 'shopeefood', null, 'qpon', null, 'tiktok', null)
+        'harga_saluran_aktif', true,
+        'harga', jsonb_build_object('kasir', 0, 'grabfood', null, 'gofood', null, 'shopeefood', null, 'qpon', null, 'tiktok', 1000)
       ))
     )
   ))->>'id'
@@ -499,6 +508,11 @@ select set_config('test.ek_salin_id', (
   public.outlet_produk_ekstra_salin(jsonb_build_object('id', current_setting('test.ek_wajib_id')))->>'id'
 ), true);
 select is(
+  (select (e->'berlaku'->'pilihan'->0->>'harga_saluran_aktif')::boolean from jsonb_array_elements(public.outlet_produk_muat()->'ekstra') e where e->>'id' = current_setting('test.ek_wajib_id')),
+  true,
+  'Produk Ekstra menyimpan dan memuat flag harga saluran'
+);
+select is(
   (select e->>'status' from jsonb_array_elements(public.outlet_produk_muat()->'ekstra') e where e->>'id' = current_setting('test.ek_salin_id')),
   'nonaktif',
   'Salin kelompok Ekstra menghasilkan salinan nonaktif (belum tampil)'
@@ -507,6 +521,11 @@ select is(
   (select e->'berlaku'->>'nama' from jsonb_array_elements(public.outlet_produk_muat()->'ekstra') e where e->>'id' = current_setting('test.ek_salin_id')),
   'Level Uji (salinan)',
   'Nama salinan kelompok Ekstra diberi penanda (salinan)'
+);
+select is(
+  (select (e->'berlaku'->'pilihan'->0->>'harga_saluran_aktif')::boolean from jsonb_array_elements(public.outlet_produk_muat()->'ekstra') e where e->>'id' = current_setting('test.ek_salin_id')),
+  true,
+  'Salin kelompok Ekstra mempertahankan flag harga saluran'
 );
 
 -- 7. Produk Paket hanya boleh di outlet yang menjual seluruh isinya; melepas outlet isi paket ditolak.
@@ -519,6 +538,7 @@ select set_config('test.pu_02_id', (
       'kategori_id', current_setting('test.kat_id'),
       'satuan_id', current_setting('test.sat_id'),
       'harga', jsonb_build_object('kasir', 15000),
+      'harga_saluran_aktif', true,
       'jual_semua', false,
       'outlet_ids', jsonb_build_array('02'),
       'ekstra_ids', '[]'::jsonb,
@@ -552,13 +572,43 @@ select set_config('test.pk_02_id', (
     'versi', jsonb_build_object(
       'nama', 'Paket 02',
       'kategori_id', current_setting('test.kat_id'),
-      'harga', jsonb_build_object('kasir', 25000),
+      'harga', jsonb_build_object('kasir', 25000, 'gofood', 26000),
+      'harga_saluran_aktif', true,
       'jual_semua', false,
       'outlet_ids', jsonb_build_array('02'),
       'isi', jsonb_build_array(jsonb_build_object('produk_utama_id', current_setting('test.pu_02_id'), 'jumlah', 1))
     )
   ))->>'id'
 ), true);
+select is(
+  (select (p->'berlaku'->>'harga_saluran_aktif')::boolean from jsonb_array_elements(public.outlet_produk_muat()->'paket') p where p->>'id' = current_setting('test.pk_02_id')),
+  true,
+  'Produk Paket menyimpan dan memuat flag harga saluran'
+);
+
+-- Simulasi baris lama dengan harga tambahan lalu jalankan aturan backfill yang dipakai migrasi.
+set local role postgres;
+update outlet.produk_utama_versi set harga_saluran_aktif = false
+where produk_id = current_setting('test.pu_semua_id')::uuid;
+update outlet.produk_paket_versi set harga_saluran_aktif = false
+where paket_id = current_setting('test.pk_02_id')::uuid;
+update outlet.produk_ekstra_pilihan set harga_saluran_aktif = false
+where harga_grabfood is not null or harga_gofood is not null or harga_shopeefood is not null
+   or harga_qpon is not null or harga_tiktok is not null;
+update outlet.produk_utama_versi set harga_saluran_aktif = true
+where harga_grabfood is not null or harga_gofood is not null or harga_shopeefood is not null
+   or harga_qpon is not null or harga_tiktok is not null;
+update outlet.produk_paket_versi set harga_saluran_aktif = true
+where harga_grabfood is not null or harga_gofood is not null or harga_shopeefood is not null
+   or harga_qpon is not null or harga_tiktok is not null;
+update outlet.produk_ekstra_pilihan set harga_saluran_aktif = true
+where harga_grabfood is not null or harga_gofood is not null or harga_shopeefood is not null
+   or harga_qpon is not null or harga_tiktok is not null;
+select is((select harga_saluran_aktif from outlet.produk_utama_versi where produk_id = current_setting('test.pu_semua_id')::uuid limit 1), true, 'Backfill Produk Utama mengaktifkan harga lama');
+select is((select harga_saluran_aktif from outlet.produk_paket_versi where paket_id = current_setting('test.pk_02_id')::uuid limit 1), true, 'Backfill Produk Paket mengaktifkan harga lama');
+select is((select harga_saluran_aktif from outlet.produk_ekstra_pilihan where harga_tiktok is not null limit 1), true, 'Backfill pilihan Ekstra mengaktifkan harga lama');
+set local role authenticated;
+select pg_temp.login('owner');
 
 select set_config('test.pu_02_versi', (p->'berlaku')::text, true)
 from jsonb_array_elements(public.outlet_produk_muat()->'utama') p

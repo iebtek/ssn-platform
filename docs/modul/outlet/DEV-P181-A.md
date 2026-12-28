@@ -7,6 +7,8 @@
 - Dialog lama diganti sakelar inline pada tiga form Produk. Lima harga tambahan muncul saat aktif, kosong tetap berarti ikut Kasir, dan Rp0 tetap berarti gratis. Mode baca mengunci sakelar dan isian.
 - `Pilihan` mendapat mode `cari` berbasis `Command`, dengan keyboard dan keadaan `Tidak ada hasil`. `PopupPilihBarang` menyediakan kerangka dialog, pencarian nama/SKU, pilihan per baris, dan `Terapkan (n)` tanpa pilih semua, sesuai keputusan susulan Owner.
 - Design Hub memuat aturan baru untuk Harga saluran, dropdown data banyak, dan popup pemilih barang.
+- Koreksi peninjau menambahkan pemeriksaan gagal-migrasi per setiap `replace`, termasuk bentuk indentasi khusus Produk Paket. Flag Ekstra sekarang berada di level pilihan, sejajar dengan tipe dan nama, sehingga simpan, muat, dan salin mempertahankannya.
+- Popup bersama menyimpan centang di draf lokal sampai Terapkan, mengosongkan pencarian saat ditutup, menerima slot `saringanKategori` dan `pagination`, serta dropdown cari memakai label sebagai `keywords` dan mempertahankan `name` lewat input tersembunyi.
 
 ## Pola yang ditiru
 
