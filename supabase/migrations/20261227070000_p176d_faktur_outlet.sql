@@ -478,7 +478,7 @@ declare
 begin
   if id_po is not null then
     select to_jsonb(p)||jsonb_build_object('baris',coalesce((
-      select jsonb_agg(to_jsonb(s)||jsonb_build_object('nama',b.nama) order by b.urutan)
+      select jsonb_agg(to_jsonb(s)||jsonb_build_object('nama',b.nama,'harga_satuan',b.harga_satuan) order by b.urutan)
       from outlet.purchase_order_sisa s join outlet.purchase_order_baris b on b.id=s.po_baris_id
       where s.po_id=p.id and s.sisa_dasar>0
     ),'[]')) into pesanan from outlet.purchase_order_terbuka p
