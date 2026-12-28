@@ -32,9 +32,25 @@ select is((select harga_modal from outlet.stok_saldo where outlet_id='D176' and 
 select pg_temp.sebagai('crew');
 select throws_ok($$select outlet_aksi_faktur(jsonb_build_object('id',(select id from outlet.faktur limit 1),'revisi',(select revisi from outlet.faktur limit 1),'permintaan',pg_temp.uid('crewvoid'),'aksi','void','alasan','uji'))$$,'42501','AKSES_DITOLAK','Crew tidak boleh Void');
 select pg_temp.sebagai('purchasing');
+update outlet.faktur set cek='Perlu cek harga' where id=(select id from outlet.faktur limit 1);
+select throws_ok($$select outlet_aksi_faktur(jsonb_build_object('id',(select id from outlet.faktur limit 1),'revisi',(select revisi from outlet.faktur limit 1),'permintaan',pg_temp.uid('cek-tanpa-alasan'),'aksi','cek','harga',jsonb_build_object((select id from outlet.faktur_baris limit 1),101)))$$,'P0001','Isi alasan penyesuaian harga.','Cek Harga tanpa alasan ditolak');
 select outlet_aksi_faktur(jsonb_build_object('id',(select id from outlet.faktur limit 1),'revisi',(select revisi from outlet.faktur limit 1),'permintaan',pg_temp.uid('void'),'aksi','void','alasan','Koreksi uji'));
 select is((select status from outlet.faktur limit 1),'Void','Void menyimpan status');
 select is((select saldo from outlet.stok_saldo where outlet_id='D176' and bahan_id=pg_temp.uid('bahan')),0::numeric,'Void membalik stok');
+insert into outlet.bahan(id,sku,nama,status) values(pg_temp.uid('bahan-mix'),'D176-MIX','Bahan Modal Campuran','aktif');
+insert into outlet.bahan_satuan(id,bahan_id,urutan,satuan,konversi_ke_dasar,harga_beli,status) values(pg_temp.uid('unit-mix'),pg_temp.uid('bahan-mix'),1,'kg',1,1000,'aktif');
+insert into outlet.bahan_outlet(bahan_id,outlet_id,berlaku,harga_modal_awal) values(pg_temp.uid('bahan-mix'),'D176',true,100);
+insert into outlet.stok_saldo(outlet_id,bahan_id,saldo,harga_modal,status_stok) values('D176',pg_temp.uid('bahan-mix'),100,100,'Normal');
+insert into outlet.kartu_stok(outlet_id,bahan_id,tanggal,jenis_mutasi,kolom_daftar,perubahan,stok_setelah,jenis_dokumen,dokumen_id,dibuat_oleh)
+values('D176',pg_temp.uid('bahan-mix'),pg_temp.hari(),'Awal','Awal',100,100,'Awal',pg_temp.uid('awal-mix'),pg_temp.uid('purchasing'));
+insert into storage.objects(bucket_id,name) values('outlet-nota','D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-mix')||'.jpg');
+select outlet_simpan_faktur(jsonb_build_object('permintaan',pg_temp.uid('final-mix'),'outlet_id','D176','tanggal',pg_temp.hari(),'sumber','supplier_luar','supplier_id',pg_temp.uid('supplier'),'baris',jsonb_build_array(jsonb_build_object('bahan_id',pg_temp.uid('bahan-mix'),'satuan_id',pg_temp.uid('unit-mix'),'konversi',1,'qty',1,'harga_satuan',1000)),'foto',array['D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-mix')||'.jpg'],'final',true));
+select is((select harga_modal from outlet.stok_saldo where outlet_id='D176' and bahan_id=pg_temp.uid('bahan-mix')),round((100*100+1*1000)/101,3),'Modal campuran memakai stok awal bernilai');
+select is((select saldo from outlet.stok_saldo where outlet_id='D176' and bahan_id=pg_temp.uid('bahan-mix')),101::numeric,'Stok campuran bertambah');
+insert into outlet.purchase_order(id,outlet_id,nomor,tanggal,sumber,supplier_id,supplier_nama,status)
+values(pg_temp.uid('po'),'D176','PO-D176-001',pg_temp.hari(),'supplier_luar',pg_temp.uid('supplier'),'Supplier D Sintetis','Menunggu');
+insert into outlet.purchase_order_baris(id,po_id,bahan_id,urutan,nama,satuan,konversi,qty,qty_dasar,harga_satuan,subtotal)
+values(pg_temp.uid('po-baris'),pg_temp.uid('po'),pg_temp.uid('bahan'),1,'Bahan D Sintetis','kg',1,3,3,100,300);
 select pg_temp.sebagai('purchasing');
 select throws_ok($$select outlet_simpan_faktur(jsonb_build_object('permintaan',pg_temp.uid('newtutup'),'outlet_id','D-Tutup','tanggal',pg_temp.hari(),'baris','[]'::jsonb,'sumber','supplier_luar','supplier_id',pg_temp.uid('supplier'),'final',false))$$,'P0001','Outlet tidak tersedia atau sudah Tutup.','Faktur baru di outlet tutup ditolak');
 insert into outlet.faktur(id,outlet_id,nomor,tanggal,supplier_id,supplier_nama,status) values(pg_temp.uid('closed-draft'),'D-Tutup','FP-DT-001',pg_temp.hari(),pg_temp.uid('supplier'),'Supplier D Sintetis','Draf');
@@ -44,5 +60,12 @@ insert into outlet.stok_saldo(outlet_id,bahan_id,saldo,harga_modal,status_stok) 
 insert into storage.objects(bucket_id,name) values('outlet-nota','D-Tutup/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-tutup')||'.jpg');
 select outlet_simpan_faktur(jsonb_build_object('id',pg_temp.uid('closed-draft'),'revisi',1,'permintaan',pg_temp.uid('finaltutup'),'outlet_id','D-Tutup','tanggal',pg_temp.hari(),'sumber','supplier_luar','supplier_id',pg_temp.uid('supplier'),'baris',jsonb_build_array(jsonb_build_object('bahan_id',pg_temp.uid('bahan'),'satuan_id',pg_temp.uid('unit'),'konversi',1,'qty',1,'harga_satuan',100)),'foto',array['D-Tutup/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-tutup')||'.jpg'],'final',true));
 select is((select status from outlet.faktur where id=pg_temp.uid('closed-draft')),'Diterima','Draf lama di outlet Tutup boleh Final');
+insert into storage.objects(bucket_id,name) values('outlet-nota','D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-po1')||'.jpg'),('outlet-nota','D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-po2')||'.jpg');
+select outlet_simpan_faktur(jsonb_build_object('permintaan',pg_temp.uid('po-final-1'),'outlet_id','D176','po_id',pg_temp.uid('po'),'tanggal',pg_temp.hari(),'sumber','supplier_luar','supplier_id',pg_temp.uid('supplier'),'baris',jsonb_build_array(jsonb_build_object('po_baris_id',pg_temp.uid('po-baris'),'bahan_id',pg_temp.uid('bahan'),'satuan_id',pg_temp.uid('unit'),'konversi',1,'qty',1,'harga_satuan',100)),'foto',array['D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-po1')||'.jpg'],'final',true));
+select is((select status from outlet.purchase_order where id=pg_temp.uid('po')),'Diproses','PO parsial menjadi Diproses');
+select is((select sisa_dasar from outlet.purchase_order_sisa where po_id=pg_temp.uid('po')) ,2::numeric,'Sisa PO parsial tepat');
+select outlet_simpan_faktur(jsonb_build_object('permintaan',pg_temp.uid('po-final-2'),'outlet_id','D176','po_id',pg_temp.uid('po'),'tanggal',pg_temp.hari(),'sumber','supplier_luar','supplier_id',pg_temp.uid('supplier'),'baris',jsonb_build_array(jsonb_build_object('po_baris_id',pg_temp.uid('po-baris'),'bahan_id',pg_temp.uid('bahan'),'satuan_id',pg_temp.uid('unit'),'konversi',1,'qty',2,'harga_satuan',100)),'foto',array['D176/'||pg_temp.uid('purchasing')||'/'||pg_temp.uid('foto-po2')||'.jpg'],'final',true));
+select is((select status from outlet.purchase_order where id=pg_temp.uid('po')),'Diterima','PO lengkap menjadi Diterima');
+select is((select sisa_dasar from outlet.purchase_order_sisa where po_id=pg_temp.uid('po')) ,0::numeric,'Sisa PO lengkap nol');
 select * from finish();
 rollback;
