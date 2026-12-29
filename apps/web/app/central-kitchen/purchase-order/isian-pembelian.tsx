@@ -105,8 +105,8 @@ export default function IsianPembelian({
     labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak, namaSupplier, pemasok, penerimaan, petunjuk,
     barangNonaktif, barisNonaktif,
     pengambilan, pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows,
-    rowsAksi, setAlasan, setCari, setDialog, setGalat, setKategori, setLayar, setPesan,
-    setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk,
+    rowsAksi, setAlasan, setDialog, setGalat, setKategori, setLayar, setPesan,
+    setPilihan, setPoPilihan, setRows, setVersiPemilih, simpanBarang, siapkanFinal, sibuk,
     sumber, statusPilihanPO, tindakan, total, ubah, ulangPilihanPO, umpan, voidDok,
 }: IsianPembelianProps) {
   const selesaiCetakDaftar = useEffectEvent(() => setDialog(""));
@@ -318,7 +318,6 @@ export default function IsianPembelian({
                     disabled={sibuk}
                     onClick={() => {
                       setPilihan(rows.map((b) => b.bahan));
-                      setCari("");
                       setKategori([]);
                       setVersiPemilih((v) => v + 1);
                       setDialog("barang");
@@ -721,7 +720,7 @@ export default function IsianPembelian({
           teksCari: [b.nama, b.sku, b.kategori].join("\n"),
         }))}
         terpilih={pilihan}
-        ubahTerpilih={setPilihan}
+        ubahTerpilih={(ids) => { setPilihan(ids); simpanBarang(ids); }}
         kolom={["Pilih", "Nama", "Kategori", "Satuan"]}
         saringanKategori={<ProductFilter
           label="Kategori"
@@ -732,6 +731,7 @@ export default function IsianPembelian({
         pakaiPagination
         tampilkanJumlah
         bekukanKolom
+        resetPaginationKey={kategori.join("|")}
         render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
           <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama + " " + b.sku} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
           <TableCell><div className="max-w-60"><TeksSel className="max-w-52 max-sm:max-w-full" bukaSaatDiketuk>{b.nama}</TeksSel><span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span></div></TableCell>

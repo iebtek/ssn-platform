@@ -86,6 +86,7 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
     pakaiPagination
     tampilkanJumlah
     bekukanKolom
+    resetPaginationKey={jenis.join("|") + "|" + kategori.join("|")}
     galat={katalog.galat ? { pesan: "Barang untuk Penjualan belum bisa dimuat.", coba: katalog.segarkan } : undefined}
     render={({ id, isi: p }, pilih, ubah) => <TableRow key={id}>
       <TableCell><CentangHP><CentangTabel label={p.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>

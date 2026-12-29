@@ -17,3 +17,11 @@ Kerangka P181-B dari `origin/codex/p181` commit puncak `24721f0f` sudah digabung
 ## Sisa
 
 Tidak ada sisa implementasi yang membutuhkan migrasi atau RPC. Kategori per barang pada beberapa katalog CK memang belum tersedia dari sumber data lama, sehingga saringan Kategori hanya diaktifkan pada pemakai yang sudah memiliki kategori. Pagination memakai data lengkap yang sudah dikirim pemakai ke klien.
+
+## Koreksi tinjauan PM
+
+- `Terapkan (n)` PO/Faktur kini langsung meneruskan ID pilihan baru ke `simpanBarang`, sehingga tambah, hapus, `isiDariNota`, dan galat barang tidak tersedia memakai pilihan yang benar.
+- State pencarian dan hasil pencarian lama di alur PO dihapus karena pencarian dan pagination sudah ditangani popup bersama.
+- `Hapus filter` Stok Opname mengosongkan cari dan Kategori. Pergantian Kategori mengembalikan halaman ke 1 pada popup CK.
+- Atur Kemasan memakai kolom Pilih, Nama, dan Satuan tanpa kolom Kategori kosong. Pilihan Rencana Produksi diurutkan berdasarkan nama sebelum dikirim ke popup.
+- Tes P4 menekan Terapkan untuk menambah, menghapus, dan menambah kembali baris barang. Tidak ada migrasi, RPC, perubahan hak akses, atau P179.

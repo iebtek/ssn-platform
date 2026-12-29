@@ -160,7 +160,7 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
   const kategori = Array.from(new Set(opsi.map((b) => b.kategori).filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b, "id"));
   const baris = opsi.filter((b) => !kategoriDipilih.length || kategoriDipilih.includes(b.kategori ?? ""))
     .map((b) => ({ id: b.id, isi: b, teksCari: [b.nama, b.sku, b.kategori, b.jenis, b.satuan].filter(Boolean).join("\n") }));
-  const kolom = tabel === "sumber" ? ["Pilih", "Nama", "Jenis", "Kategori", "Satuan"] : ["Pilih", "Nama", "Kategori", "Satuan"];
+  const kolom = tabel === "sumber" ? ["Pilih", "Nama", "Jenis", "Kategori", "Satuan"] : tabel === "bahan" ? ["Pilih", "Nama", "Kategori", "Satuan"] : ["Pilih", "Nama", "Satuan"];
   return <PopupPilihBarang
     buka
     ubahBuka={(buka) => { if (!buka) tutup(); }}
@@ -177,11 +177,12 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
     pakaiPagination
     tampilkanJumlah
     bekukanKolom={!!tabel}
+    resetPaginationKey={kategoriDipilih.join("|")}
     render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
       <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
       <TableCell><TeksSel className="block">{b.nama}</TeksSel>{b.sku && <TeksSel className="block text-xs text-muted-foreground">{b.sku}</TeksSel>}</TableCell>
       {tabel === "sumber" && <TableCell>{b.jenis ?? "—"}</TableCell>}
-      <TableCell>{b.kategori ?? "—"}</TableCell>
+      {tabel && <TableCell>{b.kategori ?? "—"}</TableCell>}
       <TableCell>{b.satuan}</TableCell>
     </TableRow>}
   />;

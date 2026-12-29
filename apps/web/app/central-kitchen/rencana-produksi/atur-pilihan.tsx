@@ -13,7 +13,8 @@ export function AturPilihan<Id extends string>({
   opsi: Opsi<Id>[]; dipilih: Id[] | undefined;
   ubah: (nilai: Id[]) => void; batal: () => void; terapkan: (nilai: Id[]) => void;
 }) {
-  const baris = opsi.map((o) => ({ id: o.id, isi: o, teksCari: [o.nama, o.rincian].join("\n") }));
+  const baris = [...opsi].sort((a, b) => a.nama.localeCompare(b.nama, "id"))
+    .map((o) => ({ id: o.id, isi: o, teksCari: [o.nama, o.rincian].join("\n") }));
   return <PopupPilihBarang
     buka={dipilih !== undefined}
     ubahBuka={(buka) => { if (!buka) batal(); }}

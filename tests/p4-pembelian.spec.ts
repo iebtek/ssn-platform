@@ -80,7 +80,19 @@ test("P4 · pembelian", async ({ page }, info) => {
     await tombol("Atur Barang").click();
     await page.getByLabel("Cari barang").fill(nama);
     await page.getByRole("checkbox", { name: new RegExp(kode) }).check();
-    await tombol("Terapkan").click();
+    await page.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
+    const barisBarang = page.getByTestId("baris-barang");
+    await expect(barisBarang).toHaveCount(1);
+    await tombol("Atur Barang").click();
+    await page.getByLabel("Cari barang").fill(nama);
+    await page.getByRole("checkbox", { name: new RegExp(kode) }).uncheck();
+    await page.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
+    await expect(barisBarang).toHaveCount(0);
+    await tombol("Atur Barang").click();
+    await page.getByLabel("Cari barang").fill(nama);
+    await page.getByRole("checkbox", { name: new RegExp(kode) }).check();
+    await page.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
+    await expect(barisBarang).toHaveCount(1);
     await page.getByRole("combobox", { name: "Satuan", exact: true }).click();
     await page.getByRole("option", { name: "sak", exact: true }).click();
     await page

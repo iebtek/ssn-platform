@@ -393,7 +393,8 @@ export default function IsianStok({
         pakaiPagination
         tampilkanJumlah
         bekukanKolom
-        pesanKosong={(cari, reset) => <div className="space-y-1 py-2"><p>{cari || kategori.length ? "Tidak ada hasil." : "Belum ada barang aktif yang bisa dipilih."}</p>{(cari || kategori.length) && <Button variant="link" className="h-auto p-0" onClick={reset}>Hapus filter</Button>}</div>}
+        resetPaginationKey={kategori.join("|")}
+        pesanKosong={(cari, reset) => <div className="space-y-1 py-2"><p>{cari || kategori.length ? "Tidak ada hasil." : "Belum ada barang aktif yang bisa dipilih."}</p>{(cari || kategori.length) && <Button variant="link" className="h-auto p-0" onClick={() => { reset(); setKategori([]); }}>Hapus filter</Button>}</div>}
         render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
           <TableCell><CentangHP><CentangTabel label={"Pilih " + namaPilihan(b) + " " + b.sku} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
           <TableCell><div className="max-w-60"><TeksSel className="max-w-52 max-sm:max-w-full sm:min-w-28" bukaSaatDiketuk>{namaPilihan(b)}</TeksSel><span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span></div></TableCell>

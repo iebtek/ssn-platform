@@ -37,6 +37,7 @@ export function PopupPilihBarang<T>({
   catatan,
   galat,
   bekukanKolom,
+  resetPaginationKey,
 }: {
   buka: boolean;
   ubahBuka: (buka: boolean) => void;
@@ -60,12 +61,18 @@ export function PopupPilihBarang<T>({
   galat?: { pesan: string; coba: () => void };
   /** Bekukan dua kolom pertama (Pilih dan Nama) saat tabel digeser di HP. */
   bekukanKolom?: boolean;
+  resetPaginationKey?: string;
 }) {
   const [cari, setCari] = useState("");
   const [draf, setDraf] = useState(terpilih);
   const [bukaLalu, setBukaLalu] = useState(buka);
   const [halaman, setHalaman] = useState(1);
   const [ukuran, setUkuran] = useState(ukuranAwalDetail);
+  const [paginationKeyLalu, setPaginationKeyLalu] = useState(resetPaginationKey);
+  if (resetPaginationKey !== paginationKeyLalu) {
+    setPaginationKeyLalu(resetPaginationKey);
+    setHalaman(1);
+  }
   if (buka !== bukaLalu) {
     setBukaLalu(buka);
     if (buka) {
