@@ -16,7 +16,7 @@ Kerangka P181-B dari `origin/codex/p181` commit puncak `24721f0f` sudah digabung
 
 ## Sisa
 
-Tidak ada sisa implementasi yang membutuhkan migrasi atau RPC. Kategori per barang pada beberapa katalog CK memang belum tersedia dari sumber data lama, sehingga saringan Kategori hanya diaktifkan pada pemakai yang sudah memiliki kategori. Pagination memakai data lengkap yang sudah dikirim pemakai ke klien.
+Tidak ada sisa implementasi yang membutuhkan migrasi atau RPC. Kategori per barang pada beberapa katalog CK memang belum tersedia dari sumber data lama, sehingga saringan Kategori hanya diaktifkan pada pemakai yang sudah memiliki kategori. (Rencana Produksi sudah dilengkapi, lihat bagian Pelengkap sebelum gabung.) Pagination memakai data lengkap yang sudah dikirim pemakai ke klien.
 
 ## Koreksi tinjauan PM
 
@@ -37,6 +37,14 @@ Bug aplikasi akibat migrasi, sudah diperbaiki:
 - Pesan kosong Penjualan, Acuan, Stok Opname, dan Stok Terbuang kembali seperti sebelum migrasi. Kategori kosong di Acuan kembali tampil "—".
 
 Tes yang usang disesuaikan tanpa menghapus pemeriksaan: tombol `Terapkan (n)` diperiksa dengan jumlah pasti, kotak cari memakai role `searchbox`, label centang memakai awalan `Pilih `, dan barang dicari dulu karena popup kini berhalaman. Pola longgar `Terapkan` dengan angka opsional di P4, P5, P8a, P8b, dan P8f diganti jumlah pasti. P88 ditambah pemeriksaan kepala tabel tetap terlihat saat digulir.
+
+## Pelengkap sebelum gabung (Owner memilih B, 29 Des)
+
+- Rencana Produksi, Atur Produk: kolom dan saringan Kategori, SKU di bawah nama, dan pencarian nama atau SKU. `ck_data_produksi` tidak mengirim SKU maupun kategori, jadi keduanya dibaca lewat `produkCK()` dan `kategoriCK()` yang sudah dipakai Inventori Stok. Hak baca view-nya mencakup semua peran yang bisa membuka Rencana. Bila bacaan itu gagal, produk tetap bisa dipilih dan popup menampilkan pesan dengan tombol Coba lagi. Kolom dan saringannya meniru Atur Bahan di Acuan Produksi, sel namanya meniru Purchase Order CK.
+- Atur Kemasan di Log Produksi memakai komponen yang sama dan tetap tiga kolom tanpa Kategori.
+- Acuan Produksi, Atur Bahan: baris Produk kini membawa SKU, sehingga tampil dan bisa dicari.
+- Pencarian mengabaikan spasi berlebih. Perbaikannya di kerangka bersama, jadi berlaku untuk semua popup CK dan Outlet.
+- Tidak ada migrasi, RPC, atau perubahan hak akses. Tidak ada bagian yang ternyata membutuhkan database. Saringan Kategori popup Outlet tetap menjadi P181-E.
 
 ## Sisa untuk PM
 

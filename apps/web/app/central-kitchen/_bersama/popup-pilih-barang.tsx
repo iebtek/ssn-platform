@@ -15,6 +15,8 @@ import { ukuranAwalDetail } from "./paging-detail";
 export type BarisPopupPilih<T> = { id: string; teksCari: string; isi: T; kelompok?: KelompokTabel };
 type KolomPopup = ReactNode | { judul: ReactNode; className?: string; angka?: boolean };
 const pilihanUkuran = [ukuranAwalDetail, 25, 50, 100];
+// Baris baru memisahkan kolom di teksCari, jadi tidak ikut diringkas.
+const rapikan = (teks: string) => teks.replace(/[^\S\n]+/g, " ").toLocaleLowerCase("id");
 
 export function PopupPilihBarang<T>({
   buka,
@@ -93,8 +95,8 @@ export function PopupPilihBarang<T>({
     setCari(teks);
     setHalaman(1);
   }
-  const kata = cari.trim().toLocaleLowerCase("id");
-  const hasil = baris.filter((baris) => baris.teksCari.toLocaleLowerCase("id").includes(kata));
+  const kata = rapikan(cari.trim());
+  const hasil = baris.filter((baris) => rapikan(baris.teksCari).includes(kata));
   const jumlahHalaman = Math.max(1, Math.ceil(hasil.length / ukuran));
   const halamanAktif = Math.min(halaman, jumlahHalaman);
   const awal = pakaiPagination ? (halamanAktif - 1) * ukuran : 0;

@@ -152,6 +152,8 @@ test("P181 popup berhalaman mencari semua baris dan mempertahankan pilihan", asy
   await cari.fill("kosong");
   await dialog.getByRole("button", { name: "Hapus pencarian kosong" }).click();
   await expect(halaman).toContainText("1 dari 2");
+  await cari.fill("  barang   18 ");
+  await expect(dialog.getByRole("checkbox")).toHaveCount(1);
   await cari.fill("SKU-018");
   await expect(dialog.getByRole("checkbox", { name: "Pilih Barang 18", exact: true })).toBeChecked();
   await dialog.getByRole("button", { name: "Terapkan (2)", exact: true }).click();

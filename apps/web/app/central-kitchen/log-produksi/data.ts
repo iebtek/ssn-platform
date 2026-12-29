@@ -1,5 +1,6 @@
 import { db, pesanGalatCK } from "@ssn/db";
 import { formatNumber } from "@ssn/domain";
+import { kategoriCK, produkCK } from "../_bersama/master-ck";
 import type { Log, LogMasak, Packing, Rencana } from "./sesi";
 
 export type BarangProduksi = { id: string; nama: string; satuan: string; saldo: number; harga: number };
@@ -79,6 +80,11 @@ export const muatKatalog = async (): Promise<KatalogProduksi> => {
   return { versi, barang: Object.fromEntries(barang.map((b) => [b.id, b])) };
 };
 export const kunciKatalogProduksi = "produksi:katalog";
+export async function identitasProduk() {
+  const [produk, kategori] = await Promise.all([produkCK(), kategoriCK()]);
+  const nama = new Map(kategori.map((k) => [k.id, k.nama]));
+  return new Map(produk.map((p) => [p.id, { sku: p.kode, kategori: nama.get(p.kategori_id ?? "") }]));
+}
 export function resepProduksi(katalog: KatalogProduksi, produkId: string, versiId?: string) {
   return katalog.versi.find((r) => versiId ? r.id === versiId : r.produk_id === produkId && r.aktif);
 }

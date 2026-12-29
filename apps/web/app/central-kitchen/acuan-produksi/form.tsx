@@ -159,7 +159,7 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
   const [kategoriDipilih, setKategoriDipilih] = useState<string[]>([]);
   const kategori = Array.from(new Set(opsi.map((b) => b.kategori).filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b, "id"));
   const baris = opsi.filter((b) => !kategoriDipilih.length || kategoriDipilih.includes(b.kategori ?? ""))
-    .map((b) => ({ id: b.id, isi: b, teksCari: cariNama(b.nama) + "\n" + (b.sku ?? "") }));
+    .map((b) => ({ id: b.id, isi: b, teksCari: b.nama + "\n" + (b.sku ?? "") }));
   const kolom = tabel === "sumber" ? ["Pilih", "Nama", "Jenis", "Kategori", "Satuan"] : tabel === "bahan" ? ["Pilih", "Nama", "Kategori", "Satuan"] : ["Pilih", "Nama", "Satuan"];
   return <PopupPilihBarang
     buka

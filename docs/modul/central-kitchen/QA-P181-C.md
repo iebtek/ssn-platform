@@ -103,3 +103,34 @@ Dua kegagalan lokal itu juga terjadi di `main`:
 Bukti layar P181-C diperbarui menjadi 14 PNG. Belum diuji di iPhone fisik, login Google sungguhan, atau Staging.
 
 CI cabang pada commit `dcc11365`: [#52553083154](https://github.com/iebtek/ssn-platform/actions/runs/52553083154) hijau. WebKit 458, 409, dan 502 lulus. Chromium 1280 1.459 lulus. Job `check` 1.499 tes browser lulus. Tidak ada yang gagal, flaky, atau tidak sempat jalan. P136 stok-terbuang lulus di sana pada percobaan pertama. Commit sesudahnya hanya mengubah catatan ini.
+
+## Pelengkap sebelum gabung (Owner memilih B, 29–30 Des)
+
+| Permintaan | Hasil | Penjaga |
+| --- | --- | --- |
+| Rencana Produksi: Kategori, SKU di bawah nama, cari lewat SKU | Selesai tanpa database baru | `tests/p181-c-popup-ck.spec.ts`, termasuk saat SKU dan Kategori gagal dimuat |
+| Acuan Produksi: SKU pada opsi Produk tampil dan bisa dicari | Selesai | `tests/p181-c-popup-ck.spec.ts` |
+| Spasi ganda di pencarian kembali cocok | Selesai di kerangka bersama, berlaku untuk popup CK dan Outlet | `tests/p181-c-popup-ck.spec.ts` dan `tests/p181-komponen.spec.ts` |
+| Daftar panjang popup Outlet bisa digulir vertikal | Ketujuh popup diuji dengan 40 baris: baris terakhir tercapai dan bisa dicentang, kepala tabel tetap terlihat, tabel tidak menutupi Terapkan | `tests/p181-b-popup-outlet.spec.ts`. Saat gulir sengaja dimatikan, ketujuh tes gagal seperti seharusnya |
+
+Tidak ada butir yang membutuhkan migrasi atau RPC. Saringan Kategori popup Outlet tidak dikerjakan (P181-E).
+
+E2e jalur 5, 78 berkas tes yang memakai popup atau layar terkait:
+
+| Proyek | Lulus | Gagal | Tidak dijalankan oleh tesnya sendiri |
+| --- | --- | --- | --- |
+| Chromium 360 | 704 | 12 | 17 |
+| Chromium 1280 | 696 | 9 | 15 |
+| WebKit 360 | 617 | 11 | 92 |
+
+Penyebab kegagalan lokal:
+
+- `p14c-1-pembayaran` (9 di tiap proyek): fixture-nya hanya menerima jalur 1–3 dan CI, jadi selalu menolak jalur 5.
+- `p136-tabel-geser` stok-terbuang (Chromium 360 dan WebKit): kegagalan lama yang juga ada di `main`, tergantung nama barang di database lokal.
+- `p8f-penjualan` simpan Pembeli (Chromium 360): 74 Pembeli sisa uji membuat baris baru jatuh di urutan 35, di luar halaman pertama yang berisi 25.
+- `p11d-produksi-db` Telat Input (WebKit): putaran berjalan melewati pukul 00.00 WIB. Diulang sesudahnya, lulus 5 dari 5.
+- `p170-gerak-halus` Inventori Stok Outlet (Chromium 360): gagal acak, 2 dari 20 saat diulang. Layarnya tidak memakai kode yang diubah. Belum dibandingkan dengan `main`.
+
+Tangkapan layar menunjukkan nama panjang terpotong di HP pada Atur Produk. Sel nama kini memakai susunan yang sama dengan Purchase Order CK: nama tidak keluar dari sel dan nama lengkap terbuka saat diketuk, dijaga tes baru. Sesudah perbaikan itu, di tiga proyek: tes popup CK diulang dua kali lulus 18 dari 18, dan enam berkas Rencana, Log, serta isian angka lulus 105, gagal 0, dilewati oleh tesnya sendiri 33. 78 berkas tadi tidak diulang seluruhnya di lokal, melainkan lewat CI.
+
+Typecheck, lint (0 error, 3 warning lama), unit 86/86, dan build lulus. Belum diuji di iPhone fisik, login Google sungguhan, atau Staging.
