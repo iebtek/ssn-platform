@@ -87,7 +87,7 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   await expect(pilih.getByRole("columnheader", { name: "Pilih", exact: true })).toBeVisible();
   await expect(pilih.getByText("2 dipilih", { exact: true })).toBeVisible();
   await buktiPopupCK(pilih, "penjualan-ke-outlet");
-  await tombol(page, "Terapkan").click();
+  await pilih.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
 
   const rincian = page.getByRole("table", { name: "Barang Dijual" });
   if (page.viewportSize()!.width === 360) {

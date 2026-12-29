@@ -39,9 +39,16 @@ test("P5 · alur stok", async ({ page }) => {
     nama = "[C#3] Tepung " + kode;
   const call = await api("inventory", kode),
     rpc = (nama: string, data: unknown) => call("rpc/ck_" + nama, { data });
+  await rpc("simpan_bahan", {
+    nama: "[C#3] Pembanding " + kode,
+    sku: kode + "X",
+    kategori_baru: "Pembanding " + kode,
+    satuan: [{ satuan: "g", sku: kode + "XG", konversi_ke_dasar: 1 }],
+  });
   const bahan = await rpc("simpan_bahan", {
     nama,
     sku: kode,
+    kategori_baru: "Target " + kode,
     monitor: true,
     min_stok: 28000,
     satuan: [
@@ -91,6 +98,19 @@ test("P5 · alur stok", async ({ page }) => {
       await expect(tombol("Pilih semua bahan")).toHaveCount(0);
       await expect(dialog.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
       await expect(dialog.getByRole("columnheader", { name: "Pilih" })).toBeVisible();
+      const checkbox = dialog.getByRole("checkbox", { name: new RegExp(kode) });
+      const kategoriBarang = await checkbox.locator("xpath=ancestor::tr").getByRole("cell").nth(2).innerText();
+      const filterKategori = dialog.getByRole("button", { name: /^Filter Kategori/ });
+      await filterKategori.click();
+      const kategoriPilihan = (await page.getByRole("option").allTextContents())
+        .map((nilai) => nilai.trim()).find((nilai) => nilai && nilai !== kategoriBarang);
+      if (!kategoriPilihan) throw new Error("Fixture P5 membutuhkan sedikitnya dua kategori bahan.");
+      await page.getByRole("option", { name: kategoriPilihan, exact: true }).click();
+      await page.keyboard.press("Escape");
+      await expect(checkbox).toHaveCount(0);
+      await dialog.getByRole("button", { name: "Hapus filter", exact: true }).click();
+      await dialog.getByLabel("Cari nama atau SKU").fill(nama);
+      await expect(checkbox).toBeVisible();
       await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
       await expect(
         dialog.getByRole("checkbox", { name: new RegExp(kode) }),

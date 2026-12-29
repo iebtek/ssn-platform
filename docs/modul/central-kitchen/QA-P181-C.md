@@ -39,3 +39,17 @@ Belum diuji pada iPhone fisik, login Google sungguhan, atau Staging.
 | Playwright jalur 5 pada putaran terakhir | Tidak dapat dimulai karena Supabase lokal gagal menulis telemetry di luar worktree |
 
 Bukti layar P181-C yang sudah tersedia tetap 13 PNG terang ukuran 360×900 atau 1280×900 di `qa-screenshot/p181-c/`. P181-B sebelumnya lulus 8/8. Belum diuji di iPhone fisik, login Google sungguhan, atau Staging. CI koreksi baru menunggu push.
+
+## Koreksi tes terakhir
+
+| Tes jalur resmi 5 | Hasil |
+| --- | --- |
+| P4 `tests/p4-pembelian.spec.ts` Chromium 360 | Lulus 3/3 |
+| P5 `tests/p5-stok.spec.ts` Chromium 360 | Lulus 3/3, termasuk Kategori aktif lalu `Hapus filter` dan hasil kembali |
+| P8a `tests/p8a-acuan.spec.ts` Chromium 360 | 4/9 lulus. Lima alur popup timeout 120 detik di audit aksesibilitas sebelum pencarian berikutnya, termasuk dari database lokal yang sudah di-reset. Ini belum lulus penuh |
+| P8b `tests/p8b-produksi.spec.ts` Chromium 360 | Lulus 2/2 terang dan gelap |
+| P8f `tests/p8f-penjualan.spec.ts` Chromium 360 | Lulus 2/2 |
+| P181 `tests/p181-komponen.spec.ts` Chromium 360 | Lulus 3/3 |
+| Typecheck dan lint | Lulus. Lint 0 error, 3 warning lama di berkas referensi |
+
+Asersi popup barang CK di P8a, P8b, dan P8f sekarang mengikat tombol di dialog dengan pola `Terapkan (n)`. P8b juga mencari produk melalui kotak Cari produk sebelum memeriksa checkbox pada dua pembukaan Atur Produk. Atur Kemasan yang memakai kerangka sama ikut diperbaiki. Perubahan belum dipush karena syarat PM meminta seluruh P4, P5, P8a, P8b, P8f, dan P181 lulus, sedangkan P8a masih terhambat timeout audit lokal.
