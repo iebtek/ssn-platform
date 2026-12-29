@@ -29,8 +29,9 @@ export async function simpanRencanaSebagaiOperator(page: Page, f: Awaited<Return
 
   await page.getByRole("button", { name: "Atur Produk", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Atur Produk" });
+  await dialog.getByRole("searchbox", { name: "Cari produk" }).fill(f.nama);
   await dialog.getByRole("checkbox", { name: f.nama, exact: true }).check();
-  await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   await page.getByRole("textbox", { name: "PIC " + f.nama, exact: true }).fill("Tim uji");
   for (const [label, jumlah] of [[f.label[0], "4"], [f.label[1], "3"]]) {
     await page.getByRole("textbox", { name: "Jumlah " + label + " " + f.nama, exact: true }).fill(jumlah);

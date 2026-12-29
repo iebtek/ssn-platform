@@ -108,7 +108,8 @@ test("P5 · alur stok", async ({ page }) => {
       await page.getByRole("option", { name: kategoriPilihan, exact: true }).click();
       await page.keyboard.press("Escape");
       await expect(checkbox).toHaveCount(0);
-      await dialog.getByRole("button", { name: "Hapus filter", exact: true }).click();
+      await dialog.getByRole("button", { name: "Hapus pencarian dan filter", exact: true }).click();
+      await expect(dialog.getByLabel("Cari nama atau SKU")).toHaveValue("");
       await dialog.getByLabel("Cari nama atau SKU").fill(nama);
       await expect(checkbox).toBeVisible();
       await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
@@ -122,7 +123,7 @@ test("P5 · alur stok", async ({ page }) => {
       await cariBarang(dialog.getByLabel("Cari nama atau SKU"), nama);
     }
     await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
-    await dialog.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
+    await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   }
   async function muatDetailOpname(id: string, navigasi: () => Promise<unknown>) {
     const [baris] = await Promise.all([

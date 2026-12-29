@@ -43,9 +43,11 @@ test("P11d · Inventory menyimpan Rencana dan Log, Tidak layak, lalu membalik st
     await pilihTanggalRencana(page, tanggal);
     await aksi("Atur Produk").click();
     const dialog = page.getByRole("dialog", { name: "Atur Produk" });
-    await dialog.getByRole("checkbox", { name: uji.nama, exact: true }).check();
-    await dialog.getByRole("checkbox", { name: uji.namaSub, exact: true }).check();
-    await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
+    for (const nama of [uji.nama, uji.namaSub]) {
+      await dialog.getByRole("searchbox", { name: "Cari produk" }).fill(nama);
+      await dialog.getByRole("checkbox", { name: nama, exact: true }).check();
+    }
+    await dialog.getByRole("button", { name: "Terapkan (2)", exact: true }).click();
     await isi("Jumlah " + uji.namaPacking + " " + uji.nama).fill("5");
     const idDraf = await simpanRencanaLayar(page, aksi("Simpan Draf"), tanggal, "Draf");
     await pesan("Draf Rencana tersimpan.");

@@ -82,7 +82,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
         await page.getByLabel("Cari barang").fill(barang);
         await page.getByRole("checkbox", { name: new RegExp(barang.split(" ").slice(1).join(" ")) }).check();
       }
-      await tombol("Terapkan").click();
+      await tombol("Terapkan (" + daftar.length + ")").click();
     }
     async function bukaForm(alamat: string) {
       await page.goto(alamat);

@@ -25,3 +25,20 @@ Tidak ada sisa implementasi yang membutuhkan migrasi atau RPC. Kategori per bara
 - `Hapus filter` Stok Opname mengosongkan cari dan Kategori. Pergantian Kategori mengembalikan halaman ke 1 pada popup CK.
 - Atur Kemasan memakai kolom Pilih, Nama, dan Satuan tanpa kolom Kategori kosong. Pilihan Rencana Produksi diurutkan berdasarkan nama sebelum dikirim ke popup.
 - Tes P4 menekan Terapkan untuk menambah, menghapus, dan menambah kembali baris barang. Tidak ada migrasi, RPC, perubahan hak akses, atau P179.
+
+## Perbaikan setelah CI WebKit merah (29 Des)
+
+Bug aplikasi akibat migrasi, sudah diperbaiki:
+
+- Kerangka `PopupPilihBarang` punya dua area gulir bertumpuk. Tabel menjulur melewati tombol Terapkan dan gulir sampingnya tersembunyi. Sekarang hanya wadah tabel yang bergulir dan kepala tabel tetap terlihat, sama seperti popup CK sebelum migrasi. Popup Outlet memakai kerangka yang sama sehingga ikut berubah.
+- Penjualan: jenis barang kembali terbaca pembaca layar, dan tombol Jenis serta Kategori kembali berjarak 8 px.
+- Purchase Order dan Faktur: barang kembali urut nama.
+- Pencarian kembali hanya mencocokkan nama (dan SKU), bukan kategori, jenis, atau satuan.
+- Pesan kosong Penjualan, Acuan, Stok Opname, dan Stok Terbuang kembali seperti sebelum migrasi. Kategori kosong di Acuan kembali tampil "—".
+
+Tes yang usang disesuaikan tanpa menghapus pemeriksaan: tombol `Terapkan (n)` diperiksa dengan jumlah pasti, kotak cari memakai role `searchbox`, label centang memakai awalan `Pilih `, dan barang dicari dulu karena popup kini berhalaman. Pola longgar `Terapkan` dengan angka opsional di P4, P5, P8a, P8b, dan P8f diganti jumlah pasti. P88 ditambah pemeriksaan kepala tabel tetap terlihat saat digulir.
+
+## Sisa untuk PM
+
+- `tests/p146-produk.spec.ts:514` kadang gagal di WebKit, juga di `main`: isian jumlah kembali ke nilai awal sesaat setelah diisi.
+- `tests/p136-tabel-geser.spec.ts:46` (stok-terbuang) gagal di layar 360 bila nama barang pertama di database membuat pesan galat panjang, juga di `main`.

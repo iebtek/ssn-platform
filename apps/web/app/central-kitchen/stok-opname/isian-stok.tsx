@@ -11,7 +11,7 @@ import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
 import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
-import type { KosongTabel } from "../_bersama/tabel";
+import { IsiTabelKosong, type KosongTabel } from "../_bersama/tabel";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { RiwayatStatus } from "../_bersama/status";
 import { RujukanQC } from "../stok-terbuang/rujukan-qc";
@@ -374,7 +374,7 @@ export default function IsianStok({
         baris={active.filter((b) => !kategori.length || kategori.includes(b.kategori)).map((b) => ({
           id: b.id,
           isi: b,
-          teksCari: [namaPilihan(b), b.sku, b.kategori, ...(so && b.produkUtama ? items.filter((v) => v.bolehPilih && v.indukId === b.id).map((v) => v.nama + " " + v.sku) : [])].join("\n"),
+          teksCari: [namaPilihan(b) + " " + b.sku, ...(so && b.produkUtama ? items.filter((v) => v.bolehPilih && v.indukId === b.id).map((v) => v.nama + " " + v.sku) : [])].join("\n"),
         }))}
         terpilih={pilih}
         ubahTerpilih={(ids) => {
@@ -394,7 +394,8 @@ export default function IsianStok({
         tampilkanJumlah
         bekukanKolom
         resetPaginationKey={kategori.join("|")}
-        pesanKosong={(cari, reset) => <div className="space-y-1 py-2"><p>{cari || kategori.length ? "Tidak ada hasil." : "Belum ada barang aktif yang bisa dipilih."}</p>{(cari || kategori.length) && <Button variant="link" className="h-auto p-0" onClick={() => { reset(); setKategori([]); }}>Hapus filter</Button>}</div>}
+        pesanKosong={(cari, reset) => <IsiTabelKosong catatan="Belum ada barang aktif yang bisa dipilih."
+          reset={!!(cari || kategori.length) && (() => { reset(); setKategori([]); })} />}
         render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
           <TableCell><CentangHP><CentangTabel label={"Pilih " + namaPilihan(b) + " " + b.sku} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
           <TableCell><div className="max-w-60"><TeksSel className="max-w-52 max-sm:max-w-full sm:min-w-28" bukaSaatDiketuk>{namaPilihan(b)}</TeksSel><span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span></div></TableCell>

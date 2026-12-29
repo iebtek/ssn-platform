@@ -14,7 +14,7 @@ export function AturPilihan<Id extends string>({
   ubah: (nilai: Id[]) => void; batal: () => void; terapkan: (nilai: Id[]) => void;
 }) {
   const baris = [...opsi].sort((a, b) => a.nama.localeCompare(b.nama, "id"))
-    .map((o) => ({ id: o.id, isi: o, teksCari: [o.nama, o.rincian].join("\n") }));
+    .map((o) => ({ id: o.id, isi: o, teksCari: o.nama }));
   return <PopupPilihBarang
     buka={dipilih !== undefined}
     ubahBuka={(buka) => { if (!buka) batal(); }}

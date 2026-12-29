@@ -68,7 +68,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await expect(dialog.getByRole("checkbox", { name: "[Contoh] Kulit Ayam" })).toHaveCount(0);
   await expect(dialog.getByText("Dagang", { exact: true })).toHaveCount(0);
   await foto(page, info, "barang-penjualan");
-  await btn(page, "Terapkan").click();
+  await btn(page, "Terapkan (2)").click();
   const jumlah = page.getByLabel("Jumlah [Contoh] Wonton Plastik isi 10 pcs", { exact: true });
   const tabel = page.getByRole("table", { name: "Barang Dijual" });
   await expect(tabel.getByRole("textbox", { name: /^Harga Jual / })).toHaveCount(0);

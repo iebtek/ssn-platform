@@ -500,7 +500,7 @@ for (const tema of ["terang", "gelap"]) {
     await aturKemasan.getByRole("searchbox", { name: "Cari kemasan" }).fill("Refill");
     await expect(aturKemasan.getByRole("row").filter({ hasText: pouch })).toContainText("250 g");
     await expect(aturKemasan.getByRole("checkbox", { name: botol150 })).toHaveCount(0);
-    await aturKemasan.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
+    await aturKemasan.getByRole("button", { name: "Terapkan (3)", exact: true }).click();
 
     await expect(input("Layak jual " + botol150)).toHaveValue("30");
     await expect(input("Layak jual " + pouch)).toHaveValue("10");
@@ -704,7 +704,7 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Atur Produk").click();
     await aturProduk.getByRole("searchbox", { name: "Cari produk" }).fill(minyak);
     await aturProduk.getByRole("checkbox", { name: minyak }).check();
-    await aturProduk.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
+    await aturProduk.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
     await input("PIC " + minyak).fill("Tim masak");
     await expect(input("PIC " + minyak)).toHaveAccessibleDescription("9/40");
     const [simpanBaru] = await Promise.all([

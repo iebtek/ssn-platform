@@ -28,7 +28,7 @@ for (const m of menu) {
         await cekTabelGeser(pilihan);
         await gambarTabel(page, pilihan, m.jalur + "-pemilih");
       }
-      await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
+      await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
       await expect(dialog).toHaveCount(0);
 
       const tabel = page.getByRole("table", { name: m.tabel });

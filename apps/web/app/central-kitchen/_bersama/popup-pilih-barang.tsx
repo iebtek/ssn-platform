@@ -101,7 +101,7 @@ export function PopupPilihBarang<T>({
   const terlihat = pakaiPagination ? hasil.slice(awal, awal + ukuran) : hasil;
   const tabel = (
     <Table aria-label={labelTabel}>
-      <TableHeader className="bg-muted">
+      <TableHeader className="sticky top-0 z-10 bg-muted">
         <TableRow>
           {kolom.map((kepala, i) => typeof kepala === "object" && kepala !== null && "judul" in kepala
             ? <TableHead key={i} scope="col" className={kepala.className} angka={kepala.angka}>{kepala.judul}</TableHead>
@@ -138,10 +138,10 @@ export function PopupPilihBarang<T>({
         <div className="flex shrink-0 flex-wrap gap-2">
           <KotakCari type="search" className="min-w-28 flex-1" aria-label={labelCari} placeholder={placeholderCari}
             value={cari} onChange={(e) => ubahCari(e.target.value)} />
-          {saringanKategori && <div className="shrink-0">{saringanKategori}</div>}
+          {saringanKategori && <div className="flex shrink-0 gap-2">{saringanKategori}</div>}
         </div>
         {galat && <GalatMuat galat={galat.pesan} coba={galat.coba} ulangGalatBiasa />}
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
+        <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border [&_[data-slot=table-container]]:min-h-0 [&_[data-slot=table-container]]:overflow-auto">
           {bekukanKolom ? <TabelGeser pemilih>{tabel}</TabelGeser> : tabel}
         </div>
         {pakaiPagination

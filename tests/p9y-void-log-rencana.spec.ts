@@ -51,8 +51,9 @@ test("Void sebagian menjelaskan produk dan menyisakan Rencana Berjalan", async (
   await berjalan.getByRole("button", { name: /^Lihat rencana / }).click();
   await tombol(page, "Atur Produk").click();
   const atur = page.getByRole("dialog", { name: "Atur Produk" });
+  await atur.getByRole("searchbox", { name: "Cari produk" }).fill(uji.nama);
   await atur.getByRole("checkbox", { name: uji.nama, exact: true }).uncheck();
-  await atur.getByRole("button", { name: "Terapkan" }).click();
+  await atur.getByRole("button", { name: "Terapkan (2)", exact: true }).click();
   await simpanRencanaLayar(page, tombol(page, "Simpan"), uji.tanggal, "Aktif");
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();
 
@@ -89,8 +90,9 @@ test("Rencana yang seluruh produknya belum dimasak tetap dapat di-Void", async (
   await pilihTanggalRencana(page, tanggal);
   await tombol(page, "Atur Produk").click();
   const atur = page.getByRole("dialog", { name: "Atur Produk" });
+  await atur.getByRole("searchbox", { name: "Cari produk" }).fill(uji.nama);
   await atur.getByRole("checkbox", { name: uji.nama, exact: true }).check();
-  await atur.getByRole("button", { name: "Terapkan" }).click();
+  await atur.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   await page.getByRole("textbox", { name: "PIC " + uji.nama, exact: true }).fill("Tim masak");
   await simpanRencanaLayar(page, tombol(page, "Simpan"), tanggal, "Aktif");
   await expect(page.getByRole("status").filter({ hasText: "Rencana produksi tersimpan." })).toBeVisible();

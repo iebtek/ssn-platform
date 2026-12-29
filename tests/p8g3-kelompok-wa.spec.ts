@@ -84,7 +84,7 @@ tesHarga("Harga Produk dan Atur Barang memakai kelompok varian, form memakai nam
   await bukti(page, info, "atur-barang");
   await pilih.getByRole("searchbox").fill("wonton");
   await expect(pilih.getByRole("checkbox")).toHaveCount(1);
-  await tombol(page, "Terapkan").click();
+  await tombol(page, "Terapkan (2)").click();
   await expect(page.getByRole("table", { name: "Barang Dijual" }).getByText("[Contoh] Minyak Bawang Botol 150 ml", { exact: true })).toBeVisible();
 });
 

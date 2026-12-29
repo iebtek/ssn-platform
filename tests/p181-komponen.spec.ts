@@ -100,7 +100,7 @@ test("P181 PopupPilihBarang sinkron saat buka, Batal tak menyimpan, dan slot kat
   await expect(dialog.getByRole("navigation", { name: "Pagination popup" })).toBeVisible();
   const vp = page.viewportSize()!;
   const dialogBox = (await dialog.boundingBox())!;
-  const tabelWrapBox = (await dialog.locator("div.overflow-auto").first().boundingBox())!;
+  const tabelWrapBox = (await dialog.locator("[data-slot=table-container]").boundingBox())!;
   expect(dialogBox.height).toBeLessThanOrEqual(vp.height);
   expect(dialogBox.width).toBeLessThanOrEqual(vp.width);
   expect(tabelWrapBox.height).toBeGreaterThanOrEqual(80);

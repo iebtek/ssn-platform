@@ -577,7 +577,7 @@ for (const [rute, nama] of [["stok-opname", "Stok Opname"], ["stok-terbuang", "S
       const dialog = page.getByRole("dialog");
       const tabel = dialog.getByRole("table", { name: "Pilihan barang" });
       const nav = dialog.getByRole("navigation", { name: judulNav });
-      const terapkan = dialog.getByRole("button", { name: "Terapkan", exact: true });
+      const terapkan = dialog.getByRole("button", { name: "Terapkan (1)", exact: true });
       for (const kasus of [{ jumlah: 10, akhir: false }, { jumlah: 11, akhir: true }, { jumlah: 117, akhir: true }]) {
         jumlah = kasus.jumlah;
         await page.goto("/central-kitchen/" + rute + "/");
@@ -592,6 +592,8 @@ for (const [rute, nama] of [["stok-opname", "Stok Opname"], ["stok-terbuang", "S
         } else {
           await expect(nav).toHaveCount(0);
         }
+        await tabel.locator("tbody tr").last().scrollIntoViewIfNeeded();
+        await expect(tabel.getByRole("columnheader").first()).toBeInViewport({ ratio: 1 });
         const pilih = tabel.locator("tbody").getByRole("checkbox").first();
         if (await pilih.isChecked()) await pilih.uncheck();
         await pilih.check();

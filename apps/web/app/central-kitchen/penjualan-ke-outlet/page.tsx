@@ -68,7 +68,7 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
   const [kategori, setKategori] = useState<string[]>([]);
   const kelompok = kelompokJual("", jenis, kategori, katalog.data);
   const baris = kelompok.flatMap((g) => g.barang.map((p) => ({
-    id: p.id, isi: p, teksCari: [p.nama, p.sku, p.kategori].join("\n"),
+    id: p.id, isi: p, teksCari: p.nama + " " + p.sku,
     kelompok: { id: g.id, judul: g.nama, keterangan: g.kategori ?? undefined },
   })));
   return <PopupPilihBarang
@@ -87,10 +87,15 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
     tampilkanJumlah
     bekukanKolom
     resetPaginationKey={jenis.join("|") + "|" + kategori.join("|")}
+    pesanKosong="Tidak ada barang yang cocok."
     galat={katalog.galat ? { pesan: "Barang untuk Penjualan belum bisa dimuat.", coba: katalog.segarkan } : undefined}
     render={({ id, isi: p }, pilih, ubah) => <TableRow key={id}>
       <TableCell><CentangHP><CentangTabel label={p.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
-      <TableCell><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel><span className="block truncate text-xs text-muted-foreground">{p.sku}</span></TableCell>
+      <TableCell>
+        <span aria-hidden="true"><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel></span>
+        <span className="sr-only">{p.nama} · {p.jenis}</span>
+        <span className="block truncate text-xs text-muted-foreground">{p.sku}</span>
+      </TableCell>
       <TableCell angka className={p.masuk < 0 ? merah : undefined}>{formatNumber(p.masuk)}</TableCell>
       <TableCell><TeksSel>{p.satuan}</TeksSel></TableCell>
       <TableCell angka>{p.harga === null ? <span className="text-muted-foreground">Belum ada</span> : formatRupiah(p.harga)}</TableCell>

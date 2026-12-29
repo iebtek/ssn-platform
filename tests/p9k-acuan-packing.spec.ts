@@ -25,8 +25,8 @@ async function isiPacking(page: Page, nama: string, satuan: string) {
   await tombol(page, "Atur Bahan").click();
   const dialog = page.getByRole("dialog", { name: "Atur Bahan" });
   await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Segel Botol");
-  await dialog.getByRole("checkbox", { name: "[Contoh] Segel Botol", exact: true }).check();
-  await tombol(page, "Terapkan").click();
+  await dialog.getByRole("checkbox", { name: "Pilih [Contoh] Segel Botol", exact: true }).check();
+  await tombol(page, "Terapkan (1)").click();
   await tombol(page, "Simpan").click();
   await expect(page.getByText("Acuan Packing berhasil disimpan.", { exact: true })).toBeVisible();
 }

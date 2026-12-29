@@ -714,11 +714,9 @@ export default function IsianPembelian({
         deskripsi="Pilih bahan untuk dokumen ini."
         labelCari="Cari barang"
         labelTabel="Pilih barang"
-        baris={barangAktif.filter((b) => !kategori.length || kategori.includes(b.kategori)).map((b) => ({
-          id: b.id,
-          isi: b,
-          teksCari: [b.nama, b.sku, b.kategori].join("\n"),
-        }))}
+        baris={barangAktif.filter((b) => !kategori.length || kategori.includes(b.kategori))
+          .sort((a, b) => a.nama.localeCompare(b.nama, "id"))
+          .map((b) => ({ id: b.id, isi: b, teksCari: b.nama + " " + b.sku }))}
         terpilih={pilihan}
         ubahTerpilih={(ids) => { setPilihan(ids); simpanBarang(ids); }}
         kolom={["Pilih", "Nama", "Kategori", "Satuan"]}

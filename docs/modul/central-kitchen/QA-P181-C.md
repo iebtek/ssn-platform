@@ -71,3 +71,33 @@ Asersi popup barang CK di P8a, P8b, dan P8f sekarang mengikat tombol di dialog d
 | Typecheck, lint, unit, build | Lulus. Lint 0 error dan 3 warning lama di berkas referensi |
 
 P4 dijalankan dengan Storage lokal aktif melalui `NOTA_AI_MODE=contoh` agar fixture foto nota dapat diunggah. Tidak ada migrasi baru, P179, perubahan hak akses, atau perubahan Outlet.
+
+## Perbaikan setelah CI WebKit merah (29 Des)
+
+CI #52478971768 dan #52529309657 merah di WebKit. Batas 18 menit per bagian ikut habis sehingga sebagian tes tidak sempat jalan. Semua pemakai pola lama di `tests/` ditelusuri, tidak hanya yang tercatat merah.
+
+| Kelompok kegagalan | Golongan | Tindakan |
+| --- | --- | --- |
+| Tombol `Terapkan` tanpa jumlah (P11, P14, P136, P149, P8, P9, alur pembelian, isian angka) | Tes usang | Diperiksa dengan jumlah pasti |
+| Kotak cari dicari sebagai `textbox` (P12b, P156, P176b, P176c, P146, P6k) | Tes usang | Memakai `searchbox` |
+| Label centang tanpa `Pilih ` (P12c, P9k, P9t) | Tes usang | Nama lengkap baru |
+| Barang tidak ada di halaman pertama (P9y, P11d, P11l, P14b, isian angka) | Tes usang | Barang dicari dulu |
+| P88, tabel melewati tombol Terapkan | Bug aplikasi | Satu area gulir, kepala tabel tetap |
+| P8c, jenis barang hilang dari baris | Bug aplikasi | Dipulihkan |
+| P156 dan P9z, pesan kosong berubah | Bug aplikasi | Dipulihkan |
+| Jarak tombol Jenis dan Kategori hilang, ditemukan dari tangkapan layar | Bug aplikasi | Jarak 8 px, dijaga P169 |
+
+| Pemeriksaan jalur 5, 45 berkas tes terdampak | Hasil |
+| --- | --- |
+| Chromium 360 | Bagian pertama 398 lulus, 2 gagal (P136 stok-terbuang dan P14b). P14b diperbaiki, lalu bagian sisa beserta P14b 57 lulus, 0 gagal. Dibagi dua karena sesi terputus |
+| Chromium 1280 | 444 lulus, 0 gagal |
+| WebKit 360 | 417 lulus, 2 gagal (P136 stok-terbuang dan P146 isi Paket) |
+| Ulang 9 berkas setelah perbaikan jarak tombol | 41, 41, dan 46 lulus, 0 gagal |
+| Typecheck, lint, unit, build | Lulus. Unit 86/86, lint 0 error dan 3 warning lama |
+
+Dua kegagalan lokal itu juga terjadi di `main`:
+
+- P136 stok-terbuang gagal dengan angka yang sama (0,96716) di salinan `main` pada database lokal yang sama. Pesan galatnya terpotong sekitar 3%.
+- P146 isi Paket gagal acak sebelum popup dibuka. Di `main` 2 dari 15 kali, di cabang ini 5 dari 15 kali.
+
+Bukti layar P181-C diperbarui menjadi 14 PNG. Belum diuji di iPhone fisik, login Google sungguhan, atau Staging.

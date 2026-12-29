@@ -172,11 +172,12 @@ test("P14b · tanpa PO mengisi harga dari nota dan memberi jalan untuk isian man
   const pilihan = page.getByRole("dialog", { name: "Atur Barang" });
   for (const [i, nama] of ["Cabai Merah", "Bawang Merah", "Tomat"].entries()) {
     const cari = pilihan.getByLabel("Cari barang");
-    await cari.fill(nama);
-    const baris = pilihan.getByRole("row").filter({ hasText: "P14B-" + uji.kode + "-" + (i + 3) });
+    const sku = "P14B-" + uji.kode + "-" + (i + 3);
+    await cari.fill(nama + " " + sku);
+    const baris = pilihan.getByRole("row").filter({ hasText: sku });
     await baris.getByRole("checkbox").check();
   }
-  await pilihan.getByRole("button", { name: "Terapkan", exact: true }).click();
+  await pilihan.getByRole("button", { name: "Terapkan (3)", exact: true }).click();
   const baca = page.waitForResponse((r) => r.request().method() === "POST" && r.url().endsWith("/functions/v1/nota-baca"));
   await lampirkanNotaUji(page);
   expect((await baca).ok(), "Edge Function membaca nota pada form").toBe(true);
