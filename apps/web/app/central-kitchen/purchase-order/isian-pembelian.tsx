@@ -14,7 +14,6 @@ import { Button } from "@ssn/ui/components/button";
 import { BilahAksi } from "../_bersama/bilah-aksi";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
-import { KotakCari } from "../_bersama/kotak-cari";
 import { InputAngka } from "../_bersama/input-angka";
 import { Card } from "../../gaya/b/_ui/card";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -33,6 +32,8 @@ import { Cetak } from "./cetak";
 import "./isian.css";
 import { LampiranWhatsApp, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { ProductFilter } from "./filter";
+import { PopupPilihBarang } from "../_bersama/popup-pilih-barang";
+import { CentangTabel } from "../_bersama/tabel-pilihan";
 import { ProgresNota } from "../faktur-pembelian/progres-nota";
 import { KonfirmasiTambahan } from "../faktur-pembelian/barang-luar-po";
 
@@ -98,14 +99,14 @@ import type { IsianPembelianProps } from "./pembelian";
 export default function IsianPembelian({
     alasan, asalPO, baca, barangAktif, baris, batal, batalEdit, buatFaktur, kirimWA, bolehBayar, setelahBayar, cekHarga, tambahFotoNota, hapusFotoNota, pilihTanpaNota, notaAktif, kelolaPembelian, memprosesFoto,
     bolehKonfirmasiTambahan, segarkanFaktur,
-    cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
-    field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
+    daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian,
+    field, galat, halamanBarang, hapusDok, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
     labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak, namaSupplier, pemasok, penerimaan, petunjuk,
     barangNonaktif, barisNonaktif,
-    pengambilan, pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
+    pengambilan, pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows,
     rowsAksi, setAlasan, setCari, setDialog, setGalat, setKategori, setLayar, setPesan,
-    setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk, simpanBarang,
+    setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk,
     sumber, statusPilihanPO, tindakan, total, ubah, ulangPilihanPO, umpan, voidDok,
 }: IsianPembelianProps) {
   const selesaiCetakDaftar = useEffectEvent(() => setDialog(""));
@@ -708,141 +709,50 @@ export default function IsianPembelian({
         berkas: dokAksi.nomor.replaceAll("/", "-") + ".pdf",
         tampilanCetak: faktur ? ".faktur-cetak" : ".po-cetak",
       }} />}
-      <Dialog
-        open={dialog === "barang" || dialog === "cetak"}
-        onOpenChange={(o) => {
-          if (!o) setDialog("");
-        }}
-      >
-        <DialogContent className={dialog === "barang" ? "min-w-0 sm:max-w-3xl" : undefined}>
+      {dialog === "barang" && <PopupPilihBarang
+        buka
+        ubahBuka={(buka) => { if (!buka) setDialog(""); }}
+        deskripsi="Pilih bahan untuk dokumen ini."
+        labelCari="Cari barang"
+        labelTabel="Pilih barang"
+        baris={barangAktif.filter((b) => !kategori.length || kategori.includes(b.kategori)).map((b) => ({
+          id: b.id,
+          isi: b,
+          teksCari: [b.nama, b.sku, b.kategori].join("\n"),
+        }))}
+        terpilih={pilihan}
+        ubahTerpilih={setPilihan}
+        kolom={["Pilih", "Nama", "Kategori", "Satuan"]}
+        saringanKategori={<ProductFilter
+          label="Kategori"
+          values={[...new Set(barangAktif.map((b) => b.kategori))].sort((a, b) => a.localeCompare(b, "id"))}
+          selected={kategori}
+          onChange={setKategori}
+        />}
+        pakaiPagination
+        tampilkanJumlah
+        bekukanKolom
+        render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
+          <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama + " " + b.sku} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
+          <TableCell><div className="max-w-60"><TeksSel className="max-w-52 max-sm:max-w-full" bukaSaatDiketuk>{b.nama}</TeksSel><span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span></div></TableCell>
+          <TableCell>{b.kategori}</TableCell>
+          <TableCell>{katalogIsian?.satuan.filter((u) => u.bahan_id === b.id && u.status === "aktif").map((u) => u.satuan).join(", ")}</TableCell>
+        </TableRow>}
+      />}
+      <Dialog open={dialog === "cetak"} onOpenChange={(o) => { if (!o) setDialog(""); }}>
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>
-              {dialog === "barang"
-                ? "Atur Barang"
-                : (dialog === "cetak" ? "Cetak " : "Simpan ") + judul}
-            </DialogTitle>
-            <DialogDescription>
-              {dialog === "barang"
-                ? "Pilih bahan untuk dokumen ini."
-                : dialog === "cetak"
-                    ? "Cetak dokumen dalam ukuran A4?"
-                    : judul + " akan disimpan dan tidak bisa diubah lagi. Lanjutkan?"}
-            </DialogDescription>
+            <DialogTitle>Cetak {judul}</DialogTitle>
+            <DialogDescription>Cetak dokumen dalam ukuran A4?</DialogDescription>
           </DialogHeader>
-          {dialog === "barang" && (
-            <>
-              <div className="flex flex-wrap items-center gap-2">
-                <KotakCari
-                  aria-label="Cari barang"
-                  placeholder="Cari nama atau SKU"
-                  className="w-44 sm:w-56"
-                  value={cari}
-                  onChange={(e) => setCari(e.target.value)}
-                />
-                <ProductFilter
-                  label="Kategori"
-                  values={[...new Set(barangAktif.map((b) => b.kategori))].sort((a, b) =>
-                    a.localeCompare(b, "id"),
-                  )}
-                  selected={kategori}
-                  onChange={setKategori}
-                />
-              </div>
-              <TabelGeser pemilih>
-              <div
-                onScrollCapture={gulirTabel}
-                className="p4-beku p4-picker min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]"
-              >
-                <Table aria-label="Pilih barang">
-                  <TableHeader className="sticky top-0 z-10 bg-muted">
-                    <TableRow>
-                      <TableHead>
-                        {!faktur ? "Pilih" : (
-                          <CentangHP>
-                            <input
-                              aria-label="Pilih semua hasil"
-                              type="checkbox"
-                              checked={semuaTerpilih}
-                              ref={(el) => {
-                                if (el)
-                                  el.indeterminate =
-                                    !semuaTerpilih && hasilCari.some((b) => pilihan.includes(b.id));
-                              }}
-                              onChange={(e) =>
-                                setPilihan(
-                                  e.target.checked
-                                    ? [...new Set([...pilihan, ...hasilCari.map((b) => b.id)])]
-                                    : pilihan.filter((id) => !hasilCari.some((b) => b.id === id)),
-                                )
-                              }
-                            />
-                          </CentangHP>
-                        )}
-                      </TableHead>
-                      {["Nama", "Kategori", "Satuan"].map((c) => (
-                        <TableHead key={c}>{c}</TableHead>
-                      ))}
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {hasilCari.map((b) => (
-                      <TableRow key={b.id}>
-                        <TableCell>
-                          <CentangHP>
-                          <input
-                            type="checkbox"
-                            className={!faktur ? "accent-primary" : undefined}
-                            aria-label={b.nama + " " + b.sku}
-                            checked={pilihan.includes(b.id)}
-                            onChange={(e) =>
-                              setPilihan(
-                                e.target.checked ? [...pilihan, b.id] : pilihan.filter((id) => id !== b.id),
-                              )
-                            }
-                          />
-                          </CentangHP>
-                        </TableCell>
-                        <TableCell>
-                          <div className="max-w-60">
-                            <TeksSel className="max-w-52 max-sm:max-w-full" bukaSaatDiketuk>{b.nama}</TeksSel>
-                            <span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span>
-                          </div>
-                        </TableCell>
-                        <TableCell>{b.kategori}</TableCell>
-                        <TableCell>
-                          {katalogIsian?.satuan
-                            .filter((u) => u.bahan_id === b.id && u.status === "aktif")
-                            .map((u) => u.satuan)
-                            .join(", ")}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-              </TabelGeser>
-              <p>{pilihan.length} dipilih</p>
-            </>
-          )}
-          {dialog === "cetak" && galatRincian && <p role="alert" className="text-sm text-destructive">{galatRincian}</p>}
-          {dialog === "cetak" && menungguRincian && !galatRincian && <p role="status" className="text-sm text-muted-foreground">Memuat barang…</p>}
+          {galatRincian && <p role="alert" className="text-sm text-destructive">{galatRincian}</p>}
+          {menungguRincian && !galatRincian && <p role="status" className="text-sm text-muted-foreground">Memuat barang…</p>}
           <DialogFooter>
-            <Button ref={batal} variant="outline" onClick={() => setDialog("")}>
-              Batal
-            </Button>
-            {dialog === "barang" && <Button onClick={simpanBarang}>Terapkan</Button>}
-
-            {dialog === "cetak" && (
-              <Button
-                disabled={menungguRincian || !!galatRincian}
-                onClick={() => {
-                  if (layar !== "daftar") setDialog("");
-                  requestAnimationFrame(() => window.print());
-                }}
-              >
-                Ya, Lanjutkan
-              </Button>
-            )}
+            <Button ref={batal} variant="outline" onClick={() => setDialog("")}>Batal</Button>
+            <Button disabled={menungguRincian || !!galatRincian} onClick={() => {
+              if (layar !== "daftar") setDialog("");
+              requestAnimationFrame(() => window.print());
+            }}>Ya, Lanjutkan</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -11,16 +11,15 @@ import { formatNumber, parseNonNegativeNumber, skalaHargaAcuan } from "@ssn/doma
 import { Card } from "../../gaya/b/_ui/card";
 import { Field, FieldLabel } from "../../gaya/b/_ui/field";
 import { Input } from "../../gaya/b/_ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { ProductFilter } from "../_bersama/filter";
-import { KotakCari } from "../_bersama/kotak-cari";
+import { PopupPilihBarang } from "../_bersama/popup-pilih-barang";
+import { CentangTabel } from "../_bersama/tabel-pilihan";
 import { PesanInduk, Sakelar } from "../_bersama/induk";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
 import { InputAngka } from "../_bersama/input-angka";
 import { Pilihan } from "../_bersama/pilihan";
 import { Status } from "../_bersama/status";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../_bersama/tabel-dasar";
-import { tombolUtamaHP } from "../_bersama/tabel";
 import { angkaModal, skalaModal } from "./resep";
 
 export const selBeku = "sticky left-0 z-[1] w-36 min-w-36 max-w-36 bg-background sm:w-52 sm:min-w-52 sm:max-w-52";
@@ -157,71 +156,33 @@ type OpsiAtur = { id: string; nama: string; satuan: string; sku?: string; katego
 export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
   judul: string; opsi: OpsiAtur[]; tabel?: "bahan" | "sumber"; terpilih: string[]; tutup: () => void; simpan: (id: string[]) => void;
 }) {
-  const [pilih, setPilih] = useState(terpilih);
-  const [cari, setCari] = useState("");
-  const [kategori, setKategori] = useState<string[]>([]);
-  const kueri = cariNama(cari);
-  const tampil = opsi.filter((b) =>
-    (cariNama(b.nama).includes(kueri) || (tabel && cariNama(b.sku ?? "").includes(kueri))) &&
-    (!kategori.length || kategori.includes(b.kategori ?? "")));
-  const opsiKategori = Array.from(new Set(opsi.flatMap((b) => b.kategori || []))).sort((a, b) => a.localeCompare(b, "id"));
-  const bekuCentang = "sticky left-0 z-[1] w-11 min-w-11 max-w-11";
-  const bekuNama = "sticky left-11 z-[1] min-w-36";
-  const labelCari = tabel ? "Cari barang" : "Cari pilihan";
-  function pilihBaris(id: string, dicentang: boolean) {
-    setPilih((lama) => dicentang ? [...lama, id] : lama.filter((item) => item !== id));
-  }
-  return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent className={"max-h-[85dvh] min-w-0 overflow-y-auto " + (tabel ? "sm:max-w-3xl" : "")}>
-      <DialogHeader><DialogTitle>{judul}</DialogTitle><DialogDescription>Centang barang yang akan ditambahkan.</DialogDescription></DialogHeader>
-      <div className="flex flex-wrap items-center gap-2">
-        <KotakCari type="search" aria-label={labelCari} placeholder={tabel ? "Cari nama atau SKU" : labelCari}
-          className={tabel ? "w-44 sm:w-56" : "w-full"} value={cari} onChange={(e) => setCari(e.target.value)} />
-        {tabel && <ProductFilter label="Kategori" values={opsiKategori} selected={kategori} onChange={setKategori} />}
-      </div>
-      {tabel ? <>
-        <TabelGeser pemilih>
-        <div className="min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]">
-          <Table aria-label="Pilih barang" tabIndex={0}>
-            <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
-              <TableHead scope="col" className={bekuCentang + " bg-muted"}>Pilih</TableHead>
-              <TableHead scope="col" className={bekuNama + " bg-muted"}>Nama</TableHead>
-              {tabel === "sumber" && <TableHead scope="col">Jenis</TableHead>}
-              <TableHead scope="col">Kategori</TableHead><TableHead scope="col">Satuan</TableHead>
-            </TableRow></TableHeader>
-            <TableBody>
-              {!tampil.length && <TableRow><TableCell colSpan={tabel === "sumber" ? 5 : 4}>Pilihan tidak ditemukan.</TableCell></TableRow>}
-              {tampil.map(({ id, nama, sku, jenis, kategori, satuan }) => <TableRow key={id}>
-                <TableCell className={bekuCentang + " bg-background"}>
-                  <CentangHP><input type="checkbox" aria-label={nama} className="size-4 accent-primary"
-                    checked={pilih.includes(id)} onChange={(e) => pilihBaris(id, e.target.checked)} /></CentangHP>
-                </TableCell>
-                <TableCell className={bekuNama + " bg-background"}>
-                  <TeksSel className="block">{nama}</TeksSel>
-                  {sku && <TeksSel className="block text-xs text-muted-foreground">{sku}</TeksSel>}
-                </TableCell>
-                {tabel === "sumber" && <TableCell><TeksSel>{jenis ?? "—"}</TeksSel></TableCell>}
-                <TableCell><TeksSel>{kategori || "—"}</TeksSel></TableCell>
-                <TableCell><TeksSel>{satuan}</TeksSel></TableCell>
-              </TableRow>)}
-            </TableBody>
-          </Table>
-        </div>
-        </TabelGeser>
-        <p>{pilih.length} dipilih</p>
-      </> : <fieldset className="max-h-[42dvh] divide-y overflow-y-auto rounded-md border px-3">
-        <legend className="sr-only">Pilihan barang</legend>
-        {!tampil.length && <p className="py-3 text-sm text-muted-foreground">Pilihan tidak ditemukan.</p>}
-        {tampil.map(({ id, nama, satuan }) => <label key={id} className="flex min-h-11 items-center gap-2 py-2">
-          <input type="checkbox" className="size-4 accent-primary" checked={pilih.includes(id)}
-            onChange={(e) => pilihBaris(id, e.target.checked)} />
-          <span className="min-w-0 flex-1">{nama}</span><span className="text-xs text-muted-foreground">{satuan}</span>
-        </label>)}
-      </fieldset>}
-      <DialogFooter>
-        <Button variant="outline" onClick={tutup}>Batal</Button>
-        <Button className={tombolUtamaHP} onClick={() => simpan(pilih)}>Terapkan</Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>;
+  const [kategoriDipilih, setKategoriDipilih] = useState<string[]>([]);
+  const kategori = Array.from(new Set(opsi.map((b) => b.kategori).filter((v): v is string => !!v))).sort((a, b) => a.localeCompare(b, "id"));
+  const baris = opsi.filter((b) => !kategoriDipilih.length || kategoriDipilih.includes(b.kategori ?? ""))
+    .map((b) => ({ id: b.id, isi: b, teksCari: [b.nama, b.sku, b.kategori, b.jenis, b.satuan].filter(Boolean).join("\n") }));
+  const kolom = tabel === "sumber" ? ["Pilih", "Nama", "Jenis", "Kategori", "Satuan"] : ["Pilih", "Nama", "Kategori", "Satuan"];
+  return <PopupPilihBarang
+    buka
+    ubahBuka={(buka) => { if (!buka) tutup(); }}
+    judul={judul}
+    deskripsi="Pilih barang yang akan ditambahkan."
+    labelCari={tabel ? "Cari barang" : "Cari pilihan"}
+    placeholderCari={tabel ? "Cari nama atau SKU" : "Cari pilihan"}
+    labelTabel={tabel ? "Pilih barang" : "Pilih " + judul.toLowerCase()}
+    baris={baris}
+    terpilih={terpilih}
+    ubahTerpilih={simpan}
+    kolom={kolom}
+    saringanKategori={tabel && <ProductFilter label="Kategori" values={kategori} selected={kategoriDipilih} onChange={setKategoriDipilih} />}
+    pakaiPagination
+    tampilkanJumlah
+    bekukanKolom={!!tabel}
+    render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
+      <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
+      <TableCell><TeksSel className="block">{b.nama}</TeksSel>{b.sku && <TeksSel className="block text-xs text-muted-foreground">{b.sku}</TeksSel>}</TableCell>
+      {tabel === "sumber" && <TableCell>{b.jenis ?? "—"}</TableCell>}
+      <TableCell>{b.kategori ?? "—"}</TableCell>
+      <TableCell>{b.satuan}</TableCell>
+    </TableRow>}
+  />;
 }

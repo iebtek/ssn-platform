@@ -1,14 +1,19 @@
-# DEV P181-C · Pemilih Central Kitchen
+# DEV P181-C · Popup pemilih barang Central Kitchen
 
-- Purchase Order, Stok Opname, Acuan Produksi, Acuan Packing, dan Rencana Produksi memakai label kolom **Pilih** dan centang per baris. Stok Opname juga melepas **Pilih semua bahan**. Pemakai formulir bersama di Faktur manual CK dan Stok Terbuang mempertahankan perilaku asal.
-- Penjualan ke Outlet memakai label **Pilih** yang terlihat. Kotak centang per baris, kelompok barang, dan saringan Jenis/Kategori tetap memakai pola pemilih Penjualan yang ada.
-- Acuan Produksi dan Acuan Packing menampilkan SKU bahan di bawah nama dan bisa menemukan bahan melalui SKU. Keduanya memakai komponen pemilih yang sama dari Acuan Produksi. Nama sumber yang belum punya SKU tampil seperti sebelumnya. Susunan label, cari berikon dan posisi SKU mengikuti contoh popup Produk Paket serta mockup CK pada tab 3.
+Enam pemakai Central Kitchen sekarang memakai `PopupPilihBarang` dari P181-A/B.
 
-## Sisa untuk PM
+- Purchase Order memakai kolom Pilih, Nama, Kategori, dan Satuan.
+- Penjualan ke Outlet memakai kolom Pilih, Barang, Stok CK, Satuan, dan Harga Jual. Kepala kelompok, saringan Jenis/Kategori, SKU dari view `ck_harga_produk`, serta data harga dan stok tetap dipakai.
+- Stok Opname memakai kolom Pilih, Nama, Kategori, Satuan, Jenis, dan Stok Sistem atau Stok Tersedia.
+- Acuan Produksi dan Acuan Packing memakai pemilih bahan bersama dengan SKU di bawah nama, saringan Kategori, dan pencarian nama/SKU.
+- Rencana Produksi memakai pemilih produk bersama, pilihan terkunci tetap nonaktif, dan pesan khusus saat produk aktif belum tersedia.
 
-1. `PopupPilihBarang` dari P181-A perlu menampilkan teks **n dipilih** terpisah dari tombol **Terapkan (n)** dengan angka dari draf pilihan yang sama. Saat ini draf hanya bisa diakses di dalam kerangka. Ini menahan perpindahan keenam alur.
-2. Slot pagination perlu menerima daftar setelah pencarian, sehingga filter bekerja pada seluruh hasil dan hitungan pilihan bertahan ketika halaman berganti. Pagination Stok Opname saat ini disediakan `Tabel` lewat `usePagingDetail` dengan 10 baris awal. Di Purchase Order, pagination saat ini ada di tabel rincian formulir. Popup-nya menampilkan semua hasil cari dalam tabel bergulir.
-3. Kerangka perlu menampung kepala kelompok dan pesan galat dengan tombol coba lagi untuk Penjualan, pesan hasil kosong dengan tautan Acuan Produksi untuk Rencana, serta tindakan reset filter Stok Opname. Pertahankan kepala angka di Penjualan, area tabel bergulir dan kolom Pilih/Nama beku di HP mengikuti U7. Pencarian Stok Opname perlu tetap menemukan induk melalui nama atau SKU varian.
-4. Pemilih Rencana saat ini menerima nama dan satuan tanpa Kategori atau SKU dari pemanggil di `rencana-produksi/form-rencana.tsx`. Pemilih Penjualan menerima kategori. View `ck_harga_produk` sudah menyediakan SKU, tetapi `penjualan-ke-outlet/data.ts` dan tipe `Barang` di `penjualan-ke-outlet/nota.ts` belum meneruskannya. Sambungan data ini memerlukan perluasan wilayah berkas dari PM. Kerangka dan Outlet masih dipegang fase B.
+Semua popup memakai pencarian sebelum pagination, hitungan `n dipilih`, tombol `Terapkan (n)`, kolom Pilih dan Nama beku di HP bila tabel bergeser, serta tanpa Pilih Semua. Warna utama mengikuti tema oranye Central Kitchen. SKU Penjualan diteruskan dari kolom yang sudah tersedia pada view `ck_harga_produk`. Tidak ada migrasi atau RPC baru.
 
-Perubahan ini terbatas pada antarmuka pemilih dan tes. Skema, hak akses, dan fungsi penyimpanan barang mengikuti jalur yang sudah ada.
+## Kerangka yang digunakan
+
+Kerangka P181-B dari `origin/codex/p181` commit puncak `24721f0f` sudah digabung ke cabang ini melalui merge commit `f83ee221`. Tidak ada perubahan pada Outlet atau kerangka bersama di luar kebutuhan pemakai CK.
+
+## Sisa
+
+Tidak ada sisa implementasi yang membutuhkan migrasi atau RPC. Kategori per barang pada beberapa katalog CK memang belum tersedia dari sumber data lama, sehingga saringan Kategori hanya diaktifkan pada pemakai yang sudah memiliki kategori. Pagination memakai data lengkap yang sudah dikirim pemakai ke klien.

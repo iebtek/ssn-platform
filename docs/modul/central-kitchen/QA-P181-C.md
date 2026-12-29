@@ -1,20 +1,26 @@
-# QA P181-C · Pemilih Central Kitchen
+# QA P181-C · Popup pemilih barang Central Kitchen
 
-Jalur resmi C#5. Bukti lokal dengan data uji dan tema terang disimpan di [qa-screenshot/p181-c](qa-screenshot/p181-c/).
+## Hasil
 
-| Kriteria | Bukti |
+| Pemeriksaan | Hasil |
 | --- | --- |
-| Pilih satu per satu, Batal menjaga pilihan awal | P4 UI memeriksa pemilihan melalui filter dan pembatalan. P5 memeriksa centang satu bahan, Escape, buka lagi, dan Terapkan. P8a dan P8b mengganti centang massal dengan centang per baris. |
-| Kolom lama, Kategori, pagination, dan jumlah terpilih | P4 UI, P8a dan P8f memeriksa kolom atau jumlah terpilih. P88 menguji pagination Stok Opname untuk 10, 11, dan 117 baris serta memastikan tombol Terapkan masih dapat diklik. |
-| Cari SKU bahan | P8a menemukan Segel Botol dan Bahan tanpa harga melalui SKU dan menerapkannya. |
-| Tema oranye dan lebar popup | Tangkapan 360/1280 dan asersi batas horizontal dari `tests/p181-c-bukti.ts`. Tabel lebar dapat digulir di dalam popup. |
-| Seluruh popup memakai kerangka P181-A serta tombol Terapkan (n) | Tertahan pada dukungan kerangka bersama dan kelengkapan data. Rincian ada di DEV. |
-| Hak akses, pola Outlet, dan harga saluran | Di luar fase C. Bukti pgTAP 94/94 untuk harga saluran tercatat pada QA P181-A. |
+| Popup P181-B Outlet setelah merge | Lulus 8/8 pada Chromium 360 px |
+| Regresi popup CK pada Chromium 360 px | Lulus 11/11 pada putaran fungsional final |
+| Regresi popup CK pada Chromium 1280 px | Lulus 8/8 pada putaran fungsional final |
+| Kerangka P181-A/B | Lulus. Komponen, pagination setelah pencarian, jumlah terpilih, dan pilihan lintas halaman diuji oleh `tests/p181-komponen.spec.ts` dan P181-B |
+| Typecheck | Lulus |
+| Lint | Lulus tanpa error. Ada peringatan lama di berkas referensi |
+| Unit | 86 lulus, 0 gagal |
+| Build | Lulus lewat `pnpm jalur build` |
+| Pilih Semua | Tidak ada pada enam popup CK dan asersi terkait sudah diperbarui |
+| Bukti layar | 13 PNG terang dengan ukuran 360×900 atau 1280×900, termasuk enam popup CK, tersimpan di `qa-screenshot/p181-c/` |
 
-Belum diuji pada iPhone fisik atau melalui login Google sungguhan. Bukti ini mencakup perubahan parsial P181-C pada popup yang dipakai saat ini.
+Tangkapan yang tersedia mencakup Purchase Order, Penjualan ke Outlet, Stok Opname, Acuan Produksi, Acuan Packing, dan Rencana Produksi. Ada satu tangkapan tambahan dari Faktur Pembelian CK pada 360 px.
 
-## Hasil pemeriksaan
+CI cabang dijalankan di [workflow P181-C](https://github.com/iebtek/ssn-platform/actions/runs/52459889163). Saat laporan ini dibuat, status workflow masih berjalan. Cakupan CI memilih pemeriksaan web dan kode. P179 tidak dijalankan.
 
-- `pnpm typecheck`, `pnpm lint`, `pnpm test`, pemeriksaan tipe tambahan CI, dan `pnpm build` lewat `pnpm jalur build` lulus. Unit mencatat 929 lulus dan 4 dilewati.
-- Chromium 360 dan 1280 px masing-masing 11 skenario lulus berdasarkan hasil akhir per skenario. Putaran awal masing-masing 9 lulus dan 2 terhalang HTTP 503 pada unggahan foto uji. Setelah penyimpanan lokal dinyalakan, empat skenario yang diulang di tiap ukuran lulus, termasuk kedua skenario yang sempat terhalang. Hasil awal yang lulus untuk pagination dan Acuan digabung dengan hasil ulangan akhir.
-- [CI cabang](https://github.com/iebtek/ssn-platform/actions/runs/52459889163) dijalankan pada commit kode `438bcb56`. Cabang dipilih untuk pemeriksaan kode dan web. Cakupan database bernilai `false`, sehingga tes P179 di workflow CI dilewati. CI masih berjalan saat QA lokal dicatat.
+## Catatan uji
+
+Satu percobaan membuat ulang semua bukti dengan helper screenshot berhenti pada runner Acuan setelah tes fungsional sebelumnya lulus. Bukti 13 PNG yang tercatat sudah diverifikasi ukurannya. Tes fungsional tanpa helper screenshot dan tes P181-B tetap lulus.
+
+Belum diuji pada iPhone fisik, login Google sungguhan, atau Staging.

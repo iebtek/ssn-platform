@@ -102,7 +102,7 @@ test("P5 · alur stok", async ({ page }) => {
       await cariBarang(dialog.getByLabel("Cari nama atau SKU"), nama);
     }
     await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
-    await tombol("Terapkan").click();
+    await dialog.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
   }
   async function muatDetailOpname(id: string, navigasi: () => Promise<unknown>) {
     const [baris] = await Promise.all([
