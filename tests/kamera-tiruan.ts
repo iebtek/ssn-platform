@@ -29,8 +29,18 @@ export async function pasangKameraTiruan(page: Page, tolakKamera = false) {
         lukis();
         const gerak = kanvas.captureStream(10);
         const [track] = gerak.getVideoTracks();
+        let hitunganMacet = 0;
         const frame = window.setInterval(() => {
           lukis();
+          // WebKit Linux: sesudah satu video kamera ditutup, video berikutnya bisa tertahan di readyState 0
+          // sampai stream yang sama dipasang ulang (10 hitungan = 1 detik). Tanpa play(): itu tugas aplikasi.
+          for (const video of document.querySelectorAll("video")) {
+            if (video.srcObject !== gerak || video.readyState !== HTMLMediaElement.HAVE_NOTHING) continue;
+            if (++hitunganMacet < 10) continue;
+            hitunganMacet = 0;
+            video.srcObject = null;
+            video.srcObject = gerak;
+          }
         }, 100);
         const stop = track.stop.bind(track);
         track.stop = () => { window.clearInterval(frame); stop(); };

@@ -31,3 +31,26 @@ Masing-masing folder berisi pasangan 360 dan 1280 px dengan data fiktif. `period
 - `pnpm typecheck`, `pnpm lint`, `pnpm test`, serta `pnpm build` lewat jalur 2 lulus. Lint mencatat tiga peringatan lama. Suite paket dan Node mencatat 926 tes lulus, 4 terlewat.
 - Playwright pada jalur 2 lulus 147 kasus di tiga proyek browser. Rangkaian regresi utama lulus 144, termasuk 27 pemeriksaan inti P182-A. Tiga pemeriksaan Periode gaji melalui Edge dan database lokal lulus pada uji susulan dengan mode contoh. Perbandingan hitungan foto dan pengurutan Jadwal memakai balasan data uji yang dikendalikan Playwright.
 - Data Staging, login Google sungguhan, perangkat iPhone, dan foto/GPS perangkat asli belum diuji.
+
+## CI merah di kamera tiruan (run #52441630170)
+
+WebKit (2/3) gagal pada `p46-absen.spec.ts` baris 427 dan 465. Keduanya macet pada pembukaan kamera **kedua**: `readyState` video tetap 0 walau stream `live`. Pada 465, kejadian `playing` di log CI berasal dari video pertama karena log belum dikosongkan.
+
+**Sebab.** Di WebKit Linux, video kamera yang dibuka sesudah video sebelumnya ditutup sering tidak menerima data sampai stream yang sama dipasang ulang ke elemennya. Ini juga terjadi tanpa kode aplikasi. Diuji di image `mcr.microsoft.com/playwright:v1.65.1-noble` (arm64) dengan halaman kosong dan helper yang sama:
+
+- Helper lama: pembukaan pertama tidak pernah gagal, pembukaan kedua dan ketiga sering gagal (31–58% dari semua pembukaan).
+- Percobaan pemulihan: dari 40 kali, 22 macet, dan semuanya pulih sesudah `srcObject` dipasang ulang. `play()` ulang saja tidak memulihkan.
+- Menyimpan referensi kanvas, menaruh kanvas di halaman, mengganti laju bingkai, atau melepas stream sesudah video dibuang tidak memperbaiki.
+
+Bagian dalam mesin WebKit yang menyebabkannya belum diketahui.
+
+**Perbaikan** hanya di `tests/kamera-tiruan.ts`: bila video yang memegang stream tiruan masih `readyState` 0 selama 1 detik, stream dipasang ulang. Helper tidak memanggil `play()`. Pemeriksaan, batas waktu, dan retry tes tetap sama.
+
+| Uji | Helper lama | Helper baru |
+| --- | --- | --- |
+| Halaman kosong, WebKit Linux | 45 gagal dari 72 pembukaan | 0 gagal dari 720 |
+| P46 baris 427 dan 465, 5 kali ulang, WebKit Linux | 4 gagal, 6 lulus | 10 lulus |
+| P46, P51, P123, WebKit Linux | tidak dijalankan | 35 lulus, 6 terlewat |
+| P46, P51, P123, WebKit macOS dan Chromium | tidak dijalankan | 111 lulus, 12 terlewat |
+
+Uji WebKit Linux memakai browser di kontainer, dengan aplikasi dan Supabase jalur 2 di laptop. Jalur lokal dinyalakan dengan `NOTA_AI_MODE=contoh` supaya storage ikut hidup untuk tes unggah foto. Kamera iPhone asli belum diuji.
