@@ -20,8 +20,6 @@ export function AturPilihan<Id extends string>({
   const pilihan = dipilih ?? [];
   const hasil = opsi.filter((o) => o.nama.toLowerCase().includes(cari.trim().toLowerCase()))
     .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
-  const tersedia = hasil.filter((o) => !o.terkunci).map((o) => o.id);
-  const semua = tersedia.length > 0 && tersedia.every((id) => pilihan.includes(id));
 
   function tutup() {
     setCari("");
@@ -42,13 +40,7 @@ export function AturPilihan<Id extends string>({
         <Table aria-label={"Pilih " + namaPilihan}>
           <TableHeader className="sticky top-0 z-10 bg-muted">
             <TableRow>
-              <TableHead className="w-12">
-                <CentangHP><input aria-label="Pilih semua hasil" type="checkbox" checked={semua} disabled={!tersedia.length}
-                  ref={(el) => { if (el) el.indeterminate = !semua && tersedia.some((id) => pilihan.includes(id)); }}
-                  onChange={(e) => ubah(e.target.checked
-                    ? [...new Set([...pilihan, ...tersedia])]
-                    : pilihan.filter((id) => !tersedia.includes(id)))} /></CentangHP>
-              </TableHead>
+              <TableHead scope="col" className="w-12">Pilih</TableHead>
               <TableHead>Nama</TableHead>
               <TableHead>{kolomRincian}</TableHead>
             </TableRow>

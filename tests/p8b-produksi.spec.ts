@@ -1,3 +1,4 @@
+import { buktiPopupCK } from "./p181-c-bukti";
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { cariDaftarLog, bukaBarisLog } from "./siap-daftar-log";
 import { cekTabelGeser, cekTabTabel, gambarTabel } from "./cek-tabel-geser";
@@ -273,7 +274,9 @@ for (const tema of ["terang", "gelap"]) {
     await tangkap("rencana-atur-produk");
     await aturProduk.getByRole("textbox", { name: "Cari produk" }).fill(minyak);
     await expect(aturProduk.getByRole("checkbox", { name: adonan })).toHaveCount(0);
-    await aturProduk.getByRole("checkbox", { name: "Pilih semua hasil" }).uncheck();
+    await expect(aturProduk.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
+    await aturProduk.getByRole("checkbox", { name: minyak }).uncheck();
+    if (tema === "terang") await buktiPopupCK(aturProduk, "rencana-produksi");
     await expect(aturProduk.getByRole("checkbox", { name: minyak })).not.toBeChecked();
     await aturProduk.getByRole("button", { name: "Batal", exact: true }).click();
     await expect(input("Batch " + adonan)).toBeDisabled();

@@ -153,15 +153,17 @@ export function TombolAtur({ anak, aksi }: { anak: string; aksi: () => void }) {
   return <TombolAksi aksi="tambah" onClick={aksi}>{anak}</TombolAksi>;
 }
 
-type OpsiAtur = { id: string; nama: string; satuan: string; kategori?: string; jenis?: string };
+type OpsiAtur = { id: string; nama: string; satuan: string; sku?: string; kategori?: string; jenis?: string };
 export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
   judul: string; opsi: OpsiAtur[]; tabel?: "bahan" | "sumber"; terpilih: string[]; tutup: () => void; simpan: (id: string[]) => void;
 }) {
   const [pilih, setPilih] = useState(terpilih);
   const [cari, setCari] = useState("");
   const [kategori, setKategori] = useState<string[]>([]);
-  const tampil = opsi.filter((b) => cariNama(b.nama).includes(cariNama(cari)) && (!kategori.length || kategori.includes(b.kategori ?? "")));
-  const semua = tampil.length > 0 && tampil.every((b) => pilih.includes(b.id));
+  const kueri = cariNama(cari);
+  const tampil = opsi.filter((b) =>
+    (cariNama(b.nama).includes(kueri) || (tabel && cariNama(b.sku ?? "").includes(kueri))) &&
+    (!kategori.length || kategori.includes(b.kategori ?? "")));
   const opsiKategori = Array.from(new Set(opsi.flatMap((b) => b.kategori || []))).sort((a, b) => a.localeCompare(b, "id"));
   const bekuCentang = "sticky left-0 z-[1] w-11 min-w-11 max-w-11";
   const bekuNama = "sticky left-11 z-[1] min-w-36";
@@ -173,7 +175,7 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
     <DialogContent className={"max-h-[85dvh] min-w-0 overflow-y-auto " + (tabel ? "sm:max-w-3xl" : "")}>
       <DialogHeader><DialogTitle>{judul}</DialogTitle><DialogDescription>Centang barang yang akan ditambahkan.</DialogDescription></DialogHeader>
       <div className="flex flex-wrap items-center gap-2">
-        <KotakCari type="search" aria-label={labelCari} placeholder={tabel ? "Cari nama barang" : labelCari}
+        <KotakCari type="search" aria-label={labelCari} placeholder={tabel ? "Cari nama atau SKU" : labelCari}
           className={tabel ? "w-44 sm:w-56" : "w-full"} value={cari} onChange={(e) => setCari(e.target.value)} />
         {tabel && <ProductFilter label="Kategori" values={opsiKategori} selected={kategori} onChange={setKategori} />}
       </div>
@@ -182,27 +184,22 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
         <div className="min-w-0 overflow-hidden rounded-lg border [&>[data-slot=table-container]]:max-h-[40dvh]">
           <Table aria-label="Pilih barang" tabIndex={0}>
             <TableHeader className="sticky top-0 z-10 bg-muted"><TableRow>
-              <TableHead className={bekuCentang + " bg-muted"}>
-                <CentangHP><input type="checkbox" aria-label="Pilih semua hasil" checked={semua} disabled={!tampil.length}
-                  className="size-4 accent-primary"
-                  ref={(el) => { if (el) el.indeterminate = !semua && tampil.some(({ id }) => pilih.includes(id)); }}
-                  onChange={(e) => {
-                    const idHasil = new Set(tampil.map(({ id }) => id));
-                    setPilih(e.target.checked ? [...new Set([...pilih, ...idHasil])] : pilih.filter((id) => !idHasil.has(id)));
-                  }} /></CentangHP>
-              </TableHead>
+              <TableHead scope="col" className={bekuCentang + " bg-muted"}>Pilih</TableHead>
               <TableHead scope="col" className={bekuNama + " bg-muted"}>Nama</TableHead>
               {tabel === "sumber" && <TableHead scope="col">Jenis</TableHead>}
               <TableHead scope="col">Kategori</TableHead><TableHead scope="col">Satuan</TableHead>
             </TableRow></TableHeader>
             <TableBody>
               {!tampil.length && <TableRow><TableCell colSpan={tabel === "sumber" ? 5 : 4}>Pilihan tidak ditemukan.</TableCell></TableRow>}
-              {tampil.map(({ id, nama, jenis, kategori, satuan }) => <TableRow key={id}>
+              {tampil.map(({ id, nama, sku, jenis, kategori, satuan }) => <TableRow key={id}>
                 <TableCell className={bekuCentang + " bg-background"}>
                   <CentangHP><input type="checkbox" aria-label={nama} className="size-4 accent-primary"
                     checked={pilih.includes(id)} onChange={(e) => pilihBaris(id, e.target.checked)} /></CentangHP>
                 </TableCell>
-                <TableCell className={bekuNama + " bg-background"}><TeksSel>{nama}</TeksSel></TableCell>
+                <TableCell className={bekuNama + " bg-background"}>
+                  <TeksSel className="block">{nama}</TeksSel>
+                  {sku && <TeksSel className="block text-xs text-muted-foreground">{sku}</TeksSel>}
+                </TableCell>
                 {tabel === "sumber" && <TableCell><TeksSel>{jenis ?? "—"}</TeksSel></TableCell>}
                 <TableCell><TeksSel>{kategori || "—"}</TeksSel></TableCell>
                 <TableCell><TeksSel>{satuan}</TeksSel></TableCell>

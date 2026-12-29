@@ -1,3 +1,4 @@
+import { buktiPopupCK } from "./p181-c-bukti";
 import { buktiP45 } from "./p45-bukti";
 import { klikAksiBilah } from "./bilah-aksi";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
@@ -193,9 +194,12 @@ ujiOwner("Owner menyimpan Acuan Packing dan melihatnya di pemilih kemasan", asyn
   const pemilihPacking = page.getByRole("dialog");
   await expect(pemilihPacking.getByRole("columnheader", { name: "Kategori" })).toBeVisible();
   await bukti(page, info, "packing-atur");
-  await pemilihPacking.getByRole("searchbox", { name: "Cari barang" }).fill("Segel Botol");
-  await pemilihPacking.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+  await pemilihPacking.getByRole("searchbox", { name: "Cari barang" }).fill("segel");
+  await expect(pemilihPacking.getByText("segel", { exact: true })).toBeVisible();
+  await expect(pemilihPacking.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
+  await pemilihPacking.getByRole("checkbox", { name: /Segel Botol/ }).check();
   await expect(pemilihPacking.getByRole("checkbox", { name: /Segel Botol/ })).toBeChecked();
+  await buktiPopupCK(pemilihPacking, "acuan-packing");
   await tombol(page, "Terapkan").click();
   await tombol(page, "Simpan").click();
   await expect(page.getByText("Acuan Packing berhasil disimpan.")).toBeVisible();
@@ -301,9 +305,11 @@ ujiOwner("Owner menyimpan draf, mengaktifkan revisi, dan memeriksa versi lama", 
   }
   await gambarTabel(page, pemilih, "acuan-pemilih");
   await bukti(page, info, "atur-bahan");
-  await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("tanpa harga");
-  await dialog.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+  await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("tanpa-harga");
+  await expect(dialog.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
+  await dialog.getByRole("checkbox", { name: /Bahan tanpa harga/ }).check();
   await expect(dialog.getByText("4 dipilih")).toBeVisible();
+  await buktiPopupCK(dialog, "acuan-produksi");
   await tombol(page, "Terapkan").click();
   await page.getByLabel("Takaran [Contoh] Bahan tanpa harga").fill("1");
   await tombol(page, "Aktifkan").click();
@@ -630,7 +636,7 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await page.getByRole("option", { name: "pack", exact: true }).click();
     await tombol(page, "Atur Bahan").click();
     await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Label");
-    await dialog.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+    await dialog.getByRole("checkbox", { name: /Label/ }).check();
     await tombol(page, "Terapkan").click();
     await tombol(page, "Simpan").click();
     await tombol(page, "Lihat [Contoh] Plastik kosong").click();

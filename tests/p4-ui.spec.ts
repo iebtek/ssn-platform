@@ -1,3 +1,4 @@
+import { buktiPopupCK } from "./p181-c-bukti";
 import { expect, test } from "@playwright/test";
 import { pilihTanggal } from "./pilih-tanggal";
 import { cekJarakTabel } from "./cek-jarak-tabel";
@@ -171,7 +172,14 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
     await page.getByRole("option", { name: "Rempah", exact: true }).click();
     await page.keyboard.press("Escape");
     await expect(pemilih.getByText(namaLama, { exact: true })).toHaveCount(0);
-    await pemilih.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+    if (jenis === "PO") {
+      await expect(pemilih.getByRole("columnheader", { name: "Pilih" })).toBeVisible();
+      await expect(pemilih.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
+      await pemilih.getByRole("checkbox", { name: "Jahe P4-JAHE" }).check();
+      await buktiPopupCK(page.getByRole("dialog", { name: "Atur Barang" }), "purchase-order");
+    } else {
+      await pemilih.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+    }
     await expect(page.getByText("2 dipilih")).toBeVisible();
     await page.getByRole("button", { name: "Batal", exact: true }).click();
     await expect(barang.getByTestId("baris-barang")).toHaveCount(1);

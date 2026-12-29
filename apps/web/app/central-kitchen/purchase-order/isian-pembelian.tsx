@@ -757,25 +757,27 @@ export default function IsianPembelian({
                   <TableHeader className="sticky top-0 z-10 bg-muted">
                     <TableRow>
                       <TableHead>
-                        <CentangHP>
-                        <input
-                          aria-label="Pilih semua hasil"
-                          type="checkbox"
-                          checked={semuaTerpilih}
-                          ref={(el) => {
-                            if (el)
-                              el.indeterminate =
-                                !semuaTerpilih && hasilCari.some((b) => pilihan.includes(b.id));
-                          }}
-                          onChange={(e) =>
-                            setPilihan(
-                              e.target.checked
-                                ? [...new Set([...pilihan, ...hasilCari.map((b) => b.id)])]
-                                : pilihan.filter((id) => !hasilCari.some((b) => b.id === id)),
-                            )
-                          }
-                        />
-                        </CentangHP>
+                        {!faktur ? "Pilih" : (
+                          <CentangHP>
+                            <input
+                              aria-label="Pilih semua hasil"
+                              type="checkbox"
+                              checked={semuaTerpilih}
+                              ref={(el) => {
+                                if (el)
+                                  el.indeterminate =
+                                    !semuaTerpilih && hasilCari.some((b) => pilihan.includes(b.id));
+                              }}
+                              onChange={(e) =>
+                                setPilihan(
+                                  e.target.checked
+                                    ? [...new Set([...pilihan, ...hasilCari.map((b) => b.id)])]
+                                    : pilihan.filter((id) => !hasilCari.some((b) => b.id === id)),
+                                )
+                              }
+                            />
+                          </CentangHP>
+                        )}
                       </TableHead>
                       {["Nama", "Kategori", "Satuan"].map((c) => (
                         <TableHead key={c}>{c}</TableHead>

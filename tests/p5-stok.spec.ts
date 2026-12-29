@@ -1,3 +1,4 @@
+import { buktiPopupCK } from "./p181-c-bukti";
 import { klikAksiBilah, periksaAksiBilah } from "./bilah-aksi";
 import { dataFotoNotaUji } from "./p14b-nota-fixture";
 import { bukaDetailStok, bukaDokumenStok, cariBarang, cariBarangStok, kembaliKeDetailStok } from "./inventori-stok-fixture";
@@ -87,10 +88,14 @@ test("P5 · alur stok", async ({ page }) => {
     const dialog = page.getByRole("dialog");
     await cariBarang(dialog.getByLabel("Cari nama atau SKU"), nama);
     if (slug === "stok-opname") {
-      await tombol("Pilih semua bahan").click();
+      await expect(tombol("Pilih semua bahan")).toHaveCount(0);
+      await expect(dialog.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
+      await expect(dialog.getByRole("columnheader", { name: "Pilih" })).toBeVisible();
+      await dialog.getByRole("checkbox", { name: new RegExp(kode) }).check();
       await expect(
         dialog.getByRole("checkbox", { name: new RegExp(kode) }),
       ).toBeChecked();
+      await buktiPopupCK(dialog, "stok-opname");
       await page.keyboard.press("Escape");
       await expect(dialog).toBeHidden();
       await tombol("Atur Barang").click();

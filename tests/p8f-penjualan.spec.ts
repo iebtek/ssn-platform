@@ -1,3 +1,4 @@
+import { buktiPopupCK } from "./p181-c-bukti";
 import { contohPagination } from "./p21f-fixture-pagination";
 import { klikAksiBilah } from "./bilah-aksi";
 import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
@@ -83,6 +84,9 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   await expect(pilih.getByRole("checkbox", { name: "[Contoh] Wonton", exact: true })).toHaveCount(0);
   await pilih.getByRole("checkbox", { name: minyak, exact: true }).check();
   await pilih.getByRole("checkbox", { name: cup, exact: true }).check();
+  await expect(pilih.getByRole("columnheader", { name: "Pilih", exact: true })).toBeVisible();
+  await expect(pilih.getByText("2 dipilih", { exact: true })).toBeVisible();
+  await buktiPopupCK(pilih, "penjualan-ke-outlet");
   await tombol(page, "Terapkan").click();
 
   const rincian = page.getByRole("table", { name: "Barang Dijual" });

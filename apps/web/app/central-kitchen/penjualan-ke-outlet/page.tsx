@@ -83,7 +83,7 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
         <TabelGeser pemilih><div className="min-w-0 rounded-lg border max-sm:overflow-hidden max-sm:[&>[data-slot=table-container]]:max-h-[40dvh] sm:max-h-[40dvh] sm:overflow-auto">
           <Table aria-label="Pilihan barang">
             <TableHeader className="sticky top-0 bg-muted"><TableRow>
-              <TableHead scope="col"><span className="sr-only">Pilih</span></TableHead>
+              <TableHead scope="col">Pilih</TableHead>
               <TableHead scope="col">Barang</TableHead><TableHead angka scope="col">Stok CK</TableHead>
               <TableHead scope="col">Satuan</TableHead><TableHead angka scope="col">Harga Jual</TableHead>
             </TableRow></TableHeader>

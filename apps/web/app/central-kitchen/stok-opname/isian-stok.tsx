@@ -399,24 +399,6 @@ export default function IsianStok({
               selected={kategori}
               onChange={setKategori}
             />
-            {so && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setPilih([
-                    ...new Set([
-                      ...pilih,
-                      ...active
-                        .filter((b) => b.jenis === "bahan")
-                        .map((b) => b.id),
-                    ]),
-                  ])
-                }
-              >
-                Pilih semua bahan
-              </Button>
-            )}
           </div>
           <TabelGeser pemilih><div className="flex min-h-0 min-w-0 flex-col [&>div:first-child]:flex [&>div:first-child]:min-h-0 [&_[data-slot=table-container]]:h-auto!">
             <Tabel
@@ -429,7 +411,7 @@ export default function IsianStok({
                   setKategori([]);
                 }),
               }}
-              pilihSemua={
+              pilihSemua={so ? <span>Pilih</span> : (
                 <CentangHP><input
                   aria-label="Pilih semua hasil"
                   type="checkbox"
@@ -444,7 +426,7 @@ export default function IsianStok({
                     )
                   }
                 /></CentangHP>
-              }
+              )}
               kolom={[
                 "Pilih",
                 "Nama",
