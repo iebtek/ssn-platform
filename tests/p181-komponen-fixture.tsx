@@ -26,6 +26,8 @@ const opsiPemasok = [
 
 function UjiP181() {
   const [buka, setBuka] = useState(false);
+  const [pakaiPagination, setPakaiPagination] = useState(false);
+  const [gagal, setGagal] = useState(false);
   const [terpilih, setTerpilih] = useState<string[]>(["b1"]);
   const [kategori, setKategori] = useState<"Semua" | "Kering" | "Segar">("Semua");
   const [halaman, setHalaman] = useState(1);
@@ -46,16 +48,26 @@ function UjiP181() {
         <Button type="button" onClick={() => setBuka(true)}>
           Buka popup
         </Button>
+        <Button type="button" onClick={() => { setPakaiPagination(true); setGagal(true); setBuka(true); }}>
+          Buka popup berhalaman
+        </Button>
       </div>
       <p data-testid="terpilih">{terpilih.join(",")}</p>
 
       <PopupPilihBarang
         buka={buka}
         ubahBuka={setBuka}
-        baris={baris}
+        baris={pakaiPagination ? tersaring.map((b) => ({
+          ...b, kelompok: { id: "bahan", judul: "Bahan uji" },
+        })) : baris}
         terpilih={terpilih}
         ubahTerpilih={setTerpilih}
-        kolom={["Pilih", "Barang", "Kategori"]}
+        kolom={["Pilih", "Barang", pakaiPagination ? { judul: "Kategori", className: "max-sm:hidden" } : "Kategori"]}
+        pakaiPagination={pakaiPagination}
+        tampilkanJumlah={pakaiPagination}
+        bekukanKolom={pakaiPagination}
+        galat={gagal ? { pesan: "Katalog gagal dimuat", coba: () => setGagal(false) } : undefined}
+        pesanKosong={(cari, reset) => <Button type="button" onClick={reset}>Hapus pencarian {cari}</Button>}
         saringanKategori={
           <div role="group" aria-label="Saringan kategori" className="flex flex-wrap gap-2">
             {(["Semua", "Kering", "Segar"] as const).map((k) => (
@@ -96,7 +108,7 @@ function UjiP181() {
               <span className="font-medium">{item.isi.nama}</span>
               <span className="block text-xs text-muted-foreground">{item.isi.sku}</span>
             </TableCell>
-            <TableCell>{item.isi.kategori}</TableCell>
+            <TableCell className={pakaiPagination ? "max-sm:hidden" : undefined}>{item.isi.kategori}</TableCell>
           </TableRow>
         )}
       />

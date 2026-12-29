@@ -2,16 +2,15 @@
 import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { formatNumber, formatRupiah } from "../../central-kitchen/_bersama/isian";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PopupPilihBarang } from "../../central-kitchen/_bersama/popup-pilih-barang";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { CentangHP, TabelGeser, useHP } from "../../central-kitchen/_bersama/tabel-geser";
 import { CentangTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { Card } from "../../gaya/b/_ui/card";
-import { Input } from "../../gaya/b/_ui/input";
 import { Isian } from "../../central-kitchen/_bersama/induk";
 import { angka, subtotal, type Bahan, type Isian as Muatan, type Satuan } from "./data";
 
@@ -25,40 +24,21 @@ export function barisBaru(b: Bahan, ck: boolean): BarisIsi | null {
 function AturBarang({ katalog, nilai, tutup, terapkan }: {
   katalog: Bahan[]; nilai: string[]; tutup: () => void; terapkan: (ids: string[]) => void;
 }) {
-  const [cari, setCari] = useState("");
-  const [pilihan, setPilihan] = useState(nilai);
-  const kata = cari.trim().toLocaleLowerCase("id");
-  const hasil = katalog.filter((b) => [b.nama, b.sku, ...b.satuan.map((s) => s.sku)].some((v) => v?.toLocaleLowerCase("id").includes(kata)));
-  const semua = hasil.length > 0 && hasil.every((b) => pilihan.includes(b.id));
-  const centang = (ids: string[], pilih: boolean) =>
-    setPilihan((lama) => pilih ? [...new Set([...lama, ...ids])] : lama.filter((id) => !ids.includes(id)));
-  return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent className="min-w-0 sm:max-w-3xl">
-      <DialogHeader><DialogTitle>Atur Barang</DialogTitle><DialogDescription>Pilih bahan untuk dokumen ini.</DialogDescription></DialogHeader>
-      <Input type="search" aria-label="Cari barang" placeholder="Cari nama atau SKU" className="w-44 sm:w-56" value={cari}
-        onChange={(e) => setCari(e.target.value)} />
-      <div className="overflow-hidden rounded-lg border"><TabelGeser pemilih>
-        <Table aria-label="Pilih barang" className="w-full">
-          <TableHeader className="bg-muted"><TableRow>
-            <TableHead><CentangHP><CentangTabel label="Pilih semua hasil" terpilih={semua} disabled={!hasil.length}
-              sebagian={!semua && hasil.some((b) => pilihan.includes(b.id))} ubah={(v) => centang(hasil.map((b) => b.id), v)} /></CentangHP></TableHead>
-            <TableHead>Nama</TableHead><TableHead>SKU</TableHead><TableHead>Satuan</TableHead>
-          </TableRow></TableHeader>
-          <TableBody>
-            {hasil.map((b) => <TableRow key={b.id}>
-              <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama} terpilih={pilihan.includes(b.id)} ubah={(v) => centang([b.id], v)} /></CentangHP></TableCell>
-              <TableCell><TeksSel bukaSaatDiketuk>{b.nama}</TeksSel></TableCell><TableCell>{b.sku ?? "—"}</TableCell>
-              <TableCell>{b.satuan.map((s) => s.nama).join(", ")}</TableCell>
-            </TableRow>)}
-            {!hasil.length && <TableRow><TableCell colSpan={4} className="h-24 text-center">Barang tidak ditemukan.</TableCell></TableRow>}
-          </TableBody>
-        </Table>
-      </TabelGeser></div>
-      <p className="text-sm">{pilihan.length} dipilih</p>
-      <DialogFooter><Button type="button" variant="outline" onClick={tutup}>Batal</Button>
-        <Button type="button" onClick={() => terapkan(pilihan)}>Terapkan</Button></DialogFooter>
-    </DialogContent>
-  </Dialog>;
+  return <PopupPilihBarang buka ubahBuka={(buka) => { if (!buka) tutup(); }}
+    deskripsi="Pilih bahan untuk dokumen ini." labelCari="Cari barang" labelTabel="Pilih barang"
+    kolom={[{ judul: "Pilih", className: "w-12" }, "Nama", "Satuan"]}
+    baris={katalog.map((b) => ({
+      id: b.id, isi: b, teksCari: [b.nama, b.sku, ...b.satuan.map((s) => s.sku)].join("\n"),
+    }))}
+    terpilih={nilai} ubahTerpilih={terapkan} tampilkanJumlah bekukanKolom pesanKosong="Barang tidak ditemukan."
+    render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
+      <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
+      <TableCell>
+        <TeksSel bukaSaatDiketuk className="max-w-28 sm:max-w-44">{b.nama}</TeksSel>
+        <span className="block text-xs text-muted-foreground">{b.sku ?? "—"}</span>
+      </TableCell>
+      <TableCell>{b.satuan.map((s) => s.nama).join(", ")}</TableCell>
+    </TableRow>} />;
 }
 
 export function BarangDiterima({ edit, outlet, ck, baris, katalog, barisPO, sibuk, ubah }: {

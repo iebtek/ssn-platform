@@ -133,7 +133,7 @@ test.describe("PO Outlet sebagai Owner",() => {
     await saklar.click();
     await tombol(page,"Atur Barang").click();
     const dialog = page.getByRole("dialog",{ name:"Atur Barang" });
-    await dialog.getByRole("searchbox",{ name:"Cari barang" }).fill("TEP-KG");
+    await dialog.getByRole("textbox",{ name:"Cari atur barang" }).fill("TEP-KG");
     await expect(dialog.getByRole("columnheader",{ name:"SKU" })).toHaveCount(0);
     await dialog.getByRole("checkbox",{ name:"Pilih Tepung Sintetis" }).check();
     await dialog.getByRole("button",{ name:"Terapkan" }).click();
