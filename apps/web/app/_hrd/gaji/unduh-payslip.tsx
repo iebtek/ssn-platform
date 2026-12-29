@@ -30,6 +30,8 @@ export function useUnduhPayslip() {
       const isi = wadah.firstElementChild;
       if (!(isi instanceof HTMLElement)) throw new Error("Isi slip kosong.");
       isi.classList.add("ck-lembar-cetak", styles.lembar);
+      // Pencetak PDF menggambar teks asli, jadi huruf besar dari CSS diterapkan ke teksnya.
+      isi.querySelectorAll("[data-kapital]").forEach((el) => { el.textContent = el.textContent!.toUpperCase(); });
       const { buatPdfCetak } = await import("../../central-kitchen/_bersama/pdf-cetak");
       const nama = "payslip-" + bulan.slice(0, 7) + (slip.versi > 1 ? "-revisi-" + (slip.versi - 1) : "") + ".pdf";
       const { berkas } = await buatPdfCetak(isi, nama);

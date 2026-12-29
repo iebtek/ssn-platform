@@ -26,7 +26,8 @@ language sql stable set search_path='' as $$
     order by calon.waktu desc limit 1
   ) p on true
 $$;
-create or replace function hrd.p54_masukan(p_bulan date) returns jsonb
+-- P58-B: badan hitung main ada di _hitung; bungkus p54_masukan (catatan slip) harus tetap ada.
+create or replace function hrd.p54_masukan_hitung(p_bulan date) returns jsonb
 language sql stable set search_path='' set jit=off as $$
   with batas as (
     select least((statement_timestamp() at time zone 'Asia/Jakarta')::date,

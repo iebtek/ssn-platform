@@ -12,9 +12,10 @@ export type IsiPayslip = HasilPegawai & {
 export type VersiPayslip = { versi: number; terbit_pada: string; isi: IsiPayslip };
 
 export function bekukanPayslip(orang: PegawaiTersaji): IsiPayslip | null {
-  const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2, nominal, tf1Dibekukan } = orang;
+  const { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, rincianSlip, koreksiTf2, nominal,
+    tf1Dibekukan } = orang;
   if (!orang.bolehRinci || orang.riwayatTransfer || !hasil || !nominal) return null;
-  return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, koreksiTf2,
+  return { id, nama, outlet_id, outlet, jabatan, hasil, alasan, terlambat, rincianSlip, koreksiTf2,
     nominalTercatat: nominal, tf1Dibekukan, mode: outlet_id === "00" ? "CK" : "Outlet" };
 }
 

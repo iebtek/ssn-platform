@@ -16,6 +16,7 @@ import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { useAkses } from "../../masuk/sesi";
 import { Status } from "../../central-kitchen/_bersama/status";
 import { labelHari } from "../periksa-foto/data";
+import { labelBulan } from "../rekap-absen/data";
 
 export function Rincian({ bulan, data, karyawan }: { bulan: string; data?: PeriodeGajiTersaji; karyawan: string }) {
   const akses = useAkses();
@@ -39,33 +40,37 @@ export function Rincian({ bulan, data, karyawan }: { bulan: string; data?: Perio
     <JudulGaji judul={"Rincian gaji" + (orang ? " · " + formatNamaOrang(orang.nama) : "")} bulan={bulan}
       kembali={{ href: urlPeriode(bulan, "rekap"), label: "Kembali ke Rekap gaji" }} />
     {data && !orang && <p role="alert" className="rounded-lg border p-3">Rincian gaji belum tersedia untuk akses ini.</p>}
-    {orang && tahap && <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,20rem)]">
+    {orang && tahap && <div className="grid min-w-0 gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(15rem,25rem)]">
       <FormatPayslip orang={orang} bulan={bulan} terbit={!!resmi} revisi={resmi?.versi} terbitPada={resmi?.terbit_pada} />
       <aside className="grid min-w-0 content-start gap-3">
         <Card role="region" aria-label="Transfer">
           <CardHeader><CardTitle>Transfer</CardTitle></CardHeader>
           <CardContent className="grid gap-3">
-            {[{ tahap: tahap.tf1, label: "TF 1", tanggal: jadwal.tf1 }, { tahap: tahap.tf2, label: "TF 2", tanggal: jadwal.tf2 }]
-              .map(({ tahap, label, tanggal }) => <div key={label} className="grid gap-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-sm">{label} · {labelHari(tanggal)}</span>
-                  <Status nilai={labelTahap(tahap)} rincian={tahap?.sebab} varian={tahap?.status === "dibayar"
-                    ? "Selesai" : tahap ? "Menunggu" : "Belum diisi"} />
-                </div>
-                {tahap?.status === "dibayar" && tahap.nominal != null && <p className="text-sm text-muted-foreground">
-                  Nominal resmi <strong className="font-semibold text-foreground tabular-nums">{rupiahGaji(tahap.nominal)}</strong>
-                </p>}
-              </div>)}
+            {[{ tahap: tahap.tf1, label: "TF 1", tanggal: jadwal.tf1, hitung: orang.nominalTercatat?.tf1 },
+              { tahap: tahap.tf2, label: "TF 2", tanggal: jadwal.tf2, hitung: orang.nominalTercatat?.tf2 }]
+              .map(({ tahap, label, tanggal, hitung }) => {
+                // Yang sudah dibayar hanya memakai nominal resmi, bukan hitungan.
+                const nominal = tahap?.status === "dibayar" ? tahap.nominal : tahap ? hitung : undefined;
+                return <div key={label} className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-sm text-muted-foreground">{label} ({labelHari(tanggal).replace(/^.*?, /, "")})</span>
+                  <Status nilai={labelTahap(tahap)} rincian={tahap?.sebab || (nominal == null ? undefined : rupiahGaji(nominal))}
+                    varian={tahap?.status === "dibayar" ? "Selesai" : tahap ? "Menunggu" : "Belum diisi"} />
+                </div>;
+              })}
           </CardContent>
         </Card>
         <Card>
-          <CardHeader><CardTitle>Payslip</CardTitle></CardHeader>
+          <CardHeader><CardTitle className="flex items-baseline justify-between gap-2">Payslip
+            <small className="text-sm font-normal text-muted-foreground">{labelBulan(bulan.slice(0, 7))}</small></CardTitle></CardHeader>
           <CardContent className="grid gap-3">
-            <div><Status nilai={resmi ? "Terbit" : "Belum terbit"}
-              varian={resmi ? "Selesai" : "Belum diisi"} /></div>
-            {resmi && <p className="text-sm text-muted-foreground">
-              {waktuTerbit.format(new Date(resmi.terbit_pada))} WIB
-            </p>}
+            <dl className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-2 text-sm">
+              <dt className="text-muted-foreground">Status</dt>
+              <dd className="justify-self-end"><Status nilai={resmi ? "Terbit" : "Belum terbit"}
+                varian={resmi ? "Selesai" : "Belum diisi"} /></dd>
+              <dt className="text-muted-foreground">Terbit</dt>
+              <dd className="text-right font-semibold">{resmi
+                ? waktuTerbit.format(new Date(resmi.terbit_pada)) + " WIB" : "saat TF 2 dibayar"}</dd>
+            </dl>
             {!!riwayat.data && riwayat.data.length > 1 && <Pilihan label="Versi payslip" value={String(resmi?.versi ?? "")}
               ubah={setPilih} opsi={riwayat.data.map((s) => ({ value: String(s.versi),
                 label: s.versi === 1 ? "Terbit pertama" : "Revisi " + (s.versi - 1) }))} />}
@@ -79,6 +84,9 @@ export function Rincian({ bulan, data, karyawan }: { bulan: string; data?: Perio
               <TooltipContent>Tersedia setelah payslip terbit</TooltipContent>
             </Tooltip>}
             {pdf.galat && <p role="alert" className="rounded-lg border p-2 text-sm">{pdf.galat}</p>}
+            <p className="text-xs text-muted-foreground">
+              Terbit per orang begitu TF 2 dibayar dan langsung tampil di Payslip saya. Pemberitahuan WA dikirim Finance dari Transfer karyawan.
+            </p>
           </CardContent>
         </Card>
       </aside>

@@ -4,6 +4,7 @@ import { mkdir } from "node:fs/promises";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 import { storageUji, storagePeran } from "./local-auth.mjs";
 import { portJalur } from "../scripts/lokal/port.mjs";
+import { pasangKameraTiruan } from "./kamera-tiruan";
 import { ukurBilah } from "./p14z-bilah";
 
 const alamat = "/outlet/absen/";
@@ -62,7 +63,8 @@ async function fixture(teman = 0, pulangCepat = false, peran: "crew" | "owner" =
 }
 
 async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gpsLuar = false, gpsGagalAwal = 0 } = {}) {
-  await page.addInitScript(({ tolakKamera, gpsGagal, gpsLuar, gpsGagalAwal }) => {
+  await pasangKameraTiruan(page, tolakKamera);
+  await page.addInitScript(({ gpsGagal, gpsLuar, gpsGagalAwal }) => {
     const kameraLog: { event: string; readyState: number; tracks: string[] }[] = [];
     Object.defineProperty(window, "__p46KameraLog", { value: kameraLog, configurable: true });
     for (const event of ["loadedmetadata", "playing", "pause"]) {
@@ -76,42 +78,6 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
         });
       }, true);
     }
-    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
-      async getUserMedia() {
-        if (tolakKamera && !sessionStorage.getItem("p46-kamera-uji")) {
-          sessionStorage.setItem("p46-kamera-uji", "sudah");
-          throw new DOMException("Izin uji", "NotAllowedError");
-        }
-        const kanvas = document.createElement("canvas");
-        kanvas.width = 320;
-        kanvas.height = 480;
-        const gambar = kanvas.getContext("2d")!;
-        let selang = false;
-        function lukis() {
-          // Ubah warna sedikit tiap bingkai agar WebKit memicu onPlaying.
-          gambar.fillStyle = selang ? "#7b6d60" : "#73665a";
-          gambar.fillRect(0, 0, 320, 480);
-          gambar.fillStyle = "#dbc6b0";
-          gambar.beginPath();
-          gambar.ellipse(160, 210, 54, 70, 0, 0, Math.PI * 2);
-          gambar.fill();
-          gambar.fillStyle = "#616979";
-          gambar.fillRect(82, 294, 156, 140);
-          selang = !selang;
-        }
-        // Isi kanvas sebelum captureStream agar bingkai pertama langsung tersedia.
-        lukis();
-        // Laju eksplisit membuat WebKit meminta bingkai secara berkala.
-        const bingkaiPerDetik = 10;
-        const gerak = kanvas.captureStream(bingkaiPerDetik);
-        const frame = window.setInterval(lukis, 1000 / bingkaiPerDetik);
-        for (const track of gerak.getTracks()) {
-          const stop = track.stop.bind(track);
-          track.stop = () => { window.clearInterval(frame); stop(); };
-        }
-        return gerak;
-      },
-    } });
     let panggilanGps = 0;
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
       getCurrentPosition(ok: PositionCallback, gagal: PositionErrorCallback) {
@@ -119,7 +85,7 @@ async function tiruanHP(page: Page, { tolakKamera = false, gpsGagal = false, gps
         else ok({ coords: { latitude: 0, longitude: gpsLuar ? 0.01 : 0, accuracy: 5 } } as GeolocationPosition);
       },
     } });
-  }, { tolakKamera, gpsGagal, gpsLuar, gpsGagalAwal });
+  }, { gpsGagal, gpsLuar, gpsGagalAwal });
 }
 
 async function diagnosisKamera(page: Page, label: string) {

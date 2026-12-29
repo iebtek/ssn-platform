@@ -2,7 +2,7 @@ begin isolation level repeatable read;
 create extension if not exists pgtap with schema extensions;
 set local search_path=public,extensions;
 set local timezone='UTC';
-select plan(24);
+select plan(25);
 
 create function pg_temp.bulan() returns date language sql immutable as $$ select date '2011-01-01' $$;
 create function pg_temp.aktor() returns uuid language sql immutable as $$
@@ -26,6 +26,11 @@ insert into hrd.p54_transfer_resmi(bulan,karyawan_id,tahap,status,pada,nominal)
 values (pg_temp.bulan(),'P92-T',2,'dibayar','2011-02-15 08:00+07',20);
 insert into hrd.p54_tf1_beku(bulan,karyawan_id,nominal,dibekukan_pada)
 values (pg_temp.bulan(),'P92-T',10,'2011-02-05 08:00+07');
+-- P58-B: perbandingan dengan main harus mencakup catatan HRD dan pembagian selisih stok.
+insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus,selisih_stok,catatan)
+values (pg_temp.bulan(),'P92-T',50,20,'Catatan uji P92');
+insert into hrd.p55_pembagian(bulan,outlet_id,jenis,total,manual,revisi)
+values (pg_temp.bulan(),'P92-T','selisih_stok',20,'{}',1);
 insert into hrd.p54_slip_resmi(bulan,karyawan_id,versi,terbit_pada,isi)
 values (pg_temp.bulan(),'P92-T',1,'2011-02-15 09:00+07',
   '{"id":"P92-T","hasil":{"komponen":{"tf1":10,"tf2":20}},"tanggalTf2":"2011-02-15"}');
@@ -78,6 +83,9 @@ rollback to fungsi_p92;
 select public.hrd_p54_sumber(pg_temp.bulan(),pg_temp.aktor()) as sumber_p92 \gset
 select is(:'sumber_p92'::jsonb,:'sumber_main'::jsonb,
   'JSON Baca termasuk tanda dan overlay identik dengan main e6853424');
+select ok(:'sumber_main'::jsonb#>'{sumber,orang}' @>
+    '[{"id":"P92-T","penyesuaian":{"catatan":"Catatan uji P92","selisihDibagi":true}}]',
+  'Perbandingan main mencakup catatan slip P58-B');
 -- Panggilan sebagai service_role harus lebih dulu dari panggilan pemilik mana pun dalam transaksi ini:
 -- ekspresi plpgsql yang sudah dibangun oleh pemilik dipakai ulang tanpa memeriksa hak lagi.
 select pg_temp.baca_service(pg_temp.bulan(),pg_temp.aktor()) as baca_service \gset
@@ -100,7 +108,7 @@ select is(pg_temp.panggilan('p54_masukan')-:sebelum,1::bigint,
 -- Konteks asli dari Baca, lalu penulisan di transaksi yang sama. Pada REPEATABLE READ snapshot
 -- tidak berubah oleh penulisan sendiri, jadi snapshot saja tidak cukup untuk menolak slip usang.
 select public.hrd_p92_baca(pg_temp.bulan(),pg_temp.aktor()) as baca_bonus \gset
-insert into hrd.p54_penyesuaian(bulan,karyawan_id,bonus) values (pg_temp.bulan(),'P92-T',100);
+update hrd.p54_penyesuaian set bonus=100 where bulan=pg_temp.bulan() and karyawan_id='P92-T';
 select is(:'baca_bonus'::jsonb#>>'{validasi,snapshot}',pg_current_snapshot()::text,
   'Penulisan sendiri tidak mengubah snapshot REPEATABLE READ');
 select pg_temp.panggilan('p54_masukan') as sebelum \gset

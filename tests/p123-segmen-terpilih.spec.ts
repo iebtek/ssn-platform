@@ -5,6 +5,7 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { klikAksiBilah } from "./bilah-aksi";
 import { aksesProduksi, hariProduksi } from "./fixture-produksi-db";
+import { pasangKameraTiruan } from "./kamera-tiruan";
 import { sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { sqlP91 } from "./p91-lokal";
 import { pilihTanggal } from "./pilih-tanggal";
@@ -408,32 +409,7 @@ test("P123 · alasan Pulang cepat di Absen dan pintasan Beranda", async ({ brows
   const context = await browser.newContext({ ...info.project.use, storageState: await akunCrew() });
   try {
     const page = await context.newPage();
-    await page.addInitScript(() => {
-      Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
-        async getUserMedia() {
-          const kanvas = document.createElement("canvas");
-          kanvas.width = 320;
-          kanvas.height = 480;
-          const gambar = kanvas.getContext("2d")!;
-          let posisi = 0;
-          // WebKit di CI perlu bingkai baru sampai video memicu onPlaying.
-          function lukis() {
-            gambar.fillStyle = "#666";
-            gambar.fillRect(0, 0, kanvas.width, kanvas.height);
-            gambar.fillStyle = "#888";
-            gambar.fillRect(posisi, 0, 32, 32);
-            posisi = (posisi + 4) % (kanvas.width - 32);
-          }
-          lukis();
-          const stream = kanvas.captureStream();
-          const [track] = stream.getVideoTracks();
-          const frame = window.setInterval(lukis, 100);
-          const stop = track.stop.bind(track);
-          track.stop = () => { window.clearInterval(frame); stop(); };
-          return stream;
-        },
-      } });
-    });
+    await pasangKameraTiruan(page);
     const tanggal = "2026-12-10";
     await rpc(page, "hrd_absen_hari", {
       sekarang: tanggal + "T05:00:00Z", tanggal, id: "p123-absen", nama: "Crew Contoh",

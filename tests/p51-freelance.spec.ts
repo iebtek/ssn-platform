@@ -8,6 +8,7 @@ import { hitungBayarFreelance } from "../packages/domain/src/hrd/freelance";
 import { portJalur } from "../scripts/lokal/port.mjs";
 import { alamatUji, sesiUji, storagePeran, storageUji } from "./local-auth.mjs";
 import { contohPagination } from "./p21f-fixture-pagination";
+import { pasangKameraTiruan } from "./kamera-tiruan";
 import { periksaStatusKanan } from "./status-kanan";
 
 const alamat = "/outlet/freelance/";
@@ -269,7 +270,7 @@ for (const peran of ["crew", "owner"] as const) {
       const width = page.viewportSize()!.width;
       await page.setViewportSize({ width, height: 720 });
       await page.addInitScript(() => localStorage.setItem("ssn-theme", "light"));
-      await kameraTiruan(page);
+      await tiruanHP(page);
       await page.goto("/outlet/absen/");
       await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
       await page.getByRole("link", { name: "Freelance", exact: true }).click();
@@ -326,7 +327,7 @@ test("Formulir menandai tiap duplikat dan membuka selfie untuk pendaftar baru", 
   const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
   try {
     const page = await context.newPage();
-    await kameraTiruan(page);
+    await tiruanHP(page);
     const lebar = page.viewportSize()!.width;
     await page.setViewportSize({ width: lebar, height: lebar === 360 ? 800 : 720 });
     await page.goto(alamat);
@@ -433,7 +434,7 @@ test("Crew menyimpan selfie offline dan menyinkronkan shift setelah tersambung",
   const context = await browser.newContext({ ...opsiContext(info), storageState: registri.storageState });
   try {
     const page = await context.newPage();
-    await kameraTiruan(page);
+    await tiruanHP(page);
     await page.goto(alamat);
     await page.getByRole("button", { name: "Sudah pernah terdaftar", exact: true }).click();
     await page.getByRole("searchbox", { name: "Cari nama freelance" }).fill(registri.namaPertama);
@@ -506,35 +507,11 @@ test("HRD menyaring shift, tertahan sebelum foto OK, dan menyimpan alasan penola
   }
 });
 
-async function kameraTiruan(page: Page) {
+async function tiruanHP(page: Page) {
+  await pasangKameraTiruan(page);
   await page.addInitScript(() => {
     Object.defineProperty(navigator, "geolocation", { configurable: true, value: {
       getCurrentPosition: (_ok: unknown, gagal: (e: { code: number }) => void) => gagal({ code: 2 }),
-    } });
-    Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: {
-      async getUserMedia() {
-        const kanvas = document.createElement("canvas");
-        kanvas.width = 160;
-        kanvas.height = 240;
-        const gambar = kanvas.getContext("2d")!;
-        let selangWarna = false;
-        function lukis() {
-          gambar.fillStyle = selangWarna ? "wheat" : "tan";
-          gambar.fillRect(0, 0, kanvas.width, kanvas.height);
-          selangWarna = !selangWarna;
-        }
-        // Isi kanvas sejak pembukaan pertama, lalu tangkap setiap perubahan lukisan.
-        lukis();
-        const aliran = kanvas.captureStream();
-        const frame = window.setInterval(lukis, 100);
-        const [track] = aliran.getVideoTracks();
-        const stop = track.stop.bind(track);
-        track.stop = () => {
-          window.clearInterval(frame);
-          stop();
-        };
-        return aliran;
-      },
     } });
   });
 }
@@ -779,7 +756,7 @@ test("P104 · Owner mencatat shift Freelance pada outlet tertaut", async ({ brow
   const context = await browser.newContext({ ...opsiContext(info), storageState: storageUji(sesi) });
   try {
     const page = await context.newPage();
-    await kameraTiruan(page);
+    await tiruanHP(page);
     await page.goto("/outlet/");
     await page.getByRole("button", { name: "Absenkan teman / freelance", exact: true }).click();
     await page.getByRole("link", { name: "Freelance", exact: true }).click();
