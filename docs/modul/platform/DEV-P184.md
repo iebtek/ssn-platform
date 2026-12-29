@@ -36,3 +36,16 @@ Dengan bukti yang tersedia, UT-2 tidak mengubah `tests/p90-data-contoh.spec.ts`.
 
 - Jalankan CI cabang `codex/p184` dan lampirkan log langkah `Supabase start` untuk membuktikan retry UT-1 di runner.
 - Ambil log run `#52347163613` atau run 26 dan 27 Desember. Bila ada bukti job penjadwal memegang lock `hrd.log_checkpoint`, lanjutkan perubahan UT-2 dengan pola P92 dalam commit terpisah.
+
+## Pembaruan UT-2 · bukti CI tambahan
+
+Log CI yang sekarang tersedia mengubah diagnosis sebelumnya.
+
+- Run 26 Des (`52060070481`) gagal pada `hrd.log_checkpoint` di `tests/p90-data-contoh.spec.ts:202`.
+- Run 27 Des (`51875169433`) gagal pada `public.undangan` di baris yang sama.
+- Run P182-A `#52406346626`, job `162107196610`, gagal pada `public.undangan` di baris 202. Percobaan berikutnya mencapai baris 187 dan menerima `sudah_lengkap`, karena percobaan pertama sudah berhasil mengisi fixture sebelum cleanup gagal.
+- Run `#52347163613` memperlihatkan pola yang sama pada `public.undangan`. Retry menerima `sudah_lengkap`, bukan `terisi`.
+
+Pola ini membuktikan lock kompetitif pada database CI dan cleanup P90 yang tidak selesai ketika lock diambil tes lain. Pola ini tidak membuktikan bahwa `pg_cron` atau penjadwal memegang lock `hrd.log_checkpoint`. Run 26 hanya membuktikan tabel itu sedang terkunci saat `NOWAIT` dijalankan. Run 27 dan P182-A juga menunjukkan tabel identitas yang berbeda, sehingga penyebabnya bukan satu penjadwal khusus `hrd.log_checkpoint`.
+
+Tidak ada perubahan kode UT-2. Menambah cron-off, retry cleanup, atau menerima `sudah_lengkap` akan mengubah kondisi/asersi tanpa identitas pemegang lock. Perbaikan isolasi masih menunggu bukti tes pesaing atau snapshot `pg_locks` saat gagal.
