@@ -26,15 +26,19 @@ export const labelJamWIB = (iso: string | null) => iso ? jamWIB.format(new Date(
 export const labelMenit = (menit: number) => formatNumber(Math.floor(menit / 60)) + " j " + formatNumber(menit % 60) + " m";
 export const labelOutlet = (id: string, nama: string) => nama.startsWith(id + "-") ? nama : id + "-" + nama;
 
+export const labelPenandaFoto = {
+  luar_radius: "Luar radius", gps_gagal: "GPS gagal", titik_belum_ada: "Titik belum ada", offline: "Offline", freelance: "Freelance",
+};
+
 export function penandaFoto(row: FotoAbsen) {
   const lokasi = new Set(row.bukti.map((b) => b.lokasi));
   const label = [];
-  if (lokasi.has("luar_radius")) label.push("Luar radius");
-  if (lokasi.has("gps_gagal")) label.push("GPS gagal");
-  if (lokasi.has("titik_belum_ada")) label.push("Titik belum ada");
-  if (row.bukti.some((b) => b.offline)) label.push("Offline");
-  if (row.sumber === "freelance") label.push("Freelance");
-  return label.join(" · ");
+  if (lokasi.has("luar_radius")) label.push(labelPenandaFoto.luar_radius);
+  if (lokasi.has("gps_gagal")) label.push(labelPenandaFoto.gps_gagal);
+  if (lokasi.has("titik_belum_ada")) label.push(labelPenandaFoto.titik_belum_ada);
+  if (row.bukti.some((b) => b.offline)) label.push(labelPenandaFoto.offline);
+  if (row.sumber === "freelance") label.push(labelPenandaFoto.freelance);
+  return label;
 }
 
 export async function bacaFotoAbsen(awal: string, akhir: string) {

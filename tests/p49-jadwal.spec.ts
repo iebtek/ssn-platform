@@ -225,6 +225,10 @@ test.describe("P49 Jadwal Head Office", () => {
     await page.getByRole("button", { name: "29 Desember 2026", exact: true }).click();
 
     await expect(tabel.getByText(wakil.nama, { exact: true })).toBeVisible();
+    const kepalaHari = tabel.getByRole("columnheader").filter({ hasText: /^(Sel|Rab|Kam|Jum|Sab|Min|Sen)/ });
+    await expect(kepalaHari).toHaveText([
+      /Sel\s*29 Des/, /Rab\s*30 Des/, /Kam\s*31 Des/, /Jum\s*1 Jan/, /Sab\s*2 Jan/, /Min\s*3 Jan/, /Sen\s*4 Jan/,
+    ]);
     await expect(tabel.getByRole("button", { name: "Kasir Contoh, Sen, Libur" })).toHaveCount(0);
     await expect(tabel.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(1)).toHaveText("1");
     await expect(tabel.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(2)).toHaveText("1");
@@ -232,14 +236,30 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(analisa).toContainText("November 2026 dan Desember 2026");
     await analisa.getByRole("button", { name: "Analisa kebutuhan tim", exact: true }).click();
     const rincian = analisa.getByRole("table", { name: "Kebutuhan tim" });
+    await expect(rincian.locator("tbody tr > td:first-child")).toHaveText([
+      /^Sel\s*29 Des 2026/, /^Rab\s*30 Des 2026/, /^Kam\s*31 Des 2026/, /^Jum\s*1 Jan 2027/, /^Sab\s*2 Jan 2027/,
+      /^Min\s*3 Jan 2027/, /^Sen\s*4 Jan 2027/,
+    ]);
     await expect(rincian.getByRole("row", { name: /^Sel / }).getByRole("cell").nth(2)).toHaveText("4");
     const jumat = rincian.getByRole("row", { name: /^Jum / });
     await expect(jumat).toContainText("Tanggal merah");
     await expect(jumat.getByRole("cell").nth(2)).toHaveText("7");
     await expect(rincian.getByRole("row", { name: /^Sab / }).getByRole("cell").nth(2)).toHaveText("6");
     await gambar(page, "jadwal-pekan-lintas");
+    if (process.env.P49_GAMBAR) {
+      await tabel.getByRole("columnheader", { name: "Peringatan" }).evaluate((kepala) => {
+        kepala.scrollIntoView({ block: "center", inline: "nearest" });
+        const wadah = kepala.closest<HTMLElement>("[data-slot=table-container]")!;
+        wadah.scrollLeft = kepala.getBoundingClientRect().width;
+      });
+      await gambar(page, "jadwal-tabel");
+    }
 
-    await tabel.getByRole("button", { name: "Wakil Contoh, Sen, Masuk" }).click();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+    const wakilBaris = tabel.getByRole("row").filter({ hasText: wakil.nama });
+    await wakilBaris.getByRole("cell").nth(2).getByRole("button", { name: "Wakil Contoh, Sel, Masuk" }).click();
+    await expect(rincian.getByRole("row", { name: /^Sel / }).getByRole("cell").nth(3)).toHaveText("0");
+    await expect(rincian.getByRole("row", { name: /^Sen / }).getByRole("cell").nth(3)).toHaveText("1");
     await page.getByRole("textbox", { name: "Alasan", exact: true }).fill("Rotasi mendatang");
     await page.getByRole("button", { name: "Simpan versi", exact: true }).click();
     const konfirmasi = page.getByRole("alertdialog");
@@ -248,9 +268,9 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(page.getByText(/Versi jadwal disimpan/)).toBeVisible();
     expect(data.kiriman()).toMatchObject({
       berlaku_mulai: tanggalDraf, revisi: 1,
-      anggota: [{ id: keluar.id, pola: keluar.pola }, { id: wakil.id, pola: "0111111" }],
+      anggota: [{ id: keluar.id, pola: keluar.pola }, { id: wakil.id, pola: "1011111" }],
     });
-    await expect(tabel.getByRole("button", { name: "Wakil Contoh, Sen, Libur" })).toBeVisible();
+    await expect(tabel.getByRole("button", { name: "Wakil Contoh, Sel, Libur" })).toBeVisible();
   });
 
   for (const { nama, tanggal, sabtu } of [
@@ -284,9 +304,9 @@ test.describe("P49 Jadwal Head Office", () => {
       }
       await page.getByRole("tab", { name: /00 · Central Kitchen/ }).click();
       const jumlah = page.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell");
-      await expect(jumlah.nth(1)).toHaveText("1");
-      await expect(jumlah.nth(6)).toHaveText("1");
-      await expect(jumlah.nth(7)).toHaveText("0");
+      await expect(jumlah.filter({ hasText: /^[01]$/ })).toHaveText(
+        nama === "Sabtu" ? ["1", "0", "1", "1", "1", "1", "1"] : ["0", "1", "1", "1", "1", "1", "1"],
+      );
     });
   }
 
@@ -325,8 +345,9 @@ test.describe("P49 Jadwal Head Office", () => {
     await expect(jumat.getByRole("cell").nth(2)).toHaveText("5");
     await expect(jumat.getByRole("cell").nth(3)).toHaveText("2");
     const matriks = page.getByRole("table", { name: "Pola kerja mingguan" });
-    await expect(matriks.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(5)).toHaveText("2");
-    await expect(matriks.getByRole("row", { name: /^Kebutuhan/ }).getByRole("cell").nth(5)).toHaveText("5");
+    await expect(matriks.getByRole("columnheader", { name: "Jum 25 Des" })).toHaveJSProperty("cellIndex", 4);
+    await expect(matriks.getByRole("row", { name: /^Terjadwal/ }).getByRole("cell").nth(3)).toHaveText("2");
+    await expect(matriks.getByRole("row", { name: /^Kebutuhan/ }).getByRole("cell").nth(3)).toHaveText("5");
     await expect(page.getByText(/Versi #2 berlaku mulai 25 Des 2026.*hanya simulasi/)).toHaveCount(1);
     await gambar(page, "jadwal-rentang-draf");
 
