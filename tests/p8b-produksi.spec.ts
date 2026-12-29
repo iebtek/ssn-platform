@@ -270,10 +270,10 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Atur Produk").click();
     const aturProduk = page.getByRole("dialog", { name: "Atur Produk" });
     await expect(aturProduk.getByRole("columnheader", { name: "Satuan" })).toBeVisible();
-    await aturProduk.getByRole("textbox", { name: "Cari produk" }).fill(adonan);
+    await aturProduk.getByRole("searchbox", { name: "Cari produk" }).fill(adonan);
     await expect(aturProduk.getByRole("checkbox", { name: adonan })).toBeDisabled();
     await tangkap("rencana-atur-produk");
-    await aturProduk.getByRole("textbox", { name: "Cari produk" }).fill(minyak);
+    await aturProduk.getByRole("searchbox", { name: "Cari produk" }).fill(minyak);
     await expect(aturProduk.getByRole("checkbox", { name: adonan })).toHaveCount(0);
     await expect(aturProduk.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
     await aturProduk.getByRole("checkbox", { name: minyak }).uncheck();
@@ -497,7 +497,7 @@ for (const tema of ["terang", "gelap"]) {
     await expect(aturKemasan.getByRole("columnheader", { name: "Isi", exact: true })).toBeVisible();
     await tangkap("log-atur-kemasan");
     await axe();
-    await aturKemasan.getByRole("textbox", { name: "Cari kemasan" }).fill("Refill");
+    await aturKemasan.getByRole("searchbox", { name: "Cari kemasan" }).fill("Refill");
     await expect(aturKemasan.getByRole("row").filter({ hasText: pouch })).toContainText("250 g");
     await expect(aturKemasan.getByRole("checkbox", { name: botol150 })).toHaveCount(0);
     await aturKemasan.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
@@ -702,7 +702,7 @@ for (const tema of ["terang", "gelap"]) {
     await aksi("Buat Rencana").click();
     await pilihTanggalRencana(uji.tanggalBaru);
     await aksi("Atur Produk").click();
-    await aturProduk.getByRole("textbox", { name: "Cari produk" }).fill(minyak);
+    await aturProduk.getByRole("searchbox", { name: "Cari produk" }).fill(minyak);
     await aturProduk.getByRole("checkbox", { name: minyak }).check();
     await aturProduk.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
     await input("PIC " + minyak).fill("Tim masak");

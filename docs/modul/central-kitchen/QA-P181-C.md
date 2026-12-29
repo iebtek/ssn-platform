@@ -53,3 +53,21 @@ Bukti layar P181-C yang sudah tersedia tetap 13 PNG terang ukuran 360×900 atau 
 | Typecheck dan lint | Lulus. Lint 0 error, 3 warning lama di berkas referensi |
 
 Asersi popup barang CK di P8a, P8b, dan P8f sekarang mengikat tombol di dialog dengan pola `Terapkan (n)`. P8b juga mencari produk melalui kotak Cari produk sebelum memeriksa checkbox pada dua pembukaan Atur Produk. Atur Kemasan yang memakai kerangka sama ikut diperbaiki. Perubahan belum dipush karena syarat PM meminta seluruh P4, P5, P8a, P8b, P8f, dan P181 lulus, sedangkan P8a masih terhambat timeout audit lokal.
+
+## Koreksi Owner terakhir
+
+- Kerangka `PopupPilihBarang` mengembalikan `type="search"` pada kotak cari. Selector popup yang terdampak di P8b dan P181-B memakai role `searchbox`, sedangkan selector isian biasa tetap `textbox`.
+- Tiga selector checkbox P8a memakai nama aksesibel dengan awalan `Pilih `.
+
+| Tes final jalur resmi 5 | Hasil |
+| --- | --- |
+| P4 `tests/p4-pembelian.spec.ts` Chromium 360 | Lulus 3/3 |
+| P5 `tests/p5-stok.spec.ts` Chromium 360 | Lulus 3/3 |
+| P8a `tests/p8a-acuan.spec.ts` Chromium 360 | Lulus 9/9 |
+| P8b `tests/p8b-produksi.spec.ts` Chromium 360 | Lulus 2/2 terang dan gelap |
+| P8f `tests/p8f-penjualan.spec.ts` Chromium 360 | Lulus 2/2 |
+| P181 `tests/p181-komponen.spec.ts` Chromium 360 | Lulus 3/3 |
+| P181-B `tests/p181-b-popup-outlet.spec.ts` Chromium 360 | Lulus 8/8 |
+| Typecheck, lint, unit, build | Lulus. Lint 0 error dan 3 warning lama di berkas referensi |
+
+P4 dijalankan dengan Storage lokal aktif melalui `NOTA_AI_MODE=contoh` agar fixture foto nota dapat diunggah. Tidak ada migrasi baru, P179, perubahan hak akses, atau perubahan Outlet.

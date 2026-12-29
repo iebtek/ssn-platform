@@ -464,7 +464,7 @@ ujiOwner("Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf bar
   await page.getByLabel("Hasil standar per batch").fill("100");
   await tombol(page, "Atur Bahan").click();
   await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Kencur");
-  await dialog.getByRole("checkbox", { name: "[Contoh] Kencur", exact: true }).check();
+  await dialog.getByRole("checkbox", { name: "Pilih [Contoh] Kencur", exact: true }).check();
   await dialog.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
   await tombol(page, "Simpan Draf").click();
   await expect(page.getByRole("alert").filter({ hasText: "Produk wajib memiliki minimal satu Kemasan jual." })).toBeVisible();
@@ -517,7 +517,7 @@ ujiOwner("Owner mengaktifkan versi pertama dan menghapus produk yang belum dipak
   await page.getByLabel("Hasil standar per batch").fill("100");
   await tombol(page, "Atur Bahan").click();
   await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Kencur");
-  await dialog.getByRole("checkbox", { name: "[Contoh] Kencur", exact: true }).check();
+  await dialog.getByRole("checkbox", { name: "Pilih [Contoh] Kencur", exact: true }).check();
   await dialog.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
   await page.getByLabel("Takaran [Contoh] Kencur", { exact: true }).fill("50");
   await tombol(page, "Aktifkan").click();
@@ -529,7 +529,7 @@ ujiOwner("Owner mengaktifkan versi pertama dan menghapus produk yang belum dipak
   await expect(dialog.getByRole("alert")).toContainText("Produk wajib memiliki minimal satu Kemasan jual.");
   await tombol(page, "Batal").click();
   await tombol(page, "Atur Kemasan").click();
-  await dialog.getByRole("checkbox", { name: /^\[Contoh\] Botol 150 ml\b/ }).check();
+  await dialog.getByRole("checkbox", { name: /^Pilih \[Contoh\] Botol 150 ml\b/ }).check();
   await dialog.getByRole("button", { name: /^Terapkan(?: \(\d+\))?$/ }).click();
   await page.getByLabel("Isi " + botol, { exact: true }).fill("10");
   await tombol(page, "Aktifkan").click();

@@ -136,7 +136,7 @@ export function PopupPilihBarang<T>({
           <DialogDescription>{deskripsi}</DialogDescription>
         </DialogHeader>
         <div className="flex shrink-0 flex-wrap gap-2">
-          <KotakCari className="min-w-28 flex-1" aria-label={labelCari} placeholder={placeholderCari}
+          <KotakCari type="search" className="min-w-28 flex-1" aria-label={labelCari} placeholder={placeholderCari}
             value={cari} onChange={(e) => ubahCari(e.target.value)} />
           {saringanKategori && <div className="shrink-0">{saringanKategori}</div>}
         </div>

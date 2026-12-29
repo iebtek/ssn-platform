@@ -197,7 +197,7 @@ async function cekKerangka(page: Page, dialog: Locator, uji: Popup) {
   }
   if (uji.terkunci) await expect(dialog.getByRole("checkbox", { name: uji.terkunci })).toBeDisabled();
 
-  const cari = dialog.getByRole("textbox", { name: /^Cari/ });
+  const cari = dialog.getByRole("searchbox", { name: /^Cari/ });
   await cari.fill(uji.kataCari);
   await expect(dialog.getByRole("checkbox")).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: "Terapkan (0)", exact: true })).toBeVisible();
