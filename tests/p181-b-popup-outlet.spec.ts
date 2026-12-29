@@ -71,14 +71,16 @@ const langkah = (page: Page, judul: string) =>
 type Popup = {
   nama: string;
   judul: string;
-  /** Kata cari yang hanya cocok dengan satu baris, lewat SKU. */
-  sku: string;
-  barisSku: string;
+  kataCari: string;
+  centang: string;
+  pemicu?: string;
+  terkunci?: string;
+  tabelGeser?: boolean;
   buka: (page: Page) => Promise<void>;
 };
 
 const popup: Popup[] = [
-  { nama: "po", judul: "Atur Barang", sku: "uji-bb-006", barisSku: "Pilih Minyak Goreng", buka: async (page) => {
+  { nama: "po", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page) => {
     await json(page, "outlet_opsi_po", {
       supplier: [{ id: "sup-1", nama: "Supplier Sintetis", status: "aktif", sumber: "supplier_luar" }],
       bahan: barang.map((b) => ({ id: b.id, nama: b.nama, sku: b.sku,
@@ -93,7 +95,7 @@ const popup: Popup[] = [
     await pilihOpsi(page, "Supplier", "Supplier Sintetis");
     await page.getByRole("button", { name: "Atur Barang", exact: true }).click();
   } },
-  { nama: "opname", judul: "Atur Barang", sku: "uji-bb-006", barisSku: "Pilih Minyak Goreng", buka: async (page) => {
+  { nama: "opname", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page) => {
     await json(page, "outlet_daftar_opname", []);
     await json(page, "outlet_jadwal_opname", { tanggal: "2026-12-29", draf: [], baris: [] });
     await json(page, "outlet_opsi_opname", barang.map((b) => ({ id: b.id, nama: b.nama, sku: b.sku, satuan_dasar: b.satuan,
@@ -103,11 +105,38 @@ const popup: Popup[] = [
       .getByRole("button", { name: "Buat dokumen" }).click();
     await page.getByRole("button", { name: "Atur Barang", exact: true }).click();
   } },
-  { nama: "paket", judul: "Tambah produk", sku: "uji-pu-002", barisSku: "Pilih Es Teh Uji", buka: async (page) => {
+  { nama: "faktur", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page) => {
+    await json(page, "outlet_daftar_faktur", { daftar: [], total: 0, status: {}, perlu_cek: [] });
+    await json(page, "outlet_po_belum_difaktur", { baris: [] });
+    await json(page, "outlet_opsi_faktur", { outlet, supplier: [], daftar_po: [], po: null,
+      bahan: barang.map((b) => ({ id: b.id, nama: b.nama, sku: b.sku,
+        satuan: [{ id: b.id + "-s", nama: b.satuan, sku: null, faktor: 1, harga_luar: 1000, harga_ck: 1500, alasan_harga: null }] })) });
+    await page.goto("/outlet/faktur-pembelian/");
+    await page.locator("main header").getByRole("button", { name: "Buat dokumen", exact: true }).click();
+    await page.getByRole("button", { name: "Atur Barang", exact: true }).click();
+  } },
+  { nama: "paket", judul: "Tambah produk", kataCari: "uji-pu-002", centang: "Pilih Es Teh Uji", buka: async (page) => {
     await bukaProduk(page, "produk-paket", "Buat produk paket");
     await langkah(page, "Isi paket");
     await page.getByRole("button", { name: "Tambah produk", exact: true }).click();
   } },
+  { nama: "ekstra", judul: "Pilih kelompok ekstra", kataCari: "pedas satu", centang: "Pilih Level Pedas",
+    terkunci: "Pilih Topping Uji", buka: async (page) => {
+      await bukaProduk(page, "produk-utama", "Buat produk utama");
+      await langkah(page, "Ekstra");
+      await page.getByRole("button", { name: "Pilih kelompok ekstra", exact: true }).click();
+    } },
+  { nama: "resep-bahan", judul: "Tambah bahan", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng",
+    tabelGeser: true, buka: async (page) => {
+      await bukaProduk(page, "master-resep", "Buat master resep");
+      await page.getByRole("button", { name: "Tambah bahan", exact: true }).click();
+    } },
+  { nama: "resep-master", judul: "Pilih master resep", kataCari: "uji-rs-001", centang: "Pilih Kuah Seblak Uji",
+    pemicu: "Tambah master resep", terkunci: "Pilih Bumbu Dasar Uji", tabelGeser: true, buka: async (page) => {
+      await bukaProduk(page, "produk-utama", "Buat produk utama");
+      await langkah(page, "Harga dan resep");
+      await page.getByRole("button", { name: "Tambah master resep", exact: true }).click();
+    } },
 ];
 
 test.describe("P181-B popup pemilih barang Outlet", () => {
@@ -157,16 +186,33 @@ async function cekKerangka(page: Page, dialog: Locator, uji: Popup) {
   const kotak = (await dialog.boundingBox())!;
   expect(kotak.x).toBeGreaterThanOrEqual(0);
   expect(kotak.x + kotak.width).toBeLessThanOrEqual(lebar);
-  const geser = await dialog.locator("[data-slot=table-container]").evaluate((el) => el.scrollWidth - el.clientWidth);
-  expect(geser).toBeLessThanOrEqual(1);
+  const wadah = dialog.locator("[data-slot=table-container]");
+  if (uji.tabelGeser && lebar < 640) {
+    await wadah.evaluate((el) => { el.scrollLeft = el.scrollWidth; });
+    await expect(dialog.getByRole("checkbox").first()).toBeInViewport();
+    await wadah.evaluate((el) => { el.scrollLeft = 0; });
+  } else {
+    const lebarTambah = await wadah.evaluate((el) => el.scrollWidth - el.clientWidth);
+    expect(lebarTambah).toBeLessThanOrEqual(1);
+  }
+  if (uji.terkunci) await expect(dialog.getByRole("checkbox", { name: uji.terkunci })).toBeDisabled();
 
   const cari = dialog.getByRole("textbox", { name: /^Cari/ });
-  await cari.fill(uji.sku);
+  await cari.fill(uji.kataCari);
   await expect(dialog.getByRole("checkbox")).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: "Terapkan (0)", exact: true })).toBeVisible();
-  await dialog.getByRole("checkbox", { name: uji.barisSku }).check();
+  const centang = dialog.getByRole("checkbox", { name: uji.centang, exact: true });
+  await centang.check();
   await cari.fill("");
   await expect(dialog.getByRole("button", { name: "Terapkan (1)", exact: true })).toBeVisible();
+  if (uji.nama === "faktur") await expect(dialog.getByText("1 dipilih", { exact: true })).toBeVisible();
+  if (uji.nama === "ekstra") {
+    await cari.fill("tidak cocok");
+    await dialog.getByRole("button", { name: "Hapus pencarian dan filter" }).click();
+    await expect(centang).toBeChecked();
+  }
   await dialog.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(dialog).toHaveCount(0);
+  await page.getByRole("button", { name: uji.pemicu ?? uji.judul, exact: true }).click();
+  await expect(centang).not.toBeChecked();
 }

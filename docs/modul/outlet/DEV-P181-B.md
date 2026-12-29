@@ -1,32 +1,16 @@
 # DEV · P181-B · Popup pemilih barang Outlet
 
-## Status
-Baru 3 dari 8 alur yang pindah ke `PopupPilihBarang`. Sisanya menunggu izin mengubah kerangka bersama.
+Semua 8 alur Outlet memakai `PopupPilihBarang`: PO, Stok Opname, Faktur Pembelian, Produk Paket, Kelompok Ekstra di Produk Utama, dan pemilih resep pada Produk Utama, Produk Ekstra, serta Master Resep.
 
-| Alur | Status |
-|---|---|
-| PO, Opname, Produk Paket | Pindah |
-| Faktur, Kelompok ekstra, pemilih resep (Produk Utama, Produk Ekstra, Master Resep) | Belum |
+- Tata letak mengikuti Tambah produk di Produk Paket dan mockup Owner pada tab 3. Kolom Pilih di kiri, cari berikon, SKU atau kode di bawah nama, serta Batal dan Terapkan (n). Faktur mempertahankan hitungan terpisah dan centang seluruh hasil sudah dihapus.
+- Pemilih resep tetap membawa takaran dan satuan lama, menampilkan harga modal dan status, serta mempertahankan pesan kosong dan catatan khusus. Kolom Pilih/Nama beku saat tabel digeser di HP, mengikuti pola TabelGeser di pemilih Penjualan ke Outlet. Kelompok ekstra mempertahankan ringkasan aturan di HP serta kolom Aturan dan Pilihan & Harga Kasir di laptop.
+- Produk Paket memakai saringan Kategori sesuai kategori pada setiap produk. Saringan ada di samping pencarian, mengikuti mockup. Pencarian mengabaikan spasi di awal dan akhir.
 
-## Hambatan
-Peninjau otomatis menolak perubahan pada `central-kitchen/_bersama/popup-pilih-barang.tsx` karena tugas melarang mengubah berkas Central Kitchen. Berkas itu belum dipakai layar CK mana pun. Alur yang belum pindah akan kehilangan fitur bila kerangka tidak ditambah:
+## Kerangka untuk C#5
 
-- Faktur kehilangan hitungan "n dipilih".
-- Kelompok ekstra tidak bisa menyembunyikan judul kolom di HP.
-- Pemilih resep kehilangan pesan kosong khusus.
-
-## Perubahan
-- Tiga popup memakai kerangka apa adanya: kolom Pilih di kiri, cari berikon, SKU di bawah nama, Batal dan `Terapkan (n)`.
-- Tombol Kategori ada di popup Tambah produk (memakai `ProductFilter`). Data PO dan Opname tidak memuat kategori, menambahnya perlu perubahan database.
-- Tanpa migrasi, tanpa perubahan berkas Central Kitchen.
-
-## Beda dari sebelumnya atau dari mockup
-- Nama kotak cari untuk pembaca layar menjadi "Cari atur barang" dan "Cari tambah produk" (bawaan kerangka).
-- Hasil kosong menampilkan "Tidak ada hasil" (bawaan kerangka).
-- Kerangka tidak membuang spasi di awal atau akhir kata cari.
-- Tombol Kategori berada di bawah kotak cari, mockup menaruhnya di samping.
+Commit `d8586103` menambah `tampilkanJumlah`, `pakaiPagination`, `pesanKosong`, `catatan`, `galat` dan `bekukanKolom`. Berikan daftar lengkap setelah saringan kategori ke `baris` bila memakai `pakaiPagination`. Pencarian dilakukan sebelum pagination dan halaman kembali ke awal saat pencarian berubah. Tambahkan `kelompok` ke baris yang berurutan untuk menampilkan kepala kelompok. `kolom` menerima label biasa atau objek dengan `judul`, `className`, dan `angka`. Slot pagination lama tetap didukung.
 
 ## Sisa untuk PM
-- `apps/web/app/outlet/faktur-pembelian/barang.tsx` (masih punya "Pilih semua hasil").
-- `apps/web/app/outlet/produk-utama/ekstra.tsx`.
-- `apps/web/app/outlet/_produk/resep.tsx`.
+
+- Kategori per barang belum tersedia pada pemilih PO, Stok Opname, Faktur Pembelian, Kelompok Ekstra, Tambah bahan, dan Pilih master resep. Katalog di popup tersebut tetap memakai data dan hak akses asal. Menambah saringan di sana perlu memasok kategori per barang dari luar layar.
+- Pemakai Central Kitchen dialihkan oleh C#5. Satu-satunya perubahan di folder Central Kitchen ada pada kerangka bersama.
