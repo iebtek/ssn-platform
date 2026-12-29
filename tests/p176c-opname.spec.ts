@@ -122,9 +122,9 @@ test.describe("Stok Opname Outlet sebagai Owner", () => {
     await page.getByRole("option",{ name: /Outlet Uji$/ }).click();
     await expect(page.getByText("Pilih outlet terlebih dahulu.",{ exact: true })).toHaveCount(0);
     await page.getByRole("button",{ name: "Atur Barang",exact: true }).click();
-    await page.getByRole("searchbox",{ name: "Cari barang" }).fill("UJI-TEP");
+    await page.getByRole("textbox",{ name: "Cari atur barang" }).fill("UJI-TEP");
     await page.getByRole("checkbox",{ name: "Pilih Tepung Sintetis" }).click();
-    await page.getByRole("button",{ name: "Terapkan",exact: true }).click();
+    await page.getByRole("button",{ name: "Terapkan (1)",exact: true }).click();
     await page.getByLabel("gram",{ exact: true }).fill("0");
     const hitungan = page.getByRole("row").filter({ hasText: item.nama });
     await expect(hitungan).toContainText("Awal · 0 gram");
@@ -302,7 +302,7 @@ test.describe("Form Opname Crew di HP", () => {
     await page.getByRole("heading",{ name: "Stok Opname",exact: true }).locator("..").getByRole("button",{ name: "Buat dokumen" }).click();
     await tombol("Atur Barang").click();
     await page.getByRole("checkbox",{ name: "Pilih " + item.nama }).click();
-    await tombol("Terapkan").click();
+    await tombol("Terapkan (1)").click();
     await isian.fill("1");
     await catatan.fill("Hitungan pertama");
     await expect(kartu).not.toContainText(/Stok Sistem|Selisih/);
