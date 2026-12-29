@@ -35,15 +35,26 @@ async function dataUji() {
 async function bahanBedaKategori() {
   const uji = await fixtureProduksi();
   const kategorias = await (await uji.permintaan("ck_kategori?jenis=eq.bahan&select=id,nama&limit=2")).json() as { id: string; nama: string }[];
-  if (kategorias.length < 2) throw new Error("Fixture P181-C membutuhkan dua kategori bahan.");
-  const [kategoriA, kategoriB] = kategorias;
   const buat = (nama: string, sku: string, kategori_id: string) => uji.rpc<string>("ck_simpan_bahan", {
     nama, sku, kategori_id, satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
   });
-  const [a, b] = await Promise.all([
-    buat("Bahan A " + uji.kode, "A-" + uji.kode, kategoriA.id),
-    buat("Bahan B " + uji.kode, "B-" + uji.kode, kategoriB.id),
-  ]);
+  const kategoriA = kategorias[0];
+  if (!kategoriA) throw new Error("Fixture P181-C membutuhkan satu kategori bahan.");
+  const a = await buat("Bahan A " + uji.kode, "A-" + uji.kode, kategoriA.id);
+  let kategoriB = kategorias[1];
+  let b: string;
+  if (kategoriB) {
+    b = await buat("Bahan B " + uji.kode, "B-" + uji.kode, kategoriB.id);
+  } else {
+    kategoriB = { id: "", nama: "Kategori B " + uji.kode };
+    b = await uji.rpc<string>("ck_simpan_bahan", {
+      nama: "Bahan B " + uji.kode, sku: "B-" + uji.kode, kategori_baru: kategoriB.nama,
+      satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
+    });
+    const semuaKategori = await (await uji.permintaan("ck_kategori?jenis=eq.bahan&select=id,nama")).json() as { id: string; nama: string }[];
+    kategoriB = semuaKategori.find((kategori) => kategori.nama === kategoriB!.nama);
+    if (!kategoriB) throw new Error("Kategori kedua fixture P181-C tidak tersedia.");
+  }
   return { ...uji, a: { id: a, nama: "Bahan A " + uji.kode, sku: "A-" + uji.kode, kategori: kategoriA.nama },
     b: { id: b, nama: "Bahan B " + uji.kode, sku: "B-" + uji.kode, kategori: kategoriB.nama } };
 }

@@ -157,3 +157,12 @@ Perbandingan `tests/p170-gerak-halus.spec.ts:142` dengan `origin/main` menunjukk
 | `pnpm lint` | Lulus, 0 error dan warning lama tetap ada |
 | `pnpm test` | Lulus |
 | `pnpm build` | Lulus |
+
+## Koreksi fixture CI
+
+Helper lintas filter kini memakai kategori bahan yang sudah tersedia di fixture CI. Bila fixture hanya menyediakan satu kategori, helper membuat bahan kedua dengan `kategori_baru` melalui jalur simpan bahan yang sudah digunakan fixture, tanpa menambah RPC atau mengubah aplikasi. P181-C tetap membuktikan pilihan A+B, filter A, ubah pilihan, dan B tetap dipertahankan.
+
+| Tes setelah koreksi fixture | Hasil |
+| --- | --- |
+| P181-C | Lulus 8/8 |
+| Regresi P4 dan P5 | Lulus 6/6 |
