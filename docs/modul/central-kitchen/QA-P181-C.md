@@ -136,3 +136,24 @@ Tangkapan layar menunjukkan nama panjang terpotong di HP pada Atur Produk. Sel n
 Typecheck, lint (0 error, 3 warning lama), unit 86/86, dan build lulus. Belum diuji di iPhone fisik, login Google sungguhan, atau Staging.
 
 CI cabang pada commit `6936466d`: [#52577600729](https://github.com/iebtek/ssn-platform/actions/runs/52577600729) hijau. WebKit 461, 413, dan 505 lulus (1.379). Chromium 1280 1.469 lulus. Job `check` 1.509 tes browser lulus. Tidak ada yang gagal atau flaky, jadi kelima kelompok kegagalan lokal di atas tidak muncul di CI. Commit sesudahnya hanya mengubah catatan ini.
+
+## Review kedua · bukti QA tambahan
+
+Tes `tests/p181-c-popup-ck.spec.ts` sekarang mencakup seluruh enam pemakai popup CK secara interaktif.
+
+- Purchase Order memeriksa kolom Pilih, Nama, Kategori, Satuan, menerapkan pilihan, lalu menguji pilih kategori A+B, filter A, mengubah pilihan, dan memastikan barang B tetap masuk.
+- Penjualan ke Outlet memeriksa kolom Barang, Stok CK, Satuan, Harga Jual, lalu memastikan `Terapkan (1)` menambah barang.
+- Stok Opname memeriksa kolom Pilih, Nama, Kategori, Satuan, Jenis, Stok Sistem, lalu menguji pilihan lintas filter A+B seperti PO.
+- Acuan Packing memeriksa kolom pemilih bahan dan memastikan `Terapkan (1)` menambah bahan ke tabel Komposisi.
+- Fallback identitas diuji saat `ck_produk` gagal dan saat `ck_kategori` gagal. Keduanya tetap menampilkan galat gabungan, pilihan produk tetap bisa dicentang, dan data identitas muncul setelah Coba lagi.
+
+Perbandingan `tests/p170-gerak-halus.spec.ts:142` dengan `origin/main` menunjukkan baris dan perilakunya identik. Tidak ada perubahan P170 di cabang ini, sehingga kegagalan acak P170 sebelumnya tidak dapat dikaitkan dengan P181-C.
+
+| Pemeriksaan tambahan | Hasil |
+| --- | --- |
+| `tests/p181-c-popup-ck.spec.ts` Chromium 360 | Lulus 8/8 |
+| Regresi P4, P5, P8a, P8b, P8f, P181-B | Lulus 34/34 |
+| `pnpm typecheck` | Lulus |
+| `pnpm lint` | Lulus, 0 error dan warning lama tetap ada |
+| `pnpm test` | Lulus |
+| `pnpm build` | Lulus |

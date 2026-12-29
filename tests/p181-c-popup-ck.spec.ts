@@ -1,7 +1,10 @@
 import { expect, test, type Page } from "@playwright/test";
-import { fixtureProduksi } from "./fixture-produksi-db";
+import { fixtureProduksi, hariProduksi } from "./fixture-produksi-db";
+import { pilihTanggal } from "./pilih-tanggal";
 import { sesiUji, storagePeran } from "./local-auth.mjs";
 import { buktiPopupCK } from "./p181-c-bukti";
+import { penjualanContohUntukTes } from "./p11e-contoh-fixture";
+import { pembeliContohUntukTes } from "./p9i-pembeli-fixture";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 test.beforeEach(({ page }) => page.addInitScript(() => localStorage.setItem("ssn-theme", "light")));
@@ -27,6 +30,22 @@ async function dataUji() {
     return { nama, kategori, sku: kode as string };
   }
   return { kode: uji.kode, kuah: await produk("Kuah Kaldu Pedas"), sambal: await produk("Sambal") };
+}
+
+async function bahanBedaKategori() {
+  const uji = await fixtureProduksi();
+  const kategorias = await (await uji.permintaan("ck_kategori?jenis=eq.bahan&select=id,nama&limit=2")).json() as { id: string; nama: string }[];
+  if (kategorias.length < 2) throw new Error("Fixture P181-C membutuhkan dua kategori bahan.");
+  const [kategoriA, kategoriB] = kategorias;
+  const buat = (nama: string, sku: string, kategori_id: string) => uji.rpc<string>("ck_simpan_bahan", {
+    nama, sku, kategori_id, satuan: [{ satuan: "g", konversi_ke_dasar: 1 }],
+  });
+  const [a, b] = await Promise.all([
+    buat("Bahan A " + uji.kode, "A-" + uji.kode, kategoriA.id),
+    buat("Bahan B " + uji.kode, "B-" + uji.kode, kategoriB.id),
+  ]);
+  return { ...uji, a: { id: a, nama: "Bahan A " + uji.kode, sku: "A-" + uji.kode, kategori: kategoriA.nama },
+    b: { id: b, nama: "Bahan B " + uji.kode, sku: "B-" + uji.kode, kategori: kategoriB.nama } };
 }
 
 test("P181-C Rencana Produksi: SKU tampil dan bisa dicari, Kategori menyaring tanpa menghapus centang", async ({ page }) => {
@@ -109,4 +128,101 @@ test("P181-C Acuan Produksi: SKU produk tampil dan bisa dicari, spasi ganda teta
   await cari.fill(" kuah   kaldu  pedas " + kode + " ");
   await expect(centangKuah).toBeVisible();
   await expect(dialog.getByRole("checkbox")).toHaveCount(1);
+});
+
+test("P181-C Purchase Order: kolom, Terapkan, dan pilihan lintas filter tetap tersimpan", async ({ page }) => {
+  const { kode, a, b } = await bahanBedaKategori();
+  await page.goto("/central-kitchen/purchase-order/");
+  await tombol(page, "Buat dokumen").click();
+  await pilihTanggal(page, hariProduksi);
+  await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+  await page.getByRole("option", { name: "Pemasok " + kode, exact: true }).click();
+  await tombol(page, "Atur Barang").click();
+  const dialog = page.getByRole("dialog", { name: "Atur Barang" });
+  await expect(dialog.getByRole("columnheader")).toHaveText(["Pilih", "Nama", "Kategori", "Satuan"]);
+  const cari = dialog.getByRole("searchbox", { name: "Cari barang" });
+  await cari.fill(a.sku);
+  await dialog.getByRole("checkbox", { name: new RegExp(a.sku) }).check();
+  await cari.fill(b.sku);
+  await dialog.getByRole("checkbox", { name: new RegExp(b.sku) }).check();
+  await cari.fill("");
+  await dialog.getByRole("button", { name: "Filter Kategori" }).click();
+  await page.getByRole("option", { name: a.kategori, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("checkbox", { name: new RegExp(a.sku) }).uncheck();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
+  await expect(page.getByTestId("baris-barang")).toHaveCount(1);
+  await expect(page.getByText(b.nama, { exact: true })).toBeVisible();
+});
+
+test("P181-C Penjualan ke Outlet: kolom dan Terapkan menambah barang", async ({ page }) => {
+  await penjualanContohUntukTes(page, true);
+  await pembeliContohUntukTes(page);
+  await page.goto("/central-kitchen/penjualan-ke-outlet/");
+  await tombol(page, "Buat dokumen").click();
+  await page.getByRole("combobox", { name: /Pembeli/ }).click();
+  await page.getByRole("option", { name: "Pembeli Umum Contoh" }).click();
+  await tombol(page, "Atur Barang").click();
+  const dialog = page.getByRole("dialog", { name: "Atur Barang" });
+  await expect(dialog.getByRole("columnheader")).toHaveText(["Pilih", "Barang", "Stok CK", "Satuan", "Harga Jual"]);
+  await dialog.getByRole("checkbox", { name: "[Contoh] Minyak Bawang Botol 150 ml", exact: true }).check();
+  await expect(dialog.getByText("1 dipilih", { exact: true })).toBeVisible();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
+  await expect(page.getByRole("table", { name: "Barang Dijual" })).toContainText("Minyak Bawang");
+});
+
+test("P181-C Stok Opname: kolom dan pilihan lintas filter tetap tersimpan", async ({ page }) => {
+  const { a, b } = await bahanBedaKategori();
+  await page.goto("/central-kitchen/stok-opname/");
+  await tombol(page, "Buat dokumen").click();
+  await pilihTanggal(page, hariProduksi);
+  await tombol(page, "Atur Barang").click();
+  const dialog = page.getByRole("dialog", { name: "Atur Barang" });
+  await expect(dialog.getByRole("columnheader")).toHaveText(["Pilih", "Nama", "Kategori", "Satuan", "Jenis", "Stok Sistem"]);
+  const cari = dialog.getByRole("searchbox", { name: "Cari nama atau SKU" });
+  await cari.fill(a.sku);
+  await dialog.getByRole("checkbox", { name: new RegExp(a.sku) }).check();
+  await cari.fill(b.sku);
+  await dialog.getByRole("checkbox", { name: new RegExp(b.sku) }).check();
+  await cari.fill("");
+  await dialog.getByRole("button", { name: "Filter Kategori" }).click();
+  await page.getByRole("option", { name: a.kategori, exact: true }).click();
+  await page.keyboard.press("Escape");
+  await dialog.getByRole("checkbox", { name: new RegExp(a.sku) }).uncheck();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
+  await expect(page.getByText(b.nama, { exact: true })).toBeVisible();
+});
+
+test("P181-C Acuan Packing: kolom bahan dan Terapkan menambah bahan", async ({ page }) => {
+  const { kode, namaBahan } = await fixtureProduksi();
+  await page.goto("/central-kitchen/acuan-packing/");
+  await tombol(page, "Tambah Acuan Packing").click();
+  await page.getByLabel("Nama packing").fill("Packing uji " + kode);
+  await page.getByRole("combobox", { name: "Satuan kemasan" }).click();
+  await page.getByRole("option", { name: "Pcs " + kode, exact: true }).click();
+  await tombol(page, "Atur Bahan").click();
+  const dialog = page.getByRole("dialog");
+  await expect(dialog.getByRole("columnheader")).toHaveText(["Pilih", "Nama", "Kategori", "Satuan"]);
+  await dialog.getByRole("searchbox", { name: "Cari barang" }).fill(namaBahan);
+  await dialog.getByRole("checkbox", { name: /Pilih .*Tepung/ }).check();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
+  await expect(page.getByRole("table", { name: "Komposisi" })).toContainText(namaBahan);
+});
+
+test("P181-C identitas produk tetap fallback saat ck_kategori gagal", async ({ page }) => {
+  const { kode, kuah } = await dataUji();
+  const alamat = "**/rest/v1/ck_kategori?*";
+  await page.route(alamat, (rute) => rute.fulfill({ status: 500, json: { message: "Gagal uji kategori" } }));
+  await page.goto("/central-kitchen/rencana-produksi/");
+  await tombol(page, "Buat Rencana").click();
+  await tombol(page, "Atur Produk").click();
+  const dialog = page.getByRole("dialog", { name: "Atur Produk" });
+  await dialog.getByRole("searchbox", { name: "Cari produk" }).fill(kode);
+  await dialog.getByRole("checkbox", { name: kuah.nama, exact: true }).check();
+  const galat = dialog.getByRole("alert");
+  await expect(galat).toBeVisible();
+  await page.unroute(alamat);
+  await galat.getByRole("button", { name: "Coba lagi" }).click();
+  await expect(dialog.getByText(kuah.sku, { exact: true })).toBeVisible();
+  await expect(dialog.getByRole("button", { name: "Terapkan (1)", exact: true })).toBeVisible();
 });
