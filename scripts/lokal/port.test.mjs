@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { portJalur } from "./port.mjs";
+import { jalankanMulaiCI } from "./mulai-ci.mjs";
 
 test("jalur ci dan ci2 hanya tersedia di GitHub Actions", (t) => {
   const semula = process.env.GITHUB_ACTIONS;
@@ -31,4 +32,32 @@ test("jalur 4–6 memakai port sendiri dan jalur 7 ditolak", () => {
   assert.deepEqual(portJalur("5"), { id: "ssn-ck-jalur-5", api: 60701, preview: 4270, tes: 4271 });
   assert.deepEqual(portJalur("6"), { id: "ssn-ck-jalur-6", api: 60801, preview: 4280, tes: 4281 });
   assert.throws(() => portJalur("7"), { message: "Pilih SSN_JALUR 1–6, ci, atau ci2." });
+});
+
+test("penyalaan Supabase CI diulang sekali sesudah pembersihan", () => {
+  const langkah = [];
+  let percobaan = 0;
+  jalankanMulaiCI(
+    () => {
+      langkah.push("mulai");
+      if (++percobaan === 1) throw new Error("tiruan gagal menyala");
+      return "siap";
+    },
+    () => langkah.push("bersihkan"),
+    { GITHUB_ACTIONS: "true" },
+  );
+  assert.deepEqual(langkah, ["mulai", "bersihkan", "mulai"]);
+});
+
+test("penyalaan di luar CI tidak diulang", () => {
+  let percobaan = 0;
+  assert.throws(() => jalankanMulaiCI(
+    () => {
+      percobaan++;
+      throw new Error("tiruan gagal menyala");
+    },
+    () => assert.fail("pembersihan tidak boleh dipanggil"),
+    { GITHUB_ACTIONS: "false" },
+  ), /tiruan gagal menyala/);
+  assert.equal(percobaan, 1);
 });
