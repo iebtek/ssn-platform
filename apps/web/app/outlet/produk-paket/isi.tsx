@@ -4,17 +4,9 @@ import { useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { cn } from "@ssn/ui/utils";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../gaya/b/_ui/dialog";
-import { KotakCari } from "../../central-kitchen/_bersama/kotak-cari";
+import { ProductFilter } from "../../central-kitchen/_bersama/filter";
+import { PopupPilihBarang } from "../../central-kitchen/_bersama/popup-pilih-barang";
 import { Angka } from "../../central-kitchen/bahan-baku/angka";
-import { latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { Status } from "../../central-kitchen/_bersama/status";
 import {
   Table,
@@ -26,9 +18,10 @@ import {
   TeksSel,
 } from "../../central-kitchen/_bersama/tabel-dasar";
 import { CentangTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
+import { CentangHP } from "../../central-kitchen/_bersama/tabel-geser";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import type { BahanProduk, IsiPaketBaris, MasterResepItem, UtamaItem } from "../_bersama/data-produk";
-import { formatHargaTeks, formatModalRentang, modalResepLintasOutlet, normalTeks } from "../_bersama/produk-logika";
+import { formatHargaTeks, formatModalRentang, modalResepLintasOutlet } from "../_bersama/produk-logika";
 
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
 const beku = "sticky left-0 z-10 w-32 min-w-32 max-w-32 sm:w-auto sm:min-w-48 sm:max-w-64";
@@ -55,8 +48,7 @@ export function IsiPaket({
   boleh: boolean;
 }) {
   const [buka, setBuka] = useState(false);
-  const [cari, setCari] = useState("");
-  const [pilihan, setPilihan] = useState<string[]>([]);
+  const [kategori, setKategori] = useState<string[]>([]);
   const [teksJumlah, setTeksJumlah] = useState<Record<string, string>>({});
 
   function ubahDaftarIsi(baru: IsiPaketBaris[]) {
@@ -66,10 +58,6 @@ export function IsiPaket({
     ));
     ubah(baru);
   }
-
-  const hasil = daftarUtama.filter((m) =>
-    normalTeks(m.berlaku.nama + " " + m.berlaku.sku).includes(normalTeks(cari)),
-  );
 
   return (
     <div className="space-y-3">
@@ -82,8 +70,7 @@ export function IsiPaket({
             type="button"
             aksi="tambah"
             onClick={() => {
-              setPilihan(isi.map((i) => i.produk_utama_id));
-              setCari("");
+              setKategori([]);
               setBuka(true);
             }}
           >
@@ -184,72 +171,43 @@ export function IsiPaket({
         <p className="text-sm text-muted-foreground">Belum ada produk dalam paket.</p>
       )}
 
-      <Dialog open={buka} onOpenChange={setBuka}>
-        <DialogContent className="max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:w-auto sm:max-w-3xl">
-          <DialogHeader>
-            <DialogTitle>Tambah produk</DialogTitle>
-            <DialogDescription>Pilih satu atau beberapa Produk Utama. Jumlah yang sudah diisi tetap tersimpan.</DialogDescription>
-          </DialogHeader>
-          <KotakCari
-            classNameInput={latarIsian}
-            aria-label="Cari produk"
-            placeholder="Cari nama atau SKU"
-            value={cari}
-            onChange={(e) => setCari(e.target.value)}
+      <PopupPilihBarang
+        buka={buka}
+        ubahBuka={setBuka}
+        judul="Tambah produk"
+        deskripsi="Pilih satu atau beberapa Produk Utama. Jumlah yang sudah diisi tetap tersimpan."
+        kolom={["Pilih", "Produk", <span key="harga" className="block text-right">Harga satuan</span>]}
+        baris={daftarUtama
+          .filter((m) => !kategori.length || kategori.includes(m.berlaku.kategori_nama))
+          .map((m) => ({ id: m.id, isi: m, teksCari: m.berlaku.nama + "\n" + m.berlaku.sku }))}
+        saringanKategori={
+          <ProductFilter
+            label="Kategori"
+            values={[...new Set(daftarUtama.map((m) => m.berlaku.kategori_nama).filter(Boolean))]}
+            selected={kategori}
+            onChange={setKategori}
           />
-          <div className="min-h-0 overflow-auto rounded-lg border">
-            <Table aria-label="Pilihan Produk Utama" className={tabelPutih}>
-              <TableHeader className="bg-muted">
-                <TableRow>
-                  <TableHead className="w-12">Pilih</TableHead>
-                  <TableHead>Produk</TableHead>
-                  <TableHead angka>Harga satuan</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {hasil.map((m) => (
-                  <TableRow key={m.id}>
-                    <TableCell>
-                      <CentangTabel
-                        label={"Pilih " + m.berlaku.nama}
-                        terpilih={pilihan.includes(m.id)}
-                        ubah={(aktif) =>
-                          setPilihan(aktif ? [...pilihan, m.id] : pilihan.filter((id) => id !== m.id))
-                        }
-                      />
-                    </TableCell>
-                    <TableCell className="min-w-32 max-w-52 font-medium">
-                      <TeksSel>{m.berlaku.nama}</TeksSel>
-                      <span className="block text-xs text-muted-foreground">{m.berlaku.sku}</span>
-                      {!m.tampil && <Status nilai="Tidak tampil" />}
-                    </TableCell>
-                    <TableCell angka>{formatHargaTeks(m.berlaku.harga.kasir, true)}</TableCell>
-                  </TableRow>
-                ))}
-                {!hasil.length && (
-                  <TableRow>
-                    <TableCell colSpan={3}>Produk tidak ditemukan.</TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          <DialogFooter className="flex-wrap gap-2">
-            <Button type="button" variant="outline" onClick={() => setBuka(false)}>
-              Batal
-            </Button>
-            <Button
-              type="button"
-              onClick={() => {
-                ubahDaftarIsi(pilihan.map((id) => isi.find((row) => row.produk_utama_id === id) ?? { produk_utama_id: id, jumlah: 1 }));
-                setBuka(false);
-              }}
-            >
-              Terapkan ({pilihan.length})
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+        }
+        terpilih={isi.map((i) => i.produk_utama_id)}
+        ubahTerpilih={(ids) =>
+          ubahDaftarIsi(ids.map((id) => isi.find((row) => row.produk_utama_id === id) ?? { produk_utama_id: id, jumlah: 1 }))
+        }
+        render={({ id, isi: m }, pilih, ubahPilih) => (
+          <TableRow key={id}>
+            <TableCell className="w-12">
+              <CentangHP>
+                <CentangTabel label={"Pilih " + m.berlaku.nama} terpilih={pilih} ubah={ubahPilih} />
+              </CentangHP>
+            </TableCell>
+            <TableCell className="min-w-32 max-w-52 font-medium">
+              <TeksSel>{m.berlaku.nama}</TeksSel>
+              <span className="block text-xs text-muted-foreground">{m.berlaku.sku}</span>
+              {!m.tampil && <Status nilai="Tidak tampil" />}
+            </TableCell>
+            <TableCell angka>{formatHargaTeks(m.berlaku.harga.kasir, true)}</TableCell>
+          </TableRow>
+        )}
+      />
     </div>
   );
 }
