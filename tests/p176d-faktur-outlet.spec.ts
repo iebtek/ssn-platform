@@ -99,7 +99,7 @@ test.describe("Faktur Outlet", () => {
     await dialog.getByRole("checkbox", { name: "Pilih Bahan Sintetis" }).check();
     await expect(dialog.getByText("1 dipilih")).toBeVisible();
     await potret(page, "form-atur-barang", false);
-    await dialog.getByRole("button", { name: "Terapkan" }).click();
+    await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
     await expect(page.getByText("D176-BHN")).toBeVisible();
     await expect(page.getByText("1 dus = 10 kg")).toBeVisible();
     await page.getByLabel("Jumlah Bahan Sintetis").fill("1,5");
@@ -210,7 +210,7 @@ test.describe("Faktur Outlet", () => {
     await page.getByRole("button", { name: "Atur Barang" }).click();
     const dialog = page.getByRole("dialog", { name: "Atur Barang" });
     await dialog.getByRole("checkbox", { name: "Pilih Bahan Sintetis" }).check();
-    await dialog.getByRole("button", { name: "Terapkan" }).click();
+    await dialog.getByRole("button", { name: "Terapkan (2)", exact: true }).click();
   };
   const simpanDraf = async (page: Page, kirim: Kiriman[]) => {
     await page.getByLabel("Jumlah Bahan Sintetis").fill("1");

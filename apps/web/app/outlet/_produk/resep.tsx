@@ -1,21 +1,13 @@
 "use client";
 
-import { useId, useMemo, useState } from "react";
+import { useId, useState } from "react";
 import { Trash2 } from "lucide-react";
 import { Button } from "@ssn/ui/components/button";
 import { cn } from "@ssn/ui/utils";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "../../gaya/b/_ui/dialog";
-import { Input } from "../../gaya/b/_ui/input";
 import { Angka } from "../../central-kitchen/bahan-baku/angka";
 import { latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PopupPilihBarang } from "../../central-kitchen/_bersama/popup-pilih-barang";
 import {
   Table,
   TableBody,
@@ -25,20 +17,17 @@ import {
   TableRow,
   TeksSel,
 } from "../../central-kitchen/_bersama/tabel-dasar";
+import { CentangHP } from "../../central-kitchen/_bersama/tabel-geser";
 import { CentangTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import type { BahanProduk, MasterResepItem } from "../_bersama/data-produk";
 import {
   formatModalRentang,
   modalResepLintasOutlet,
-  normalTeks,
   type ResepData,
 } from "../_bersama/produk-logika";
 
 const tabelPutih = "bg-background [&_tbody_td]:bg-background [&_thead_th]:bg-muted";
-const dialogPilihan =
-  "max-h-[calc(100dvh-2rem)] w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] " +
-  "min-w-0 grid-rows-[auto_auto_minmax(0,1fr)_auto] sm:w-auto sm:max-w-3xl";
 const kolomNama =
   "sticky left-0 z-[1] w-32 min-w-32 max-w-32 bg-background " +
   "font-medium sm:w-auto sm:min-w-48 sm:max-w-none";
@@ -79,125 +68,59 @@ function PilihBahan({
   outletIds: string[];
 }) {
   const [buka, setBuka] = useState(false);
-  const [cari, setCari] = useState("");
-  const [terpilih, setTerpilih] = useState<string[]>([]);
-  const kata = normalTeks(cari);
   const bahanAktif = daftarBahan.filter((b) => b.status === "aktif");
+  const terpilih = nilai.map((r) => r.bahan_id);
   const pesanKosong = bahanAktif.length ? "Bahan tidak ditemukan." : "Belum ada bahan baku. Tambah di menu Bahan Baku.";
-  const daftar = useMemo(
-    () =>
-      daftarBahan.filter(
-        (b) =>
-          (b.status === "aktif" || nilai.some((r) => r.bahan_id === b.id)) &&
-          normalTeks(b.nama + " " + b.sku).includes(kata),
-      ),
-    [daftarBahan, kata, nilai],
-  );
-  const bukaDialog = () => {
-    setTerpilih(nilai.map((r) => r.bahan_id));
-    setCari("");
-    setBuka(true);
-  };
-  const terapkan = () => {
+
+  function terapkan(ids: string[]) {
     const lama = new Map(nilai.map((r) => [r.bahan_id, r]));
-    ubah(
-      terpilih.map((id) => {
-        const ada = lama.get(id);
-        if (ada) return ada;
-        const b = daftarBahan.find((item) => item.id === id);
-        return { bahan_id: id, bahan_satuan_id: b?.satuan[0]?.id ?? null, jumlah: 1 };
-      }),
-    );
-    setBuka(false);
-  };
+    ubah(ids.map((id) => {
+      const ada = lama.get(id);
+      if (ada) return ada;
+      const b = daftarBahan.find((item) => item.id === id);
+      return { bahan_id: id, bahan_satuan_id: b?.satuan[0]?.id ?? null, jumlah: 1 };
+    }));
+  }
+
   return (
     <>
-      {boleh && (
-        <TombolAksi type="button" aksi="tambah" onClick={bukaDialog}>
-          Tambah bahan
-        </TombolAksi>
-      )}
-      <Dialog open={buka} onOpenChange={setBuka}>
-        <DialogContent className={dialogPilihan}>
-          <DialogHeader>
-            <DialogTitle>Tambah bahan</DialogTitle>
-            <DialogDescription>
-              Pilih bahan dari tabel. Bahan yang sudah ada diberi tanda dan takarannya tetap tersimpan.
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            aria-label="Cari bahan"
-            placeholder="Cari nama atau SKU"
-            value={cari}
-            onChange={(e) => setCari(e.target.value)}
-          />
-          <div className="min-h-0 overflow-auto rounded-lg border">
-            <Table aria-label="Daftar bahan untuk resep" className={tabelPutih}>
-              <TableHeader className="[&_th]:bg-muted">
-                <TableRow>
-                  <TableHead>Pilih</TableHead>
-                  <TableHead className="sticky left-0 z-10 bg-muted">Bahan</TableHead>
-                  <TableHead>SKU</TableHead>
-                  <TableHead>Satuan dasar</TableHead>
-                  <TableHead angka>Harga modal</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {daftar.map((item) => (
-                  <TableRow key={item.id}>
-                    <TableCell>
-                      <CentangTabel
-                        label={"Pilih " + item.nama}
-                        terpilih={terpilih.includes(item.id)}
-                        ubah={(ya) =>
-                          setTerpilih(ya ? [...terpilih, item.id] : terpilih.filter((id) => id !== item.id))
-                        }
-                      />
-                    </TableCell>
-                    <TableCell className="sticky left-0 bg-background font-medium">
-                      <TeksSel>{item.nama}</TeksSel>
-                    </TableCell>
-                    <TableCell>{item.sku}</TableCell>
-                    <TableCell>{item.satuan[0]?.satuan ?? "—"}</TableCell>
-                    <TableCell angka>
-                      {outletIds.length
-                        ? formatModalRentang(
-                            modalResepLintasOutlet(
-                              {
-                                master: [],
-                                bahan: [{ bahan_id: item.id, bahan_satuan_id: item.satuan[0]?.id ?? null, jumlah: 1 }],
-                              },
-                              outletIds,
-                              daftarBahan,
-                            ),
-                          )
-                        : "—"}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {!daftar.length && (
-                  <TableRow>
-                    <TableCell colSpan={5}>
-                      {pesanKosong}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          <DialogFooter className="flex-wrap gap-2">
-            {bahanAktif.length > 0 && bahanAktif.every((b) => nilai.some((row) => row.bahan_id === b.id)) && (
-              <p className="w-full text-sm text-muted-foreground">Semua bahan baku sudah ditambahkan</p>
-            )}
-            <Button type="button" variant="outline" onClick={() => setBuka(false)}>
-              Batal
-            </Button>
-            <Button type="button" onClick={terapkan}>
-              Terapkan ({terpilih.length})
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {boleh && <TombolAksi type="button" aksi="tambah" onClick={() => setBuka(true)}>Tambah bahan</TombolAksi>}
+      <PopupPilihBarang
+        buka={buka}
+        ubahBuka={setBuka}
+        judul="Tambah bahan"
+        deskripsi="Pilih bahan dari tabel. Bahan yang sudah ada diberi tanda dan takarannya tetap tersimpan."
+        labelCari="Cari bahan"
+        labelTabel="Daftar bahan untuk resep"
+        kolom={[{ judul: "Pilih", className: "w-12" }, "Bahan", "Satuan dasar", { judul: "Harga modal", angka: true }]}
+        baris={daftarBahan
+          .filter((b) => b.status === "aktif" || terpilih.includes(b.id))
+          .map((b) => ({ id: b.id, isi: b, teksCari: b.nama + " " + b.sku }))}
+        bekukanKolom
+        pesanKosong={pesanKosong}
+        catatan={bahanAktif.length > 0 && bahanAktif.every((b) => terpilih.includes(b.id)) &&
+          "Semua bahan baku sudah ditambahkan"}
+        terpilih={terpilih}
+        ubahTerpilih={terapkan}
+        render={({ isi: item }, pilih, ubahPilih) => (
+          <TableRow>
+            <TableCell><CentangHP><CentangTabel label={"Pilih " + item.nama} terpilih={pilih} ubah={ubahPilih} /></CentangHP></TableCell>
+            <TableCell className="font-medium">
+              <TeksSel bukaSaatDiketuk className="max-w-28 sm:max-w-44">{item.nama}</TeksSel>
+              <span className="block text-xs font-normal text-muted-foreground">{item.sku}</span>
+            </TableCell>
+            <TableCell>{item.satuan[0]?.satuan ?? "—"}</TableCell>
+            <TableCell angka>
+              {outletIds.length
+                ? formatModalRentang(modalResepLintasOutlet({
+                    master: [],
+                    bahan: [{ bahan_id: item.id, bahan_satuan_id: item.satuan[0]?.id ?? null, jumlah: 1 }],
+                  }, outletIds, daftarBahan))
+                : "—"}
+            </TableCell>
+          </TableRow>
+        )}
+      />
     </>
   );
 }
@@ -218,110 +141,52 @@ function PilihMaster({
   outletIds: string[];
 }) {
   const [buka, setBuka] = useState(false);
-  const [cari, setCari] = useState("");
-  const [terpilih, setTerpilih] = useState<string[]>([]);
-  const kata = normalTeks(cari);
   const masterAktif = daftarMaster.filter((m) => m.status === "aktif");
-  const daftar = useMemo(
-    () => daftarMaster.filter((m) => normalTeks(m.berlaku.nama + " " + m.berlaku.kode).includes(kata)),
-    [daftarMaster, kata],
-  );
-  const bukaDialog = () => {
-    setTerpilih(nilai.map((t) => t.id));
-    setCari("");
-    setBuka(true);
-  };
-  const terapkan = () => {
-    ubah(terpilih.map((id) => nilai.find((t) => t.id === id) ?? { id, jumlah: 1 }));
-    setBuka(false);
-  };
+  const terpilih = nilai.map((m) => m.id);
+
   return (
     <>
-      {boleh && (
-        <TombolAksi type="button" aksi="tambah" onClick={bukaDialog}>
-          Tambah master resep
-        </TombolAksi>
-      )}
-      <Dialog open={buka} onOpenChange={setBuka}>
-        <DialogContent className={dialogPilihan}>
-          <DialogHeader>
-            <DialogTitle>Pilih master resep</DialogTitle>
-            <DialogDescription>
-              Resep yang belum diterapkan tidak dapat dipilih. Harga modal mengikuti outlet yang aktif.
-            </DialogDescription>
-          </DialogHeader>
-          <Input
-            aria-label="Cari master resep"
-            placeholder="Cari kode atau nama"
-            value={cari}
-            onChange={(e) => setCari(e.target.value)}
-          />
-          <div className="min-h-0 overflow-auto rounded-lg border">
-            <Table aria-label="Daftar master resep" className={tabelPutih}>
-              <TableHeader className="[&_th]:bg-muted">
-                <TableRow>
-                  <TableHead>Pilih</TableHead>
-                  <TableHead className="sticky left-0 z-10 bg-muted">Nama</TableHead>
-                  <TableHead>Kode</TableHead>
-                  <TableHead>Hasil</TableHead>
-                  <TableHead angka>Harga modal</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {daftar.map((item) => {
-                  const disabled = item.status === "nonaktif";
-                  return (
-                    <TableRow key={item.id}>
-                      <TableCell>
-                        <CentangTabel
-                          label={"Pilih " + item.berlaku.nama}
-                          terpilih={terpilih.includes(item.id)}
-                          disabled={disabled}
-                          ubah={(ya) =>
-                            setTerpilih(ya ? [...terpilih, item.id] : terpilih.filter((id) => id !== item.id))
-                          }
-                        />
-                      </TableCell>
-                      <TableCell className="sticky left-0 bg-background font-medium">
-                        <TeksSel>{item.berlaku.nama}</TeksSel>
-                      </TableCell>
-                      <TableCell>{item.berlaku.kode}</TableCell>
-                      <TableCell>
-                        {String(item.berlaku.hasil_jumlah).replace(".", ",")} {item.berlaku.satuan_nama || "—"}
-                      </TableCell>
-                      <TableCell angka>
-                        {outletIds.length
-                          ? formatModalRentang(modalResepLintasOutlet(item.berlaku.resep, outletIds, daftarBahan))
-                          : "—"}
-                      </TableCell>
-                      <TableCell>{disabled ? "Belum diterapkan" : "Diterapkan"}</TableCell>
-                    </TableRow>
-                  );
-                })}
-                {!daftar.length && (
-                  <TableRow>
-                    <TableCell colSpan={6}>
-                      {daftarMaster.length ? "Master Resep tidak ditemukan." : "Belum ada Master Resep."}
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </div>
-          <DialogFooter className="flex-wrap gap-2">
-            {masterAktif.length > 0 && masterAktif.every((m) => nilai.some((row) => row.id === m.id)) && (
-              <p className="w-full text-sm text-muted-foreground">Semua Master Resep sudah ditambahkan</p>
-            )}
-            <Button type="button" variant="outline" onClick={() => setBuka(false)}>
-              Batal
-            </Button>
-            <Button type="button" onClick={terapkan}>
-              Terapkan ({terpilih.length})
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {boleh && <TombolAksi type="button" aksi="tambah" onClick={() => setBuka(true)}>Tambah master resep</TombolAksi>}
+      <PopupPilihBarang
+        buka={buka}
+        ubahBuka={setBuka}
+        judul="Pilih master resep"
+        deskripsi="Resep yang belum diterapkan tidak dapat dipilih. Harga modal mengikuti outlet yang aktif."
+        labelCari="Cari master resep"
+        placeholderCari="Cari kode atau nama"
+        labelTabel="Daftar master resep"
+        kolom={[{ judul: "Pilih", className: "w-12" }, "Nama", "Hasil", { judul: "Harga modal", angka: true }, "Status"]}
+        baris={daftarMaster.map((m) => ({ id: m.id, isi: m, teksCari: m.berlaku.nama + " " + m.berlaku.kode }))}
+        bekukanKolom
+        pesanKosong={daftarMaster.length ? "Master Resep tidak ditemukan." : "Belum ada Master Resep."}
+        catatan={masterAktif.length > 0 && masterAktif.every((m) => terpilih.includes(m.id)) &&
+          "Semua Master Resep sudah ditambahkan"}
+        terpilih={terpilih}
+        ubahTerpilih={(ids) => ubah(ids.map((id) => nilai.find((m) => m.id === id) ?? { id, jumlah: 1 }))}
+        render={({ isi: item }, pilih, ubahPilih) => {
+          const disabled = item.status === "nonaktif";
+          return (
+            <TableRow>
+              <TableCell>
+                <CentangHP>
+                  <CentangTabel label={"Pilih " + item.berlaku.nama} terpilih={pilih} disabled={disabled} ubah={ubahPilih} />
+                </CentangHP>
+              </TableCell>
+              <TableCell className="font-medium">
+                <TeksSel bukaSaatDiketuk className="max-w-28 sm:max-w-44">{item.berlaku.nama}</TeksSel>
+                <span className="block text-xs font-normal text-muted-foreground">{item.berlaku.kode}</span>
+              </TableCell>
+              <TableCell>
+                {String(item.berlaku.hasil_jumlah).replace(".", ",")} {item.berlaku.satuan_nama || "—"}
+              </TableCell>
+              <TableCell angka>
+                {outletIds.length ? formatModalRentang(modalResepLintasOutlet(item.berlaku.resep, outletIds, daftarBahan)) : "—"}
+              </TableCell>
+              <TableCell>{disabled ? "Belum diterapkan" : "Diterapkan"}</TableCell>
+            </TableRow>
+          );
+        }}
+      />
     </>
   );
 }

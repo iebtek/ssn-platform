@@ -1,11 +1,10 @@
 import { useState } from "react";
 import { Button } from "@ssn/ui/components/button";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@ssn/ui/components/dialog";
 import { Trash2 } from "lucide-react";
-import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { formatNumber, formatRupiah } from "../../central-kitchen/_bersama/isian";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { PopupPilihBarang } from "../../central-kitchen/_bersama/popup-pilih-barang";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel } from "../../central-kitchen/_bersama/tabel-dasar";
 import { CentangTabel } from "../../central-kitchen/_bersama/tabel-pilihan";
 import { CentangHP, TabelGeser } from "../../central-kitchen/_bersama/tabel-geser";
@@ -15,40 +14,21 @@ import { hargaAwal, subtotal, type BahanPO, type BarisPO, type IsianBarisPO } fr
 function PemilihBarang({ katalog, nilai, ck, tutup, terapkan }: {
   katalog: BahanPO[]; nilai: IsianBarisPO[]; ck: boolean; tutup: () => void; terapkan: (v: IsianBarisPO[]) => void;
 }) {
-  const [cari, setCari] = useState("");
-  const [ids, setIds] = useState(nilai.map((r) => r.bahan));
-  const kata = cari.trim().toLocaleLowerCase("id");
-  const hasil = katalog.filter((b) => [b.nama,b.sku,...b.satuan.map((s) => s.sku ?? "")]
-    .some((v) => v.toLocaleLowerCase("id").includes(kata)));
-  return <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-    <DialogContent>
-      <DialogHeader><DialogTitle>Atur Barang</DialogTitle><DialogDescription>Pilih barang untuk outlet tujuan.</DialogDescription></DialogHeader>
-      <Input type="search" aria-label="Cari barang" placeholder="Cari nama atau SKU…" value={cari}
-        onChange={(e) => setCari(e.target.value)} />
-      <TabelGeser pemilih>
-        <Table aria-label="Pilihan barang" className="w-full">
-          <TableHeader><TableRow><TableHead>Barang</TableHead><TableHead>Pilih</TableHead></TableRow></TableHeader>
-          <TableBody>
-            {hasil.map((b) => <TableRow key={b.id}>
-              <TableCell><TeksSel bukaSaatDiketuk>{b.nama}</TeksSel></TableCell>
-              <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama} terpilih={ids.includes(b.id)}
-                ubah={(pilih) => setIds((lama) => pilih ? [...lama,b.id] : lama.filter((id) => id!==b.id))} /></CentangHP></TableCell>
-            </TableRow>)}
-            {!hasil.length && <TableRow><TableCell colSpan={2}>Barang tidak ditemukan.</TableCell></TableRow>}
-          </TableBody>
-        </Table>
-      </TabelGeser>
-      <DialogFooter>
-        <Button variant="outline" onClick={tutup}>Batal</Button>
-        <Button onClick={() => terapkan(ids.flatMap((id) => {
-          const lama = nilai.find((r) => r.bahan === id);
-          if (lama) return [lama];
-          const satuan = katalog.find((b) => b.id === id)?.satuan[0];
-          return satuan ? [{ bahan: id, satuan: satuan.id, qty: "", harga: hargaAwal(satuan,ck) }] : [];
-        }))}>Terapkan</Button>
-      </DialogFooter>
-    </DialogContent>
-  </Dialog>;
+  return <PopupPilihBarang buka ubahBuka={(buka) => { if (!buka) tutup(); }} deskripsi="Pilih barang untuk outlet tujuan."
+    kolom={["Pilih", "Barang", "Satuan"]}
+    baris={katalog.map((b) => ({ id: b.id, isi: b, teksCari: [b.nama, b.sku, ...b.satuan.map((s) => s.sku ?? "")].join("\n") }))}
+    terpilih={nilai.map((r) => r.bahan)}
+    render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
+      <TableCell className="w-12"><CentangHP><CentangTabel label={"Pilih " + b.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
+      <TableCell><TeksSel bukaSaatDiketuk>{b.nama}</TeksSel><span className="block text-xs text-muted-foreground">{b.sku}</span></TableCell>
+      <TableCell>{b.satuan[0]?.nama ?? "—"}</TableCell>
+    </TableRow>}
+    ubahTerpilih={(ids) => terapkan(ids.flatMap((id) => {
+      const lama = nilai.find((r) => r.bahan === id);
+      if (lama) return [lama];
+      const satuan = katalog.find((b) => b.id === id)?.satuan[0];
+      return satuan ? [{ bahan: id, satuan: satuan.id, qty: "", harga: hargaAwal(satuan,ck) }] : [];
+    }))} />;
 }
 
 export function BarangDipesan({ edit, nilai, tersimpan, katalog, ck, disabled, ubah }: {
