@@ -11,7 +11,6 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow, TeksSel 
 import { IsiTabelKosong } from "../../central-kitchen/_bersama/tabel";
 import { TableFooter } from "../../gaya/b/_ui/table";
 import { jumlahHariMasuk, statusPerbandinganJadwal, type AnggotaJadwal, type pekanDrafJadwal, type periksaJadwal } from "../../../../../packages/domain/src/hrd/jadwal";
-import { HARI_JADWAL } from "../../../../../packages/domain/src/hrd/kebutuhan-jadwal";
 
 const tanggalPendek = new Intl.DateTimeFormat("id-ID", { day: "numeric", month: "short", timeZone: "UTC" });
 
@@ -92,7 +91,7 @@ export function TabelPola({ anggota, aksiKosong, jumlah, pekan, catatan, butuh, 
               <span className="block text-xs text-muted-foreground">{orang.jabatan}</span>
             </TableCell>
             <TableCell><CatatanOrang nama={nama} catatan={catatan[index]} /></TableCell>
-            {HARI_JADWAL.map((hari, h) => {
+            {pekan.map(({ hari, indeks: h }) => {
               const pola = orang.pola[h];
               return <TableCell key={hari} className="text-center">
                 {ubah ? <Button type="button" size="sm" variant="outline" disabled={sibuk}
@@ -114,15 +113,15 @@ export function TabelPola({ anggota, aksiKosong, jumlah, pekan, catatan, butuh, 
         <TableRow>
           <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Terjadwal</TableHead>
           <TableCell />
-          {HARI_JADWAL.map((hari, h) => <TableCell key={hari} className="text-center tabular-nums">{formatNumber(jumlah[h])}</TableCell>)}
+          {pekan.map(({ hari, indeks }) => <TableCell key={hari} className="text-center tabular-nums">{formatNumber(jumlah[indeks])}</TableCell>)}
           <TableCell colSpan={keluarkan ? 2 : 1} />
         </TableRow>
         {butuh && <TableRow>
           <TableHead scope="row" className="sticky left-0 z-[1] bg-muted font-medium">Kebutuhan</TableHead>
           <TableCell />
-          {HARI_JADWAL.map((hari, h) => {
-            const nilai = butuh[h] ?? null;
-            const status = statusPerbandinganJadwal(jumlah[h], nilai);
+          {pekan.map(({ hari, indeks }) => {
+            const nilai = butuh[indeks] ?? null;
+            const status = statusPerbandinganJadwal(jumlah[indeks], nilai);
             return <TableCell key={hari} className={"text-center tabular-nums " + (status === "Kurang" ? "bg-destructive/10 text-destructive"
               : status === "Lebih" ? "bg-warning text-warning-foreground" : "")}>
               {nilai === null ? <abbr title="Acuan kebutuhan belum tersedia" className="no-underline">—</abbr> : formatNumber(nilai)}
