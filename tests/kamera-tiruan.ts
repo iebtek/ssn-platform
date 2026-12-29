@@ -27,11 +27,9 @@ export async function pasangKameraTiruan(page: Page, tolakKamera = false) {
         }
         // Isi kanvas sebelum captureStream agar bingkai pertama langsung tersedia.
         lukis();
-        const gerak = kanvas.captureStream(0);
-        const [track] = gerak.getVideoTracks() as CanvasCaptureMediaStreamTrack[];
+        const gerak = kanvas.captureStream(10);
+        const [track] = gerak.getVideoTracks();
         const frame = window.setInterval(() => {
-          // Minta bingkai sebelum melukis agar WebKit menangkap perubahan yang sama.
-          track.requestFrame();
           lukis();
         }, 100);
         const stop = track.stop.bind(track);
