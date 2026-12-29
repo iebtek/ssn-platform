@@ -126,6 +126,38 @@ test("P181 PopupPilihBarang sinkron saat buka, Batal tak menyimpan, dan slot kat
   await expect(page.getByTestId("terpilih")).toHaveText("b2,b1");
 });
 
+test("P181 popup berhalaman mencari semua baris dan mempertahankan pilihan", async ({ page }) => {
+  await muatPeraga(page);
+  await page.getByRole("button", { name: "Buka popup berhalaman" }).click();
+  const dialog = page.getByRole("dialog", { name: "Atur Barang" });
+  const galat = dialog.getByRole("alert");
+  await expect(galat).toContainText("Katalog gagal dimuat");
+  await galat.getByRole("button", { name: "Coba lagi" }).click();
+  await expect(galat).toHaveCount(0);
+  await expect(dialog.getByText("Bahan uji", { exact: true })).toBeVisible();
+  const kepala = dialog.getByRole("columnheader", { name: "Kategori", includeHidden: true });
+  if (page.viewportSize()!.width < 640) await expect(kepala).toBeHidden();
+  else await expect(kepala).toBeVisible();
+
+  const halaman = dialog.getByRole("navigation", { name: "Pagination tabel" });
+  await expect(halaman).toContainText("1 dari 2");
+  await halaman.getByRole("button", { name: "Halaman berikutnya" }).click();
+  await expect(dialog.getByText("Bahan uji (lanjutan)", { exact: true })).toBeVisible();
+  await dialog.getByRole("checkbox", { name: "Pilih Barang 18", exact: true }).check();
+  await expect(dialog.getByText("2 dipilih", { exact: true })).toBeVisible();
+
+  const cari = dialog.getByLabel("Cari atur barang");
+  await cari.fill("SKU-001");
+  await expect(dialog.getByRole("checkbox", { name: "Pilih Barang 1", exact: true })).toBeChecked();
+  await cari.fill("kosong");
+  await dialog.getByRole("button", { name: "Hapus pencarian kosong" }).click();
+  await expect(halaman).toContainText("1 dari 2");
+  await cari.fill("SKU-018");
+  await expect(dialog.getByRole("checkbox", { name: "Pilih Barang 18", exact: true })).toBeChecked();
+  await dialog.getByRole("button", { name: "Terapkan (2)", exact: true }).click();
+  await expect(page.getByTestId("terpilih")).toHaveText("b1,b18");
+});
+
 test("P181 Pilihan cari membedakan label duplikat, menolak UUID, dan mempertahankan hidden name", async ({ page }) => {
   await muatPeraga(page);
 
