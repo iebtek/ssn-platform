@@ -134,3 +134,5 @@ Penyebab kegagalan lokal:
 Tangkapan layar menunjukkan nama panjang terpotong di HP pada Atur Produk. Sel nama kini memakai susunan yang sama dengan Purchase Order CK: nama tidak keluar dari sel dan nama lengkap terbuka saat diketuk, dijaga tes baru. Sesudah perbaikan itu, di tiga proyek: tes popup CK diulang dua kali lulus 18 dari 18, dan enam berkas Rencana, Log, serta isian angka lulus 105, gagal 0, dilewati oleh tesnya sendiri 33. 78 berkas tadi tidak diulang seluruhnya di lokal, melainkan lewat CI.
 
 Typecheck, lint (0 error, 3 warning lama), unit 86/86, dan build lulus. Belum diuji di iPhone fisik, login Google sungguhan, atau Staging.
+
+CI cabang pada commit `6936466d`: [#52577600729](https://github.com/iebtek/ssn-platform/actions/runs/52577600729) hijau. WebKit 461, 413, dan 505 lulus (1.379). Chromium 1280 1.469 lulus. Job `check` 1.509 tes browser lulus. Tidak ada yang gagal atau flaky, jadi kelima kelompok kegagalan lokal di atas tidak muncul di CI. Commit sesudahnya hanya mengubah catatan ini.
