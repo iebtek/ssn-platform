@@ -791,6 +791,7 @@ export default function IsianPembelian({
                           <CentangHP>
                           <input
                             type="checkbox"
+                            className={!faktur ? "accent-primary" : undefined}
                             aria-label={b.nama + " " + b.sku}
                             checked={pilihan.includes(b.id)}
                             onChange={(e) =>

@@ -440,6 +440,7 @@ export default function IsianStok({
                 sel: [
                   <CentangHP key="centang"><input
                     type="checkbox"
+                    className={so ? "accent-primary" : undefined}
                     aria-label={namaPilihan(b) + " " + b.sku}
                     checked={chosen.has(b.id)}
                     onChange={(e) =>
