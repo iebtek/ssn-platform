@@ -43,7 +43,7 @@ function IsianRupiah({
   const tampil = formatIsianAngka(teks, teks.length)?.tampil ?? teks;
   const sah =
     !value ||
-    (/^d+(.d*)?$/.test(value) &&
+    (/^\d+(\.\d*)?$/.test(value) &&
       Number.isFinite(Number(value)) &&
       (pecahan?.length ?? 0) <= 2);
 
@@ -74,6 +74,19 @@ function IsianRupiah({
         disabled={disabled}
         ref={(el) => {
           el?.setCustomValidity(sah ? "" : "Periksa nilai dan jumlah angka desimal.");
+        }}
+        onPaste={(e) => {
+          e.preventDefault();
+          if (disabled) return;
+          const bersih = (e.clipboardData?.getData("text") ?? "").trim().replace(/^Rp\s*/i, "").trim();
+          if (!/\d/.test(bersih)) return;
+          const input = e.currentTarget;
+          const awal = input.selectionStart ?? input.value.length;
+          const akhir = input.selectionEnd ?? input.value.length;
+          const gabungan = input.value.slice(0, awal) + bersih + input.value.slice(akhir);
+          const hasil = formatIsianAngka(gabungan, awal + bersih.length, { desimal: 2 });
+          if (!hasil) return;
+          ubah(hasil.nilai.replaceAll(".", "").replace(",", "."));
         }}
         onBlur={() => {
           if (value && Number(value) === 0) ubah("0");
