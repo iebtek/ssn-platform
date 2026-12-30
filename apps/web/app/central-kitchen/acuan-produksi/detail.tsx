@@ -80,7 +80,7 @@ export function DetailResep({ produk, versi, semua, packing, kategori, bahanMast
   const opsiSumber = [
     ...bahanMaster.filter((b) => b.aktif || versi.baris.some((r) => r.id === b.id)).map((b) => ({ ...b, jenis: "Bahan Baku" })),
     ...semua.filter((p) => p.id === produk.id || (p.aktif && p.versi.some((v) => v.status === "Aktif")))
-      .map((p) => ({ id: p.id, nama: p.nama, satuan: p.satuan, harga: undefined, jenis: "Produk", kategori: namaKategori.get(p.kategoriId) })),
+      .map((p) => ({ id: p.id, nama: p.nama, sku: p.kode, satuan: p.satuan, harga: undefined, jenis: "Produk", kategori: namaKategori.get(p.kategoriId) })),
   ];
   const opsiPacking = packing.filter((p) => p.aktif || versi.kemasan.some(({ id }) => id === p.id))
     .map((p) => ({ ...p, satuan: satuanKemasan.find(({ id }) => id === p.satuanId)?.nama ?? "" }));

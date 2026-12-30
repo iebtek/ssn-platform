@@ -4,7 +4,7 @@ import { storagePeran } from "./local-auth.mjs";
 
 test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
-const tombol = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+const tombol = (page: Page | Locator, name: string) => page.getByRole("button", { name, exact: true });
 
 async function ukurCari(input: Locator) {
   await expect(input).toHaveCSS("height", "36px");
@@ -147,6 +147,8 @@ for (const tema of ["light", "dark"] as const) {
       const tepiKanan = Math.max(...sebaris.map((rect) => rect.right));
       return { lebar: kotak.width, sisa: baris.getBoundingClientRect().right - tepiKanan, grow: getComputedStyle(pembungkus).flexGrow };
     });
+    const [jenis, kategori] = await Promise.all(["Filter Jenis", "Filter Kategori"].map((nama) => tombol(barang, nama).boundingBox()));
+    expect(kategori!.x - jenis!.x - jenis!.width).toBeCloseTo(8, 0);
     expect(flex.grow).toBe("1");
     expect(flex.lebar).toBeGreaterThanOrEqual(112);
     expect(flex.sisa).toBeCloseTo(0, 0);

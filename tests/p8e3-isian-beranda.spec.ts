@@ -125,7 +125,7 @@ for (const slug of ["bahan-baku", "purchase-order", "faktur-pembelian", "stok-op
       await tombol("Atur Barang").click();
       const dialog = page.getByRole("dialog");
       await dialog.getByRole("row").filter({ has: page.getByRole("cell") }).getByRole("checkbox").first().check();
-      await tombol("Terapkan").click();
+      await tombol("Terapkan (1)").click();
       // Dialog dapat mengembalikan fokus saat animasi tutup selesai.
       await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
     }

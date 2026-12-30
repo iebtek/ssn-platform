@@ -42,7 +42,7 @@ test("Pembeli dari database dipakai di Nota dan WhatsApp, lalu dinonaktifkan", a
   await page.getByRole("option", { name: pembeli, exact: true }).click();
   await tombol(page, "Atur Barang").click();
   await page.getByRole("checkbox", { name: /Minyak Bawang Botol 150 ml$/ }).check();
-  await tombol(page, "Terapkan").click();
+  await tombol(page, "Terapkan (1)").click();
   await page.getByLabel("Jumlah [Contoh] Minyak Bawang Botol 150 ml").fill("1");
   await tombol(page, "Simpan Final").click();
   await tombol(page, "Ya, Simpan").click();

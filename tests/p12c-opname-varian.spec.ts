@@ -68,11 +68,11 @@ test("P12c · hitung bahan campur satuan dan opname produk per varian", async ({
   const pilih = page.getByRole("dialog", { name: "Atur Barang" });
   for (const nama of [f.tepung, f.nama]) {
     await pilih.getByLabel("Cari nama atau SKU").fill(nama);
-    const centang = pilih.getByRole("checkbox", { name: new RegExp("^" + nama) });
+    const centang = pilih.getByRole("checkbox", { name: new RegExp("^Pilih " + nama) });
     await expect(centang).toHaveCount(1);
     await centang.check();
   }
-  await pilih.getByRole("button", { name: "Terapkan" }).click();
+  await pilih.getByRole("button", { name: "Terapkan (2)", exact: true }).click();
   const kelompok = (nama: string) => page.locator("[data-opname-barang]").filter({ has: page.getByText(nama, { exact: true }) }).filter({ visible: true });
   const bahan = kelompok(f.tepung), produk = kelompok(f.nama);
   await expect(bahan.getByRole("textbox")).toHaveCount(4);

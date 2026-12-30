@@ -98,7 +98,7 @@ for (const peran of peranAlur) test(
           await page.getByLabel("Cari barang").fill(nama);
           await page.getByRole("checkbox", { name: nama }).check();
         }
-        await tombol("Terapkan").click();
+        await tombol("Terapkan (2)").click();
         // Selama transisi tutup, dialog masih menahan fokus keyboard.
         await expect(page.locator('[data-slot="dialog-content"]')).toHaveCount(0);
         for (const [nama, jumlah, harga] of [[f.namaTepung, "100", "10"], [f.namaWadah, "20", "2"]]) {
@@ -310,7 +310,7 @@ for (const peran of peranAlur) test(
       const dialog = page.getByRole("dialog", { name: "Atur Barang" });
       await dialog.getByRole("searchbox", { name: "Cari barang untuk dijual" }).fill(kecil.nama);
       await dialog.getByRole("checkbox", { name: kecil.nama, exact: true }).check();
-      await tombol("Terapkan").click();
+      await tombol("Terapkan (1)").click();
       await page.getByLabel("Jumlah " + kecil.nama, { exact: true }).fill("2");
       const hargaBaris = page.getByLabel("Harga Jual " + kecil.nama, { exact: true });
       const hargaJual = peran === "manager" ? 150 : 125;

@@ -21,14 +21,14 @@ import {
 } from "@ssn/ui/components/alert-dialog";
 import { Card } from "../../gaya/b/_ui/card";
 import { Input } from "../../gaya/b/_ui/input";
-import { Dialog, DialogContent, DialogDescription, DialogTitle } from "../../gaya/b/_ui/dialog";
 import { AksiBaris } from "../_bersama/aksi-baris";
 import { segarkanCacheDaftar } from "../_bersama/cache-ck";
 import { GalatMuat, useMuatDaftar } from "../_bersama/muat";
 import { daftarPembeli } from "../data-pembeli/data";
 import { ProductFilter } from "../_bersama/filter";
 import { KotakCari } from "../_bersama/kotak-cari";
-import { JudulKelompok } from "../_bersama/kelompok-tabel";
+import { PopupPilihBarang } from "../_bersama/popup-pilih-barang";
+import { CentangTabel } from "../_bersama/tabel-pilihan";
 import { tanggalPesanWA, LampiranWhatsApp } from "../_bersama/kirim-wa";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { kartuIsian, latarIsian } from "../_bersama/kartu-catatan";
@@ -64,57 +64,43 @@ function PilihBarang({ nilai, tutup, terapkan, katalog }: {
   katalog: ReturnType<typeof useKatalogPenjualan>;
   nilai: Baris["barang"][]; tutup: () => void; terapkan: (pilihan: Baris["barang"][]) => void;
 }) {
-  const [pilihan, pilih] = useState(nilai);
-  const [cari, setCari] = useState("");
   const [jenis, setJenis] = useState<string[]>([]);
   const [kategori, setKategori] = useState<string[]>([]);
-  const hasil = kelompokJual(cari, jenis, kategori, katalog.data);
-  return (
-    <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
-      <DialogContent className="max-h-[85dvh] min-w-0 sm:max-w-[620px]">
-        <DialogTitle>Atur Barang</DialogTitle>
-        <DialogDescription className="sr-only">Pilih barang yang akan dijual.</DialogDescription>
-        <div className="flex flex-wrap gap-2">
-          <KotakCari type="search" className="min-w-28 flex-1" aria-label="Cari barang untuk dijual" placeholder="Cari barang…" value={cari} onChange={(e) => setCari(e.target.value)} />
-          <ProductFilter label="Jenis" values={jenisBarang} selected={jenis} onChange={setJenis} />
-          <ProductFilter label="Kategori" values={kategoriBarang(katalog.data)} selected={kategori} onChange={setKategori} />
-        </div>
-        {katalog.galat && <GalatMuat galat="Barang untuk Penjualan belum bisa dimuat." coba={katalog.segarkan} ulangGalatBiasa />}
-        <TabelGeser pemilih><div className="min-w-0 rounded-lg border max-sm:overflow-hidden max-sm:[&>[data-slot=table-container]]:max-h-[40dvh] sm:max-h-[40dvh] sm:overflow-auto">
-          <Table aria-label="Pilihan barang">
-            <TableHeader className="sticky top-0 bg-muted"><TableRow>
-              <TableHead scope="col"><span className="sr-only">Pilih</span></TableHead>
-              <TableHead scope="col">Barang</TableHead><TableHead angka scope="col">Stok CK</TableHead>
-              <TableHead scope="col">Satuan</TableHead><TableHead angka scope="col">Harga Jual</TableHead>
-            </TableRow></TableHeader>
-            {hasil.map((g) => <TableBody key={g.id}>
-              <JudulKelompok kolom={5} kelompok={{ id: g.id, judul: g.nama, keterangan: g.kategori }} />
-              {g.barang.map((p) => {
-                const stok = p.masuk;
-                const nominal = p.harga;
-                return <TableRow key={p.id}>
-                  <TableCell><CentangHP><input type="checkbox" className="accent-primary" aria-label={p.nama} checked={pilihan.includes(p.id)}
-                    onChange={(e) => pilih(e.target.checked ? [...pilihan, p.id] : pilihan.filter((id) => id !== p.id))} /></CentangHP></TableCell>
-                  <TableCell>
-                    <span aria-hidden="true"><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel></span>
-                    <span className="sr-only">{p.nama} · {p.jenis}</span>
-                  </TableCell>
-                  <TableCell angka className={stok < 0 ? merah : undefined}><TeksSel>{formatNumber(stok)}</TeksSel></TableCell>
-                  <TableCell><TeksSel>{p.satuan}</TeksSel></TableCell>
-                  <TableCell angka>{nominal === null ? <span className="text-muted-foreground">Belum ada</span> : formatRupiah(nominal)}</TableCell>
-                </TableRow>;
-              })}
-            </TableBody>)}
-            {!hasil.length && <TableBody><TableRow><TableCell colSpan={5}>Tidak ada barang yang cocok.</TableCell></TableRow></TableBody>}
-          </Table>
-        </div></TabelGeser>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="text-sm">{formatNumber(pilihan.length)} dipilih</span>
-          <div className="flex gap-2"><Button variant="outline" onClick={tutup}>Batal</Button><Button onClick={() => terapkan(pilihan)}>Terapkan</Button></div>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
+  const kelompok = kelompokJual("", jenis, kategori, katalog.data);
+  const baris = kelompok.flatMap((g) => g.barang.map((p) => ({
+    id: p.id, isi: p, teksCari: p.nama + " " + p.sku,
+    kelompok: { id: g.id, judul: g.nama, keterangan: g.kategori ?? undefined },
+  })));
+  return <PopupPilihBarang
+    buka
+    ubahBuka={(buka) => { if (!buka) tutup(); }}
+    deskripsi="Pilih barang yang akan dijual."
+    labelCari="Cari barang untuk dijual"
+    placeholderCari="Cari nama atau SKU"
+    labelTabel="Pilihan barang"
+    baris={baris}
+    terpilih={nilai}
+    ubahTerpilih={terapkan}
+    kolom={["Pilih", "Barang", { judul: "Stok CK", angka: true }, "Satuan", { judul: "Harga Jual", angka: true }]}
+    saringanKategori={<><ProductFilter label="Jenis" values={jenisBarang} selected={jenis} onChange={setJenis} /><ProductFilter label="Kategori" values={kategoriBarang(katalog.data)} selected={kategori} onChange={setKategori} /></>}
+    pakaiPagination
+    tampilkanJumlah
+    bekukanKolom
+    resetPaginationKey={jenis.join("|") + "|" + kategori.join("|")}
+    pesanKosong="Tidak ada barang yang cocok."
+    galat={katalog.galat ? { pesan: "Barang untuk Penjualan belum bisa dimuat.", coba: katalog.segarkan } : undefined}
+    render={({ id, isi: p }, pilih, ubah) => <TableRow key={id}>
+      <TableCell><CentangHP><CentangTabel label={p.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
+      <TableCell>
+        <span aria-hidden="true"><TeksSel className="block">{p.jenis === "Produk" ? p.varian : p.nama}</TeksSel></span>
+        <span className="sr-only">{p.nama} · {p.jenis}</span>
+        <span className="block truncate text-xs text-muted-foreground">{p.sku}</span>
+      </TableCell>
+      <TableCell angka className={p.masuk < 0 ? merah : undefined}>{formatNumber(p.masuk)}</TableCell>
+      <TableCell><TeksSel>{p.satuan}</TeksSel></TableCell>
+      <TableCell angka>{p.harga === null ? <span className="text-muted-foreground">Belum ada</span> : formatRupiah(p.harga)}</TableCell>
+    </TableRow>}
+  />;
 }
 
 function Rincian({ nota, edit, bolehUbahHarga, tambah, ubah, hapus, minus, katalog }: {

@@ -15,6 +15,8 @@ import { ukuranAwalDetail } from "./paging-detail";
 export type BarisPopupPilih<T> = { id: string; teksCari: string; isi: T; kelompok?: KelompokTabel };
 type KolomPopup = ReactNode | { judul: ReactNode; className?: string; angka?: boolean };
 const pilihanUkuran = [ukuranAwalDetail, 25, 50, 100];
+// Baris baru memisahkan kolom di teksCari, jadi tidak ikut diringkas.
+const rapikan = (teks: string) => teks.replace(/[^\S\n]+/g, " ").toLocaleLowerCase("id");
 
 export function PopupPilihBarang<T>({
   buka,
@@ -37,6 +39,7 @@ export function PopupPilihBarang<T>({
   catatan,
   galat,
   bekukanKolom,
+  resetPaginationKey,
 }: {
   buka: boolean;
   ubahBuka: (buka: boolean) => void;
@@ -60,12 +63,18 @@ export function PopupPilihBarang<T>({
   galat?: { pesan: string; coba: () => void };
   /** Bekukan dua kolom pertama (Pilih dan Nama) saat tabel digeser di HP. */
   bekukanKolom?: boolean;
+  resetPaginationKey?: string;
 }) {
   const [cari, setCari] = useState("");
   const [draf, setDraf] = useState(terpilih);
   const [bukaLalu, setBukaLalu] = useState(buka);
   const [halaman, setHalaman] = useState(1);
   const [ukuran, setUkuran] = useState(ukuranAwalDetail);
+  const [paginationKeyLalu, setPaginationKeyLalu] = useState(resetPaginationKey);
+  if (resetPaginationKey !== paginationKeyLalu) {
+    setPaginationKeyLalu(resetPaginationKey);
+    setHalaman(1);
+  }
   if (buka !== bukaLalu) {
     setBukaLalu(buka);
     if (buka) {
@@ -86,15 +95,15 @@ export function PopupPilihBarang<T>({
     setCari(teks);
     setHalaman(1);
   }
-  const kata = cari.trim().toLocaleLowerCase("id");
-  const hasil = baris.filter((baris) => baris.teksCari.toLocaleLowerCase("id").includes(kata));
+  const kata = rapikan(cari.trim());
+  const hasil = baris.filter((baris) => rapikan(baris.teksCari).includes(kata));
   const jumlahHalaman = Math.max(1, Math.ceil(hasil.length / ukuran));
   const halamanAktif = Math.min(halaman, jumlahHalaman);
   const awal = pakaiPagination ? (halamanAktif - 1) * ukuran : 0;
   const terlihat = pakaiPagination ? hasil.slice(awal, awal + ukuran) : hasil;
   const tabel = (
     <Table aria-label={labelTabel}>
-      <TableHeader className="bg-muted">
+      <TableHeader className="sticky top-0 z-10 bg-muted">
         <TableRow>
           {kolom.map((kepala, i) => typeof kepala === "object" && kepala !== null && "judul" in kepala
             ? <TableHead key={i} scope="col" className={kepala.className} angka={kepala.angka}>{kepala.judul}</TableHead>
@@ -129,12 +138,12 @@ export function PopupPilihBarang<T>({
           <DialogDescription>{deskripsi}</DialogDescription>
         </DialogHeader>
         <div className="flex shrink-0 flex-wrap gap-2">
-          <KotakCari className="min-w-28 flex-1" aria-label={labelCari} placeholder={placeholderCari}
+          <KotakCari type="search" className="min-w-28 flex-1" aria-label={labelCari} placeholder={placeholderCari}
             value={cari} onChange={(e) => ubahCari(e.target.value)} />
-          {saringanKategori && <div className="shrink-0">{saringanKategori}</div>}
+          {saringanKategori && <div className="flex shrink-0 gap-2">{saringanKategori}</div>}
         </div>
         {galat && <GalatMuat galat={galat.pesan} coba={galat.coba} ulangGalatBiasa />}
-        <div className="min-h-0 flex-1 overflow-auto rounded-lg border">
+        <div className="@container flex min-h-0 flex-1 flex-col overflow-hidden rounded-lg border [&_[data-slot=table-container]]:min-h-0 [&_[data-slot=table-container]]:overflow-auto">
           {bekukanKolom ? <TabelGeser pemilih>{tabel}</TabelGeser> : tabel}
         </div>
         {pakaiPagination

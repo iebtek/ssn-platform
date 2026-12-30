@@ -290,8 +290,8 @@ test("P9t A · Hapus produk tanpa versi tetap di daftar Acuan Produksi", async (
   await page.getByLabel("Hasil standar per batch").fill("100");
   await tombol("Atur Bahan").click();
   await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Kencur");
-  await dialog.getByRole("checkbox", { name: "[Contoh] Kencur", exact: true }).check();
-  await tombol("Terapkan").click();
+  await dialog.getByRole("checkbox", { name: "Pilih [Contoh] Kencur", exact: true }).check();
+  await tombol("Terapkan (1)").click();
   await page.getByLabel("Takaran [Contoh] Kencur", { exact: true }).fill("50");
   await tombol("Simpan Draf").click();
   await expect(page.getByText("Draf versi 1 tersimpan.")).toBeVisible();

@@ -60,7 +60,7 @@ test.describe("Purchasing", () => {
     const cari = pilih.getByLabel("Cari barang");
     await cari.pressSequentially(namaBahan);
     await pilih.getByRole("checkbox", { name: new RegExp(namaBahan) }).check();
-    await pilih.getByRole("button", { name: "Terapkan", exact: true }).click();
+    await pilih.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
     await page.getByLabel("Jumlah", { exact: true }).fill("5");
     await tombol(page, "Simpan Draf").click();
     await expect(tombol(page, "Ubah")).toBeVisible();

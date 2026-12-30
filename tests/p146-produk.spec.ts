@@ -317,7 +317,7 @@ test.describe("P146 Produk · Owner", () => {
     await buktiP171(page, 42);
     await page.getByRole("button", { name: "Tambah bahan", exact: true }).click();
     const pilih = page.getByRole("dialog", { name: "Tambah bahan" });
-    await expect(pilih.getByRole("textbox", { name: "Cari bahan" })).toBeVisible();
+    await expect(pilih.getByRole("searchbox", { name: "Cari bahan" })).toBeVisible();
     await pilih.getByRole("checkbox", { name: "Pilih Bumbu Kuah Uji" }).click();
     await pilih.getByRole("checkbox", { name: "Pilih Kerupuk Khusus 02" }).click();
     await buktiP171(page, 10);

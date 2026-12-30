@@ -38,7 +38,7 @@ async function buatDokumen(page: Page) {
   await tombol(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("row").filter({ has: page.getByRole("cell") }).getByRole("checkbox").first().check();
-  await tombol(page, "Terapkan").click();
+  await tombol(page, "Terapkan (1)").click();
   await expect(dialog).toHaveCount(0);
 }
 
@@ -50,8 +50,10 @@ async function buatRencana(page: Page) {
   });
   await kepala.getByRole("button", { name: "Buat Rencana", exact: true }).click();
   await tombol(page, "Atur Produk").click();
-  await page.getByRole("dialog").getByRole("checkbox", { name: uji.nama, exact: true }).check();
-  await tombol(page, "Terapkan").click();
+  const dialog = page.getByRole("dialog", { name: "Atur Produk" });
+  await dialog.getByRole("searchbox", { name: "Cari produk" }).fill(uji.nama);
+  await dialog.getByRole("checkbox", { name: uji.nama, exact: true }).check();
+  await tombol(page, "Terapkan (1)").click();
 }
 
 async function buatLog(page: Page) {
@@ -76,7 +78,7 @@ async function buatNota(page: Page) {
   await tombol(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });
   await dialog.getByRole("checkbox", { name: botol, exact: true }).check();
-  await tombol(page, "Terapkan").click();
+  await tombol(page, "Terapkan (1)").click();
   await expect(dialog).toHaveCount(0);
 }
 

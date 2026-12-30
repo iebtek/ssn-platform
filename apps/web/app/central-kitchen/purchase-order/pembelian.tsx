@@ -180,7 +180,6 @@ function usePembelian({
     rowsAksi.filter((b) => (angka(b.jumlah) ?? 0) > 0).map((b) => b.bahan),
   );
   const [pilihan, setPilihan] = useState<string[]>([]);
-  const [cari, setCari] = useState("");
   const [kategori, setKategori] = useState<string[]>([]);
   const [pilihPO, setPilihPO] = useState(false);
   const [alasan, setAlasan] = useState("");
@@ -637,8 +636,8 @@ function usePembelian({
     if (fotoSementara.current.delete(path)) void storageNota().remove([path]);
   }
 
-  function simpanBarang() {
-    const berikut = pilihan.flatMap<Baris>((id) => {
+  function simpanBarang(pilihanBaru = pilihan) {
+    const berikut = pilihanBaru.flatMap<Baris>((id) => {
       const lama = rows.find((b) => b.bahan === id);
       if (lama) return [lama];
       const unit = katalogIsian?.satuan.find((s) => s.bahan_id === id && s.urutan === 1);
@@ -654,7 +653,7 @@ function usePembelian({
     });
     setRows(faktur && notaAktif ? isiDariNota(berikut, notaAktif.hasil) : berikut);
     setDialog("");
-    setGalat(berikut.length < pilihan.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
+    setGalat(berikut.length < pilihanBaru.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
   }
   function field(label: string, id: string, control: ReactNode, wajib = false) {
     return (
@@ -832,14 +831,6 @@ function usePembelian({
     });
   }
   const barangAktif = (katalogIsian?.bahan ?? []).filter((b) => b.aktif);
-  const hasilCari = barangAktif
-    .filter(
-      (b) =>
-        (!kategori.length || kategori.includes(b.kategori)) &&
-        (b.nama + " " + b.sku).toLowerCase().includes(cari.toLowerCase()),
-    )
-    .sort((a, b) => a.nama.localeCompare(b.nama, "id"));
-  const semuaTerpilih = hasilCari.length > 0 && hasilCari.every((b) => pilihan.includes(b.id));
   const info = useRef<HTMLParagraphElement>(null);
   useEffect(() => {
     if (layar !== "daftar" && (galat || pesan)) info.current?.scrollIntoView({ block: "nearest" });
@@ -892,16 +883,16 @@ function usePembelian({
       else if (id || asalPO) router.push(kembaliKe);
       else kembali();
     }),
-    cari, daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian: calon?.galat,
-    field, galat, halamanBarang, hapusDok, hasilCari, id, infoTelat,
+    daftarPO, dariPO, data, dialog, dok, dokAksi, faktur, galatRincian: calon?.galat,
+    field, galat, halamanBarang, hapusDok, id, infoTelat,
     judul, katalogIsian, kategori, kembali, kembaliKe, kerja, kirim,
     labelKembali, layar, lokasiGalat, memuatBarangPO, menungguRincian, masterCetak: calon?.master, namaSupplier, pemasok, penerimaan, petunjuk,
     barangNonaktif, barisNonaktif,
     pengambilan: { ...pengambilan, ubah: (nilai: Parameters<typeof pengambilan.ubah>[0]) => {
       pengambilan.ubah(nilai);
       setGalat("");
-    } }, pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows, semuaTerpilih,
-    rowsAksi, setAlasan, setCari, setDialog: ubahDialog, setGalat, setKategori, setLayar, setPesan,
+    } }, pilihBahan, pilihPO, pilihSumber, pilihan, poPilihan, rows,
+    rowsAksi, setAlasan, setDialog: ubahDialog, setGalat, setKategori, setLayar, setPesan,
     setPilihan, setPoPilihan, setRows, setVersiPemilih, siapkanFinal, sibuk, simpanBarang,
     sumber, statusPilihanPO, tindakan, total, ubah, ulangPilihanPO, umpan, voidDok,
     },

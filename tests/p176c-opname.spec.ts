@@ -122,7 +122,7 @@ test.describe("Stok Opname Outlet sebagai Owner", () => {
     await page.getByRole("option",{ name: /Outlet Uji$/ }).click();
     await expect(page.getByText("Pilih outlet terlebih dahulu.",{ exact: true })).toHaveCount(0);
     await page.getByRole("button",{ name: "Atur Barang",exact: true }).click();
-    await page.getByRole("textbox",{ name: "Cari atur barang" }).fill("UJI-TEP");
+    await page.getByRole("searchbox",{ name: "Cari atur barang" }).fill("UJI-TEP");
     await page.getByRole("checkbox",{ name: "Pilih Tepung Sintetis" }).click();
     await page.getByRole("button",{ name: "Terapkan (1)",exact: true }).click();
     await page.getByLabel("gram",{ exact: true }).fill("0");

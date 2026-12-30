@@ -12,7 +12,7 @@ import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { LampiranWhatsApp, tanggalPesanWA } from "../_bersama/kirim-wa";
 import { kartuIsian } from "../_bersama/kartu-catatan";
 import { desimal, hariIni, statusLog, tahapLog, type Log, type Rencana } from "../log-produksi/sesi";
-import { daftarRencana, dataBarang, detailRencana, kabariProduksi, katalogKosong, rpcProduksi, type KatalogProduksi } from "../log-produksi/data";
+import { daftarRencana, dataBarang, detailRencana, identitasProduk, kabariProduksi, katalogKosong, rpcProduksi, type KatalogProduksi } from "../log-produksi/data";
 import { GalatMuat, GarisMemuat, useMuatDaftar } from "../_bersama/muat";
 import { Angka, Isian, jumlahSatuan, Kembali, opsi, PIC, Pilih, TabelProduksi, UmpanProduksi } from "./tampilan";
 import { AturPilihan } from "./atur-pilihan";
@@ -31,6 +31,7 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
   daftar: Awaited<ReturnType<typeof daftarRencana>>; logs: Log[];
 }) {
   const katalog = master.data ?? katalogKosong;
+  const identitas = useMuatDaftar(identitasProduk, "produksi:identitas");
   const waktuCetak = useRef<HTMLTimeElement>(null);
   const kunciSimpan = useRef(false);
   const [sibuk, setSibuk] = useState(false);
@@ -213,8 +214,9 @@ export function FormRencana({ master, tanggalAwal, idAwal, daftar, logs, kembali
     <AturPilihan judul="Atur Produk" deskripsi="Pilih produk yang akan dimasak." namaPilihan="produk" kolomRincian="Satuan"
       opsi={katalog.versi.filter((p) => bolehPilihProdukRencana(p) && !dibatalkan.some((r) => r.produk === p.produk_id))
         .map((p) => ({
-        id: p.produk_id, nama: p.nama, rincian: p.satuan, terkunci: baris.some((r) => r.produk === p.produk_id && dikunci(r)),
+        id: p.produk_id, nama: p.nama, ...identitas.data?.get(p.produk_id), rincian: p.satuan, terkunci: baris.some((r) => r.produk === p.produk_id && dikunci(r)),
       }))}
+      galat={identitas.galat ? { pesan: identitas.galat, coba: identitas.muat } : undefined}
       dipilih={pilih} ubah={setPilih} batal={() => setPilih(undefined)} terapkan={(idProduk) => {
         setEdit(idProduk.map((p) => baris.find((r) => r.produk === p) ??
           { id: "", tanggal: hari, produk: p, batch: "1", pic: "", prioritas: "Sedang" }));

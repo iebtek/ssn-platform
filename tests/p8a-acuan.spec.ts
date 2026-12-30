@@ -1,3 +1,4 @@
+import { buktiPopupCK } from "./p181-c-bukti";
 import { buktiP45 } from "./p45-bukti";
 import { klikAksiBilah } from "./bilah-aksi";
 import { acuanContohUntukTes } from "./p11c-contoh-fixture";
@@ -193,10 +194,13 @@ ujiOwner("Owner menyimpan Acuan Packing dan melihatnya di pemilih kemasan", asyn
   const pemilihPacking = page.getByRole("dialog");
   await expect(pemilihPacking.getByRole("columnheader", { name: "Kategori" })).toBeVisible();
   await bukti(page, info, "packing-atur");
-  await pemilihPacking.getByRole("searchbox", { name: "Cari barang" }).fill("Segel Botol");
-  await pemilihPacking.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+  await pemilihPacking.getByRole("searchbox", { name: "Cari barang" }).fill("segel");
+  await expect(pemilihPacking.getByText("segel", { exact: true })).toBeVisible();
+  await expect(pemilihPacking.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
+  await pemilihPacking.getByRole("checkbox", { name: /Segel Botol/ }).check();
   await expect(pemilihPacking.getByRole("checkbox", { name: /Segel Botol/ })).toBeChecked();
-  await tombol(page, "Terapkan").click();
+  await buktiPopupCK(pemilihPacking, "acuan-packing");
+  await pemilihPacking.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   await tombol(page, "Simpan").click();
   await expect(page.getByText("Acuan Packing berhasil disimpan.")).toBeVisible();
   await bukti(page, info, "packing-daftar");
@@ -296,15 +300,18 @@ ujiOwner("Owner menyimpan draf, mengaktifkan revisi, dan memeriksa versi lama", 
   const pemilih = dialog.getByRole("table", { name: "Pilih barang", exact: true });
   if (page.viewportSize()!.width === 360) {
     await cekTabelGeser(pemilih);
-    const centang = pemilih.locator("tbody").getByRole("checkbox");
-    await cekTabTabel(centang.nth(0), centang.nth(1));
+    const badan = pemilih.locator("tbody");
+    const centang = badan.getByRole("checkbox");
+    await cekTabTabel(centang.nth(0), badan.getByRole("button").first(), centang.nth(1));
   }
   await gambarTabel(page, pemilih, "acuan-pemilih");
   await bukti(page, info, "atur-bahan");
-  await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("tanpa harga");
-  await dialog.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
+  await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("tanpa-harga");
+  await expect(dialog.getByRole("checkbox", { name: "Pilih semua hasil" })).toHaveCount(0);
+  await dialog.getByRole("checkbox", { name: /Bahan tanpa harga/ }).check();
   await expect(dialog.getByText("4 dipilih")).toBeVisible();
-  await tombol(page, "Terapkan").click();
+  await buktiPopupCK(dialog, "acuan-produksi");
+  await dialog.getByRole("button", { name: "Terapkan (4)", exact: true }).click();
   await page.getByLabel("Takaran [Contoh] Bahan tanpa harga").fill("1");
   await tombol(page, "Aktifkan").click();
   await tombol(page, "Aktifkan versi").click();
@@ -458,8 +465,8 @@ ujiOwner("Owner mengelola kategori, menyimpan Sub Produk, dan menghapus draf bar
   await page.getByLabel("Hasil standar per batch").fill("100");
   await tombol(page, "Atur Bahan").click();
   await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Kencur");
-  await dialog.getByRole("checkbox", { name: "[Contoh] Kencur", exact: true }).check();
-  await tombol(page, "Terapkan").click();
+  await dialog.getByRole("checkbox", { name: "Pilih [Contoh] Kencur", exact: true }).check();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   await tombol(page, "Simpan Draf").click();
   await expect(page.getByRole("alert").filter({ hasText: "Produk wajib memiliki minimal satu Kemasan jual." })).toBeVisible();
   await page.getByRole("combobox", { name: "Jenis", exact: true }).click();
@@ -511,8 +518,8 @@ ujiOwner("Owner mengaktifkan versi pertama dan menghapus produk yang belum dipak
   await page.getByLabel("Hasil standar per batch").fill("100");
   await tombol(page, "Atur Bahan").click();
   await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Kencur");
-  await dialog.getByRole("checkbox", { name: "[Contoh] Kencur", exact: true }).check();
-  await tombol(page, "Terapkan").click();
+  await dialog.getByRole("checkbox", { name: "Pilih [Contoh] Kencur", exact: true }).check();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   await page.getByLabel("Takaran [Contoh] Kencur", { exact: true }).fill("50");
   await tombol(page, "Aktifkan").click();
   const alasanPertama = dialog.getByLabel("Alasan perubahan");
@@ -523,8 +530,8 @@ ujiOwner("Owner mengaktifkan versi pertama dan menghapus produk yang belum dipak
   await expect(dialog.getByRole("alert")).toContainText("Produk wajib memiliki minimal satu Kemasan jual.");
   await tombol(page, "Batal").click();
   await tombol(page, "Atur Kemasan").click();
-  await dialog.getByRole("checkbox", { name: /^\[Contoh\] Botol 150 ml\b/ }).check();
-  await tombol(page, "Terapkan").click();
+  await dialog.getByRole("checkbox", { name: /^Pilih \[Contoh\] Botol 150 ml\b/ }).check();
+  await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   await page.getByLabel("Isi " + botol, { exact: true }).fill("10");
   await tombol(page, "Aktifkan").click();
   await alasanPertama.fill("Acuan awal untuk dapur");
@@ -630,8 +637,8 @@ test("Owner mengelola satuan kemasan dan hanya menghapus acuan yang belum dipaka
     await page.getByRole("option", { name: "pack", exact: true }).click();
     await tombol(page, "Atur Bahan").click();
     await dialog.getByRole("searchbox", { name: "Cari barang" }).fill("Label");
-    await dialog.getByRole("checkbox", { name: "Pilih semua hasil" }).check();
-    await tombol(page, "Terapkan").click();
+    await dialog.getByRole("checkbox", { name: /Label/ }).check();
+    await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
     await tombol(page, "Simpan").click();
     await tombol(page, "Lihat [Contoh] Plastik kosong").click();
     await klikAksiBilah(page, "Hapus");

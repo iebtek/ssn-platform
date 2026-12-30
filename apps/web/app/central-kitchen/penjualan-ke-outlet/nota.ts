@@ -1,6 +1,6 @@
 import { mutasiPenjualan, subtotalPenjualan, totalPenjualan } from "@ssn/domain";
 
-type DasarBarang = { id: string; nama: string; kategori: string; satuan: string;
+type DasarBarang = { id: string; nama: string; sku: string; kategori: string; satuan: string;
   masuk: number; modal: number | null; harga: number | null };
 export type Barang = DasarBarang & (
   { jenis: "Produk"; induk: string; varian: string; grupId?: string }
