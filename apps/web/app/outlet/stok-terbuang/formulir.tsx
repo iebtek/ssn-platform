@@ -54,6 +54,7 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
     const item = pilihan.find((b) => b.id === pilihBarang);
     if (!item || dipilih.has(item.id)) return;
     const unit = item.satuan[0];
+    if (!unit) return;
     setBaris((lama) => [...lama, { id: item.id, bahan_id: item.id, nama: item.nama, satuan_id: unit.id,
       satuan_dasar: item.satuan_dasar, satuan: unit.nama, konversi: unit.faktor, qty: 0, qty_dasar: 0,
       alasan: "", catatan: "", foto_path: null, qtyTeks: "" }]);
@@ -64,6 +65,14 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
   const ubahBaris = (id: string, patch: Partial<IsianBaris>) => {
     setBaris((lama) => lama.map((b) => b.bahan_id === id ? { ...b, ...patch } : b));
     setGalatBaris((lama) => { const baru = { ...lama }; delete baru[id]; return baru; });
+  };
+  const gantiOutlet = (tujuanBaru: string) => {
+    if (tujuanBaru === outlet) return;
+    setOutlet(tujuanBaru);
+    setBaris([]);
+    setPilihBarang("");
+    setGalat("");
+    setGalatBaris({});
   };
   const keluar = () => batal(JSON.stringify([outlet, tanggal, catatan, baris]) !== semula.current, kembali);
 
@@ -83,9 +92,16 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
     setSibuk(true); setGalat(""); setGalatBaris({}); setDialog(null);
     try {
       const dasar = tersimpan ?? (awal ? { id: awal.id, revisi: awal.revisi, status: awal.status } : null);
-      const isiBaris = baris.map((b) => ({ bahan_id: b.bahan_id, satuan_id: pilihan.find((o) => o.id === b.bahan_id)?.satuan.find((s) => s.nama === b.satuan)?.id,
-        satuan: b.satuan, satuan_dasar: pilihan.find((o) => o.id === b.bahan_id)?.satuan_dasar, konversi: b.konversi,
-        qty: parseNonNegativeNumber(b.qtyTeks) ?? 0, alasan: b.alasan ?? "", catatan: b.catatan ?? "" }));
+      const isiBaris = baris.map((b) => {
+        const item = pilihan.find((o) => o.id === b.bahan_id);
+        const unit = item?.satuan.find((s) => s.id === b.satuan_id) ?? item?.satuan.find((s) => s.nama === b.satuan);
+        return {
+          bahan_id: b.bahan_id, satuan_id: unit?.id ?? b.satuan_id,
+          satuan: unit?.nama ?? b.satuan, satuan_dasar: item?.satuan_dasar ?? b.satuan_dasar,
+          konversi: unit?.faktor ?? b.konversi,
+          qty: parseNonNegativeNumber(b.qtyTeks) ?? 0, alasan: b.alasan ?? "", catatan: b.catatan ?? "",
+        };
+      });
       const maak = (statusDraf: boolean, id?: string, revisi?: number, perbaiki = false) => ({
         ...(id ? { id, revisi } : {}), permintaan: crypto.randomUUID(), outlet_id: outlet, tanggal, catatan,
         draf: statusDraf, perbaiki, baris: isiBaris,
@@ -109,7 +125,9 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
         hasil = await rpcTerbuang("outlet_simpan_terbuang", maak(false, hasil.id, hasil.revisi));
         setTersimpan(hasil);
       }
-      await bersihkanFoto(hasil.id, (hasil.baris ?? []).flatMap((b) => b.foto_path ? [b.foto_path] : []));
+      if (hasil.status === "Draf") {
+        await bersihkanFoto(hasil.id, (hasil.baris ?? []).flatMap((b) => b.foto_path ? [b.foto_path] : [])).catch(() => undefined);
+      }
       selesai(hasil.id, draf ? "Draf disimpan." : "Dokumen diajukan.");
     } catch (error) {
       const rincian = rincianGalatBaris(error);
@@ -125,8 +143,8 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <Card className={kartuIsian}><h2 className="font-semibold">Informasi Dokumen</h2>
       <div className="grid gap-4 md:grid-cols-2">
-        <Label label="Outlet *">{crew || awal ? labelOutlet(outlet, outletList.data?.pilihan.find((o) => o.id === outlet)?.nama ?? "") :
-          <Pilihan label="Outlet" value={outlet} ubah={setOutlet} disabled={sibuk || !outletList.data}
+        <Label label="Outlet *">{crew || awal || tersimpan ? labelOutlet(outlet, outletList.data?.pilihan.find((o) => o.id === outlet)?.nama ?? "") :
+          <Pilihan label="Outlet" value={outlet} ubah={gantiOutlet} disabled={sibuk || !outletList.data}
             opsi={pilihanOutlet.map((o) => ({ value: o.id, label: labelOutlet(o.id, o.nama) }))} />}</Label>
         <Label label="Tanggal *"><PilihTanggal nilai={tanggal} ubah={setTanggal} disabled={sibuk} /></Label>
       </div>
@@ -138,11 +156,11 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
       <div className="overflow-x-auto"><Table aria-label="Rincian Barang"><TableHeader><TableRow><TableHead>Barang</TableHead><TableHead>Satuan</TableHead><TableHead>Jumlah</TableHead><TableHead>Alasan</TableHead><TableHead>Catatan</TableHead><TableHead>Foto</TableHead><TableHead>Aksi</TableHead></TableRow></TableHeader><TableBody>
         {baris.map((b) => { const item = pilihan.find((o) => o.id === b.bahan_id); return <TableRow key={b.bahan_id}>
           <TableCell className="font-medium">{b.nama}{item?.sku && <span className="block text-xs text-muted-foreground">SKU {item.sku}</span>}{galatBaris[b.bahan_id] && <p role="alert" className="text-sm font-normal text-destructive">{galatBaris[b.bahan_id]}</p>}</TableCell>
-          <TableCell><Pilihan label={`Satuan ${b.nama}`} value={b.satuan} ubah={(s) => { const u = item?.satuan.find((x) => x.nama === s); if (u) ubahBaris(b.bahan_id, { satuan_id: u.id, satuan: u.nama, konversi: u.faktor }); }} opsi={(item?.satuan ?? []).map((s) => ({ value: s.nama, label: s.nama }))} /></TableCell>
+          <TableCell><Pilihan label={`Satuan ${b.nama}`} value={b.satuan} disabled={sibuk || !item?.satuan.length} ubah={(s) => { const u = item?.satuan.find((x) => x.nama === s); if (u) ubahBaris(b.bahan_id, { satuan_id: u.id, satuan: u.nama, konversi: u.faktor }); }} opsi={(item?.satuan.length ? item.satuan : [{ id: b.satuan_id, nama: b.satuan, faktor: b.konversi }]).map((s) => ({ value: s.nama, label: s.nama }))} /></TableCell>
           <TableCell><InputAngka aria-label={`Jumlah ${b.nama}`} value={b.qtyTeks} ubah={(qtyTeks) => ubahBaris(b.bahan_id, { qtyTeks })} /></TableCell>
           <TableCell><input aria-label={`Alasan ${b.nama}`} className="h-9 w-40 rounded-md border bg-background px-2" value={b.alasan ?? ""} onChange={(e) => ubahBaris(b.bahan_id, { alasan: e.target.value })} /></TableCell>
           <TableCell><input aria-label={`Catatan ${b.nama}`} className="h-9 w-40 rounded-md border bg-background px-2" value={b.catatan ?? ""} onChange={(e) => ubahBaris(b.bahan_id, { catatan: e.target.value })} /></TableCell>
-          <TableCell><FotoTerbuangOutlet key={b.fotoBaru?.name ?? b.foto_path ?? "kosong"} nama={b.nama} file={b.fotoBaru} path={b.foto_path} pilih={(foto) => ubahBaris(b.bahan_id, { fotoBaru: foto })} sibuk={sibuk} /></TableCell>
+          <TableCell><FotoTerbuangOutlet nama={b.nama} file={b.fotoBaru} path={b.foto_path} pilih={(foto) => ubahBaris(b.bahan_id, { fotoBaru: foto })} sibuk={sibuk} /></TableCell>
           <TableCell><Button type="button" variant="ghost" size="icon" aria-label={`Hapus ${b.nama}`} onClick={() => setBaris((lama) => lama.filter((x) => x.bahan_id !== b.bahan_id))}>×</Button></TableCell>
         </TableRow>; })}
         {!baris.length && <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Pilih barang untuk mulai mencatat stok terbuang.</TableCell></TableRow>}

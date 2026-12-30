@@ -33,16 +33,29 @@ type Kontrak = {
   outlet_aksi_terbuang: [Record<string, unknown>, { id: string; nomor: string; status: StatusTerbuang; revisi: number }];
 };
 
+const pesanKhusus: Record<string, string> = {
+  DOKUMEN_TERKUNCI: "Dokumen sudah terkunci dan tidak bisa diubah atau dihapus.",
+  VOID_HANYA_FINAL: "Void hanya tersedia untuk dokumen berstatus Disetujui.",
+  CETAK_TIDAK_TERSEDIA: "Cetak hanya tersedia untuk dokumen berstatus Disetujui.",
+};
+
+export function pesanGalatTerbuang(error: { message: string; code?: string; details?: string }): string {
+  if (error.message === "FOTO_TERBUANG_WAJIB") {
+    return error.details ? `Foto wajib untuk ${error.details}.` : "Foto wajib untuk setiap barang.";
+  }
+  if (Object.hasOwn(pesanKhusus, error.message)) return pesanKhusus[error.message];
+  if (error.code === "P0001" && error.message.includes(" ")) return error.message;
+  return pesanGalatCK(error);
+}
+
 export async function rpcTerbuang<K extends keyof Kontrak>(nama: K, data: Kontrak[K][0]): Promise<Kontrak[K][1]> {
   const panggil = db().rpc as unknown as (fungsi: K, arg: { data: Kontrak[K][0] }) => PromiseLike<{
     data: Kontrak[K][1]; error: { message: string; code?: string; details?: string } | null;
   }>;
   const hasil = await panggil.call(db(), nama, { data });
   if (hasil.error) {
-    const { message, code, details } = hasil.error;
-    const pesan = code === "P0001" && message !== "AKSES_DITOLAK" && message !== "TIDAK_DITEMUKAN" && message !== "MASIH_DIPAKAI"
-      ? message : pesanGalatCK(hasil.error);
-    throw new Error(pesan, { cause: { message, details } });
+    const { message, details } = hasil.error;
+    throw new Error(pesanGalatTerbuang(hasil.error), { cause: { message, details } });
   }
   return hasil.data;
 }

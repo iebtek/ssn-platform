@@ -15,6 +15,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from ".
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
 import { alamatTerbuang, rpcTerbuang, tindakanTerbuang, type AksiTerbuang, type DetailTerbuang } from "./data";
+import { bersihkanFoto } from "./berkas";
 import { CetakTerbuang } from "./cetak";
 import { FotoTerbuangOutlet } from "./foto";
 
@@ -47,6 +48,7 @@ export function Detail({ dok, bolehUbah, bolehPutuskan, aksiAwal, kembali, ubah,
     try {
       const data = { id: dok.id, revisi: dok.revisi, permintaan: crypto.randomUUID() };
       if (["hapus", "void", "setujui", "tolak"].includes(aksi)) await rpcTerbuang("outlet_aksi_terbuang", { ...data, aksi, alasan });
+      if (aksi === "hapus") await bersihkanFoto(dok.id).catch(() => undefined);
       if (aksi === "ajukan") await rpcTerbuang("outlet_simpan_terbuang", { ...data, outlet_id: dok.outlet_id, tanggal: dok.tanggal, catatan: dok.catatan ?? "", draf: false,
         baris: dok.baris.map((b) => ({ bahan_id: b.bahan_id, satuan_id: b.satuan_id, satuan: b.satuan, satuan_dasar: b.satuan_dasar, konversi: b.konversi, qty: b.qty, alasan: b.alasan ?? "", catatan: b.catatan ?? "" })) });
       const hasil = aksi === "hapus" ? "Draf dihapus." : aksi === "ajukan" ? "Dokumen diajukan." : aksi === "void" ? "Dokumen di-Void." : aksi === "setujui" ? "Dokumen disetujui." : "Dokumen ditolak.";

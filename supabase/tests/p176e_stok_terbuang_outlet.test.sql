@@ -19,10 +19,10 @@ $$;
 
 insert into public.undangan(alamat, peran)
 select pg_temp.alamat(n), p::public.peran
-from (values ('owner','owner'), ('purchasing','purchasing'), ('finance','finance'), ('crew','crew')) v(n,p);
+from (values ('owner','owner'), ('purchasing','purchasing'), ('finance','finance'), ('crew','crew'), ('crew-lain','crew')) v(n,p);
 insert into auth.users(id, email, raw_app_meta_data)
 select pg_temp.id(n), pg_temp.alamat(n), '{"provider":"google"}'::jsonb
-from unnest(array['owner','purchasing','finance','crew']) n;
+from unnest(array['owner','purchasing','finance','crew','crew-lain']) n;
 
 insert into outlet.bahan(id, sku, nama, status, monitor)
 values (pg_temp.id('bahan'), 'P176E-BHN', 'Bahan Terbuang Uji', 'aktif', false),
@@ -110,8 +110,9 @@ select throws_ok($$select public.outlet_simpan_terbuang(pg_temp.data('finance', 
 select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''tolak'',''alasan'',''Tidak'',''revisi'',%s))', :'telat', pg_temp.id('finance-putus'), (select revisi from outlet.stok_terbuang where id = :'telat')), '42501', 'AKSES_DITOLAK', 'Finance tidak dapat memutuskan');
 select throws_ok(format('select public.outlet_detail_terbuang(jsonb_build_object(''id'',%L,''cetak'',true))', :'telat'), '42501', 'CETAK_TIDAK_TERSEDIA', 'Draf Menunggu tidak dapat dicetak');
 
-insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan)
-values ('p176e-crew',pg_temp.id('crew'),'02','Crew Uji','Staff');
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan,tampil_di_web,wajib_absen,tanggal_tercatat)
+values ('p176e-crew',pg_temp.id('crew'),'02','Crew Uji','Staff',true,true,pg_temp.hari() - 10),
+  ('p176e-crew-lain',pg_temp.id('crew-lain'),'01','Crew Lain Uji','Staff',true,true,pg_temp.hari() - 10);
 select pg_temp.login('crew');
 select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''void'',''revisi'',%s,''alasan'',''Koreksi uji''))', :'diajukan', pg_temp.id('crew-void'), (select revisi from outlet.stok_terbuang where id = :'diajukan')), '42501', 'AKSES_DITOLAK', 'Crew tidak dapat Void');
 select is((select status from outlet.stok_terbuang where id = :'diajukan'), 'Disetujui', 'Void Crew tidak mengubah status');
@@ -133,6 +134,156 @@ select is(:'voided'::text, 'Void'::text, 'Void memakai alasan');
 select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 20::numeric, 'Void membalik gerakan pada tanggal asal');
 select is((select count(*) from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid and jenis_mutasi = 'Void Terbuang'), 1::bigint, 'Void menambah jejak kartu');
 select throws_ok(format('select public.outlet_detail_terbuang(jsonb_build_object(''id'',%L,''cetak'',true))', :'diajukan'), '42501', 'CETAK_TIDAK_TERSEDIA', 'Dokumen Void tidak dapat dicetak');
+
+-- Lifecycle RLS Storage foto sebagai peran authenticated.
+set local role authenticated;
+set local storage.allow_delete_query = true;
+
+select pg_temp.login('crew');
+select is(public.outlet_izin_foto_terbuang('tidak-valid.jpg', false), false, 'Path tidak valid baca mengembalikan false tanpa cast error');
+select is(public.outlet_izin_foto_terbuang('bukan-uuid/bukan-uuid.jpg', true), false, 'Path tidak valid unggah mengembalikan false tanpa cast error');
+select is(public.outlet_izin_hapus_foto_terbuang('bukan-uuid/bukan-uuid.jpg'), false, 'Path tidak valid hapus mengembalikan false tanpa cast error');
+select is(public.outlet_izin_foto_terbuang(null, false), false, 'Path null mengembalikan false');
+select throws_ok($$insert into storage.objects(bucket_id,name,metadata) values ('outlet-terbuang-foto','bukan-uuid/bukan-uuid.jpg','{"mimetype":"image/jpeg","size":10}')$$,
+  '42501', null, 'Unggah path tidak valid ditolak RLS tanpa cast error');
+
+-- Buat Draf oleh Crew outlet 02 dan uji unggah/ganti/baca/hapus lintas peran dan lintas outlet.
+select public.outlet_simpan_terbuang(pg_temp.data('st-draf-1', pg_temp.id('bahan'), 2, true)) as st_h1 \gset
+select (:'st_h1'::jsonb->>'id') as st_id,
+  (:'st_h1'::jsonb->>'revisi')::integer as st_rev1,
+  (:'st_h1'::jsonb->>'id') || '/' || (:'st_h1'::jsonb->'baris'->0->>'id') || '.jpg' as st_foto1 \gset
+
+select pg_temp.login('crew-lain');
+select throws_ok(format('insert into storage.objects(bucket_id,name,metadata) values (''outlet-terbuang-foto'',%L,''{"mimetype":"image/jpeg","size":10}''::jsonb)', :'st_foto1'),
+  '42501', null, 'Crew outlet lain tidak dapat mengunggah foto');
+select pg_temp.login('finance');
+select throws_ok(format('insert into storage.objects(bucket_id,name,metadata) values (''outlet-terbuang-foto'',%L,''{"mimetype":"image/jpeg","size":10}''::jsonb)', :'st_foto1'),
+  '42501', null, 'Finance tidak dapat mengunggah foto');
+
+select pg_temp.login('crew');
+select lives_ok(format('insert into storage.objects(bucket_id,name,metadata) values (''outlet-terbuang-foto'',%L,''{"mimetype":"image/jpeg","size":100}''::jsonb)', :'st_foto1'),
+  'Crew outlet sendiri dapat mengunggah foto baris Draf');
+select lives_ok(format('update storage.objects set metadata=''{"mimetype":"image/jpeg","size":105}''::jsonb where bucket_id=''outlet-terbuang-foto'' and name=%L', :'st_foto1'),
+  'Crew dapat memperbarui foto baris Draf');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 1::bigint, 'Crew dapat membaca foto Draf');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 1::bigint, 'Foto baris Draf aktif tidak dapat dihapus');
+
+select pg_temp.login('crew-lain');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 0::bigint, 'Crew outlet lain tidak dapat membaca foto Draf');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1';
+
+-- Simpan ulang Draf mengubah id baris, foto lama tetap terbaca dan tetap terlindungi dari hapus.
+select pg_temp.login('crew');
+select public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev1'::integer, 'permintaan', pg_temp.id('st-draf-2'),
+  'outlet_id', '02', 'tanggal', pg_temp.hari(), 'catatan', 'Simpan ulang', 'draf', true,
+  'baris', pg_temp.baris(pg_temp.id('bahan'), 2))) as st_h2 \gset
+select (:'st_h2'::jsonb->>'revisi')::integer as st_rev2,
+  (:'st_h2'::jsonb->'baris'->0->>'foto_path') as st_fp2,
+  (:'st_id') || '/' || (:'st_h2'::jsonb->'baris'->0->>'id') || '.jpg' as st_foto2 \gset
+select is(:'st_fp2'::text, :'st_foto1'::text, 'Simpan ulang Draf mempertahankan foto_path');
+select ok(:'st_foto2'::text <> :'st_foto1'::text, 'Simpan ulang Draf membuat id baris baru');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 1::bigint, 'Foto tetap terbaca sesudah Draf disimpan ulang walau id baris berubah');
+select pg_temp.login('finance');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 1::bigint, 'Finance dapat membaca foto setelah Draf disimpan ulang');
+select pg_temp.login('crew');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 1::bigint, 'Foto yang masih dipakai foto_path tidak dapat dihapus walau id baris berubah');
+
+-- Ganti foto pada Draf, foto baru menggantikan foto_path dan foto lama dapat dibersihkan.
+select lives_ok(format('insert into storage.objects(bucket_id,name,metadata) values (''outlet-terbuang-foto'',%L,''{"mimetype":"image/jpeg","size":120}''::jsonb)', :'st_foto2'),
+  'Crew dapat mengunggah foto pengganti pada Draf');
+select public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev2'::integer, 'permintaan', pg_temp.id('st-draf-3'),
+  'outlet_id', '02', 'tanggal', pg_temp.hari(), 'catatan', 'Ganti foto', 'draf', true,
+  'baris', pg_temp.baris(pg_temp.id('bahan'), 2))) as st_h3 \gset
+select (:'st_h3'::jsonb->>'revisi')::integer as st_rev3,
+  (:'st_h3'::jsonb->'baris'->0->>'foto_path') as st_fp3 \gset
+select is(:'st_fp3'::text, :'st_foto2'::text, 'Simpan ulang sesudah unggah mengganti foto_path ke foto baru');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 1::bigint, 'Penulis Draf dapat melihat foto lama untuk dibersihkan');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto1'), 0::bigint, 'Foto lama yang tidak dipakai dapat dihapus saat status Draf');
+
+-- Ajukan -> Ditolak -> Perbaiki -> ganti foto -> Ajukan -> Disetujui.
+select public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev3'::integer, 'permintaan', pg_temp.id('st-ajukan-1'),
+  'outlet_id', '02', 'tanggal', pg_temp.hari(), 'catatan', 'Ajukan 1', 'draf', false,
+  'baris', pg_temp.baris(pg_temp.id('bahan'), 2))) as st_h4 \gset
+select (:'st_h4'::jsonb->>'revisi')::integer as st_rev4,
+  (:'st_id') || '/' || (:'st_h4'::jsonb->'baris'->0->>'id') || '.jpg' as st_foto_ajukan \gset
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2'), 1::bigint, 'Foto tetap terbaca setelah diajukan');
+select throws_ok(format('insert into storage.objects(bucket_id,name,metadata) values (''outlet-terbuang-foto'',%L,''{"mimetype":"image/jpeg","size":10}''::jsonb)', :'st_foto_ajukan'),
+  '42501', null, 'Unggah foto pada status Menunggu persetujuan ditolak');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2'), 1::bigint, 'Foto Menunggu persetujuan tidak dapat dihapus');
+
+select pg_temp.login('purchasing');
+select public.outlet_aksi_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev4'::integer, 'permintaan', pg_temp.id('st-tolak'),
+  'aksi', 'tolak', 'alasan', 'Perjelas foto')) as st_h5 \gset
+select (:'st_h5'::jsonb->>'revisi')::integer as st_rev5 \gset
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2'), 1::bigint, 'Foto tetap terbaca saat status Ditolak');
+
+select pg_temp.login('crew');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2'), 1::bigint, 'Foto Ditolak tidak dapat dihapus');
+select public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev5'::integer, 'permintaan', pg_temp.id('st-perbaiki'),
+  'outlet_id', '02', 'tanggal', pg_temp.hari(), 'catatan', 'Perbaikan foto', 'draf', true, 'perbaiki', true,
+  'baris', pg_temp.baris(pg_temp.id('bahan'), 2))) as st_h6 \gset
+select (:'st_h6'::jsonb->>'revisi')::integer as st_rev6,
+  (:'st_id') || '/' || (:'st_h6'::jsonb->'baris'->0->>'id') || '.jpg' as st_foto3 \gset
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2'), 1::bigint, 'Foto lama tetap terbaca setelah Ditolak diperbaiki');
+select lives_ok(format('insert into storage.objects(bucket_id,name,metadata) values (''outlet-terbuang-foto'',%L,''{"mimetype":"image/jpeg","size":130}''::jsonb)', :'st_foto3'),
+  'Crew dapat mengunggah foto baru pada Draf hasil Perbaiki');
+select public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev6'::integer, 'permintaan', pg_temp.id('st-draf-4'),
+  'outlet_id', '02', 'tanggal', pg_temp.hari(), 'catatan', 'Simpan perbaikan', 'draf', true,
+  'baris', pg_temp.baris(pg_temp.id('bahan'), 2))) as st_h7 \gset
+select (:'st_h7'::jsonb->>'revisi')::integer as st_rev7,
+  (:'st_h7'::jsonb->'baris'->0->>'foto_path') as st_fp7 \gset
+select is(:'st_fp7'::text, :'st_foto3'::text, 'Perbaikan menyimpan foto baru');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto2'), 0::bigint, 'Foto lama setelah diganti pada Draf Perbaiki dapat dihapus');
+
+select public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev7'::integer, 'permintaan', pg_temp.id('st-ajukan-2'),
+  'outlet_id', '02', 'tanggal', pg_temp.hari(), 'catatan', 'Ajukan 2', 'draf', false,
+  'baris', pg_temp.baris(pg_temp.id('bahan'), 2))) as st_h8 \gset
+select (:'st_h8'::jsonb->>'revisi')::integer as st_rev8 \gset
+select pg_temp.login('purchasing');
+select is((public.outlet_aksi_terbuang(jsonb_build_object(
+  'id', :'st_id', 'revisi', :'st_rev8'::integer, 'permintaan', pg_temp.id('st-setujui'),
+  'aksi', 'setujui'))->>'status'), 'Disetujui', 'Dokumen hasil perbaikan dapat disetujui');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto3'), 1::bigint, 'Purchasing dapat membaca foto Disetujui');
+select pg_temp.login('finance');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto3'), 1::bigint, 'Finance dapat membaca foto Disetujui');
+select pg_temp.login('crew');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto3'), 1::bigint, 'Crew dapat membaca foto Disetujui');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto3';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto3'), 1::bigint, 'Foto Disetujui tidak dapat dihapus');
+select is(public.outlet_izin_hapus_foto_terbuang(:'st_id' || '/' || pg_temp.id('yatim-non-draf')::text || '.jpg'), false, 'Penghapusan berkas pada dokumen non-Draf ditolak');
+select pg_temp.login('crew-lain');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_foto3'), 0::bigint, 'Crew outlet lain tidak dapat membaca foto Disetujui');
+
+-- Hapus Draf membersihkan sisa foto secara terkontrol hanya untuk penulis outlet terkait.
+select pg_temp.login('owner');
+select public.outlet_simpan_terbuang(pg_temp.data('st-hapus-draf', pg_temp.id('bahan'), 1, true)) as st_hd1 \gset
+select (:'st_hd1'::jsonb->>'id') as st_hd_id,
+  (:'st_hd1'::jsonb->>'revisi')::integer as st_hd_rev,
+  (:'st_hd1'::jsonb->>'id') || '/' || (:'st_hd1'::jsonb->'baris'->0->>'id') || '.jpg' as st_hd_foto \gset
+select lives_ok(format('insert into storage.objects(bucket_id,name,metadata) values (''outlet-terbuang-foto'',%L,''{"mimetype":"image/jpeg","size":90}''::jsonb)', :'st_hd_foto'),
+  'Owner dapat mengunggah foto pada Draf yang akan dihapus');
+select is((public.outlet_aksi_terbuang(jsonb_build_object(
+  'id', :'st_hd_id', 'revisi', :'st_hd_rev'::integer, 'permintaan', pg_temp.id('st-hapus-aksi'),
+  'aksi', 'hapus'))->>'status'), 'Draf', 'Draf murni dapat dihapus');
+select pg_temp.login('crew-lain');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_hd_foto';
+select pg_temp.login('owner');
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_hd_foto'), 1::bigint, 'Crew outlet lain tidak dapat menghapus foto Draf terhapus');
+delete from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_hd_foto';
+select is((select count(*) from storage.objects where bucket_id='outlet-terbuang-foto' and name=:'st_hd_foto'), 0::bigint, 'Owner dapat membersihkan foto sesudah Draf dihapus');
 
 reset role;
 select * from finish();

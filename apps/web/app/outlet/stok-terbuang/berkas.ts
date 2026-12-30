@@ -21,7 +21,7 @@ export async function unggahFoto(path: string, foto: Blob) {
 export async function bersihkanFoto(dokumen: string, simpan: readonly string[] = []) {
   const { data, error } = await storageFotoTerbuang().list(dokumen, { limit: 100, offset: 0, sortBy: { column: "name", order: "asc" } });
   if (error) throw error;
-  const hapus = data.filter((f) => f.id && !simpan.includes(dokumen + "/" + f.name)).map((f) => dokumen + "/" + f.name);
+  const hapus = (Array.isArray(data) ? data : []).filter((f) => f.id && !simpan.includes(dokumen + "/" + f.name)).map((f) => dokumen + "/" + f.name);
   if (hapus.length) {
     const hasil = await storageFotoTerbuang().remove(hapus);
     if (hasil.error) throw hasil.error;

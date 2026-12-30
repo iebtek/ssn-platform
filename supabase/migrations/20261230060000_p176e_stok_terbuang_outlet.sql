@@ -301,7 +301,7 @@ begin
     if dok.revisi is distinct from (data->>'revisi')::integer then raise exception 'Status dokumen berubah. Muat ulang.'; end if;
     if dok.status <> (case when perbaiki then 'Ditolak' else 'Draf' end) then raise exception 'DOKUMEN_TERKUNCI'; end if;
     select coalesce(jsonb_agg(jsonb_build_object(
-      'bahan_id', l.bahan_id, 'foto_path', coalesce(l.foto_path, o.name))
+      'bahan_id', l.bahan_id, 'foto_path', coalesce(o.name, l.foto_path))
       order by l.urutan), '[]'::jsonb)
       into foto_lama
     from outlet.stok_terbuang_baris l
@@ -453,32 +453,73 @@ revoke all on function outlet.nomor_terbuang(text,date), outlet.ulangi_terbuang(
 create function public.outlet_izin_foto_terbuang(p_nama text,p_unggah boolean) returns boolean
 language plpgsql security definer set search_path='' as $$
 declare
-  dokumen uuid := split_part(p_nama,'/',1)::uuid;
-  baris uuid := split_part(split_part(p_nama,'/',2),'.',1)::uuid;
+  dokumen uuid;
+  baris uuid;
   tujuan text;
   status text;
 begin
-  if p_nama !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}[.]jpg$' then return false; end if;
-  select d.outlet_id, d.status into tujuan, status
-  from outlet.stok_terbuang d join outlet.stok_terbuang_baris l on l.terbuang_id=d.id
-  where d.id=dokumen and l.id=baris;
-  if tujuan is null then return false; end if;
+  if p_nama is null or p_nama !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.]jpg$' then
+    return false;
+  end if;
+  dokumen := split_part(p_nama,'/',1)::uuid;
+  baris := split_part(split_part(p_nama,'/',2),'.',1)::uuid;
+  select d.outlet_id, d.status into tujuan, status from outlet.stok_terbuang d where d.id=dokumen;
+  if tujuan is null then
+    if p_unggah then return false; end if;
+    select a.outlet_id into tujuan
+    from outlet.aksi_stok_terbuang a
+    where a.terbuang_id=dokumen and a.muatan->>'aksi'='aksi' and a.muatan->'data'->>'aksi'='hapus'
+    limit 1;
+    if tujuan is null then return false; end if;
+    perform outlet.periksa_opname(tujuan,true,true);
+    return true;
+  end if;
   perform outlet.periksa_opname(tujuan,p_unggah,true);
-  return not p_unggah or status='Draf';
+  if p_unggah then
+    return status='Draf' and exists(
+      select from outlet.stok_terbuang_baris l where l.terbuang_id=dokumen and l.id=baris
+    );
+  end if;
+  if exists(
+    select from outlet.stok_terbuang_baris l
+    where l.terbuang_id=dokumen and (l.foto_path=p_nama or (status='Draf' and l.id=baris))
+  ) then
+    return true;
+  end if;
+  if status='Draf' then
+    perform outlet.periksa_opname(tujuan,true,true);
+    return true;
+  end if;
+  return false;
 exception when others then return false;
 end $$;
 
 create function public.outlet_izin_hapus_foto_terbuang(p_nama text) returns boolean
 language plpgsql security definer set search_path='' as $$
 declare
-  dokumen uuid := split_part(p_nama,'/',1)::uuid;
-  baris uuid := split_part(split_part(p_nama,'/',2),'.',1)::uuid;
+  dokumen uuid;
+  baris uuid;
   tujuan text;
+  status text;
 begin
-  if p_nama !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}[.]jpg$' then return false; end if;
-  if exists(select from outlet.stok_terbuang_baris l where l.terbuang_id=dokumen and l.id=baris) then return false; end if;
-  select d.outlet_id into tujuan from outlet.stok_terbuang d where d.id=dokumen;
-  if tujuan is null then return false; end if;
+  if p_nama is null or p_nama !~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}[.]jpg$' then
+    return false;
+  end if;
+  dokumen := split_part(p_nama,'/',1)::uuid;
+  baris := split_part(split_part(p_nama,'/',2),'.',1)::uuid;
+  if exists(select from outlet.stok_terbuang_baris l where l.terbuang_id=dokumen and (l.foto_path=p_nama or l.id=baris)) then
+    return false;
+  end if;
+  select d.outlet_id, d.status into tujuan, status from outlet.stok_terbuang d where d.id=dokumen;
+  if tujuan is null then
+    select a.outlet_id into tujuan
+    from outlet.aksi_stok_terbuang a
+    where a.terbuang_id=dokumen and a.muatan->>'aksi'='aksi' and a.muatan->'data'->>'aksi'='hapus'
+    limit 1;
+    if tujuan is null then return false; end if;
+  elsif status<>'Draf' then
+    return false;
+  end if;
   perform outlet.periksa_opname(tujuan,true,true);
   return true;
 exception when others then return false;
