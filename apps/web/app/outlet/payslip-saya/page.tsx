@@ -48,7 +48,7 @@ function DaftarPayslip() {
           <Download aria-hidden />Unduh PDF
         </Button>}
       </header>
-      <TabelCK judul={judul} kolom={["Periode", "Status"]} aksi toolbar={null} page={page} setPage={setPage}
+      <TabelCK judul={judul} kolom={["Periode", "Status"]} aksi toolbar={null} tampilkanKolom={false} page={page} setPage={setPage}
         memuat={hasil.menyegarkan} pesan={hasil.galat && <GalatMuat galat={hasil.galat} coba={hasil.muat} />}
         kosong={{ judul: "Belum ada payslip", catatan: "Payslip muncul setelah TF 2 gajimu dibayar." }}
         rows={daftar.map((s) => {
