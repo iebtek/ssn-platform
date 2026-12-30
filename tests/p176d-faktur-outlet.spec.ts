@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
 
 const alamat = "/outlet/faktur-pembelian/";
@@ -62,6 +62,15 @@ const potret = async (page: Page, nama: string, penuh = true) => {
   if (penuh) await page.setViewportSize(layar);
 };
 
+async function buktiBug(page: Page, bagian: Locator, nama: string) {
+  if (process.env.BUG91_BUKTI !== "1") return;
+  for (const tema of ["terang", "gelap"]) {
+    await page.locator("html").evaluate((el, gelap) => el.classList.toggle("dark", gelap), tema === "gelap");
+    await bagian.screenshot({ animations: "disabled", path: `docs/modul/outlet/qa-screenshot/bug-91-93/${nama}-${page.viewportSize()!.width}-${tema}.png` });
+  }
+  await page.locator("html").evaluate((el) => el.classList.remove("dark"));
+}
+
 test.describe("Faktur Outlet", () => {
   test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
 
@@ -108,11 +117,12 @@ test.describe("Faktur Outlet", () => {
     await page.getByLabel("Harga Bahan Sintetis").fill("1.000");
     await expect(page.getByText("Rp1.500").last()).toBeVisible();
     await page.getByRole("button", { name: "Simpan Final", exact: true }).click();
-    await expect(page.getByText("Foto nota wajib saat Simpan Final.")).toBeVisible();
-    await page.getByLabel("Pilih foto nota").setInputFiles("apps/web/public/brand/logo.png");
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(1);
+    await expect(page.locator("[data-bilah-aksi]").getByRole("alert")).toHaveText("Foto nota wajib saat Simpan Final.");
+    await page.getByLabel("Pilih foto", { exact: true }).setInputFiles("apps/web/public/brand/logo.png");
     await expect(page.getByRole("button", { name: "Perbesar foto nota 1" })).toBeEnabled();
-    await expect(page.getByLabel("Ganti foto nota")).toBeAttached();
-    await expect(page.getByLabel("Buka kamera")).toBeAttached();
+    await expect(page.getByLabel("Ganti", { exact: true })).toBeAttached();
+    await expect(page.getByLabel("Kamera", { exact: true })).toBeAttached();
     await potret(page, "form-atas");
     if (bukti) await page.getByRole("button", { name: "Atur Barang" }).locator("xpath=ancestor::*[@data-slot='card'][1]")
       .screenshot({ path: "docs/modul/outlet/qa-screenshot/p176-d2/form-barang-" + page.viewportSize()!.width + ".png" });
@@ -141,6 +151,43 @@ test.describe("Faktur Outlet", () => {
     await page.getByRole("button", { name: "Aksi " + draf.nomor }).click();
     await page.getByRole("menuitem", { name: "Hapus", exact: true }).click();
     await expect(page.getByRole("alertdialog")).toContainText(draf.nomor);
+  });
+
+  test("gagal simpan menampilkan satu galat di bilah, mempertahankan isian, dan retry memakai permintaan yang sama", async ({ page }) => {
+    const { kirim } = await pasang(page);
+    let percobaan = 0;
+    const pesan = "Barang tidak tersedia atau melebihi sisa PO. Periksa jumlah dan satuan, atau catat tambahan lewat Faktur tanpa PO.";
+    const permintaan: unknown[] = [];
+    await page.route("**/rest/v1/rpc/outlet_simpan_faktur", (r) => {
+      percobaan++;
+      permintaan.push(r.request().postDataJSON().data.permintaan);
+      if (percobaan === 1) return r.fulfill({ status: 500, json: { code: "P0001", message: pesan } });
+      kirim.push(r.request().postDataJSON().data);
+      return r.fulfill({ json: { id: draf.id, nomor: draf.nomor, status: "Draf", revisi: 2, cek: null } });
+    });
+    await page.goto(alamat + "?po=d176-po");
+    await page.getByLabel("Jumlah Bahan Sintetis").fill("2");
+    await page.getByRole("button", { name: "Simpan Draf", exact: true }).evaluate((tombol: HTMLButtonElement) => {
+      tombol.click();
+      tombol.click();
+    });
+    await expect(page.getByRole("main").getByRole("alert")).toHaveCount(1);
+    const bilah = page.locator("[data-bilah-aksi]");
+    const galat = bilah.getByRole("alert");
+    await expect(galat).toHaveText(pesan);
+    expect(percobaan).toBe(1);
+    const kotak = (await galat.boundingBox())!;
+    const total = (await bilah.getByText("Total Faktur").boundingBox())!;
+    expect(kotak.y + kotak.height).toBeLessThanOrEqual(total.y);
+    const aksi = (await bilah.locator("[data-tombol-bilah]").boundingBox())!;
+    expect(kotak.x + kotak.width).toBeGreaterThanOrEqual(aksi.x + aksi.width - 1);
+    await expect.poll(() => bilah.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await buktiBug(page, bilah, "galat-simpan");
+    await expect(page.getByLabel("Jumlah Bahan Sintetis")).toHaveValue("2");
+    await page.getByRole("button", { name: "Simpan Draf", exact: true }).click();
+    await expect.poll(() => kirim.length).toBe(1);
+    expect(permintaan).toHaveLength(2);
+    expect(permintaan[0]).toBe(permintaan[1]);
   });
 
   test("detail: foto, pengambilan, tanpa tombol Kembali, lalu Pakai Harga PO tanpa alasan", async ({ page }) => {
@@ -250,20 +297,82 @@ test.describe("Faktur Outlet", () => {
     let lanjut = () => {};
     const tahan = new Promise<void>((ok) => { lanjut = ok; });
     let unggahan = 0;
-    await page.route("**/storage/v1/object/**", async (r) => {
+    await page.route("**/storage/v1/object/outlet-nota/**", async (r) => {
       if (++unggahan === 1) { await tahan; return r.fulfill({ json: { Key: "outlet-nota/uji", Id: "uji" } }); }
-      return r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } });
+      if (unggahan === 2) return r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } });
+      return r.fulfill({ json: { Key: "outlet-nota/uji-2", Id: "uji-2" } });
     });
     await page.goto(alamat);
     await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
     const outlet = page.getByRole("combobox", { name: "Outlet", exact: true });
     await expect(outlet).toBeEnabled();
     const logo = readFileSync("apps/web/public/brand/logo.png");
-    await page.getByLabel("Pilih foto nota").setInputFiles(["a.png", "b.png"].map((name) => ({ name, mimeType: "image/png", buffer: logo })));
+    await page.getByLabel("Pilih foto", { exact: true }).setInputFiles(["a.png", "b.png"].map((name) => ({ name, mimeType: "image/png", buffer: logo })));
     await expect(outlet).toBeDisabled();
     lanjut();
     await expect(page.getByText("Foto gagal diunggah.")).toBeVisible();
     await expect(outlet).toBeEnabled();
+    await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Perbesar foto nota 2" })).toBeEnabled();
+    expect(unggahan).toBe(3);
+  });
+
+  test("kotak foto barang: label, lebar tombol, batal, tambah dan hapus", async ({ page }) => {
+    await pasang(page);
+    await page.goto(alamat + "?po=d176-po");
+    await page.getByRole("radio", { name: "Tidak ada nota" }).check();
+    const bagian = page.getByRole("region", { name: /Foto barang diterima/ });
+    const kontrol = bagian.locator("label:has(input[type=file])");
+    async function sejajar(nama: string[]) {
+      await expect(kontrol).toHaveText(nama);
+      const kotak = await kontrol.evaluateAll((label) => label.map((el) => {
+        const { x, y, width } = el.getBoundingClientRect();
+        return { x, y, width, muat: el.scrollWidth <= el.clientWidth };
+      }));
+      for (const tombol of kotak) {
+        expect(tombol.y).toBeCloseTo(kotak[0].y, 0);
+        expect(tombol.width).toBeCloseTo(kotak[0].width, 0);
+        expect(tombol.muat).toBe(true);
+      }
+      expect(kotak.at(-1)!.x).toBeGreaterThan(kotak[0].x);
+    }
+    await sejajar(["Kamera", "Pilih foto"]);
+    const pilih = bagian.getByLabel("Pilih foto", { exact: true });
+    await pilih.dispatchEvent("cancel");
+    await expect(bagian.getByRole("button", { name: /^Perbesar/ })).toHaveCount(0);
+    await buktiBug(page, bagian, "foto-kosong");
+    await pilih.setInputFiles("apps/web/public/brand/logo.png");
+    const perbesar = bagian.getByRole("button", { name: "Perbesar foto barang diterima 1" });
+    await expect(perbesar).toBeEnabled();
+    await sejajar(["Ganti", "Kamera", "Galeri"]);
+    expect((await perbesar.boundingBox())!.y).toBeLessThan((await kontrol.first().boundingBox())!.y);
+    await bagian.getByLabel("Ganti", { exact: true }).dispatchEvent("cancel");
+    await expect(perbesar).toBeEnabled();
+    await buktiBug(page, bagian, "foto-terisi");
+    await bagian.getByRole("button", { name: "Hapus foto nota 1" }).click();
+    await expect(perbesar).toHaveCount(0);
+    await sejajar(["Kamera", "Pilih foto"]);
+  });
+
+  test("ganti foto gagal mempertahankan foto lama dan bisa dicoba ulang", async ({ page }) => {
+    await pasang(page, draf);
+    let unggahan = 0;
+    await page.route("**/storage/v1/object/outlet-nota/**", (r) => {
+      unggahan++;
+      return unggahan === 1
+        ? r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } })
+        : r.fulfill({ json: { Key: "outlet-nota/uji-baru", Id: "uji-baru" } });
+    });
+    await page.goto(alamat + "?id=d176-faktur");
+    await page.getByRole("button", { name: "Ubah", exact: true }).click();
+    const gambar = page.getByRole("button", { name: "Perbesar foto nota 1" }).locator("img");
+    await expect(gambar).toHaveAttribute("src", /nota\.jpg/);
+    await page.getByLabel("Ganti", { exact: true }).setInputFiles("apps/web/public/brand/logo.png");
+    await expect(page.getByText("Foto gagal diunggah.")).toBeVisible();
+    await expect(gambar).toHaveAttribute("src", /nota\.jpg/);
+    await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
+    await expect(gambar).toHaveAttribute("src", /[0-9a-f-]{36}\.jpg/);
+    expect(unggahan).toBe(2);
   });
 
   test("Cek Harga: pembulatan sama dengan SQL, dan harga nota bersatuan lain tidak jadi isian", async ({ page }) => {
@@ -292,5 +401,9 @@ test.describe("Faktur Outlet Finance", () => {
     await expect(page.getByRole("table", { name: "Faktur Pembelian", exact: true }).getByText(draf.nomor)).toBeVisible();
     await expect(page.getByText("PO belum difakturkan")).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Buat dokumen" })).toHaveCount(0);
+    await page.goto(alamat + "?id=d176-faktur");
+    await expect(page.getByRole("button", { name: "Perbesar foto nota 1" })).toBeEnabled();
+    await expect(page.locator('main input[type="file"]')).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Hapus foto/ })).toHaveCount(0);
   });
 });
