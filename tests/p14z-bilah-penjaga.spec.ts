@@ -79,7 +79,7 @@ async function buka(page: Page, path: string) {
     await page.goto(path);
     const tabel = page.getByRole("table", { name: tugas ? "Tugas maintenance" : "Maintenance", exact: true });
     await tabel.getByRole("button", { name: (tugas ? "Kerjakan " : "Validasi ") + laporan.nomor, exact: true }).click();
-    await expect(utama(page).getByRole("button", { name: tugas ? "Simpan draf" : "Simpan", exact: true })).toBeVisible();
+    await expect(utama(page).getByRole("button", { name: tugas ? "Simpan draf" : "Validasi", exact: true })).toBeVisible();
     return;
   }
   if (path === "/outlet/daftar-outlet/") {
