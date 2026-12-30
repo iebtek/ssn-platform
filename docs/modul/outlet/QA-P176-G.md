@@ -2,18 +2,23 @@
 
 | Kriteria | Hasil | Bukti |
 |---|---|---|
-| Migrasi baru berurutan dan migrasi lama tidak diubah | Lulus statis | `20261230080000_p176g_terima_mutasi_outlet.sql` hanya file migrasi baru |
-| Terima Final, parsial, sisa, Kembali, Hilang/Rusak, Void, dan penguncian | Belum terbukti runtime | RPC dan tabel tersedia di migrasi. Supabase lokal tidak dapat start di sandbox |
-| Hak Crew, Purchasing, Manager, Owner, Finance, Logistik | Lulus statis | `workspaces.test.mjs`, gerbang `periksa_terima_mutasi`, dan `p176g-terima-mutasi.spec.ts` |
-| Menu, ikon unik, Design Hub, P137, P14z | Lulus statis | Tes workspaces 46/46. P137 dan P14z diperbarui untuk rute baru |
-| TypeScript | Lulus | `pnpm typecheck` 4/4 paket lulus |
-| Lint | Lulus dengan 3 warning lama | `pnpm lint`, tidak ada error. Warning hanya berkas referensi lama |
-| Unit/web test | Lulus | `pnpm test -- --filter=@ssn/web` lulus paket yang dijalankan dan workspaces 46/46 |
-| Playwright Chromium 360/1280, WebKit 360 | Belum terbukti | `pnpm test:e2e:cepat` belum dapat dijalankan karena Supabase jalur 4 tidak start |
-| Screenshot terang/gelap | Belum tersedia | Spec P176-G menyediakan hook `P176G_GAMBAR`, tetapi server lokal tidak tersedia |
+| Migrasi baru berurutan dan migrasi lama utuh | Lulus | Migrasi koreksi `20261230090000` sesudah `20261230080000`, `git diff` tidak menyentuh migrasi lama |
+| Hak Crew, Owner, Manager, Purchasing, Finance, Logistik, dan Inventory | Lulus | `p176g_terima_mutasi.test.sql`, gerbang RPC, dan spec browser |
+| Terima parsial, Final, Hapus Draf, Void, idempotensi, dan validasi payload | Lulus | pgTAP 47 assertion |
+| Penguncian paralel dan batas sisa | Lulus | `tests/p176g-kunci-bersamaan.mjs`, dua koneksi lokal, satu Final berhasil |
+| Tutup sisa, alasan wajib, Kembali, Hilang, Rusak, dan sinkronisasi Void Kirim | Lulus | pgTAP dan spec Owner membuka dialog Tutup sisa |
+| Harga snapshot, harga terlambat, modal berbobot, saldo, dan tanpa gerakan fisik kedua | Lulus | pgTAP assertion harga, saldo, buku stok, dan penerimaan modal pertama |
+| Menu Crew sesudah Stok Opname dan ikon unik | Lulus | `p146-1b-bahan-stok.spec.ts`, `workspaces.test.mjs`, P137 |
+| Calendar batas bulan atau tahun WIB | Lulus | `p86-beranda-jadwal.spec.ts`, hari ini tetap disabled |
+| Bilah aksi dan responsif | Lulus | P14z, Chromium 360/1280, WebKit 360 |
+| Cetak Final Finance dan harga/total | Lulus | spec P176-G dan fixture cetak Final |
+| TypeScript, lint, unit/web test, build | Lulus | typecheck 4 paket, lint tanpa error, 91 test, build lulus |
+| Database lokal bersih | Lulus | `SSN_JALUR=4 pnpm jalur test-db`, 125 berkas, 5.181 tes |
+| Screenshot | Lulus | 4 screenshot Chromium di `qa-screenshot/p176-g/` |
 
-## Batas uji
+## Catatan uji
 
-- Tidak menyentuh Staging atau Production.
-- Tidak memakai data asli.
-- Uji iPhone asli, login Google sungguhan, dan runtime migrasi di Supabase belum dilakukan.
+- Lint masih menampilkan 3 warning lama pada berkas referensi. Tidak ada error lint baru.
+- Uji pertama `test-db` memakai state lama dan gagal pada fixture lama. Setelah database lokal jalur 4 di-reset, seluruh suite lulus.
+- Belum diuji pada iPhone asli dan login Google sungguhan. CI tidak dipicu dari cabang ini.
+- Tidak menyentuh Staging, Production, data asli, akun, atau model.
