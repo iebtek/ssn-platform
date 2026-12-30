@@ -19,9 +19,11 @@ import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
 import { hariIni } from "../../central-kitchen/inventori-stok/data";
 import { rpcOutlet, type HasilPilihanOutlet } from "../_bersama/data-outlet";
-import { alamatTerbuang, rpcTerbuang, type BarisTerbuang, type DetailTerbuang } from "./data";
+import { alamatTerbuang, rincianGalatBaris, rpcTerbuang, type BarisTerbuang, type DetailTerbuang } from "./data";
+import { bersihkanFoto, pathFoto, siapkanFoto, unggahFoto } from "./berkas";
+import { FotoTerbuangOutlet } from "./foto";
 
-type IsianBaris = BarisTerbuang & { qtyTeks: string };
+type IsianBaris = BarisTerbuang & { qtyTeks: string; fotoBaru?: File };
 const ambilOutlet = () => rpcOutlet("outlet_pilihan");
 
 export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
@@ -36,7 +38,9 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
   const [dialog, setDialog] = useState<"barang" | "ajukan" | null>(null);
   const [galat, setGalat] = useState("");
   const [sibuk, setSibuk] = useState(false);
-  const permintaan = useRef<{ muatan: string; id: string } | null>(null);
+  const [tersimpan, setTersimpan] = useState<{ id: string; revisi: number; status: string } | null>(
+    awal ? { id: awal.id, revisi: awal.revisi, status: awal.status } : null,
+  );
   const semula = useRef(JSON.stringify([outlet, tanggal, catatan, baris]));
   const outletList = useMuatDaftar(ambilOutlet);
   const ambilOpsi = useCallback(() => outlet ? rpcTerbuang("outlet_opsi_terbuang", { outlet_id: outlet }) : Promise.resolve([]), [outlet]);
@@ -52,11 +56,15 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
     const unit = item.satuan[0];
     setBaris((lama) => [...lama, { id: item.id, bahan_id: item.id, nama: item.nama, satuan_id: unit.id,
       satuan_dasar: item.satuan_dasar, satuan: unit.nama, konversi: unit.faktor, qty: 0, qty_dasar: 0,
-      alasan: "", catatan: "", qtyTeks: "" }]);
+      alasan: "", catatan: "", foto_path: null, qtyTeks: "" }]);
     setPilihBarang("");
     setDialog(null);
   };
-  const ubahBaris = (id: string, patch: Partial<IsianBaris>) => setBaris((lama) => lama.map((b) => b.bahan_id === id ? { ...b, ...patch } : b));
+  const [galatBaris, setGalatBaris] = useState<Record<string, string>>({});
+  const ubahBaris = (id: string, patch: Partial<IsianBaris>) => {
+    setBaris((lama) => lama.map((b) => b.bahan_id === id ? { ...b, ...patch } : b));
+    setGalatBaris((lama) => { const baru = { ...lama }; delete baru[id]; return baru; });
+  };
   const keluar = () => batal(JSON.stringify([outlet, tanggal, catatan, baris]) !== semula.current, kembali);
 
   async function simpan(draf: boolean) {
@@ -64,20 +72,50 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
     if (!outlet) { setGalat("Pilih outlet terlebih dahulu."); return; }
     if (!tanggal) { setGalat("Isi tanggal dokumen."); return; }
     if (!draf && !baris.length) { setGalat("Pilih barang dahulu."); return; }
-    setSibuk(true); setGalat(""); setDialog(null);
+    if (!draf) {
+      const tanpaFoto = baris.filter((b) => !b.fotoBaru && !b.foto_path);
+      if (tanpaFoto.length) {
+        setGalat("Foto wajib untuk setiap barang.");
+        setGalatBaris(Object.fromEntries(tanpaFoto.map((b) => [b.bahan_id, "Foto wajib untuk barang ini."])));
+        return;
+      }
+    }
+    setSibuk(true); setGalat(""); setGalatBaris({}); setDialog(null);
     try {
-      const muatan = {
-        ...(awal ? { id: awal.id, revisi: awal.revisi } : {}),
-        permintaan: permintaan.current?.id ?? crypto.randomUUID(), outlet_id: outlet, tanggal, catatan, draf,
-        perbaiki: awal?.status === "Ditolak",
-        baris: baris.map((b) => ({ bahan_id: b.bahan_id, satuan_id: pilihan.find((o) => o.id === b.bahan_id)?.satuan.find((s) => s.nama === b.satuan)?.id,
-          satuan: b.satuan, satuan_dasar: pilihan.find((o) => o.id === b.bahan_id)?.satuan_dasar, konversi: b.konversi,
-          qty: parseNonNegativeNumber(b.qtyTeks) ?? 0, alasan: b.alasan ?? "", catatan: b.catatan ?? "" })),
-      };
-      permintaan.current = { muatan: JSON.stringify(muatan), id: muatan.permintaan };
-      const hasil = await rpcTerbuang("outlet_simpan_terbuang", muatan);
+      const dasar = tersimpan ?? (awal ? { id: awal.id, revisi: awal.revisi, status: awal.status } : null);
+      const isiBaris = baris.map((b) => ({ bahan_id: b.bahan_id, satuan_id: pilihan.find((o) => o.id === b.bahan_id)?.satuan.find((s) => s.nama === b.satuan)?.id,
+        satuan: b.satuan, satuan_dasar: pilihan.find((o) => o.id === b.bahan_id)?.satuan_dasar, konversi: b.konversi,
+        qty: parseNonNegativeNumber(b.qtyTeks) ?? 0, alasan: b.alasan ?? "", catatan: b.catatan ?? "" }));
+      const maak = (statusDraf: boolean, id?: string, revisi?: number, perbaiki = false) => ({
+        ...(id ? { id, revisi } : {}), permintaan: crypto.randomUUID(), outlet_id: outlet, tanggal, catatan,
+        draf: statusDraf, perbaiki, baris: isiBaris,
+      });
+      const muatan = maak(draf, dasar?.id, dasar?.revisi, dasar?.status === "Ditolak");
+      const adaFotoBaru = baris.some((b) => b.fotoBaru);
+      const perluDraf = adaFotoBaru || (!draf && (!dasar || dasar.status === "Ditolak"));
+      let hasil = await rpcTerbuang("outlet_simpan_terbuang", perluDraf ? maak(true, dasar?.id, dasar?.revisi, dasar?.status === "Ditolak") : muatan);
+      setTersimpan(hasil);
+      if (adaFotoBaru) {
+        const tujuan = hasil.baris ?? [];
+        await Promise.all(baris.filter((b) => b.fotoBaru).map(async (b) => {
+          const barisTujuan = tujuan.find((x) => x.bahan_id === b.bahan_id);
+          const foto = b.fotoBaru && await siapkanFoto(b.fotoBaru);
+          if (!barisTujuan || !foto) throw new Error("Foto " + b.nama + " tidak bisa diproses. Pilih foto lain.");
+          await unggahFoto(pathFoto(hasil.id, barisTujuan.id), foto);
+        }));
+        hasil = await rpcTerbuang("outlet_simpan_terbuang", maak(draf, hasil.id, hasil.revisi));
+        setTersimpan(hasil);
+      } else if (perluDraf && !draf) {
+        hasil = await rpcTerbuang("outlet_simpan_terbuang", maak(false, hasil.id, hasil.revisi));
+        setTersimpan(hasil);
+      }
+      await bersihkanFoto(hasil.id, (hasil.baris ?? []).flatMap((b) => b.foto_path ? [b.foto_path] : []));
       selesai(hasil.id, draf ? "Draf disimpan." : "Dokumen diajukan.");
-    } catch (error) { setGalat(error instanceof Error ? error.message : "Dokumen gagal disimpan."); }
+    } catch (error) {
+      const rincian = rincianGalatBaris(error);
+      if (Object.keys(rincian).length) setGalatBaris(rincian);
+      setGalat(error instanceof Error ? error.message : "Dokumen gagal disimpan.");
+    }
     finally { setSibuk(false); }
   }
 
@@ -97,16 +135,17 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
     <Card className={kartuIsian + " min-w-0"}><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">Barang Terbuang</h2>
       <TombolAksi aksi="tambah" disabled={!outlet || !opsi.data} onClick={() => setDialog("barang")}>Tambah barang</TombolAksi></div>
       {opsi.galat && <GalatMuat galat={opsi.galat} coba={opsi.muat} ulangGalatBiasa />}
-      <div className="overflow-x-auto"><Table aria-label="Rincian Barang"><TableHeader><TableRow><TableHead>Barang</TableHead><TableHead>Satuan</TableHead><TableHead>Jumlah</TableHead><TableHead>Alasan</TableHead><TableHead>Catatan</TableHead><TableHead>Aksi</TableHead></TableRow></TableHeader><TableBody>
+      <div className="overflow-x-auto"><Table aria-label="Rincian Barang"><TableHeader><TableRow><TableHead>Barang</TableHead><TableHead>Satuan</TableHead><TableHead>Jumlah</TableHead><TableHead>Alasan</TableHead><TableHead>Catatan</TableHead><TableHead>Foto</TableHead><TableHead>Aksi</TableHead></TableRow></TableHeader><TableBody>
         {baris.map((b) => { const item = pilihan.find((o) => o.id === b.bahan_id); return <TableRow key={b.bahan_id}>
-          <TableCell className="font-medium">{b.nama}{item?.sku && <span className="block text-xs text-muted-foreground">SKU {item.sku}</span>}</TableCell>
+          <TableCell className="font-medium">{b.nama}{item?.sku && <span className="block text-xs text-muted-foreground">SKU {item.sku}</span>}{galatBaris[b.bahan_id] && <p role="alert" className="text-sm font-normal text-destructive">{galatBaris[b.bahan_id]}</p>}</TableCell>
           <TableCell><Pilihan label={`Satuan ${b.nama}`} value={b.satuan} ubah={(s) => { const u = item?.satuan.find((x) => x.nama === s); if (u) ubahBaris(b.bahan_id, { satuan_id: u.id, satuan: u.nama, konversi: u.faktor }); }} opsi={(item?.satuan ?? []).map((s) => ({ value: s.nama, label: s.nama }))} /></TableCell>
           <TableCell><InputAngka aria-label={`Jumlah ${b.nama}`} value={b.qtyTeks} ubah={(qtyTeks) => ubahBaris(b.bahan_id, { qtyTeks })} /></TableCell>
           <TableCell><input aria-label={`Alasan ${b.nama}`} className="h-9 w-40 rounded-md border bg-background px-2" value={b.alasan ?? ""} onChange={(e) => ubahBaris(b.bahan_id, { alasan: e.target.value })} /></TableCell>
           <TableCell><input aria-label={`Catatan ${b.nama}`} className="h-9 w-40 rounded-md border bg-background px-2" value={b.catatan ?? ""} onChange={(e) => ubahBaris(b.bahan_id, { catatan: e.target.value })} /></TableCell>
+          <TableCell><FotoTerbuangOutlet key={b.fotoBaru?.name ?? b.foto_path ?? "kosong"} nama={b.nama} file={b.fotoBaru} path={b.foto_path} pilih={(foto) => ubahBaris(b.bahan_id, { fotoBaru: foto })} sibuk={sibuk} /></TableCell>
           <TableCell><Button type="button" variant="ghost" size="icon" aria-label={`Hapus ${b.nama}`} onClick={() => setBaris((lama) => lama.filter((x) => x.bahan_id !== b.bahan_id))}>×</Button></TableCell>
         </TableRow>; })}
-        {!baris.length && <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Pilih barang untuk mulai mencatat stok terbuang.</TableCell></TableRow>}
+        {!baris.length && <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Pilih barang untuk mulai mencatat stok terbuang.</TableCell></TableRow>}
       </TableBody></Table></div>
     </Card>
     <KartuCatatan value={catatan} onChange={(e) => setCatatan(e.target.value)} disabled={sibuk} />

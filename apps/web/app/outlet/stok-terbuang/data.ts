@@ -18,7 +18,7 @@ export type OpsiTerbuang = {
 };
 export type BarisTerbuang = {
   id: string; bahan_id: string; nama: string; satuan_id: string; satuan_dasar: string; satuan: string; konversi: number;
-  qty: number; qty_dasar: number; alasan: string | null; catatan: string | null;
+  qty: number; qty_dasar: number; alasan: string | null; catatan: string | null; foto_path: string | null;
 };
 export type DetailTerbuang = RingkasTerbuang & {
   baris: BarisTerbuang[];
@@ -29,7 +29,7 @@ type Kontrak = {
   outlet_opsi_terbuang: [{ outlet_id: string }, OpsiTerbuang[]];
   outlet_daftar_terbuang: [{ outlet_id?: string; mulai?: string; akhir?: string; status?: string }, RingkasTerbuang[]];
   outlet_detail_terbuang: [{ id: string; cetak?: boolean }, DetailTerbuang];
-  outlet_simpan_terbuang: [Record<string, unknown>, { id: string; nomor: string; status: StatusTerbuang; revisi: number }];
+  outlet_simpan_terbuang: [Record<string, unknown>, { id: string; nomor: string; status: StatusTerbuang; revisi: number; baris?: { id: string; bahan_id: string; foto_path: string | null }[] }];
   outlet_aksi_terbuang: [Record<string, unknown>, { id: string; nomor: string; status: StatusTerbuang; revisi: number }];
 };
 
@@ -51,9 +51,23 @@ export function tindakanTerbuang(dok: Pick<RingkasTerbuang, "status" | "pernah_d
   if (dok.status === "Draf" && bolehUbah) return ["lihat", "ubah", "ajukan", "hapus"];
   if (dok.status === "Menunggu persetujuan") return bolehPutuskan ? ["lihat", "setujui", "tolak"] : ["lihat"];
   if (dok.status === "Ditolak") return bolehUbah ? ["lihat", "ubah"] : ["lihat"];
-  if (dok.status === "Disetujui") return bolehUbah ? ["lihat", "cetak", "void"] : ["lihat", "cetak"];
+  if (dok.status === "Disetujui") return bolehPutuskan ? ["lihat", "cetak", "void"] : ["lihat", "cetak"];
   if (dok.status === "Void") return ["lihat"];
   return ["lihat"];
+}
+
+export function rincianGalatBaris(error: unknown): Record<string, string> {
+  if (!(error instanceof Error) || !error.cause || typeof error.cause !== "object" || !("details" in error.cause) || typeof error.cause.details !== "string") return {};
+  try {
+    const daftar: unknown = JSON.parse(error.cause.details);
+    if (!Array.isArray(daftar)) return {};
+    return Object.fromEntries(daftar.flatMap((item) => {
+      if (!item || typeof item !== "object" || !("bahan_id" in item) || typeof item.bahan_id !== "string" || !("pesan" in item) || typeof item.pesan !== "string") return [];
+      return [[item.bahan_id, item.pesan]];
+    }));
+  } catch {
+    return {};
+  }
 }
 
 export function parseQty(nilai: string) {

@@ -24,6 +24,13 @@
 - Pesan hasil aksi dikelola dari induk halaman sehingga satu aksi menghasilkan satu pesan setelah RPC selesai.
 - Keputusan teknis memakai satu RPC aksi untuk menjaga idempotensi dan revisi dalam satu pintu server. Tidak ada keputusan bisnis baru yang diambil.
 
+## Koreksi review terakhir
+
+- `outlet_aksi_terbuang` kini membatasi Void di server ke Owner, Manager, dan Purchasing. Tombol Void di daftar/detail memakai matriks yang sama, sehingga Crew dan Finance hanya membaca atau mencetak sesuai haknya.
+- Detail RPC yang berisi `bahan_id` dan `pesan` dipetakan oleh `rincianGalatBaris` ke baris bahan. Form mempertahankan isian dan menampilkan pesan pada baris yang salah.
+- Foto wajib per barang diturunkan dari LOCK CK-2/P132 dan pola privat P176-D. Outlet memakai bucket privat `outlet-terbuang-foto`, JPEG maksimal 2 MB, signed URL, dan jalur `dokumen_id/baris_id.jpg`. RPC mengikat foto ke `foto_path`, mempertahankan foto saat revisi Draf/Ditolak, dan menolak Ajukan bila objek foto per baris belum ada.
+- Form menyimpan Draf lebih dahulu ketika perlu mendapatkan ID baris, mengunggah foto, lalu menyimpan ulang atau Ajukan. Foto lama tidak dibuang saat revisi. Tidak ada perubahan pada buku stok, hak Setujui/Tolak, P176-F/G, Production, atau Staging.
+
 ## Kontrak yang diuji
 
 - Draf tidak mengubah saldo atau kartu stok.
@@ -38,3 +45,4 @@
 - P176-F dan P176-G belum diimplementasikan sesuai batas tugas.
 - CI tiga proyek, login Google sungguhan, iPhone asli, printer fisik, dan data Staging belum diuji.
 - Build Turbopack default tidak memberi kemajuan pada mesin ini. Build akhir diverifikasi dengan `next build --webpack` melalui jalur build lokal.
+- Koreksi kedua belum diuji dengan Supabase lokal pada jalur ini karena aturan bersama menetapkan hanya C#1 yang menyalakan Supabase sebelum P3a. pgTAP dan browser akan dijalankan oleh CI setelah push.

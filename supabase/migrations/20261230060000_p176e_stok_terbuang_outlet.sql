@@ -38,8 +38,13 @@ create table outlet.stok_terbuang_baris (
   qty_dasar numeric check (qty_dasar >= 0 and qty_dasar = round(qty_dasar, 3) and qty_dasar < 'Infinity'),
   alasan text,
   catatan text,
+  foto_path text,
   unique (terbuang_id, bahan_id)
 );
+
+-- Foto per baris mengikuti kontrak P132, dengan bucket privat khusus Outlet.
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types)
+values('outlet-terbuang-foto','outlet-terbuang-foto',false,2097152,array['image/jpeg']);
 
 create index stok_terbuang_baris_bahan on outlet.stok_terbuang_baris(bahan_id, terbuang_id);
 
@@ -200,7 +205,7 @@ begin
     'baris', coalesce((select jsonb_agg(jsonb_build_object(
       'id', l.id, 'bahan_id', l.bahan_id, 'nama', l.nama, 'satuan_id', l.satuan_id, 'satuan_dasar', l.satuan_dasar, 'satuan', l.satuan,
       'konversi', l.konversi, 'qty', l.qty, 'qty_dasar', l.qty_dasar,
-      'alasan', l.alasan, 'catatan', l.catatan) order by l.urutan)
+      'alasan', l.alasan, 'catatan', l.catatan, 'foto_path', l.foto_path) order by l.urutan)
       from outlet.stok_terbuang_baris l where l.terbuang_id = d.id), '[]'::jsonb),
     'riwayat', coalesce((select jsonb_agg(jsonb_build_object(
       'status', r.status, 'peran', r.peran, 'waktu', r.waktu, 'alasan', r.alasan)
@@ -278,6 +283,7 @@ declare
   v_bahan_id uuid;
   pesan text;
   galat jsonb := '[]';
+  foto_lama jsonb := '[]';
   hasil jsonb;
 begin
   ulangan := outlet.ulangi_terbuang(data,'simpan');
@@ -294,6 +300,14 @@ begin
     if dok.outlet_id <> tujuan then raise exception 'Outlet dokumen bernomor tidak bisa diubah.'; end if;
     if dok.revisi is distinct from (data->>'revisi')::integer then raise exception 'Status dokumen berubah. Muat ulang.'; end if;
     if dok.status <> (case when perbaiki then 'Ditolak' else 'Draf' end) then raise exception 'DOKUMEN_TERKUNCI'; end if;
+    select coalesce(jsonb_agg(jsonb_build_object(
+      'bahan_id', l.bahan_id, 'foto_path', coalesce(l.foto_path, o.name))
+      order by l.urutan), '[]'::jsonb)
+      into foto_lama
+    from outlet.stok_terbuang_baris l
+    left join storage.objects o on o.bucket_id='outlet-terbuang-foto'
+      and o.name=dok.id||'/'||l.id||'.jpg'
+    where l.terbuang_id=dok.id;
   end if;
 
   perform from hrd.outlet h where h.id = tujuan and (
@@ -346,11 +360,29 @@ begin
     end if;
   end loop;
   if galat <> '[]' then raise exception using message = 'Periksa barang yang ditandai.', detail = galat::text; end if;
+  update outlet.stok_terbuang_baris l set foto_path = coalesce(
+    (select o.name from storage.objects o
+      where o.bucket_id='outlet-terbuang-foto' and o.name=dok.id||'/'||l.id||'.jpg'),
+    (select f.foto_path from jsonb_to_recordset(foto_lama) f(bahan_id uuid, foto_path text)
+      where f.bahan_id=l.bahan_id))
+  where l.terbuang_id=dok.id;
+  if not draf and exists(
+    select from outlet.stok_terbuang_baris l
+    where l.terbuang_id=dok.id and not exists(
+      select from storage.objects o where o.bucket_id='outlet-terbuang-foto' and o.name=l.foto_path)) then
+    raise exception using message='FOTO_TERBUANG_WAJIB', detail=(
+      select string_agg(l.nama, ', ' order by l.urutan)
+      from outlet.stok_terbuang_baris l
+      where l.terbuang_id=dok.id and not exists(
+        select from storage.objects o where o.bucket_id='outlet-terbuang-foto' and o.name=l.foto_path));
+  end if;
   if not draf then perform outlet.proses_stok_terbuang(dok,'ajukan'); end if;
   if id_dok is null or perbaiki or not draf then
     insert into outlet.stok_terbuang_riwayat(terbuang_id,status) values(dok.id,dok.status);
   end if;
-  hasil := jsonb_build_object('id',dok.id,'nomor',dok.nomor,'status',dok.status,'revisi',dok.revisi,'outlet_id',dok.outlet_id);
+  hasil := jsonb_build_object('id',dok.id,'nomor',dok.nomor,'status',dok.status,'revisi',dok.revisi,'outlet_id',dok.outlet_id,
+    'baris',coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'bahan_id',l.bahan_id,'foto_path',l.foto_path) order by l.urutan)
+      from outlet.stok_terbuang_baris l where l.terbuang_id=dok.id),'[]'::jsonb));
   insert into outlet.aksi_stok_terbuang values(auth.uid(),(data->>'permintaan')::uuid,dok.id,dok.outlet_id,
     jsonb_build_object('aksi','simpan','data',data),hasil);
   return hasil;
@@ -368,7 +400,7 @@ declare
   hasil jsonb;
 begin
   if tindakan is null or tindakan not in ('setujui','tolak','hapus','void') then raise exception 'Aksi tidak valid.'; end if;
-  if tindakan in ('setujui','tolak') and public.peran_saya() not in ('owner','manager','purchasing') then
+  if tindakan in ('setujui','tolak','void') and public.peran_saya() not in ('owner','manager','purchasing') then
     raise exception using errcode = '42501', message = 'AKSES_DITOLAK';
   end if;
   ulangan := outlet.ulangi_terbuang(data,'aksi');
@@ -417,6 +449,46 @@ end $$;
 revoke all on function outlet.nomor_terbuang(text,date), outlet.ulangi_terbuang(jsonb,text),
   outlet.stok_tersedia_terbuang(text,uuid,date,text,uuid), outlet.proses_stok_terbuang(outlet.stok_terbuang,text,text)
   from public, anon, authenticated;
+
+create function public.outlet_izin_foto_terbuang(p_nama text,p_unggah boolean) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare
+  dokumen uuid := split_part(p_nama,'/',1)::uuid;
+  baris uuid := split_part(split_part(p_nama,'/',2),'.',1)::uuid;
+  tujuan text;
+begin
+  if p_nama !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}[.]jpg$' then return false; end if;
+  select d.outlet_id into tujuan
+  from outlet.stok_terbuang d join outlet.stok_terbuang_baris l on l.terbuang_id=d.id
+  where d.id=dokumen and l.id=baris;
+  if tujuan is null and p_unggah then
+    select d.outlet_id into tujuan from outlet.stok_terbuang d where d.id=dokumen;
+  end if;
+  if tujuan is null then return false; end if;
+  perform outlet.periksa_opname(tujuan,p_unggah,true);
+  return true;
+exception when others then return false;
+end $$;
+
+revoke all on function public.outlet_izin_foto_terbuang(text,boolean) from public,anon,authenticated;
+grant execute on function public.outlet_izin_foto_terbuang(text,boolean) to authenticated;
+
+create policy outlet_terbuang_foto_baca on storage.objects for select to authenticated
+using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,false));
+create policy outlet_terbuang_foto_unggah on storage.objects for insert to authenticated
+with check(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and exists(
+  select from outlet.stok_terbuang_baris l join outlet.stok_terbuang d on d.id=l.terbuang_id
+  where d.status='Draf' and name=d.id||'/'||l.id||'.jpg'));
+create policy outlet_terbuang_foto_ganti on storage.objects for update to authenticated
+using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and exists(
+  select from outlet.stok_terbuang_baris l join outlet.stok_terbuang d on d.id=l.terbuang_id
+  where d.status='Draf' and name=d.id||'/'||l.id||'.jpg'))
+with check(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and exists(
+  select from outlet.stok_terbuang_baris l join outlet.stok_terbuang d on d.id=l.terbuang_id
+  where d.status='Draf' and name=d.id||'/'||l.id||'.jpg'));
+create policy outlet_terbuang_foto_hapus on storage.objects for delete to authenticated
+using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and not exists(
+  select from outlet.stok_terbuang_baris l where name=l.foto_path));
 revoke all on function public.outlet_opsi_terbuang(jsonb), public.outlet_daftar_terbuang(jsonb),
   public.outlet_detail_terbuang(jsonb), public.outlet_simpan_terbuang(jsonb),
   public.outlet_aksi_terbuang(jsonb)

@@ -10,6 +10,9 @@
 | Saldo berubah setelah Ajukan diperiksa ulang saat Setujui | Lulus. pgTAP pemeriksaan 21–24. Gerakan sintetis setelah Ajukan membuat Setujui ditolak dan status tetap Menunggu persetujuan. |
 | Finance hanya baca/cetak sesuai status | Lulus. pgTAP pemeriksaan 25–28. Finance ditolak menulis dan memutuskan. Cetak Menunggu ditolak, cetak Disetujui lulus. |
 | Void beralasan, berjejak, dan membalik saldo | Lulus. pgTAP pemeriksaan 29–32. Saldo kembali, kartu `Void Terbuang` tercatat, dan cetak Void ditolak. |
+| Crew tidak dapat Void | Ditambahkan. Migrasi dan pgTAP memanggil RPC langsung sebagai Crew dengan karyawan sintetis dan mengharapkan `42501`, status Disetujui tetap. Belum dijalankan lokal pada giliran ini karena Supabase jalur C3 dimatikan. |
+| Detail galat per bahan tetap menunjuk baris | Ditambahkan. Helper `rincianGalatBaris`, pesan pada baris, dan browser spec sintetis membuktikan nilai jumlah tetap ada. Spec baru belum dijalankan karena runner memerlukan Supabase lokal. |
+| Satu foto wajib tiap barang | Ditambahkan. Bucket privat, policy, kolom `foto_path`, validasi RPC, upload UI, signed URL, dan pgTAP tanpa/dengan foto sudah ditulis. pgTAP dan upload browser belum dijalankan lokal pada giliran ini. |
 | Hak menu Outlet | Lulus. `apps/web/app/gaya/workspaces.test.mjs` lulus 41 tes dan menu Stok Terbuang mengikuti grup Stok. |
 | Daftar, detail, keputusan, dan layout HP | Lulus. Playwright P176-E lulus 1/1 pada Chromium 360. Tabel memakai komponen bersama, Status berada sebelum Aksi, dan lebar dokumen tidak melewati 360 px. |
 | Layout laptop | Lulus. Playwright P176-E lulus 1/1 pada Chromium 1280. Bukti daftar dan detail tersimpan. |
@@ -17,12 +20,12 @@
 
 ## Hasil pengujian
 
-- `pnpm typecheck` lulus untuk 4 paket.
-- `pnpm lint` lulus tanpa galat. Ada 3 warning lama di berkas referensi dokumentasi.
+- Pemeriksaan `apps/web npm run typecheck` lulus. Perintah root `pnpm typecheck` tidak dapat dijalankan karena binary `pnpm` tidak tersedia di lingkungan ini.
+- `npm run lint -- --quiet` lulus tanpa galat. Lint penuh hanya memberi 3 warning lama di berkas referensi dokumentasi.
 - `pnpm test` lulus. Paket DB 2/2, Web 10/10, Domain 440 lulus dengan 2 skip yang sudah ada, dan tes Node tambahan 86/86 lulus.
 - Suite pgTAP jalur 3 lulus **123 berkas, 4.987 tes** termasuk `p176e_stok_terbuang_outlet.test.sql` dengan 32 assertion.
-- Build web export lulus dengan TypeScript dan 88 rute pada `next build --webpack` melalui `SSN_JALUR=3`.
-- Perintah resmi `pnpm test:e2e:cepat tests/p176e-stok-terbuang-outlet.spec.ts` lulus 1/1 pada Chromium 360. Uji tambahan Chromium 1280 dan WebKit 360 masing-masing lulus 1/1.
+- Build web lulus dengan TypeScript dan 88 rute pada `next build --webpack`. Build default Turbopack berhenti tanpa keluaran setelah lebih dari dua menit, lalu dihentikan.
+- Spec P176-E terdaftar 6 kombinasi tes melalui Playwright `--list`. Eksekusi Chromium/WebKit belum dapat dijalankan karena `supabase status` pada jalur C3 gagal saat Supabase lokal sudah dimatikan.
 
 ## Tangkapan layar
 
@@ -31,4 +34,4 @@
 
 ## Belum terbukti
 
-Dua koneksi aktif yang bersamaan pada dokumen yang sama belum diuji sebagai proses terpisah. Login Google sungguhan, iPhone asli, printer fisik, CI, Staging, dan integrasi P176-F/G belum diuji. Tes browser memakai respons RPC sintetis, sedangkan hak dan saldo diuji langsung lewat pgTAP lokal.
+Dua koneksi aktif yang bersamaan pada dokumen yang sama belum diuji sebagai proses terpisah. Koreksi kedua belum terbukti lewat pgTAP CI atau browser. Login Google sungguhan, iPhone asli, printer fisik, CI, Staging, dan integrasi P176-F/G belum diuji. Data uji browser yang baru ditambahkan memakai respons RPC sintetis.

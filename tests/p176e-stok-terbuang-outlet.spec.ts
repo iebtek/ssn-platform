@@ -1,5 +1,6 @@
 import { expect, test, type Page, type Route } from "@playwright/test";
 import { storagePeran } from "./local-auth.mjs";
+import { fotoContoh } from "./p5-foto-fixture.mjs";
 
 const alamat = "/outlet/stok-terbuang/";
 const id = "176e0000-0000-4000-8000-000000000001";
@@ -43,5 +44,32 @@ test.describe("P176-E Stok Terbuang Outlet", () => {
     await aksi;
     await expect(page.getByText("Dokumen disetujui.", { exact: true })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
+  });
+
+  test("galat saldo menunjuk baris dan foto wajib tersedia di setiap baris", async ({ page }) => {
+    await page.addInitScript(() => { localStorage.setItem("ssn-outlet-aktif", "semua"); localStorage.setItem("ssn-theme", "light"); });
+    await json(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan });
+    await json(page, "outlet_daftar_terbuang", []);
+    await json(page, "outlet_opsi_terbuang", [{ id: bahan, nama: baris[0].nama, sku: "P176E-BHN", satuan_dasar: "gram", satuan: [{ id: "satuan-uji", nama: "gram", faktor: 1 }] }]);
+    await page.route("**/storage/v1/object/**", (route) => route.fulfill({ status: 200, body: "{}" }));
+    let simpan = 0;
+    await rpc(page, "outlet_simpan_terbuang", async (route) => {
+      simpan += 1;
+      if (simpan === 1) return route.fulfill({ json: { id, nomor, status: "Draf", revisi: 1, baris: [{ id: "baris-uji", bahan_id: bahan, foto_path: null }] } });
+      return route.fulfill({ status: 400, json: { code: "P0001", message: "Periksa barang yang ditandai.", details: JSON.stringify([{ bahan_id: bahan, pesan: "Stok tidak cukup." }]) } });
+    });
+    await page.goto(alamat);
+    await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
+    await page.getByRole("button", { name: "Tambah barang", exact: true }).click();
+    await page.getByRole("button", { name: "Barang", exact: true }).click();
+    await page.getByText("Bahan Terbuang Uji · P176E-BHN", { exact: true }).click();
+    await page.getByLabel("Jumlah Bahan Terbuang Uji").fill("5");
+    await page.getByLabel("Alasan Bahan Terbuang Uji").fill("Rusak");
+    await page.getByLabel("Ambil/Pilih foto Bahan Terbuang Uji").setInputFiles(fotoContoh);
+    await page.getByRole("button", { name: "Ajukan", exact: true }).click();
+    await page.getByRole("alertdialog", { name: "Ajukan dokumen?" }).getByRole("button", { name: "Ajukan", exact: true }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Periksa barang yang ditandai." })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "Stok tidak cukup." })).toBeVisible();
+    await expect(page.getByLabel("Jumlah Bahan Terbuang Uji")).toHaveValue("5");
   });
 });

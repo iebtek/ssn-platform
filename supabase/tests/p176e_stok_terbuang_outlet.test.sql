@@ -89,6 +89,22 @@ select throws_ok($$select public.outlet_simpan_terbuang(pg_temp.data('finance', 
 select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''tolak'',''alasan'',''Tidak'',''revisi'',%s))', :'telat', pg_temp.id('finance-putus'), (select revisi from outlet.stok_terbuang where id = :'telat')), '42501', 'AKSES_DITOLAK', 'Finance tidak dapat memutuskan');
 select throws_ok(format('select public.outlet_detail_terbuang(jsonb_build_object(''id'',%L,''cetak'',true))', :'telat'), '42501', 'CETAK_TIDAK_TERSEDIA', 'Draf Menunggu tidak dapat dicetak');
 
+insert into hrd.karyawan(id,akun_id,outlet_id,nama_lengkap,jabatan)
+values ('p176e-crew',pg_temp.id('crew'),'02','Crew Uji','Staff');
+select pg_temp.login('crew');
+select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''void'',''revisi'',%s,''alasan'',''Koreksi uji''))', :'diajukan', pg_temp.id('crew-void'), (select revisi from outlet.stok_terbuang where id = :'diajukan')), '42501', 'AKSES_DITOLAK', 'Crew tidak dapat Void');
+select is((select status from outlet.stok_terbuang where id = :'diajukan'), 'Disetujui', 'Void Crew tidak mengubah status');
+
+select pg_temp.login('owner');
+select (public.outlet_simpan_terbuang(pg_temp.data('foto-wajib', pg_temp.id('bahan'), 1, true))->>'id') as foto_dok \gset
+select throws_ok(format('select public.outlet_simpan_terbuang(jsonb_build_object(''id'',%L,''revisi'',%s,''permintaan'',%L,''outlet_id'',''02'',''tanggal'',pg_temp.hari(),''draf'',false,''baris'',pg_temp.baris(%L,1)))', :'foto_dok', (select revisi from outlet.stok_terbuang where id = :'foto_dok'), pg_temp.id('foto-tanpa'), pg_temp.id('bahan')), 'P0001', 'FOTO_TERBUANG_WAJIB', 'Ajukan tanpa foto ditolak');
+insert into storage.objects(bucket_id,name,metadata)
+select 'outlet-terbuang-foto', :'foto_dok' || '/' || id || '.jpg', '{"mimetype":"image/jpeg"}'::jsonb
+from outlet.stok_terbuang_baris where terbuang_id = :'foto_dok';
+select (public.outlet_simpan_terbuang(jsonb_build_object('id', :'foto_dok', 'revisi', (select revisi from outlet.stok_terbuang where id = :'foto_dok'), 'permintaan', pg_temp.id('foto-ada'), 'outlet_id', '02', 'tanggal', pg_temp.hari(), 'draf', false, 'baris', pg_temp.baris(pg_temp.id('bahan'), 1)))->>'status') as foto_status \gset
+select is(:'foto_status'::text, 'Menunggu persetujuan'::text, 'Ajukan dengan foto diterima');
+select ok((select foto_path is not null from outlet.stok_terbuang_baris where terbuang_id = :'foto_dok'), 'Foto disimpan pada baris bahan');
+
 select pg_temp.login('owner');
 select lives_ok(format('select public.outlet_detail_terbuang(jsonb_build_object(''id'',%L,''cetak'',true))', :'diajukan'), 'Dokumen Disetujui dapat dicetak');
 select (public.outlet_aksi_terbuang(jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('void'), 'aksi', 'void', 'revisi', (select revisi from outlet.stok_terbuang where id = :'diajukan'), 'alasan', 'Koreksi uji'))->>'status') as voided \gset
