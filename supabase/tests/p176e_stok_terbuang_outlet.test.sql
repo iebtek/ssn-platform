@@ -46,7 +46,14 @@ select is((select status from outlet.stok_terbuang where id = :'draf'), 'Draf', 
 select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 100::numeric, 'Draf tidak mengubah saldo');
 select is((select count(*) from outlet.kartu_stok where dokumen_id = :'draf'::uuid), 0::bigint, 'Draf tidak menambah kartu stok');
 select is((public.outlet_simpan_terbuang(pg_temp.data('draf', pg_temp.id('bahan'), 10, true))->>'id'), :'draf', 'Permintaan simpan ulang idempoten');
-select (public.outlet_simpan_terbuang(pg_temp.data('ajukan', pg_temp.id('bahan'), 10, false))->>'id') as diajukan \gset
+select (public.outlet_simpan_terbuang(pg_temp.data('ajukan-draf', pg_temp.id('bahan'), 10, true))->>'id') as ajukan_draf \gset
+insert into storage.objects(bucket_id,name,metadata)
+select 'outlet-terbuang-foto', :'ajukan_draf' || '/' || id || '.jpg', '{"mimetype":"image/jpeg","size":100}'::jsonb
+from outlet.stok_terbuang_baris where terbuang_id = :'ajukan_draf';
+select (public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'ajukan_draf', 'revisi', (select revisi from outlet.stok_terbuang where id = :'ajukan_draf'),
+  'permintaan', pg_temp.id('ajukan'), 'outlet_id', '02', 'tanggal', pg_temp.hari(),
+  'catatan', 'Dokumen uji', 'draf', false, 'baris', pg_temp.baris(pg_temp.id('bahan'), 10)))->>'id') as diajukan \gset
 select is((select status from outlet.stok_terbuang where id = :'diajukan'), 'Menunggu persetujuan', 'Ajukan masuk Menunggu persetujuan');
 select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 100::numeric, 'Ajukan tetap tidak mengubah saldo');
 

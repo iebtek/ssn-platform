@@ -60,6 +60,11 @@ test.describe("P176-E Stok Terbuang Outlet", () => {
     });
     await page.goto(alamat);
     await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
+    const opsiDimuat = page.waitForResponse((response) => response.url().includes("/rest/v1/rpc/outlet_opsi_terbuang"));
+    await page.getByRole("button", { name: "Outlet", exact: true }).click();
+    await page.getByRole("option", { name: "Outlet Uji", exact: true }).click();
+    await opsiDimuat;
+    await expect(page.getByRole("button", { name: "Tambah barang", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Tambah barang", exact: true }).click();
     await page.getByRole("button", { name: "Barang", exact: true }).click();
     await page.getByText("Bahan Terbuang Uji · P176E-BHN", { exact: true }).click();
