@@ -159,7 +159,7 @@ test("P36 · Crew lapor, Manager validasi, Logistik draf dan selesai, kembali, l
     await expect(man.getByLabel("Jam jatuh tempo")).toHaveCount(0);
     const nominalManual = man.getByLabel("Nominal manual (Rp)");
     await nominalManual.fill("60.000");
-    const simpan = man.getByRole("button", { name: "Simpan", exact: true });
+    const simpan = man.getByRole("region", { name: "Aksi validasi" }).getByRole("button", { name: "Validasi", exact: true });
     await expect(simpan).toBeDisabled();
     await man.getByLabel("Catatan validasi").fill("Penyesuaian volume pekerjaan.");
     await nominalManual.fill("2147483648");

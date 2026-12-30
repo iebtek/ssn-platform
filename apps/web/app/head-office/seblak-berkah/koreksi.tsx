@@ -83,13 +83,11 @@ export function DialogAlpa({ bulan, hasil, data, tutup, selesai }: Properti & { 
 export function DialogReview({ hasil, tutup, selesai }: Properti) {
   const [status, pilihStatus] = useState(hasil.review ?? "");
   const [sibuk, setSibuk] = useState(false);
-  const proses = useRef(false);
   const [galat, setGalat] = useState("");
 
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (proses.current || hasil.id === null || (status !== "Sudah" && status !== "Belum")) return;
-    proses.current = true;
+    if (sibuk || hasil.id === null || (status !== "Sudah" && status !== "Belum")) return;
     setSibuk(true);
     setGalat("");
     try {
@@ -98,7 +96,6 @@ export function DialogReview({ hasil, tutup, selesai }: Properti) {
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Review belum tersimpan.");
     } finally {
-      proses.current = false;
       setSibuk(false);
     }
   }

@@ -131,15 +131,15 @@ export function PengaturanBerkah({ aktif, data, pengaturan, pilihBulan, kembali,
         <Isian label="Nominal per voucher"><InputAngka aria-label="Nominal per voucher" value={nominalTampil ? "Rp" + nominalTampil : ""}
           uang desimal={0} disabled={blokir} ubah={(nominal) => ubahDraf((lama) => ({ ...lama, nominal }))} /></Isian>
         <Isian label="Voucher per bulan">
-          <ToggleGroup type="single" variant="outline" className="grid w-full grid-cols-2" value={String(jumlahTampil)} aria-label="Voucher per bulan"
+          <ToggleGroup type="single" variant="outline" value={String(jumlahTampil)} aria-label="Voucher per bulan"
             disabled={blokir || terkunci2} onValueChange={(nilai) => {
               if (nilai === "1" || nilai === "2") {
                 const jumlah = nilai === "1" ? 1 : 2;
                 ubahDraf((lama) => ({ ...lama, jumlah }));
               }
             }}>
-            <ToggleGroupItem className="w-full" value="1" aria-label="1 voucher">1</ToggleGroupItem>
-            <ToggleGroupItem className="w-full" value="2" aria-label="2 voucher" disabled={!pengaturanPertama && jumatKeempat <= data.hari}>2</ToggleGroupItem>
+            <ToggleGroupItem value="1" aria-label="1 voucher">1</ToggleGroupItem>
+            <ToggleGroupItem value="2" aria-label="2 voucher" disabled={!pengaturanPertama && jumatKeempat <= data.hari}>2</ToggleGroupItem>
           </ToggleGroup>
           <p className="text-sm text-muted-foreground">
             {jumlahTampil === 1 ? "Jumat ke-2" : "Jumat ke-2 dan ke-4"}

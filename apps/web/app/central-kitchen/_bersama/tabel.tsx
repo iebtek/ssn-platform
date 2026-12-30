@@ -202,7 +202,7 @@ export function TabelCK({
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       {cari ? (
         <BilahFilter label={"Pencarian dan filter " + judul} cari={cari} filter={toolbar} kolom={pilihKolom} />
-      ) : (
+      ) : (toolbar || pilihKolom) && (
         <div
           role="toolbar"
           aria-label={"Pencarian dan filter " + judul}
