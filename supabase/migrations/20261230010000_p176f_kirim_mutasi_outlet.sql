@@ -140,11 +140,10 @@ begin
 end $$;
 
 create function outlet.periksa_kirim_mutasi(p_outlet text,p_tulis boolean,p_void boolean default false) returns text language plpgsql stable set search_path='' as $$
-declare peran public.peran:=public.peran_saya(); tujuan text:=nullif(btrim(coalesce(p_outlet,'')),''); crew text;
+declare peran public.peran:=public.peran_saya(); tujuan text:=nullif(btrim(coalesce(p_outlet,'')),'');
 begin
   if tujuan='semua' then tujuan:=null; end if;
-  if peran not in ('owner','manager','purchasing','finance','crew') or (p_tulis and peran='finance') or (p_void and peran not in ('owner','manager','purchasing','crew')) then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if;
-  if peran='crew' then crew:=outlet.outlet_crew_aktif(); if crew is null or (tujuan is not null and tujuan<>crew) then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if; tujuan:=crew; end if;
+  if peran not in ('owner','manager','purchasing','finance') or (p_tulis and peran='finance') or (p_void and peran not in ('owner','manager','purchasing')) then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if;
   if tujuan in ('00','HO') then raise exception using errcode='42501',message='AKSES_DITOLAK'; end if;
   return tujuan;
 end $$;

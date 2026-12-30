@@ -1,6 +1,11 @@
+import fs from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { areaPeran, crew, menuItems, menuPath, outlet, workspaceAwal } from "./workspaces.ts";
+
+const repo = new URL("../../../../", import.meta.url);
+const kirimMutasiPage = fs.readFileSync(new URL("apps/web/app/outlet/kirim-mutasi/page.tsx", repo), "utf8");
+const kirimMutasiSql = fs.readFileSync(new URL("supabase/migrations/20261230010000_p176f_kirim_mutasi_outlet.sql", repo), "utf8");
 
 const peranDaftar = [undefined, "owner", "manager", "hrd", "crew", "finance", "logistik", "inventory", "purchasing"];
 const tersembunyiPengajuan = new Set(["Perizinan", "Banding", "Kompensasi"]);
@@ -22,8 +27,8 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     terlihat.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi");
     rute.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi");
   } else if (crew) {
-    terlihat.push("Inventori Stok", "Stok Opname", "Kirim Mutasi", "Faktur Pembelian");
-    rute.push("Inventori Stok", "Stok Opname", "Kirim Mutasi", "Faktur Pembelian");
+    terlihat.push("Inventori Stok", "Stok Opname", "Faktur Pembelian");
+    rute.push("Inventori Stok", "Stok Opname", "Faktur Pembelian");
   }
   if (["owner", "manager", "purchasing"].includes(peran)) {
     terlihat.push("Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket");
@@ -127,6 +132,33 @@ test("Kompensasi tetap mengikuti penanda yang sudah ada", () => {
   assert.ok(menuItems(areaPeran("crew", true, true)[0]).some(({ name }) => name === "Kompensasi"));
   assert.ok(!menuItems(areaPeran("crew", true, true)[0], false).some(({ name }) => name === "Kompensasi"));
   assert.ok(!menuItems(areaPeran("crew", true, false)[0]).some(({ name }) => name === "Kompensasi"));
+});
+
+test("Crew tidak mendapat menu atau tautan Kirim Mutasi", () => {
+  const items = areaPeran("crew", true, true).flatMap((ruang) => menuItems(ruang, true));
+  assert.ok(!items.some(({ name, path }) => name === "Kirim Mutasi" || path === "/outlet/kirim-mutasi/"));
+  const ruangOutlet = areaPeran("crew").find(({ slug }) => slug === outlet.slug);
+  assert.deepEqual(ruangOutlet.groups.find(({ name }) => name === "Stok")?.children, ["Inventori Stok", "Stok Opname"]);
+});
+
+test("Crew ditolak sebelum halaman memanggil RPC Kirim Mutasi", () => {
+  assert.match(kirimMutasiPage, /if \(!\["owner", "manager", "purchasing", "finance"\]\.includes\(peran\)\) return null;/);
+  assert.doesNotMatch(kirimMutasiPage, /"finance", "crew"/);
+});
+
+test("Gerbang server menolak Crew dan tetap memberi Finance baca saja", () => {
+  assert.match(kirimMutasiSql, /peran not in \('owner','manager','purchasing','finance'\) or \(p_tulis and peran='finance'\)/);
+  assert.match(kirimMutasiSql, /p_void and peran not in \('owner','manager','purchasing'\)/);
+  assert.doesNotMatch(kirimMutasiSql, /peran='crew'/);
+});
+
+test("Semua RPC P176-F melewati gerbang akses", () => {
+  const rpc = ["outlet_opsi_kirim_mutasi", "outlet_daftar_kirim_mutasi", "outlet_detail_kirim_mutasi", "outlet_simpan_kirim_mutasi", "outlet_aksi_kirim_mutasi"];
+  for (const nama of rpc) {
+    const badan = kirimMutasiSql.match(new RegExp(`create function public\\.${nama}\\([\\s\\S]*?(?=\\ncreate function |\\nrevoke all |$)`))?.[0] ?? "";
+    assert.match(badan, /periksa_kirim_mutasi\(/, `${nama} harus memeriksa akses`);
+  }
+  assert.match(kirimMutasiSql, /outlet_detail_kirim_mutasi\(data\|\|jsonb_build_object\('cetak',true\)\)/);
 });
 
 test("beranda awal mengikuti peran aktif dan ruang kerja yang diizinkan", () => {

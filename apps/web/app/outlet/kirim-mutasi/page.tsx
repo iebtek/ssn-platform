@@ -32,7 +32,7 @@ export default function Page() { return <Suspense fallback={<GarisMemuat />}><Pi
 function Pintu() {
   const akses = useAkses();
   const peran = akses.status === "aktif" ? String(akses.peran) : "";
-  if (!["owner", "manager", "purchasing", "finance", "crew"].includes(peran)) return null;
+  if (!["owner", "manager", "purchasing", "finance"].includes(peran)) return null;
   return <Layar peran={peran} />;
 }
 function Layar({ peran }: { peran: string }) {

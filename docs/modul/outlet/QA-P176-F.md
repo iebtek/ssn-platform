@@ -2,7 +2,7 @@
 
 | Kriteria | Hasil dan bukti |
 | --- | --- |
-| Hak peran dan outlet | Lulus pemeriksaan kode dan kontrak RPC. `outlet.periksa_kirim_mutasi` membatasi Owner, Manager, Purchasing, Finance baca saja, dan Crew ke outlet sesi. Outlet sistem, tujuan sama, outlet Tutup, dan sesi tanpa hak ditolak di server. Uji runtime database belum bisa dijalankan pada giliran ini. |
+| Hak peran dan outlet | Lulus pemeriksaan kode, tes menu, dan tes kontrak akses sintetis. Crew tidak mendapat menu atau tautan Kirim Mutasi, halaman menolak rute langsung sebelum RPC, dan gerbang server menolak Crew untuk opsi, daftar, detail, simpan, aksi, dan cetak. Owner, Manager, dan Purchasing tetap melewati jalur sebelumnya. Finance tetap baca/cetak dan ditolak untuk simpan/Void. Outlet sistem, tujuan sama, outlet Tutup, dan sesi tanpa hak tetap ditolak di server. Uji runtime database belum bisa dijalankan pada giliran ini. |
 | Draf | Lulus pemeriksaan kode. RPC Draf hanya menulis dokumen/baris/riwayat, tidak memanggil `terapkan_gerakan_stok` dan tidak membuat tugas. Revisi usang ditolak. |
 | Final dan saldo | Lulus pemeriksaan kode. Final mengunci baris asal, memakai konversi server, memanggil buku stok P176-C pada tanggal dokumen, dan menolak minus melalui fungsi bersama. Snapshot harga modal membedakan `null` dari angka. Uji saldo dan minus belum terbukti di database lokal. |
 | Tugas pengantaran | Lulus pemeriksaan kode. Final membuat satu `hrd.ambil_barang` dengan `kirim_mutasi_id`, tujuan outlet, versi alur 2, rute otomatis atau penanda Perlu atur ulang. Sumber ini masuk `hrd.dokumen_ambil` dan payload P139. Alur Logistik penuh belum diuji browser. |
@@ -14,7 +14,7 @@
 - `node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit` lulus.
 - `node_modules/.bin/eslint .` lulus tanpa error, dengan tiga peringatan lama di berkas referensi. Pemeriksaan khusus berkas baru juga lulus.
 - `git diff --check` lulus.
-- `node --test apps/web/app/gaya/workspaces.test.mjs` lulus 41 tes.
+- `node --test apps/web/app/gaya/workspaces.test.mjs` lulus 45 tes, termasuk 3 tes kontrak akses tanpa database.
 - `node_modules/.bin/vitest run` di `packages/domain` lulus 440 tes, 2 dilewati, 34 berkas.
 - Tes web unit lulus 10 tes.
 - Tes SQL kontrak ditambahkan di `supabase/tests/p176f_kirim_mutasi.test.sql` dengan 14 pemeriksaan tabel, kolom, izin tabel privat, dan izin RPC.

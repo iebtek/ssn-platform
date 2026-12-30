@@ -8,7 +8,8 @@
 - Void memakai tanggal asal dan fungsi buku stok P176-C untuk membalik gerakan serta jejak Telat Input. Tugas terbuka dibatalkan dalam transaksi yang sama.
 - Simpan dan aksi memakai `permintaan` per akun untuk menghindari penulisan ganda.
 - Baris menyimpan nama, SKU, satuan, konversi, jumlah dasar, dan snapshot harga modal. Harga kosong tetap `null`.
-- Menu Outlet menampilkan Kirim Mutasi untuk peran yang sudah memiliki akses stok Outlet. Tidak menambahkan Terima Mutasi karena P176-G belum dikerjakan di cabang ini.
+- Menu Outlet menampilkan Kirim Mutasi untuk Owner, Manager, Purchasing, dan Finance. Crew tetap dapat membaca Inventori Stok dan Stok Opname, tetapi tidak mendapat menu atau rute Kirim Mutasi.
+- Gerbang halaman dan server menolak Crew untuk daftar, opsi, detail, simpan, aksi, dan cetak. Finance tetap dapat membaca dan mencetak Final, tetapi ditolak untuk simpan dan Void.
 
 ## Pola yang ditiru
 
@@ -36,3 +37,4 @@
 - P176-G Terima Mutasi belum dibuat di cabang ini. Void Kirim Mutasi hanya menahan tabel `outlet.terima_mutasi` bila tabel tersebut sudah tersedia.
 - Cetak Kirim Mutasi memakai `window.print` sederhana dan belum memakai kop A4 Outlet bersama. Ini perlu diselaraskan saat pola cetak P176-G atau acuan cetak Outlet tersedia.
 - Panggilan RPC P139 yang memperlakukan `po_id` sebagai sumber PO diperbarui melalui blok migrasi. Regresi penuh semua fungsi P139 perlu dijalankan di CI.
+- Runtime Supabase dan pgTAP belum dijalankan karena slot migrasi masih dipakai C#1.

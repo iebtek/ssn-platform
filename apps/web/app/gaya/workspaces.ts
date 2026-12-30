@@ -166,7 +166,7 @@ export function areaPeran(peran?: Peran | "crew", teamOutlet = false, bolehKompe
   ];
   const groupsOutlet = [
     ...(dataUtama.length > 0 ? [{ name: "Data Utama", children: dataUtama }] : []),
-    ...(bolehStokOutlet ? [{ name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi"] }] : []),
+    ...(bolehStokOutlet ? [{ name: "Stok", children: ["Inventori Stok", "Stok Opname", ...(bolehBahanOutlet ? ["Kirim Mutasi"] : [])] }] : []),
     ...(bolehProdukOutlet ? [{ name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] }] : []),
     ...(bolehBahanOutlet || penggunaCrew ? [{ name: "Pengadaan", children: penggunaCrew ? ["Faktur Pembelian"] : ["Purchase Order", "Faktur Pembelian"] }] : []),
   ];
