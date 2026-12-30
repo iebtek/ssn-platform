@@ -247,15 +247,23 @@ begin
   update outlet.kirim_mutasi set asal_id=asal,tujuan_id=tujuan,tanggal=tanggal_dok,catatan=btrim(coalesce(data->>'catatan','')),
     revisi=case when id_dok is null then revisi else revisi+1 end,diubah_oleh=auth.uid(),diubah_pada=clock_timestamp() where id=dok.id returning * into dok;
   delete from outlet.kirim_mutasi_baris where kirim_id=dok.id;
-  select coalesce(array_agg((x->>'bahan_id')::uuid order by (x->>'bahan_id')::uuid),'{}') into dikunci
-    from jsonb_array_elements(data->'baris') x;
+  select coalesce(array_agg(u order by u),'{}') into dikunci
+    from (
+      select case
+        when coalesce(x->>'bahan_id','') ~* '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$'
+        then (x->>'bahan_id')::uuid
+      end as u
+      from jsonb_array_elements(data->'baris') x
+    ) s where u is not null;
   perform from outlet.bahan b where b.id=any(dikunci) order by b.id for share;
   if final then
     perform from outlet.stok_saldo s where s.outlet_id=asal and s.bahan_id=any(dikunci) order by s.bahan_id for update;
   end if;
   for baris in select * from jsonb_array_elements(data->'baris') with ordinality loop
-    v_bahan_id:=(baris.value->>'bahan_id')::uuid;
+    v_bahan_id:=null;
     begin
+      v_bahan_id:=(baris.value->>'bahan_id')::uuid;
+      if v_bahan_id is null then raise exception 'Barang tidak sah.'; end if;
       if v_bahan_id=any(dipilih) then raise exception 'Barang yang sama hanya boleh satu baris.'; end if;
       dipilih:=array_append(dipilih,v_bahan_id);
       select b.* into bahan from outlet.bahan b join outlet.bahan_outlet bo on bo.bahan_id=b.id and bo.outlet_id=asal and bo.berlaku
@@ -276,7 +284,7 @@ begin
         values(dok.id,bahan.id,baris.ordinality,bahan.nama,bahan.sku,satuan.id,satuan.satuan,satuan.konversi_ke_dasar,qty,dasar,harga);
     exception when raise_exception or check_violation or numeric_value_out_of_range or invalid_text_representation then
       pesan:=case when sqlstate='P0001' then sqlerrm else 'Isian barang tidak sah.' end;
-      galat:=galat||jsonb_build_object('bahan_id',v_bahan_id,'pesan',pesan);
+      galat:=galat||jsonb_build_object('bahan_id',coalesce(v_bahan_id::text,baris.value->>'bahan_id'),'pesan',pesan);
     end;
   end loop;
   if galat<>'[]' then raise exception using message='Periksa barang yang ditandai.',detail=galat::text; end if;
@@ -342,6 +350,113 @@ end $$;
 
 create function public.outlet_cetak_kirim_mutasi(data jsonb) returns jsonb language sql security definer set search_path='' as $$
   select public.outlet_detail_kirim_mutasi(data||jsonb_build_object('cetak',true))
+$$;
+
+create or replace function public.outlet_hapus_bahan(data jsonb) returns void
+language plpgsql security definer set search_path = '' as $$
+declare
+  v_id uuid := nullif(btrim(coalesce(data->>'id', '')), '')::uuid;
+  v_daftar jsonb;
+  v_daftar_resep jsonb;
+  v_dasar text;
+  v_pakai_resep text;
+begin
+  perform outlet.periksa_tulis_bahan(true);
+  perform pg_advisory_xact_lock(hashtext('outlet.produk'));
+  perform pg_advisory_xact_lock(hashtext('outlet.bahan_simpan'));
+
+  if v_id is null then
+    raise exception 'TIDAK_DITEMUKAN';
+  end if;
+  perform 1 from outlet.bahan where id = v_id and dihapus_pada is null for update;
+  if not found then
+    raise exception 'TIDAK_DITEMUKAN';
+  end if;
+
+  select u.satuan into v_dasar
+  from outlet.bahan_satuan u
+  where u.bahan_id = v_id and u.urutan = 1;
+
+  select jsonb_agg(jsonb_build_object(
+    'jenis', 'Saldo',
+    'id', s.outlet_id,
+    'nomor', s.saldo::text,
+    'label', s.outlet_id || ' ' || o.nama,
+    'satuan', coalesce(v_dasar, '')
+  ) order by s.outlet_id)
+  into v_daftar
+  from outlet.stok_saldo s
+  join hrd.outlet o on o.id = s.outlet_id
+  where s.bahan_id = v_id and s.saldo <> 0;
+
+  v_pakai_resep := outlet.bahan_dipakai_resep(v_id);
+  if v_pakai_resep is not null then
+    v_daftar_resep := jsonb_build_array(jsonb_build_object(
+      'jenis', 'Resep',
+      'id', v_id::text,
+      'nomor', '',
+      'label', v_pakai_resep
+    ));
+    v_daftar := coalesce(v_daftar, '[]'::jsonb) || v_daftar_resep;
+  end if;
+
+  v_daftar := coalesce(v_daftar,'[]') || coalesce((
+    select jsonb_agg(jsonb_build_object('jenis','PO Outlet','id',p.id,'nomor',p.nomor) order by p.nomor)
+    from outlet.purchase_order p join outlet.purchase_order_baris l on l.po_id=p.id
+    where p.status='Draf' and l.bahan_id=v_id
+  ), '[]');
+  v_daftar := v_daftar || coalesce((
+    select jsonb_agg(jsonb_build_object('jenis','Stok Opname','id',o.id,'nomor',o.nomor) order by o.nomor)
+    from outlet.stok_opname o join outlet.stok_opname_baris l on l.opname_id = o.id
+    where o.status = 'Draf' and l.bahan_id = v_id
+  ), '[]');
+  v_daftar := v_daftar || coalesce((
+    select jsonb_agg(jsonb_build_object('jenis','Kirim Mutasi','id',k.id,'nomor',k.nomor) order by k.nomor)
+    from outlet.kirim_mutasi k join outlet.kirim_mutasi_baris l on l.kirim_id = k.id
+    where k.status = 'Draf' and l.bahan_id = v_id
+  ), '[]');
+  if jsonb_array_length(v_daftar)>0 then
+    raise exception using message = 'MASIH_DIPAKAI', detail = v_daftar::text;
+  end if;
+
+  update outlet.bahan
+  set dihapus_pada = now(),
+      tautan_ck_jenis = null,
+      tautan_ck_item_id = null,
+      diubah_oleh = auth.uid(),
+      diubah_pada = now()
+  where id = v_id;
+end $$;
+
+create or replace function hrd.outlet_dipakai(p_outlet text) returns boolean
+language sql stable set search_path = '' as $$
+  select
+    exists(select 1 from hrd.karyawan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.pengajuan_data where outlet_id = p_outlet)
+    or exists(select 1 from hrd.pengajuan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.kerusakan where outlet_id = p_outlet)
+    or exists(select 1 from hrd.absen_kejadian where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jam_kerja_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.wallet_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.log_checkpoint where outlet_id = p_outlet)
+    or exists(select 1 from hrd.ambil_barang where outlet_id = p_outlet)
+    or exists(select 1 from hrd.titipan where asal_id = p_outlet)
+    or exists(select 1 from hrd.freelance where outlet_daftar_id = p_outlet)
+    or exists(select 1 from hrd.freelance_shift where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jadwal_omzet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.jadwal_outlet_versi where outlet_id = p_outlet)
+    or exists(select 1 from hrd.berkah_outlet where outlet_id = p_outlet)
+    or exists(select 1 from hrd.berkah_hasil where outlet_id = p_outlet)
+    or exists(select 1 from hrd.p55_pembagian where outlet_id = p_outlet)
+    or exists(select 1 from hrd.p57_transfer where outlet_id = p_outlet)
+    or exists(select 1 from ck.pembeli where outlet_id = p_outlet)
+    or exists(select 1 from hrd.rute_param where p_outlet = any(outlet))
+    or exists(select 1 from hrd.rute_pengecualian where p_outlet = any(outlet))
+    or exists(select 1 from outlet.stok_saldo where outlet_id = p_outlet and saldo <> 0)
+    or exists(select 1 from outlet.kartu_stok where outlet_id = p_outlet)
+    or exists(select 1 from outlet.purchase_order where outlet_id = p_outlet)
+    or exists(select 1 from outlet.stok_opname where outlet_id = p_outlet)
+    or exists(select 1 from outlet.kirim_mutasi where asal_id = p_outlet or tujuan_id = p_outlet)
 $$;
 
 revoke all on function outlet.periksa_kirim_mutasi(text,boolean,boolean),outlet.nomor_kirim(text,date),outlet.ulangi_kirim_mutasi(jsonb,text) from public,anon,authenticated;

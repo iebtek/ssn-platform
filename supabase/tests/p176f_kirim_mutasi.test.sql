@@ -370,5 +370,66 @@ select ok(
   'Definisi Checkpoint tidak menggandakan kunci po_outlet_id'
 );
 
+-- P176-F-3: bahan_id non-UUID ditangani sebagai galat per baris (P0001), bukan 22P02 di pra-penguncian
+create function pg_temp.tangkap_simpan(muatan jsonb) returns jsonb language plpgsql as $$
+declare v_state text; v_msg text; v_detail text;
+begin
+  perform public.outlet_simpan_kirim_mutasi(muatan);
+  return jsonb_build_object('ok',true);
+exception when others then
+  get stacked diagnostics v_state = returned_sqlstate, v_msg = message_text, v_detail = pg_exception_detail;
+  return jsonb_build_object('ok',false,'state',v_state,'msg',v_msg,'detail',v_detail);
+end $$;
+
+set local role authenticated;
+select pg_temp.login('owner');
+select pg_temp.tangkap_simpan(pg_temp.muatan('non-uuid',false,'F176A','F176B',pg_temp.wib(0),jsonb_build_array(
+  jsonb_build_object('bahan_id','bukan-uuid','satuan_id',pg_temp.uid('unit'),'satuan','pak','konversi',2,'qty',1)
+))) as hasil_non_uuid \gset
+select is((:'hasil_non_uuid'::jsonb)->>'state','P0001','bahan_id non-UUID masuk penangkap galat P0001');
+select is((:'hasil_non_uuid'::jsonb)->>'msg','Periksa barang yang ditandai.','bahan_id non-UUID mengembalikan pesan galat baris');
+select is((((:'hasil_non_uuid'::jsonb)->>'detail')::jsonb)->0->>'bahan_id','bukan-uuid','Detail galat baris menyebut bahan_id non-UUID');
+
+-- P176-F-3: outlet_hapus_bahan menolak bahan yang dipakai Draf Kirim Mutasi, lalu mengizinkan setelah Draf dihapus
+reset role;
+insert into hrd.outlet(id,nama,aktif,ditutup) values
+  ('F176D1','Outlet Bersih 1',true,false),
+  ('F176D2','Outlet Bersih 2',true,false);
+insert into outlet.bahan(id,sku,nama,status) values
+  (pg_temp.uid('bahan-hapus'),'F176-HPS','Bahan Uji Hapus','aktif');
+insert into outlet.bahan_satuan(id,bahan_id,urutan,satuan,konversi_ke_dasar) values
+  (pg_temp.uid('unit-hapus'),pg_temp.uid('bahan-hapus'),1,'pcs',1);
+insert into outlet.bahan_outlet(bahan_id,outlet_id,berlaku) values
+  (pg_temp.uid('bahan-hapus'),'F176D1',true),(pg_temp.uid('bahan-hapus'),'F176D2',true);
+insert into outlet.stok_saldo(bahan_id,outlet_id,saldo,harga_modal) values
+  (pg_temp.uid('bahan-hapus'),'F176D1',0,null),(pg_temp.uid('bahan-hapus'),'F176D2',0,null);
+
+select is(hrd.outlet_dipakai('F176D1'),false,'Outlet asal bersih belum ditandai dipakai sebelum ada Kirim Mutasi');
+select is(hrd.outlet_dipakai('F176D2'),false,'Outlet tujuan bersih belum ditandai dipakai sebelum ada Kirim Mutasi');
+
+set local role authenticated;
+select pg_temp.login('owner');
+select (outlet_simpan_kirim_mutasi(pg_temp.muatan('draf-hapus-cek',false,'F176D1','F176D2',pg_temp.wib(0),jsonb_build_array(
+  jsonb_build_object('bahan_id',pg_temp.uid('bahan-hapus'),'satuan_id',pg_temp.uid('unit-hapus'),'satuan','pcs','konversi',1,'qty',1)
+))))->>'id' as draf_cek \gset
+
+reset role;
+select is(hrd.outlet_dipakai('F176D1'),true,'hrd.outlet_dipakai menandai outlet asal Kirim Mutasi dipakai');
+select is(hrd.outlet_dipakai('F176D2'),true,'hrd.outlet_dipakai menandai outlet tujuan Kirim Mutasi dipakai');
+
+set local role authenticated;
+select pg_temp.login('owner');
+select throws_ok(format('select public.outlet_hapus_bahan(jsonb_build_object(''id'',%L))',pg_temp.uid('bahan-hapus')),
+  'P0001','MASIH_DIPAKAI','outlet_hapus_bahan menolak bahan yang dipakai Draf Kirim Mutasi');
+
+select lives_ok(format('select outlet_aksi_kirim_mutasi(jsonb_build_object(''id'',%L,''revisi'',1,''aksi'',''hapus'',''permintaan'',%L))',
+  :'draf_cek'::uuid,pg_temp.uid('hapus-draf-cek')),'Hapus Draf Kirim Mutasi berhasil');
+select lives_ok(format('select public.outlet_hapus_bahan(jsonb_build_object(''id'',%L))',pg_temp.uid('bahan-hapus')),
+  'outlet_hapus_bahan mengizinkan hapus setelah Draf Kirim Mutasi dihapus');
+
+reset role;
+select is(hrd.outlet_dipakai('F176D1'),false,'Outlet asal kembali tidak dipakai setelah Draf dihapus');
+select is(hrd.outlet_dipakai('F176D2'),false,'Outlet tujuan kembali tidak dipakai setelah Draf dihapus');
+
 select * from finish();
 rollback;
