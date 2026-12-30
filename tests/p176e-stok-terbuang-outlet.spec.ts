@@ -59,9 +59,11 @@ test.describe("P176-E Stok Terbuang Outlet", () => {
       return route.fulfill({ status: 400, json: { code: "P0001", message: "Periksa barang yang ditandai.", details: JSON.stringify([{ bahan_id: bahan, pesan: "Stok tidak cukup." }]) } });
     });
     await page.goto(alamat);
-    await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
+    await page.getByRole("heading", { name: "Stok Terbuang", exact: true }).locator("..").getByRole("button", { name: "Buat dokumen", exact: true }).click();
     const opsiDimuat = page.waitForResponse((response) => response.url().includes("/rest/v1/rpc/outlet_opsi_terbuang"));
-    await page.getByRole("button", { name: "Outlet", exact: true }).click();
+    const outlet = page.locator('button[aria-label="Outlet"]');
+    await expect(outlet).toBeVisible();
+    await outlet.click();
     await page.getByRole("option", { name: "Outlet Uji", exact: true }).click();
     await opsiDimuat;
     await expect(page.getByRole("button", { name: "Tambah barang", exact: true })).toBeEnabled();

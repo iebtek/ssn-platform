@@ -64,7 +64,7 @@ select is(:'putus'::text, 'Disetujui'::text, 'Purchasing dapat menyetujui');
 select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 90::numeric, 'Setujui mengurangi stok tepat sekali');
 select is((select tanggal from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid order by urutan_simpan limit 1), pg_temp.hari(), 'Gerakan memakai tanggal dokumen');
 select is((public.outlet_aksi_terbuang(jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('setujui'),
-  'aksi', 'setujui', 'revisi', 1))->>'status'), 'Disetujui', 'Setujui ulang memakai hasil idempoten');
+  'aksi', 'setujui', 'revisi', (select revisi from outlet.stok_terbuang where id = :'diajukan')))->>'status'), 'Disetujui', 'Setujui ulang memakai hasil idempoten');
 select is((select count(*) from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid), 1::bigint, 'Setujui ulang tidak menggandakan kartu');
 
 select pg_temp.login('owner');
