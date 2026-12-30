@@ -10,6 +10,8 @@ import {
   pantauOutletAktif,
   rpcOutlet,
   simpanOutletAktif,
+  bacaKunciOutletNavbar,
+  pantauKunciOutletNavbar,
   type HasilPilihanOutlet,
 } from "./data-outlet";
 
@@ -20,9 +22,14 @@ export function useOutletAktif() {
   return useSyncExternalStore(pantauOutletAktif, bacaOutletAktif, nilaiAwalServer);
 }
 
+function useOutletNavbarTerkunci() {
+  return useSyncExternalStore(pantauKunciOutletNavbar, bacaKunciOutletNavbar, () => false);
+}
+
 export function PilihanOutletNavbar({ tampil }: { tampil: boolean }) {
   const akses = useAkses();
   const tersimpan = useOutletAktif();
+  const terkunci = useOutletNavbarTerkunci();
   const peran = akses.status === "aktif" ? String(akses.peran) : "";
   const bolehMuat = tampil && akses.status === "aktif" && peranPilihanOutlet.has(peran);
   const [hasil, setHasil] = useState<{ kunci: string; data: HasilPilihanOutlet | null } | null>(null);
@@ -82,6 +89,7 @@ export function PilihanOutletNavbar({ tampil }: { tampil: boolean }) {
     >
       <SelectTrigger
         aria-label="Pilih outlet"
+        disabled={terkunci}
         className="h-8 min-w-0 flex-1 gap-1.5 bg-card px-2 sm:w-[190px] sm:flex-none"
       >
         <Store aria-hidden="true" className="size-4 shrink-0" />

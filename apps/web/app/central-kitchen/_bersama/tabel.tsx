@@ -65,6 +65,7 @@ export function TabelCK({
   aksi,
   page,
   setPage,
+  paginationServer,
   kolomTersembunyiAwal,
   pilihan,
   tab,
@@ -83,6 +84,7 @@ export function TabelCK({
   aksi?: boolean;
   page: number;
   setPage: (n: number) => void;
+  paginationServer?: { total: number; ukuran: number; setUkuran: (n: number) => void };
   kolomTersembunyiAwal?: string[];
   pilihan?: PilihanBanyakTabel;
   tab?: { aktif: string; navigasi: ReactNode; bungkusIsi?: (isi: ReactNode) => ReactNode };
@@ -94,7 +96,7 @@ export function TabelCK({
   const kolomTabAktif = siapkanKolomTab(kolomPerTab, kodeTab, kolomTersembunyiAwal);
   if (kolomTabAktif !== kolomPerTab) sembunyikan(kolomTabAktif);
   const disembunyikan = kolomTabAktif.get(kodeTab) ?? [];
-  const ukuran = ukuranPerTab[kodeTab] ?? ukuranHalamanAwal;
+  const ukuran = paginationServer?.ukuran ?? ukuranPerTab[kodeTab] ?? ukuranHalamanAwal;
   const beku =
     "sticky left-0 z-[1] " +
     (tergulir
@@ -105,7 +107,8 @@ export function TabelCK({
   const tersedia = pilihan && !memuat ? rows.filter((baris) => baris.pilihan && !baris.pilihan.alasan).map((baris) => baris.id) : [];
   const dipilih = pilihan ? tersedia.filter((id) => pilihan.ids.includes(id)) : [];
   const semua = tersedia.length > 0 && tersedia.length === dipilih.length;
-  const pages = Math.max(1, Math.ceil(rows.length / ukuran)),
+  const jumlahBaris = paginationServer?.total ?? rows.length;
+  const pages = Math.max(1, Math.ceil(jumlahBaris / ukuran)),
     current = Math.min(page, pages);
   const awal = (current - 1) * ukuran;
   const tampilIlustrasi = !memuat && rows.length === 0 && (!pesan || typeof pesan === "string");
@@ -144,7 +147,7 @@ export function TabelCK({
             </TableRow>
           </TableHeader>
           <TableBody>
-            {potongKelompok(rows, awal, ukuran).map(({ baris: r, judul, lanjutan }) => (
+            {potongKelompok(rows, paginationServer ? 0 : awal, ukuran).map(({ baris: r, judul, lanjutan }) => (
               <Fragment key={r.id}>
                 {r.kelompok && judul && (
                   <JudulKelompok kelompok={r.kelompok} kolom={tampil.length + Number(!!aksi)}
@@ -193,8 +196,8 @@ export function TabelCK({
         </Table>
       </div>
       <Pagination className="in-data-pagination-dalam-viewport:sticky in-data-pagination-dalam-viewport:bottom-[calc(--spacing(4)+var(--alas-pagination,0px))] in-data-pagination-dalam-viewport:z-10 in-data-pagination-dalam-viewport:rounded-md in-data-pagination-dalam-viewport:bg-background"
-        totalBaris={rows.length} halaman={current} jumlah={pages} ukuran={ukuran}
-        setHalaman={setPage} setUkuran={(nilai) => aturUkuran((lama) => ({ ...lama, [kodeTab]: nilai }))} />
+        totalBaris={jumlahBaris} halaman={current} jumlah={pages} ukuran={ukuran}
+        setHalaman={setPage} setUkuran={paginationServer?.setUkuran ?? ((nilai) => aturUkuran((lama) => ({ ...lama, [kodeTab]: nilai })))} />
   </>;
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">

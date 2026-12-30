@@ -11,7 +11,7 @@ export type OutletKirim = { id: string; nama: string; status: string };
 export type BarisKirim = { id: string; bahan_id: string; nama: string; sku: string; satuan_id: string; satuan: string; konversi: number; qty: number; qty_dasar: number; harga_modal: number | null };
 export type RingkasKirim = { id: string; nomor: string; asal_id: string; tujuan_id: string; tanggal: string; status: StatusKirim; catatan: string; revisi: number; asal_nama: string; tujuan_nama: string; total_barang: number; barang: string[]; status_tugas: string | null };
 export type DetailKirim = RingkasKirim & { baris: BarisKirim[]; tugas: { id: string; status: string } | null; riwayat: { aksi: string; alasan: string | null; waktu: string; pelaku: string | null }[] };
-export type OpsiKirim = { outlet: OutletKirim[]; barang: BarangKirim[] };
+export type OpsiKirim = { asal: OutletKirim[]; tujuan: OutletKirim[]; barang: BarangKirim[] };
 export type IsianKirim = { asal_id: string; tujuan_id: string; tanggal: string; catatan: string; baris: { bahan_id: string; satuan_id: string; satuan: string; konversi: number; qty: string }[] };
 
 type Kontrak = {
@@ -24,9 +24,9 @@ type Kontrak = {
 };
 
 export async function rpcKirim<K extends keyof Kontrak>(nama: K, data: Kontrak[K][0]): Promise<Kontrak[K][1]> {
-  const client = db() as unknown as { rpc: (fungsi: string, arg: { data: unknown }) => Promise<{ data: unknown; error: { code?: string; message: string } | null }> };
+  const client = db() as unknown as { rpc: (fungsi: string, arg: { data: unknown }) => Promise<{ data: unknown; error: { code?: string; message: string; details?: string } | null }> };
   const hasil = await client.rpc(nama, { data });
-  if (hasil.error) throw new Error(hasil.error.code === "P0001" ? hasil.error.message : pesanGalatCK(hasil.error));
+  if (hasil.error) throw new Error(hasil.error.code === "P0001" ? hasil.error.message : pesanGalatCK(hasil.error), { cause: hasil.error.details });
   return hasil.data as unknown as Kontrak[K][1];
 }
 export const angka = (nilai: number | null | undefined) => nilai == null ? "" : formatNumber(nilai);
@@ -35,4 +35,17 @@ export function tindakanKirim(d: Pick<RingkasKirim,"status">, bolehUbah: boolean
   if (d.status === "Draf") return bolehUbah ? ["lihat", "ubah", "final", "hapus"] : ["lihat"];
   if (d.status === "Final") return bolehUbah ? ["lihat", "cetak", "void"] : ["lihat", "cetak"];
   return ["lihat"];
+}
+
+export function rincianGalatBaris(error: unknown): Record<string, string> {
+  if (!(error instanceof Error) || typeof error.cause !== "string") return {};
+  try {
+    const daftar: unknown = JSON.parse(error.cause);
+    if (!Array.isArray(daftar)) return {};
+    return Object.fromEntries(daftar.flatMap((baris) =>
+      typeof baris?.bahan_id === "string" && typeof baris.pesan === "string" ? [[baris.bahan_id, baris.pesan]] : [],
+    ));
+  } catch {
+    return {};
+  }
 }
