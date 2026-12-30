@@ -58,17 +58,26 @@ select is((select status from outlet.stok_terbuang where id = :'diajukan'), 'Men
 select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 100::numeric, 'Ajukan tetap tidak mengubah saldo');
 
 select pg_temp.login('purchasing');
-select (public.outlet_aksi_terbuang(jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('setujui'),
-  'aksi', 'setujui', 'revisi', (select revisi from outlet.stok_terbuang where id = :'diajukan')))->>'status') as putus \gset
+select (select revisi from outlet.stok_terbuang where id = :'diajukan') as revisi_setujui \gset
+select jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('setujui'),
+  'aksi', 'setujui', 'revisi', :'revisi_setujui') as muatan_setujui \gset
+select (public.outlet_aksi_terbuang(:'muatan_setujui'::jsonb)->>'status') as putus \gset
 select is(:'putus'::text, 'Disetujui'::text, 'Purchasing dapat menyetujui');
 select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 90::numeric, 'Setujui mengurangi stok tepat sekali');
 select is((select tanggal from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid order by urutan_simpan limit 1), pg_temp.hari(), 'Gerakan memakai tanggal dokumen');
-select is((public.outlet_aksi_terbuang(jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('setujui'),
-  'aksi', 'setujui', 'revisi', (select revisi from outlet.stok_terbuang where id = :'diajukan')))->>'status'), 'Disetujui', 'Setujui ulang memakai hasil idempoten');
+select is((public.outlet_aksi_terbuang(:'muatan_setujui'::jsonb)->>'status'), 'Disetujui', 'Setujui ulang memakai hasil idempoten');
 select is((select count(*) from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid), 1::bigint, 'Setujui ulang tidak menggandakan kartu');
 
 select pg_temp.login('owner');
-select (public.outlet_simpan_terbuang(pg_temp.data('tolak-draf', pg_temp.id('bahan'), 5, false))->>'id') as tolak \gset
+select (public.outlet_simpan_terbuang(pg_temp.data('tolak-draf', pg_temp.id('bahan'), 5, true))->>'id') as tolak \gset
+insert into storage.objects(bucket_id,name,metadata)
+select 'outlet-terbuang-foto', :'tolak' || '/' || id || '.jpg', '{"mimetype":"image/jpeg","size":100}'::jsonb
+from outlet.stok_terbuang_baris where terbuang_id = :'tolak';
+select (public.outlet_simpan_terbuang(jsonb_build_object(
+  'id', :'tolak', 'revisi', (select revisi from outlet.stok_terbuang where id = :'tolak'),
+  'permintaan', pg_temp.id('tolak-ajukan'), 'outlet_id', '02', 'tanggal', pg_temp.hari(),
+  'catatan', 'Dokumen uji', 'draf', false, 'baris', pg_temp.baris(pg_temp.id('bahan'), 5)))->>'status') as tolak_status \gset
+select is(:'tolak_status'::text, 'Menunggu persetujuan'::text, 'Draf Tolak dapat diajukan setelah foto tersedia');
 select pg_temp.login('purchasing');
 select lives_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''tolak'',''alasan'',''Periksa foto dan jumlah'',''revisi'',%s))', :'tolak', pg_temp.id('tolak-aksi'), (select revisi from outlet.stok_terbuang where id = :'tolak')), 'Tolak menyimpan alasan');
 select is((select status from outlet.stok_terbuang where id = :'tolak'), 'Ditolak', 'Status menjadi Ditolak');
@@ -78,11 +87,16 @@ select lives_ok(format('select public.outlet_simpan_terbuang(jsonb_build_object(
 select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''revisi'',%s,''permintaan'',%L,''aksi'',''hapus''))', :'tolak', (select revisi from outlet.stok_terbuang where id = :'tolak'), pg_temp.id('tolak-hapus')), 'P0001', 'Draf pernah ditolak. Riwayat penolakan harus disimpan.', 'Draf hasil penolakan tidak dapat dihapus');
 
 select (public.outlet_simpan_terbuang(pg_temp.data('kurang-draf', pg_temp.id('bahan-kurang'), 5, true))->>'id') as kurang \gset
+insert into storage.objects(bucket_id,name,metadata)
+select 'outlet-terbuang-foto', :'kurang' || '/' || id || '.jpg', '{"mimetype":"image/jpeg","size":100}'::jsonb
+from outlet.stok_terbuang_baris where terbuang_id = :'kurang';
 select throws_ok(format('select public.outlet_simpan_terbuang(jsonb_build_object(''id'',%L,''revisi'',%s,''permintaan'',%L,''outlet_id'',''02'',''tanggal'',pg_temp.hari(),''draf'',false,''baris'',pg_temp.baris(%L,5)))', :'kurang', (select revisi from outlet.stok_terbuang where id = :'kurang'), pg_temp.id('kurang-ajukan'), pg_temp.id('bahan-kurang')), 'P0001', 'Periksa barang yang ditandai.', 'Pengajuan minus ditolak');
 select is((select status from outlet.stok_terbuang where id = :'kurang'), 'Draf', 'Pengajuan minus gagal atomik dan tetap Draf');
 select is((select count(*) from outlet.stok_terbuang_baris where terbuang_id = :'kurang'), 1::bigint, 'Gagal Ajukan mempertahankan isi Draf');
-
 select (public.outlet_simpan_terbuang(pg_temp.data('telat-draf', pg_temp.id('bahan'), 20, true))->>'id') as telat \gset
+insert into storage.objects(bucket_id,name,metadata)
+select 'outlet-terbuang-foto', :'telat' || '/' || id || '.jpg', '{"mimetype":"image/jpeg","size":100}'::jsonb
+from outlet.stok_terbuang_baris where terbuang_id = :'telat';
 select (public.outlet_simpan_terbuang(jsonb_build_object('id', :'telat', 'revisi', (select revisi from outlet.stok_terbuang where id = :'telat'), 'permintaan', pg_temp.id('telat-ajukan'), 'outlet_id', '02', 'tanggal', pg_temp.hari(), 'draf', false, 'baris', pg_temp.baris(pg_temp.id('bahan'), 20)))->>'status') as telat_status \gset
 select is(:'telat_status'::text, 'Menunggu persetujuan'::text, 'Draf stok terbuang dapat diajukan');
 select pg_temp.login('owner');

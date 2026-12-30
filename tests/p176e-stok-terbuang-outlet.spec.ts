@@ -64,12 +64,14 @@ test.describe("P176-E Stok Terbuang Outlet", () => {
     const outlet = page.locator('button[aria-label="Outlet"]');
     await expect(outlet).toBeVisible();
     await outlet.click();
-    await page.getByRole("option", { name: "Outlet Uji", exact: true }).click();
+    await page.getByRole("option", { name: "02 Outlet Uji", exact: true }).click();
     await opsiDimuat;
     await expect(page.getByRole("button", { name: "Tambah barang", exact: true })).toBeEnabled();
     await page.getByRole("button", { name: "Tambah barang", exact: true }).click();
-    await page.getByRole("button", { name: "Barang", exact: true }).click();
+    const dialogBarang = page.getByRole("alertdialog", { name: "Tambah barang", exact: true });
+    await dialogBarang.getByRole("button", { name: "Barang", exact: true }).click();
     await page.getByText("Bahan Terbuang Uji · P176E-BHN", { exact: true }).click();
+    await dialogBarang.getByRole("button", { name: "Tambah", exact: true }).click();
     await page.getByLabel("Jumlah Bahan Terbuang Uji").fill("5");
     await page.getByLabel("Alasan Bahan Terbuang Uji").fill("Rusak");
     await page.getByLabel("Ambil/Pilih foto Bahan Terbuang Uji").setInputFiles(fotoContoh);
