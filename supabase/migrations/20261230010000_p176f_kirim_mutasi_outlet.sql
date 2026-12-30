@@ -99,24 +99,37 @@ union all select p.id,p.nomor,p.supplier_id,case when p.status in ('Draf','Void'
 union all select k.id,k.nomor,null,k.status,k.dibuat_oleh,true,'Mutasi',o.nama,'/outlet/kirim-mutasi/' from outlet.kirim_mutasi k join hrd.outlet o on o.id=k.asal_id;
 
 create or replace function hrd.kunci_dokumen_ambil(id uuid,dari_po boolean) returns hrd.dokumen_ambil language plpgsql set search_path='' as $$
-declare a hrd.ambil_barang; d hrd.dokumen_ambil; rute text;
+declare a hrd.ambil_barang; d hrd.dokumen_ambil; rute_sumber text;
 begin
-  select * into a from hrd.ambil_barang where hrd.ambil_barang.id=kunci_dokumen_ambil.id;
+  select * into a from hrd.ambil_barang b where b.id=kunci_dokumen_ambil.id;
   if not found or hrd.ambil_dari_po(a) is distinct from dari_po then return null; end if;
-  if a.kirim_mutasi_id is not null then perform from outlet.kirim_mutasi where id=a.kirim_mutasi_id for share; rute:='/outlet/kirim-mutasi/';
-  elsif a.po_outlet_id is not null then perform from outlet.purchase_order where id=a.po_outlet_id for share; rute:='/outlet/purchase-order/';
-  elsif a.po_id is not null then perform from ck.purchase_order where id=a.po_id for share; rute:='/central-kitchen/purchase-order/';
-  elsif a.faktur_id is not null then perform from ck.faktur where id=a.faktur_id for share; rute:='/central-kitchen/faktur-pembelian/';
-  elsif a.titipan_id is not null then perform from hrd.titipan where id=a.titipan_id for share; rute:='/head-office/pengantaran-barang/';
-  else perform from ck.penjualan where id=a.nota_id for share; rute:='/head-office/pengantaran-barang/'; end if;
-  select * into d from hrd.dokumen_ambil where hrd.dokumen_ambil.id=a.id and hrd.dokumen_ambil.rute=rute;
+  if a.kirim_mutasi_id is not null then
+    perform from outlet.kirim_mutasi k where k.id=a.kirim_mutasi_id for share;
+    rute_sumber:='/outlet/kirim-mutasi/';
+  elsif a.po_outlet_id is not null then
+    perform from outlet.purchase_order p where p.id=a.po_outlet_id for share;
+    rute_sumber:='/outlet/purchase-order/';
+  elsif a.po_id is not null then
+    perform from ck.purchase_order p where p.id=a.po_id for share;
+    rute_sumber:='/central-kitchen/purchase-order/';
+  elsif a.faktur_id is not null then
+    perform from ck.faktur f where f.id=a.faktur_id for share;
+    rute_sumber:='/central-kitchen/faktur-pembelian/';
+  elsif a.titipan_id is not null then
+    perform from hrd.titipan t where t.id=a.titipan_id for share;
+    rute_sumber:='/head-office/pengantaran-barang/';
+  else
+    perform from ck.penjualan n where n.id=a.nota_id for share;
+    rute_sumber:='/head-office/pengantaran-barang/';
+  end if;
+  select * into d from hrd.dokumen_ambil v where v.id=a.id and v.rute=rute_sumber;
   return d;
 end $$;
 
 create or replace function hrd.barang_ambil_po(id uuid) returns jsonb language sql stable set search_path='' as $$
   select coalesce(jsonb_agg(jsonb_build_object('nama',x.nama,'jumlah',x.qty,'satuan',x.satuan,'sku',x.sku) order by x.urutan),'[]') from (
     select b.nama::text,l.qty::numeric,b.sku::text,l.satuan::text,l.urutan from ck.purchase_order_baris l join ck.bahan b on b.id=l.bahan_id where l.po_id=$1 and not exists(select from hrd.ambil_barang a where a.po_outlet_id=$1)
-    union all select l.nama,l.qty,l.sku,l.satuan,l.urutan from outlet.purchase_order_baris l where l.po_id=$1 and exists(select from hrd.ambil_barang a where a.po_outlet_id=$1)
+    union all select l.nama,l.qty,b.sku,l.satuan,l.urutan from outlet.purchase_order_baris l join outlet.bahan b on b.id=l.bahan_id where l.po_id=$1 and exists(select from hrd.ambil_barang a where a.po_outlet_id=$1)
     union all select l.nama,l.qty,l.sku,l.satuan,l.urutan from outlet.kirim_mutasi_baris l where l.kirim_id=$1 and exists(select from hrd.ambil_barang a where a.kirim_mutasi_id=$1)
   ) x
 $$;

@@ -10,6 +10,8 @@
 - Baris menyimpan nama, SKU, satuan, konversi, jumlah dasar, dan snapshot harga modal. Harga kosong tetap `null`.
 - Menu Outlet menampilkan Kirim Mutasi untuk Owner, Manager, Purchasing, dan Finance. Crew tetap dapat membaca Inventori Stok dan Stok Opname, tetapi tidak mendapat menu atau rute Kirim Mutasi.
 - Gerbang halaman dan server menolak Crew untuk daftar, opsi, detail, simpan, aksi, dan cetak. Finance tetap dapat membaca dan mencetak Final, tetapi ditolak untuk simpan dan Void.
+- Koreksi CI #52653110941 mengambil SKU PO Outlet dari `outlet.bahan.sku` melalui `bahan_id`. `outlet.purchase_order_baris` tidak diubah.
+- Audit rujukan kolom migrasi mencakup `ck.purchase_order_baris`, `outlet.purchase_order_baris`, `outlet.kirim_mutasi_baris`, `hrd.ambil_barang`, `hrd.outlet`, `outlet.bahan`, `outlet.bahan_satuan`, `outlet.bahan_outlet`, dan `outlet.stok_saldo`. Fungsi Ambil Barang memakai alias kolom pada semua sumber CK, PO Outlet, Kirim Mutasi, Faktur, Titipan, dan Nota agar perilaku PO tetap sama seperti `main`.
 
 ## Pola yang ditiru
 
