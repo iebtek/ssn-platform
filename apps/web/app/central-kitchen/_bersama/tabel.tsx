@@ -68,6 +68,7 @@ export function TabelCK({
   kolomTersembunyiAwal,
   pilihan,
   tab,
+  tampilkanKolom = true,
 }: {
   judul: string;
   kolom: string[];
@@ -86,6 +87,7 @@ export function TabelCK({
   kolomTersembunyiAwal?: string[];
   pilihan?: PilihanBanyakTabel;
   tab?: { aktif: string; navigasi: ReactNode; bungkusIsi?: (isi: ReactNode) => ReactNode };
+  tampilkanKolom?: boolean;
 }) {
   const kodeTab = tab?.aktif ?? "";
   const [kolomPerTab, sembunyikan] = useState(() => siapkanKolomTab(new Map(), kodeTab, kolomTersembunyiAwal));
@@ -109,7 +111,7 @@ export function TabelCK({
     current = Math.min(page, pages);
   const awal = (current - 1) * ukuran;
   const tampilIlustrasi = !memuat && rows.length === 0 && (!pesan || typeof pesan === "string");
-  const pilihKolom = (
+  const pilihKolom = tampilkanKolom && (
     <ProductFilter
       columns
       label="Kolom"
