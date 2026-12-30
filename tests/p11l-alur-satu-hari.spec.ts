@@ -91,7 +91,7 @@ for (const peran of peranAlur) test(
       } else {
         await page.goto(ck + "purchase-order/");
         await tombol("Buat dokumen").click();
-        await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+        await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
         await page.getByRole("option", { name: f.pemasok, exact: true }).click();
         await tombol("Atur Barang").click();
         for (const nama of [f.namaTepung, f.namaWadah]) {
@@ -304,7 +304,7 @@ for (const peran of peranAlur) test(
       await page.goto(ck + "penjualan-ke-outlet/");
       // Daftar kosong memunculkan tombol kedua, jadi pakai tombol di kepala halaman.
       await page.getByRole("main").locator("header").getByRole("button", { name: "Buat dokumen", exact: true }).click();
-      await page.getByRole("combobox", { name: /Pembeli/ }).click();
+      await page.getByRole("button", { name: /Pembeli/ }).click();
       await page.getByRole("option", { name: f.pembeli, exact: true }).click();
       await tombol("Atur Barang").click();
       const dialog = page.getByRole("dialog", { name: "Atur Barang" });

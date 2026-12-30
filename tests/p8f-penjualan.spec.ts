@@ -66,7 +66,7 @@ tesHarga("harga baru dipakai Penjualan dan stok kurang bisa difinalkan", async (
   await cekDaftar(page);
   await bukti(page, info, 3);
   await tombol(page, "Buat dokumen").click();
-  await page.getByRole("combobox", { name: /Pembeli/ }).click();
+  await page.getByRole("button", { name: /Pembeli/ }).click();
   await page.getByRole("option", { name: "Pembeli Umum Contoh" }).click();
   await tombol(page, "Atur Barang").click();
   const pilih = page.getByRole("dialog", { name: "Atur Barang" });

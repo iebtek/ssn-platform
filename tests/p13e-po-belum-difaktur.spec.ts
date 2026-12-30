@@ -75,7 +75,7 @@ test("PO terbuka dari kartu, Draf dilanjutkan, hasil penerimaan menyegarkan kart
   expect(barisPO.ok(), "Baris PO dari kartu berhasil dimuat").toBe(true);
   await tungguDokumenPembelian(page);
   await expect(page).toHaveURL((url) => url.pathname === faktur && url.searchParams.get("po") === baru.id);
-  await expect(page.getByRole("combobox", { name: "Purchase Order" })).toContainText(baru.nomor);
+  await expect(page.getByRole("button", { name: "Purchase Order" })).toContainText(baru.nomor);
   await expect(page.getByRole("table", { name: "Penerimaan Faktur", exact: true }).getByText(nama, { exact: true })).toBeVisible();
 
   await page.goto(faktur);

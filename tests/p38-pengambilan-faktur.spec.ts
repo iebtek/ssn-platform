@@ -106,7 +106,7 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(sakelar).toBeVisible();
     await expect(sakelar).not.toBeChecked();
     await sakelar.click();
-    const antar = panel.getByRole("combobox", { name: "Diantar ke", exact: true });
+    const antar = panel.getByRole("button", { name: /^Diantar ke(?::|$)/ });
     await expect.soft(panel.locator("label").filter({ hasText: /^Diantar ke$/ })).toBeVisible();
     await expect.soft(panel).toHaveAttribute("data-slot", "card");
     expect.soft(await panel.evaluate((el) => getComputedStyle(el).boxShadow)).not.toBe("none");
@@ -126,7 +126,8 @@ test("P91 · jadwal PO tersimpan sebagai Draf, tugas muncul saat Final dan dilap
     await expect(panel.getByRole("alert")).toHaveText(pesanTanpaRute);
     await pilihTanggal(page, tanggal, "Ambil kapan");
     await expect(panel.getByRole("alert")).toHaveCount(0);
-    await panel.getByRole("combobox", { name: "Diantar ke", exact: true }).click();
+    await panel.getByRole("button", { name: /^Diantar ke(?::|$)/ }).click();
+    await page.getByRole("combobox", { name: "Cari Diantar ke", exact: true }).fill("Tidak cocok");
     const lainnya = page.getByRole("option", { name: "Alamat lain…", exact: true });
     await expect(lainnya).toBeVisible();
     await lainnya.click();

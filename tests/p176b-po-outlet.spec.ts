@@ -129,7 +129,7 @@ test.describe("PO Outlet sebagai Owner",() => {
     await pilih(page,"Supplier","Supplier Sintetis");
     const saklar = page.getByRole("switch",{ name:"Diambil tim Logistik" });
     await saklar.click();
-    await expect(page.getByRole("combobox",{ name:"Diantar ke" })).toContainText("Outlet Uji Satu");
+    await expect(page.getByRole("button",{ name:"Diantar ke" })).toContainText("Outlet Uji Satu");
     await saklar.click();
     await tombol(page,"Atur Barang").click();
     const dialog = page.getByRole("dialog",{ name:"Atur Barang" });
