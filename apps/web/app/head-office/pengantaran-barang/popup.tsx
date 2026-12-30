@@ -45,8 +45,11 @@ export function StatusTugas({ tugas, tanpaTanda, sebaris }: { tugas: TugasAmbil;
   </span>;
 }
 
+const dariPo = (tugas: TugasAmbil) => !!(tugas.po_id || tugas.po_outlet_id || tugas.kirim_mutasi_id);
+
 function tautanJadwalUlang(tugas: TugasAmbil) {
   if (!tugas.boleh_jadwal_ulang) return;
+  if (tugas.kirim_mutasi_id) return "/outlet/kirim-mutasi/?id=" + encodeURIComponent(tugas.kirim_mutasi_id);
   if (tugas.po_outlet_id) return "/outlet/purchase-order/?id=" + encodeURIComponent(tugas.po_outlet_id);
   if (tugas.po_id) return "/central-kitchen/purchase-order/?id=" + encodeURIComponent(tugas.po_id);
 }
@@ -177,7 +180,7 @@ function PopupLapor({ tugas, akunId, hariIni, awal, tutup, fokus, selesai }: {
       }
       const hasil = await rpcLogistik<string>("hrd_lapor_ambil", {
         id: tugas.id,
-        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
+        dari_po: dariPo(tugas),
         hasil: ambil ? "Sudah diambil" : "Tidak bisa diambil",
         alasan: ambil ? undefined : alasan,
         keterangan: keterangan.trim(),
@@ -298,7 +301,7 @@ function PopupSerah({ tugas, akunId, tutup, fokus, selesai }: {
       await unggahBuktiLogistik(akunId, fotoId, foto);
       await rpcLogistik<string>("hrd_serah_ambil", {
         id: tugas.id,
-        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
+        dari_po: dariPo(tugas),
         foto_id: fotoId,
         keterangan: keterangan.trim(),
         lintang: posisi?.lintang ?? null,
@@ -386,7 +389,7 @@ function PopupKonfirmasi({ tugas, akunId, tutup, fokus, selesai }: {
     try {
       await rpcLogistik<string>("hrd_konfirmasi_ambil", {
         id: tugas.id,
-        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
+        dari_po: dariPo(tugas),
         keputusan,
         dilaporkan_pada: tugas.dilaporkan_pada,
       });
@@ -450,7 +453,7 @@ function PopupKoreksi({ tugas, tutup, fokus, selesai }: {
     try {
       await rpcLogistik<string>("hrd_koreksi_ambil", {
         id: tugas.id,
-        dari_po: !!(tugas.po_id || tugas.po_outlet_id),
+        dari_po: dariPo(tugas),
         koreksi: akhir,
         alasan: alasan.trim(),
         status_sebelum: tugas.status,
@@ -547,7 +550,7 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
 
   return <PopupLogistik
     judul={"Rincian · " + tugas.nomor}
-    keterangan={(tugas.jenis === "Titipan" || tugas.jenis === "CK" ? tugas.jenis : "PO Supplier") + " · " +
+    keterangan={(tugas.jenis === "Titipan" || tugas.jenis === "CK" || tugas.jenis === "Mutasi" ? tugas.jenis : "PO Supplier") + " · " +
       (tugas.supplier ?? "Supplier") + " ke " + namaTujuanTugas(tugas)}
     fokus={fokus}
     tutup={tutup}
@@ -568,6 +571,8 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
     <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} />
       {data.peran !== "logistik" && tugas.po_outlet_id && <Link className="text-sm text-action-primary hover:underline"
         href={"/outlet/purchase-order/?id=" + encodeURIComponent(tugas.po_outlet_id)}>Buka PO Outlet</Link>}
+      {["owner", "manager", "purchasing", "finance"].includes(data.peran) && tugas.kirim_mutasi_id && <Link className="text-sm text-action-primary hover:underline"
+        href={"/outlet/kirim-mutasi/?id=" + encodeURIComponent(tugas.kirim_mutasi_id)}>Buka Kirim Mutasi</Link>}
     </div>
     {tugas.nota_void && <Peringatan>Nota Penjualan di-Void sesudah barang diambil. Perlu dicek.</Peringatan>}
     {tugas.tanpa_bukti_serah && <Peringatan>Tertutup tanpa bukti serah. Owner atau Manager perlu memeriksa.</Peringatan>}

@@ -92,6 +92,22 @@ export async function rpcOutlet<N extends keyof KontrakOutlet>(
 }
 
 export const kunciOutletAktif = "ssn-outlet-aktif";
+let outletNavbarTerkunci = false;
+const acaraKunciOutlet = "ssn-outlet-navbar-terkunci";
+
+export function aturKunciOutletNavbar(terkunci: boolean) {
+  outletNavbarTerkunci = terkunci;
+  window.dispatchEvent(new Event(acaraKunciOutlet));
+}
+
+export function bacaKunciOutletNavbar() {
+  return outletNavbarTerkunci;
+}
+
+export function pantauKunciOutletNavbar(ubah: () => void) {
+  window.addEventListener(acaraKunciOutlet, ubah);
+  return () => window.removeEventListener(acaraKunciOutlet, ubah);
+}
 
 export function bacaOutletAktif() {
   try {

@@ -111,6 +111,17 @@ async function buka(page: Page, path: string) {
     await expect(tombol(page, "Simpan Draf")).toBeVisible();
     return;
   }
+  if (path === "/outlet/kirim-mutasi/") {
+    await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
+    await rpc(page, "outlet_daftar_kirim_mutasi", { daftar: [], total: 0 });
+    await rpc(page, "outlet_opsi_kirim_mutasi", { asal: [], tujuan: [], barang: [] });
+    await page.goto(path);
+    const tambah = page.locator("main header").getByRole("button", { name: "Buat dokumen", exact: true });
+    await expect(tambah).toBeEnabled();
+    await tambah.click();
+    await expect(tombol(page, "Simpan Draf")).toBeVisible();
+    return;
+  }
   if (path === "/outlet/stok-terbuang/") {
     await rpc(page, "outlet_pilihan", { mode: "semua", outlet_id: null, pilihan: [] });
     await rpc(page, "outlet_daftar_terbuang", []);

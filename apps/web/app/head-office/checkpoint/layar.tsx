@@ -37,6 +37,7 @@ type DokumenJalan = {
   id: string;
   po_id: string | null;
   po_outlet_id?: string | null;
+  kirim_mutasi_id?: string | null;
   faktur_id: string | null;
   nomor: string;
   outlet_id: string;
