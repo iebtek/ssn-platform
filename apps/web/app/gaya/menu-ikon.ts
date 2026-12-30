@@ -24,6 +24,7 @@ const ikon: Record<string, LucideIcon> = {
   "Stok Opname": ClipboardList,
   "Stok Terbuang": Trash2,
   "Kirim Mutasi": ArrowLeftRight,
+  "Terima Mutasi": PackageCheck,
   "Purchase Order": ShoppingCart,
   "Faktur Pembelian": Receipt,
   "Acuan Produksi": NotebookText,
