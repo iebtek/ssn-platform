@@ -13,6 +13,7 @@ import { KepalaDetail } from "../../central-kitchen/_bersama/kepala-detail";
 import { InputAngka } from "../../central-kitchen/_bersama/input-angka";
 import { PilihTanggal } from "../../central-kitchen/_bersama/pilih-tanggal";
 import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
+import { formHalaman } from "../../central-kitchen/_bersama/tabel";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../../central-kitchen/_bersama/tabel-dasar";
 import { TombolAksi } from "../../central-kitchen/_bersama/tombol-aksi";
 import { GalatMuat, useMuatDaftar } from "../../central-kitchen/_bersama/muat";
@@ -80,7 +81,7 @@ export function Formulir({ awal, outletAktif, crew, kembali, selesai }: {
     finally { setSibuk(false); }
   }
 
-  return <section className="grid min-w-0 gap-4 pb-20 print:hidden">
+  return <section className={formHalaman + " min-w-0 print:hidden"}>
     <KepalaDetail judul="Stok Terbuang" status="Draf" identitas={awal?.nomor}
       kembali={<KembaliInduk judul={awal ? "Detail Stok Terbuang" : "Stok Terbuang"} href={alamatTerbuang} kembali={keluar} />} />
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
