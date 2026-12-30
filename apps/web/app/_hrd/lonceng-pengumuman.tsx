@@ -132,9 +132,9 @@ export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
               <span className="grid min-w-0 gap-1">
                 <span className={"wrap-anywhere " + (!pesan.dibaca ? "font-bold" : "font-semibold")}>{pesan.judul}</span>
                 <span className="wrap-anywhere text-xs text-muted-foreground">{pesan.teks}</span>
+                <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}{!pesan.dibaca && " · Belum dibaca"}</span>
               </span>
             </span>
-            <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}{!pesan.dibaca && " · Belum dibaca"}</span>
           </Link>
         </li> : <li key={pesan.id}>
           <Link href={alamatPengumuman(pesan.id)} onClick={() => setBuka(false)}
