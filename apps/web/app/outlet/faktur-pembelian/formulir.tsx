@@ -147,7 +147,7 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
     } finally { jalan.current = false; setSibuk(false); }
   }
   function simpan(final: boolean) {
-    if (!isi.outlet_id) { setTanpaOutlet((n) => n + 1); return; }
+    if (!isi.outlet_id) { setTanpaOutlet((n) => n + 1); setGalat("Pilih outlet lebih dulu."); return; }
     if (!final) { void kirim("draf"); return; }
     const salah = validasiFinal(isi);
     if (salah) setGalat(salah);
@@ -178,7 +178,6 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
           <Isian label="Outlet *"><Pilihan label="Outlet" value={isi.outlet_id} disabled={!edit || !!awal || crew || sibuk || unggah} placeholder="Pilih outlet"
             className={tanpaOutlet && !isi.outlet_id ? "border-destructive" : undefined} opsi={daftarOutlet}
             ubah={(id) => { if (id && id !== isi.outlet_id) { if (isi.baris.length) setGantiOutlet(id); else terapkanOutlet(id); } }} /></Isian>
-          {!!tanpaOutlet && !isi.outlet_id && <p role="alert" className="mt-1 text-sm text-destructive">Pilih outlet lebih dulu.</p>}
         </div>
         <Isian label="Purchase Order"><Pilihan label="Purchase Order" value={isi.outlet_id ? isi.po_id ?? "tanpa" : ""} placeholder="Pilih outlet lebih dulu"
           disabled={!edit || !!awal || !isi.outlet_id || sibuk} opsi={[{ value: "tanpa", label: "Tanpa PO" }, ...daftarPO]}
@@ -197,7 +196,7 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
           {awal.pengambilan.tanggal.split("-").reverse().join("/")} · {awal.pengambilan.tujuan} <Status nilai={awal.pengambilan.status} />
         </div></Isian>}
       </div>
-      {edit ? <Nota isi={isi} ubah={ubah} sibuk={sibuk} proses={setUnggah} />
+      {edit ? <Nota key={isi.outlet_id} isi={isi} ubah={ubah} sibuk={sibuk} proses={setUnggah} />
         : <NotaBaca alasan={awal?.alasan_tanpa_nota ?? null} foto={awal?.foto ?? []} />}
     </Card>
     <Card className={kartuIsian + " p4-kartu-isian min-w-0"}>
@@ -206,7 +205,10 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
         sibuk={sibuk || edit && !data} ubah={(baris) => ubah({ baris })} />
     </Card>
     <KartuCatatan value={isi.catatan} bacaSaja={!edit} onChange={(e) => ubah({ catatan: e.target.value })} />
-    <BilahAksi ringkasan={<div className="min-w-0">{galat && <PesanInduk gagal><span className="wrap-anywhere">{galat}</span></PesanInduk>}<AngkaBilah label="Total Faktur" nilai={formatRupiah(total)} /></div>}
+    <BilahAksi ringkasan={<>
+      {galat && <div className="col-span-full min-w-0"><PesanInduk gagal><span className="wrap-anywhere">{galat}</span></PesanInduk></div>}
+      <AngkaBilah label="Total Faktur" nilai={formatRupiah(total)} />
+    </>}
       sekunder={[
         draf && !!awal && { aksi: "hapus", label: "Hapus Draf", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") },
         edit && { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: pulang },

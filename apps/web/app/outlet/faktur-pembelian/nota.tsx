@@ -1,9 +1,9 @@
 "use client";
 import { useState } from "react";
-import { ReceiptText, ShoppingBasket } from "lucide-react";
+import { Camera, ImagePlus, ReceiptText, ShoppingBasket } from "lucide-react";
 import { db } from "@ssn/db";
 import { Button } from "@ssn/ui/components/button";
-import { FotoNota, GaleriNota } from "../../central-kitchen/faktur-pembelian/foto-nota";
+import { GaleriNota } from "../../central-kitchen/faktur-pembelian/foto-nota";
 import { siapkanFoto } from "../../central-kitchen/stok-terbuang/berkas";
 import { Isian } from "../../central-kitchen/_bersama/induk";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -40,6 +40,11 @@ export function Nota({ isi, ubah, sibuk, proses }: {
   const [galat, setGalat] = useState("");
   const [gagalUpload, setGagalUpload] = useState<{ files: File[]; ganti?: string }>();
   const barang = isi.tanpa_nota;
+  const judulFoto = barang ? "Foto barang diterima" : "Foto nota supplier";
+  const labelFoto = barang ? "barang" : "nota";
+  const adaFoto = isi.foto.length > 0;
+  const bisaGanti = isi.foto.length === 1;
+  const terkunci = sibuk || memproses;
   async function tambah(files: File[], ganti?: string) {
     setGalat("");
     setGagalUpload(undefined);
@@ -78,11 +83,42 @@ export function Nota({ isi, ubah, sibuk, proses }: {
       {barang && <Isian label="Alasan tidak ada nota *"><Textarea aria-label="Alasan tidak ada nota" rows={3}
         className="field-sizing-fixed min-h-0 bg-background dark:bg-background" value={isi.alasan_tanpa_nota} disabled={sibuk}
         onChange={(e) => ubah({ alasan_tanpa_nota: e.target.value })} placeholder="Contoh: pedagang tidak memberi nota" /></Isian>}
-      <FotoNota foto={isi.foto} baca={false} dariPO={false} sibuk={sibuk || memproses} memproses={memproses} barang={barang}
-        simpanan={storageNotaOutlet} tambah={tambah} hapus={(path) => ubah({ foto: isi.foto.filter((v) => v !== path) })} />
-      {gagalUpload && <Button type="button" variant="outline" disabled={sibuk || memproses}
-        onClick={() => void tambah(gagalUpload.files, gagalUpload.ganti)}>Coba lagi</Button>}
-      {galat && <p role="alert" className="text-sm text-destructive">{galat}</p>}
+      <section id="foto-nota" tabIndex={-1} aria-labelledby="judul-foto-nota" className="grid min-w-0 content-start gap-2">
+        <h3 id="judul-foto-nota" className="font-medium">{judulFoto} <span className="text-destructive">*</span></h3>
+        {adaFoto && <div className="[&>div>div]:w-full [&>div>div>button:first-child]:flex-1 [&>div>div>button:first-child]:justify-start">
+          <GaleriNota foto={isi.foto} barang={barang} simpanan={storageNotaOutlet} hapus={terkunci ? undefined : (path) => {
+            setGagalUpload(undefined); setGalat(""); ubah({ foto: isi.foto.filter((v) => v !== path) });
+          }} />
+        </div>}
+        <div className="grid gap-2 rounded-lg border border-dashed bg-card p-3">
+          <div>
+            <p className="font-medium">{adaFoto ? isi.foto.length + " dari 5 foto" : "Ambil foto " + labelFoto}</p>
+            <p className="text-sm text-muted-foreground">{barang ? "Kamera atau pilih dari galeri." : "Kamera atau pilih dari galeri. Pastikan semua baris harga terlihat."}</p>
+          </div>
+          {isi.foto.length < 5 && <div className={"grid gap-2 " + (bisaGanti ? "grid-cols-3" : "grid-cols-2")}>
+            {[...(bisaGanti ? [{ nama: "Ganti", ganti: true }] : []),
+              { nama: "Kamera", kamera: true, Ikon: Camera },
+              { nama: adaFoto ? "Galeri" : "Pilih foto", Ikon: ImagePlus },
+            ].map(({ nama, kamera, ganti, Ikon }) => (
+              <Button key={nama} asChild variant="outline" className="h-11 min-w-0 cursor-pointer gap-1 px-1.5 has-disabled:opacity-50 focus-within:ring-2 focus-within:ring-ring">
+                <label>
+                  {Ikon && <Ikon aria-hidden="true" />}{nama}
+                  <input type="file" accept="image/*" capture={kamera ? "environment" : undefined} multiple={!kamera && !ganti}
+                    disabled={terkunci} className="sr-only" aria-label={nama} onChange={(e) => {
+                      const files = Array.from(e.currentTarget.files ?? []);
+                      e.currentTarget.value = "";
+                      if (files.length) void tambah(files, ganti ? isi.foto[0] : undefined);
+                    }} />
+                </label>
+              </Button>
+            ))}
+          </div>}
+          {memproses && <p role="status" className="text-sm text-muted-foreground">Memproses foto nota…</p>}
+        </div>
+        {galat && <p role="alert" className="text-sm text-destructive">{galat}</p>}
+        {gagalUpload && <Button type="button" variant="outline" disabled={terkunci} className="justify-self-start"
+          onClick={() => void tambah(gagalUpload.files, gagalUpload.ganti)}>Coba lagi</Button>}
+      </section>
     </div>
   </>;
 }
