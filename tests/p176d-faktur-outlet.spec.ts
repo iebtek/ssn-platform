@@ -292,6 +292,25 @@ test.describe("Faktur Outlet", () => {
     await expect(page.getByRole("button", { name: "Perbesar foto nota 2" })).toBeEnabled();
   });
 
+  test("ganti foto gagal mempertahankan foto lama dan bisa dicoba ulang", async ({ page }) => {
+    await pasang(page, draf);
+    let unggahan = 0;
+    await page.route("**/storage/v1/object/**", (r) => {
+      if (r.request().method() !== "POST") return r.continue();
+      unggahan++;
+      return unggahan === 1
+        ? r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } })
+        : r.fulfill({ json: { Key: "outlet-nota/uji-baru", Id: "uji-baru" } });
+    });
+    await page.goto(alamat + "?id=d176-faktur");
+    await page.getByRole("button", { name: "Ubah", exact: true }).click();
+    await page.getByLabel("Ganti foto nota").setInputFiles("apps/web/public/brand/logo.png");
+    await expect(page.getByText("Foto gagal diunggah.")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Perbesar foto nota 1" })).toBeEnabled();
+    await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Perbesar foto nota 1" })).toBeEnabled();
+  });
+
   test("Cek Harga: pembulatan sama dengan SQL, dan harga nota bersatuan lain tidak jadi isian", async ({ page }) => {
     const pecahan = { ...diterima, baris: [{ ...baris, qty: 2.32, harga_satuan: 6.25, harga_po: 12.5 }], kecocokan: [] };
     await pasang(page, pecahan);
