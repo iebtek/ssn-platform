@@ -143,6 +143,29 @@ test.describe("Faktur Outlet", () => {
     await expect(page.getByRole("alertdialog")).toContainText(draf.nomor);
   });
 
+  test("gagal simpan menampilkan satu galat di bilah, mempertahankan isian, dan retry memakai permintaan yang sama", async ({ page }) => {
+    const { kirim } = await pasang(page);
+    let percobaan = 0;
+    const permintaan: unknown[] = [];
+    await page.route("**/rest/v1/rpc/outlet_simpan_faktur", (r) => {
+      percobaan++;
+      permintaan.push(r.request().postDataJSON().data.permintaan);
+      if (percobaan === 1) return r.fulfill({ status: 500, json: { code: "P0001", message: "Pesan galat simpan yang panjang agar tetap terbaca pada layar sempit." } });
+      kirim.push(r.request().postDataJSON().data);
+      return r.fulfill({ json: { id: draf.id, nomor: draf.nomor, status: "Draf", revisi: 2, cek: null } });
+    });
+    await page.goto(alamat + "?po=d176-po");
+    await page.getByLabel("Jumlah Bahan Sintetis").fill("2");
+    await page.getByRole("button", { name: "Simpan Draf", exact: true }).click();
+    await expect(page.getByRole("alert")).toHaveCount(1);
+    await expect(page.getByText("Pesan galat simpan yang panjang agar tetap terbaca pada layar sempit.")).toBeVisible();
+    await expect(page.getByLabel("Jumlah Bahan Sintetis")).toHaveValue("2");
+    await page.getByRole("button", { name: "Simpan Draf", exact: true }).click();
+    await expect.poll(() => kirim.length).toBe(1);
+    expect(permintaan).toHaveLength(2);
+    expect(permintaan[0]).toBe(permintaan[1]);
+  });
+
   test("detail: foto, pengambilan, tanpa tombol Kembali, lalu Pakai Harga PO tanpa alasan", async ({ page }) => {
     const { kirim } = await pasang(page, diterima);
     await page.goto(alamat + "?id=d176-faktur");

@@ -206,7 +206,7 @@ export function Formulir({ awal, edit, outletAwal, poAwal, crew, bolehUbah, peri
         sibuk={sibuk || edit && !data} ubah={(baris) => ubah({ baris })} />
     </Card>
     <KartuCatatan value={isi.catatan} bacaSaja={!edit} onChange={(e) => ubah({ catatan: e.target.value })} />
-    <BilahAksi ringkasan={<div>{galat && <PesanInduk gagal>{galat}</PesanInduk>}<AngkaBilah label="Total Faktur" nilai={formatRupiah(total)} /></div>}
+    <BilahAksi ringkasan={<div className="min-w-0">{galat && <PesanInduk gagal><span className="wrap-anywhere">{galat}</span></PesanInduk>}<AngkaBilah label="Total Faktur" nilai={formatRupiah(total)} /></div>}
       sekunder={[
         draf && !!awal && { aksi: "hapus", label: "Hapus Draf", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") },
         edit && { aksi: "batal", label: "Batal", disabled: sibuk, jalankan: pulang },
