@@ -121,13 +121,16 @@ export default function IsianPembelian({
     (dok.statusBayar === "perlu_cek" || dok.statusBayar === "siap_bayar");
   const cetakSekunder = tindakan.includes("faktur") || (faktur && dok.status === "Diterima" &&
     (dok.statusBayar === "siap_bayar" || dok.statusBayar === "perlu_cek" || dok.statusBayar === "lunas"));
+  const alasanBayarTampil = dok.status === "Diterima" && dok.alasanTanpaNota != null && dok.alasanBayar === "Tanpa nota"
+    ? undefined : dok.alasanBayar;
+  const tautanCekHarga = kelolaPembelian && dok.statusBayar === "menunggu_baca";
   return (
     <>
       {layar !== "daftar" && data && (
         <>
           <KepalaDetail judul={judul} status={dok.status}
             statusTambahan={baca && faktur && dok.status === "Diterima" && (dok.statusBayar || dok.alasanTanpaNota != null) &&
-              <span role="region" aria-label="Pembayaran faktur">
+              <span role="region" aria-label="Pembayaran faktur" className="inline-flex flex-wrap items-center gap-2">
                 {dok.statusBayar && <LencanaPembayaran nilai={dok.statusBayar} />}
                 {dok.alasanTanpaNota != null && <LencanaTanpaNota />}
               </span>}
@@ -296,10 +299,10 @@ export default function IsianPembelian({
                     {!baca && galat && lokasiGalat === "foto-nota" && <p className="text-sm text-destructive">{galat}</p>}
                   </div>
                 </div>
-                {baca && dok.status !== "Void" && dok.statusBayar && (
+                {baca && dok.status !== "Void" && dok.statusBayar && (alasanBayarTampil || tautanCekHarga) && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {dok.alasanBayar && <span className="text-sm">{dok.alasanBayar}</span>}
-                    {kelolaPembelian && dok.statusBayar === "menunggu_baca" &&
+                    {alasanBayarTampil && <span className="text-sm">{alasanBayarTampil}</span>}
+                    {tautanCekHarga &&
                       <Link className="text-sm text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline-offset-4 hover:underline" href={alamatCekHarga(dok.id)}>Cek harga</Link>}
                   </div>
                 )}
