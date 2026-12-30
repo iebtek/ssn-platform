@@ -53,7 +53,7 @@ for (const peran of ["owner", "manager", "inventory"] as const) {
       const pilih = page.getByRole("dialog", { name: "Atur Barang" });
       await pilih.getByRole("checkbox", { name: minyak, exact: true }).check();
       if (peran === "inventory") await pilih.getByRole("checkbox", { name: cup, exact: true }).check();
-      await tombol("Terapkan").click();
+      await tombol(peran === "inventory" ? "Terapkan (2)" : "Terapkan (1)").click();
 
       const tabel = page.getByRole("table", { name: "Barang Dijual" });
       const harga = tabel.getByLabel("Harga Jual " + minyak, { exact: true });

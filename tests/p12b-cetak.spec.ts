@@ -67,7 +67,7 @@ test("P12b · Atur Produk menautkan Acuan Produksi saat pencarian kosong", async
   await tombol(page, "Buat Rencana").click();
   await tombol(page, "Atur Produk").click();
   const dialog = page.getByRole("dialog", { name: "Atur Produk" });
-  const cari = dialog.getByRole("textbox", { name: "Cari produk" });
+  const cari = dialog.getByRole("searchbox", { name: "Cari produk" });
   const pesan = dialog.getByText("Hanya produk dengan resep Aktif yang bisa direncanakan.");
   await cari.fill("P12b-tanpa-hasil");
   await expect(pesan).toBeVisible();

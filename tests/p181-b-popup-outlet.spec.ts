@@ -52,6 +52,16 @@ const produk: DataProdukMuat = {
   paket: [],
 };
 
+const banyak = Array.from({ length: 40 }, (_, i) => String(i + 1).padStart(2, "0"));
+const barangPanjang = banyak.map((no) => ({ id: "bhn-" + no, nama: "Bahan Uji " + no, sku: "UJI-BB-1" + no, satuan: "kg" }));
+const produkPanjang: DataProdukMuat = {
+  ...produk,
+  bahan: barangPanjang.map((b) => ({ ...produk.bahan[0], id: b.id, sku: b.sku, nama: b.nama })),
+  master_resep: banyak.map((no) => master("mr-" + no, "UJI-RS-1" + no, "Resep Uji " + no, "aktif")),
+  ekstra: banyak.map((no) => ekstra("ek-" + no, "Ekstra Uji " + no, "aktif")),
+  utama: banyak.map((no) => utama("pu-" + no, "UJI-PU-1" + no, "Menu Uji " + no, "Seblak", true)),
+};
+
 const json = (page: Page, nama: string, data: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (r) => r.fulfill({ json: data }));
 
@@ -60,8 +70,8 @@ async function pilihOpsi(page: Page, label: string, opsi: string | RegExp) {
   await page.getByRole("option", { name: opsi }).click();
 }
 
-const bukaProduk = async (page: Page, menu: string, tombol: string) => {
-  await json(page, "outlet_produk_muat", produk);
+const bukaProduk = async (page: Page, menu: string, tombol: string, panjang?: boolean) => {
+  await json(page, "outlet_produk_muat", panjang ? produkPanjang : produk);
   await page.goto("/outlet/" + menu + "/");
   await page.getByRole("button", { name: tombol, exact: true }).click();
 };
@@ -76,14 +86,14 @@ type Popup = {
   pemicu?: string;
   terkunci?: string;
   tabelGeser?: boolean;
-  buka: (page: Page) => Promise<void>;
+  buka: (page: Page, panjang?: boolean) => Promise<void>;
 };
 
 const popup: Popup[] = [
-  { nama: "po", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page) => {
+  { nama: "po", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page, panjang) => {
     await json(page, "outlet_opsi_po", {
       supplier: [{ id: "sup-1", nama: "Supplier Sintetis", status: "aktif", sumber: "supplier_luar" }],
-      bahan: barang.map((b) => ({ id: b.id, nama: b.nama, sku: b.sku,
+      bahan: (panjang ? barangPanjang : barang).map((b) => ({ id: b.id, nama: b.nama, sku: b.sku,
         satuan: [{ id: b.id + "-s", nama: b.satuan, sku: null, faktor: 1, harga_luar: 1000, harga_ck: 1500, alasan_harga: null }] })),
     });
     await json(page, "outlet_pengambilan_po", { boleh_atur: true, boleh_putus: true, tanggal_otomatis: "2026-12-29",
@@ -95,45 +105,45 @@ const popup: Popup[] = [
     await pilihOpsi(page, "Supplier", "Supplier Sintetis");
     await page.getByRole("button", { name: "Atur Barang", exact: true }).click();
   } },
-  { nama: "opname", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page) => {
+  { nama: "opname", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page, panjang) => {
     await json(page, "outlet_daftar_opname", []);
     await json(page, "outlet_jadwal_opname", { tanggal: "2026-12-29", draf: [], baris: [] });
-    await json(page, "outlet_opsi_opname", barang.map((b) => ({ id: b.id, nama: b.nama, sku: b.sku, satuan_dasar: b.satuan,
+    await json(page, "outlet_opsi_opname", (panjang ? barangPanjang : barang).map((b) => ({ id: b.id, nama: b.nama, sku: b.sku, satuan_dasar: b.satuan,
       awal: false, satuan: [{ id: b.satuan, nama: b.satuan, faktor: 1 }] })));
     await page.goto("/outlet/stok-opname/");
     await page.getByRole("heading", { name: "Stok Opname", exact: true }).locator("..")
       .getByRole("button", { name: "Buat dokumen" }).click();
     await page.getByRole("button", { name: "Atur Barang", exact: true }).click();
   } },
-  { nama: "faktur", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page) => {
+  { nama: "faktur", judul: "Atur Barang", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng", buka: async (page, panjang) => {
     await json(page, "outlet_daftar_faktur", { daftar: [], total: 0, status: {}, perlu_cek: [] });
     await json(page, "outlet_po_belum_difaktur", { baris: [] });
     await json(page, "outlet_opsi_faktur", { outlet, supplier: [], daftar_po: [], po: null,
-      bahan: barang.map((b) => ({ id: b.id, nama: b.nama, sku: b.sku,
+      bahan: (panjang ? barangPanjang : barang).map((b) => ({ id: b.id, nama: b.nama, sku: b.sku,
         satuan: [{ id: b.id + "-s", nama: b.satuan, sku: null, faktor: 1, harga_luar: 1000, harga_ck: 1500, alasan_harga: null }] })) });
     await page.goto("/outlet/faktur-pembelian/");
     await page.locator("main header").getByRole("button", { name: "Buat dokumen", exact: true }).click();
     await page.getByRole("button", { name: "Atur Barang", exact: true }).click();
   } },
-  { nama: "paket", judul: "Tambah produk", kataCari: "uji-pu-002", centang: "Pilih Es Teh Uji", buka: async (page) => {
-    await bukaProduk(page, "produk-paket", "Buat produk paket");
+  { nama: "paket", judul: "Tambah produk", kataCari: "uji-pu-002", centang: "Pilih Es Teh Uji", buka: async (page, panjang) => {
+    await bukaProduk(page, "produk-paket", "Buat produk paket", panjang);
     await langkah(page, "Isi paket");
     await page.getByRole("button", { name: "Tambah produk", exact: true }).click();
   } },
   { nama: "ekstra", judul: "Pilih kelompok ekstra", kataCari: "pedas satu", centang: "Pilih Level Pedas",
-    terkunci: "Pilih Topping Uji", buka: async (page) => {
-      await bukaProduk(page, "produk-utama", "Buat produk utama");
+    terkunci: "Pilih Topping Uji", buka: async (page, panjang) => {
+      await bukaProduk(page, "produk-utama", "Buat produk utama", panjang);
       await langkah(page, "Ekstra");
       await page.getByRole("button", { name: "Pilih kelompok ekstra", exact: true }).click();
     } },
   { nama: "resep-bahan", judul: "Tambah bahan", kataCari: "uji-bb-006", centang: "Pilih Minyak Goreng",
-    tabelGeser: true, buka: async (page) => {
-      await bukaProduk(page, "master-resep", "Buat master resep");
+    tabelGeser: true, buka: async (page, panjang) => {
+      await bukaProduk(page, "master-resep", "Buat master resep", panjang);
       await page.getByRole("button", { name: "Tambah bahan", exact: true }).click();
     } },
   { nama: "resep-master", judul: "Pilih master resep", kataCari: "uji-rs-001", centang: "Pilih Kuah Seblak Uji",
-    pemicu: "Tambah master resep", terkunci: "Pilih Bumbu Dasar Uji", tabelGeser: true, buka: async (page) => {
-      await bukaProduk(page, "produk-utama", "Buat produk utama");
+    pemicu: "Tambah master resep", terkunci: "Pilih Bumbu Dasar Uji", tabelGeser: true, buka: async (page, panjang) => {
+      await bukaProduk(page, "produk-utama", "Buat produk utama", panjang);
       await langkah(page, "Harga dan resep");
       await page.getByRole("button", { name: "Tambah master resep", exact: true }).click();
     } },
@@ -156,6 +166,31 @@ test.describe("P181-B popup pemilih barang Outlet", () => {
       await expect(dialog.getByRole("checkbox").first()).toBeVisible();
       await potret(page, uji.nama);
       await cekKerangka(page, dialog, uji);
+    });
+  }
+
+  for (const uji of popup) {
+    test(uji.nama + ": daftar panjang bergulir sampai baris terakhir", async ({ page }) => {
+      await uji.buka(page, true);
+      const dialog = page.getByRole("dialog", { name: uji.judul });
+      const centang = dialog.getByRole("checkbox");
+      await expect(centang).toHaveCount(banyak.length);
+      await expect(centang.last()).not.toBeInViewport();
+      const wadah = dialog.locator("[data-slot=table-container]");
+      const gulir = await wadah.evaluate((el) => {
+        el.scrollTop = el.scrollHeight;
+        return { cara: getComputedStyle(el).overflowY, jarak: el.scrollTop };
+      });
+      expect(gulir.cara).toMatch(/^(auto|scroll)$/);
+      expect(gulir.jarak).toBeGreaterThan(100);
+      await expect(centang.last()).toBeInViewport({ ratio: 1 });
+      await expect(dialog.getByRole("columnheader").first()).toBeInViewport({ ratio: 1 });
+      const terapkan = dialog.getByRole("button", { name: "Terapkan (0)", exact: true });
+      await expect(terapkan).toBeInViewport({ ratio: 1 });
+      const tabel = (await wadah.boundingBox())!;
+      expect(tabel.y + tabel.height).toBeLessThanOrEqual((await terapkan.boundingBox())!.y);
+      await centang.last().check();
+      await expect(dialog.getByRole("button", { name: "Terapkan (1)", exact: true })).toBeVisible();
     });
   }
 
@@ -197,7 +232,7 @@ async function cekKerangka(page: Page, dialog: Locator, uji: Popup) {
   }
   if (uji.terkunci) await expect(dialog.getByRole("checkbox", { name: uji.terkunci })).toBeDisabled();
 
-  const cari = dialog.getByRole("textbox", { name: /^Cari/ });
+  const cari = dialog.getByRole("searchbox", { name: /^Cari/ });
   await cari.fill(uji.kataCari);
   await expect(dialog.getByRole("checkbox")).toHaveCount(1);
   await expect(dialog.getByRole("button", { name: "Terapkan (0)", exact: true })).toBeVisible();

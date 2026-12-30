@@ -10,9 +10,8 @@ import { Button } from "@ssn/ui/components/button";
 import { TombolAksi } from "../_bersama/tombol-aksi";
 import { Input } from "../../gaya/b/_ui/input";
 import { InputAngka } from "../_bersama/input-angka";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "../../gaya/b/_ui/dialog";
-import { TeksSel } from "../_bersama/tabel-dasar";
-import type { KosongTabel } from "../_bersama/tabel";
+import { TableCell, TableRow, TeksSel } from "../_bersama/tabel-dasar";
+import { IsiTabelKosong, type KosongTabel } from "../_bersama/tabel";
 import { KepalaDetail, nomorOtomatis } from "../_bersama/kepala-detail";
 import { RiwayatStatus } from "../_bersama/status";
 import { RujukanQC } from "../stok-terbuang/rujukan-qc";
@@ -25,6 +24,8 @@ import { Pilihan, pilihanSatuan } from "../_bersama/pilihan";
 import { PilihTanggal } from "../_bersama/pilih-tanggal";
 import { ProductFilter } from "../inventori-stok/filter";
 import { KotakCari } from "../_bersama/kotak-cari";
+import { PopupPilihBarang } from "../_bersama/popup-pilih-barang";
+import { CentangTabel } from "../_bersama/tabel-pilihan";
 import { angka, LabelStatus as StatusDokumen, formLayout, Ringkasan, Tabel, kartu } from "../inventori-stok/tampilan";
 import { baru, units } from "./transaksi";
 import { CetakOpname } from "./cetak";
@@ -94,7 +95,7 @@ export default function IsianStok({
     aksi, batalEdit, bolehPutuskan, cariDetail, catatan, dialog, doc,
     edit, form, galatBaris, isi, items, keputusanSiap,
     katalogData, kategori, kembali, kirim, map, nama, tandaJadwal,
-    pesan, pilih, q, qDetail, rows, saldoTanggal, setCatatan,
+    pesan, pilih, qDetail, rows, saldoTanggal, setCatatan,
     setDialog, setFotoWajib, setGalat, setKategori, setPilih, setQ, setRows,
     setTanggal, sibuk, so, tanggal, tanggalSaldo, ubah,
 }: IsianStokProps & { batalEdit: () => void }) {
@@ -107,14 +108,7 @@ export default function IsianStok({
   const jumlahJadwal = tandaJadwal ? new Set(rows.map((r) => kunciOpname(r.id, map)).filter((id) => tandaJadwal.has(id))).size : 0;
   const active = items.filter((b) => b.bolehPilih && (!so || kunciOpname(b.id, map) === b.id)),
     namaPilihan = (b: (typeof items)[number]) => !so && b.produkUtama ? b.nama + " · Belum dikemas" : b.nama,
-    hitungBarang = (baris: { id: string }[]) => new Set(baris.map(({ id }) => so ? kunciOpname(id, map) : id)).size,
-    chosen = new Set(pilih);
-  const hasil = active.filter(
-    (b) =>
-      ([namaPilihan(b) + " " + b.sku, ...(so && b.produkUtama ? items.filter((v) => v.bolehPilih && v.indukId === b.id)
-        .map((v) => v.nama + " " + v.sku) : [])]).some((n) => n.toLowerCase().includes(q.toLowerCase())) &&
-      (!kategori.length || kategori.includes(b.kategori)),
-  );
+    hitungBarang = (baris: { id: string }[]) => new Set(baris.map(({ id }) => so ? kunciOpname(id, map) : id)).size;
   function namaBarang(n: string, galat?: string) {
     return (
       <div className="w-28 lg:w-52">
@@ -371,141 +365,46 @@ export default function IsianStok({
           {so && doc && doc.status !== "Draf" && isi.data && <CetakOpname dok={doc} baris={isi.data.baris} barang={map} />}
         </>
       )}
-      <Dialog
-        open={dialog === "barang"}
-        onOpenChange={(o) => {
-          if (!o) setDialog("");
+      {dialog === "barang" && <PopupPilihBarang
+        buka
+        ubahBuka={(buka) => { if (!buka) setDialog(""); }}
+        deskripsi="Pilih barang yang akan dicatat."
+        labelCari="Cari nama atau SKU"
+        labelTabel="Pilihan barang"
+        baris={active.filter((b) => !kategori.length || kategori.includes(b.kategori)).map((b) => ({
+          id: b.id,
+          isi: b,
+          teksCari: [namaPilihan(b) + " " + b.sku, ...(so && b.produkUtama ? items.filter((v) => v.bolehPilih && v.indukId === b.id).map((v) => v.nama + " " + v.sku) : [])].join("\n"),
+        }))}
+        terpilih={pilih}
+        ubahTerpilih={(ids) => {
+          const berikut = ids.flatMap((k) => {
+            if (so) return pilihKelompokOpname(k, map, rows);
+            const row = rows.find((r) => r.id === k);
+            const barang = map.get(k);
+            return row ? [row] : barang?.bolehPilih ? [baru(barang)] : [];
+          });
+          setRows(berikut);
+          setDialog("");
+          setGalat(hitungBarang(berikut) < ids.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
         }}
-      >
-        <DialogContent className="flex max-h-[85dvh] flex-col overflow-hidden sm:max-w-[min(calc(100%-2rem),72rem)]">
-          <DialogHeader className="shrink-0">
-            <DialogTitle>Atur Barang</DialogTitle>
-            <DialogDescription>
-              Pilih barang yang akan dicatat.
-            </DialogDescription>
-          </DialogHeader>
-          <div className="flex shrink-0 flex-wrap items-end gap-2">
-            <label className="min-w-0 flex-1 basis-40">
-              Cari nama atau SKU
-              <KotakCari
-                placeholder="Cari nama atau SKU"
-                value={q}
-                onChange={(e) => setQ(e.target.value)}
-              />
-            </label>
-            <ProductFilter
-              label="Kategori"
-              values={[...new Set(active.map((b) => b.kategori))]}
-              selected={kategori}
-              onChange={setKategori}
-            />
-            {so && (
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() =>
-                  setPilih([
-                    ...new Set([
-                      ...pilih,
-                      ...active
-                        .filter((b) => b.jenis === "bahan")
-                        .map((b) => b.id),
-                    ]),
-                  ])
-                }
-              >
-                Pilih semua bahan
-              </Button>
-            )}
-          </div>
-          <TabelGeser pemilih><div className="flex min-h-0 min-w-0 flex-col [&>div:first-child]:flex [&>div:first-child]:min-h-0 [&_[data-slot=table-container]]:h-auto!">
-            <Tabel
-              nama="Pilihan barang"
-              pagerAktif={false}
-              kosong={{
-                catatan: "Belum ada barang aktif yang bisa dipilih.",
-                reset: !!(q || kategori.length) && (() => {
-                  setQ("");
-                  setKategori([]);
-                }),
-              }}
-              pilihSemua={
-                <CentangHP><input
-                  aria-label="Pilih semua hasil"
-                  type="checkbox"
-                  checked={
-                    hasil.length > 0 && hasil.every((b) => chosen.has(b.id))
-                  }
-                  onChange={(e) =>
-                    setPilih(
-                      e.target.checked
-                        ? [...new Set([...pilih, ...hasil.map((b) => b.id)])]
-                        : pilih.filter((id) => !hasil.some((b) => b.id === id)),
-                    )
-                  }
-                /></CentangHP>
-              }
-              kolom={[
-                "Pilih",
-                "Nama",
-                "Kategori",
-                "Satuan",
-                "Jenis",
-                so ? "Stok Sistem" : "Stok Tersedia",
-              ]}
-              baris={hasil.map((b) => ({
-                id: b.id,
-                sel: [
-                  <CentangHP key="centang"><input
-                    type="checkbox"
-                    aria-label={namaPilihan(b) + " " + b.sku}
-                    checked={chosen.has(b.id)}
-                    onChange={(e) =>
-                      setPilih(
-                        e.target.checked
-                          ? [...pilih, b.id]
-                          : pilih.filter((id) => id !== b.id),
-                      )
-                    }
-                  /></CentangHP>,
-                  <div key="nama" className="max-w-60">
-                    <TeksSel className="max-w-52 max-sm:max-w-full sm:min-w-28" bukaSaatDiketuk>{namaPilihan(b)}</TeksSel>
-                    <span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span>
-                  </div>,
-                  b.kategori,
-                  b.satuan.map((s) => s.nama).join(", "),
-                  b.jenis === "produk" ? "Produk" : "Bahan",
-                  saldoTanggal.data
-                    ? angka(saldoTanggal.data.get(b.id) ?? 0) + " " + b.dasar
-                    : "…",
-                ],
-              }))}
-            />
-          </div></TabelGeser>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t pt-3">
-            <p className="mr-auto">{angka(pilih.length)} dipilih</p>
-            <Button variant="outline" onClick={() => setDialog("")}>
-              Batal
-            </Button>
-            <Button
-              onClick={() => {
-                const berikut = pilih.flatMap((k) => {
-                  if (so) return pilihKelompokOpname(k, map, rows);
-                  const row = rows.find((r) => r.id === k);
-                  const barang = map.get(k);
-                  return row ? [row] : barang?.bolehPilih ? [baru(barang)] : [];
-                });
-                setRows(berikut);
-                setDialog("");
-                setGalat(hitungBarang(berikut) < pilih.length ? "Sebagian barang yang dipilih sudah tidak tersedia." : "");
-              }}
-            >
-              Terapkan
-            </Button>
-          </div>
-        </DialogContent>
-      </Dialog>
-
+        kolom={["Pilih", "Nama", "Kategori", "Satuan", "Jenis", so ? "Stok Sistem" : "Stok Tersedia"]}
+        saringanKategori={<ProductFilter label="Kategori" values={[...new Set(active.map((b) => b.kategori))]} selected={kategori} onChange={setKategori} />}
+        pakaiPagination
+        tampilkanJumlah
+        bekukanKolom
+        resetPaginationKey={kategori.join("|")}
+        pesanKosong={(cari, reset) => <IsiTabelKosong catatan="Belum ada barang aktif yang bisa dipilih."
+          reset={!!(cari || kategori.length) && (() => { reset(); setKategori([]); })} />}
+        render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
+          <TableCell><CentangHP><CentangTabel label={"Pilih " + namaPilihan(b) + " " + b.sku} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
+          <TableCell><div className="max-w-60"><TeksSel className="max-w-52 max-sm:max-w-full sm:min-w-28" bukaSaatDiketuk>{namaPilihan(b)}</TeksSel><span className="block truncate text-xs text-muted-foreground" title={b.sku}>{b.sku}</span></div></TableCell>
+          <TableCell>{b.kategori}</TableCell>
+          <TableCell>{b.satuan.map((s) => s.nama).join(", ")}</TableCell>
+          <TableCell>{b.jenis === "produk" ? "Produk" : "Bahan"}</TableCell>
+          <TableCell>{saldoTanggal.data ? angka(saldoTanggal.data.get(b.id) ?? 0) + " " + b.dasar : "…"}</TableCell>
+        </TableRow>}
+      />}
     </section>
   );
 }

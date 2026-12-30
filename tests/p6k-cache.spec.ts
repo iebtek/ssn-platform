@@ -115,7 +115,7 @@ test.describe("Penyegaran data induk", () => {
       await bacaMaster;
       await page.getByRole("button", { name: "Atur Barang" }).click();
       const dialog = page.getByRole("dialog");
-      await cariBarang(dialog.getByRole("textbox", { name: /Cari/ }), nama);
+      await cariBarang(dialog.getByRole("searchbox", { name: /Cari/ }), nama);
       const pilihan = dialog.getByRole("checkbox", { name: new RegExp(nama) });
       await expect(pilihan).toHaveCount(0);
       lepas();

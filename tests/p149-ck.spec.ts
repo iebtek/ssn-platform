@@ -43,7 +43,7 @@ async function buatNota(page: Page, barang: string, pembeli: string) {
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });
   await dialog.getByRole("searchbox", { name: "Cari barang untuk dijual" }).fill(barang);
   await dialog.getByRole("checkbox", { name: barang, exact: true }).check();
-  await tombol(page, "Terapkan").click();
+  await tombol(page, "Terapkan (1)").click();
   await page.getByLabel("Jumlah " + barang, { exact: true }).fill("1");
 }
 

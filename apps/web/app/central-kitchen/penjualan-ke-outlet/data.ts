@@ -5,7 +5,7 @@ import { angka, hargaManual, type Barang, type Nota } from "./nota";
 
 type JenisItem = "bahan" | "produk";
 type Katalog = {
-  jenis_item: JenisItem; item_id: string; nama: string; nama_varian: string; satuan: string;
+  jenis_item: JenisItem; item_id: string; sku: string; nama: string; nama_varian: string; satuan: string;
   kelompok_id: string | null; kelompok_nama: string; kategori: string | null;
   stok_ck: number; harga_jual: number | null; harga_modal: number | null;
 };
@@ -43,11 +43,11 @@ function kepala(r: Kepala): KepalaNota {
 
 export async function daftarKatalog(): Promise<Barang[]> {
   const rows = await semua<Katalog>((a, b) => db().from("ck_harga_produk" as never)
-    .select("jenis_item,item_id,nama,nama_varian,satuan,kelompok_id,kelompok_nama,kategori,stok_ck,harga_jual,harga_modal")
+    .select("jenis_item,item_id,sku,nama,nama_varian,satuan,kelompok_id,kelompok_nama,kategori,stok_ck,harga_jual,harga_modal")
     .order("jenis_item", { ascending: false }).order("kelompok_nama").order("kelompok_id")
     .order("nama_varian").order("item_id").range(a, b));
   return rows.map((r): Barang => {
-    const base = { id: r.item_id, nama: r.nama, kategori: r.kategori ?? "Tanpa kategori",
+    const base = { id: r.item_id, nama: r.nama, sku: r.sku, kategori: r.kategori ?? "Tanpa kategori",
       satuan: r.satuan, masuk: r.stok_ck, modal: r.harga_modal, harga: r.harga_jual };
     return r.jenis_item === "produk"
       ? { ...base, jenis: "Produk", induk: r.kelompok_nama, grupId: r.kelompok_id ?? r.kelompok_nama, varian: r.nama_varian }
@@ -80,7 +80,7 @@ export async function bacaNota(id: string): Promise<Nota> {
     antar: k.antar_outlet_id ? { outlet: k.antar_outlet_id, tanggal: k.antar_tanggal ?? "" } : undefined,
     baris: baris.map((r) => ({ barang: r.item_id, jumlah: String(r.qty ?? ""), harga: String(r.harga ?? ""),
       hargaAwal: String(r.harga_jual_master ?? ""), hargaDiubah: r.harga_diubah,
-      snapshot: { id: r.item_id, nama: r.nama_barang, satuan: r.satuan, kategori: "", masuk: 0, modal: null, harga: null,
+      snapshot: { id: r.item_id, nama: r.nama_barang, sku: "", satuan: r.satuan, kategori: "", masuk: 0, modal: null, harga: null,
         ...(r.jenis_item === "bahan" ? { jenis: "Bahan Baku", bisaDijual: true } : { jenis: "Produk", induk: "", varian: "" }) },
     })),
     riwayat: riwayat.map((r) => ({ ...r, catatan: r.catatan ?? undefined })),

@@ -80,6 +80,6 @@ test("P156 · rincian dan pemilih barang tanpa hasil bisa dipulihkan", async ({ 
   await page.getByRole("button", { name: "Ubah", exact: true }).click();
   await page.getByRole("button", { name: "Atur Barang", exact: true }).click();
   const pemilih = page.getByRole("dialog", { name: "Atur Barang" });
-  await cekTanpaHasil("pemilih", page, pemilih, pemilih.getByRole("textbox", { name: "Cari nama atau SKU" }),
+  await cekTanpaHasil("pemilih", page, pemilih, pemilih.getByRole("searchbox", { name: "Cari nama atau SKU" }),
     pemilih.locator("tbody tr").first());
 });

@@ -153,7 +153,7 @@ test("P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota", async ({ 
     const dialog = page.getByRole("dialog", { name: "Atur Barang" });
     await dialog.getByLabel("Cari barang").fill(uji.nama);
     await dialog.getByRole("row").filter({ hasText: uji.nama }).getByRole("checkbox").check();
-    await dialog.getByRole("button", { name: "Terapkan", exact: true }).click();
+    await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
     await page.getByLabel("Diterima", { exact: true }).fill("10");
     await page.getByLabel("Harga Beli", { exact: true }).fill("9000");
   });

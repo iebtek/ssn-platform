@@ -61,10 +61,10 @@ async function pilih(page: Page, dialog: string, nama: string) {
   const popup = page.getByRole("dialog", { name: dialog });
   const cari = popup.getByRole("searchbox");
   if (await cari.count()) await cari.fill(nama);
-  const pilihan = popup.getByRole("checkbox", { name: nama });
+  const pilihan = popup.getByRole("checkbox", { name: "Pilih " + nama });
   await expect(pilihan).toBeVisible();
   await pilihan.check();
-  await popup.getByRole("button", { name: "Terapkan", exact: true }).click();
+  await popup.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
 }
 
 async function bukaBaris(page: Page, layar: "Acuan Produksi" | "Acuan Packing", nama: string, aksi: "Lihat" | "Ubah") {
