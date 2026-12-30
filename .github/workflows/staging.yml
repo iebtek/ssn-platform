@@ -78,7 +78,7 @@ jobs:
       - name: Terapkan migrasi ke ssn-staging
         env:
           STAGING_DB_URL: ${{ secrets.SUPABASE_STAGING_DB_URL }}
-        run: pnpm exec supabase db push --db-url "$STAGING_DB_URL" --yes
+        run: pnpm exec supabase db push --db-url "$STAGING_DB_URL" --include-all --yes
       - name: Deploy fungsi Edge ke ssn-staging
         env:
           STAGING_PROJECT_REF: ${{ vars.SUPABASE_STAGING_PROJECT_REF }}
