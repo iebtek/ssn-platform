@@ -12,7 +12,7 @@ const tanggal = "2026-12-14";
 const sekarang = tanggal + "T01:46:00Z";
 const lokasi = ["01", "02", "03"].map((id) => ({ id, nama: "Outlet Uji " + id, lintang: 0, bujur: 0, radius_meter: 100 }));
 const dataHari = { sekarang, tanggal, boleh_catat: true, rute: { outlet: ["01", "02"], tiba: ["09:30", "12:30"] }, lokasi };
-const pilihan = (page: Page) => page.getByRole("combobox", { name: "Outlet tujuan" });
+const pilihan = (page: Page) => page.getByRole("button", { name: "Outlet tujuan" });
 const isi = (page: Page) => page.getByRole("textbox", { name: "Keterangan (tidak wajib)" });
 const foto = (page: Page) => page.getByLabel("Foto tiba", { exact: true });
 const dialogTiba = (page: Page) => page.getByRole("dialog", { name: "Catat tiba" });

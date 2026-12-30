@@ -145,7 +145,7 @@ test("P4 · filter tanggal, formulir, kolom dan izin harga Pembelian", async ({ 
       const lalu = kotak[i - 1]!, ini = kotak[i]!;
       expect(ini.y > lalu.y || (ini.y === lalu.y && ini.x > lalu.x)).toBe(true);
     }
-    await sel.first().getByRole("combobox").focus();
+    await sel.first().getByRole("button", { name: /^(Bahan|Produk) / }).focus();
     for (const kontrol of [barang.locator('[id^="qty-"]').first(), satuanForm, harga]) {
       await page.keyboard.press("Tab");
       await expect(kontrol).toBeFocused();
@@ -262,7 +262,7 @@ test("P4 · ukuran isian dan paging detail PO", async ({ page }) => {
   await expect(baris).toHaveCount(1);
   await page.getByRole("button", { name: "Halaman pertama" }).click();
   await page.getByRole("button", { name: "Ubah", exact: true }).click();
-  const namaForm = baris.first().getByRole("combobox", { name: "Bahan" }).locator("[data-slot=select-value]");
+  const namaForm = baris.first().getByRole("button", { name: "Bahan" }).getByText(nama + " 0", { exact: true });
   await expect(namaForm).toHaveCSS("overflow-x", "hidden");
   await expect(namaForm).toHaveCSS("text-overflow", "ellipsis");
   const satuanForm = baris.first().getByRole("combobox", { name: "Satuan" });

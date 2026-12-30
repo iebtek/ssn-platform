@@ -1,7 +1,7 @@
 "use client";
 
 import { formatNamaOrang } from "@ssn/domain";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Button } from "@ssn/ui/components/button";
 import { Isian, PesanInduk } from "../../central-kitchen/_bersama/induk";
 import { formatTanggal } from "../../central-kitchen/_bersama/isian";
@@ -25,6 +25,7 @@ export function DialogAlpa({ bulan, hasil, data, tutup, selesai }: Properti & { 
   const [tindakan, pilihTindakan] = useState<Audit["tindakan"]>("batalkan");
   const [alasan, setAlasan] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const proses = useRef(false);
   const [galat, setGalat] = useState("");
   const kejadian = daftar.find((a) => a.tanggal === tanggal);
   const cek = kejadian?.status === "perlu_dicek";
@@ -35,7 +36,8 @@ export function DialogAlpa({ bulan, hasil, data, tutup, selesai }: Properti & { 
 
   async function simpan(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (sibuk || !kejadian || !alasan.trim()) return;
+    if (proses.current || !kejadian || !alasan.trim()) return;
+    proses.current = true;
     setSibuk(true);
     setGalat("");
     try {
@@ -44,6 +46,7 @@ export function DialogAlpa({ bulan, hasil, data, tutup, selesai }: Properti & { 
     } catch (e) {
       setGalat(e instanceof Error ? e.message : "Keputusan belum tersimpan.");
     } finally {
+      proses.current = false;
       setSibuk(false);
     }
   }
@@ -57,6 +60,7 @@ export function DialogAlpa({ bulan, hasil, data, tutup, selesai }: Properti & { 
           <Pilihan label="Kejadian alpa" value={tanggal} disabled={sibuk} ubah={pilihTanggal}
             opsi={daftar.map((a) => ({ value: a.tanggal, label: formatTanggal(a.tanggal) }))} />
         </Isian> : kejadian && <p className="text-sm">Alpa {formatTanggal(kejadian.tanggal)}</p>}
+        {daftar.length > 1 && <p className="text-sm text-muted-foreground">Sisa tanggal alpa: {daftar.filter((a) => a.tanggal !== tanggal).map((a) => formatTanggal(a.tanggal)).join(", ")}</p>}
         {cek && <Isian label="Keputusan">
           <Pilihan label="Keputusan alpa" value={aksi} disabled={sibuk} ubah={(nilai) => pilihTindakan(nilai as Audit["tindakan"])}
             opsi={[{ value: "batalkan", label: "Batalkan alpa" }, { value: "konfirmasi", label: "Konfirmasi alpa" }]} />

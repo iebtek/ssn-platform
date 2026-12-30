@@ -182,7 +182,7 @@ test("Crew mengirim ID yang tidak masuk meskipun tiga label namanya sama", async
     });
     await page.route(rpc("hrd_m2_daftar"), (r) => r.fulfill({ json: [] }));
     await page.goto("/outlet/kompensasi/");
-    const pilih = page.getByRole("combobox", { name: "Yang tidak masuk" });
+    const pilih = page.getByRole("button", { name: "Yang tidak masuk" });
     await pilih.click();
     for (const r of calon) await expect(page.getByRole("option", { name: "Crew Uji · " + r.id, exact: true })).toHaveCount(1);
     await page.getByRole("option", { name: "Crew Uji · P89-B", exact: true }).click();

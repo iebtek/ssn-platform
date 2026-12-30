@@ -88,7 +88,7 @@ function DaftarBerkah({ aktif, data, bulan, pilihBulan, menyegarkan, bukaPengatu
           h.dompet ?? "—",
           <LabelBerkah key="status" hasil={h} />,
         ],
-        aksi: !menyegarkan && <AksiBaris nama={h.nama} jumlahMaks={2} tindakan={
+        aksi: !menyegarkan && h.status !== "outlet" && <AksiBaris nama={h.nama} jumlahMaks={2} tindakan={
           bolehReview && h.dibayar_pada ? [{ nama: "Catat review", ikon: ikonAksi.ubah, jalankan: () => {
             setPesan(""); setDialog({ hasil: h, jenis: "review" });
           } }] : bolehKoreksi && !h.dibayar_pada && alpaVoucher(h).length ? [{ nama: h.status === "perlu_dicek" ? "Periksa alpa" : "Batalkan alpa",

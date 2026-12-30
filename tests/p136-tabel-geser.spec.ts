@@ -54,7 +54,7 @@ for (const m of menu) {
         expect((await namaBahan.boundingBox())!.height).toBeLessThanOrEqual(40);
       }
       if (m.jalur === "purchase-order") {
-        await page.getByRole("combobox", { name: /Supplier/ }).click();
+        await page.getByRole("button", { name: /Supplier/ }).click();
         await page.getByRole("option", { name: "Pemasok " + fixture.kode, exact: true }).click();
         await page.getByRole("button", { name: "Simpan Final", exact: true }).click();
         const jumlah = tabel.getByRole("textbox", { name: "Jumlah", exact: true }).first();

@@ -66,7 +66,7 @@ const json = (page: Page, nama: string, data: unknown) =>
   page.route("**/rest/v1/rpc/" + nama, (r) => r.fulfill({ json: data }));
 
 async function pilihOpsi(page: Page, label: string, opsi: string | RegExp) {
-  await page.getByRole("combobox", { name: label, exact: true }).click();
+  await page.getByRole("button", { name: new RegExp("^" + label + "(?::|$)") }).click();
   await page.getByRole("option", { name: opsi }).click();
 }
 

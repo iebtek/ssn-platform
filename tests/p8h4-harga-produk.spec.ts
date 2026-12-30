@@ -47,7 +47,7 @@ for (const peran of ["owner", "manager", "inventory"] as const) {
       await page.goto("/central-kitchen/penjualan-ke-outlet/");
       const tombol = (name: string) => page.getByRole("button", { name, exact: true });
       await tombol("Buat dokumen").click();
-      await page.getByRole("combobox", { name: /Pembeli/ }).click();
+      await page.getByRole("button", { name: /Pembeli/ }).click();
       await page.getByRole("option", { name: "Pembeli Umum Contoh", exact: true }).click();
       await tombol("Atur Barang").click();
       const pilih = page.getByRole("dialog", { name: "Atur Barang" });

@@ -299,14 +299,15 @@ test("kartu Catat tanpa jadwal tetap selebar area saat popup dibuka", async ({ p
     const kartu = el.getBoundingClientRect(), wadah = el.parentElement!.getBoundingClientRect();
     return { kartu: kartu.width, wadah: wadah.width, selisih: wadah.right - kartu.right };
   });
-  await expect(page.getByRole("combobox", { name: "Outlet tujuan" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Outlet tujuan" })
+    .or(page.getByRole("combobox", { name: "Outlet tujuan" }))).toHaveCount(0);
   const tertutup = await ukuran();
   expect(tertutup.selisih).toBeLessThanOrEqual(1);
   await expect(kartu.getByRole("link", { name: "Atur rute", exact: true })).toBeVisible();
   await gambar(page, info, "luar-form-tertutup");
   await page.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "Catat di luar jadwal" });
-  const tujuan = dialog.getByRole("combobox", { name: "Outlet tujuan" });
+  const tujuan = dialog.getByRole("button", { name: "Outlet tujuan" });
   await expect(tujuan).toBeVisible();
   const terbuka = await ukuran();
   expect(terbuka.selisih).toBeLessThanOrEqual(1);

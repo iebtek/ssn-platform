@@ -75,7 +75,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     await pilihTanggal(page, tanggal);
   }
   async function manual() {
-    await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+    await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
     await page.getByRole("option", { name: supplier }).click();
     await tombol("Atur Barang").click();
     await page.getByLabel("Cari barang").fill(nama);
@@ -177,7 +177,7 @@ test("P4 · pembelian", async ({ page }, info) => {
     await buat(fp);
     await page.getByRole("combobox", { name: "Sumber" }).click();
     await page.getByRole("option", { name: "Dari PO", exact: true }).click();
-    await page.getByRole("combobox", { name: "Purchase Order", exact: true }).click();
+    await page.getByRole("button", { name: /^Purchase Order(?::|$)/ }).click();
     await page.getByRole("option", { name: draft.nomor, exact: true }).click();
     await siap(namaBarangFaktur).toBeVisible();
     await expect(tombol("Atur Barang")).toHaveCount(0);
@@ -186,7 +186,7 @@ test("P4 · pembelian", async ({ page }, info) => {
   const statusPO = async () => (await call("ck_purchase_order?id=eq." + draft.id))[0].status;
   await tombol("Buat Faktur Pembelian").click();
   await expect(page).toHaveURL((url) => url.pathname === fp && url.searchParams.get("po") === draft.id);
-  await siap(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toContainText(
+  await siap(page.getByRole("button", { name: /^Purchase Order(?::|$)/ })).toContainText(
     draft.nomor,
   );
   await expect(page.getByLabel("Sumber", { exact: true })).toContainText("Dari PO");

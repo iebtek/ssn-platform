@@ -206,7 +206,8 @@ export function PengambilanFaktur({ opsi, nilai, ubah, bacaSaja, disabled, faktu
           ubah={(jadwal) => ubah({ ...nilai, ...jadwal })} />
         <div className="grid gap-1">
           <label htmlFor={id + "-tujuan"} className="text-sm font-medium">Diantar ke</label>
-          <Pilihan id={id + "-tujuan"} label="Diantar ke" value={nilai.tujuan} disabled={disabled} opsi={[...tujuan,{value:"lain",label:"Alamat lain…"}]}
+          <Pilihan cari id={id + "-tujuan"} label="Diantar ke" value={nilai.tujuan} disabled={disabled}
+            opsi={[...tujuan, { value: "lain", label: "Alamat lain…", selaluTampil: true }]}
             ubah={(v) => ubah({...nilai,tujuan:v})} />
           {nilai.tujuan === "lain" && <label className="grid gap-1 text-sm">Alamat tujuan (wajib)
             <Textarea maxLength={500} placeholder="Contoh: Alamat tujuan lengkap…" disabled={disabled} value={nilai.alamat ?? ""}

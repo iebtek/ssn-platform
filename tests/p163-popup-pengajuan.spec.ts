@@ -185,7 +185,7 @@ test("P163 · kirim ketiga jenis lewat popup, anti kedipan, dan validasi", async
   await expect(popupKomp.getByText("Pilih karyawan yang tidak masuk.")).toBeVisible();
 
   // Pilihan dropdown tidak memicu Buang isian? atau menutup popup
-  await popupKomp.getByRole("combobox", { name: "Yang tidak masuk" }).click();
+  await popupKomp.getByRole("button", { name: "Yang tidak masuk" }).click();
   await page.getByRole("option", { name: "Rekan Uji" }).click();
   await expect(popupKomp).toBeVisible();
   await expect(page.getByRole("alertdialog", { name: "Buang isian?" })).toHaveCount(0);

@@ -37,7 +37,7 @@ test("Pembeli dari database dipakai di Nota dan WhatsApp, lalu dinonaktifkan", a
 
   await page.goto(tujuan);
   await tombol(page, "Buat dokumen").click();
-  const pilihan = page.getByRole("combobox", { name: /Pembeli/ });
+  const pilihan = page.getByRole("button", { name: /Pembeli/ });
   await pilihan.click();
   await page.getByRole("option", { name: pembeli, exact: true }).click();
   await tombol(page, "Atur Barang").click();

@@ -161,7 +161,7 @@ test.describe("P176-F Kirim Mutasi", () => {
     await page.getByRole("combobox", { name: "Outlet asal", exact: true }).click();
     await page.getByRole("option", { name: "01 Outlet Uji Satu", exact: true }).click();
     await expect.poll(() => page.evaluate(() => localStorage.getItem("ssn-outlet-aktif"))).toBe("01");
-    await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toContainText("01 Outlet Uji Satu");
+    await expect(page.getByRole("button", { name: /^Pilih outlet(?::|$)/ })).toContainText("01 Outlet Uji Satu");
 
     await page.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
     await page.getByRole("option", { name: "02 Outlet Uji Dua", exact: true }).click();
@@ -177,7 +177,7 @@ test.describe("P176-F Kirim Mutasi", () => {
     // Ubah Draf: Asal terkunci, pemilih outlet atas ditahan, tambah & hapus barang berjalan
     await klikAksiBawah(page, "Ubah");
     await expect(page.getByRole("combobox", { name: "Outlet asal", exact: true })).toBeDisabled();
-    await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /^Pilih outlet(?::|$)/ })).toBeDisabled();
 
     await page.getByRole("combobox", { name: "Tambah barang", exact: true }).click();
     await page.getByRole("option", { name: /Minyak Sintetis/ }).click();
@@ -190,7 +190,7 @@ test.describe("P176-F Kirim Mutasi", () => {
     await page.getByRole("textbox", { name: "Jumlah Minyak Sintetis", exact: true }).fill("1");
     await klikAksiBawah(page, "Simpan Draf");
     await expect.poll(() => Array.isArray(state.simpanTerakhir?.baris) ? state.simpanTerakhir.baris.length : 0).toBe(2);
-    await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /^Pilih outlet(?::|$)/ })).toBeEnabled();
 
     // Final lewat AlertDialog bersama
     await klikAksiBawah(page, "Simpan Final");

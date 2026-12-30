@@ -53,7 +53,7 @@ test.describe("Purchasing", () => {
     const { namaBahan, namaSupplier, permintaan } = await contoh();
     await page.goto(PO);
     await tombol(page, "Buat dokumen").click();
-    await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+    await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
     await page.getByRole("option", { name: namaSupplier, exact: true }).click();
     await tombol(page, "Atur Barang").click();
     const pilih = page.getByRole("dialog", { name: "Atur Barang" });

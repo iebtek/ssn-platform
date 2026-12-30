@@ -39,7 +39,8 @@ for (const { nama, hari, khusus, pesan } of skenario) {
     await page.goto("/central-kitchen/purchase-order/");
     await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
     const panel = page.getByRole("region", { name: "Pengambilan barang", exact: true });
-    await expect(panel.getByRole("combobox", { name: "Diantar ke" })).toHaveCount(0);
+    await expect(panel.getByRole("button", { name: "Diantar ke" })
+      .or(panel.getByRole("combobox", { name: "Diantar ke" }))).toHaveCount(0);
     if (khusus === null && hari.includes(2)) await buktiVisualP91(page, info, "form-nonaktif");
     await panel.getByRole("switch", { name: "Diambil tim Logistik" }).click();
     await panel.getByRole("radio", { name: "Otomatis", exact: true }).click();

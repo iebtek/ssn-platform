@@ -527,7 +527,7 @@ export default function Penjualan() {
         <h2 className="font-semibold">Informasi</h2>
         <div className="grid min-w-0 gap-4 sm:grid-cols-[1fr_1fr_2fr]">
           <label className="grid gap-2 text-sm" htmlFor="p8f-pembeli"><span>Pembeli <span className="text-destructive">*</span></span>
-            <Pilihan id="p8f-pembeli" value={nilaiPembeli} ubah={(id) => {
+            <Pilihan cari id="p8f-pembeli" label="Pembeli" value={nilaiPembeli} ubah={(id) => {
               const p = pembeliAktif.find((p) => p.id === id);
               if (p) ubah({ pembeli: p.nama, pembeliId: p.id });
             }} disabled={!edit || !pembeliAktif.length}

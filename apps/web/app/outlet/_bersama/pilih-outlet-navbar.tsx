@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { Store } from "lucide-react";
 import { labelOutlet } from "@ssn/domain";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../../gaya/b/_ui/select";
+import { Pilihan } from "../../central-kitchen/_bersama/pilihan";
 import { useAkses } from "../../masuk/sesi";
 import {
   bacaOutletAktif,
@@ -80,28 +81,17 @@ export function PilihanOutletNavbar({ tampil }: { tampil: boolean }) {
   const nilai = opsi.some((item) => item.value === tersimpan) ? tersimpan : "semua";
 
   return (
-    <Select
-      items={opsi}
+    <Pilihan
+      cari
+      opsi={opsi}
+      label="Pilih outlet"
       value={nilai}
-      onValueChange={(baru) => {
+      ubah={(baru) => {
         if (baru) simpanOutletAktif(baru);
       }}
-    >
-      <SelectTrigger
-        aria-label="Pilih outlet"
-        disabled={terkunci}
-        className="h-8 min-w-0 flex-1 gap-1.5 bg-card px-2 sm:w-[190px] sm:flex-none"
-      >
-        <Store aria-hidden="true" className="size-4 shrink-0" />
-        <SelectValue className="block! min-w-0 overflow-hidden! text-ellipsis! whitespace-nowrap!" />
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false}>
-        {opsi.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            {item.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      disabled={terkunci}
+      className="h-8 min-w-0 flex-1 gap-1.5 bg-card px-2 sm:w-[190px] sm:flex-none"
+      ikon={<Store aria-hidden="true" className="size-4 shrink-0" />}
+    />
   );
 }

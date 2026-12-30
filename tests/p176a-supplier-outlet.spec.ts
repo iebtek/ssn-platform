@@ -94,7 +94,7 @@ test.describe("Owner", () => {
     await page.route("**/rest/v1/ck_supplier?*", (r) => r.fulfill({ json: pemasok.slice(0, 26) }));
     await page.route("**/rpc/hrd_pengumuman", (r) => r.fulfill({ json: [] }));
     await page.goto("/outlet/inventori-stok/");
-    await expect(page.getByRole("combobox", { name: "Pilih outlet" })).toContainText(/02/);
+    await expect(page.getByRole("button", { name: "Pilih outlet" })).toContainText(/02/);
     const bukaMenu = tombol(page, "Buka atau tutup menu");
     if (await bukaMenu.getAttribute("aria-expanded") !== "true") await bukaMenu.click();
     const menuOutlet = page.getByRole("navigation", { name: "Menu Outlet", exact: true });
@@ -104,7 +104,8 @@ test.describe("Owner", () => {
     await expect(row(page, "[C#1] Supplier 004")).toBeVisible();
     await expect(pagination(page)).toHaveCount(0);
     await expect(tabel(page).getByRole("columnheader")).toHaveText(["Nama", "Kota", "Telepon", "Termin", "Metode bayar", "Status", "Aksi"]);
-    await expect(page.getByRole("combobox", { name: "Pilih outlet" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Pilih outlet" })
+      .or(page.getByRole("combobox", { name: "Pilih outlet" }))).toHaveCount(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(layar);
     await bukti(page, "daftar-terang");
     await tombol(page, "Ganti tema terang atau gelap").click();

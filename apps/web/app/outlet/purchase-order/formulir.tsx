@@ -166,14 +166,14 @@ export function Formulir({ awal, aksiAwal, outlet, bolehUbah, pesan, kembali, se
       <h2 className="font-semibold">Informasi Dokumen</h2>
       {edit && kegagalan && <GalatMuat galat={kegagalan} coba={() => { opsi.muat(); outlets.muat(); }} ulangGalatBiasa />}
       <div className="grid gap-4 sm:grid-cols-2">
-        <Isian label="Outlet tujuan *">{edit && !awal ? <Pilihan label="Outlet tujuan" value={isian.outlet_id}
+        <Isian label="Outlet tujuan *">{edit && !awal ? <Pilihan cari label="Outlet tujuan" value={isian.outlet_id}
           disabled={sibuk || !outlets.data} placeholder="Pilih outlet tujuan"
           opsi={tersedia.map((o) => ({ value:o.id,label:labelOutlet(o.id,o.nama) }))}
           ubah={(id) => { if (id && id!==isian.outlet_id) { if (isian.baris.length) setGantiOutlet(id); else terapkanOutlet(id); } }} />
           : <span>{namaOutlet ? labelOutlet(isian.outlet_id,namaOutlet) : "—"}</span>}</Isian>
         <Isian label="Tanggal *">{edit ? <PilihTanggal nilai={isian.tanggal} ubah={(tanggal) => ubah({ tanggal })}
           disabled={sibuk} /> : <span>{formatTanggal(isian.tanggal)}</span>}</Isian>
-        <Isian label="Supplier *">{edit ? <Pilihan label="Supplier" value={isian.supplier}
+        <Isian label="Supplier *">{edit ? <Pilihan cari label="Supplier" value={isian.supplier}
           disabled={!isian.outlet_id || sibuk || !opsi.data} placeholder={isian.outlet_id ? "Pilih supplier" : "Pilih outlet lebih dulu"}
           opsi={pemasok.filter((s) => s.status==="aktif" || s.id===isian.supplier).map((s) => ({ value:s.id,label:s.nama }))}
           ubah={(supplier) => {

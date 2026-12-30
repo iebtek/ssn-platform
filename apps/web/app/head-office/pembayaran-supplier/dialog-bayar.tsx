@@ -177,7 +177,7 @@ export function DialogBayar({ dokumen, nama, tutup, selesai }: {
               <div className="grid min-w-0 gap-2"><label htmlFor="tanggal-bayar" className="text-sm font-medium">Tanggal bayar</label>
                 <PilihTanggal id="tanggal-bayar" nilai={tanggal} ubah={setTanggal} disabled={sibuk} /></div>
               <div className="grid min-w-0 gap-2"><label htmlFor="akun-bayar" className="text-sm font-medium">Akun sumber</label>
-                <Pilihan id="akun-bayar" value={akun} ubah={setAkun} disabled={sibuk}
+                <Pilihan cari id="akun-bayar" label="Akun sumber" value={akun} ubah={setAkun} disabled={sibuk}
                   opsi={pilihan.akun.map((a) => ({ value: a.id, label: a.nama }))} /></div>
             </div>
             <p className="text-xs text-muted-foreground">Tanggal tidak boleh setelah hari ini. Pilih akun yang diizinkan Owner.</p>

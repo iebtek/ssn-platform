@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { Textarea } from "../../gaya/b/_ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { formatRupiah, nominalMaintenance, parseNonNegativeNumber, pelaksanaMaintenance, tingkatMaintenance,
@@ -71,6 +71,7 @@ function Validasi({ r, aturan, selesai, kembali, riwayat }: {
   const [manual, setManual] = useState("");
   const [catatan, setCatatan] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const proses = useRef(false);
   const [galat, setGalat] = useState("");
   const nominalManual = parseNonNegativeNumber(manual);
   const nominalTidakValid = !!manual.trim() && (nominalManual === undefined || !Number.isInteger(nominalManual) || nominalManual > 2_147_483_647);
@@ -84,7 +85,8 @@ function Validasi({ r, aturan, selesai, kembali, riwayat }: {
       <Card className={kartuIsian}>
         <form id="validasi-maintenance" className="grid gap-4" onSubmit={async (e) => {
           e.preventDefault();
-          if (!valid || sibuk) return;
+          if (!valid || proses.current) return;
+          proses.current = true;
           setSibuk(true); setGalat("");
           try {
             await ubahMaintenance({ id: r.id, revisi: r.revisi, aksi: "validasi", validasi, tingkat, pelaksana,
@@ -92,7 +94,7 @@ function Validasi({ r, aturan, selesai, kembali, riwayat }: {
               nominal_manual: nominalManual ?? null, catatan });
             selesai();
           } catch (error) { setGalat(error instanceof Error ? error.message : "Validasi belum disimpan."); }
-          finally { setSibuk(false); }
+          finally { proses.current = false; setSibuk(false); }
         }}>
           <h2 className="font-semibold">Validasi laporan</h2>
           <div className="grid gap-2"><label htmlFor="hasil-validasi">Validasi</label>
@@ -133,7 +135,7 @@ function Validasi({ r, aturan, selesai, kembali, riwayat }: {
     {galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <BilahAksi label="Aksi validasi" sekunder={[{ aksi: "batal", label: "Batal", disabled: sibuk,
       jalankan: () => batal.batal(validasi !== "Valid" || !!(tingkat || pelaksana || tanggal || manual || catatan), kembali) }]} utama={<TombolAksi aksi="simpan" utama type="submit" form="validasi-maintenance"
-      disabled={sibuk || !valid}>Simpan</TombolAksi>} />
+      disabled={sibuk || !valid}>Validasi</TombolAksi>} />
     {batal.dialog}
   </>;
 }
