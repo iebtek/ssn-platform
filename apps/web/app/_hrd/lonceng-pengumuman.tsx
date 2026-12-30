@@ -125,17 +125,29 @@ export function LoncengPengumuman({ penerima }: { penerima: boolean }) {
               e.preventDefault();
               void bukaPemberitahuan(pesan);
             } else setBuka(false);
-          }} className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (!pesan.dibaca ? "bg-muted/60" : "")}>
-            <span className="wrap-anywhere font-semibold">{pesan.judul}</span>
-            <span className="wrap-anywhere text-xs text-muted-foreground">{pesan.teks}</span>
-            <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}</span>
+          }} data-belum-dibaca={!pesan.dibaca ? "" : undefined}
+            className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (!pesan.dibaca ? "bg-primary/5" : "")}>
+            <span className="flex min-w-0 items-start gap-2">
+              <span aria-hidden className={"mt-1.5 size-2 shrink-0 rounded-full " + (!pesan.dibaca ? "bg-primary" : "invisible")} />
+              <span className="grid min-w-0 gap-1">
+                <span className={"wrap-anywhere " + (!pesan.dibaca ? "font-bold" : "font-semibold")}>{pesan.judul}</span>
+                <span className="wrap-anywhere text-xs text-muted-foreground">{pesan.teks}</span>
+                <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}{!pesan.dibaca && " · Belum dibaca"}</span>
+              </span>
+            </span>
           </Link>
         </li> : <li key={pesan.id}>
           <Link href={alamatPengumuman(pesan.id)} onClick={() => setBuka(false)}
-            className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (penerima && !pesan.dibaca ? "bg-muted/60" : "")}>
+            data-belum-dibaca={penerima && !pesan.dibaca ? "" : undefined}
+            className={"grid gap-1 rounded-md px-2 py-2 hover:bg-muted " + (penerima && !pesan.dibaca ? "bg-primary/5" : "")}>
+            <span className="flex min-w-0 items-start gap-2">
+              <span aria-hidden className={"mt-1.5 size-2 shrink-0 rounded-full " + (penerima && !pesan.dibaca ? "bg-primary" : "invisible")} />
+              <span className="grid min-w-0 gap-1">
             {penerima && pesan.wajib && <span className="w-fit rounded-full bg-warning px-2 py-0.5 text-xs text-warning-foreground">Wajib</span>}
-            <span className="wrap-anywhere font-semibold">{pesan.judul}</span>
-            <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}{penerima && pesan.wajib && !pesan.dikonfirmasi ? " · Belum dikonfirmasi" : ""}</span>
+                <span className={"wrap-anywhere " + (penerima && !pesan.dibaca ? "font-bold" : "font-semibold")}>{pesan.judul}</span>
+                <span className="text-xs text-muted-foreground">{waktu(pesan.dikirim)}{penerima && !pesan.dibaca ? " · Belum dibaca" : ""}{penerima && pesan.wajib && !pesan.dikonfirmasi ? " · Belum dikonfirmasi" : ""}</span>
+              </span>
+            </span>
           </Link>
         </li>)}
       </ul>}

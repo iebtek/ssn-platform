@@ -24,11 +24,11 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     rute.push("Daftar Outlet");
   }
   if (["owner", "manager", "purchasing", "finance"].includes(peran)) {
-    terlihat.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi");
-    rute.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi");
+    terlihat.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang");
+    rute.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang");
   } else if (crew) {
-    terlihat.push("Inventori Stok", "Stok Opname", "Faktur Pembelian");
-    rute.push("Inventori Stok", "Stok Opname", "Faktur Pembelian");
+    terlihat.push("Inventori Stok", "Stok Opname", "Stok Terbuang", "Faktur Pembelian");
+    rute.push("Inventori Stok", "Stok Opname", "Stok Terbuang", "Faktur Pembelian");
   }
   if (["owner", "manager", "purchasing"].includes(peran)) {
     terlihat.push("Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket");
@@ -70,7 +70,7 @@ for (const peran of peranDaftar) {
         const ruangCrew = areas.find(({ slug }) => slug === crew.slug);
         const ruangOutlet = areas.find(({ slug }) => slug === outlet.slug);
         const diharapkan = aturanLama(peran, tertaut, bolehKompensasi);
-        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"]);
+        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang", "Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"]);
         const terlihat = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, false));
         const semua = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, true));
         assert.ok(ruangCrew.groups.every((g) => g.children?.length && ["Aktivitas", "Akun"].includes(g.name)));
@@ -116,13 +116,13 @@ test("susunan kelompok P161 dan P164", () => {
   ]);
   assert.deepEqual(finance.find(({ slug }) => slug === outlet.slug).groups, [
     { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
-    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi"] },
+    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang"] },
     { name: "Pengadaan", children: ["Purchase Order", "Faktur Pembelian"] },
   ]);
   const purchasing = areaPeran("purchasing", false).find(({ slug }) => slug === outlet.slug);
   assert.deepEqual(purchasing.groups, [
     { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
-    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi"] },
+    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang"] },
     { name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] },
     { name: "Pengadaan", children: ["Purchase Order", "Faktur Pembelian"] },
   ]);
@@ -138,7 +138,7 @@ test("Crew tidak mendapat menu atau tautan Kirim Mutasi", () => {
   const items = areaPeran("crew", true, true).flatMap((ruang) => menuItems(ruang, true));
   assert.ok(!items.some(({ name, path }) => name === "Kirim Mutasi" || path === "/outlet/kirim-mutasi/"));
   const ruangOutlet = areaPeran("crew").find(({ slug }) => slug === outlet.slug);
-  assert.deepEqual(ruangOutlet.groups.find(({ name }) => name === "Stok")?.children, ["Inventori Stok", "Stok Opname"]);
+  assert.deepEqual(ruangOutlet.groups.find(({ name }) => name === "Stok")?.children, ["Inventori Stok", "Stok Opname", "Stok Terbuang"]);
 });
 
 test("Crew ditolak sebelum halaman memanggil RPC Kirim Mutasi", () => {

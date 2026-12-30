@@ -30,6 +30,8 @@ for (const cara of ["klik", "modifier", "tengah", "tab tujuan"] as const) {
     await expect(panel.getByRole("link", { name: /Pengumuman contoh/ })).toBeVisible();
     const pesan = panel.getByRole("link", { name: /Periksa laporan/ });
     await expect(pesan).toContainText("Laporan contoh siap diperiksa.");
+    await expect(pesan).toHaveAttribute("data-belum-dibaca", "");
+    await expect(pesan).toContainText("Belum dibaca");
     if (cara === "klik" && process.env.P35_GAMBAR && info.project.name.startsWith("chromium")) {
       await mkdir(process.env.P35_GAMBAR, { recursive: true });
       await panel.screenshot({ path: process.env.P35_GAMBAR + "/lonceng-" + page.viewportSize()!.width + ".png" });
@@ -48,5 +50,11 @@ for (const cara of ["klik", "modifier", "tengah", "tab tujuan"] as const) {
     }
     await expect(tujuan).toHaveURL(/\/head-office\/maintenance\/$/);
     await expect(tujuan.getByRole("button", { name: "Pengumuman, 1 belum dibaca" })).toBeVisible();
+    await tujuan.goto("/head-office/");
+    await tujuan.getByRole("button", { name: "Pengumuman, 1 belum dibaca" }).click();
+    const sudahDibaca = tujuan.getByRole("dialog", { name: "Pengumuman" }).getByRole("link", { name: /Periksa laporan/ });
+    await expect(sudahDibaca).toHaveCount(1);
+    await expect(sudahDibaca).not.toHaveAttribute("data-belum-dibaca");
+    await expect(sudahDibaca.getByText("Belum dibaca", { exact: true })).toHaveCount(0);
   });
 }

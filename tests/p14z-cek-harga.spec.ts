@@ -81,7 +81,8 @@ test("P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi"
   await banding(page, info, 5);
   const fp = await final(page);
   expect(fp.status_bayar).toBe("siap_bayar");
-  await expect(page.getByText("Tanpa nota", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Tanpa nota", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(page.locator("[data-kepala-detail]").getByText("Tanpa nota", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cek harga", exact: true }).click();
   await expect(harga(page, uji.nama)).toHaveValue("8.000");
   await expect(tombol(page, "Lihat Faktur")).toBeVisible();
@@ -132,7 +133,17 @@ test.describe("Harga dari PO oleh Inventory", () => {
     await isiFotoBarang(page);
     const fp = await final(page);
     expect(fp.status_bayar).toBe("perlu_cek");
-    await expect(page.getByRole("region", { name: "Pembayaran faktur" }).getByText("Perlu cek harga")).toBeVisible();
+    const kepala = page.locator("[data-kepala-detail]");
+    const pembayaran = kepala.getByRole("region", { name: "Pembayaran faktur" });
+    const lencanaBayar = pembayaran.getByText("Perlu cek harga", { exact: true });
+    const lencanaTanpaNota = pembayaran.getByText("Tanpa nota", { exact: true });
+    await expect(lencanaBayar).toBeVisible();
+    await expect(lencanaTanpaNota).toBeVisible();
+    await expect(page.getByText("Tanpa nota", { exact: true }).filter({ visible: true })).toHaveCount(1);
+    const [kotakBayar, kotakTanpaNota] = await Promise.all([lencanaBayar.boundingBox(), lencanaTanpaNota.boundingBox()]);
+    expect(kotakBayar && kotakTanpaNota).toBeTruthy();
+    expect(kotakTanpaNota!.x - (kotakBayar!.x + kotakBayar!.width)).toBeGreaterThanOrEqual(6);
+    expect(Math.abs(kotakBayar!.y - kotakTanpaNota!.y)).toBeLessThanOrEqual(1);
     await expect(hargaBeli).toHaveValue("Rp8.500");
     expect(dibaca).toBe(0);
   });

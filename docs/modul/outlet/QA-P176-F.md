@@ -15,6 +15,11 @@
 
 ## Bukti yang dijalankan
 
+- Merge-prep-2 menerapkan urutan migrasi `20261230010000_p176f_kirim_mutasi_outlet.sql`, `20261230060000_p176e_stok_terbuang_outlet.sql`, lalu `20261230070000_p176f_merge_p176e.sql`. Definisi akhir `public.outlet_hapus_bahan` dan `hrd.outlet_dipakai` terbukti memuat pemeriksaan Stok Terbuang dan Kirim Mutasi.
+- `SSN_JALUR=4 NOTA_AI_MODE=contoh node scripts/lokal/jalur.mjs test-db` lulus setelah `reset-jalur`: **124 berkas, 5.134 pemeriksaan**, termasuk tes P176-E dan P176-F.
+- `git diff --check`, `pnpm typecheck`, `pnpm lint`, dan `pnpm test` lulus. Unit test akhir **90/90**. Lint tetap memiliki 3 peringatan lama di berkas referensi.
+- `SSN_JALUR=4 NOTA_AI_MODE=contoh pnpm jalur build` lulus.
+- Playwright gabungan `tests/p176f-kirim-mutasi.spec.ts`, `tests/p137-menu-samping.spec.ts`, dan `tests/p14z-bilah-penjaga.spec.ts` (`--workers=1`) lulus **55**, dilewati **11**, gagal **0** pada tiga profil. Spec P176-F lulus 18/18 dan menu P137 lulus semua kasus yang dijalankan.
 - `pnpm typecheck`, `pnpm lint`, `pnpm test` lulus (90/90 tes unit, 0 gagal; 3 peringatan lint lama di berkas referensi).
 - `SSN_JALUR=4 NOTA_AI_MODE=contoh pnpm jalur build` lulus (20,47 detik).
 - `SSN_JALUR=4 NOTA_AI_MODE=contoh node scripts/lokal/jalur.mjs test-db` lulus penuh setelah `reset-jalur` dengan **123 berkas, 5.055 pemeriksaan** (termasuk 100 pemeriksaan runtime di `supabase/tests/p176f_kirim_mutasi.test.sql`).

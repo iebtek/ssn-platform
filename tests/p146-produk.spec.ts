@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { DataProdukMuat } from "../apps/web/app/outlet/_bersama/data-produk";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -191,6 +191,100 @@ async function buktiP171(page: Page, ...nomor: number[]) {
   await mkdir(folder, { recursive: true });
   const lebar = page.viewportSize()!.width;
   for (const n of nomor) await page.screenshot({ path: `${folder}/${n}-${lebar}.png`, animations: "disabled" });
+}
+
+async function buktiBug99(page: Page, nama: string, tema: "terang" | "gelap") {
+  const folder = process.env.BUG99_QA_DIR;
+  if (!folder || page.context().browser()?.browserType().name() !== "chromium") return;
+  await mkdir(folder, { recursive: true });
+  const lebar = page.viewportSize()!.width;
+  await page.screenshot({ path: `${folder}/${nama}-${lebar}-${tema}.png`, fullPage: true, animations: "disabled" });
+}
+
+async function tempelKeInput(input: Locator, teks: string) {
+  await input.focus();
+  await input.evaluate((el, data) => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", data);
+    el.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt }));
+  }, teks);
+}
+
+async function cekTataLetakHargaSaluran(
+  page: Page,
+  { namaTabel, denganNamaPilihan = false }: { namaTabel: string; denganNamaPilihan?: boolean },
+) {
+  const lebar = page.viewportSize()!.width;
+  const kasir = page.getByRole("textbox", { name: /Harga Kasir/ });
+  const sakelar = page.getByRole("switch", { name: "Harga saluran", exact: true });
+  const labelSakelar = page.locator("label", { hasText: /^Harga saluran$/ });
+  const tabel = page.getByRole("table", { name: namaTabel, exact: true });
+
+  await expect(tabel).toBeVisible();
+  await expect(tabel.getByRole("columnheader", { name: "Saluran", exact: true })).toBeVisible();
+  await expect(tabel.getByRole("columnheader", { name: "Harga", exact: true })).toBeVisible();
+  await expect(tabel.locator("tbody tr")).toHaveCount(5);
+
+  const [kasirEl, sakelarEl, labelEl, tabelEl] = await Promise.all([
+    kasir.elementHandle(),
+    sakelar.elementHandle(),
+    labelSakelar.elementHandle(),
+    tabel.elementHandle(),
+  ]);
+  const namaEl = denganNamaPilihan
+    ? await page.getByRole("textbox", { name: "Nama pilihan" }).elementHandle()
+    : null;
+  const { kasirBox, sakelarBox, labelBox, tabelBox, namaBox } = await page.evaluate(
+    ([k, s, l, t, n]) => {
+      const r = (el: Element | null) => {
+        if (!el) return null;
+        const b = el.getBoundingClientRect();
+        return { x: b.x, y: b.y, width: b.width, height: b.height };
+      };
+      return { kasirBox: r(k)!, sakelarBox: r(s)!, labelBox: r(l)!, tabelBox: r(t)!, namaBox: r(n) };
+    },
+    [kasirEl, sakelarEl, labelEl, tabelEl, namaEl],
+  );
+
+  expect(kasirBox.height).toBe(36);
+  expect(sakelarBox.height).toBe(36);
+  expect(labelBox.x).toBeGreaterThanOrEqual(sakelarBox.x + sakelarBox.width - 1);
+  expect(labelBox.x - (sakelarBox.x + sakelarBox.width)).toBeLessThanOrEqual(20);
+
+  const rpKasir = kasir.locator("..").getByText("Rp", { exact: true });
+  await expect(rpKasir).toBeVisible();
+  expect(await kasir.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
+
+  if (lebar >= 1000) {
+    expect(Math.abs(kasirBox.y - sakelarBox.y)).toBeLessThanOrEqual(4);
+    expect(tabelBox.y).toBeGreaterThanOrEqual(kasirBox.y + kasirBox.height - 1);
+    if (denganNamaPilihan && namaBox) {
+      expect(namaBox.width).toBeGreaterThanOrEqual(150);
+      expect(namaBox.x + namaBox.width).toBeLessThanOrEqual(kasirBox.x + 1);
+      expect(kasirBox.x + kasirBox.width).toBeLessThanOrEqual(sakelarBox.x + 1);
+    }
+  } else {
+    expect(sakelarBox.y).toBeGreaterThanOrEqual(kasirBox.y + kasirBox.height - 1);
+    expect(tabelBox.y).toBeGreaterThanOrEqual(sakelarBox.y + sakelarBox.height - 1);
+    if (denganNamaPilihan && namaBox) {
+      expect(kasirBox.y).toBeGreaterThanOrEqual(namaBox.y + namaBox.height - 1);
+    }
+  }
+
+  for (const kanal of ["GrabFood", "GoFood", "ShopeeFood", "QPON", "TikTok"]) {
+    const baris = tabel.getByRole("row").filter({ hasText: kanal });
+    const input = baris.getByRole("textbox", { name: `Harga ${kanal}`, exact: true });
+    const rp = baris.getByText("Rp", { exact: true });
+    await expect(input).toHaveAttribute("placeholder", "Ikuti Kasir");
+    await expect(rp).toBeVisible();
+    expect(await input.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
+    const rpBox = (await rp.boundingBox())!;
+    const inputBox = (await input.boundingBox())!;
+    const padKiri = await input.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
+    expect(rpBox.x + rpBox.width).toBeLessThanOrEqual(inputBox.x + padKiri + 1);
+  }
+
+  await cekTidakMeluber(page);
 }
 
 function langkahProduk(page: Page, judul: string) {
@@ -606,6 +700,248 @@ test.describe("P146 Produk · Crew ditolak", () => {
     await page.goto("/outlet/produk-utama/");
     await expect(page.getByRole("heading", { name: "Produk Utama", exact: true })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
+  });
+});
+
+test.describe("BUG-99 Harga Saluran tiga form · Owner", () => {
+  test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("owner")) });
+
+  for (const tema of ["terang", "gelap"] as const) {
+    test(`tata letak Harga Saluran pada Produk Utama, Paket, dan Ekstra · ${tema}`, async ({ page }) => {
+      await page.addInitScript((gelap) => localStorage.setItem("ssn-theme", gelap ? "dark" : "light"), tema === "gelap");
+      await siapkanMockProduk(page);
+      const data = structuredClone(dataProdukAwal);
+      data.utama[0]!.berlaku.harga_saluran_aktif = true;
+      data.utama[0]!.berlaku.harga = { kasir: 12000, grabfood: null, gofood: 0, shopeefood: null, qpon: null, tiktok: 25000 };
+      data.utama[0]!.jadwal = null;
+      data.paket[0]!.berlaku.harga_saluran_aktif = true;
+      data.paket[0]!.berlaku.harga = { kasir: 22000, grabfood: 26000, gofood: 0, shopeefood: null, qpon: null, tiktok: null };
+      data.ekstra[0]!.berlaku.pilihan[0]!.harga_saluran_aktif = true;
+      data.ekstra[0]!.berlaku.pilihan[0]!.harga = { kasir: 4000, grabfood: 5000, gofood: 0, shopeefood: null, qpon: null, tiktok: null };
+      await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) => route.fulfill({ json: data }));
+
+      await page.goto("/outlet/produk-utama/");
+      await aksiProduk(page, "Ubah", "Seblak Ori Uji");
+      await langkahProduk(page, "Harga dan resep").click();
+      await cekTataLetakHargaSaluran(page, { namaTabel: "Harga saluran Produk Utama" });
+      await buktiBug99(page, "produk-utama", tema);
+
+      await page.goto("/outlet/produk-paket/");
+      await aksiProduk(page, "Ubah", "Paket Hemat Uji");
+      await langkahProduk(page, "Harga").click();
+      await cekTataLetakHargaSaluran(page, { namaTabel: "Harga saluran Produk Paket" });
+      await buktiBug99(page, "produk-paket", tema);
+
+      await page.goto("/outlet/produk-ekstra/");
+      await aksiProduk(page, "Ubah", "Level Pedas");
+      await page.getByRole("button", { name: /Level 1/ }).click();
+      await cekTataLetakHargaSaluran(page, { namaTabel: "Harga saluran Level 1", denganNamaPilihan: true });
+      await page.getByRole("textbox", { name: "Nama pilihan" }).evaluate((el) => el.scrollIntoView({ block: "start" }));
+      await buktiBug99(page, "produk-ekstra", tema);
+    });
+  }
+
+  test("Off menyembunyikan tabel; kosong, 0, isi ulang, Batal, dan simpan tetap konsisten", async ({ page }) => {
+    await siapkanMockProduk(page);
+    const data = structuredClone(dataProdukAwal);
+    data.utama[0]!.jadwal = null;
+    data.utama[0]!.berlaku.harga_saluran_aktif = true;
+    data.utama[0]!.berlaku.harga = { kasir: 12000, grabfood: 18000, gofood: 0, shopeefood: null, qpon: null, tiktok: null };
+    let kirimanTerakhir: Record<string, unknown> | null = null;
+    await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) => route.fulfill({ json: data }));
+    await page.route("**/rest/v1/rpc/outlet_produk_simpan", async (route) => {
+      kirimanTerakhir = route.request().postDataJSON().data;
+      await route.fulfill({ json: { id: "pu-1" } });
+    });
+
+    await page.goto("/outlet/produk-utama/");
+    await aksiProduk(page, "Ubah", "Seblak Ori Uji");
+    await langkahProduk(page, "Harga dan resep").click();
+
+    const sakelar = page.getByRole("switch", { name: "Harga saluran", exact: true });
+    const tabel = page.getByRole("table", { name: "Harga saluran Produk Utama", exact: true });
+    const grab = tabel.getByRole("textbox", { name: "Harga GrabFood", exact: true });
+    const gofood = tabel.getByRole("textbox", { name: "Harga GoFood", exact: true });
+    const shopee = tabel.getByRole("textbox", { name: "Harga ShopeeFood", exact: true });
+    const peringatan = page.getByText(/Harga jual di bawah harga modal/);
+
+    await expect(tabel).toBeVisible();
+    await expect(peringatan).toBeVisible();
+    await expect(grab).toHaveValue("18.000");
+    await expect(gofood).toHaveValue("0");
+    await expect(shopee).toHaveValue("");
+
+    // Off menyembunyikan tabel dan memakai Harga Kasir
+    await sakelar.click();
+    await expect(tabel).toHaveCount(0);
+    await expect(peringatan).toHaveCount(0);
+
+    // On memunculkan kembali nilai sebelumnya
+    await sakelar.click();
+    await expect(grab).toHaveValue("18.000");
+    await expect(gofood).toHaveValue("0");
+
+    // Ubah: kosong, 0, dan isi ulang lalu uji Batal membuang perubahan
+    await grab.clear();
+    await shopee.fill("28000");
+    await shopee.blur();
+    await expect(grab).toHaveValue("");
+    await expect(shopee).toHaveValue("28.000");
+
+    await page.getByRole("link", { name: "Kembali ke Produk Utama" }).click();
+    const buang = page.getByRole("alertdialog", { name: "Buang perubahan?" });
+    await expect(buang).toBeVisible();
+    await buang.getByRole("button", { name: "Buang", exact: true }).click();
+    await expect(page.getByRole("table", { name: "Produk Utama" })).toBeVisible();
+
+    // Buka lagi: perubahan lama tidak tersimpan; isi ulang lalu simpan
+    await aksiProduk(page, "Ubah", "Seblak Ori Uji");
+    await langkahProduk(page, "Harga dan resep").click();
+    await expect(grab).toHaveValue("18.000");
+    await grab.clear();
+    await gofood.fill("0");
+    await shopee.fill("28000");
+    await shopee.blur();
+
+    await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Tampilkan Seblak Ori Uji?" });
+    await dialog.getByText("Simpan tanpa ditampilkan", { exact: true }).click();
+    await dialog.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect(page.getByText("Seblak Ori Uji disimpan tanpa ditampilkan.")).toBeVisible();
+
+    expect(kirimanTerakhir).toMatchObject({
+      versi: {
+        harga_saluran_aktif: true,
+        harga: { kasir: 12000, grabfood: null, gofood: 0, shopeefood: 28000, qpon: null, tiktok: null },
+      },
+    });
+  });
+
+  test("validasi angka, paste awalan Rp, alur Off ke On, dan simpan Produk Paket", async ({ page }) => {
+    await siapkanMockProduk(page);
+    const data = structuredClone(dataProdukAwal);
+    let kirimanTerakhir: Record<string, unknown> | null = null;
+    await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) => route.fulfill({ json: data }));
+    await page.route("**/rest/v1/rpc/outlet_produk_simpan", async (route) => {
+      kirimanTerakhir = route.request().postDataJSON().data;
+      await route.fulfill({ json: { id: "pk-1" } });
+    });
+
+    await page.goto("/outlet/produk-paket/");
+    await aksiProduk(page, "Ubah", "Paket Hemat Uji");
+    await langkahProduk(page, "Harga").click();
+
+    const kasir = page.getByRole("textbox", { name: /Harga Kasir/ });
+    const sakelar = page.getByRole("switch", { name: "Harga saluran", exact: true });
+    const tabel = page.getByRole("table", { name: "Harga saluran Produk Paket", exact: true });
+
+    await expect(sakelar).not.toBeChecked();
+    await expect(tabel).toHaveCount(0);
+    expect(await kasir.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
+
+    await sakelar.click();
+    await expect(sakelar).toBeChecked();
+    await expect(tabel).toBeVisible();
+
+    const grab = tabel.getByRole("textbox", { name: "Harga GrabFood", exact: true });
+    const gofood = tabel.getByRole("textbox", { name: "Harga GoFood", exact: true });
+    const shopee = tabel.getByRole("textbox", { name: "Harga ShopeeFood", exact: true });
+    const qpon = tabel.getByRole("textbox", { name: "Harga QPON", exact: true });
+    const tiktok = tabel.getByRole("textbox", { name: "Harga TikTok", exact: true });
+
+    await tempelKeInput(grab, "Rp25.000");
+    await tempelKeInput(shopee, "Rp 25.000");
+    await tempelKeInput(tiktok, "Rp25000");
+    await gofood.fill("0");
+    await gofood.blur();
+
+    await expect(grab).toHaveValue("25.000");
+    await expect(shopee).toHaveValue("25.000");
+    await expect(tiktok).toHaveValue("25.000");
+    await expect(gofood).toHaveValue("0");
+    await expect(qpon).toHaveValue("");
+
+    for (const teksDitolak of ["abc", "-25000", "Rp -25.000", "Rp"]) {
+      await tempelKeInput(tiktok, teksDitolak);
+      await expect(tiktok).toHaveValue("25.000");
+      await tempelKeInput(qpon, teksDitolak);
+      await expect(qpon).toHaveValue("");
+    }
+
+    for (const input of [kasir, grab, gofood, shopee, qpon, tiktok]) {
+      expect(await input.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
+      await expect(input.locator("..").getByText("Rp", { exact: true })).toHaveCount(1);
+    }
+
+    await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Tampilkan sekarang", exact: true }).click();
+    await expect(page.getByText("Paket Hemat Uji ditampilkan.")).toBeVisible();
+
+    expect(kirimanTerakhir).toMatchObject({
+      versi: {
+        harga_saluran_aktif: true,
+        harga: { kasir: 22000, grabfood: 25000, gofood: 0, shopeefood: 25000, qpon: null, tiktok: 25000 },
+      },
+    });
+  });
+});
+
+test.describe("BUG-99 Harga Saluran · Purchasing baca saja dan Manager ubah", () => {
+  test.describe("Purchasing", () => {
+    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("purchasing")) });
+
+    test("Purchasing hanya bisa membaca Harga Saluran pada ketiga form", async ({ page }) => {
+      await siapkanMockProduk(page, "purchasing");
+      const data = structuredClone(dataProdukAwal);
+      data.utama[0]!.jadwal = null;
+      data.utama[0]!.berlaku.harga_saluran_aktif = true;
+      data.utama[0]!.berlaku.harga = { kasir: 12000, grabfood: null, gofood: 0, shopeefood: null, qpon: null, tiktok: 25000 };
+      data.paket[0]!.berlaku.harga_saluran_aktif = true;
+      data.paket[0]!.berlaku.harga = { kasir: 22000, grabfood: 26000, gofood: 0, shopeefood: null, qpon: null, tiktok: null };
+      data.ekstra[0]!.berlaku.pilihan[0]!.harga_saluran_aktif = true;
+      data.ekstra[0]!.berlaku.pilihan[0]!.harga = { kasir: 4000, grabfood: 5000, gofood: 0, shopeefood: null, qpon: null, tiktok: null };
+      await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) => route.fulfill({ json: data }));
+
+      for (const [slug, lihat, langkah, namaTabel, cekTeks] of [
+        ["produk-utama", "Lihat Seblak Ori Uji", "Harga dan resep", "Harga saluran Produk Utama", "Rp25.000"],
+        ["produk-paket", "Lihat Paket Hemat Uji", "Harga", "Harga saluran Produk Paket", "Rp26.000"],
+        ["produk-ekstra", "Lihat Level Pedas", "", "Harga saluran Level 1", "Rp5.000"],
+      ] as const) {
+        await page.goto(`/outlet/${slug}/`);
+        await page.getByRole("button", { name: lihat, exact: true }).click();
+        if (langkah) await langkahProduk(page, langkah).click();
+        else await page.getByRole("button", { name: /Level 1/ }).click();
+
+        const sakelar = page.getByRole("switch", { name: "Harga saluran", exact: true });
+        const tabel = page.getByRole("table", { name: namaTabel, exact: true });
+        await expect(sakelar).toBeChecked();
+        await expect(sakelar).toBeDisabled();
+        await expect(tabel).toBeVisible();
+        await expect(tabel.getByRole("textbox")).toHaveCount(0);
+        await expect(tabel.getByText(cekTeks, { exact: true })).toBeVisible();
+        await expect(tabel.getByText("Rp0", { exact: true })).toBeVisible();
+        await expect(tabel.getByText("Ikuti Kasir", { exact: true })).toHaveCount(3);
+        await cekTidakMeluber(page);
+      }
+    });
+  });
+
+  test.describe("Manager", () => {
+    test.use({ storageState: async ({}, pakai) => pakai(await storagePeran("manager")) });
+
+    test("Manager dapat menyalakan dan mengubah Harga Saluran", async ({ page }) => {
+      await siapkanMockProduk(page, "manager");
+      await page.goto("/outlet/produk-utama/");
+      await aksiProduk(page, "Ubah", "Seblak Ori Uji");
+      await langkahProduk(page, "Harga dan resep").click();
+      const sakelar = page.getByRole("switch", { name: "Harga saluran", exact: true });
+      await expect(sakelar).toBeEnabled();
+      await sakelar.click();
+      const grab = page.getByRole("textbox", { name: "Harga GrabFood", exact: true });
+      await grab.fill("19500");
+      await grab.blur();
+      await expect(grab).toHaveValue("19.500");
+    });
   });
 });
 
