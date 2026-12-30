@@ -300,8 +300,9 @@ ujiOwner("Owner menyimpan draf, mengaktifkan revisi, dan memeriksa versi lama", 
   const pemilih = dialog.getByRole("table", { name: "Pilih barang", exact: true });
   if (page.viewportSize()!.width === 360) {
     await cekTabelGeser(pemilih);
-    const centang = pemilih.locator("tbody").getByRole("checkbox");
-    await cekTabTabel(centang.nth(0), centang.nth(1));
+    const badan = pemilih.locator("tbody");
+    const centang = badan.getByRole("checkbox");
+    await cekTabTabel(centang.nth(0), badan.getByRole("button").first(), centang.nth(1));
   }
   await gambarTabel(page, pemilih, "acuan-pemilih");
   await bukti(page, info, "atur-bahan");

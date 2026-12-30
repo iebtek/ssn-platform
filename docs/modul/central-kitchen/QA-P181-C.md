@@ -160,6 +160,18 @@ Perbandingan `tests/p170-gerak-halus.spec.ts:142` dengan `origin/main` menunjukk
 
 ## Koreksi fixture CI
 
+## Koreksi nama panjang pada DialogAtur
+
+| Skenario | Hasil |
+| --- | --- |
+| Acuan Produksi, nama bahan terpotong, Chromium 360 | Lulus sesudah patch |
+| Acuan Produksi, nama bahan terpotong, WebKit 360 | Lulus sesudah patch |
+| Acuan Packing, nama bahan terpotong, Chromium 360 | Lulus sesudah patch |
+| Acuan Packing, nama bahan terpotong, WebKit 360 | Lulus sesudah patch |
+| Regresi Acuan Produksi, Chromium/WebKit 360 | Lulus 2/2 |
+
+Tes baru gagal sebelum patch pada keempat kombinasi browser dan popup karena tooltip nama lengkap tidak muncul setelah ketukan. Sesudah patch, tes memeriksa nama lengkap pada tooltip, nama tetap berada di dalam sel, dan checkbox tetap tidak terpilih. Bukti terang 360 px tersimpan di `qa-screenshot/p181-c/acuan-produksi-nama-lengkap-360.png` dan `acuan-packing-nama-lengkap-360.png`.
+
 Helper lintas filter kini memakai kategori bahan yang sudah tersedia di fixture CI. Bila fixture hanya menyediakan satu kategori, helper membuat bahan kedua dengan `kategori_baru` melalui jalur simpan bahan yang sudah digunakan fixture, tanpa menambah RPC atau mengubah aplikasi. P181-C tetap membuktikan pilihan A+B, filter A, ubah pilihan, dan B tetap dipertahankan.
 
 | Tes setelah koreksi fixture | Hasil |

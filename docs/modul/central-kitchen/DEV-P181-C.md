@@ -46,6 +46,10 @@ Tes yang usang disesuaikan tanpa menghapus pemeriksaan: tombol `Terapkan (n)` di
 - Pencarian mengabaikan spasi berlebih. Perbaikannya di kerangka bersama, jadi berlaku untuk semua popup CK dan Outlet.
 - Tidak ada migrasi, RPC, atau perubahan hak akses. Tidak ada bagian yang ternyata membutuhkan database. Saringan Kategori popup Outlet tetap menjadi P181-E.
 
+## Nama bahan panjang di HP
+
+`DialogAtur` memakai `TeksSel bukaSaatDiketuk` untuk nama pada tabel **Atur Bahan** di Acuan Produksi dan Acuan Packing, mengikuti popup Purchase Order CK. Satu ketukan membuka nama lengkap ketika teks terpotong. Opsi ini hanya aktif pada tabel bahan dan sumber.
+
 ## Sisa untuk PM
 
 - `tests/p146-produk.spec.ts:514` kadang gagal di WebKit, juga di `main`: isian jumlah kembali ke nilai awal sesaat setelah diisi.

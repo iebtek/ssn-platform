@@ -181,7 +181,7 @@ export function DialogAtur({ judul, opsi, tabel, terpilih, tutup, simpan }: {
     pesanKosong="Pilihan tidak ditemukan."
     render={({ id, isi: b }, pilih, ubah) => <TableRow key={id}>
       <TableCell><CentangHP><CentangTabel label={"Pilih " + b.nama} terpilih={pilih} ubah={ubah} /></CentangHP></TableCell>
-      <TableCell><TeksSel className="block">{b.nama}</TeksSel>{b.sku && <TeksSel className="block text-xs text-muted-foreground">{b.sku}</TeksSel>}</TableCell>
+      <TableCell><TeksSel className={tabel ? "block w-full" : "block"} bukaSaatDiketuk={!!tabel}>{b.nama}</TeksSel>{b.sku && <TeksSel className="block text-xs text-muted-foreground">{b.sku}</TeksSel>}</TableCell>
       {tabel === "sumber" && <TableCell>{b.jenis ?? "—"}</TableCell>}
       {tabel && <TableCell>{b.kategori || "—"}</TableCell>}
       <TableCell>{b.satuan}</TableCell>

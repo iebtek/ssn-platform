@@ -148,6 +148,33 @@ test("P181-C Acuan Produksi: SKU produk tampil dan bisa dicari, spasi ganda teta
   await expect(dialog.getByRole("checkbox")).toHaveCount(1);
 });
 
+for (const { layar, menu, buat } of [
+  { layar: "Acuan Produksi", menu: "acuan-produksi", buat: "Acuan Baru" },
+  { layar: "Acuan Packing", menu: "acuan-packing", buat: "Tambah Acuan Packing" },
+]) {
+  test(`P181-C ${layar}: ketuk nama terpotong di 360 px`, async ({ page }) => {
+    test.skip(page.viewportSize()?.width !== 360, "Khusus tampilan HP 360 px");
+    const { kode, rpc } = await fixtureProduksi();
+    const namaBahan = "Tepung Campuran Premium " + kode;
+    await rpc("ck_simpan_bahan", { nama: namaBahan, sku: "P-" + kode,
+      satuan: [{ satuan: "g", konversi_ke_dasar: 1 }] });
+    await page.goto("/central-kitchen/" + menu + "/");
+    await tombol(page, buat).click();
+    await tombol(page, "Atur Bahan").click();
+    const dialog = page.getByRole("dialog", { name: "Atur Bahan" });
+    await dialog.getByRole("searchbox", { name: "Cari barang" }).fill(namaBahan);
+    const nama = dialog.getByText(namaBahan, { exact: true });
+    await expect(nama).toBeVisible();
+    expect(await nama.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeGreaterThan(0);
+    await nama.tap();
+    await expect(page.getByRole("tooltip")).toHaveText(namaBahan);
+    const [kotakNama, kotakSel] = await Promise.all([nama.boundingBox(), nama.locator("..").boundingBox()]);
+    expect(kotakNama!.x + kotakNama!.width).toBeLessThanOrEqual(kotakSel!.x + kotakSel!.width);
+    await expect(dialog.getByRole("checkbox", { name: "Pilih " + namaBahan, exact: true })).not.toBeChecked();
+    await buktiPopupCK(dialog, menu + "-nama-lengkap");
+  });
+}
+
 test("P181-C Purchase Order: kolom, Terapkan, dan pilihan lintas filter tetap tersimpan", async ({ page }) => {
   const { kode, a, b } = await bahanBedaKategori();
   await page.goto("/central-kitchen/purchase-order/");
