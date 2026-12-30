@@ -53,7 +53,7 @@ async function pasang(p: Page, status = "Draf", jumlah = 1) {
 }
 
 async function pilih(p: Page,label: string, opsi: string | RegExp) {
-  await p.getByRole("combobox",{ name:label,exact:true }).click();
+  await p.getByRole("button", { name: new RegExp("^" + label + "(?::|$)") }).click();
   await p.getByRole("option",{ name:opsi }).click();
 }
 async function bukti(p: Page,nama: string) {
@@ -148,7 +148,7 @@ test.describe("PO Outlet sebagai Owner",() => {
       localStorage.setItem("ssn-outlet-aktif","01");
       window.dispatchEvent(new Event("ssn-outlet-aktif"));
     });
-    await expect(page.getByRole("combobox",{ name:"Outlet tujuan",exact:true })).toContainText("Outlet Uji Dua");
+    await expect(page.getByRole("button",{ name:/^Outlet tujuan(?::|$)/ })).toContainText("Outlet Uji Dua");
     await tombol(page,"Simpan Draf").click();
     await expect(page.getByText(/tersimpan di luar filter/)).toHaveCount(1);
     expect(simpan).toMatchObject({ outlet_id:"02",final:false,baris:[] });
@@ -246,7 +246,7 @@ test.describe("PO Outlet sebagai Owner",() => {
     await expect.poll(() => saringan).toEqual([lama.id]);
     await page.locator("main header").getByRole("button",{ name:"Buat dokumen" }).click();
     await pilih(page,"Outlet tujuan",/Outlet Uji Satu/);
-    await page.getByRole("combobox",{ name:"Supplier",exact:true }).click();
+    await page.getByRole("button",{ name:/^Supplier(?::|$)/ }).click();
     await expect(page.getByRole("option",{ name:supplier.nama })).toBeVisible();
     await expect(page.getByRole("option",{ name:lama.nama })).toHaveCount(0);
   });

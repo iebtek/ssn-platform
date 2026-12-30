@@ -118,7 +118,7 @@ test.describe("Stok Opname Outlet sebagai Owner", () => {
       .getByRole("button",{ name: "Buat dokumen",exact: true }).click();
     await page.getByRole("button",{ name: "Simpan Draf",exact: true }).click();
     await expect(page.getByRole("main").getByRole("alert")).toContainText("Pilih outlet terlebih dahulu.");
-    await page.getByRole("combobox",{ name: "Outlet",exact: true }).click();
+    await page.getByRole("button",{ name: /^Outlet(?::|$)/ }).click();
     await page.getByRole("option",{ name: /Outlet Uji$/ }).click();
     await expect(page.getByText("Pilih outlet terlebih dahulu.",{ exact: true })).toHaveCount(0);
     await page.getByRole("button",{ name: "Atur Barang",exact: true }).click();
@@ -129,7 +129,7 @@ test.describe("Stok Opname Outlet sebagai Owner", () => {
     const hitungan = page.getByRole("row").filter({ hasText: item.nama });
     await expect(hitungan).toContainText("Awal · 0 gram");
     await expect(hitungan.locator(".opname-sistem")).toHaveText("—");
-    await page.getByRole("combobox",{ name: "Pilih outlet",exact: true }).click();
+    await page.getByRole("button",{ name: /^Pilih outlet(?::|$)/ }).click();
     await page.getByRole("option",{ name: /Outlet Uji Dua/ }).click();
     await expect(page.getByLabel("gram",{ exact: true })).toHaveValue("0");
     await bukti(page,"form-laptop");

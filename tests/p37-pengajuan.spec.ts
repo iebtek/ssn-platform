@@ -91,7 +91,7 @@ test("P37 Staff mengirim izin dan membuka Banding serta Kompensasi", async ({ br
     await expect(page).toHaveURL(/pengajuan-saya/);
     await page.goto("/outlet/kompensasi/");
     await expect(page.getByRole("heading",{ name:"Kompensasi",exact:true })).toBeVisible();
-    await expect(page.getByRole("combobox",{ name:"Yang tidak masuk" })).toBeVisible();
+    await expect(page.getByRole("button",{ name:"Yang tidak masuk" })).toBeVisible();
     await expect(page.getByText(/Cek jadwal/)).toHaveCount(0);
     await expect(page.getByText(/Rp\s*40\.000|per orang/)).toHaveCount(0);
     await foto(page,"kompensasi-crew");

@@ -118,10 +118,10 @@ test("dropdown, dialog lembar bawah, dan select memakai gerak bersama", async ({
     mode: "semua", outlet_id: null, pilihan: [{ id: "01", nama: "Outlet Uji" }],
   } }));
   await page.goto("/outlet/bahan-baku/");
-  const pilihOutlet = page.getByRole("combobox", { name: "Pilih outlet", exact: true });
+  const pilihOutlet = page.getByRole("button", { name: /^Pilih outlet(?::|$)/ });
   await expect(pilihOutlet).toBeVisible();
   await pilihOutlet.click();
-  const select = page.locator('[data-slot="select-content"]').last();
+  const select = page.locator('[data-slot="popover-content"]').filter({ has: page.getByRole("combobox", { name: /^Cari outlet$/i }) });
   await expect(select).toBeVisible();
   await expect(select).toHaveCSS("animation-name", "ssn-dropdown-masuk");
   await expect(select).toHaveCSS("animation-duration", "0.12s");

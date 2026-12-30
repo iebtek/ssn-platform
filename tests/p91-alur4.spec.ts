@@ -52,7 +52,7 @@ test("Owner memilih outlet, mengunggah bukti, dan melihat laporan di outlet yang
     await page.getByRole("main").locator("header").getByRole("button", { name: "Lapor kerusakan", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Lapor kerusakan", exact: true });
     await expect(dialog.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
-    await expect(dialog.getByRole("combobox", { name: "Outlet", exact: true })).toContainText("Kaliombo");
+    await expect(dialog.getByRole("button", { name: /^Outlet(?::|$)/ })).toContainText("Kaliombo");
     const aset = "Aset uji Owner " + randomUUID().slice(0, 7);
     await page.getByLabel("Nama aset").fill(aset);
     await page.getByLabel("Deskripsi").fill("Foto dan laporan sintetis P91.");

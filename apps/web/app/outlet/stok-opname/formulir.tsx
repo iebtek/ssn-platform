@@ -181,7 +181,7 @@ export function Formulir({ awal, outletAwal, outletAktif, crew, isiJadwal, kemba
       <div className="grid gap-4 md:grid-cols-2">
         <IsianField label="Outlet *">{awal || crew
           ? outletNama && labelOutlet(outlet,outletNama)
-          : <Pilihan label="Outlet" value={outlet} disabled={sibuk || !outletList.data}
+          : <Pilihan cari label="Outlet" value={outlet} disabled={sibuk || !outletList.data}
               opsi={pilihan.map((o) => ({ value: o.id,label: labelOutlet(o.id,o.nama) }))} ubah={pilihOutlet} />}</IsianField>
         <IsianField label="Tanggal *"><PilihTanggal id="tanggal" nilai={tanggal} ubah={setTanggal} disabled={sibuk} /></IsianField>
       </div>

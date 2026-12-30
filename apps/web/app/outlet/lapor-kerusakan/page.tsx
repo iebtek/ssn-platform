@@ -152,7 +152,7 @@ function FormLaporan({ awal, labelOutlet, owner, opsi, tutup, fokus, berhasil }:
       <form id="lapor-kerusakan" className={isiKeputusan} onSubmit={(event) => { event.preventDefault(); void simpan(); }}>
         {owner && <div className="grid gap-2">
           <label htmlFor="outlet-pelapor">Outlet</label>
-          <Pilihan id="outlet-pelapor" label="Outlet" placeholder="Pilih outlet" value={outlet} disabled={sibuk}
+          <Pilihan cari id="outlet-pelapor" label="Outlet" placeholder="Pilih outlet" value={outlet} disabled={sibuk}
             ubah={setOutlet} opsi={opsi} />
         </div>}
         <div className="grid gap-4 sm:grid-cols-2">

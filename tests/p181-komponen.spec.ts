@@ -166,7 +166,7 @@ test("P181 Pilihan cari membedakan label duplikat, menolak UUID, dan mempertahan
   const hidden = page.locator('input[type="hidden"][name="pemasok"]');
   await expect(hidden).toHaveValue("33333333-cccc-4333-8333-333333333333");
 
-  const pemicu = page.getByRole("button", { name: "Pemasok", exact: true });
+  const pemicu = page.getByRole("button", { name: /^Pemasok(?::|$)/ });
   await pemicu.click();
   const kotakCari = page.getByRole("combobox", { name: "Cari Pemasok" });
   await expect(kotakCari).toBeVisible();
