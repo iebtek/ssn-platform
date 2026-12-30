@@ -243,7 +243,7 @@ ujiInventory("Faktur · Dari PO memuat pilihan lebih awal dan mempertahankan kar
 
     await sumber.click();
     await page.getByRole("option", { name: "Dari PO", exact: true }).click();
-    const pilihPO = pilihan(page, "Purchase Order");
+    const pilihPO = page.getByRole("button", { name: /^Purchase Order(?::|$)/ });
     await expect(pilihPO).toBeDisabled();
     await expect(pilihPO).toContainText("Memuat pilihan PO…");
     await expect(kartu.getByText("Belum ada barang.", { exact: true })).toBeVisible();
