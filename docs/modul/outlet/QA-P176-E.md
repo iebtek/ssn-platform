@@ -35,3 +35,8 @@
 ## Belum terbukti
 
 Dua koneksi aktif yang bersamaan pada dokumen yang sama belum diuji sebagai proses terpisah. Koreksi kedua belum terbukti lewat pgTAP CI atau browser. Login Google sungguhan, iPhone asli, printer fisik, CI, Staging, dan integrasi P176-F/G belum diuji. Data uji browser yang baru ditambahkan memakai respons RPC sintetis.
+
+## Tindak lanjut CI SHA 814ccd52
+
+- Diagnosis dari run `52675505737` membedakan akar migrasi/permission dari fixture. Policy storage Outlet membaca tabel privat secara langsung, sehingga upload 400 dan `FOTO_TERBUANG_WAJIB` gagal. Kegagalan status Menunggu merupakan akibat alur yang tidak berhasil mengunggah foto.
+- Koreksi policy sudah dibuat. Belum terbukti ulang lewat pgTAP CI dan WebKit karena Supabase lokal jalur C3 tidak boleh dinyalakan. Tidak ada perubahan bisnis atau UI pada tindak lanjut ini.

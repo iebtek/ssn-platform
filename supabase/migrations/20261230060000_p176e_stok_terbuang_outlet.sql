@@ -456,39 +456,48 @@ declare
   dokumen uuid := split_part(p_nama,'/',1)::uuid;
   baris uuid := split_part(split_part(p_nama,'/',2),'.',1)::uuid;
   tujuan text;
+  status text;
 begin
   if p_nama !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}[.]jpg$' then return false; end if;
-  select d.outlet_id into tujuan
+  select d.outlet_id, d.status into tujuan, status
   from outlet.stok_terbuang d join outlet.stok_terbuang_baris l on l.terbuang_id=d.id
   where d.id=dokumen and l.id=baris;
-  if tujuan is null and p_unggah then
-    select d.outlet_id into tujuan from outlet.stok_terbuang d where d.id=dokumen;
-  end if;
   if tujuan is null then return false; end if;
   perform outlet.periksa_opname(tujuan,p_unggah,true);
+  return not p_unggah or status='Draf';
+exception when others then return false;
+end $$;
+
+create function public.outlet_izin_hapus_foto_terbuang(p_nama text) returns boolean
+language plpgsql security definer set search_path='' as $$
+declare
+  dokumen uuid := split_part(p_nama,'/',1)::uuid;
+  baris uuid := split_part(split_part(p_nama,'/',2),'.',1)::uuid;
+  tujuan text;
+begin
+  if p_nama !~ '^[0-9a-f-]{36}/[0-9a-f-]{36}[.]jpg$' then return false; end if;
+  if exists(select from outlet.stok_terbuang_baris l where l.terbuang_id=dokumen and l.id=baris) then return false; end if;
+  select d.outlet_id into tujuan from outlet.stok_terbuang d where d.id=dokumen;
+  if tujuan is null then return false; end if;
+  perform outlet.periksa_opname(tujuan,true,true);
   return true;
 exception when others then return false;
 end $$;
 
 revoke all on function public.outlet_izin_foto_terbuang(text,boolean) from public,anon,authenticated;
+revoke all on function public.outlet_izin_hapus_foto_terbuang(text) from public,anon,authenticated;
 grant execute on function public.outlet_izin_foto_terbuang(text,boolean) to authenticated;
+grant execute on function public.outlet_izin_hapus_foto_terbuang(text) to authenticated;
 
 create policy outlet_terbuang_foto_baca on storage.objects for select to authenticated
 using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,false));
 create policy outlet_terbuang_foto_unggah on storage.objects for insert to authenticated
-with check(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and exists(
-  select from outlet.stok_terbuang_baris l join outlet.stok_terbuang d on d.id=l.terbuang_id
-  where d.status='Draf' and name=d.id||'/'||l.id||'.jpg'));
+with check(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true));
 create policy outlet_terbuang_foto_ganti on storage.objects for update to authenticated
-using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and exists(
-  select from outlet.stok_terbuang_baris l join outlet.stok_terbuang d on d.id=l.terbuang_id
-  where d.status='Draf' and name=d.id||'/'||l.id||'.jpg'))
-with check(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and exists(
-  select from outlet.stok_terbuang_baris l join outlet.stok_terbuang d on d.id=l.terbuang_id
-  where d.status='Draf' and name=d.id||'/'||l.id||'.jpg'));
+using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true))
+with check(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true));
 create policy outlet_terbuang_foto_hapus on storage.objects for delete to authenticated
-using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_foto_terbuang(name,true) and not exists(
-  select from outlet.stok_terbuang_baris l where name=l.foto_path));
+using(bucket_id='outlet-terbuang-foto' and public.outlet_izin_hapus_foto_terbuang(name));
 revoke all on function public.outlet_opsi_terbuang(jsonb), public.outlet_daftar_terbuang(jsonb),
   public.outlet_detail_terbuang(jsonb), public.outlet_simpan_terbuang(jsonb),
   public.outlet_aksi_terbuang(jsonb)

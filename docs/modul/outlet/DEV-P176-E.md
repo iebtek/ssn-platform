@@ -46,3 +46,9 @@
 - CI tiga proyek, login Google sungguhan, iPhone asli, printer fisik, dan data Staging belum diuji.
 - Build Turbopack default tidak memberi kemajuan pada mesin ini. Build akhir diverifikasi dengan `next build --webpack` melalui jalur build lokal.
 - Koreksi kedua belum diuji dengan Supabase lokal pada jalur ini karena aturan bersama menetapkan hanya C#1 yang menyalakan Supabase sebelum P3a. pgTAP dan browser akan dijalankan oleh CI setelah push.
+
+## Diagnosis CI SHA 814ccd52 dan koreksi tindak lanjut
+
+- Run `52675505737` gagal pada `check` langkah `pnpm jalur test-db`, serta WebKit shard 1 dan 2 pada langkah browser. Build Staging berhasil.
+- Akar teknis tiga bukti adalah policy storage Outlet yang menjalankan `exists` langsung pada tabel privat `outlet.stok_terbuang_baris` dari konteks `authenticated`. Policy storage tidak boleh mengandalkan hak SELECT tabel privat. Upload mendapat HTTP 400, validasi foto tidak menemukan objek, lalu alur browser turunannya tidak menemukan status Menunggu persetujuan.
+- Koreksi ini memindahkan pemeriksaan baris Draf ke fungsi `security definer` `outlet_izin_foto_terbuang` dan pemeriksaan hapus ke `outlet_izin_hapus_foto_terbuang`. Policy hanya memanggil fungsi tersebut, sehingga akses tabel privat tetap tertutup dan hak Outlet tetap diperiksa melalui `outlet.periksa_opname`.
