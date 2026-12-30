@@ -571,7 +571,7 @@ function PopupRincian({ tugas, data, pantau, ubahMode, tutup, fokus }: {
     <div className="flex flex-wrap items-center gap-2"><StatusTugas tugas={tugas} />
       {data.peran !== "logistik" && tugas.po_outlet_id && <Link className="text-sm text-action-primary hover:underline"
         href={"/outlet/purchase-order/?id=" + encodeURIComponent(tugas.po_outlet_id)}>Buka PO Outlet</Link>}
-      {data.peran !== "logistik" && data.peran !== "crew" && tugas.kirim_mutasi_id && <Link className="text-sm text-action-primary hover:underline"
+      {["owner", "manager", "purchasing", "finance"].includes(data.peran) && tugas.kirim_mutasi_id && <Link className="text-sm text-action-primary hover:underline"
         href={"/outlet/kirim-mutasi/?id=" + encodeURIComponent(tugas.kirim_mutasi_id)}>Buka Kirim Mutasi</Link>}
     </div>
     {tugas.nota_void && <Peringatan>Nota Penjualan di-Void sesudah barang diambil. Perlu dicek.</Peringatan>}

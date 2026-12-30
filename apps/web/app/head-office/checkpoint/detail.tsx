@@ -71,7 +71,7 @@ export function DialogTujuan({ tujuan, infoDokumen, fokus, tutup }: {
   const tampilLokasi = !!tujuan.antrean || (!!rincian.data && ("lintang" in rincian.data || "foto" in rincian.data));
   const akses = useAkses();
   const bukaPO = akses.status === "aktif" && ["owner","manager","purchasing"].includes(akses.peran);
-  const bukaKirimMutasi = akses.status === "aktif" && !["logistik", "crew"].includes(String(akses.peran));
+  const bukaKirimMutasi = akses.status === "aktif" && ["owner", "manager", "purchasing", "finance"].includes(akses.peran);
   const dokumenServer = rincian.data?.dokumen ?? [];
   const dokumenAntrean = tujuan.antrean?.dokumen ?? [];
   useEffect(() => () => { if (lokal) URL.revokeObjectURL(lokal); }, [lokal]);
