@@ -120,7 +120,8 @@ function DaftarFoto() {
         }} />
         <ProductFilter label="Outlet" values={[...new Set(semua.map(namaTempat))].sort()} selected={outlet}
           onChange={(v) => { setOutlet(v); bersihkan(); }} />
-        <ProductFilter label="Status" values={Object.values(labelStatusFoto)} selected={status} onChange={(v) => { setStatus(v); bersihkan(); }} />
+        <ProductFilter label="Status" tampilkanStatusTunggal values={Object.values(labelStatusFoto)} selected={status}
+          onChange={(v) => { setStatus(v); bersihkan(); }} />
         <ProductFilter label="Penanda" values={Object.values(labelPenandaFoto)} selected={penanda}
           onChange={(v) => { setPenanda(v); bersihkan(); }} />
       </>}
