@@ -25,7 +25,7 @@ test("P88 label status foto berbagi ikon dan warna antara filter dan tabel", asy
     await filter.click();
     await page.getByText("Hapus filter", { exact: true }).click();
     await expect(filter).toHaveAccessibleName("Filter Status");
-    await filter.click();
+    await expect(page.getByRole("option", { name: "Selesai · OK" })).toBeVisible();
     await page.getByRole("option", { name: "Selesai · OK" }).click();
     await expect(filter).toHaveAccessibleName("Filter Status Selesai · OK");
     await page.getByRole("option", { name: "Ditolak" }).click();
