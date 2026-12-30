@@ -84,7 +84,7 @@ export function Rekap({ bulan, data, memuat }: { bulan: string; data?: PeriodeGa
         cari={<Input aria-label="Cari nama" placeholder="Cari nama" value={cari}
           onChange={(e) => { aturCari(e.target.value); setPage(1); }} />}
         toolbar={<>
-          <Pilihan label="Outlet" className="w-auto" value={outlet} opsi={opsi("Semua Outlet", [...outletOpsi].sort())}
+          <Pilihan cari label="Outlet" className="w-auto" value={outlet} opsi={opsi("Semua Outlet", [...outletOpsi].sort())}
             ubah={(o) => { aturOutlet(o); setPage(1); }} />
           <Pilihan label="Jabatan" className="w-auto" value={jabatan} opsi={opsi("Semua Jabatan", jabatanOpsi)}
             ubah={(j) => { aturJabatan(j); setPage(1); }} />

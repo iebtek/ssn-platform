@@ -90,7 +90,7 @@ async function bukti(page: Page, info: TestInfo, nama: string) {
 }
 
 async function isiKompensasi(page: Page, nama: string) {
-  await page.getByRole("combobox", { name: "Yang tidak masuk" }).click();
+  await page.getByRole("button", { name: "Yang tidak masuk" }).click();
   await page.getByRole("option", { name: nama, exact: true }).click();
   await page.getByLabel("Alasan").fill("Kekurangan tim sintetis");
 }

@@ -48,7 +48,7 @@ async function siapkanKompensasi(browser: Browser, info: TestInfo) {
   try {
     const [pengaju, pemeriksa, kasir] = await Promise.all(konteks.map((satu) => satu.newPage()));
     await pengaju.goto("/outlet/kompensasi/");
-    await pengaju.getByRole("combobox", { name: "Yang tidak masuk" }).click();
+    await pengaju.getByRole("button", { name: "Yang tidak masuk" }).click();
     await pengaju.getByRole("option", { name: staf, exact: true }).click();
     await pengaju.getByLabel("Alasan").fill("Pengajuan uji P40 " + kode);
     await pengaju.getByRole("button", { name: "Kirim kompensasi" }).click();

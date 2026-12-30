@@ -47,6 +47,7 @@ type ChoiceProps = {
   placeholder: string;
   readOnly?: boolean;
   triggerClassName?: string;
+  labelCari?: string;
 };
 
 function Choice({
@@ -59,6 +60,7 @@ function Choice({
   placeholder,
   readOnly,
   triggerClassName,
+  labelCari,
 }: ChoiceProps) {
   if (readOnly)
     return (
@@ -70,7 +72,7 @@ function Choice({
       />
     );
   return (
-    <Pilihan id={id} labelledBy={labelId} value={value} ubah={onChange} disabled={disabled}
+    <Pilihan id={id} labelledBy={labelId} cari={!!labelCari} label={labelCari} value={value} ubah={onChange} disabled={disabled}
       placeholder={placeholder} className={triggerClassName}
       opsi={values.map((item) => ({ label: item.name, value: item.value }))} />
   );
@@ -181,6 +183,7 @@ export default function IsianPembelian({
                       <>
                         <Choice
                           id="sumber-po"
+                          labelCari="Purchase Order"
                           readOnly={baca}
                           value={dok.po}
                           onChange={sumber}
@@ -203,6 +206,7 @@ export default function IsianPembelian({
                     <Choice
                       readOnly={baca}
                       id="supplier"
+                      labelCari="Supplier"
                       value={dok.supplier}
                       onChange={(supplier) => ubah({ supplier })}
                       values={
@@ -464,6 +468,7 @@ export default function IsianPembelian({
                                   <Choice
                                     id={"material-" + i}
                                     labelId={"label-produk-" + i}
+                                    labelCari={faktur ? "Produk" : "Bahan"}
                                     value={b.bahan}
                                     placeholder="Pilih bahan"
                                     disabled={sibuk}

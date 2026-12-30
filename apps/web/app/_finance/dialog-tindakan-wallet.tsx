@@ -87,10 +87,10 @@ export function DialogTindakanWallet({ jenis, aksi, sasaran, tutup, selesai }: {
       {aksi === "ulang" && <>
         {sasaran?.pesan_wallet && <PesanInduk gagal>{sasaran.pesan_wallet}</PesanInduk>}
         {opsi.galat ? <PesanInduk gagal>{opsi.galat}</PesanInduk> : <>
-          <Isian label="Akun"><Pilihan label="Akun" value={akun} ubah={pilihAkun} disabled={sibuk || !opsi.data}
+          <Isian label="Akun"><Pilihan cari label="Akun" value={akun} ubah={pilihAkun} disabled={sibuk || !opsi.data}
             opsi={[{ value: "", label: opsi.data?.akun.find(({ id }) => id === sasaran?.akun_id)?.nama ?? "Tetap akun semula" },
               ...(opsi.data?.akun ?? []).map(({ id, nama }) => ({ value: id, label: nama }))]} /></Isian>
-          <Isian label="Kategori"><Pilihan label="Kategori" value={kategori} ubah={pilihKategori} disabled={sibuk || !opsi.data}
+          <Isian label="Kategori"><Pilihan cari label="Kategori" value={kategori} ubah={pilihKategori} disabled={sibuk || !opsi.data}
             opsi={[{ value: "", label: opsi.data?.kategori.find(({ id }) => id === sasaran?.kategori_id)?.nama ?? "Tetap kategori semula" },
               ...(opsi.data?.kategori ?? []).map(({ id, nama }) => ({ value: id, label: nama }))]} /></Isian>
         </>}

@@ -180,7 +180,7 @@ test("P181-C Purchase Order: kolom, Terapkan, dan pilihan lintas filter tetap te
   await page.goto("/central-kitchen/purchase-order/");
   await tombol(page, "Buat dokumen").click();
   await pilihTanggal(page, hariProduksi);
-  await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+  await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
   await page.getByRole("option", { name: "Pemasok " + kode, exact: true }).click();
   await tombol(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });
@@ -205,7 +205,7 @@ test("P181-C Penjualan ke Outlet: kolom dan Terapkan menambah barang", async ({ 
   await pembeliContohUntukTes(page);
   await page.goto("/central-kitchen/penjualan-ke-outlet/");
   await tombol(page, "Buat dokumen").click();
-  await page.getByRole("combobox", { name: /Pembeli/ }).click();
+  await page.getByRole("button", { name: /Pembeli/ }).click();
   await page.getByRole("option", { name: "Pembeli Umum Contoh" }).click();
   await tombol(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });

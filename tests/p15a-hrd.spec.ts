@@ -47,8 +47,10 @@ async function sesiPendaftar(alias: string) {
   return storageUji(sesiLokal);
 }
 
-async function opsi(page: Page, isian: string, nilai: string | RegExp) {
-  await page.getByRole("combobox", { name: isian, exact: true }).click();
+async function opsi(page: Page, isian: string, nilai: string | RegExp, cari = false) {
+  await (cari
+    ? page.getByRole("button", { name: /^Outlet(?::|$)/ })
+    : page.getByRole("combobox", { name: isian, exact: true })).click();
   await page.getByRole("option", { name: nilai }).click();
 }
 
@@ -248,7 +250,7 @@ test("P15a · pendaftar mengirim data, HRD setujui, lalu crew melihat data sendi
     await expect(daftarKaryawan).not.toHaveAttribute("aria-busy", "true");
     await lihatKaryawanDariMenu(hrd, nama);
     await expect(hrd.getByRole("heading", { name: "Data kerja" })).toBeVisible();
-    await opsi(hrd,"Outlet","04-Pare");
+    await opsi(hrd,"Outlet","04-Pare", true);
     await hrd.getByRole("button", { name: "Simpan", exact: true }).click();
     await expect(hrd.getByRole("status").getByText("Data karyawan tersimpan.")).toBeVisible();
     await expect(hrd.getByText("Ubah data kerja", { exact: false }).first()).toBeVisible();
@@ -369,7 +371,7 @@ async function optsTanggalHariIni(page: Page, label: string, tahunLalu = 0) {
 }
 
 async function optsDanNama(page: Page, nama: string) {
-  await opsi(page,"Outlet","03-Kaliombo");
+  await opsi(page,"Outlet","03-Kaliombo", true);
   await page.getByRole("textbox", { name: "Nama lengkap" }).fill(nama);
 }
 async function optsJabatan(page: Page) { await opsi(page,"Jabatan","Staff"); }

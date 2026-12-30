@@ -319,7 +319,7 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
   await mockSesiDanRpc(page, "manager", "light");
 
   await page.goto("/outlet/inventori-stok/");
-  const pilihOutlet = page.getByRole("combobox", { name: "Pilih outlet", exact: true });
+  const pilihOutlet = page.getByRole("button", { name: /^Pilih outlet(?::|$)/ });
   await expect(pilihOutlet).toContainText("Semua Outlet");
   await pilihOutlet.click();
   await page.getByRole("option", { name: "02 Warujayeng", exact: true }).click();
@@ -337,7 +337,8 @@ test("P146 · Manager mengelola Daftar Outlet dan pilihan outlet navbar bertahan
   // Daftar Outlet menyembunyikan pilihan outlet di navbar.
   await page.goto("/outlet/daftar-outlet/");
   await expect(page.getByRole("heading", { name: "Daftar Outlet", exact: true })).toBeVisible();
-  await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /^Pilih outlet(?::|$)/ })
+    .or(page.getByRole("combobox", { name: "Pilih outlet", exact: true }))).toHaveCount(0);
   await expect(page.getByRole("table", { name: "Daftar Outlet" })).toContainText("Loceret");
   await expect(page.getByRole("table", { name: "Daftar Outlet" })).not.toContainText("Central Kitchen");
   await expect(page.getByRole("table", { name: "Daftar Outlet" })).not.toContainText("Head Office");
@@ -525,7 +526,7 @@ test("P146 · Status karyawan tampil Nonaktif sementara saat outlet ditutup", as
 test("P146 · Purchasing ditolak Daftar Outlet tetapi mendapat pilihan semua outlet", async ({ page }) => {
   await mockSesiDanRpc(page, "purchasing", "dark");
   await page.goto("/outlet/bahan-baku/");
-  await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toContainText("Semua Outlet");
+  await expect(page.getByRole("button", { name: /^Pilih outlet(?::|$)/ })).toContainText("Semua Outlet");
   await simpanBukti(page, "navbar-purchasing-gelap");
 
   await page.goto("/outlet/daftar-outlet/");
@@ -535,7 +536,8 @@ test("P146 · Purchasing ditolak Daftar Outlet tetapi mendapat pilihan semua out
 test("P146 · HRD tidak mendapat pilihan outlet maupun Daftar Outlet", async ({ page }) => {
   await mockSesiDanRpc(page, "hrd", "light");
   await page.goto("/outlet/");
-  await expect(page.getByRole("combobox", { name: /outlet/i })).toHaveCount(0);
+  await expect(page.getByRole("combobox", { name: /outlet/i })
+    .or(page.getByRole("button", { name: /^Pilih outlet(?::|$)/ }))).toHaveCount(0);
   await page.goto("/outlet/daftar-outlet/");
   await expect(page.getByRole("heading", { name: "Halaman ini bukan untuk peranmu", exact: true })).toBeVisible();
 });

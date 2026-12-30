@@ -26,7 +26,7 @@ export function TambahanNota({ baris, sibuk, tambah }: {
     return { ...b, bahanId: pilih[b.indeks] ?? b.bahanId ?? saran?.value ?? "" };
   });
   const pilihanBahan = (b: typeof barang[number]) =>
-    <Pilihan label={"Bahan Baku " + b.nama} value={b.bahanId} opsi={opsi} placeholder="Pilih bahan"
+    <Pilihan cari label={"Bahan Baku " + b.nama} value={b.bahanId} opsi={opsi} placeholder="Pilih bahan"
       disabled={sibuk} ubah={(id) => isiPilihan((lama) => ({ ...lama, [b.indeks]: id }))} />;
   const tambahBahan = <Link href="/central-kitchen/bahan-baku/?buat=1" className="text-xs text-primary underline">Tambah Bahan Baku</Link>;
   const tombolTambah = (b: typeof barang[number], hp = false) =>

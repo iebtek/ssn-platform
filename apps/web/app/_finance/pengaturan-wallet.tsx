@@ -225,7 +225,7 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab 
     const tersedia = kategoriAktif(id);
     const opsi = kategoriAktif(idTersimpan) ? opsiKategori : [{ value: idTersimpan, label: r.kategori_nama }, ...opsiKategori];
     return <div className={!tersedia ? "text-destructive" : undefined}>
-      <Pilihan label={label} value={id} ubah={(pilih) => { if (kategoriAktif(pilih)) ubah(pilih); }} disabled={sibuk} opsi={opsi} />
+      <Pilihan cari label={label} value={id} ubah={(pilih) => { if (kategoriAktif(pilih)) ubah(pilih); }} disabled={sibuk} opsi={opsi} />
       {!tersedia && <span className="text-xs">{tidakAda}</span>}
     </div>;
   }
@@ -283,7 +283,7 @@ function PengaturanTabel({ data, sibuk, pesan, aturPesan, simpanPengaturan, tab 
         <TabelCK judul="Akun pembayaran karyawan" kolom={["Outlet", "Akun Wallet"]} toolbar={null}
           page={halaman} setPage={aturHalaman} rows={data.outlet.map(({ outlet, nama }) => ({ id: outlet, sel: [
             outlet + " · " + nama,
-            <Pilihan key={outlet} label={"Wallet outlet " + outlet} value={pemetaan[outlet]} disabled={sibuk}
+            <Pilihan cari key={outlet} label={"Wallet outlet " + outlet} value={pemetaan[outlet]} disabled={sibuk}
               ubah={(nilai) => aturOutlet((lama) => ({ ...lama, [outlet]: nilai }))}
               opsi={[{ value: "", label: "Belum dipilih" }, ...data.akun.filter((a) => !akun.includes(a.id)
                 && (!akunOutlet.includes(a.id) || pemetaan[outlet] === a.id)).map(({ id, nama }) => ({ value: id, label: nama }))]} />,

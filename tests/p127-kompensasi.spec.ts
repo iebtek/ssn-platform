@@ -34,7 +34,7 @@ for (const peran of ["owner", "crew"] as const) {
         }
       }
       await hariIni.click();
-      await page.getByRole("combobox", { name: "Yang tidak masuk" }).click();
+      await page.getByRole("button", { name: "Yang tidak masuk" }).click();
       await page.getByRole("option", { name: "Rekan Uji" }).click();
       await page.getByLabel("Alasan").fill("Alasan pengajuan contoh");
       await page.getByRole("button", { name: "Kirim kompensasi" }).click();

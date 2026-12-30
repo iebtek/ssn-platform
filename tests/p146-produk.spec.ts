@@ -206,6 +206,7 @@ async function cekTinggiHarga(page: Page) {
 
 async function cekAturKategori(page: Page, nomor: number) {
   await page.locator("#kategori-produk-outlet").click();
+  await page.getByRole("combobox", { name: "Cari Kategori", exact: true }).fill("Tidak cocok");
   await page.getByRole("option", { name: "Atur kategori…" }).click();
   const dialog = page.getByRole("dialog", { name: "Atur Kategori" });
   await expect(dialog).toContainText("Kategori untuk Produk Utama dan Produk Paket.");
@@ -244,7 +245,7 @@ test.describe("P146 Produk · Owner", () => {
     await siapkanMockProduk(page);
     await page.goto("/outlet/master-resep/");
     await expect(page.getByRole("heading", { name: "Master Resep", exact: true })).toBeVisible();
-    await expect(page.getByRole("combobox", { name: "Pilih outlet", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^Pilih outlet(?::|$)/ })).toBeVisible();
     const tabel = page.getByRole("table", { name: "Master Resep" });
     await expect(tabel).toContainText("Kuah Seblak Uji");
     await expect(tabel).toContainText("Rp10.000 – Rp15.000");
@@ -572,11 +573,12 @@ test.describe("P146 Produk · Owner", () => {
         galat = false;
         await page.reload();
         await expect(tabel.getByRole("row").nth(1)).toContainText("1 outlet");
-        await page.getByRole("combobox", { name: "Pilih outlet" }).click();
+        await page.getByRole("button", { name: "Pilih outlet" }).click();
         await page.getByRole("option", { name: /Warujayeng/ }).click();
         await expect(tabel).toContainText(/Belum ada produk (utama|paket) di 02 Warujayeng/i);
         await buktiP171(page, slug === "produk-utama" ? 71 : 72);
-        await page.getByRole("combobox", { name: "Pilih outlet" }).click();
+        await page.getByRole("button", { name: "Pilih outlet" }).click();
+        await page.getByRole("combobox", { name: /^Cari outlet$/i }).fill("semua");
         await page.getByRole("option", { name: /Semua Outlet/i }).click();
       }
     }

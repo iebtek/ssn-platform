@@ -166,7 +166,7 @@ test("P14b · tanpa PO mengisi harga dari nota dan memberi jalan untuk isian man
   const uji = await fixture();
   await page.goto(daftar);
   await tombol(page, "Buat dokumen").click();
-  await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+  await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
   await page.getByRole("option", { name: "Pemasok P14b " + uji.kode, exact: true }).click();
   await tombol(page, "Atur Barang").click();
   const pilihan = page.getByRole("dialog", { name: "Atur Barang" });
