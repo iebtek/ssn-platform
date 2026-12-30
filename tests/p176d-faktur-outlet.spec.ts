@@ -275,7 +275,8 @@ test.describe("Faktur Outlet", () => {
     let unggahan = 0;
     await page.route("**/storage/v1/object/**", async (r) => {
       if (++unggahan === 1) { await tahan; return r.fulfill({ json: { Key: "outlet-nota/uji", Id: "uji" } }); }
-      return r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } });
+      if (unggahan === 2) return r.fulfill({ status: 500, json: { statusCode: "500", error: "uji", message: "uji" } });
+      return r.fulfill({ json: { Key: "outlet-nota/uji-2", Id: "uji-2" } });
     });
     await page.goto(alamat);
     await page.getByRole("button", { name: "Buat dokumen", exact: true }).click();
@@ -287,6 +288,8 @@ test.describe("Faktur Outlet", () => {
     lanjut();
     await expect(page.getByText("Foto gagal diunggah.")).toBeVisible();
     await expect(outlet).toBeEnabled();
+    await page.getByRole("button", { name: "Coba lagi", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Perbesar foto nota 2" })).toBeEnabled();
   });
 
   test("Cek Harga: pembulatan sama dengan SQL, dan harga nota bersatuan lain tidak jadi isian", async ({ page }) => {
