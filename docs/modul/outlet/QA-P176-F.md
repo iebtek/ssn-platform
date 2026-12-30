@@ -16,11 +16,13 @@
 ## Bukti yang dijalankan
 
 - `pnpm typecheck`, `pnpm lint`, `pnpm test` lulus (90/90 tes unit, 0 gagal; 3 peringatan lint lama di berkas referensi).
-- `SSN_JALUR=4 NOTA_AI_MODE=contoh node scripts/lokal/jalur.mjs build` lulus (15,17 detik).
+- `SSN_JALUR=4 NOTA_AI_MODE=contoh pnpm jalur build` lulus (20,47 detik).
 - `SSN_JALUR=4 NOTA_AI_MODE=contoh node scripts/lokal/jalur.mjs test-db` lulus penuh setelah `reset-jalur` dengan **123 berkas, 5.055 pemeriksaan** (termasuk 100 pemeriksaan runtime di `supabase/tests/p176f_kirim_mutasi.test.sql`).
 - `SSN_JALUR=4 node tests/p176f-kunci-bersamaan.mjs supabase_db_ssn-ck-jalur-4` lulus pada putaran P176-F-2 (exit 0).
 - Playwright `tests/p176f-kirim-mutasi.spec.ts` (`--workers=1`) mencapai **18/18 lulus** (6 `chromium-360`, 6 `chromium-1280`, 6 `webkit-360`).
 - Playwright `tests/p139-pengantaran-barang.spec.ts` dan `tests/p38-checkpoint.spec.ts` (`--workers=1`) mencapai **18/18 lulus** (6 `chromium-360`, 6 `chromium-1280`, 6 `webkit-360`).
+- Playwright `tests/p137-menu-samping.spec.ts` (`--workers=1`) mencapai **35 lulus, 10 dilewati, 0 gagal** (11 `chromium-360`, 13 `chromium-1280`, 11 `webkit-360`).
+- Playwright `tests/p14z-bilah-penjaga.spec.ts -g kirim-mutasi` (`--workers=1`) mencapai **2 lulus, 1 dilewati, 0 gagal** (1 `chromium-360`, 1 `chromium-1280`, 1 dilewati `webkit-360` sesuai penjaga Chromium di spec).
 - Suite regresi P176-F-2 (`tests/p98-*.spec.ts`, `tests/p149-*.spec.ts`, `tests/keseragaman-daftar.spec.ts`, `tests/p91-*.spec.ts`) tercatat pada putaran sebelumnya (4 kegagalan hanya di `Tugas maintenance` 360 px pada `tests/p91-pagination.spec.ts` akibat pembungkusan font macOS).
 - Tangkapan layar 360 px dan 1280 px terang dan gelap disimpan di `docs/modul/outlet/qa-screenshot/p176-f/` (`owner-daftar-{terang,gelap}-{360,1280}.png`, `owner-final-{terang,gelap}-{360,1280}.png`, `owner-void-{terang,gelap}-{360,1280}.png`).
 
