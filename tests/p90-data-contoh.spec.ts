@@ -87,7 +87,7 @@ async function ujiMaintenance(page: Page, info: TestInfo) {
       await page.getByLabel("Catatan validasi").fill("Data contoh");
       await gambar(page, info, "maintenance-validasi");
     } else await pilih(page, "Validasi", "Tidak valid");
-    const simpan = page.getByRole("button", { name: "Simpan", exact: true });
+    const simpan = page.getByRole("button", { name: "Validasi", exact: true });
     const respons = page.waitForResponse("**/rpc/hrd_ubah_maintenance");
     await simpan.click();
     expect((await respons).ok()).toBe(true);

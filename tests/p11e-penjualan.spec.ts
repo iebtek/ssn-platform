@@ -63,7 +63,7 @@ async function fixture() {
 async function buatNota(page: Page, nama: string, pembeli: string, jumlah: string) {
   await page.goto(penjualan);
   await tombol(page, "Buat dokumen").click();
-  await page.getByRole("combobox", { name: /Pembeli/ }).click();
+  await page.getByRole("button", { name: /Pembeli/ }).click();
   await page.getByRole("option", { name: pembeli, exact: true }).click();
   await tombol(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });

@@ -253,7 +253,7 @@ test("P14z3 · harga dari foto tanpa PO mengikuti satuan dan isi aktual, lalu bi
   } }));
   await page.goto(faktur);
   await tombol(page, "Buat dokumen").click();
-  await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+  await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
   await page.getByRole("option", { name: supplier, exact: true }).click();
   await tombol(page, "Atur Barang").click();
   const pemilih = page.getByRole("dialog", { name: "Atur Barang" });

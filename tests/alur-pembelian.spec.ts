@@ -87,7 +87,7 @@ test("Alur pembelian CK dari PO sampai stok dan Void Faktur", async ({ browser }
     async function bukaForm(alamat: string) {
       await page.goto(alamat);
       await tombol("Buat dokumen").click();
-      await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+      await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
       await page.getByRole("option", { name: pemasok, exact: true }).click();
     }
     async function simpanFinal(aksiDetail = "Void") {

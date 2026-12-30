@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { formatRupiah, lewatSlaMaintenance } from "@ssn/domain";
 import { Textarea } from "../../gaya/b/_ui/textarea";
@@ -119,6 +119,7 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
   const [alasan, setAlasan] = useState("");
   const [koreksi, setKoreksi] = useState("");
   const [sibuk, setSibuk] = useState(false);
+  const proses = useRef(false);
   const [galat, setGalat] = useState("");
   const perluAlasan = pilihan.jenis !== "Sesuai";
   const tindakan = pilihan.jenis === "Koreksi" ? "Simpan" : pilihan.jenis;
@@ -142,6 +143,8 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
         <TombolAksi aksi={pilihan.jenis === "Sesuai" ? "setujui" : "simpan"} utama
           disabled={sibuk || (perluAlasan && !alasan.trim()) || (pilihan.jenis === "Koreksi" && !koreksi)}
           onClick={async () => {
+            if (proses.current) return;
+            proses.current = true;
             setSibuk(true); setGalat("");
             try {
               if (pilihan.jenis === "Koreksi") await ubahMaintenance({ aksi: "koreksi", id: pilihan.id,
@@ -150,7 +153,7 @@ function Putuskan({ pilihan, tutup, selesai }: { pilihan: Keputusan; tutup: () =
               selesai(pilihan.jenis === "Koreksi" ? "Koreksi tersimpan."
                 : pilihan.jenis === "Sesuai" ? "Verifikasi tersimpan." : "Laporan dikembalikan ke pelaksana.");
             } catch (error) { setGalat(error instanceof Error ? error.message : "Aksi belum berhasil."); }
-            finally { setSibuk(false); }
+            finally { proses.current = false; setSibuk(false); }
           }}>{tindakan}</TombolAksi>
       </DialogFooter>
     </DialogContent>

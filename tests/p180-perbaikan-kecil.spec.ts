@@ -28,7 +28,7 @@ async function cekTinggiPengambilan(page: Page, layar: string) {
   if (!(await sakelar.isChecked())) await sakelar.click();
 
   await panel.getByRole("radio", { name: "Otomatis", exact: true }).click();
-  const diantar = panel.getByRole("combobox", { name: "Diantar ke", exact: true });
+  const diantar = panel.getByRole("button", { name: /^Diantar ke(?::|$)/ });
   const kotakOtomatis = panel.locator("div.rupa-isian").first();
   await expect(kotakOtomatis).toBeVisible();
   await expect(diantar).toBeVisible();

@@ -146,7 +146,7 @@ test("P14z · tanpa PO perlu dicek dan muncul pada filter Tanpa nota", async ({ 
     await page.goto(daftar);
     await tombol(page, "Buat dokumen").click();
     await page.getByRole("radio", { name: "Tidak ada nota", exact: true }).click();
-    await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+    await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
     await page.getByRole("option", { name: uji.namaSupplier, exact: true }).click();
     await page.getByLabel("Alasan tidak ada nota", { exact: true }).fill("Belanja pasar uji");
     await tombol(page, "Atur Barang").click();

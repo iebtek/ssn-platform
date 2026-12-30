@@ -269,7 +269,7 @@ test.describe("P146-1b · Purchasing", () => {
     const satuan = page.getByRole("table", { name: "Satuan bahan" });
     await expect(satuan.getByRole("columnheader", { name: "Harga modal (Rp)" })).toBeVisible();
     await expect(satuan.getByText("Beda per outlet", { exact: true })).toHaveCount(2);
-    const pilih = page.getByRole("combobox", { name: "Pilih outlet", exact: true });
+    const pilih = page.getByRole("button", { name: /^Pilih outlet(?::|$)/ });
     await pilih.click();
     await page.getByRole("option", { name: "02 Warujayeng", exact: true }).click();
     await expect(satuan.getByRole("row").filter({ has: page.getByRole("textbox", { name: "Nama satuan 2" }) }).getByRole("cell").nth(4)).toHaveText(/Rp\s*15\.000/);
@@ -510,7 +510,8 @@ test("P164 · Crew membuka Inventori Stok dari pemilih workspace", async ({ page
   const mask = [page.getByRole("button", { name: /Menu akun/ })];
 
   await expect(tombol).toHaveAttribute("aria-expanded", /^(true|false)$/);
-  await expect(page.locator("header").getByRole("combobox", { name: /outlet/i })).toHaveCount(0);
+  await expect(page.locator("header").getByRole("combobox", { name: /outlet/i })
+    .or(page.locator("header").getByRole("button", { name: /^Pilih outlet(?::|$)/ }))).toHaveCount(0);
   if (await tombol.getAttribute("aria-expanded") === "false") await tombol.click();
   const crew = page.getByRole("navigation", { name: "Menu Crew", exact: true });
   await expect(crew.getByRole("link", { name: "Beranda Crew", exact: true })).toBeVisible();

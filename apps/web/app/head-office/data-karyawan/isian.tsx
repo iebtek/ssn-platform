@@ -53,7 +53,7 @@ export function IsianHrd({ nama, anak, nilai, ubah, pilihan, tipe = "teks", kunc
   const akses = galat ? { "aria-invalid": true as const, "aria-describedby": id + "-galat" } : {};
   return <Field className="gap-1.5" data-kolom-pengajuan={kunci} aria-describedby={akses["aria-describedby"]}>
     <FieldLabel htmlFor={id}>{nama}{wajib && <span aria-hidden className="text-destructive"> *</span>}</FieldLabel>
-    {anak ? anak(id, akses) : pilihan && ubah ? <Pilihan id={id} label={nama} value={nilai ?? ""} ubah={ubah}
+    {anak ? anak(id, akses) : pilihan && ubah ? <Pilihan cari={kunci === "outlet_id"} id={id} label={nama} value={nilai ?? ""} ubah={ubah}
       opsi={pilihan} placeholder={"Pilih " + nama.toLowerCase()} className={latarIsian} />
       : tipe === "tanggal" && ubah ? <div role="group" aria-label={nama}><PilihTanggal id={id} nilai={nilai ?? ""} ubah={ubah} pilihTahun={kunci === "tanggal_lahir"} /></div>
       : <Input {...akses} aria-required={wajib || undefined} id={id}

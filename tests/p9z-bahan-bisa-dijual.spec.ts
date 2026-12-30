@@ -103,7 +103,7 @@ test("P9z · tanda tersimpan dan bahan aktif muncul di dua katalog Outlet", asyn
   await barang.check();
   await dialog.getByRole("button", { name: "Terapkan (1)", exact: true }).click();
   await expect(dialog).toBeHidden();
-  await page.getByRole("combobox", { name: /Pembeli/ }).click();
+  await page.getByRole("button", { name: /Pembeli/ }).click();
   await page.getByRole("option", { name: pembeli, exact: true }).click();
   await page.getByLabel("Jumlah " + nama, { exact: true }).fill("1");
   await expect(page.getByLabel("Harga Jual " + nama, { exact: true })).toHaveValue("12.000");

@@ -67,7 +67,7 @@ test("BUG-7 · kartu HP memuat aksi dan barang PO lain, laptop memakai tabel", a
   const barang = hp ? kartu.getByRole("listitem") : tabel.getByRole("row");
   const biasa = barang.filter({ hasText: "Barang contoh" });
   const poLain = barang.filter({ hasText: "Kunyit" });
-  const pilihan = biasa.getByRole("combobox", { name: "Bahan Baku Barang contoh" });
+  const pilihan = biasa.getByRole("button", { name: "Bahan Baku Barang contoh" });
   const tambah = biasa.getByRole("button", { name: "Tambahkan" });
 
   await expect(hp ? kartu : tabel).toBeVisible();

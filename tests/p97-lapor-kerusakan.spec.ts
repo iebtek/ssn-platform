@@ -71,8 +71,8 @@ test("form hanya muncul di popup dan mengikuti filter Outlet", async ({ page }, 
   await tangkap(page, info, "kosong");
   await tombol.click();
   const dialog = page.getByRole("dialog", { name: judul, exact: true });
-  await expect(dialog.getByRole("combobox", { name: "Outlet", exact: true })).toContainText(outlet[1].nama);
-  const pilihanOutlet = dialog.getByRole("combobox", { name: "Outlet", exact: true });
+  await expect(dialog.getByRole("button", { name: /^Outlet(?::|$)/ })).toContainText(outlet[1].nama);
+  const pilihanOutlet = dialog.getByRole("button", { name: /^Outlet(?::|$)/ });
   await pilihanOutlet.click();
   await page.getByRole("option", { name: outlet[0].nama, exact: true }).click({ timeout: 5000 });
   await expect(pilihanOutlet).toContainText(outlet[0].nama);

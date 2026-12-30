@@ -216,7 +216,7 @@ function Form({
       Yang kosong · {pilihanJam.find((j) => j.value === hariBanding?.bagian_kosong)?.label}
     </p>}
     {jenis === "kompensasi" && <>
-      <Isian label="Yang tidak masuk"><Pilihan label="Yang tidak masuk" value={absen} ubah={setAbsen}
+      <Isian label="Yang tidak masuk"><Pilihan cari label="Yang tidak masuk" value={absen} ubah={setAbsen}
         opsi={opsiKaryawan(data.rekan)} placeholder="Pilih karyawan" /></Isian>
       <p className="text-sm">Penerima · {formatNamaOrang(data.nama)}</p>
     </>}

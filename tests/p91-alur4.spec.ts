@@ -52,7 +52,7 @@ test("Owner memilih outlet, mengunggah bukti, dan melihat laporan di outlet yang
     await page.getByRole("main").locator("header").getByRole("button", { name: "Lapor kerusakan", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Lapor kerusakan", exact: true });
     await expect(dialog.getByRole("button", { name: "Simpan", exact: true })).toBeDisabled();
-    await expect(dialog.getByRole("combobox", { name: "Outlet", exact: true })).toContainText("Kaliombo");
+    await expect(dialog.getByRole("button", { name: /^Outlet(?::|$)/ })).toContainText("Kaliombo");
     const aset = "Aset uji Owner " + randomUUID().slice(0, 7);
     await page.getByLabel("Nama aset").fill(aset);
     await page.getByLabel("Deskripsi").fill("Foto dan laporan sintetis P91.");
@@ -99,7 +99,9 @@ test.describe("Owner · rute dan Checkpoint", () => {
       await expect.soft(dialog.getByText(nama, { exact: true })).toBeVisible();
     }
     const pilih = async (label: string, opsi: RegExp) => {
-      await dialog.getByRole("combobox", { name: label, exact: true }).click();
+      await (label === "Hari"
+        ? dialog.getByRole("combobox", { name: label, exact: true })
+        : dialog.getByRole("button", { name: new RegExp("^" + label + "(?::|$)") })).click();
       await page.getByRole("option", { name: opsi }).click();
     };
     await pilih("Hari", /Senin/);
@@ -166,7 +168,7 @@ test.describe("Owner · rute dan Checkpoint", () => {
     await expect(page.getByText("Selasa, 15 Des 2026 · Jam server 07.46 WIB", { exact: true })).toBeVisible();
     await expect(dialog.getByText("Dalam waktu", { exact: true })).toBeVisible();
     await expect(dialog.locator("label").filter({ hasText: /^Outlet tujuan$/ })).toBeVisible();
-    await dialog.getByRole("combobox", { name: "Outlet tujuan", exact: true }).click();
+    await dialog.getByRole("button", { name: /^Outlet tujuan(?::|$)/ }).click();
     await page.getByRole("option", { name: "02-Outlet Uji Dua", exact: true }).click();
     await expect(dialog.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();
     await gambar(page, info, "cp");
@@ -264,7 +266,7 @@ test("Owner menyinkronkan dua Tiba offline melalui RPC lokal dan menyimpan antre
   async function catat(page: Page, indeks: number, keterangan: string, offline: boolean) {
     await page.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
     const dialog = page.getByRole("dialog", { name: "Catat di luar jadwal", exact: true });
-    await dialog.getByRole("combobox", { name: "Outlet tujuan" }).click();
+    await dialog.getByRole("button", { name: "Outlet tujuan" }).click();
     await page.getByRole("option", { name: namaTujuan(indeks), exact: true }).click();
     await dialog.getByLabel("Foto tiba", { exact: true }).setInputFiles(fotoP91);
     await dialog.getByLabel("Keterangan (wajib)").fill(keterangan);

@@ -58,9 +58,9 @@ test("P44 · laporan mencoba ulang, menandai manual, lalu membatalkan dengan ala
   await gambar(page, info, "laporan-batal");
   await batalOtomatis.getByRole("button", { name: "Batal", exact: true }).click();
   const ulang = await buka("Coba lagi");
-  await ulang.getByRole("combobox", { name: "Akun", exact: true }).click();
+  await ulang.getByRole("button", { name: /^Akun(?::|$)/ }).click();
   await page.getByRole("option", { name: "Akun Cadangan", exact: true }).click();
-  await ulang.getByRole("combobox", { name: "Kategori", exact: true }).click();
+  await ulang.getByRole("button", { name: /^Kategori(?::|$)/ }).click();
   await page.getByRole("option", { name: "Bahan Uji", exact: true }).click();
   await gambar(page, info, "laporan-coba");
   await ulang.getByRole("button", { name: "Kirim ulang" }).click();

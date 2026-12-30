@@ -24,7 +24,7 @@ ujiInventory("P9j · Faktur menyiapkan pilihan PO saat form dibuka", async ({ pa
   await expect(sumber.locator("[data-slot=select-value]")).toHaveText("Tanpa PO");
   await sumber.click();
   await page.getByRole("option", { name: "Dari PO", exact: true }).click();
-  await expect(page.getByRole("combobox", { name: "Purchase Order", exact: true })).toBeEnabled();
+  await expect(page.getByRole("button", { name: /^Purchase Order(?::|$)/ })).toBeEnabled();
   expect(baca).toHaveLength(1);
 });
 
@@ -40,7 +40,7 @@ ujiPurchasing("P9j · pesan simpan PO tampil sebelum daftar selesai diperbarui",
   const tombol = (name: string) => page.getByRole("button", { name, exact: true });
   await page.goto(ck + "purchase-order/");
   await tombol("Buat dokumen").click();
-  await page.getByRole("combobox", { name: "Supplier", exact: true }).click();
+  await page.getByRole("button", { name: /^Supplier(?::|$)/ }).click();
   await page.getByRole("option", { name: "[Contoh] P9j " + kode, exact: true }).click();
   let lanjut: () => void = () => {};
   const tahan = new Promise<void>((selesai) => { lanjut = selesai; });

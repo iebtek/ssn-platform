@@ -337,7 +337,7 @@ function PopupTiba({ data, awal, luar, opsiRute, opsiLuar, antrean, akun, terhub
       </p>}
       <div className="grid gap-1">
         <label htmlFor="checkpoint-outlet" className="text-sm font-medium">Outlet tujuan</label>
-        <Pilihan id="checkpoint-outlet" label="Outlet tujuan" value={idTujuan} ubah={setPilihan} disabled={sibukPopup}
+        <Pilihan cari id="checkpoint-outlet" label="Outlet tujuan" value={idTujuan} ubah={setPilihan} disabled={sibukPopup}
           opsi={opsi.map((l) => ({ value: l.id, label: namaLokasi(l) }))} />
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">

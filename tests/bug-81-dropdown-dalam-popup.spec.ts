@@ -36,11 +36,11 @@ async function tangkap(page: Page, kotak: Locator, daftar: string, nama: string)
   await expect(page.locator(daftar)).toHaveCount(0);
 }
 
-async function klikPilihan(page: Page, kotak: Locator, nama: string) {
+async function klikPilihan(page: Page, kotak: Locator, nama: string, daftar = daftarTerbuka) {
   await kotak.click(cepat);
-  await diDalamLayar(page, page.locator(daftarTerbuka));
+  await diDalamLayar(page, page.locator(daftar));
   await page.getByRole("option", { name: nama, exact: true }).click(cepat);
-  await expect(page.locator(daftarTerbuka)).toHaveCount(0);
+  await expect(page.locator(daftar)).toHaveCount(0);
   await expect(kotak).toContainText(nama);
 }
 
@@ -106,7 +106,7 @@ for (const laptop of [false, true]) {
         const popup = page.getByRole("dialog", { name: "Lapor kerusakan", exact: true });
         const lokasi = popup.locator("#lokasi-rusak");
         await tombol.click();
-        await klikPilihan(page, popup.locator("#outlet-pelapor"), "Outlet Uji B");
+        await klikPilihan(page, popup.locator("#outlet-pelapor"), "Outlet Uji B", "[data-slot=popover-content][data-open]");
         await klikPilihan(page, lokasi, "Kendaraan");
         await klikPilihan(page, lokasi, "Outlet");
         const terakhir = await (async () => {

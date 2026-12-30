@@ -229,7 +229,7 @@ test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page
   await gambar(page, info, "akun");
   await pertama.click();
   await bukaAkun(page, "Pembayaran Karyawan");
-  await page.getByRole("combobox", { name: "Wallet outlet 00", exact: true }).click();
+  await page.getByRole("button", { name: /^Wallet outlet 00(?::|$)/ }).click();
   await page.getByRole("option", { name: "Akun Outlet Uji", exact: true }).click();
   await simpan.click();
   await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
@@ -238,7 +238,7 @@ test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page
   await bukaAkun(page);
   await expect(pertama).not.toBeChecked();
   await bukaAkun(page, "Pembayaran Karyawan");
-  await expect(page.getByRole("combobox", { name: "Wallet outlet 00" })).toContainText("Akun Outlet Uji");
+  await expect(page.getByRole("button", { name: "Wallet outlet 00" })).toContainText("Akun Outlet Uji");
 
   await bukaKategori(page, "Karyawan");
   const tabel = page.getByRole("table", { name: "Kategori Wallet" });
@@ -252,7 +252,7 @@ test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page
   await page.getByRole("button", { name: /^Filter Kategori/ }).click();
   await page.getByRole("option", { name: "Tidak ada di Wallet", exact: true }).click();
   await page.keyboard.press("Escape");
-  await page.getByRole("combobox", { name: "Kategori Wallet Supplier Uji", exact: true }).click();
+  await page.getByRole("button", { name: /^Kategori Wallet Supplier Uji(?::|$)/ }).click();
   await page.getByRole("option", { name: "Kategori Uji", exact: true }).click();
   await simpan.click();
   await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();
@@ -273,7 +273,7 @@ test("P102 · tab Akun dan Kategori menyimpan melalui fungsi P44", async ({ page
 test("P102 · simpan dan baca ulang kategori transfer", async ({ page }) => {
   const { tersimpan } = await fixture(page);
   const cari = page.getByRole("searchbox", { name: "Cari supplier atau jenis pembayaran" });
-  const kategori = page.getByRole("combobox", { name: "Kategori Kompensasi", exact: true });
+  const kategori = page.getByRole("button", { name: /^Kategori Kompensasi(?::|$)/ });
   await page.goto(pengaturan);
   await bukaKategori(page, "Karyawan");
   await cari.fill("Kompensasi");
@@ -299,7 +299,7 @@ test("P102 · percobaan ulang kategori hanya menyimpan transfer setelah gagal se
   for (const [jenis, kata, nama] of [["Supplier", "Supplier Uji", "Kategori Wallet Supplier Uji"], ["Karyawan", "Kompensasi", "Kategori Kompensasi"]] as const) {
     await bukaKategori(page, jenis);
     await cari.fill(kata);
-    const kategori = page.getByRole("combobox", { name: nama, exact: true });
+    const kategori = page.getByRole("button", { name: new RegExp("^" + nama + "(?::|$)") });
     await expect(page.getByRole("row").filter({ has: kategori }).getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
     await kategori.click();
     await expect(kategori).toHaveAttribute("aria-controls", /.+/);
@@ -311,7 +311,7 @@ test("P102 · percobaan ulang kategori hanya menyimpan transfer setelah gagal se
   await simpan.click();
   const galat = page.getByRole("alert").filter({ hasText: "Kategori supplier tersimpan." });
   await expect(galat).toHaveText("Kategori supplier tersimpan. Pilih kategori yang masih tersedia di Wallet.");
-  await expect(page.getByRole("combobox", { name: "Kategori Kompensasi" })).toContainText("Kategori Uji");
+  await expect(page.getByRole("button", { name: "Kategori Kompensasi" })).toContainText("Kategori Uji");
   await expect(simpan).toBeEnabled();
   await simpan.click();
   await expect(page.getByText("Pengaturan Wallet tersimpan.", { exact: true })).toBeVisible();

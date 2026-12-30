@@ -12,15 +12,7 @@ import {
   DialogTitle,
 } from "../../gaya/b/_ui/dialog";
 import { Input } from "../../gaya/b/_ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectSeparator,
-  SelectTrigger,
-  SelectValue,
-} from "../../gaya/b/_ui/select";
-import { AturKategori, PilihanKategori } from "../../central-kitchen/_bersama/atur-kategori";
+import { AturKategori } from "../../central-kitchen/_bersama/atur-kategori";
 import { DialogHapus } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { namaiPenjagaFokus } from "../../central-kitchen/_bersama/fokus";
 import { PesanInduk } from "../../central-kitchen/_bersama/induk";
@@ -53,6 +45,8 @@ export function KategoriProduk({
   muatUlang: () => Promise<void> | void;
 }) {
   const [atur, setAtur] = useState(false);
+  const aksiAturKategori = "atur-kategori";
+  const opsi = daftar.map((item) => ({ value: item.id, label: item.nama }));
 
   if (!boleh) {
     return (
@@ -60,7 +54,7 @@ export function KategoriProduk({
         label="Kategori"
         disabled
         value={nilai}
-        opsi={daftar.map((item) => ({ value: item.id, label: item.nama }))}
+        opsi={opsi}
         ubah={pilih}
       />
     );
@@ -68,13 +62,14 @@ export function KategoriProduk({
 
   return (
     <>
-      <PilihanKategori
+      <Pilihan
+        cari
         id="kategori-produk-outlet"
-        jenis="produk"
-        nilai={nilai}
-        daftar={daftar}
-        pilih={pilih}
-        atur={() => setAtur(true)}
+        label="Kategori"
+        className={latarIsian}
+        value={nilai}
+        opsi={[{ value: "", label: "Pilih kategori" }, ...opsi, { value: aksiAturKategori, label: "Atur kategori…", selaluTampil: true }]}
+        ubah={(value) => { if (value === aksiAturKategori) setAtur(true); else pilih(value); }}
       />
       {atur && (
         <AturKategori
@@ -128,30 +123,18 @@ export function SatuanProduk({
 
   return (
     <>
-      <Select
-        items={[{ value: "", label: "Pilih satuan" }, ...opsi, { value: aksiAturSatuan, label: "Atur satuan…" }]}
+      <Pilihan
+        cari
+        label={label}
+        className={latarIsian}
+        placeholder="Pilih satuan"
+        opsi={[...opsi, { value: aksiAturSatuan, label: "Atur satuan…", selaluTampil: true }]}
         value={nilai}
-        onValueChange={(value) => {
+        ubah={(value) => {
           if (value === aksiAturSatuan) setBuka(true);
-          else pilih(value ?? "");
+          else pilih(value);
         }}
-      >
-        <SelectTrigger aria-label={label} className={"w-full min-w-0 " + latarIsian}>
-          <SelectValue className="block! min-w-0 truncate" />
-        </SelectTrigger>
-        <SelectContent alignItemWithTrigger={false}>
-          {opsi.map((o) => (
-            <SelectItem key={o.value} value={o.value}>
-              {o.label}
-            </SelectItem>
-          ))}
-          <SelectSeparator />
-          <SelectItem value={aksiAturSatuan}>
-            <Pencil aria-hidden="true" />
-            Atur satuan…
-          </SelectItem>
-        </SelectContent>
-      </Select>
+      />
       {buka && (
         <AturSatuanDialog
           daftar={daftar}

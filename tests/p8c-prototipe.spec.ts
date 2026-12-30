@@ -55,7 +55,7 @@ test("P8c · Penjualan dari draf sampai final, cetak dan Void", async ({ page },
   await cek(page);
   await foto(page, info, "daftar-penjualan");
   await btn(page, "Buat dokumen").click();
-  await page.getByRole("combobox", { name: /Pembeli/ }).click();
+  await page.getByRole("button", { name: /Pembeli/ }).click();
   await page.getByRole("option", { name: "Outlet Contoh 2", exact: true }).click();
   await btn(page, "Atur Barang").click();
   const dialog = page.getByRole("dialog", { name: "Atur Barang" });
