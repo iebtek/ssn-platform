@@ -21,9 +21,22 @@ test("P88 label status foto berbagi ikon dan warna antara filter dan tabel", asy
     await page.goto("/head-office/periksa-foto/");
     const tabel = page.getByRole("table", { name: "Periksa foto" });
     const filter = page.getByRole("button", { name: /^Filter Status/ });
+    await expect(filter).toHaveAccessibleName("Filter Status Menunggu HRD");
     await filter.click();
     await page.getByText("Hapus filter", { exact: true }).click();
-    if (await page.getByRole("option", { name: "Selesai · OK" }).count() === 0) await filter.click();
+    await expect(filter).toHaveAccessibleName("Filter Status");
+    await expect(page.getByRole("option", { name: "Selesai · OK" })).toBeVisible();
+    await page.getByRole("option", { name: "Selesai · OK" }).click();
+    await expect(filter).toHaveAccessibleName("Filter Status Selesai · OK");
+    await page.getByRole("option", { name: "Ditolak" }).click();
+    await expect(filter).toHaveAccessibleName("Filter Status 2 dipilih");
+    await page.keyboard.press("Escape");
+    await filter.click();
+    await expect(page.getByRole("option", { name: "Selesai · OK" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await filter.click();
+    await page.getByText("Hapus filter", { exact: true }).click();
+    await expect(filter).toHaveAccessibleName("Filter Status");
     for (const gelap of [false, true]) {
       await page.locator("html").evaluate((el, aktif) => el.classList.toggle("dark", aktif), gelap);
       for (const [, label, warna] of status) {
