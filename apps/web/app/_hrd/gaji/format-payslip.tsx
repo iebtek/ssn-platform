@@ -207,7 +207,7 @@ export function FormatPayslip({ orang, bulan, terbit, revisi, terbitPada }: {
     </section>}
     {terbit ? <footer className="px-4 py-4 text-xs text-muted-foreground @lg:px-5">
       {(terbitPada ? "Terbit " + waktuTerbit.format(new Date(terbitPada)) + " WIB · " : "") +
-        "Dicetak " + hariCetak.format(new Date()) + " · pertanyaan soal slip ke HRD lewat Pengajuan › Banding."}
+        "Dicetak " + hariCetak.format(new Date())}
     </footer> : <div className="pb-4" />}
   </Card>;
 }
