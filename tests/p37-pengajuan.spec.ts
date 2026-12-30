@@ -247,10 +247,10 @@ test("P37 Pengaturan Wallet memisahkan pilihan akun outlet dari supplier", async
     await expect(page.getByRole("switch",{ name:"Wallet Outlet Contoh" })).toHaveCount(0);
     await expect(page.getByRole("tab",{ name:"Akun", exact:true })).toHaveAttribute("aria-selected","true");
     await page.getByRole("tab", { name: "Pembayaran Karyawan", exact: true }).click();
-    await expect(page.getByRole("combobox",{ name:/Wallet outlet/ })).toHaveCount(7);
-    await page.getByRole("combobox",{ name:"Wallet outlet 05" }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole("button",{ name:/Wallet outlet/ })).toHaveCount(7);
+    await page.getByRole("button",{ name:"Wallet outlet 05" }).scrollIntoViewIfNeeded();
     await foto(page,"pengaturan-wallet");
-    await page.getByRole("combobox",{ name:"Wallet outlet 02" }).click();
+    await page.getByRole("button",{ name:"Wallet outlet 02" }).click();
     await expect(page.getByRole("option",{ name:"Wallet Supplier Contoh" })).toHaveCount(0);
     await expect(page.getByRole("option",{ name:"Wallet Outlet Contoh" })).toHaveCount(0);
   } finally { await browserKonteks.close(); }

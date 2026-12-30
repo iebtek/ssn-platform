@@ -33,7 +33,7 @@ test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar ja
   await buktiVisualP91(page, info, "rute-bernomor-catat");
   await tujuan.click({ timeout: 7000 });
   const popup = page.getByRole("dialog", { name: "Catat tiba", exact: true });
-  await expect(popup.getByRole("combobox", { name: "Outlet tujuan" })).toContainText(nama);
+  await expect(popup.getByRole("button", { name: "Outlet tujuan" })).toContainText(nama);
   await expect(popup.getByText("Batas tiba 12.30 WIB", { exact: true })).toBeVisible();
   await popup.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(popup).toBeHidden();
@@ -44,7 +44,8 @@ test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar ja
   await expect(daftar.getByText("Belum dicatat", { exact: true })).toHaveCount(0);
   await expect(daftar.getByText("Dalam antrean", { exact: true })).toHaveCount(0);
   await buktiVisualP91(page, info, "checkpoint-semua-tercatat");
-  await expect(page.getByRole("combobox", { name: "Outlet tujuan" })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Outlet tujuan" })
+    .or(page.getByRole("combobox", { name: "Outlet tujuan" }))).toHaveCount(0);
   await tujuan.click();
   const rincian = page.getByRole("dialog", { name: nama, exact: true });
   await expect(rincian.getByText("Bukti sintetis")).toBeVisible();
@@ -53,7 +54,7 @@ test("ketuk tujuan memilih outlet aktif, membuka rincian, dan menawarkan luar ja
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Catat di luar jadwal", exact: true }).click();
   const popupLuar = page.getByRole("dialog", { name: "Catat di luar jadwal", exact: true });
-  await expect(popupLuar.getByRole("combobox", { name: "Outlet tujuan" })).toContainText("03-Outlet Uji Tambahan");
+  await expect(popupLuar.getByRole("button", { name: "Outlet tujuan" })).toContainText("03-Outlet Uji Tambahan");
   await popupLuar.getByRole("button", { name: "Batal", exact: true }).click();
   await expect(popupLuar).toBeHidden();
   await page.getByRole("tab", { name: "Pantau" }).click();
@@ -123,7 +124,7 @@ test("nama lengkap dan Status muat di daftar tujuan saat berpindah atau mengetuk
   const tombol = daftar.getByRole("button", { name: "01-" + nama, exact: true });
   await expect(tombol).toBeVisible();
   const popup = page.getByRole("dialog", { name: "Catat tiba", exact: true });
-  const pemilih = popup.getByRole("combobox", { name: "Outlet tujuan" });
+  const pemilih = popup.getByRole("button", { name: "Outlet tujuan" });
   const keterangan = popup.getByRole("textbox", { name: "Keterangan (tidak wajib)" });
   const pastikanSelebar = async (namaTujuan: string) => {
     await expect(pemilih).toContainText(namaTujuan);

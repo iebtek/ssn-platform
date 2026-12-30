@@ -199,10 +199,10 @@ test.describe("pengaturan Owner", () => {
     await bukti(page, "akun-supplier");
     await akun.click();
     await page.getByRole("tab", { name: "Pembayaran Karyawan", exact: true }).click();
-    await expect(page.getByRole("combobox", { name: "Wallet outlet 00" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Wallet outlet 00" })).toBeVisible();
     await bukti(page, "akun-karyawan");
     await page.getByRole("tab", { name: "Kategori", exact: true }).click();
-    await expect(page.getByRole("combobox", { name: "Kategori Wallet Supplier contoh" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Kategori Wallet Supplier contoh" })).toBeVisible();
     await bukti(page, "kategori-supplier");
     await page.getByRole("tab", { name: "Karyawan", exact: true }).click();
     await expect(page.getByText("Sama dengan transaksinya", { exact: true })).toBeVisible();

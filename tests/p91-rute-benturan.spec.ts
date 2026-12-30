@@ -89,7 +89,7 @@ test("form Reguler melewati Khusus lampau dan menyebut tanggal benturan yang mas
   const dialog = page.getByRole("dialog", { name: "Tambah jadwal reguler" });
   await dialog.getByRole("combobox", { name: "Hari" }).click();
   await page.getByRole("option", { name: namaHari, exact: true }).click();
-  const outlet = dialog.getByRole("combobox", { name: "Outlet 1" });
+  const outlet = dialog.getByRole("button", { name: "Outlet 1" });
   await outlet.click();
   await page.getByRole("option", { name: /Outlet Uji Satu/ }).click();
   await dialog.getByRole("textbox", { name: "Jam tiba 1" }).fill("09:00");

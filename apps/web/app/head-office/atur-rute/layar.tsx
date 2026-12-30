@@ -99,7 +99,7 @@ function EditRute({ edit, data, tutup, selesai }: {
           </div>
           {tujuan.map((baris, i) => <div key={i} className="grid min-w-0 gap-2 rounded-lg border p-3 sm:grid-cols-[minmax(0,1fr)_auto]">
             <div className="grid min-w-0 grid-cols-[minmax(0,3fr)_minmax(0,2fr)] gap-2">
-              <Pilihan label={"Outlet " + (i + 1)} placeholder="Pilih outlet" value={baris.outlet}
+              <Pilihan cari label={"Outlet " + (i + 1)} placeholder="Pilih outlet" value={baris.outlet}
                 ubah={(outlet) => ubah(i, { outlet })} disabled={sibuk} opsi={opsiOutlet} />
               <PilihJam id={"jam-tiba-" + i} label={"Jam tiba " + (i + 1)} value={baris.tiba}
                 ubah={(tiba) => ubah(i, { tiba })} disabled={sibuk}

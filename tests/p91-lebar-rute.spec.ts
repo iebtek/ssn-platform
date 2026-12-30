@@ -14,10 +14,10 @@ test("nama outlet di form rute muat di dalam pemilih", async ({ page }, info) =>
   const dialog = page.getByRole("dialog", { name: "Tambah jadwal reguler", exact: true });
   await dialog.getByRole("button", { name: "Tambah tujuan", exact: true }).click();
   for (const [baris, nama] of [[1, "01 · Loceret"], [2, "02 · Warujayeng"]] as const) {
-    const pemilih = dialog.getByRole("combobox", { name: "Outlet " + baris, exact: true });
+    const pemilih = dialog.getByRole("button", { name: new RegExp("^Outlet " + baris + "(?::|$)") });
     await pemilih.click();
     await page.getByRole("option", { name: nama, exact: true }).click();
-    const nilai = pemilih.locator('[data-slot="select-value"]');
+    const nilai = pemilih.getByText(nama, { exact: true });
     await expect(nilai).toHaveText(nama);
     expect.soft(await nilai.evaluate((el) => el.scrollWidth - el.clientWidth), nama).toBeLessThanOrEqual(1);
   }

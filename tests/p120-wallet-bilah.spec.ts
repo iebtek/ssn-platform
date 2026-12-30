@@ -255,7 +255,7 @@ test("Akun Supplier dan Karyawan menyimpan dari bilah dasar kartu", async ({ pag
   await klikSimpan(page, info, "akun-supplier", tersimpan, 1);
   expect(tersimpan[0]).toEqual({ aksi: "simpan", akun: ["a0"] });
   await tab(page, "Pembayaran Karyawan").click();
-  await page.getByRole("combobox", { name: "Wallet outlet 00" }).click();
+  await page.getByRole("button", { name: "Wallet outlet 00" }).click();
   await page.getByRole("option", { name: akun(1), exact: true }).click();
   await klikSimpan(page, info, "akun-karyawan", tersimpan, 2);
   expect(tersimpan[1]).toMatchObject({ aksi: "outlet", outlet: { "00": "a1" } });
@@ -288,7 +288,7 @@ test("Kategori menyimpan dari bilah setelah ganti ukuran dan dari halaman Suppli
   await expect(baris.getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
   await tabel.getByRole("row").last().scrollIntoViewIfNeeded();
   await assertDiAtasBilah(page, nav, tabel.getByRole("row").last());
-  await baris.getByRole("combobox").click();
+  await baris.getByRole("button", { name: "Kategori Wallet " + supplier(101) }).click();
   await page.getByRole("option", { name: pilihan.nama, exact: true }).click();
   await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
   await klikSimpan(page, info, "kategori-supplier-halaman-terakhir", tersimpan, 1);
@@ -297,9 +297,10 @@ test("Kategori menyimpan dari bilah setelah ganti ukuran dan dari halaman Suppli
   await tab(page, "Karyawan").click();
   const kompensasi = tabel.getByRole("row", { name: /Kompensasi/ });
   await expect(kompensasi.getByText("Tidak ada di Wallet", { exact: true })).toBeVisible();
-  await kompensasi.getByRole("combobox").click();
+  const pemilihKategori = kompensasi.getByRole("button", { name: /^Kategori Kompensasi(?::|$)/ });
+  await pemilihKategori.click();
   await page.getByRole("option", { name: pilihan.nama, exact: true }).click();
-  await expect(kompensasi.getByRole("combobox")).toContainText(pilihan.nama);
+  await expect(pemilihKategori).toContainText(pilihan.nama);
   await gulirKeAtas(page.locator("[data-bilah-aksi]:visible"));
   await klikSimpan(page, info, "kategori-karyawan", tersimpan, 2);
   expect(tersimpan[1]).toEqual({ tab: "transfer", perubahan: { kompensasi: pilihan.id } });
