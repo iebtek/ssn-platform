@@ -10,6 +10,11 @@
 - `public.outlet_opsi_kirim_mutasi` memisahkan daftar `asal` dan `tujuan` dengan perbandingan `o.id is distinct from asal` agar daftar tujuan tetap terisi ketika `asal_id` kosong.
 - `public.outlet_simpan_kirim_mutasi` mengunci `outlet.bahan` (`for share`) dan `outlet.stok_saldo` (`for update`) terurut menurut `bahan_id` sebelum membaca `harga_modal` dan menulis baris. Saat rute Logistik belum tersedia, tugas dibuat dengan `mode_jadwal = 'manual'` dan `perlu_atur_ulang = true` sehingga statusnya terbaca `Perlu atur ulang`.
 - `public.outlet_aksi_kirim_mutasi` mengunci baris `hrd.ambil_barang` terkait sebelum Void. Void ditolak bila status efektif Pengantaran berada pada `Terambil`, `Dalam perjalanan`, atau `Diserahkan`, dengan pesan meminta koreksi Pengantaran oleh Owner atau Manager terlebih dahulu. Tugas yang belum diambil dibatalkan dalam transaksi yang sama.
+- `public.outlet_simpan_kirim_mutasi` menyaring UUID valid sebelum pra-penguncian `bahan_id`, dan memindahkan cast `bahan_id` ke blok per baris sehingga masukan non-UUID masuk galat per baris `P0001`.
+- `public.outlet_hapus_bahan` menolak penghapusan bahan (`MASIH_DIPAKAI`) bila masih dipakai baris Draf Kirim Mutasi sambil mempertahankan seluruh pemeriksaan sebelumnya dari P176-C. `hrd.outlet_dipakai` memeriksa pemakaian outlet pada `asal_id` maupun `tujuan_id` di `outlet.kirim_mutasi`.
+- UI Pengantaran Barang (`apps/web/app/head-office/pengantaran-barang/tipe.ts`, `popup.tsx`) menambahkan `kirim_mutasi_id` pada `TugasAmbil`, menyertakan tugas Mutasi pada `tampilDiCatat`, memakai helper `dariPo` (termasuk `kirim_mutasi_id`) di seluruh RPC (`hrd_lapor_ambil`, `hrd_serah_ambil`, `hrd_konfirmasi_ambil`, `hrd_koreksi_ambil`), mengarahkan `Jadwalkan ulang` ke `/outlet/kirim-mutasi/?id=...`, dan menampilkan tautan `Buka Kirim Mutasi` untuk peran selain Logistik dan Crew.
+- UI Checkpoint (`apps/web/app/head-office/checkpoint/detail.tsx`, `layar.tsx`) menambahkan `kirim_mutasi_id` dan tautan `Buka Kirim Mutasi` di rincian tujuan untuk peran selain Logistik dan Crew.
+- `apps/web/app/gaya/menu-ikon.ts` mendaftarkan ikon unik `ArrowLeftRight` untuk menu `Kirim Mutasi`. Header `Saldo asal` pada formulir memakai `<TableHead angka>`, dan token `permintaan` di `Detail` diikat ke snapshot muatan `{ isi, id }` seperti `Formulir`.
 - Layar Daftar memakai `TabelCK` dengan pagination server sungguhan (`paginationServer`), pencarian dan saringan bersama (`Input`, `RentangTanggal`, `ProductFilter`, `Reset`), serta label outlet lewat `labelOutlet`.
 - Layar Formulir mendukung tambah dan hapus barang pada dokumen baru maupun ubah Draf, mengunci `Outlet asal` pada Draf bernomor, menyinkronkan pemilih outlet navbar saat `Outlet asal` berubah pada dokumen baru, menahan pemilih outlet navbar selama Draf diedit sampai Simpan atau Batal, menampilkan galat server per baris lewat `rincianGalatBaris` tanpa menghapus isian, memakai `AlertDialog` bersama untuk konfirmasi Final, dan memakai `TabelCetakPembelian` (`merek="seblak-ngambek"`, `unit="Outlet"`) yang menunggu data cetak siap sebelum `window.print()`.
 - Hak akses mempertahankan keputusan Owner 30 Des (3 A / 1 B): Crew dan Logistik ditolak penuh pada menu, rute, dan semua RPC Kirim Mutasi. Finance hanya dapat membaca dan mencetak Final. Owner, Manager, dan Purchasing menjalankan aksi penuh.
@@ -29,7 +34,9 @@
 - `apps/web/app/central-kitchen/_bersama/tabel.tsx`, `docs/panduan/design-system/index.html`
 - `apps/web/app/outlet/_bersama/data-outlet.ts`, `apps/web/app/outlet/_bersama/pilih-outlet-navbar.tsx`
 - `apps/web/app/outlet/kirim-mutasi/data.ts`, `apps/web/app/outlet/kirim-mutasi/page.tsx`
-- `apps/web/app/gaya/workspaces.ts`, `apps/web/app/gaya/workspaces.test.mjs`
+- `apps/web/app/head-office/pengantaran-barang/tipe.ts`, `apps/web/app/head-office/pengantaran-barang/popup.tsx`
+- `apps/web/app/head-office/checkpoint/detail.tsx`, `apps/web/app/head-office/checkpoint/layar.tsx`
+- `apps/web/app/gaya/menu-ikon.ts`, `apps/web/app/gaya/workspaces.ts`, `apps/web/app/gaya/workspaces.test.mjs`
 - `tests/p176f-kirim-mutasi.spec.ts`
 - `docs/modul/outlet/qa-screenshot/p176-f/*.png`
 

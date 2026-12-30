@@ -14,6 +14,11 @@ const bahan1 = { id: bahanId, nama: "Tepung Sintetis", sku: "P176F-BHN", saldo: 
   satuan: [{ id: unitId, nama: "kg", faktor: 1 }] };
 const bahan2 = { id: bahan2Id, nama: "Minyak Sintetis", sku: "P176F-BHN2", saldo: 8, harga_modal: 15000,
   satuan: [{ id: unit2Id, nama: "botol", faktor: 1 }] };
+const fotoUji = {
+  name: "bukti.png",
+  mimeType: "image/png",
+  buffer: Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNoWHAAAAOEAeE2qCkcAAAAAElFTkSuQmCC", "base64"),
+};
 
 function buatDok(status: "Draf" | "Final" | "Void", revisi = 1, tambahKedua = false) {
   const baris = [
@@ -265,5 +270,319 @@ test.describe("P176-F Kirim Mutasi", () => {
     await klikAksiBawah(page, "Simpan Draf");
     await expect(page.getByRole("alert").filter({ hasText: "Saldo tidak cukup." })).toBeVisible();
     await expect(page.getByRole("textbox", { name: "Jumlah Tepung Sintetis", exact: true })).toHaveValue("2");
+  });
+
+  test("Detail mengikat token permintaan ke snapshot muatan saat Void gagal lalu alasan berubah", async ({ page }) => {
+    await siapkan(page, "owner", { statusAwal: "Final" });
+    const tokenTercatat: Array<{ alasan?: string; permintaan?: string }> = [];
+    await page.unroute("**/rest/v1/rpc/outlet_aksi_kirim_mutasi");
+    await page.route("**/rest/v1/rpc/outlet_aksi_kirim_mutasi", async (route: Route) => {
+      const data = route.request().postDataJSON().data;
+      tokenTercatat.push({ alasan: data.alasan, permintaan: data.permintaan });
+      if (tokenTercatat.length < 3) {
+        return route.fulfill({ status: 400, json: { code: "P0001", message: "Coba lagi." } });
+      }
+      return route.fulfill({ json: { id, status: "Void", revisi: 2 } });
+    });
+    await page.goto("/outlet/kirim-mutasi/?id=" + id);
+    await expect(page.getByText("KM-01-2612-001")).toBeVisible();
+
+    await klikAksiBawah(page, "Void");
+    let dialogVoid = page.getByRole("alertdialog", { name: /Void Kirim Mutasi/ });
+    await dialogVoid.getByRole("textbox", { name: "Alasan Void" }).fill("Alasan satu");
+    await dialogVoid.getByRole("button", { name: /Void dokumen/ }).click();
+    await expect.poll(() => tokenTercatat.length).toBe(1);
+    await expect(dialogVoid).toBeHidden();
+    await expect(page.getByText("Coba lagi.")).toBeVisible();
+
+    // Ulang muatan sama -> token permintaan sama
+    await klikAksiBawah(page, "Void");
+    dialogVoid = page.getByRole("alertdialog", { name: /Void Kirim Mutasi/ });
+    await dialogVoid.getByRole("textbox", { name: "Alasan Void" }).fill("Alasan satu");
+    await dialogVoid.getByRole("button", { name: /Void dokumen/ }).click();
+    await expect.poll(() => tokenTercatat.length).toBe(2);
+    await expect(dialogVoid).toBeHidden();
+    expect(tokenTercatat[1].permintaan).toBe(tokenTercatat[0].permintaan);
+
+    // Ganti alasan -> token permintaan baru
+    await klikAksiBawah(page, "Void");
+    dialogVoid = page.getByRole("alertdialog", { name: /Void Kirim Mutasi/ });
+    await dialogVoid.getByRole("textbox", { name: "Alasan Void" }).fill("Alasan dua");
+    await dialogVoid.getByRole("button", { name: /Void dokumen/ }).click();
+    await expect.poll(() => tokenTercatat.length).toBe(3);
+    await expect(dialogVoid).toBeHidden();
+    expect(tokenTercatat[2].permintaan).not.toBe(tokenTercatat[1].permintaan);
+  });
+
+  test("Pengantaran barang dan Checkpoint menangani tugas Kirim Mutasi dengan dari_po true serta tautan sesuai peran", async ({ page }) => {
+    const akunOwner = "11111111-1111-4111-8111-111111111111";
+    const idGagal = "176f0000-0000-4000-8000-000000000009";
+    const idCp = "176f0000-0000-4000-8000-000000000010";
+    const hariIni = "2026-12-30";
+    const panggilan: Record<string, Record<string, unknown>> = {};
+    let statusUtama: "Menunggu" | "Dalam perjalanan" | "Diserahkan" = "Menunggu";
+
+    await page.addInitScript(() => {
+      localStorage.setItem("ssn-theme", "light");
+      navigator.geolocation.getCurrentPosition = (sukses) => {
+        sukses({
+          coords: { latitude: -6.2, longitude: 106.8, accuracy: 10, altitude: null, altitudeAccuracy: null, heading: null, speed: null, toJSON: () => ({}) },
+          timestamp: Date.now(),
+          toJSON: () => ({}),
+        });
+      };
+    });
+
+    let peranAktif: "owner" | "logistik" = "owner";
+    await page.route("**/auth/v1/user", (route) => route.fulfill({ json: { id: akunOwner, user_metadata: { full_name: "Akun Uji" } } }));
+    await page.route("**/storage/v1/object/**", (route) => route.fulfill({ json: { Key: "hrd-logistik/uji.jpg" } }));
+    await page.route("**/rest/v1/rpc/**", (route) => {
+      const nama = new URL(route.request().url()).pathname.split("/").at(-1) ?? "";
+      const body = (route.request().postDataJSON() ?? {}) as { data?: Record<string, unknown> };
+      const payload = body.data ?? {};
+      if (nama === "peran_saya") return route.fulfill({ json: peranAktif });
+      if (nama === "hrd_team_outlet" || nama === "hrd_boleh_ajukan_kompensasi") return route.fulfill({ json: false });
+      if (nama === "hrd_pengumuman_jumlah") return route.fulfill({ json: 0 });
+      if (nama === "hrd_pengumuman" || nama === "hrd_tim_hari_ini" || nama === "hrd_m2_daftar") return route.fulfill({ json: [] });
+      if (nama === "hrd_pemberitahuan") return route.fulfill({ json: { pesan: [], belum: 0 } });
+      if (nama === "hrd_onboarding_saya") return route.fulfill({ json: null });
+      if (nama === "hrd_daftar_ambil") {
+        return route.fulfill({
+          json: {
+            hari_ini: hariIni,
+            peran: peranAktif,
+            akun_id: akunOwner,
+            koreksi: peranAktif === "owner",
+            lapor: true,
+            konfirmasi: peranAktif === "owner",
+            daftar: [
+              {
+                id,
+                faktur_id: null,
+                po_id: null,
+                po_outlet_id: null,
+                kirim_mutasi_id: id,
+                nomor: "KM-01-2612-001",
+                jenis: "Mutasi",
+                tanggal: "2026-12-31",
+                mode: "otomatis",
+                tertunda_dari: null,
+                versi_alur: 2,
+                boleh_jadwal_ulang: statusUtama === "Menunggu" && peranAktif === "owner",
+                tujuan: "02",
+                antar_ke: "Outlet Uji Dua",
+                alamat: null,
+                catatan: "Kirim Mutasi KM-01-2612-001",
+                supplier: "Outlet Uji Satu",
+                status: statusUtama,
+                status_sistem: statusUtama,
+                barang: [{ nama: bahan1.nama, jumlah: 2, satuan: "kg", sku: bahan1.sku }],
+                boleh_koreksi: true,
+                boleh_lapor: statusUtama === "Menunggu",
+                boleh_lapor_gagal: statusUtama === "Menunggu",
+                boleh_serah: statusUtama === "Dalam perjalanan",
+                boleh_konfirmasi: false,
+                hasil: statusUtama === "Menunggu" ? null : "Sudah diambil",
+                alasan: null,
+                keterangan: null,
+                dilaporkan_oleh: statusUtama === "Menunggu" ? null : akunOwner,
+                nama_lapor: statusUtama === "Menunggu" ? null : "Akun Uji",
+                peran_lapor: statusUtama === "Menunggu" ? null : peranAktif,
+                dilaporkan_pada: statusUtama === "Menunggu" ? null : "2026-12-30T02:00:00Z",
+                di_luar_jadwal: false,
+                foto: statusUtama === "Menunggu" ? null : "hrd-logistik/uji.jpg",
+                lintang: -6.2,
+                bujur: 106.8,
+                alasan_koreksi: null,
+                alasan_lokasi: null,
+                checkpoint_id: null,
+                foto_serah: null,
+                lintang_serah: null,
+                bujur_serah: null,
+                alasan_lokasi_serah: null,
+                keterangan_serah: null,
+                diserahkan_oleh: null,
+                nama_serah: null,
+                peran_serah: null,
+                diserahkan_pada: null,
+                alasan_belum_serah: null,
+                tanpa_bukti_serah: false,
+                perlu_dicek: false,
+                riwayat: [],
+              },
+              {
+                id: idGagal,
+                faktur_id: null,
+                po_id: null,
+                po_outlet_id: null,
+                kirim_mutasi_id: idGagal,
+                nomor: "KM-01-2612-002",
+                jenis: "Mutasi",
+                tanggal: "2026-12-31",
+                mode: "otomatis",
+                tertunda_dari: null,
+                versi_alur: 2,
+                boleh_jadwal_ulang: false,
+                tujuan: "02",
+                antar_ke: "Outlet Uji Dua",
+                alamat: null,
+                catatan: "Kirim Mutasi KM-01-2612-002",
+                supplier: "Outlet Uji Satu",
+                status: "Menunggu konfirmasi",
+                status_sistem: "Menunggu konfirmasi",
+                barang: [{ nama: bahan2.nama, jumlah: 1, satuan: "botol", sku: bahan2.sku }],
+                boleh_koreksi: true,
+                boleh_lapor: false,
+                boleh_lapor_gagal: false,
+                boleh_serah: false,
+                boleh_konfirmasi: true,
+                hasil: "Tidak bisa diambil",
+                alasan: "Barang belum siap",
+                keterangan: "Belum siap",
+                dilaporkan_oleh: "22222222-2222-4222-8222-222222222222",
+                nama_lapor: "Tim Logistik",
+                peran_lapor: "logistik",
+                dilaporkan_pada: "2026-12-30T01:00:00Z",
+                di_luar_jadwal: false,
+                foto: null,
+                lintang: -6.2,
+                bujur: 106.8,
+                alasan_koreksi: null,
+                alasan_lokasi: null,
+                checkpoint_id: null,
+                foto_serah: null,
+                lintang_serah: null,
+                bujur_serah: null,
+                alasan_lokasi_serah: null,
+                keterangan_serah: null,
+                diserahkan_oleh: null,
+                nama_serah: null,
+                peran_serah: null,
+                diserahkan_pada: null,
+                alasan_belum_serah: null,
+                tanpa_bukti_serah: false,
+                perlu_dicek: false,
+                riwayat: [],
+              },
+            ],
+          },
+        });
+      }
+      if (nama === "hrd_lapor_ambil") {
+        panggilan.lapor = payload;
+        statusUtama = "Dalam perjalanan";
+        return route.fulfill({ json: "Dalam perjalanan" });
+      }
+      if (nama === "hrd_serah_ambil") {
+        panggilan.serah = payload;
+        statusUtama = "Diserahkan";
+        return route.fulfill({ json: "Diserahkan" });
+      }
+      if (nama === "hrd_konfirmasi_ambil") {
+        panggilan.konfirmasi = payload;
+        return route.fulfill({ json: "Dikecualikan" });
+      }
+      if (nama === "hrd_koreksi_ambil") {
+        panggilan.koreksi = payload;
+        return route.fulfill({ json: "Dibatalkan" });
+      }
+      if (nama === "hrd_checkpoint_hari") {
+        return route.fulfill({
+          json: {
+            sekarang: "2026-12-30T03:00:00Z",
+            tanggal: hariIni,
+            boleh_catat: true,
+            rute: { outlet: ["02"], tiba: ["17:00"] },
+            lokasi: [{ id: "02", nama: "Outlet Uji Dua", lintang: -6.2, bujur: 106.8, radius_meter: 100 }],
+            catatan: [{ id: idCp, jenis: "Tiba", outlet_id: "02", waktu: "2026-12-30T02:30:00Z", urutan: 1, batas: "17:00", status: "Tepat", status_waktu: "Tepat" }],
+            dokumen_jalan: [],
+          },
+        });
+      }
+      if (nama === "hrd_detail_checkpoint") {
+        return route.fulfill({
+          json: {
+            waktu: "2026-12-30T02:30:00Z",
+            batas: "17:00",
+            status: "Tepat",
+            offline: false,
+            pencatat: "Tim Logistik",
+            peran: "logistik",
+            dokumen: [
+              { id, nomor: "KM-01-2612-001", po_id: null, po_outlet_id: null, kirim_mutasi_id: id, faktur_id: null, supplier: "Outlet Uji Satu", status: "Diserahkan", tanpa_bukti_serah: false },
+            ],
+          },
+        });
+      }
+      return route.fulfill({ json: {} });
+    });
+
+    // 1. Pengantaran Barang sebagai Owner: tampilDiCatat, tautan Buka Kirim Mutasi & Jadwalkan ulang, dan 4 aksi RPC dengan dari_po: true
+    await page.goto("/head-office/pengantaran-barang/");
+    const tabelCatat = page.getByRole("table", { name: "Tugas pengantaran terbuka", exact: true });
+    await expect(tabelCatat.getByText("KM-01-2612-001")).toBeVisible();
+    await expect(tabelCatat.getByText("KM-01-2612-002")).toBeVisible();
+
+    await page.getByRole("button", { name: "Aksi KM-01-2612-001", exact: true }).click();
+    await expect(page.getByRole("menuitem", { name: "Jadwalkan ulang", exact: true })).toHaveAttribute("href", "/outlet/kirim-mutasi/?id=" + id);
+    await page.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+
+    const rincian = page.getByRole("dialog", { name: "Rincian · KM-01-2612-001", exact: true });
+    await expect(rincian.getByText(/Mutasi · Outlet Uji Satu ke Outlet Uji Dua/)).toBeVisible();
+    await expect(rincian.getByRole("link", { name: "Buka Kirim Mutasi", exact: true })).toHaveAttribute("href", "/outlet/kirim-mutasi/?id=" + id);
+    await expect(rincian.getByRole("link", { name: "Jadwalkan ulang", exact: true })).toHaveAttribute("href", "/outlet/kirim-mutasi/?id=" + id);
+
+    // Aksi 1: Sudah diambil -> hrd_lapor_ambil (dari_po: true)
+    await rincian.getByRole("button", { name: "Sudah diambil", exact: true }).click();
+    const popupAmbil = page.getByRole("dialog", { name: "Sudah diambil · KM-01-2612-001", exact: true });
+    await popupAmbil.getByRole("checkbox").check();
+    await popupAmbil.getByLabel("Foto barang", { exact: true }).setInputFiles(fotoUji);
+    await popupAmbil.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect.poll(() => panggilan.lapor).toMatchObject({ id, dari_po: true, hasil: "Sudah diambil" });
+
+    // Aksi 2: Sudah diserahkan -> hrd_serah_ambil (dari_po: true)
+    await page.getByRole("button", { name: "Aksi KM-01-2612-001", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    await page.getByRole("dialog", { name: "Rincian · KM-01-2612-001", exact: true }).getByRole("button", { name: "Sudah diserahkan", exact: true }).click();
+    const popupSerah = page.getByRole("dialog", { name: "Sudah diserahkan · KM-01-2612-001", exact: true });
+    await popupSerah.getByLabel("Foto serah", { exact: true }).setInputFiles(fotoUji);
+    await popupSerah.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect.poll(() => panggilan.serah).toMatchObject({ id, dari_po: true });
+
+    // Aksi 3: Konfirmasi Tidak bisa diambil -> hrd_konfirmasi_ambil (dari_po: true)
+    await page.getByRole("button", { name: "Aksi KM-01-2612-002", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Konfirmasi Tidak bisa diambil", exact: true }).click();
+    const popupKonf = page.getByRole("dialog", { name: "Konfirmasi Tidak bisa diambil · KM-01-2612-002", exact: true });
+    await popupKonf.getByRole("button", { name: "Terima", exact: true }).click();
+    await expect.poll(() => panggilan.konfirmasi).toMatchObject({ id: idGagal, dari_po: true, keputusan: "Terima" });
+
+    // Aksi 4: Koreksi di tab Pantau -> hrd_koreksi_ambil (dari_po: true)
+    await page.getByRole("tab", { name: "Pantau", exact: true }).click();
+    await page.getByRole("button", { name: "Aksi KM-01-2612-002", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Koreksi", exact: true }).click();
+    const popupKoreksi = page.getByRole("dialog", { name: "Koreksi · KM-01-2612-002", exact: true });
+    await popupKoreksi.getByRole("combobox", { name: "Status akhir", exact: true }).click();
+    await page.getByRole("option", { name: "Dibatalkan", exact: true }).click();
+    await popupKoreksi.getByLabel("Alasan koreksi (wajib)", { exact: true }).fill("Koreksi uji mutasi");
+    await popupKoreksi.getByRole("button", { name: "Simpan", exact: true }).click();
+    await expect.poll(() => panggilan.koreksi).toMatchObject({ id: idGagal, dari_po: true, koreksi: "Dibatalkan" });
+
+    // 2. Checkpoint sebagai Owner: DialogTujuan menampilkan tautan Buka Kirim Mutasi
+    await page.goto("/head-office/checkpoint/");
+    await page.getByRole("button", { name: "02-Outlet Uji Dua", exact: true }).click();
+    const dialogCp = page.getByRole("dialog");
+    await expect(dialogCp.getByRole("link", { name: "Buka Kirim Mutasi", exact: true })).toHaveAttribute("href", "/outlet/kirim-mutasi/?id=" + id);
+
+    // 3. Logistik tidak melihat tautan Buka Kirim Mutasi di Pengantaran maupun Checkpoint
+    peranAktif = "logistik";
+    await page.goto("/head-office/pengantaran-barang/");
+    await page.getByRole("button", { name: "Aksi KM-01-2612-002", exact: true }).click();
+    await page.getByRole("menuitem", { name: "Lihat rincian", exact: true }).click();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Buka Kirim Mutasi", exact: true })).toHaveCount(0);
+
+    await page.goto("/head-office/checkpoint/");
+    await page.getByRole("button", { name: "02-Outlet Uji Dua", exact: true }).click();
+    await expect(page.getByRole("dialog").getByText("KM-01-2612-001")).toBeVisible();
+    await expect(page.getByRole("dialog").getByRole("link", { name: "Buka Kirim Mutasi", exact: true })).toHaveCount(0);
   });
 });
