@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Input } from "../../gaya/b/_ui/input";
 import { Textarea } from "../../gaya/b/_ui/textarea";
-import { Angka } from "../../central-kitchen/bahan-baku/angka";
 import { AngkaBilah } from "../../central-kitchen/_bersama/angka-bilah";
 import { Isian, Sakelar } from "../../central-kitchen/_bersama/induk";
 import { latarIsian } from "../../central-kitchen/_bersama/kartu-catatan";
@@ -21,7 +20,6 @@ import {
   formatHargaTeks,
   formatModalRentang,
   formatWaktuWIB,
-  hargaKeTeks,
   hargaKosong,
   hitungModalResepOutlet,
   kodeDijualOutlet,
@@ -33,13 +31,12 @@ import {
   outletTerhalang,
   pesanPaketTerhalang,
   takaranLengkap,
-  teksKeHarga,
 } from "../_bersama/produk-logika";
 import { bedaUtama } from "../_produk/beda";
 import { DijualOutlet, PeringatanBelumTampil, type BelumTampil, type CatatanOutlet } from "../_produk/dijual-outlet";
 import { Bidang, FormulirBagian, type BagianForm, type Masalah } from "../_produk/formulir-bagian";
 import { FotoProduk } from "../_produk/foto-produk";
-import { DialogHargaSaluran } from "../_produk/harga-saluran";
+import { HargaSaluran } from "../_produk/harga-saluran";
 import { KategoriProduk, SatuanProduk } from "../_produk/kategori-satuan";
 import { ModalOutlet } from "../_produk/modal-outlet";
 import { PenyuntingResep } from "../_produk/resep";
@@ -340,26 +337,14 @@ export function FormUtama({
       isi: (
         <div className="min-w-0 space-y-4">
           <Bidang nama="harga" galat={galatBidang}>
-            <div className="grid items-end gap-3 md:grid-cols-[minmax(0,16rem)_auto] md:justify-start">
-              <div className="min-w-0 [&_input]:h-9">
-                <Isian label="Harga Kasir *">
-                  <Angka
-                    uang
-                    wajib
-                    value={hargaKeTeks(d.harga.kasir)}
-                    disabled={!boleh}
-                    ubah={(v) => ubah({ harga: { ...d.harga, kasir: teksKeHarga(v) } })}
-                  />
-                </Isian>
-              </div>
-              <DialogHargaSaluran
-                harga={d.harga}
-                aktif={d.harga_saluran_aktif ?? false}
-                boleh={boleh}
-                ubah={(harga) => ubah({ harga })}
-                ubahAktif={(harga_saluran_aktif) => ubah({ harga_saluran_aktif })}
-              />
-            </div>
+            <HargaSaluran
+              harga={d.harga}
+              aktif={d.harga_saluran_aktif ?? false}
+              boleh={boleh}
+              labelTabel="Harga saluran Produk Utama"
+              ubah={(harga) => ubah({ harga })}
+              ubahAktif={(harga_saluran_aktif) => ubah({ harga_saluran_aktif })}
+            />
             {rendah.length > 0 && (
               <p role="status" className="text-sm text-action-primary">
                 Harga jual di bawah harga modal di {rendah.map(labelOutlet).join(", ")}. Produk tetap bisa ditampilkan.
