@@ -6,7 +6,6 @@ import { Button } from "@ssn/ui/components/button";
 import { ToggleGroup, ToggleGroupItem } from "@ssn/ui/components/toggle-group";
 import { cn } from "@ssn/ui/utils";
 import { Input } from "../../gaya/b/_ui/input";
-import { Angka } from "../../central-kitchen/bahan-baku/angka";
 import { AngkaBilah } from "../../central-kitchen/_bersama/angka-bilah";
 import { useBatalUbah } from "../../central-kitchen/_bersama/dialog-konfirmasi";
 import { Isian } from "../../central-kitchen/_bersama/induk";
@@ -34,7 +33,6 @@ import {
   ekstraTampilDiKasir,
   formatHargaTeks,
   formatWaktuWIB,
-  hargaKeTeks,
   hargaKosong,
   kodeDijualOutlet,
   normalTeks,
@@ -42,12 +40,11 @@ import {
   pernahTerbit,
   resepPunyaDuplikat,
   takaranLengkap,
-  teksKeHarga,
 } from "../_bersama/produk-logika";
 import { bedaEkstra } from "../_produk/beda";
 import { DijualOutlet, PeringatanBelumTampil, type BelumTampil, type CatatanOutlet } from "../_produk/dijual-outlet";
 import { Bidang, FormulirBagian, type BagianForm, type Masalah } from "../_produk/formulir-bagian";
-import { DialogHargaSaluran } from "../_produk/harga-saluran";
+import { HargaSaluran } from "../_produk/harga-saluran";
 import { PenyuntingResep } from "../_produk/resep";
 import { RiwayatPerubahan } from "../_produk/riwayat";
 import { LabelJadwalKepala } from "../_produk/terbit-ui";
@@ -375,41 +372,27 @@ export function FormEkstra({
                                   </Button>
                                 )}
                               </div>
-                              <div className="mt-4 grid min-w-0 gap-4 md:grid-cols-[minmax(0,1fr)_minmax(10rem,14rem)_auto] md:items-end">
-                                <Isian label="Nama pilihan">
-                                  <Input
-                                    disabled={!boleh}
-                                    value={pil.nama}
-                                    onChange={(e) =>
-                                      ubah({
-                                        pilihan: d.pilihan.map((p) =>
-                                          p.id === pil.id ? { ...p, nama: e.target.value } : p,
-                                        ),
-                                      })
-                                    }
-                                  />
-                                </Isian>
-                                <div className="min-w-0 [&_input]:h-9">
-                                  <Isian label="Harga Kasir *">
-                                    <Angka
-                                      uang
-                                      wajib
-                                      disabled={!boleh}
-                                      value={hargaKeTeks(pil.harga.kasir)}
-                                      ubah={(v) =>
-                                        ubah({
-                                          pilihan: d.pilihan.map((p) =>
-                                            p.id === pil.id ? { ...p, harga: { ...p.harga, kasir: teksKeHarga(v) } } : p,
-                                          ),
-                                        })
-                                      }
-                                    />
-                                  </Isian>
-                                </div>
-                                <DialogHargaSaluran
+                              <div className="mt-4">
+                                <HargaSaluran
+                                  sebelum={
+                                    <Isian label="Nama pilihan">
+                                      <Input
+                                        disabled={!boleh}
+                                        value={pil.nama}
+                                        onChange={(e) =>
+                                          ubah({
+                                            pilihan: d.pilihan.map((p) =>
+                                              p.id === pil.id ? { ...p, nama: e.target.value } : p,
+                                            ),
+                                          })
+                                        }
+                                      />
+                                    </Isian>
+                                  }
                                   harga={pil.harga}
                                   aktif={pil.harga_saluran_aktif ?? false}
                                   boleh={boleh}
+                                  labelTabel={"Harga saluran " + (pil.nama.trim() || "pilihan")}
                                   ubah={(harga) =>
                                     ubah({
                                       pilihan: d.pilihan.map((p) => (p.id === pil.id ? { ...p, harga } : p)),
