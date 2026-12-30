@@ -17,6 +17,7 @@ export type TugasAmbil = {
   faktur_id: string | null;
   po_id: string | null;
   po_outlet_id?: string | null;
+  kirim_mutasi_id?: string | null;
   nomor: string;
   jenis: string;
   tanggal: string | null;
@@ -94,11 +95,11 @@ export const statusTerbuka = [
   "Dibatalkan",
 ] as const;
 
-// Tugas selesai tidak tampil. PO, Titipan, dan CK tetap tampil sampai selesai;
+// Tugas selesai tidak tampil. PO, Mutasi, Titipan, dan CK tetap tampil sampai selesai;
 // Faktur lama hanya yang dibawa, bertanggal hari ini, atau lewat tanggal tanpa laporan (BUG-83).
 export const tampilDiCatat = (tugas: TugasAmbil, hariIni: string) =>
   !["Terambil", "Diserahkan"].includes(tugas.status) && (tugas.status !== "Dibatalkan" || tugas.boleh_lapor) && (
-    !!(tugas.po_id || tugas.po_outlet_id) || tugas.jenis === "Titipan" || tugas.jenis === "CK" ||
+    !!(tugas.po_id || tugas.po_outlet_id || tugas.kirim_mutasi_id) || tugas.jenis === "Mutasi" || tugas.jenis === "Titipan" || tugas.jenis === "CK" ||
     tugas.status === "Dalam perjalanan" ||
     tugas.tanggal === hariIni ||
     (!!hariIni && !!tugas.tanggal && tugas.tanggal < hariIni && !tugas.hasil && tugas.boleh_lapor));

@@ -16,6 +16,7 @@ type DokumenTiba = {
   id: string;
   nomor: string | null;
   po_outlet_id?: string | null;
+  kirim_mutasi_id?: string | null;
   supplier?: string | null;
   status?: string;
   tanpa_bukti_serah?: boolean;
@@ -70,6 +71,7 @@ export function DialogTujuan({ tujuan, infoDokumen, fokus, tutup }: {
   const tampilLokasi = !!tujuan.antrean || (!!rincian.data && ("lintang" in rincian.data || "foto" in rincian.data));
   const akses = useAkses();
   const bukaPO = akses.status === "aktif" && ["owner","manager","purchasing"].includes(akses.peran);
+  const bukaKirimMutasi = akses.status === "aktif" && !["logistik", "crew"].includes(String(akses.peran));
   const dokumenServer = rincian.data?.dokumen ?? [];
   const dokumenAntrean = tujuan.antrean?.dokumen ?? [];
   useEffect(() => () => { if (lokal) URL.revokeObjectURL(lokal); }, [lokal]);
@@ -106,6 +108,8 @@ export function DialogTujuan({ tujuan, infoDokumen, fokus, tutup }: {
             {item.tanpa_bukti_serah && <Status nilai="Tanpa bukti serah" varian="Perlu dicek" />}
             {bukaPO && item.po_outlet_id && <Link className="text-action-primary hover:underline"
               href={"/outlet/purchase-order/?id=" + encodeURIComponent(item.po_outlet_id)}>Buka PO Outlet</Link>}
+            {bukaKirimMutasi && item.kirim_mutasi_id && <Link className="text-action-primary hover:underline"
+              href={"/outlet/kirim-mutasi/?id=" + encodeURIComponent(item.kirim_mutasi_id)}>Buka Kirim Mutasi</Link>}
           </span>
         </li>)}
       </ul>
