@@ -22,7 +22,8 @@
 3. **Tata letak Laptop dan HP**: lolos — di 1280 px Harga Kasir sejajar sakelar dan tabel di bawahnya; di 360 px tersusun bertingkat tanpa geser samping (`scrollWidth - innerWidth <= 1`).
 4. **Nama pilihan Produk Ekstra**: lolos — kotak `Nama pilihan` tetap lebar (`>= 150 px`) dan tidak bertumpuk dengan `Harga Kasir *` maupun sakelar.
 5. **Kosong, 0, isi ulang, Batal, dan simpan**: lolos — nilai bertahan saat Off lalu On; kosong dikirim `null`, `0` dikirim `0`, angka isi ulang dikirim numerik; Batal memunculkan dialog **Buang perubahan?** dan membatalkan editan.
-6. **Hak akses peran**: lolos — Purchasing melihat sakelar terkunci serta nilai statis (`Rp25.000`, `Rp0`, `Ikuti Kasir`) tanpa kotak input pada ketiga form; Owner dan Manager dapat menyalakan dan mengubah harga saluran.
+6. **Validasi angka, paste awalan Rp, dan simpan Produk Paket**: lolos — `input.validity.valid === true` pada Harga Kasir dan semua saluran ketiga form, tempel `Rp25.000`, `Rp 25.000`, dan `Rp25000` terformat menjadi `25.000` tanpa awalan `Rp` ganda, tempel teks non-angka atau negatif (`abc`, `-25000`, `Rp -25.000`, `Rp`) ditolak, serta alur Off ke On dan payload simpan Produk Paket mengirim nilai numerik, `0`, dan `null` sesuai isian.
+7. **Hak akses peran**: lolos — Purchasing melihat sakelar terkunci serta nilai statis (`Rp25.000`, `Rp0`, `Ikuti Kasir`) tanpa kotak input pada ketiga form; Owner dan Manager dapat menyalakan dan mengubah harga saluran.
 
 ## Pemeriksaan lokal
 
@@ -30,7 +31,7 @@
 - `pnpm lint`: lulus (0 galat, 3 peringatan lama di luar wilayah berkas).
 - `pnpm test`: lulus (seluruh tes unit repo, ditambah 11 tes di `produk-logika.test.mjs` dan `p181-komponen.test.mjs`).
 - `SSN_JALUR=2 pnpm jalur build`: lulus (87 halaman statis).
-- Playwright lokal (`tests/p146-produk.spec.ts` dan `tests/p181-harga-saluran.spec.ts` pada `chromium-360`, `chromium-1280`, `webkit-360` dengan `--workers=1`): 60/60 lulus.
+- Playwright lokal (`tests/p146-produk.spec.ts` dan `tests/p181-harga-saluran.spec.ts` pada `chromium-360`, `chromium-1280`, `webkit-360` dengan `--workers=1`): 63/63 lulus.
 
 ## Yang belum teruji
 
