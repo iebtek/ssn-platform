@@ -1,5 +1,5 @@
 import { mkdir } from "node:fs/promises";
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 import type { DataProdukMuat } from "../apps/web/app/outlet/_bersama/data-produk";
 import { storagePeran } from "./local-auth.mjs";
 
@@ -201,6 +201,15 @@ async function buktiBug99(page: Page, nama: string, tema: "terang" | "gelap") {
   await page.screenshot({ path: `${folder}/${nama}-${lebar}-${tema}.png`, fullPage: true, animations: "disabled" });
 }
 
+async function tempelKeInput(input: Locator, teks: string) {
+  await input.focus();
+  await input.evaluate((el, data) => {
+    const dt = new DataTransfer();
+    dt.setData("text/plain", data);
+    el.dispatchEvent(new ClipboardEvent("paste", { bubbles: true, cancelable: true, clipboardData: dt }));
+  }, teks);
+}
+
 async function cekTataLetakHargaSaluran(
   page: Page,
   { namaTabel, denganNamaPilihan = false }: { namaTabel: string; denganNamaPilihan?: boolean },
@@ -244,6 +253,7 @@ async function cekTataLetakHargaSaluran(
 
   const rpKasir = kasir.locator("..").getByText("Rp", { exact: true });
   await expect(rpKasir).toBeVisible();
+  expect(await kasir.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
 
   if (lebar >= 1000) {
     expect(Math.abs(kasirBox.y - sakelarBox.y)).toBeLessThanOrEqual(4);
@@ -267,6 +277,7 @@ async function cekTataLetakHargaSaluran(
     const rp = baris.getByText("Rp", { exact: true });
     await expect(input).toHaveAttribute("placeholder", "Ikuti Kasir");
     await expect(rp).toBeVisible();
+    expect(await input.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
     const rpBox = (await rp.boundingBox())!;
     const inputBox = (await input.boundingBox())!;
     const padKiri = await input.evaluate((el) => parseFloat(getComputedStyle(el).paddingLeft));
@@ -800,6 +811,74 @@ test.describe("BUG-99 Harga Saluran tiga form · Owner", () => {
       versi: {
         harga_saluran_aktif: true,
         harga: { kasir: 12000, grabfood: null, gofood: 0, shopeefood: 28000, qpon: null, tiktok: null },
+      },
+    });
+  });
+
+  test("validasi angka, paste awalan Rp, alur Off ke On, dan simpan Produk Paket", async ({ page }) => {
+    await siapkanMockProduk(page);
+    const data = structuredClone(dataProdukAwal);
+    let kirimanTerakhir: Record<string, unknown> | null = null;
+    await page.route("**/rest/v1/rpc/outlet_produk_muat", (route) => route.fulfill({ json: data }));
+    await page.route("**/rest/v1/rpc/outlet_produk_simpan", async (route) => {
+      kirimanTerakhir = route.request().postDataJSON().data;
+      await route.fulfill({ json: { id: "pk-1" } });
+    });
+
+    await page.goto("/outlet/produk-paket/");
+    await aksiProduk(page, "Ubah", "Paket Hemat Uji");
+    await langkahProduk(page, "Harga").click();
+
+    const kasir = page.getByRole("textbox", { name: /Harga Kasir/ });
+    const sakelar = page.getByRole("switch", { name: "Harga saluran", exact: true });
+    const tabel = page.getByRole("table", { name: "Harga saluran Produk Paket", exact: true });
+
+    await expect(sakelar).not.toBeChecked();
+    await expect(tabel).toHaveCount(0);
+    expect(await kasir.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
+
+    await sakelar.click();
+    await expect(sakelar).toBeChecked();
+    await expect(tabel).toBeVisible();
+
+    const grab = tabel.getByRole("textbox", { name: "Harga GrabFood", exact: true });
+    const gofood = tabel.getByRole("textbox", { name: "Harga GoFood", exact: true });
+    const shopee = tabel.getByRole("textbox", { name: "Harga ShopeeFood", exact: true });
+    const qpon = tabel.getByRole("textbox", { name: "Harga QPON", exact: true });
+    const tiktok = tabel.getByRole("textbox", { name: "Harga TikTok", exact: true });
+
+    await tempelKeInput(grab, "Rp25.000");
+    await tempelKeInput(shopee, "Rp 25.000");
+    await tempelKeInput(tiktok, "Rp25000");
+    await gofood.fill("0");
+    await gofood.blur();
+
+    await expect(grab).toHaveValue("25.000");
+    await expect(shopee).toHaveValue("25.000");
+    await expect(tiktok).toHaveValue("25.000");
+    await expect(gofood).toHaveValue("0");
+    await expect(qpon).toHaveValue("");
+
+    for (const teksDitolak of ["abc", "-25000", "Rp -25.000", "Rp"]) {
+      await tempelKeInput(tiktok, teksDitolak);
+      await expect(tiktok).toHaveValue("25.000");
+      await tempelKeInput(qpon, teksDitolak);
+      await expect(qpon).toHaveValue("");
+    }
+
+    for (const input of [kasir, grab, gofood, shopee, qpon, tiktok]) {
+      expect(await input.evaluate((el) => (el as HTMLInputElement).validity.valid)).toBe(true);
+      await expect(input.locator("..").getByText("Rp", { exact: true })).toHaveCount(1);
+    }
+
+    await page.getByRole("button", { name: "Tampilkan", exact: true }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Tampilkan sekarang", exact: true }).click();
+    await expect(page.getByText("Paket Hemat Uji ditampilkan.")).toBeVisible();
+
+    expect(kirimanTerakhir).toMatchObject({
+      versi: {
+        harga_saluran_aktif: true,
+        harga: { kasir: 22000, grabfood: 25000, gofood: 0, shopeefood: 25000, qpon: null, tiktok: 25000 },
       },
     });
   });
