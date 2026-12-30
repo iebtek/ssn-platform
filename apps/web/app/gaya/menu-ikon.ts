@@ -1,6 +1,6 @@
 import { createElement } from "react";
 import {
-  Archive, Banknote, Beef, Blocks, BookMarked, BookOpen, Boxes, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
+  Archive, ArrowLeftRight, Banknote, Beef, Blocks, BookMarked, BookOpen, Boxes, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
   Circle, CircleDollarSign, CirclePlus, ClipboardCheck, ClipboardList, Coins, CookingPot, Diff, Factory, FileChartColumn, FileText,
   Fingerprint, Hammer, HandCoins, History, House, IdCard, LayoutDashboard, MapPinCheck, Megaphone, NotebookText, Package, Receipt,
   PackageCheck,
@@ -23,6 +23,7 @@ const ikon: Record<string, LucideIcon> = {
   "Master Resep": BookMarked,
   "Stok Opname": ClipboardList,
   "Stok Terbuang": Trash2,
+  "Kirim Mutasi": ArrowLeftRight,
   "Purchase Order": ShoppingCart,
   "Faktur Pembelian": Receipt,
   "Acuan Produksi": NotebookText,
