@@ -2,36 +2,28 @@
 
 | Kriteria | Hasil dan bukti |
 | --- | --- |
-| Hak peran dan outlet | Lulus pemeriksaan kode, tes menu, kontrak akses sintetis, dan runtime database. Crew tidak mendapat menu atau tautan Kirim Mutasi, halaman menolak rute langsung sebelum RPC, dan gerbang server menolak Crew untuk opsi, daftar, detail, simpan, aksi, dan cetak. Owner, Manager, dan Purchasing tetap melewati jalur sebelumnya. Finance tetap baca/cetak dan ditolak untuk simpan/Void. Outlet sistem, tujuan sama, outlet Tutup, dan sesi tanpa hak tetap ditolak di server. |
-| Draf | Lulus pemeriksaan kode. RPC Draf hanya menulis dokumen/baris/riwayat, tidak memanggil `terapkan_gerakan_stok` dan tidak membuat tugas. Revisi usang ditolak. |
-| Final dan saldo | Lulus pemeriksaan kode. Final mengunci baris asal, memakai konversi server, memanggil buku stok P176-C pada tanggal dokumen, dan menolak minus melalui fungsi bersama. Snapshot harga modal membedakan `null` dari angka. Uji saldo dan minus belum terbukti di database lokal. |
-| Tugas pengantaran | Lulus pemeriksaan kode. Final membuat satu `hrd.ambil_barang` dengan `kirim_mutasi_id`, tujuan outlet, versi alur 2, rute otomatis atau penanda Perlu atur ulang. Sumber ini masuk `hrd.dokumen_ambil` dan payload P139. Alur Logistik penuh belum diuji browser. |
-| Void dan idempotensi | Lulus pemeriksaan kode dan tes kontrak. Aksi memakai kunci akun + permintaan, Void memakai tanggal asal, membalik kartu stok, mencatat alasan, dan membatalkan tugas terbuka. Penahanan Terima Mutasi disiapkan bila tabel G sudah ada. Balapan dua transaksi belum terbukti. |
-| Tampilan | Lulus pemeriksaan TypeScript, ESLint, dan spec akses Playwright pada Chromium 360, Chromium 1280, serta WebKit 360. Daftar memakai `TabelCK`, status sebelum Aksi, tabel barang bergeser pada HP, SKU di bawah nama, `InputAngka`, BilahAksi, dialog bersama, dan kartu Catatan. Screenshot QA tidak dibuat karena spec koreksi ini hanya memeriksa akses Crew. |
+| (1) Hapus Draf dan idempotensi | Lulus pgTAP runtime (`supabase/tests/p176f_kirim_mutasi.test.sql`) dan browser 3 profil. Hapus Draf menyimpan log aksi tanpa FK, kirim ulang hapus mengembalikan hasil sama, muatan berbeda dengan permintaan sama ditolak. |
+| (2) `hrd.dokumen_ambil` dan alur Pengantaran | Lulus pgTAP runtime dan regresi Playwright Pengantaran. Status Final dipetakan ke `Diterima`. Lapor gagal, konfirmasi, lapor ambil, serah langsung, koreksi Manager, Checkpoint (`hrd_checkpoint_hari`, `hrd_catat_checkpoint`, `hrd_detail_checkpoint`), dan atur ulang lulus untuk tugas Kirim Mutasi. PO CK, PO Outlet, Faktur, Titipan, dan Nota lulus regresi. |
+| (3) Opsi outlet dan `labelOutlet` | Lulus pgTAP runtime (`asal_id` kosong tetap mengembalikan `asal` dan `tujuan`, outlet Tutup dikecualikan) dan browser 3 profil (tampil lewat `labelOutlet`, memilih asal lalu tujuan berjalan mulus). |
+| (4) Kunci `stok_saldo` dan balapan Final | Lulus skrip dua koneksi `tests/p176f-kunci-bersamaan.mjs` pada `supabase_db_ssn-ck-jalur-4`. Dua Final paralel (masing-masing 4 dari stok 5) tertahan pada kunci baris dan hanya satu yang berhasil dengan saldo akhir 1, 1 kartu stok, dan 1 tugas. |
+| (5) Daftar fungsi P139 eksplisit | Lulus `reset-jalur` dan `test-db`. Pembaruan fungsi P139 dan Checkpoint memakai daftar eksplisit tanpa duplikasi kunci `po_outlet_id`. |
+| (6) Void terhadap status Pengantaran dan Telat Input | Lulus pgTAP runtime. Void mengembalikan saldo pada tanggal asal, mencatat `Telat Input` bila ada Opname Tersimpan sesudahnya, membatalkan tugas belum diambil, menolak tugas `Dalam perjalanan` maupun `Diserahkan`, dan kembali mengizinkan Void setelah dikoreksi ke `Dibatalkan`. |
+| (7) `hrd.barang_ambil_po` simetris | Lulus pgTAP runtime (baris Kirim Mutasi beserta SKU kembali utuh) dan seluruh suite DB lama (123 berkas, 5.043 tes). |
+| Layar dan peran | Lulus Playwright 3 profil (`chromium-360`, `chromium-1280`, `webkit-360`): pagination server halaman 2, buat dari `Semua Outlet` menyinkronkan navbar, ubah Draf mengunci asal dan navbar serta tambah/hapus barang, Final lewat `AlertDialog`, cetak memakai kop `Seblak Ngambek` dan menunggu data sebelum `window.print()`, Void, hapus Draf, Finance baca/cetak saja, Crew ditolak menu dan rute, galat per baris mempertahankan isian. |
 
 ## Bukti yang dijalankan
 
-- `node_modules/.bin/tsc -p apps/web/tsconfig.json --noEmit` lulus.
-- `node_modules/.bin/eslint .` lulus tanpa error, dengan tiga peringatan lama di berkas referensi. Pemeriksaan khusus berkas baru juga lulus.
-- `git diff --check` lulus.
-- `node --test apps/web/app/gaya/workspaces.test.mjs` lulus 45 tes, termasuk 3 tes kontrak akses tanpa database.
-- `node_modules/.bin/vitest run` di `packages/domain` lulus 440 tes, 2 dilewati, 34 berkas.
-- Tes web unit lulus 10 tes.
-- Tes SQL kontrak ditambahkan di `supabase/tests/p176f_kirim_mutasi.test.sql` dengan 14 pemeriksaan tabel, kolom, izin tabel privat, dan izin RPC.
-- `SSN_JALUR=4 NOTA_AI_MODE=contoh node scripts/lokal/jalur.mjs test-db` lulus 123 berkas dan 4.969 pemeriksaan setelah reset jalur 4.
-- Spec `tests/p176f-kirim-mutasi.spec.ts` lulus 3/3 pada `chromium-360`, `chromium-1280`, dan `webkit-360`.
-- `pnpm typecheck`, `pnpm lint`, dan `pnpm test` lulus memakai pnpm 12.23.0 dari instalasi lokal sementara. Lint mencatat tiga peringatan lama di berkas referensi.
-
-## Audit rujukan kolom migrasi
-
-- `ck.purchase_order_baris` memakai `po_id`, `bahan_id`, `qty`, `satuan`, dan `urutan`, lalu SKU dari `ck.bahan.sku`.
-- `outlet.purchase_order_baris` memakai `po_id`, `bahan_id`, `nama`, `qty`, `satuan`, dan `urutan`, lalu SKU dari `outlet.bahan.sku`.
-- `outlet.kirim_mutasi_baris` memakai snapshot `kirim_id`, `nama`, `sku`, `qty`, `satuan`, dan `urutan`.
-- `hrd.ambil_barang` memakai `id`, `status`, `po_id`, `po_outlet_id`, `kirim_mutasi_id`, `faktur_id`, `titipan_id`, dan `nota_id`. Semua sumber Ambil Barang memakai alias tabel saat mengunci dokumen.
+- `pnpm typecheck`, `pnpm lint`, `pnpm test` lulus (90/90 tes unit, 0 gagal; 3 peringatan lint lama di berkas referensi).
+- `SSN_JALUR=4 NOTA_AI_MODE=contoh node scripts/lokal/jalur.mjs build` lulus (12,78 detik).
+- `SSN_JALUR=4 NOTA_AI_MODE=contoh node scripts/lokal/jalur.mjs test-db` lulus penuh setelah `reset-jalur`: **123 berkas, 5.043 pemeriksaan** (termasuk 88 pemeriksaan runtime di `supabase/tests/p176f_kirim_mutasi.test.sql`).
+- `SSN_JALUR=4 node tests/p176f-kunci-bersamaan.mjs supabase_db_ssn-ck-jalur-4` lulus (exit 0).
+- Playwright `tests/p176f-kirim-mutasi.spec.ts`: **12/12 lulus** (4 `chromium-360`, 4 `chromium-1280`, 4 `webkit-360`).
+- Playwright `tests/p38-checkpoint.spec.ts`, `tests/p98-*.spec.ts`, `tests/p139-pengantaran-barang.spec.ts`, `tests/p149-*.spec.ts`, `tests/keseragaman-daftar.spec.ts`: **119 lulus, 1 dilewati, 0 gagal** di 3 profil.
+- Playwright `tests/p91-*.spec.ts`: **156 lulus, 2 dilewati, 4 gagal** di 3 profil. Seluruh skenario Pengantaran, Checkpoint, Rute, Panel Pengambilan, dan Tema lulus. Empat kegagalan hanya terjadi pada `Tugas maintenance` (owner dan logistik di `chromium-360` dan `webkit-360`) di `tests/p91-pagination.spec.ts` karena legenda `117 berjalan` terbungkus dua baris pada font macOS (selisih jarak bawah 9 px) di layar Maintenance yang tidak disentuh cabang ini.
+- Tangkapan layar 360 px dan 1280 px terang dan gelap disimpan di `docs/modul/outlet/qa-screenshot/p176-f/` (`owner-daftar-{terang,gelap}-{360,1280}.png`, `owner-final-{terang,gelap}-{360,1280}.png`, `owner-void-{terang,gelap}-{360,1280}.png`).
 
 ## Belum terbukti atau tidak bisa dijalankan
 
-- `pnpm test:e2e:cepat` tidak dijalankan. Spec dijalankan lewat `node scripts/lokal/jalur.mjs test` dengan tiga project yang diminta. `pnpm build` sempat mulai tetapi Next.js tidak menghasilkan keluaran setelah 1 menit 44 detik dan dihentikan.
-- Supabase lokal jalur 4 dijalankan dan dimatikan setelah tes terakhir. Backup awal jalur 4 belum memuat P176-A sampai P176-F, sehingga jalur di-reset dari seluruh migrasi worktree sebelum `test-db`.
-- Belum ada tangkapan layar QA 360 px, 1280 px, terang, dan gelap.
-- Belum terbukti dua transaksi bersamaan, pengajuan ulang setelah koneksi putus, alur P176-G, outlet Tutup yang menerima kiriman, perangkat HP asli, login Google sungguhan, Staging, dan pencetak fisik.
+- Interaksi nyata dengan tabel `outlet.terima_mutasi` (P176-G belum digabung).
+- Uji `tests/p91-pagination.spec.ts` pada lingkungan CI Linux untuk memastikan 4 kasus `Tugas maintenance` 360 px hijau tanpa pembungkusan font macOS.
+- Perangkat HP fisik, login Google sungguhan, Staging, dan pencetak fisik.
