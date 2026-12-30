@@ -125,7 +125,13 @@ export default function IsianPembelian({
     <>
       {layar !== "daftar" && data && (
         <>
-          <KepalaDetail judul={judul} status={dok.status} statusTambahan={baca && faktur && dok.status === "Diterima" && dok.statusBayar && <span role="region" aria-label="Pembayaran faktur"><LencanaPembayaran nilai={dok.statusBayar} /></span>} identitas={dok.nomor || nomorOtomatis} kembali={
+          <KepalaDetail judul={judul} status={dok.status}
+            statusTambahan={baca && faktur && dok.status === "Diterima" && (dok.statusBayar || dok.alasanTanpaNota != null) &&
+              <span role="region" aria-label="Pembayaran faktur">
+                {dok.statusBayar && <LencanaPembayaran nilai={dok.statusBayar} />}
+                {dok.alasanTanpaNota != null && <LencanaTanpaNota />}
+              </span>}
+            identitas={dok.nomor || nomorOtomatis} kembali={
           <Link
             className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
             href={kembaliKe}
@@ -292,7 +298,6 @@ export default function IsianPembelian({
                 </div>
                 {baca && dok.status !== "Void" && dok.statusBayar && (
                   <div className="flex flex-wrap items-center gap-2">
-                    {dok.alasanTanpaNota != null && <LencanaTanpaNota />}
                     {dok.alasanBayar && <span className="text-sm">{dok.alasanBayar}</span>}
                     {kelolaPembelian && dok.statusBayar === "menunggu_baca" &&
                       <Link className="text-sm text-[color-mix(in_srgb,var(--primary)_65%,var(--foreground))] underline-offset-4 hover:underline" href={alamatCekHarga(dok.id)}>Cek harga</Link>}

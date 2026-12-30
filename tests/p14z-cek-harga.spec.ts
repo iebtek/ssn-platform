@@ -81,7 +81,8 @@ test("P14z · tanpa nota dari PO langsung siap, lalu harga masih bisa dikoreksi"
   await banding(page, info, 5);
   const fp = await final(page);
   expect(fp.status_bayar).toBe("siap_bayar");
-  await expect(page.getByText("Tanpa nota", { exact: true }).filter({ visible: true })).toBeVisible();
+  await expect(page.getByText("Tanpa nota", { exact: true }).filter({ visible: true })).toHaveCount(1);
+  await expect(page.locator("[data-kepala-detail]").getByText("Tanpa nota", { exact: true })).toBeVisible();
   await page.getByRole("button", { name: "Cek harga", exact: true }).click();
   await expect(harga(page, uji.nama)).toHaveValue("8.000");
   await expect(tombol(page, "Lihat Faktur")).toBeVisible();
