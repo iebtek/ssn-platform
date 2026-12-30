@@ -6,7 +6,8 @@ import { areaPeran, crew, menuItems, menuPath, outlet, workspaceAwal } from "./w
 const repo = new URL("../../../../", import.meta.url);
 const kirimMutasiPage = fs.readFileSync(new URL("apps/web/app/outlet/kirim-mutasi/page.tsx", repo), "utf8");
 const kirimMutasiSql = fs.readFileSync(new URL("supabase/migrations/20261230010000_p176f_kirim_mutasi_outlet.sql", repo), "utf8");
-const terimaMutasiSql = fs.readFileSync(new URL("supabase/migrations/20261230080000_p176g_terima_mutasi_outlet.sql", repo), "utf8");
+const terimaMutasiSql = fs.readFileSync(new URL("supabase/migrations/20261230080000_p176g_terima_mutasi_outlet.sql", repo), "utf8")
+  + "\n" + fs.readFileSync(new URL("supabase/migrations/20261230090000_p176g_koreksi_terima_mutasi.sql", repo), "utf8");
 
 const peranDaftar = [undefined, "owner", "manager", "hrd", "crew", "finance", "logistik", "inventory", "purchasing"];
 const tersembunyiPengajuan = new Set(["Perizinan", "Banding", "Kompensasi"]);

@@ -325,11 +325,19 @@ test.describe("P86 Beranda dan Jadwal", () => {
       await expect(page.getByRole("dialog")).toContainText("Rencana uji ditunda");
       await page.keyboard.press("Escape");
 
+      const tanggalServer = page.waitForResponse((respons) => respons.url().endsWith("/rpc/hrd_jadwal_pengelola") && respons.ok());
       await tabel.getByRole("row", { name: /Pola sekarang/ }).getByRole("button", { name: /Buat revisi/ }).click();
+      const { hari_ini, paling_cepat } = await (await tanggalServer).json();
       await expect(page.getByText(/Draf dari versi/)).toBeVisible();
       await page.getByLabel("Berlaku mulai").click();
-      const hariIni = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(new Date());
-      await expect(page.getByRole("button", { name: hariIni, exact: true })).toBeDisabled();
+      const tanggalHariIni = new Date(hari_ini + "T12:00:00+07:00");
+      if (hari_ini.slice(0, 7) !== paling_cepat.slice(0, 7)) {
+        await page.getByRole("button", { name: "Bulan sebelumnya", exact: true }).click();
+      }
+      const hariIni = new Intl.DateTimeFormat("id-ID", { timeZone: "Asia/Jakarta", day: "numeric", month: "long", year: "numeric" }).format(tanggalHariIni);
+      const tombolHariIni = page.getByRole("button", { name: hariIni, exact: true });
+      await expect(tombolHariIni).toBeVisible();
+      await expect(tombolHariIni).toBeDisabled();
       await page.keyboard.press("Escape");
       await page.getByRole("button", { name: "Riwayat versi", exact: true }).click();
       const arsip = tabel.getByRole("row", { name: /Pola arsip/ });
