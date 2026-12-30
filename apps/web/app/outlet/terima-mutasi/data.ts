@@ -7,24 +7,26 @@ export const alamatTerimaMutasi = "/outlet/terima-mutasi/";
 export const statusTerima = ["Draf", "Final", "Void"] as const;
 export type StatusTerima = (typeof statusTerima)[number];
 export type AksiTerima = "lihat" | "ubah" | "final" | "hapus" | "void" | "cetak";
+export type TutupMutasi = { cara: "Kembali" | "Hilang" | "Rusak"; alasan: string; tanggal: string };
 export type BarisTerima = {
   id: string; kirim_baris_id: string; bahan_id: string; nama: string; sku: string; satuan_id: string; satuan: string;
-  konversi: number; qty: number | null; qty_dasar: number | null; harga_modal: number | null; sisa?: number;
+  konversi: number; qty: number | null; qty_dasar: number | null; harga_modal: number | null; qty_kirim: number; qty_diterima: number; qty_sisa: number; qty_ditutup: number;
+  harga_ditetapkan: number | null; tanggal_penetapan: string | null;
 };
 export type RingkasTerima = {
   id: string; nomor: string; kirim_id: string; kirim_nomor: string; asal_id: string; tujuan_id: string; tanggal: string;
   status: StatusTerima; catatan: string; revisi: number; asal_nama: string; tujuan_nama: string; barang: string[]; total_barang: number;
 };
 export type DetailTerima = RingkasTerima & {
-  tanggal_kirim: string; tugas: { id: string; status: string } | null;
-  sisa: { id: string; cara: "Kembali" | "Hilang" | "Rusak"; alasan: string; tanggal: string } | null;
+  tanggal_kirim: string; alasan_void: string | null; dibuat_peran: string | null; tugas: { id: string; status: string } | null;
+  sisa: TutupMutasi | null;
   baris: BarisTerima[]; riwayat: { aksi: string; alasan: string | null; waktu: string; pelaku: string | null }[];
 };
 export type KirimanTerima = {
   id: string; nomor: string; asal_id: string; asal_nama: string; tujuan_id: string; tujuan_nama: string; tanggal: string;
   baris: BarisTerima[];
 };
-export type OpsiTerima = { tujuan: { id: string; nama: string; status: string }[]; kiriman: KirimanTerima[] };
+export type OpsiTerima = { tujuan_terkunci: string | null; tujuan: { id: string; nama: string; status: string }[]; kiriman: KirimanTerima[] };
 export type IsianTerima = {
   id?: string; revisi?: number; tujuan_id: string; kirim_id: string; tanggal: string; catatan: string;
   baris: { kirim_baris_id: string; bahan_id: string; qty: string }[]; final: boolean; permintaan: string;
@@ -50,9 +52,9 @@ export async function rpcTerima<K extends keyof Kontrak>(nama: K, data: Kontrak[
 
 export const angka = (nilai: number | null | undefined) => nilai == null ? "" : formatNumber(nilai);
 export const normalisasiAngka = (nilai: string) => nilai.trim().replaceAll(".", "").replace(",", ".");
-export function tindakanTerima(dok: Pick<RingkasTerima, "status">, bolehUbah: boolean): AksiTerima[] {
+export function tindakanTerima(dok: Pick<RingkasTerima, "status"> & { sisa?: TutupMutasi | null }, bolehUbah: boolean): AksiTerima[] {
   if (dok.status === "Draf") return bolehUbah ? ["lihat", "ubah", "final", "hapus"] : ["lihat"];
-  if (dok.status === "Final") return bolehUbah ? ["lihat", "cetak", "void"] : ["lihat", "cetak"];
+  if (dok.status === "Final") return bolehUbah && !dok.sisa ? ["lihat", "cetak", "void"] : ["lihat", "cetak"];
   return ["lihat"];
 }
 export function rincianGalatBaris(error: unknown): Record<string, string> {

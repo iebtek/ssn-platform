@@ -31,10 +31,11 @@ import { KartuCatatan, kartuIsian } from "../../central-kitchen/_bersama/kartu-c
 import { useAkses } from "../../masuk/sesi";
 import { aturKunciOutletNavbar, simpanOutletAktif } from "../_bersama/data-outlet";
 import { useOutletAktif } from "../_bersama/pilih-outlet-navbar";
+import { HargaMutasi, TutupSisaMutasi } from "./sisa";
 import { alamatKirimMutasi, angka, normalisasiAngka, rincianGalatBaris, rpcKirim, statusKirim, tindakanKirim, type AksiKirim, type BarisKirim, type DetailKirim, type IsianKirim } from "./data";
 
-const labelAksi: Record<AksiKirim, string> = { lihat: "Lihat detail", ubah: "Ubah", final: "Simpan Final", hapus: "Hapus Draf", void: "Void", cetak: "Cetak" };
-const ikon: Record<AksiKirim, keyof typeof ikonAksi> = { lihat: "lihat", ubah: "ubah", final: "simpan", hapus: "hapus", void: "void", cetak: "cetak" };
+const labelAksi: Record<AksiKirim, string> = { lihat: "Lihat detail", ubah: "Ubah", final: "Simpan Final", hapus: "Hapus Draf", void: "Void", cetak: "Cetak", tutup: "Tutup sisa" };
+const ikon: Record<AksiKirim, keyof typeof ikonAksi> = { lihat: "lihat", ubah: "ubah", final: "simpan", hapus: "hapus", void: "void", cetak: "cetak", tutup: "setujui" };
 const hariIni = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Jakarta" }).format(new Date());
 
 export default function Page() { return <Suspense fallback={<GarisMemuat />}><Pintu /></Suspense>; }
@@ -96,17 +97,18 @@ function Dokumen({ id, mode, outletAktif, bolehUbah, kembali, buka, selesai, pes
   return <Detail key={mode} dok={hasil.data} mode={mode} bolehUbah={bolehUbah} kembali={kembali} ubah={() => buka(id, "ubah")} final={() => buka(id, "final")} selesai={selesai} pesan={pesan} />;
 }
 function Detail({ dok, mode, bolehUbah, kembali, ubah, final, selesai, pesan }: { dok: DetailKirim; mode: AksiKirim; bolehUbah: boolean; kembali: () => void; ubah: () => void; final: () => void; selesai: (id: string, p: string) => void; pesan: string }) {
-  const [dialog, setDialog] = useState<"hapus" | "void" | "cetak" | null>(() => tindakanKirim(dok, bolehUbah).includes(mode) && (mode === "hapus" || mode === "void" || mode === "cetak") ? mode : null); const [alasanVoid, setAlasanVoid] = useState(""); const [sibuk, setSibuk] = useState(false); const [galat, setGalat] = useState(""); const permintaan = useRef({ isi: "", id: "" });
+  const [dialog, setDialog] = useState<"hapus" | "void" | "cetak" | "tutup" | null>(() => tindakanKirim(dok, bolehUbah).includes(mode) && (mode === "hapus" || mode === "void" || mode === "cetak" || mode === "tutup") ? mode : null); const [alasanVoid, setAlasanVoid] = useState(""); const [sibuk, setSibuk] = useState(false); const [galat, setGalat] = useState(""); const permintaan = useRef({ isi: "", id: "" });
   async function aksi(a: "hapus" | "void", alasan?: string) { setSibuk(true); setGalat(""); try { const muatan = { id: dok.id, revisi: dok.revisi, aksi: a, alasan }; const isi = JSON.stringify(muatan); if (permintaan.current.isi !== isi) permintaan.current = { isi, id: crypto.randomUUID() }; await rpcKirim("outlet_aksi_kirim_mutasi", { ...muatan, permintaan: permintaan.current.id }); selesai(a === "hapus" ? "" : dok.id, a === "hapus" ? "Draf dihapus." : ""); } catch (e) { setGalat(e instanceof Error ? e.message : "Aksi gagal."); } finally { setSibuk(false); setDialog(null); } }
   return <section className={formHalaman}><KepalaDetail judul="Kirim Mutasi" status={dok.status} identitas={dok.nomor} kembali={<KembaliInduk judul="Kirim Mutasi" href={alamatKirimMutasi} kembali={kembali} />} />{pesan && <PesanInduk>{pesan}</PesanInduk>}{galat && <PesanInduk gagal>{galat}</PesanInduk>}
     <Card className={kartuIsian}><h2 className="font-semibold">Informasi Dokumen</h2><dl className="grid gap-3 sm:grid-cols-3"><div><dt className="text-sm text-muted-foreground">Asal</dt><dd>{labelOutlet(dok.asal_id, dok.asal_nama)}</dd></div><div><dt className="text-sm text-muted-foreground">Tujuan</dt><dd>{labelOutlet(dok.tujuan_id, dok.tujuan_nama)}</dd></div><div><dt className="text-sm text-muted-foreground">Tanggal</dt><dd>{formatTanggal(dok.tanggal)}</dd></div></dl></Card>
-    <Card className={kartuIsian}><h2 className="font-semibold">Barang Dikirim</h2><TabelBaris rows={dok.baris} /></Card><KartuCatatan value={dok.catatan} onChange={() => undefined} disabled />{dok.tugas && <PesanInduk>Pengantaran: {dok.tugas.status}</PesanInduk>}
-    <BilahAksi label="Tombol bawah" pisahkanAksi sekunder={[dok.status === "Draf" && bolehUbah && { aksi: "hapus", label: "Hapus Draf", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") }, dok.status === "Final" && bolehUbah && { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => { setAlasanVoid(""); setDialog("void"); } }, dok.status === "Draf" && bolehUbah && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: ubah }, dok.status === "Draf" && bolehUbah && { aksi: "simpan", label: "Simpan Final", disabled: sibuk, jalankan: final }]} utama={dok.status === "Final" ? <TombolAksi aksi="cetak" utama onClick={() => setDialog("cetak")}>Cetak</TombolAksi> : undefined} />
+    <Card className={kartuIsian}><h2 className="font-semibold">Barang Dikirim</h2><TabelBaris rows={dok.baris} />{dok.status === "Final" && bolehUbah && <HargaMutasi dok={dok} selesai={() => selesai(dok.id, "Harga modal ditetapkan.")} />}</Card><KartuCatatan value={dok.catatan} onChange={() => undefined} disabled />{dok.sisa && <PesanInduk menunggu>Sisa ditutup · {dok.sisa.cara} · {formatTanggal(dok.sisa.tanggal)} · {dok.sisa.alasan}</PesanInduk>}{dok.ada_draf_terima && <PesanInduk menunggu>Selesaikan atau hapus Draf Terima Mutasi untuk menutup sisa.</PesanInduk>}{dok.tugas && <PesanInduk>Pengantaran: {dok.tugas.status}</PesanInduk>}
+    <BilahAksi label="Tombol bawah" pisahkanAksi sekunder={[dok.status === "Draf" && bolehUbah && { aksi: "hapus", label: "Hapus Draf", merusak: true, disabled: sibuk, jalankan: () => setDialog("hapus") }, tindakanKirim(dok, bolehUbah).includes("void") && { aksi: "void", label: "Void", merusak: true, disabled: sibuk, jalankan: () => { setAlasanVoid(""); setDialog("void"); } }, dok.status === "Draf" && bolehUbah && { aksi: "ubah", label: "Ubah", disabled: sibuk, jalankan: ubah }, dok.status === "Draf" && bolehUbah && { aksi: "simpan", label: "Simpan Final", disabled: sibuk, jalankan: final }, tindakanKirim(dok, bolehUbah).includes("tutup") && { aksi: "setujui", label: "Tutup sisa", jalankan: () => setDialog("tutup") }]} utama={dok.status === "Final" ? <TombolAksi aksi="cetak" utama onClick={() => setDialog("cetak")}>Cetak</TombolAksi> : undefined} />
     <DialogHapus open={dialog === "hapus"} nama="draf Kirim Mutasi" deskripsi="Draf dihapus permanen. Nomornya tidak dipakai ulang." identitas={[{ label: "Nomor", value: dok.nomor }]} sibuk={sibuk} tutup={() => setDialog(null)} konfirmasi={() => void aksi("hapus")} /><DialogVoid open={dialog === "void"} nama="Kirim Mutasi" deskripsi={dok.nomor} sibuk={sibuk} tutup={() => setDialog(null)} konfirmasi={() => void aksi("void", alasanVoid)} alasan={alasanVoid} isiAlasan={setAlasanVoid} labelAksi="Void dokumen" />
+    {dialog === "tutup" && <TutupSisaMutasi dok={dok} tutup={() => setDialog(null)} selesai={() => selesai(dok.id, "")} /> }
     {dialog === "cetak" && <Cetak id={dok.id} tutup={() => setDialog(null)} />}
   </section>;
 }
-function TabelBaris({ rows }: { rows: BarisKirim[] }) { return <TabelGeser><Table aria-label="Barang Dikirim"><TableHeader><TableRow><TableHead>Barang</TableHead><TableHead angka>Jumlah</TableHead><TableHead>Satuan</TableHead><TableHead angka>Harga modal</TableHead></TableRow></TableHeader><TableBody>{rows.map((r) => <TableRow key={r.id}><TableCell><TeksSel bukaSaatDiketuk>{r.nama}</TeksSel><span className="block text-xs text-muted-foreground">{r.sku}</span></TableCell><TableCell angka>{angka(r.qty)}</TableCell><TableCell>{r.satuan}{r.konversi !== 1 && <span className="block text-xs text-muted-foreground">1 {r.satuan} = {angka(r.konversi)} dasar</span>}</TableCell><TableCell angka>{r.harga_modal == null ? "—" : angka(r.harga_modal)}</TableCell></TableRow>)}</TableBody></Table></TabelGeser>; }
+function TabelBaris({ rows }: { rows: BarisKirim[] }) { return <TabelGeser><Table aria-label="Barang Dikirim"><TableHeader><TableRow><TableHead>Barang</TableHead><TableHead angka>Jumlah</TableHead><TableHead>Satuan</TableHead><TableHead angka>Diterima</TableHead><TableHead angka>Sisa</TableHead><TableHead angka>Ditutup</TableHead><TableHead angka>Harga modal dasar</TableHead></TableRow></TableHeader><TableBody>{rows.map((r) => <TableRow key={r.id}><TableCell><TeksSel bukaSaatDiketuk>{r.nama}</TeksSel><span className="block text-xs text-muted-foreground">{r.sku}</span></TableCell><TableCell angka>{angka(r.qty)}</TableCell><TableCell>{r.satuan}{r.konversi !== 1 && <span className="block text-xs text-muted-foreground">1 {r.satuan} = {angka(r.konversi)} dasar</span>}</TableCell><TableCell angka>{angka(r.qty_diterima)}</TableCell><TableCell angka>{angka(r.qty_sisa)}</TableCell><TableCell angka>{angka(r.qty_ditutup)}</TableCell><TableCell angka>{angka(r.harga_modal ?? r.harga_ditetapkan) || "—"}</TableCell></TableRow>)}</TableBody></Table></TabelGeser>; }
 function Formulir({ awal, outletAktif, kembali, selesai }: { awal: DetailKirim | null; outletAktif: string; kembali: () => void; selesai: (id: string, p: string) => void }) {
   useEffect(() => {
     if (!awal) return;
@@ -158,7 +160,8 @@ function Cetak({ id, tutup }: { id: string; tutup: () => void }) {
       tandaTangan={["Dikirim", "Diterima"]} isian={[
         ["Nomor", dok.nomor], ["Tanggal", formatTanggal(dok.tanggal)], ["Status", dok.status],
         ["Asal", labelOutlet(dok.asal_id, dok.asal_nama)], ["Tujuan", labelOutlet(dok.tujuan_id, dok.tujuan_nama)], ["Catatan", dok.catatan],
-      ]} baris={dok.baris.map((r) => ({ nama: r.nama, jumlah: r.qty, satuan: r.satuan, harga: null, subtotal: null }))} />}
+        ...(dok.sisa ? [["Sisa ditutup", `${dok.sisa.cara} · ${formatTanggal(dok.sisa.tanggal)} · ${dok.sisa.alasan}`] as [string,string]] : []),
+      ]} total={totalKirim(dok.baris)} baris={dok.baris.map((r) => ({ nama: r.nama, jumlah: r.qty, satuan: r.satuan, harga: r.harga_modal == null && r.harga_ditetapkan == null ? null : (r.harga_modal ?? r.harga_ditetapkan)! * r.konversi, subtotal: r.harga_modal == null && r.harga_ditetapkan == null ? null : ((r.harga_modal ?? r.harga_ditetapkan)! * r.konversi * r.qty) }))} />}
     <Dialog open onOpenChange={(buka) => { if (!buka) tutup(); }}>
       <DialogContent>
         <DialogHeader><DialogTitle>Cetak Kirim Mutasi</DialogTitle>
@@ -170,4 +173,8 @@ function Cetak({ id, tutup }: { id: string; tutup: () => void }) {
       </DialogContent>
     </Dialog>
   </>;
+}
+function totalKirim(baris: BarisKirim[]) {
+  if (baris.some((r) => r.harga_modal == null && r.harga_ditetapkan == null)) return undefined;
+  return baris.reduce((total, r) => total + (r.harga_modal ?? r.harga_ditetapkan)! * r.konversi * r.qty, 0);
 }
