@@ -1,0 +1,102 @@
+begin;
+create extension if not exists pgtap with schema extensions;
+set local search_path = public, extensions;
+select no_plan();
+
+create function pg_temp.id(n text) returns uuid language sql immutable as $$ select md5('p176e-' || n)::uuid $$;
+create function pg_temp.alamat(n text) returns text language sql immutable as $$ select 'p176e-' || n || chr(64) || 'example.invalid' $$;
+create function pg_temp.login(n text) returns void language sql as $$ select set_config('request.jwt.claim.sub', pg_temp.id(n)::text, true) $$;
+create function pg_temp.hari() returns date language sql stable as $$ select (now() at time zone 'Asia/Jakarta')::date $$;
+create function pg_temp.baris(p_bahan uuid, p_qty numeric, p_alasan text default 'Bahan rusak') returns jsonb language sql as $$
+  select jsonb_build_array(jsonb_build_object('bahan_id', p_bahan,
+    'satuan_id', case when p_bahan = pg_temp.id('bahan-kurang') then pg_temp.id('gram-kurang') else pg_temp.id('gram') end,
+    'satuan_dasar', 'gram', 'satuan', 'gram', 'konversi', 1, 'qty', p_qty, 'alasan', p_alasan, 'catatan', 'Uji sintetis'))
+$$;
+create function pg_temp.data(p_token text, p_bahan uuid, p_qty numeric, p_draf boolean) returns jsonb language sql as $$
+  select jsonb_build_object('permintaan', pg_temp.id(p_token), 'outlet_id', '02', 'tanggal', pg_temp.hari(),
+    'catatan', 'Dokumen uji', 'draf', p_draf, 'baris', pg_temp.baris(p_bahan, p_qty))
+$$;
+
+insert into public.undangan(alamat, peran)
+select pg_temp.alamat(n), p::public.peran
+from (values ('owner','owner'), ('purchasing','purchasing'), ('finance','finance'), ('crew','crew')) v(n,p);
+insert into auth.users(id, email, raw_app_meta_data)
+select pg_temp.id(n), pg_temp.alamat(n), '{"provider":"google"}'::jsonb
+from unnest(array['owner','purchasing','finance','crew']) n;
+
+insert into outlet.bahan(id, sku, nama, status, monitor)
+values (pg_temp.id('bahan'), 'P176E-BHN', 'Bahan Terbuang Uji', 'aktif', false),
+  (pg_temp.id('bahan-kurang'), 'P176E-KRG', 'Bahan Kurang Uji', 'aktif', false);
+insert into outlet.bahan_satuan(id, bahan_id, urutan, satuan, konversi_ke_dasar)
+values (pg_temp.id('gram'), pg_temp.id('bahan'), 1, 'gram', 1),
+  (pg_temp.id('gram-kurang'), pg_temp.id('bahan-kurang'), 1, 'gram', 1);
+insert into outlet.bahan_outlet(bahan_id, outlet_id, berlaku)
+values (pg_temp.id('bahan'), '02', true), (pg_temp.id('bahan-kurang'), '02', true);
+insert into outlet.stok_saldo(outlet_id, bahan_id, saldo, status_stok)
+values ('02', pg_temp.id('bahan'), 100, 'Normal'), ('02', pg_temp.id('bahan-kurang'), 2, 'Normal');
+insert into outlet.kartu_stok(outlet_id, bahan_id, tanggal, jenis_mutasi, kolom_daftar, perubahan, stok_setelah,
+  jenis_dokumen, dokumen_id, dibuat_oleh)
+values ('02', pg_temp.id('bahan'), pg_temp.hari() - 1, 'Awal', 'Awal', 100, 100, 'Awal', pg_temp.id('awal'), pg_temp.id('owner')),
+  ('02', pg_temp.id('bahan-kurang'), pg_temp.hari() - 1, 'Awal', 'Awal', 2, 2, 'Awal', pg_temp.id('awal-kurang'), pg_temp.id('owner'));
+
+select ok(not has_table_privilege('authenticated', 'outlet.stok_terbuang', 'SELECT'), 'Tabel Outlet tetap privat');
+select pg_temp.login('owner');
+select (public.outlet_simpan_terbuang(pg_temp.data('draf', pg_temp.id('bahan'), 10, true))->>'id') as draf \gset
+select is((select status from outlet.stok_terbuang where id = :'draf'), 'Draf', 'Simpan Draf menghasilkan Draf');
+select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 100::numeric, 'Draf tidak mengubah saldo');
+select is((select count(*) from outlet.kartu_stok where dokumen_id = :'draf'::uuid), 0::bigint, 'Draf tidak menambah kartu stok');
+select is((public.outlet_simpan_terbuang(pg_temp.data('draf', pg_temp.id('bahan'), 10, true))->>'id'), :'draf', 'Permintaan simpan ulang idempoten');
+select (public.outlet_simpan_terbuang(pg_temp.data('ajukan', pg_temp.id('bahan'), 10, false))->>'id') as diajukan \gset
+select is((select status from outlet.stok_terbuang where id = :'diajukan'), 'Menunggu persetujuan', 'Ajukan masuk Menunggu persetujuan');
+select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 100::numeric, 'Ajukan tetap tidak mengubah saldo');
+
+select pg_temp.login('purchasing');
+select (public.outlet_aksi_terbuang(jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('setujui'),
+  'aksi', 'setujui', 'revisi', (select revisi from outlet.stok_terbuang where id = :'diajukan')))->>'status') as putus \gset
+select is(:'putus'::text, 'Disetujui'::text, 'Purchasing dapat menyetujui');
+select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 90::numeric, 'Setujui mengurangi stok tepat sekali');
+select is((select tanggal from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid order by urutan_simpan limit 1), pg_temp.hari(), 'Gerakan memakai tanggal dokumen');
+select is((public.outlet_aksi_terbuang(jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('setujui'),
+  'aksi', 'setujui', 'revisi', 1))->>'status'), 'Disetujui', 'Setujui ulang memakai hasil idempoten');
+select is((select count(*) from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid), 1::bigint, 'Setujui ulang tidak menggandakan kartu');
+
+select pg_temp.login('owner');
+select (public.outlet_simpan_terbuang(pg_temp.data('tolak-draf', pg_temp.id('bahan'), 5, false))->>'id') as tolak \gset
+select pg_temp.login('purchasing');
+select lives_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''tolak'',''alasan'',''Periksa foto dan jumlah'',''revisi'',%s))', :'tolak', pg_temp.id('tolak-aksi'), (select revisi from outlet.stok_terbuang where id = :'tolak')), 'Tolak menyimpan alasan');
+select is((select status from outlet.stok_terbuang where id = :'tolak'), 'Ditolak', 'Status menjadi Ditolak');
+select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 90::numeric, 'Tolak tidak mengubah saldo');
+select pg_temp.login('owner');
+select lives_ok(format('select public.outlet_simpan_terbuang(jsonb_build_object(''id'',%L,''revisi'',%s,''permintaan'',%L,''outlet_id'',''02'',''tanggal'',pg_temp.hari(),''catatan'',''Perbaikan'',''draf'',true,''perbaiki'',true,''baris'',pg_temp.baris(%L,4)))', :'tolak', (select revisi from outlet.stok_terbuang where id = :'tolak'), pg_temp.id('perbaiki'), pg_temp.id('bahan')), 'Dokumen Ditolak dapat diperbaiki menjadi Draf');
+select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''revisi'',%s,''permintaan'',%L,''aksi'',''hapus''))', :'tolak', (select revisi from outlet.stok_terbuang where id = :'tolak'), pg_temp.id('tolak-hapus')), 'P0001', 'Draf pernah ditolak. Riwayat penolakan harus disimpan.', 'Draf hasil penolakan tidak dapat dihapus');
+
+select (public.outlet_simpan_terbuang(pg_temp.data('kurang-draf', pg_temp.id('bahan-kurang'), 5, true))->>'id') as kurang \gset
+select throws_ok(format('select public.outlet_simpan_terbuang(jsonb_build_object(''id'',%L,''revisi'',%s,''permintaan'',%L,''outlet_id'',''02'',''tanggal'',pg_temp.hari(),''draf'',false,''baris'',pg_temp.baris(%L,5)))', :'kurang', (select revisi from outlet.stok_terbuang where id = :'kurang'), pg_temp.id('kurang-ajukan'), pg_temp.id('bahan-kurang')), 'P0001', 'Periksa barang yang ditandai.', 'Pengajuan minus ditolak');
+select is((select status from outlet.stok_terbuang where id = :'kurang'), 'Draf', 'Pengajuan minus gagal atomik dan tetap Draf');
+select is((select count(*) from outlet.stok_terbuang_baris where terbuang_id = :'kurang'), 1::bigint, 'Gagal Ajukan mempertahankan isi Draf');
+
+select (public.outlet_simpan_terbuang(pg_temp.data('telat-draf', pg_temp.id('bahan'), 20, true))->>'id') as telat \gset
+select (public.outlet_simpan_terbuang(jsonb_build_object('id', :'telat', 'revisi', (select revisi from outlet.stok_terbuang where id = :'telat'), 'permintaan', pg_temp.id('telat-ajukan'), 'outlet_id', '02', 'tanggal', pg_temp.hari(), 'draf', false, 'baris', pg_temp.baris(pg_temp.id('bahan'), 20)))->>'status') as telat_status \gset
+select is(:'telat_status'::text, 'Menunggu persetujuan'::text, 'Draf stok terbuang dapat diajukan');
+select pg_temp.login('owner');
+select lives_ok($$select outlet.terapkan_gerakan_stok('02', pg_temp.id('bahan'), pg_temp.hari(), 'Terbuang', 'TB-GANGGUAN', pg_temp.id('gangguan'), -80, 'Terbuang', pg_temp.id('gangguan'), false, null)$$, 'Gerakan sintetis menghabiskan saldo sesudah Ajukan');
+select pg_temp.login('purchasing');
+select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''setujui'',''revisi'',%s))', :'telat', pg_temp.id('telat-setujui'), (select revisi from outlet.stok_terbuang where id = :'telat')), 'P0001', 'Periksa barang yang ditandai.', 'Setujui mengecek saldo terbaru');
+select is((select status from outlet.stok_terbuang where id = :'telat'), 'Menunggu persetujuan', 'Gagal Setujui mempertahankan Menunggu persetujuan');
+
+select pg_temp.login('finance');
+select throws_ok($$select public.outlet_simpan_terbuang(pg_temp.data('finance', pg_temp.id('bahan'), 1, true))$$, '42501', 'AKSES_DITOLAK', 'Finance tidak dapat menulis');
+select throws_ok(format('select public.outlet_aksi_terbuang(jsonb_build_object(''id'',%L,''permintaan'',%L,''aksi'',''tolak'',''alasan'',''Tidak'',''revisi'',%s))', :'telat', pg_temp.id('finance-putus'), (select revisi from outlet.stok_terbuang where id = :'telat')), '42501', 'AKSES_DITOLAK', 'Finance tidak dapat memutuskan');
+select throws_ok(format('select public.outlet_detail_terbuang(jsonb_build_object(''id'',%L,''cetak'',true))', :'telat'), '42501', 'CETAK_TIDAK_TERSEDIA', 'Draf Menunggu tidak dapat dicetak');
+
+select pg_temp.login('owner');
+select lives_ok(format('select public.outlet_detail_terbuang(jsonb_build_object(''id'',%L,''cetak'',true))', :'diajukan'), 'Dokumen Disetujui dapat dicetak');
+select (public.outlet_aksi_terbuang(jsonb_build_object('id', :'diajukan', 'permintaan', pg_temp.id('void'), 'aksi', 'void', 'revisi', (select revisi from outlet.stok_terbuang where id = :'diajukan'), 'alasan', 'Koreksi uji'))->>'status') as voided \gset
+select is(:'voided'::text, 'Void'::text, 'Void memakai alasan');
+select is((select saldo from outlet.stok_saldo where outlet_id = '02' and bahan_id = pg_temp.id('bahan')), 20::numeric, 'Void membalik gerakan pada tanggal asal');
+select is((select count(*) from outlet.kartu_stok where dokumen_id = :'diajukan'::uuid and jenis_mutasi = 'Void Terbuang'), 1::bigint, 'Void menambah jejak kartu');
+select throws_ok(format('select public.outlet_detail_terbuang(jsonb_build_object(''id'',%L,''cetak'',true))', :'diajukan'), '42501', 'CETAK_TIDAK_TERSEDIA', 'Dokumen Void tidak dapat dicetak');
+
+reset role;
+select * from finish();
+rollback;

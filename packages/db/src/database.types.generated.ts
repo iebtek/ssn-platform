@@ -897,6 +897,21 @@ isOneToOne: false
 "outlet_void_opname":
 { Args: { "data": Json }; Returns: undefined
 }
+"outlet_opsi_terbuang":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_daftar_terbuang":
+{ Args: { "data"?: Json }; Returns: Json
+}
+"outlet_detail_terbuang":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_simpan_terbuang":
+{ Args: { "data": Json }; Returns: Json
+}
+"outlet_aksi_terbuang":
+{ Args: { "data": Json }; Returns: Json
+}
 "outlet_daftar_po":
 { Args: { "data": Json }; Returns: Json
 }
