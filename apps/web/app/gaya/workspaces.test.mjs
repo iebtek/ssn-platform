@@ -6,6 +6,8 @@ import { areaPeran, crew, menuItems, menuPath, outlet, workspaceAwal } from "./w
 const repo = new URL("../../../../", import.meta.url);
 const kirimMutasiPage = fs.readFileSync(new URL("apps/web/app/outlet/kirim-mutasi/page.tsx", repo), "utf8");
 const kirimMutasiSql = fs.readFileSync(new URL("supabase/migrations/20261230010000_p176f_kirim_mutasi_outlet.sql", repo), "utf8");
+const terimaMutasiSql = fs.readFileSync(new URL("supabase/migrations/20261230080000_p176g_terima_mutasi_outlet.sql", repo), "utf8")
+  + "\n" + fs.readFileSync(new URL("supabase/migrations/20261230090000_p176g_koreksi_terima_mutasi.sql", repo), "utf8");
 
 const peranDaftar = [undefined, "owner", "manager", "hrd", "crew", "finance", "logistik", "inventory", "purchasing"];
 const tersembunyiPengajuan = new Set(["Perizinan", "Banding", "Kompensasi"]);
@@ -24,11 +26,11 @@ function aturanLama(peran, tertaut, bolehKompensasi) {
     rute.push("Daftar Outlet");
   }
   if (["owner", "manager", "purchasing", "finance"].includes(peran)) {
-    terlihat.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang");
-    rute.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang");
+    terlihat.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Terima Mutasi", "Stok Terbuang");
+    rute.push("Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Terima Mutasi", "Stok Terbuang");
   } else if (crew) {
-    terlihat.push("Inventori Stok", "Stok Opname", "Stok Terbuang", "Faktur Pembelian");
-    rute.push("Inventori Stok", "Stok Opname", "Stok Terbuang", "Faktur Pembelian");
+    terlihat.push("Inventori Stok", "Stok Opname", "Terima Mutasi", "Stok Terbuang", "Faktur Pembelian");
+    rute.push("Inventori Stok", "Stok Opname", "Terima Mutasi", "Stok Terbuang", "Faktur Pembelian");
   }
   if (["owner", "manager", "purchasing"].includes(peran)) {
     terlihat.push("Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket");
@@ -70,7 +72,7 @@ for (const peran of peranDaftar) {
         const ruangCrew = areas.find(({ slug }) => slug === crew.slug);
         const ruangOutlet = areas.find(({ slug }) => slug === outlet.slug);
         const diharapkan = aturanLama(peran, tertaut, bolehKompensasi);
-        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang", "Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"]);
+        const menuOutlet = new Set(["Daftar Outlet", "Bahan Baku", "Supplier", "Purchase Order", "Faktur Pembelian", "Inventori Stok", "Stok Opname", "Kirim Mutasi", "Terima Mutasi", "Stok Terbuang", "Produk Utama", "Produk Ekstra", "Produk Paket", "Master Resep"]);
         const terlihat = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, false));
         const semua = [ruangCrew, ruangOutlet].filter(Boolean).flatMap((ruang) => menuItems(ruang, true));
         assert.ok(ruangCrew.groups.every((g) => g.children?.length && ["Aktivitas", "Akun"].includes(g.name)));
@@ -116,13 +118,13 @@ test("susunan kelompok P161 dan P164", () => {
   ]);
   assert.deepEqual(finance.find(({ slug }) => slug === outlet.slug).groups, [
     { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
-    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang"] },
+    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi", "Terima Mutasi", "Stok Terbuang"] },
     { name: "Pengadaan", children: ["Purchase Order", "Faktur Pembelian"] },
   ]);
   const purchasing = areaPeran("purchasing", false).find(({ slug }) => slug === outlet.slug);
   assert.deepEqual(purchasing.groups, [
     { name: "Data Utama", children: ["Bahan Baku", "Supplier"] },
-    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi", "Stok Terbuang"] },
+    { name: "Stok", children: ["Inventori Stok", "Stok Opname", "Kirim Mutasi", "Terima Mutasi", "Stok Terbuang"] },
     { name: "Produk", children: ["Master Resep", "Produk Ekstra", "Produk Utama", "Produk Paket"] },
     { name: "Pengadaan", children: ["Purchase Order", "Faktur Pembelian"] },
   ]);
@@ -134,11 +136,12 @@ test("Kompensasi tetap mengikuti penanda yang sudah ada", () => {
   assert.ok(!menuItems(areaPeran("crew", true, false)[0]).some(({ name }) => name === "Kompensasi"));
 });
 
-test("Crew tidak mendapat menu atau tautan Kirim Mutasi", () => {
+test("Crew mendapat Terima Mutasi tetapi tidak Kirim Mutasi", () => {
   const items = areaPeran("crew", true, true).flatMap((ruang) => menuItems(ruang, true));
   assert.ok(!items.some(({ name, path }) => name === "Kirim Mutasi" || path === "/outlet/kirim-mutasi/"));
+  assert.ok(items.some(({ name, path }) => name === "Terima Mutasi" && path === "/outlet/terima-mutasi/"));
   const ruangOutlet = areaPeran("crew").find(({ slug }) => slug === outlet.slug);
-  assert.deepEqual(ruangOutlet.groups.find(({ name }) => name === "Stok")?.children, ["Inventori Stok", "Stok Opname", "Stok Terbuang"]);
+  assert.deepEqual(ruangOutlet.groups.find(({ name }) => name === "Stok")?.children, ["Inventori Stok", "Stok Opname", "Terima Mutasi", "Stok Terbuang"]);
 });
 
 test("Crew ditolak sebelum halaman memanggil RPC Kirim Mutasi", () => {
@@ -150,6 +153,17 @@ test("Gerbang server menolak Crew dan tetap memberi Finance baca saja", () => {
   assert.match(kirimMutasiSql, /peran not in \('owner','manager','purchasing','finance'\) or \(p_tulis and peran='finance'\)/);
   assert.match(kirimMutasiSql, /p_void and peran not in \('owner','manager','purchasing'\)/);
   assert.doesNotMatch(kirimMutasiSql, /peran='crew'/);
+});
+
+test("P176-G menambahkan Terima Mutasi dan Crew boleh mengelola tanpa menutup sisa", () => {
+  assert.match(terimaMutasiSql, /create table outlet\.terima_mutasi/);
+  assert.match(terimaMutasiSql, /create function public\.outlet_simpan_terima_mutasi/);
+  assert.match(terimaMutasiSql, /create function public\.outlet_aksi_terima_mutasi/);
+  assert.match(terimaMutasiSql, /peran='crew'/);
+  assert.match(terimaMutasiSql, /p_void and peran not in \('owner','manager','purchasing','crew'\)/);
+  assert.match(terimaMutasiSql, /public\.peran_saya\(\) not in \('owner','manager','purchasing'\)/);
+  assert.match(terimaMutasiSql, /create or replace function public\.outlet_aksi_kirim_mutasi/);
+  assert.match(terimaMutasiSql, /kirim_mutasi_sisa/);
 });
 
 test("Semua RPC P176-F melewati gerbang akses", () => {

@@ -3,7 +3,7 @@ import {
   Archive, ArrowLeftRight, Banknote, Beef, Blocks, BookMarked, BookOpen, Boxes, CalendarCheck, CalendarClock, CalendarDays, CalendarOff,
   Circle, CircleDollarSign, CirclePlus, ClipboardCheck, ClipboardList, Coins, CookingPot, Diff, Factory, FileChartColumn, FileText,
   Fingerprint, Hammer, HandCoins, History, House, IdCard, LayoutDashboard, MapPinCheck, Megaphone, NotebookText, Package, Receipt,
-  PackageCheck,
+  PackageCheck, PackageOpen,
   ReceiptText, Route, Scale, ScanFace, Send, ShoppingCart, Store, Trash2, TriangleAlert, Truck, UserRoundPlus, Users,
   Wallet, Wrench, type LucideIcon, type LucideProps,
 } from "lucide-react";
@@ -24,6 +24,7 @@ const ikon: Record<string, LucideIcon> = {
   "Stok Opname": ClipboardList,
   "Stok Terbuang": Trash2,
   "Kirim Mutasi": ArrowLeftRight,
+  "Terima Mutasi": PackageOpen,
   "Purchase Order": ShoppingCart,
   "Faktur Pembelian": Receipt,
   "Acuan Produksi": NotebookText,
