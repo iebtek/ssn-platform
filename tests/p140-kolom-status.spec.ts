@@ -416,7 +416,7 @@ test.describe("P140 · Laporan Finance", () => {
     await rpc(page, "fin_laporan_pembayaran", [{ id: "p1", nomor: "BYR-UJI-1", tanggal: "2026-12-20", supplier: "Supplier Uji",
       faktur: ["FP-UJI-1"], faktur_rincian: [{ id: "f1", nomor: "FP-UJI-1" }], metode: "tunai", akun: "Kasir Uji",
       total: 42000, status_wallet: "tercatat", bukti: "bukti-uji.pdf" }]);
-    await page.goto("/head-office/laporan-pembayaran/");
+    await page.goto("/head-office/laporan-pembayaran/?mulai=2026-12-01&sampai=2026-12-31");
     await periksaDaftar(tabelBernama(page, "Laporan Pembayaran"), "Tercatat", ["Status Wallet"]);
   });
 });
